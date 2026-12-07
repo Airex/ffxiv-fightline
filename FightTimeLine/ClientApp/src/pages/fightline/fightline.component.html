@@ -144,9 +144,23 @@
       [owner]="false"
       textSizeRatio="3"
       [name]="user.name"
-      [id]="user.id"
+      [id]="user.origin || user.id"
       [ngStyle]="{ 'margin-right': '2px' }"
     ></avatarWithPing>
+    <span
+      class="sync-status"
+      *ngIf="sync.state !== 'ok'"
+      [class.offline]="sync.state === 'offline'"
+      [attr.title]="
+        sync.state === 'offline'
+          ? 'The server cannot be reached. Your changes are kept and are sent when it can be.'
+          : 'The connection to the others is being made again. Their changes arrive when it is back.'
+      "
+      >{{ sync.state === "offline" ? "Offline" : "Reconnecting"
+      }}<ng-container *ngIf="sync.pending">
+        &middot; {{ sync.pending }} unsent</ng-container
+      ></span
+    >
   </span>
   <span right>
     <button

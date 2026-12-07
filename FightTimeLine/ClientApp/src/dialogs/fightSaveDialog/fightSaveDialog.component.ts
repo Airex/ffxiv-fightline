@@ -6,6 +6,16 @@ import { ScreenNotificationsService } from "../../services/ScreenNotificationsSe
 import { fightServiceToken } from "../../services/fight/fight.service-provider";
 import { NZ_MODAL_DATA, NzModalRef } from "ng-zorro-antd/modal";
 
+export interface IFightSaveDialogData {
+  /** The fight as it was when the dialog was opened: its id and name are shown. */
+  fight: IFight;
+  /**
+   * The fight as it is now. Others who follow the fight can change it while the dialog
+   * is open: what is saved has to be the fight of the moment of saving.
+   */
+  current: () => Promise<IFight>;
+}
+
 @Component({
   selector: "fightSaveDialog",
   templateUrl: "./fightSaveDialog.component.html",
@@ -24,42 +34,59 @@ export class FightSaveDialogComponent {
   }
 
   fightNameControl = new UntypedFormControl();
-  data: IFight = inject(NZ_MODAL_DATA);
+  private input: IFightSaveDialogData = inject(NZ_MODAL_DATA);
+  data: IFight = this.input.fight;
   submitted = false;
+  private saving = false;
 
   onSaveClick(): void {
-    this.submitted = true;
-    if (!this.fightNameControl.valid) {
-      this.fightNameControl.markAsTouched({ onlySelf: true });
-      return;
-    }
-
-    this.service
-      .saveFight(this.data)
-      .subscribe((data) => {
-        this.dialogRef.close(data);
-      }, this.handleSaveError.bind(this));
+    this.save(false);
   }
 
   onSaveAsNewClick(): void {
+    this.save(true);
+  }
+
+  private async save(asNew: boolean): Promise<void> {
     this.submitted = true;
     if (!this.fightNameControl.valid) {
       this.fightNameControl.markAsTouched({ onlySelf: true });
       return;
     }
-    this.data.id = "";
-    this.service
-      .saveFight(this.data)
-      .subscribe((data) => {
-        this.dialogRef.close(data);
-      }, this.handleSaveError.bind(this));
+    // a second click while the first save is on its way would save twice
+    if (this.saving) {
+      return;
+    }
+    this.saving = true;
 
+    try {
+      const current = await this.input.current();
+      const fight: IFight = {
+        ...current,
+        id: asNew ? "" : this.data.id,
+        name: this.data.name,
+      };
+      this.service
+        .saveFight(fight)
+        .subscribe({
+          next: (data) => {
+            this.dialogRef.close(data);
+          },
+          error: (error) => {
+            this.saving = false;
+            this.handleSaveError(error);
+          },
+        });
+    } catch (error) {
+      this.saving = false;
+      this.handleSaveError(error);
+    }
   }
 
   handleSaveError(error: any) {
     // console.log(error);
-    let text: string = error.statusText;
-    if (error.status === 403) {
+    let text: string = (error && error.statusText) || "Unable to save Fight";
+    if (error && error.status === 403) {
       text = "Invalid Username or Secret used to update this Fight";
     }
     this.notification.error(text);

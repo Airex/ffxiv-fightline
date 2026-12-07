@@ -10,7 +10,8 @@ import { ScreenNotificationsService } from "./ScreenNotificationsService";
 import { LocalStorageService } from "./LocalStorageService";
 import { DispatcherPayloads, DispatcherService } from "./dispatcher.service";
 import { ChangeNotesService, IChangeNote } from "./changeNotes.service";
-import { FightHubService, IConnectToSessionHandlers, IStartSessionHandlers } from "./FightHubService";
+import { FightHubService } from "./FightHubService";
+import { FightSyncService, IFightSyncHandlers } from "./FightSyncService";
 import * as Gameserviceprovider from "./game.service-provider";
 import { FFXIVApiService } from "./FFxivApiService";
 import { VisStorageService } from "./VisStorageService";
@@ -28,14 +29,14 @@ export {
   SessionStorageService,
   LocalStorageService,
   DispatcherService,
-  IConnectToSessionHandlers,
-  IStartSessionHandlers,
+  IFightSyncHandlers,
   authenticationServiceProvider,
   authenticationServiceToken,
   fightServiceProvider,
   fightServiceToken,
   FFXIVApiService,
   FightHubService,
+  FightSyncService,
   IChangeNote,
   ChangeNotesService
 };
@@ -51,6 +52,7 @@ export const ServicesModuleComponents =
     SessionStorageService,
     { provide: "DispatcherPayloads", useFactory: () => new DispatcherService<DispatcherPayloads>() },
     FightHubService,
+    FightSyncService,
     ChangeNotesService,
     authenticationServiceProvider,
     fightServiceProvider,

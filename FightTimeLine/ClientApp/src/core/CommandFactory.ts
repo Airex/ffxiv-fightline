@@ -41,7 +41,8 @@ export class CommandFactory {
           data.params.abilityName,
           Utils.getDateFromOffset(data.params.time),
           data.params.loaded,
-          data.params.settings);
+          data.params.settings,
+          !!data.params.force);
       case "useAbilityBatch":
         return new AddBatchUsagesCommand(
           data.params.commands.map(it => {
@@ -61,7 +62,7 @@ export class CommandFactory {
       case "removeAbility":
         return new RemoveAbilityCommand(
           data.params.id,
-          data.params.updateBossAttacks);
+          data.params.updateBossAttack);
       case "moveAbility":
         return new MoveCommand(
           data.params.id,
@@ -82,7 +83,8 @@ export class CommandFactory {
         return new ChangeBossAttackCommand(
           data.params.id,
           data.params.attack as IBossAbility,
-          data.params.updateAllWithSameName);
+          data.params.updateAllWithSameName,
+          !!data.params.replace);
       case "addJob":
         return new AddJobCommand(data.params.id,
           data.params.jobName,

@@ -36,6 +36,7 @@ import * as SerializeController from "./SerializeController";
 import {
   Command,
   ICommandData,
+  ILocalOp,
   IUpdateOptions,
   UndoRedoController,
 } from "./UndoRedo";
@@ -70,7 +71,8 @@ export class FightTimeLineController {
   viewCopy: M.IView;
 
   downtimeChanged = new EventEmitter<void>();
-  commandExecuted = new EventEmitter<ICommandData>();
+  /** A change made here, for the other clients that follow the fight. */
+  commandExecuted = new EventEmitter<ILocalOp>();
 
   canUndoChanged = new EventEmitter<void>();
 
@@ -104,14 +106,16 @@ export class FightTimeLineController {
       highlightLoaded: () => this.presenterManager.view.highlightLoaded,
       addTags: (t: string[]) => this.presenterManager.addTags(t),
       addSources: (s: string) => this.presenterManager.addSource(s),
-    });
+    }, (data: ICommandData) =>
+      this.commandFactory.createFromData(data, this.presenterManager.view)
+    );
     this.commandStorage.changed.subscribe(() => {
       this.canRedoChanged.emit();
       this.canUndoChanged.emit();
       this.hasChanges = true;
     });
-    this.commandStorage.executed.subscribe((data: ICommandData) => {
-      this.commandExecuted.emit(data);
+    this.commandStorage.executed.subscribe((op: ILocalOp) => {
+      this.commandExecuted.emit(op);
     });
     this.commandBag = new CommandBag(this.commandStorage);
     this.availabilityController = new AvailabilityController(
@@ -1013,14 +1017,17 @@ export class FightTimeLineController {
       this.recalculateBossTargets();
     } finally {
       this.loading = false;
+      // also when loading failed: what is done from here on has to reach the server
+      this.commandStorage.turnOnFireExecuted();
     }
 
     this.applyFilter();
-    this.applyView(loadedData.view, true);
+    this.applyView(loadedData?.view, true);
 
-    this.commandStorage.turnOnFireExecuted();
-    this.hasChanges =
-      this.commandStorage.canRedo() || this.commandStorage.canUndo();
+    // Building the fight is not something to undo: undo is for what is done from here on.
+    this.commandStorage.clear();
+    // commands on top of the saved fight are changes nobody saved yet
+    this.hasChanges = !!commands && commands.length > 0;
   }
 
   addDownTime(
@@ -1292,11 +1299,41 @@ export class FightTimeLineController {
     }
   }
 
+  /**
+   * Executes a command another client made while this one follows the fight.
+   * Returns false for a command that cannot be executed here: "undo" and "redo"
+   * of a client from before undo became a matter of each client. They mean
+   * "take back the last command", and the last command is not the same one here.
+   */
+  applyRemote(data: ICommandData): boolean {
+    if (!data) {
+      return true;
+    }
+    if (data.name === "undo" || data.name === "redo") {
+      return false;
+    }
+    const command = this.commandFactory.createFromData(
+      data,
+      this.presenterManager.view
+    );
+    if (command) {
+      this.commandStorage.executeRemote(command);
+      this.hasChanges = true;
+    }
+    return true;
+  }
+
+  /**
+   * Executes a command stored with the fight, as part of loading it.
+   */
   execute(data: ICommandData): void {
+    if (!data) {
+      return;
+    }
     if (data.name === "undo") {
-      this.undo();
+      this.commandStorage.replayUndo();
     } else if (data.name === "redo") {
-      this.redo();
+      this.commandStorage.replayRedo();
     } else {
       const command = this.commandFactory.createFromData(
         data,
@@ -1358,13 +1395,7 @@ export class FightTimeLineController {
   }
 
   handleRemoteCommandData(data: ICommandData) {
-    if (data.name === "undo") {
-      this.undo();
-    } else if (data.name === "redo") {
-      this.redo();
-    } else {
-      this.execute(data);
-    }
+    this.execute(data);
   }
 
   createSerializer(): SerializeController.SerializeController {

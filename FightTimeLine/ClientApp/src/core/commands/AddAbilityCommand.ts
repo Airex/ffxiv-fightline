@@ -14,7 +14,9 @@ export class AddAbilityCommand extends Command {
     private abilityName: string,
     private time: Date,
     private loaded: boolean,
-    private settings: ISettingData[]) {
+    private settings: ISettingData[],
+    // puts the usage there whatever it overlaps: for a usage that was there before
+    private force: boolean = false) {
     super();
   }
 
@@ -28,7 +30,8 @@ export class AddAbilityCommand extends Command {
         time: Utils.formatTime(this.time),
         loaded: this.loaded,
         jobActor: this.jobActor,
-        settings: this.settings
+        settings: this.settings,
+        ...(this.force ? { force: true } : {})
       }
     };
   }
@@ -71,7 +74,7 @@ export class AddAbilityCommand extends Command {
         ogcdAsPoints: context.ogcdAttacksAsPoints(abilityMap.ability)
       });
 
-    if (abilityMap.ability.overlapStrategy.check({
+    if (!this.force && abilityMap.ability.overlapStrategy.check({
       ability: abilityMap.ability,
       holders: context.holders,
       itemUsageId: this.id,

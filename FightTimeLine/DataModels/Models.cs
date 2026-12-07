@@ -19,8 +19,53 @@ namespace FightTimeLine.DataModels
           public string Fight { get; set; }
      }
 
+     public class AddCommandsData
+     {
+          [JsonProperty("fight")]
+          public string Fight { get; set; }
+          // the editing session the commands come from
+          [JsonProperty("origin")]
+          public string Origin { get; set; }
+          // number of the first command, as the editing session counts its commands
+          [JsonProperty("first")]
+          public int First { get; set; }
+          // hub connection of the sender
+          [JsonProperty("connection")]
+          public string Connection { get; set; }
+          [JsonProperty("commands")]
+          public string[] Commands { get; set; }
+     }
+
+     public class CommandsReceipt
+     {
+          // id of the command of the fight before the stored ones, null when not known
+          [JsonProperty("prev")]
+          public int? Prev { get; set; }
+          [JsonProperty("ids")]
+          public int[] Ids { get; set; }
+     }
+
+     public class CommandsPageItem
+     {
+          [JsonProperty("id")]
+          public int Id { get; set; }
+          [JsonProperty("data")]
+          public string Data { get; set; }
+     }
+
+     public class CommandsPage
+     {
+          [JsonProperty("items")]
+          public CommandsPageItem[] Items { get; set; }
+          // every command of the fight with an id up to this one is in Items or was asked to be left out
+          [JsonProperty("lastId")]
+          public int LastId { get; set; }
+     }
+
      public class CommandData
      {
+          [JsonProperty("id")]
+          public int Id { get; set; }
           [JsonProperty("userName")]
           public string UserName { get; set; }
           [JsonProperty("fight")]
@@ -69,6 +114,9 @@ namespace FightTimeLine.DataModels
           public DateTimeOffset DateModified { get; set; }
           [JsonProperty("game")]
           public string Game { get; set; }
+          // for a new fight: the commands of the fight will all have a higher id
+          [JsonProperty("seq", NullValueHandling = NullValueHandling.Ignore)]
+          public int? Seq { get; set; }
      }
 
      public class BossSearchResult

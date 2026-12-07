@@ -23,6 +23,10 @@ export class RemoveJobCommand extends Command {
 
     const abilityMaps = this.storedData.abilityMaps;
     const jobMap = this.storedData.jobMap as JobMap;
+    // the job was gone already when this command was executed: there is nothing to put back
+    if (!jobMap) {
+      return;
+    }
     context.holders.jobs.add(jobMap);
 
     abilityMaps.forEach((it: IAbilityWithUsages) => {
@@ -50,6 +54,11 @@ export class RemoveJobCommand extends Command {
     const abilitiesToStore: Array<IAbilityWithUsages> = [];
     const abilities = context.holders.abilities.getByParentId(this.id);
     const job = context.holders.jobs.get(this.id);
+    this.storedData = {};
+    // somebody else removed it a moment before
+    if (!job) {
+      return;
+    }
 
     for (const ab of abilities) {
 

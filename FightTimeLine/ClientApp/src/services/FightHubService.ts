@@ -1,191 +1,261 @@
-import { Injectable, Output, EventEmitter, Inject } from "@angular/core";
+import { Injectable, Inject } from "@angular/core";
 import { HubConnection, HubConnectionBuilder, LogLevel, HubConnectionState } from "@microsoft/signalr";
 import * as M from "../core/Models";
 import * as Environment from "../environments/environment";
 
+/**
+ * - off: no fight is followed, or there is no hub (development)
+ * - connecting: the first connection is being made
+ * - connected: the fight is followed, what others do arrives
+ * - reconnecting: the connection is gone and is being made again
+ */
+export type HubState = "off" | "connecting" | "connected" | "reconnecting";
+
+export interface IHubHandlers {
+  /** Commands of the fight the server stored. */
+  onCommands?: (data: M.IHubCommands) => void;
+  /** A client that sends each command on its own stored one. Its content comes with onCommands. */
+  onLegacyCommand?: (data: M.IHubCommand) => void;
+  /**
+   * The fight is followed, for the first time or again after the connection was gone.
+   * What the server stored while it was not followed was not pushed.
+   */
+  onJoined?: () => void;
+  onConnected?: (data: M.IHubUser) => void;
+  onDisconnected?: (data: M.IHubUser) => void;
+  onState?: (state: HubState) => void;
+}
+
+// a connection that is lost is made again for as long as the fight is open
+const retryDelays = [0, 2000, 5000, 10000, 15000, 30000];
+// how long a user that lost the connection is given to come back before the others are told
+const leaveGrace = 8000;
+
+function retryDelay(attempt: number): number {
+  return retryDelays[Math.min(attempt, retryDelays.length - 1)];
+}
+
+/**
+ * The connection the server pushes the commands of a fight through, and who else follows the fight.
+ * One fight at a time is followed.
+ */
 @Injectable()
 export class FightHubService {
 
   constructor(@Inject("BASE_URL") private basePath: string) {
 
   }
-  private hubConnection: HubConnection;
+  private hubConnection: HubConnection = null;
   private connectedUsers: M.IHubUser[] = [];
-  // the fight this client has joined, to join it again after a reconnect
-  private session: { fight: string; username: string };
+  // every join gets another number: what is still on its way for an earlier one is dropped
+  private generation = 0;
+  private timers: any[] = [];
+  private leaving = new Map<string, any>();
+  private currentState: HubState = "off";
+  private handlers: IHubHandlers = {};
 
-  public get connected(): boolean {
-    return this.hubConnection && this.hubConnection.state === HubConnectionState.Connected;
+  /** False in development: the fight service is a mock there and there is nothing to connect to. */
+  public get enabled(): boolean {
+    return Environment.environment.production && !Environment.environment.skipHub;
   }
 
+  public get connected(): boolean {
+    return !!this.hubConnection && this.hubConnection.state === HubConnectionState.Connected;
+  }
+
+  public get state(): HubState {
+    return this.currentState;
+  }
+
+  /** The hub connection, for the server to know whose commands it stores. */
+  public get connectionId(): string | null {
+    return (this.connected && this.hubConnection.connectionId) || null;
+  }
+
+  /** The others that follow the fight. */
   public get users(): M.IHubUser[] {
     return this.connectedUsers;
   }
 
-  @Output() connectedChanged: EventEmitter<boolean> = new EventEmitter<boolean>();
-  @Output() usersChanged: EventEmitter<any> = new EventEmitter<any>();
+  /**
+   * Starts following a fight and keeps following it until leave: a connection that
+   * cannot be made or is lost is made again.
+   * @param origin the editing session, the same for every connection made for it
+   */
+  join(fight: string, username: string, origin: string, handlers: IHubHandlers): void {
+    this.leave();
+    if (!this.enabled || !fight) { return; }
 
-  sendCommand(fight: string, username: string, data: any) {
-    if (this.connected) {
-      const message = JSON.stringify(data);
-      // console.log(`Message length = ${message.length}`);
-      this.hubConnection.invoke("command", fight, username, message).catch((error) => {
-        console.log(error);
-      });
-    }
-  }
+    const generation = ++this.generation;
+    const current = () => this.generation === generation;
+    this.handlers = handlers || {};
 
-  private createConnection(): HubConnection {
-    this.hubConnection = new HubConnectionBuilder()
-      .configureLogging(LogLevel.Information)
-      .withAutomaticReconnect()
+    const connection = new HubConnectionBuilder()
+      .configureLogging(LogLevel.Warning)
+      .withAutomaticReconnect({
+        nextRetryDelayInMilliseconds: (context) => retryDelay(context.previousRetryCount)
+      })
       .withUrl(this.basePath + "fighthub")
       .build();
+    this.hubConnection = connection;
 
-    const connection = this.hubConnection;
-    connection.onreconnecting(() => this.connectedChanged.emit(false));
-    connection.onreconnected(() => {
-      this.connectedChanged.emit(true);
-      // The server keeps fight groups by connection id and a reconnect gets a new one:
-      // without joining again this client would send commands but receive none.
-      if (this.session) {
-        connection
-          .invoke("connect", this.session.fight, this.session.username)
-          .catch((error) => console.error(error));
-      }
+    connection.on("commands", (data: M.IHubCommands) => {
+      if (current()) { this.handlers.onCommands?.(data); }
     });
-    connection.onclose(() => this.connectedChanged.emit(false));
+    connection.on("command", (data: M.IHubCommand) => {
+      if (current()) { this.handlers.onLegacyCommand?.(data); }
+    });
+    connection.on("connected", (data: M.IHubUser) => {
+      if (current()) { this.userConnected(data); }
+    });
+    connection.on("disconnected", (data: M.IHubUser) => {
+      if (current()) { this.userDisconnected(data); }
+    });
 
-    return this.hubConnection;
+    const enter = (attempt: number) => {
+      connection
+        .invoke<M.IHubUser[]>("join", fight, username, origin)
+        .then((users) => {
+          if (!current()) { return; }
+          this.setUsers(users || []);
+          this.setState("connected");
+          this.handlers.onJoined?.();
+        })
+        .catch((error) => {
+          if (!current()) { return; }
+          console.error(error);
+          // connected but the fight is not followed: nothing would arrive
+          this.later(() => {
+            if (current() && connection.state === HubConnectionState.Connected) {
+              enter(attempt + 1);
+            }
+          }, retryDelay(attempt + 1));
+        });
+    };
+
+    // the automatic reconnect is for a connection that was there: the first one is made here
+    const start = (attempt: number) => {
+      if (!current() || connection.state !== HubConnectionState.Disconnected) { return; }
+      connection
+        .start()
+        .then(() => {
+          if (current()) { enter(0); }
+        })
+        .catch((error) => {
+          if (!current()) { return; }
+          console.error(error);
+          this.setState("reconnecting");
+          this.later(() => start(attempt + 1), retryDelay(attempt + 1));
+        });
+    };
+
+    connection.onreconnecting(() => {
+      if (current()) { this.setState("reconnecting"); }
+    });
+    // a new connection has a new id and the server follows fights by connection
+    connection.onreconnected(() => {
+      if (current()) { enter(0); }
+    });
+    // closed for good, not by leave: the server closed it and said not to reconnect
+    connection.onclose(() => {
+      if (!current()) { return; }
+      this.setState("reconnecting");
+      this.later(() => start(1), retryDelay(1));
+    });
+
+    this.setState("connecting");
+    start(0);
   }
 
-  disconnect(fight: string): Promise<void> {
-    this.session = undefined;
-    // keep the connection being closed: a new session may replace the field before this is done
+  /** Stops following the fight. */
+  leave(): Promise<void> {
+    this.generation++;
+    this.timers.forEach((timer) => clearTimeout(timer));
+    this.timers = [];
+    this.leaving.forEach((timer) => clearTimeout(timer));
+    this.leaving.clear();
+    this.handlers = {};
+    this.connectedUsers = [];
+    this.currentState = "off";
+
+    // in whatever state it is: one that is still connecting would connect and stay
     const connection = this.hubConnection;
-    if (!connection || connection.state !== HubConnectionState.Connected) {
+    this.hubConnection = null;
+    if (!connection) {
       return Promise.resolve();
     }
-    return connection
-      .invoke("disconnect", fight)
-      .then(() => connection.stop())
-      .then(() => {
-        this.connectedChanged.emit(false);
-        this.connectedUsers = [];
-        this.usersChanged.emit();
-      })
-      .catch((error) => console.error(error));
+    return connection.stop().catch((error) => console.error(error));
   }
 
-  startSession(fight: string, username: string, handlers: IStartSessionHandlers): Promise<string> {
-    if (!Environment.environment.production || Environment.environment.skipHub ) { return Promise.resolve(""); }
-    const connection = this.createConnection();
-    this.attachHandlers(connection, handlers);
-
-    return new Promise((resolve, reject) => {
-      connection.start()
-        .then((res) => {
-          this.connectedChanged.emit(true);
-          this.hubConnection
-            .invoke("startSession", fight, username)
-            .then((result) => {
-              // console.log(result);
-              this.session = { fight, username };
-              resolve(result);
-            })
-            .catch(error => {
-              this.connectedChanged.emit(false);
-              console.error(error);
-              reject(error);
-            });
-        })
-        .catch((err) => {
-          this.connectedChanged.emit(false);
-          console.error(err);
-          reject(err);
-        });
-    });
+  private later(action: () => void, delay: number): void {
+    const timer = setTimeout(() => {
+      this.timers = this.timers.filter((it) => it !== timer);
+      action();
+    }, delay);
+    this.timers.push(timer);
   }
 
-  connect(fight: string, username: string, handlers: IConnectToSessionHandlers): Promise<any> {
-    if (fight) {
-      const connection = this.createConnection();
-      this.attachHandlers(connection, handlers);
-
-      return new Promise<any>((resolve, reject) => {
-        connection.start()
-          .then(() => {
-            this.connectedChanged.emit(true);
-            this.hubConnection.invoke("connect", fight, username)
-              .then(() => {
-                console.log("connected");
-                this.session = { fight, username };
-                resolve(null);
-              })
-              .catch((err) => {
-                console.error(err);
-                reject(err);
-              });
-          })
-          .catch(err => {
-            this.connectedChanged.emit(false);
-            reject(err);
-          });
-      });
-
+  private setState(state: HubState): void {
+    if (this.currentState !== state) {
+      this.currentState = state;
+      this.handlers.onState?.(state);
     }
-    return Promise.resolve();
   }
 
-  attachHandlers(connection: HubConnection, handlers: ISessionHandlers): void {
-    connection.on("connected",
-      (data: M.IHubUser) => {
-        this.connectedUsers.push(data);
-        this.usersChanged.emit();
-        if (handlers && handlers.onConnected) {
-          handlers.onConnected(data);
-        }
-      });
-    connection.on("disconnected",
-      (data: M.IHubUser) => {
-        const index = this.connectedUsers.findIndex((it) => it.id === data.id);
-        // splice(-1, 1) would drop the last user when this one is not in the list
-        if (index >= 0) {
-          this.connectedUsers.splice(index, 1);
-        }
-        this.usersChanged.emit();
-        if (handlers && handlers.onDisconnected) {
-          handlers.onDisconnected(data);
-        }
-      });
-    connection.on("command",
-      (data: M.IHubCommand) => {
-        if (handlers && handlers.onCommand) {
-          handlers.onCommand(data);
-        }
-      });
-    connection.on("activeUsers",
-      (data: M.IHubUser[]) => {
-        if (handlers && handlers.onActiveUsers) {
-          handlers.onActiveUsers(data);
-        }
-        this.connectedUsers = data;
-        this.usersChanged.emit();
-      });
+  /** A user is the same one after a reconnect by its editing session, when it tells one. */
+  private keyOf(user: M.IHubUser): string {
+    return user.origin || user.id;
   }
-}
 
-export interface IStartSessionHandlers extends ISessionHandlers {
-  onSync?: () => any;
-}
+  private setUsers(users: M.IHubUser[]): void {
+    this.leaving.forEach((timer) => clearTimeout(timer));
+    this.leaving.clear();
+    this.connectedUsers = users;
+  }
 
-export interface IConnectToSessionHandlers extends ISessionHandlers {
-  onDataSync?: (data: any) => void;
-}
+  private userConnected(user: M.IHubUser): void {
+    const key = this.keyOf(user);
+    const index = this.connectedUsers.findIndex((it) => this.keyOf(it) === key);
 
-interface ISessionHandlers {
-  onCommand?: (data: M.IHubCommand) => void;
-  onConnected?: (data: M.IHubUser) => void;
-  onDisconnected?: (data: M.IHubUser) => void;
-  onActiveUsers?: (data: M.IHubUser[]) => void;
+    const leaving = this.leaving.get(key);
+    if (leaving !== undefined) {
+      clearTimeout(leaving);
+      this.leaving.delete(key);
+    }
+
+    if (index >= 0) {
+      // back on a new connection: for the others it never left
+      this.connectedUsers[index] = user;
+      return;
+    }
+    this.connectedUsers.push(user);
+    this.handlers.onConnected?.(user);
+  }
+
+  private userDisconnected(user: M.IHubUser): void {
+    const key = this.keyOf(user);
+    const index = this.connectedUsers.findIndex((it) => this.keyOf(it) === key);
+    // splice(-1, 1) would drop the last user when this one is not in the list
+    if (index < 0) { return; }
+    // it is a connection the user had before the one it has now
+    if (this.connectedUsers[index].id !== user.id) { return; }
+
+    const remove = () => {
+      this.leaving.delete(key);
+      const at = this.connectedUsers.findIndex((it) => this.keyOf(it) === key && it.id === user.id);
+      if (at >= 0) {
+        this.connectedUsers.splice(at, 1);
+        this.handlers.onDisconnected?.(user);
+      }
+    };
+
+    if (!user.origin) {
+      remove();
+      return;
+    }
+    // a lost connection is made again: tell only when the user does not come back
+    if (!this.leaving.has(key)) {
+      this.leaving.set(key, setTimeout(remove, leaveGrace));
+    }
+  }
 }

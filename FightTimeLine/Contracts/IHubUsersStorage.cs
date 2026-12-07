@@ -13,11 +13,23 @@ using FightTimeLine.Hubs;
 
 namespace FightTimeLine.Contracts
 {
+     /// <summary>
+     /// Who is connected to which fight. One entry per hub connection.
+     /// </summary>
      public interface IHubUsersStorage
      {
-          Task AddUserAsync(UserContainer user);
-          Task RemoveUserAsync(Guid fight, string userId);
-          Task<IEnumerable<UserContainer>> GetUsersForFightAsync(Guid fight);
-          Task TouchAsync(Guid fight, string usedId);
+          /// <summary>
+          /// Registers a connection in a fight. A client that reconnected has a new connection:
+          /// its entry replaces the one of its previous connection, which is returned.
+          /// </summary>
+          Task<UserContainer> AddUserAsync(UserContainer user);
+
+          /// <summary>
+          /// Removes a connection. Returns its entry, or null when it has none
+          /// (it never joined a fight, or a newer connection of the same client replaced it).
+          /// </summary>
+          Task<UserContainer> RemoveUserAsync(string connectionId);
+
+          Task<IReadOnlyCollection<UserContainer>> GetUsersForFightAsync(Guid fight);
      }
 }
