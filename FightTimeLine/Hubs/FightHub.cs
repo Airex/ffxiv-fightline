@@ -10,13 +10,26 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using FightTimeLine.Contracts;
-using FightTimeLine.DataLayer;
 using Microsoft.AspNetCore.SignalR;
 
 namespace FightTimeLine.Hubs
 {
+     /// <summary>
+     /// Who works on a fight, and the channel the commands of a fight are pushed through.
+     /// The commands themselves are stored over HTTP (api/data/addCommands): storing them
+     /// pushes them, so the order the clients get them in is the order they are stored in.
+     /// </summary>
      public class FightHub : Hub
      {
+          /// <summary>Commands of a fight, with their content. See <see cref="CommandsMessage"/>.</summary>
+          public const string CommandsEvent = "commands";
+
+          /// <summary>The id of one command, for clients that load it over HTTP.</summary>
+          public const string LegacyCommandEvent = "command";
+
+          private const string FightKey = "fight";
+          private const int MaxNameLength = 64;
+
           private readonly IHubUsersStorage _usersStorage;
 
           public FightHub(IHubUsersStorage usersStorage)
@@ -24,98 +37,139 @@ namespace FightTimeLine.Hubs
                _usersStorage = usersStorage ?? throw new ArgumentNullException(nameof(usersStorage));
           }
 
+          /// <summary>
+          /// The SignalR group of a fight. Group names are compared as they are written
+          /// and clients send the id of a fight the way their address bar has it.
+          /// </summary>
+          public static string GroupName(Guid fight) => fight.ToString("N");
+
+          public static bool TryParseFight(string fight, out Guid fightGuid)
+          {
+               return Guid.TryParseExact(fight, "N", out fightGuid) || Guid.TryParse(fight, out fightGuid);
+          }
+
+          /// <summary>
+          /// Starts following a fight. Returns the others who follow it.
+          /// </summary>
+          /// <param name="fight">Id of the fight.</param>
+          /// <param name="userName">Name to show to the others.</param>
+          /// <param name="origin">
+          /// The editing session of the client: the same value after a reconnect,
+          /// so the others see the client come back instead of a second one.
+          /// </param>
+          public async Task<User[]> Join(string fight, string userName, string origin)
+          {
+               if (!TryParseFight(fight, out var fightGuid))
+                    throw new HubException("Fight is not recognized");
+
+               return await EnterAsync(fightGuid, userName, origin, false);
+          }
+
+          // The methods below are for clients loaded before "Join" existed.
+
           public async Task StartSession(string fight, string userName)
           {
-               if (!Guid.TryParseExact(fight, "N", out var fightGuid) && !Guid.TryParse(fight, out fightGuid))
+               if (!TryParseFight(fight, out var fightGuid))
                     return;
 
-               await _usersStorage.AddUserAsync(new UserContainer()
-               {
-                    Fight = fightGuid,
-                    Name = userName,
-                    Id = Context.ConnectionId
-               });
-               
-               Context.Items.Add("fight", fightGuid);
-               Context.Items.Add("username", userName);
-               await Groups.AddToGroupAsync(Context.ConnectionId, fight);
+               await EnterAsync(fightGuid, userName, null, true);
+          }
+
+          public async Task Connect(string fight, string userName)
+          {
+               if (!TryParseFight(fight, out var fightGuid))
+                    return;
+
+               var others = await EnterAsync(fightGuid, userName, null, true);
+               await Clients.Caller.SendAsync("activeUsers", others);
           }
 
           public async Task Command(string fight, string userName, string commandId)
           {
-               if (!Guid.TryParseExact(fight, "N", out var fightGuid) && !Guid.TryParse(fight, out fightGuid))
+               if (!TryParseFight(fight, out var fightGuid))
                     return;
 
-               await _usersStorage.TouchAsync(fightGuid, Context.ConnectionId);
-
-               await Clients.OthersInGroup(fight).SendAsync("command", new CommandData()
+               await Clients.OthersInGroup(GroupName(fightGuid)).SendAsync(LegacyCommandEvent, new CommandNotice()
                {
                     Id = commandId,
                     UserId = Context.ConnectionId
                });
           }
 
-          public async Task Connect(string fight, string userName)
+          public Task Disconnect(string fight)
           {
-               if (!Guid.TryParseExact(fight, "N", out var fightGuid) && !Guid.TryParse(fight, out fightGuid))
-                    return;
-
-               await _usersStorage.AddUserAsync(new UserContainer()
-               {
-                    Fight = fightGuid,
-                    Id = Context.ConnectionId,
-                    Name = userName
-               });
-
-               Context.Items.Add("fight", fightGuid);
-               Context.Items.Add("username", userName);
-               await Groups.AddToGroupAsync(Context.ConnectionId, fight);
-               await Clients.OthersInGroup(fight).SendAsync("connected", new User() { id = Context.ConnectionId, name = userName });
-               await SendActiveUsers(fight);
+               return Task.CompletedTask;
           }
-
-          public async Task Disconnect(string fight)
-          {
-               await Task.Yield();
-          }
-
-          private async Task SendActiveUsers(string fight)
-          {
-               if (!Guid.TryParseExact(fight, "N", out var fightGuid) && !Guid.TryParse(fight, out fightGuid))
-                    return;
-
-               var array = (await _usersStorage.GetUsersForFightAsync(fightGuid)).Where(container => container.Id != Context.ConnectionId).Select(container => new User()
-               {
-                    id = container.Id,
-                    name = container.Name
-               }).ToArray();
-               await Clients.Caller.SendAsync("activeUsers", array);
-          }
-
-
 
           public override async Task OnDisconnectedAsync(Exception exception)
           {
                try
                {
-                    var fight = (Guid)Context.Items["fight"];
-
-                    await _usersStorage.RemoveUserAsync(fight, Context.ConnectionId).ConfigureAwait(false);
-                    await Clients.OthersInGroup(fight.ToString("N")).SendAsync("disconnected",
-                              new User() { id = Context.ConnectionId, name = Context.Items["username"]?.ToString() })
-                         .ConfigureAwait(false);
-                    await Groups.RemoveFromGroupAsync(Context.ConnectionId, fight.ToString("N"));
-                    await base.OnDisconnectedAsync(exception);
+                    await LeaveAsync(false);
                }
-               catch
+               finally
                {
                     await base.OnDisconnectedAsync(exception);
                }
-               
+          }
+
+          private async Task<User[]> EnterAsync(Guid fight, string userName, string origin, bool legacy)
+          {
+               // a connection follows one fight
+               await LeaveAsync(true);
+
+               var group = GroupName(fight);
+               var user = new UserContainer()
+               {
+                    Fight = fight,
+                    Id = Context.ConnectionId,
+                    Name = Limit(userName) ?? "Anonymous",
+                    Origin = Limit(origin),
+                    Legacy = legacy
+               };
+
+               var replaced = await _usersStorage.AddUserAsync(user);
+               Context.Items[FightKey] = fight;
+               await Groups.AddToGroupAsync(Context.ConnectionId, group);
+
+               // the connection this client had before it reconnected is gone
+               if (replaced != null)
+                    await Clients.OthersInGroup(group).SendAsync("disconnected", ToUser(replaced));
+               await Clients.OthersInGroup(group).SendAsync("connected", ToUser(user));
+
+               var users = await _usersStorage.GetUsersForFightAsync(fight);
+               return users.Where(it => it.Id != Context.ConnectionId).Select(ToUser).ToArray();
+          }
+
+          private async Task LeaveAsync(bool leaveGroup)
+          {
+               var user = await _usersStorage.RemoveUserAsync(Context.ConnectionId);
+               if (user == null)
+                    return;
+
+               var group = GroupName(user.Fight);
+               if (leaveGroup)
+                    await Groups.RemoveFromGroupAsync(Context.ConnectionId, group);
+               await Clients.OthersInGroup(group).SendAsync("disconnected", ToUser(user));
+          }
+
+          private static string Limit(string value)
+          {
+               if (string.IsNullOrWhiteSpace(value))
+                    return null;
+
+               value = value.Trim();
+               return value.Length <= MaxNameLength ? value : value.Substring(0, MaxNameLength);
+          }
+
+          private static User ToUser(UserContainer container)
+          {
+               return new User() { id = container.Id, name = container.Name, origin = container.Origin };
           }
      }
 
-     public class CommandData
+     // what the "command" event carries
+     public class CommandNotice
      {
           public string Id { get; set; }
           public string UserId { get; set; }

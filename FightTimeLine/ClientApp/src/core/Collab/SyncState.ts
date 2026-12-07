@@ -1,0 +1,294 @@
+import type { Holders } from "../Holders";
+import type { ICommandData } from "../UndoRedo";
+import { Utils } from "../Utils";
+
+/**
+ * The part of a fight every client that follows it has to agree on: what the commands
+ * change. What a client shows of it (filters, compact rows, the order of the jobs)
+ * is not part of it.
+ */
+export interface ISyncState {
+  jobs: Map<string, IJobState>;
+  usages: Map<string, IUsageState>;
+  stances: Map<string, IStanceState>;
+  /** The attack of each boss attack, as JSON. */
+  attacks: Map<string, string>;
+  downtimes: Map<string, IDowntimeState>;
+  target: string;
+}
+
+interface IJobState {
+  name: string;
+  actor: string;
+  pet: string;
+  /** JSON */
+  stats: string;
+}
+
+interface IUsageState {
+  job: string;
+  ability: string;
+  start: string;
+  /** JSON */
+  settings: string;
+  loaded: boolean;
+}
+
+interface IStanceState {
+  job: string;
+  ability: string;
+  start: string;
+  end: string;
+  loaded: boolean;
+}
+
+interface IDowntimeState {
+  start: string;
+  end: string;
+  color: string;
+  comment: string;
+}
+
+export function captureSyncState(holders: Holders): ISyncState {
+  const state: ISyncState = {
+    jobs: new Map(),
+    usages: new Map(),
+    stances: new Map(),
+    attacks: new Map(),
+    downtimes: new Map(),
+    target: holders.bossTargets.initialBossTarget,
+  };
+
+  for (const job of holders.jobs.getAll()) {
+    state.jobs.set(job.id, {
+      name: job.job.name,
+      actor: job.actorName,
+      pet: job.pet,
+      stats: JSON.stringify(job.stats || {}),
+    });
+  }
+
+  for (const usage of holders.itemUsages.getAll()) {
+    const map = usage.ability;
+    // a usage without its job is shown nowhere and no command reaches it
+    if (!map || !map.job || !state.jobs.has(map.job.id)) {
+      continue;
+    }
+    state.usages.set(usage.id, {
+      job: map.job.id,
+      ability: map.ability.name,
+      start: Utils.formatTime(usage.start),
+      settings: JSON.stringify(usage.settings ?? null),
+      loaded: !!usage.loaded,
+    });
+  }
+
+  for (const stance of holders.stances.getAll()) {
+    if (!stance.ability || !stance.ability.job || !state.jobs.has(stance.ability.job.id)) {
+      continue;
+    }
+    state.stances.set(stance.id, {
+      job: stance.ability.job.id,
+      ability: stance.stanceAbility.name,
+      start: Utils.formatTime(stance.start),
+      end: Utils.formatTime(stance.end),
+      loaded: !!stance.loaded,
+    });
+  }
+
+  for (const attack of holders.bossAttacks.getAll()) {
+    state.attacks.set(attack.id, JSON.stringify(attack.attack));
+  }
+
+  for (const downtime of holders.bossDownTime.getAll()) {
+    state.downtimes.set(downtime.id, {
+      start: Utils.formatTime(downtime.start),
+      end: Utils.formatTime(downtime.end),
+      color: downtime.color || "",
+      comment: downtime.comment || "",
+    });
+  }
+
+  return state;
+}
+
+/**
+ * The commands that turn the state `from` into the state `to` on any client that is in
+ * the state `from`. This is how an undo reaches the other clients: as what it changed,
+ * not as "undo", which would mean something else on a client with another history.
+ */
+export function diffSyncState(from: ISyncState, to: ISyncState): ICommandData[] {
+  const commands: ICommandData[] = [];
+  const command = (name: string, params: { [name: string]: any }) =>
+    commands.push({ name, params });
+
+  const removedJobs = keysOf(from.jobs).filter((id) => !to.jobs.has(id));
+  const addedJobs = keysOf(to.jobs).filter((id) => !from.jobs.has(id));
+
+  // Removing
+
+  from.usages.forEach((usage, id) => {
+    const now = to.usages.get(id);
+    const replaced = now && (now.job !== usage.job || now.ability !== usage.ability);
+    // removing a job removes its usages
+    if ((!now || replaced) && to.jobs.has(usage.job)) {
+      command("removeAbility", { id, updateBossAttack: false });
+    }
+  });
+
+  from.stances.forEach((stance, id) => {
+    const now = to.stances.get(id);
+    if (!now || now.job !== stance.job || now.ability !== stance.ability) {
+      command("removeStance", { id, updateBossAttack: false });
+    }
+  });
+
+  removedJobs.forEach((id) => command("removeJob", { id }));
+
+  from.attacks.forEach((_, id) => {
+    if (!to.attacks.has(id)) {
+      command("removeBossAttack", { id, updateAttacks: false });
+    }
+  });
+
+  from.downtimes.forEach((_, id) => {
+    if (!to.downtimes.has(id)) {
+      command("removeDowntime", { id });
+    }
+  });
+
+  // Jobs
+
+  addedJobs.forEach((id) => {
+    const job = to.jobs.get(id);
+    command("addJob", {
+      id,
+      jobName: job.name,
+      prevBossTarget: from.target,
+      doUpdates: true,
+      actorName: job.actor || null,
+      pet: job.pet || null,
+    });
+    if (job.stats !== "{}") {
+      command("changeJobStats", { id, newData: job.stats });
+    }
+  });
+
+  to.jobs.forEach((job, id) => {
+    const was = from.jobs.get(id);
+    if (!was) {
+      return;
+    }
+    if (was.stats !== job.stats) {
+      command("changeJobStats", { id, newData: job.stats });
+    }
+    if (was.pet !== job.pet) {
+      command("setJobPet", { id, pet: job.pet });
+    }
+  });
+
+  // Boss
+
+  to.attacks.forEach((attack, id) => {
+    const was = from.attacks.get(id);
+    if (was === undefined) {
+      command("addBossAttack", { id, attack: JSON.parse(attack) });
+    } else if (was !== attack) {
+      command("changeBossAttack", {
+        id,
+        attack: JSON.parse(attack),
+        updateAllWithSameName: false,
+        // the attack as it is here, not merged into the attack there
+        replace: true,
+      });
+    }
+  });
+
+  to.downtimes.forEach((downtime, id) => {
+    const was = from.downtimes.get(id);
+    if (!was) {
+      command("addDowntime", {
+        id,
+        start: downtime.start,
+        end: downtime.end,
+        color: downtime.color,
+        comment: downtime.comment,
+      });
+      return;
+    }
+    if (was.start !== downtime.start || was.end !== downtime.end) {
+      command("changeDowntime", { id, start: downtime.start, end: downtime.end });
+    }
+    if (was.color !== downtime.color) {
+      command("changeDowntimeColor", { id, newColor: downtime.color });
+    }
+    if (was.comment !== downtime.comment) {
+      command("changeDowntimeComment", { id, newComment: downtime.comment });
+    }
+  });
+
+  // Usages
+
+  to.usages.forEach((usage, id) => {
+    const was = from.usages.get(id);
+    const replaced = was && (was.job !== usage.job || was.ability !== usage.ability);
+    if (!was || replaced) {
+      command("useAbility", {
+        id,
+        jobGroup: usage.job,
+        abilityName: usage.ability,
+        time: usage.start,
+        loaded: usage.loaded,
+        jobActor: null,
+        settings: JSON.parse(usage.settings),
+        // it is there, whatever it overlaps
+        force: true,
+      });
+      return;
+    }
+    if (was.start !== usage.start) {
+      command("moveAbility", { id, moveTo: usage.start });
+    }
+    if (was.settings !== usage.settings) {
+      command("changeAbilitySettings", { id, newSettings: usage.settings });
+    }
+  });
+
+  to.stances.forEach((stance, id) => {
+    const was = from.stances.get(id);
+    if (!was || was.job !== stance.job || was.ability !== stance.ability) {
+      command("addStance", {
+        id,
+        jobGroup: stance.job,
+        abilityName: stance.ability,
+        start: stance.start,
+        end: stance.end,
+        loaded: stance.loaded,
+      });
+      return;
+    }
+    if (was.start !== stance.start || was.end !== stance.end) {
+      command("moveStance", {
+        id,
+        moveStartTo: stance.start,
+        moveEndTo: stance.end,
+      });
+    }
+  });
+
+  // adding or removing a tank changes the target by itself, differently on each side
+  if (from.target !== to.target || addedJobs.length || removedJobs.length) {
+    command("switchTarget", { prevTarget: from.target, newTarget: to.target });
+  }
+
+  return commands;
+}
+
+/** True when both states are the same for every client. */
+export function sameSyncState(a: ISyncState, b: ISyncState): boolean {
+  return diffSyncState(a, b).length === 0 && diffSyncState(b, a).length === 0;
+}
+
+function keysOf<T>(map: Map<string, T>): string[] {
+  return Array.from(map.keys());
+}

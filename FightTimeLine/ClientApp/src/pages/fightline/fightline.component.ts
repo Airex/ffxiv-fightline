@@ -34,7 +34,8 @@ import {
 import { PresenterManager } from "../../core/PresentationManager";
 
 import { IdGenerator } from "../../core/Generators";
-import { ICommandData } from "../../core/UndoRedo";
+import { ILocalOp } from "../../core/UndoRedo";
+import { FightSyncSession, SyncFailure } from "../../core/Collab/FightSyncSession";
 import * as Gameserviceprovider from "../../services/game.service-provider";
 import * as GameServiceInterface from "../../services/game.service-interface";
 import * as SerializeController from "../../core/SerializeController";
@@ -59,8 +60,7 @@ import {
   SettingsService,
   LocalStorageService,
   FightHubService,
-  IStartSessionHandlers,
-  IConnectToSessionHandlers,
+  FightSyncService,
 } from "src/services";
 import { getTimeGoodAbilityToUse } from "src/core/Defensives/functions";
 import { ChangeBossAttackCommand } from "src/core/commands/ChangeBossAttackCommand";
@@ -91,6 +91,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
   private presenterManager: PresenterManager;
   jobs = this.gameService.jobRegistry.getJobs();
   private worker: Worker;
+  private reloading = false;
 
   public constructor(
     private recent: RecentActivityService,
@@ -109,7 +110,8 @@ export class FightLineComponent implements OnInit, OnDestroy {
     private dialogService: DialogService,
     private settingsService: SettingsService,
     private storage: LocalStorageService,
-    public fightHubService: FightHubService
+    public fightHubService: FightHubService,
+    public sync: FightSyncService
   ) {
     this.presenterManager = visStorage.presenter;
 
@@ -412,7 +414,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
             (value) => {
               this.fightId = value.id;
               this.location.replaceState("/" + value.id);
-              this.startSession()
+              this.startSession(value.seq)
                 .then(() => {
                   this.recent.register({
                     name: parser.fight.name,
@@ -506,8 +508,14 @@ export class FightLineComponent implements OnInit, OnDestroy {
     }
 
     this.dialogService
-      .openSaveFight(() =>
-        this.fightLineController.createSerializer().serializeFight()
+      .openSaveFight(
+        () => this.serializeForSave(),
+        // The save tells which commands are in it. For that every change made here
+        // needs its place among those of the others, which the server gives.
+        () =>
+          this.sync.session
+            ? this.sync.session.settled(3000)
+            : Promise.resolve(true)
       )
       .then((result) => {
         if (result !== null && result !== undefined) {
@@ -558,24 +566,42 @@ export class FightLineComponent implements OnInit, OnDestroy {
     if (!id || (previous && previous.toLowerCase() === id.toLowerCase())) {
       return;
     }
+    // The commands of the saved fight all get an id above those known here now.
+    // What is still to be sent for the fight left behind is sent before it is let go.
+    const seq = this.sync.session ? this.sync.session.watermark : 0;
     this.fightId = id;
     this.presenterManager.save(this.fightId);
-    this.fightHubService
-      .disconnect(previous)
-      .then(() => this.startSession())
-      .catch(() => {});
+    this.startSession(seq);
   }
 
+  /**
+   * The fight as it is saved, with the place it has among its commands: loading it
+   * executes the commands stored after that place on top of it.
+   */
+  private serializeForSave(): M.IFight {
+    const session = this.sync.session;
+    const position =
+      session && session.started
+        ? {
+            seq: session.watermark,
+            own: { o: session.origin, n: session.lastOwn },
+          }
+        : undefined;
+    return this.fightLineController.createSerializer().serializeFight(position);
+  }
+
+  // Undo and redo are for what was done on this page. The others get what they
+  // changed, through commandExecuted like any other change.
   onUndo(): void {
     this.fightLineController.undo();
     this.planArea.refresh();
-    this.onCommand({ name: "undo" });
+    this.sidepanel.refresh();
   }
 
   onRedo(): void {
     this.fightLineController.redo();
     this.planArea.refresh();
-    this.onCommand({ name: "redo" });
+    this.sidepanel.refresh();
   }
 
   private startNew() {
@@ -595,7 +621,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
             source: ActivitySource.Timeline,
             id: value.id.toLowerCase(),
           });
-          this.startSession().finally(() => {
+          this.startSession(value.seq).finally(() => {
             ref.close();
           });
         },
@@ -645,49 +671,68 @@ export class FightLineComponent implements OnInit, OnDestroy {
             // what was changed on this device since the save takes over
             this.presenterManager.load(fight.id);
 
-            this.fightService
-              .getCommands(this.fightId, new Date(fight.dateModified).valueOf())
-              .subscribe({
-                next: (commands) => {
-                  this.connectToSession()
-                    .finally(() => {
-                      try {
-                        // jobs get the abilities and traits of a level when
-                        // they are added: set the level of the fight first
-                        this.visStorage.holders.level =
-                          this.presenterManager.fightLevel;
-                        this.gameService.jobRegistry.setLevel(
-                          this.presenterManager.fightLevel
-                        );
-                        this.fightLineController.loadFight(
-                          fight,
-                          loadedData,
-                          commands.map((cmd) => JSON.parse(cmd.data))
-                        );
-                        if (preset) {
-                          console.log("loading preset");
-                          this.fightLineController.loadPreset(preset);
-                        }
-                      } catch (error) {
-                        this.notification.error(
-                          "We are unable to load this fight. Dev team is already informed about this case"
-                        );
-                      }
-                      // after the fight is loaded: the window ends at its last boss attack
-                      this.planArea.setInitialWindow(
-                        this.fightLineController.getLatestBossAttackTime(),
-                        2
-                      );
-                      this.planArea.refresh();
-                      ref.close();
-                    });
-                },
-                error: (error) => {
-                  console.log(error);
-                  this.notification.error("Unable to load data");
-                  ref.close();
-                },
-              });
+            // Follow the fight before its commands are read: what others do from here on
+            // is pushed and kept until the fight is loaded, nothing falls in between.
+            const session = this.follow();
+
+            // The saved data tells the last command that is in it. Fights saved by
+            // older versions do not: for them it is the commands stored after the save.
+            const seq: number =
+              loadedData && typeof loadedData.seq === "number"
+                ? loadedData.seq
+                : undefined;
+            const stored =
+              seq !== undefined
+                ? this.fightService.getCommandsAfter(this.fightId, seq)
+                : this.fightService.getCommandsSince(
+                    this.fightId,
+                    new Date(fight.dateModified).valueOf()
+                  );
+
+            stored.subscribe({
+              next: (page) => {
+                try {
+                  // jobs get the abilities and traits of a level when
+                  // they are added: set the level of the fight first
+                  this.visStorage.holders.level =
+                    this.presenterManager.fightLevel;
+                  this.gameService.jobRegistry.setLevel(
+                    this.presenterManager.fightLevel
+                  );
+                  this.fightLineController.loadFight(
+                    fight,
+                    loadedData,
+                    session.prepareReplay(
+                      (page && page.items) || [],
+                      (loadedData && loadedData.own) || undefined
+                    )
+                  );
+                  if (preset) {
+                    console.log("loading preset");
+                    this.fightLineController.loadPreset(preset);
+                  }
+                } catch (error) {
+                  console.error(error);
+                  this.notification.error(
+                    "We are unable to load this fight. Dev team is already informed about this case"
+                  );
+                }
+                session.start(Math.max((page && page.lastId) || 0, seq || 0));
+                // after the fight is loaded: the window ends at its last boss attack
+                this.planArea.setInitialWindow(
+                  this.fightLineController.getLatestBossAttackTime(),
+                  2
+                );
+                this.planArea.refresh();
+                ref.close();
+              },
+              error: (error) => {
+                console.log(error);
+                this.sync.close();
+                this.notification.error("Unable to load data");
+                ref.close();
+              },
+            });
           } else {
             ref.close();
           }
@@ -737,7 +782,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
           (value) => {
             this.fightId = value.id;
             this.location.replaceState("/" + value.id);
-            this.startSession()
+            this.startSession(value.seq)
               .then(() => {
                 const settings = this.settingsService.load();
 
@@ -784,13 +829,9 @@ export class FightLineComponent implements OnInit, OnDestroy {
     });
   }
 
-  onCommand(data: ICommandData) {
-    console.log("adding command in fightline.onCommand");
-    this.fightService
-      .addCommand(this.fightId, JSON.stringify(data))
-      .subscribe((result) => {
-        this.fightHubService.sendCommand(this.fightId, "", result.id);
-      });
+  /** A change made on this page: it is stored and the others who follow the fight get it. */
+  onCommand(op: ILocalOp) {
+    this.sync.submit(op);
     this.sidepanel.refresh();
   }
 
@@ -814,8 +855,8 @@ export class FightLineComponent implements OnInit, OnDestroy {
     this.fightLineController.downtimeChanged.subscribe(() => {
       this.toolsManager.refresh();
     });
-    this.fightLineController.commandExecuted.subscribe((data: ICommandData) => {
-      this.onCommand(data);
+    this.fightLineController.commandExecuted.subscribe((op: ILocalOp) => {
+      this.onCommand(op);
     });
 
     this.subscribeToDispatcher(this.dispatcher);
@@ -830,56 +871,73 @@ export class FightLineComponent implements OnInit, OnDestroy {
     });
   }
 
-  startSession(): Promise<void> {
-    if (!Environment.environment.production) {
-      return Promise.resolve();
-    }
+  /**
+   * Starts following a fight that is as it is on this page: a new one, or the one a save
+   * made of it.
+   * @param seq the commands of the fight all have an id above this one
+   */
+  startSession(seq?: number): Promise<void> {
+    this.follow().start(seq || 0);
+    return Promise.resolve();
+  }
 
-    const promise = new Promise<void>((resolve, reject) => {
-      const handlers: IStartSessionHandlers = {
-        onCommand: ((data: M.IHubCommand) =>
-          this.handleRemoteCommand(data.id, data.userId)).bind(this),
-        onConnected: ((data: M.IHubUser) =>
-          this.notification.showUserConnected(data)).bind(this),
-        onDisconnected: ((data: M.IHubUser) =>
-          this.notification.showUserDisconnected(data)).bind(this),
-      };
+  /**
+   * Starts following the fight of this page: its changes are stored and go to the others,
+   * theirs come here. The connection to the others is made, and made again when it is
+   * lost, without the page waiting for it: the fight can be worked on meanwhile.
+   * `start` of the session it gives tells that the fight is loaded.
+   */
+  private follow(): FightSyncSession {
+    const settings = this.settingsService.load();
+    const name =
+      settings.teamwork.displayName ||
+      this.authenticationService.username ||
+      "Anonymous";
 
-      const settings = this.settingsService.load();
-      const name =
-        settings.teamwork.displayName ||
-        this.authenticationService.username ||
-        "Anonymous";
-
-      this.fightHubService
-        .startSession(this.fightId, name, handlers)
-        .then(() => {
-          this.notification.showSessionStarted();
-          resolve();
-        })
-        .catch(() => {
-          this.notification.showUnableToStartSession();
-          reject();
-        });
+    return this.sync.open(this.fightId, name, {
+      applyRemote: (data) => this.fightLineController.applyRemote(data),
+      changed: () => this.planArea.refresh(),
+      active: (user) => this.ping(user, false),
+      reload: (reason) => this.reloadFight(reason),
+      userConnected: (user) => this.notification.showUserConnected(user),
+      userDisconnected: (user) => this.notification.showUserDisconnected(user),
     });
-    return promise;
   }
 
   stopSession() {
-    this.fightHubService.disconnect(this.fightId);
+    this.sync.close();
   }
 
-  handleRemoteCommand(id: string, userId: string) {
-    this.ping(userId, false);
+  /**
+   * The fight on this page cannot be kept the same as it is for the others. The server
+   * has every change in the order they count in: load the fight from there.
+   */
+  private reloadFight(reason: SyncFailure): void {
+    if (this.reloading) {
+      return;
+    }
+    this.reloading = true;
+    console.warn("The fight is loaded again: " + reason);
 
-    this.fightService.getCommand(+id).subscribe(
-      (data: ICommandData) => {
-        this.handleRemoteCommandData(data);
-      },
-      (error) => {
-        console.log(error);
-      }
+    if (!this.sync.mayReload()) {
+      this.notification.error(
+        "This page cannot keep up with the changes to the fight. Reload it to go on."
+      );
+      return;
+    }
+
+    this.notification.warn(
+      reason === "rejected"
+        ? "The server does not take changes to this fight. Loading it again."
+        : "This page is out of step with the fight. Loading it again."
     );
+    const session = this.sync.session;
+    // what was done here goes to the server first
+    const stored =
+      session && reason !== "rejected"
+        ? session.settled(3000)
+        : Promise.resolve(true);
+    stored.then(() => setTimeout(() => window.location.reload(), 1500));
   }
 
   ping(id: string, owner: boolean): void {
@@ -889,36 +947,6 @@ export class FightLineComponent implements OnInit, OnDestroy {
     if (pingComponent) {
       pingComponent.ping();
     }
-  }
-
-  handleRemoteCommandData(data: ICommandData) {
-    this.fightLineController.execute(data);
-    this.planArea.refresh();
-  }
-
-  connectToSession() {
-    const handlers: IConnectToSessionHandlers = {
-      onCommand: ((data: M.IHubCommand) =>
-        this.handleRemoteCommand(data.id, data.userId)).bind(this),
-      onConnected: ((data: M.IHubUser) =>
-        this.notification.showUserConnected(data)).bind(this),
-      onDisconnected: ((data: M.IHubUser) =>
-        this.notification.showUserDisconnected(data)).bind(this),
-    };
-
-    const settings = this.settingsService.load();
-    const name =
-      settings.teamwork.displayName ||
-      this.authenticationService.username ||
-      "Anonymous";
-    return this.fightHubService
-      .connect(this.fightId, name, handlers)
-      .then(() => {
-        this.notification.showConnectedToSession();
-      })
-      .catch(() => {
-        this.notification.showConnectedToSessionError();
-      });
   }
 
   @HostListener("window:beforeunload", ["$event"])

@@ -5,6 +5,7 @@ import * as Jobregistryserviceinterface from "../services/jobregistry.service-in
 import * as Holders from "./Holders";
 import * as Index from "./Maps/index";
 import { CombinedCommand } from "./commands/CombinedCommand";
+import { captureSyncState, diffSyncState } from "./Collab/SyncState";
 
 export interface ICommandExecutionContext {
   idGen: IdGenerator;
@@ -29,13 +30,37 @@ export interface IUpdateOptions {
   updateFilters?: boolean;
 }
 
+/**
+ * A change made on this client that the other clients of the fight have to get.
+ *
+ * The others apply `data`, in the order the server stored the changes of all clients.
+ * This client has applied its change before the server gave it a place in that order.
+ * When a change of another client turns out to come first, the changes made here
+ * are taken back, that one is applied, and they are applied again on top of it:
+ * every client then went through the same changes in the same order.
+ */
+export interface ILocalOp {
+  /** What the other clients execute. */
+  readonly data: ICommandData;
+  /** Takes the change back. Called when it is the last change applied here. */
+  rollback(): void;
+  /** Applies `data` as another client does. Called after a rollback. */
+  reapply(): void;
+}
+
+/** A command on the undo or redo stack. */
+interface IStackEntry {
+  /** Null when the command had no effect any more as it was applied again. */
+  command: Command | null;
+}
+
 export class UndoRedoController {
-  private undoCommands = new Array<Command>();
-  private redoCommands = new Array<Command>();
+  private undoCommands = new Array<IStackEntry>();
+  private redoCommands = new Array<IStackEntry>();
   private context: ICommandExecutionContext;
 
   public changed = new EventEmitter<void>();
-  public executed = new EventEmitter<ICommandData>();
+  public executed = new EventEmitter<ILocalOp>();
   private fireExecuted = true;
 
   public turnOnFireExecuted() {
@@ -46,55 +71,166 @@ export class UndoRedoController {
     this.fireExecuted = false;
   }
 
-  constructor(context: ICommandExecutionContext) {
+  /**
+   * @param createCommand builds a command from what `serialize` gave, the way
+   * a client that receives the command does
+   */
+  constructor(
+    context: ICommandExecutionContext,
+    private createCommand: (data: ICommandData) => Command | null
+  ) {
     this.context = context;
   }
 
-
-
+  /**
+   * Executes a command made on this client: it can be undone here.
+   */
   public execute(cmd: Command | Command[], fireExecuted: boolean = true) {
-
     const command = Array.isArray(cmd) ? new CombinedCommand(cmd) : cmd;
 
     try {
       command.execute(this.getContext());
-      if (command.undoredo) {
-        this.undoCommands.push(command);
-        delete this.redoCommands;
-        this.redoCommands = new Array<Command>();
-        this.changed.emit();
-      }
-      if (fireExecuted && this.fireExecuted) {
-        this.executed.emit(command.serialize());
-      }
     } catch (error) {
       console.error(error);
-      // console.log("Unable to execute command " + JSON.stringify(command.serialize()));
+      return;
+    }
+
+    let entry: IStackEntry = null;
+    if (command.undoredo) {
+      entry = { command };
+      this.undoCommands.push(entry);
+      this.redoCommands = new Array<IStackEntry>();
+      this.changed.emit();
+    }
+
+    if (fireExecuted && this.fireExecuted) {
+      this.fire(() =>
+        this.createOp(
+          command.serialize(),
+          () => command.reverse(this.getContext()),
+          entry
+        )
+      );
+    }
+  }
+
+  /**
+   * Executes a command another client made. It is not for this client to undo.
+   * Returns false when the command failed.
+   */
+  public executeRemote(command: Command): boolean {
+    try {
+      command.execute(this.getContext());
+      return true;
+    } catch (error) {
+      console.error(error);
+      return false;
     }
   }
 
   public clear() {
-    delete this.undoCommands;
-    this.undoCommands = new Array<Command>();
-
-    delete this.redoCommands;
-    this.redoCommands = new Array<Command>();
+    this.undoCommands = new Array<IStackEntry>();
+    this.redoCommands = new Array<IStackEntry>();
     this.changed.emit();
   }
 
+  /**
+   * Takes back the last command made on this client that is not taken back yet.
+   *
+   * The other clients are not told "undo": their history is another one. They get
+   * the commands that make the same change to the fight as the undo made here.
+   */
   public undo(): void {
-    if (this.undoCommands.length === 0) { return; }
-    const last = this.undoCommands.pop();
-    last.reverse(this.getContext());
-    this.redoCommands.push(last);
+    const entry = this.take(this.undoCommands);
+    if (!entry) { return; }
+
+    const context = this.getContext();
+    const fire = this.fireExecuted;
+    const before = fire ? captureSyncState(context.holders) : null;
+
+    let reversed = true;
+    try {
+      entry.command.reverse(context);
+    } catch (error) {
+      // e.g. what the command changed was removed by another client
+      console.error(error);
+      reversed = false;
+    }
+    if (reversed) {
+      this.redoCommands.push(entry);
+    }
+    this.changed.emit();
+
+    if (!fire) { return; }
+
+    this.fire(() => {
+      const after = captureSyncState(context.holders);
+      const forward = diffSyncState(before, after);
+      if (!forward.length) { return null; }
+      const backward = diffSyncState(after, before);
+      return this.createOp(
+        { name: "combined", params: { commands: forward } },
+        () => this.run({ name: "combined", params: { commands: backward } }),
+        null
+      );
+    });
+  }
+
+  /**
+   * Executes again the last command taken back on this client.
+   */
+  public redo(): void {
+    const entry = this.take(this.redoCommands);
+    if (!entry) { return; }
+
+    const command = entry.command;
+    try {
+      command.execute(this.getContext());
+    } catch (error) {
+      console.error(error);
+      this.changed.emit();
+      return;
+    }
+    this.undoCommands.push(entry);
+    this.changed.emit();
+
+    if (this.fireExecuted) {
+      this.fire(() =>
+        this.createOp(
+          command.serialize(),
+          () => command.reverse(this.getContext()),
+          entry
+        )
+      );
+    }
+  }
+
+  /**
+   * An "undo" as fights stored it before undo became a matter of each client:
+   * takes back the last command executed, whoever made it. Only for loading such a fight.
+   */
+  public replayUndo(): void {
+    const entry = this.take(this.undoCommands);
+    if (!entry) { return; }
+    try {
+      entry.command.reverse(this.getContext());
+      this.redoCommands.push(entry);
+    } catch (error) {
+      console.error(error);
+    }
     this.changed.emit();
   }
 
-  public redo(): void {
-    if (this.redoCommands.length === 0) { return; }
-    const last = this.redoCommands.pop();
-    last.execute(this.getContext());
-    this.undoCommands.push(last);
+  /** A "redo" as fights stored it. See replayUndo. */
+  public replayRedo(): void {
+    const entry = this.take(this.redoCommands);
+    if (!entry) { return; }
+    try {
+      entry.command.execute(this.getContext());
+      this.undoCommands.push(entry);
+    } catch (error) {
+      console.error(error);
+    }
     this.changed.emit();
   }
 
@@ -103,11 +239,69 @@ export class UndoRedoController {
   }
 
   public canUndo(): boolean {
-    return this.undoCommands.length > 0;
+    return this.undoCommands.some((entry) => !!entry.command);
   }
 
   public canRedo(): boolean {
-    return this.redoCommands.length > 0;
+    return this.redoCommands.some((entry) => !!entry.command);
+  }
+
+  /** The last command of the stack that still has an effect. */
+  private take(stack: IStackEntry[]): IStackEntry | null {
+    while (stack.length) {
+      const entry = stack.pop();
+      if (entry.command) {
+        return entry;
+      }
+    }
+    return null;
+  }
+
+  private run(data: ICommandData): void {
+    const command = this.createCommand(data);
+    if (command) {
+      command.execute(this.getContext());
+    }
+  }
+
+  private createOp(
+    data: ICommandData,
+    rollback: () => void,
+    entry: IStackEntry | null
+  ): ILocalOp {
+    const op = {
+      data,
+      rollback,
+      reapply: () => {
+        // until it is executed again the change is not there
+        op.rollback = () => {};
+        if (entry) {
+          entry.command = null;
+        }
+        const command = this.createCommand(data);
+        if (!command) { return; }
+        // When this throws the command does not fit the fight any more. It fails
+        // the same way on the other clients.
+        command.execute(this.getContext());
+        op.rollback = () => command.reverse(this.getContext());
+        if (entry) {
+          entry.command = command;
+        }
+      },
+    };
+    return op;
+  }
+
+  /** The command is executed here whatever happens to telling the others about it. */
+  private fire(create: () => ILocalOp | null): void {
+    try {
+      const op = create();
+      if (op) {
+        this.executed.emit(op);
+      }
+    } catch (error) {
+      console.error(error);
+    }
   }
 }
 
@@ -116,6 +310,10 @@ export interface ICommandData {
   params?: {
     [name: string]: any;
   };
+  /** The editing session the command comes from. Set when the command is sent. */
+  o?: string;
+  /** Number of the command among those of its editing session. */
+  n?: number;
 }
 
 export abstract class Command {
@@ -126,11 +324,3 @@ export abstract class Command {
     return true;
   }
 }
-
-
-
-
-
-
-
-

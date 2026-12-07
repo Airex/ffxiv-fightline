@@ -1,5 +1,5 @@
 import { Injectable } from "@angular/core";
-import { Observable, of, EMPTY } from "rxjs";
+import { Observable, of } from "rxjs";
 import { expand, take, concat, toArray, map, delay } from "rxjs/operators";
 import {
   IBoss,
@@ -9,10 +9,14 @@ import {
   SyncOperation,
   ICommandEntry,
 } from "../../core/Models";
+import { ISyncPage, ISyncReceipt } from "../../core/Collab/FightSyncSession";
 import { IFightService } from "./fight.service-interface";
 
 @Injectable()
 export class FightsMockService implements IFightService {
+  // ids of the commands made on this page, above those of the example fight
+  private lastCommandId = 1000;
+
   newFight(fraction: string = ""): Observable<IFight> {
     return of({
       id: "dummy", // +Guid.create().toString().toLowerCase().replace(/-/,""),
@@ -26,18 +30,29 @@ export class FightsMockService implements IFightService {
     });
   }
 
-  addCommand(fight: string, data): Observable<any> {
+  addCommands(fight: string, origin: string, first: number, connection: string | null, commands: string[]): Observable<ISyncReceipt> {
     const ms = localStorage.getItem("fight_mock");
     const d = !!ms ? JSON.parse(ms) : [];
-    d.push({ data });
+    commands.forEach((data) => d.push({ data }));
     localStorage.setItem("fight_mock", JSON.stringify(d));
-    return EMPTY;
+    const prev = this.lastCommandId;
+    const ids = commands.map(() => ++this.lastCommandId);
+    return of({ prev, ids });
   }
 
-  getCommands(fight: string, timestamp: number): Observable<ICommandEntry[]> {
-    const ms = localStorage.getItem("fight_mock");
-    // const d = !!ms? JSON.parse(ms): []
-    // return of([]);
+  getCommandsAfter(fight: string, after: number): Observable<ISyncPage> {
+    return of({ items: [], lastId: this.lastCommandId });
+  }
+
+  getCommandsSince(fight: string, timestamp: number): Observable<ISyncPage> {
+    const d = this.exampleCommands();
+    return of({
+      items: d.map((entry, index) => ({ id: index + 1, data: entry.data })),
+      lastId: this.lastCommandId,
+    });
+  }
+
+  private exampleCommands(): ICommandEntry[] {
     const d = [
       {
         userName: "anonymous",
@@ -94,11 +109,7 @@ export class FightsMockService implements IFightService {
         timestamp: "2023-05-02T22:48:19.462529+00:00",
       },
     ];
-    return of(d);
-  }
-
-  getCommand(id: number): Observable<string> {
-    return EMPTY;
+    return d;
   }
 
   getBosses(

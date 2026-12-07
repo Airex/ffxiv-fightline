@@ -24,6 +24,7 @@ namespace FightTimeLine.DataLayer
      }
 
      [Table("Fights")]
+     [Index(nameof(Identifier))]
      public class FightEntity
      {
           [Key]
@@ -51,7 +52,13 @@ namespace FightTimeLine.DataLayer
           public bool IsAdmin { get; set; }
      }
 
+     // The commands of a fight are read by fight and id. The index is created with a new
+     // database only (there are no migrations): on a database that exists it is created by hand,
+     //   CREATE INDEX IX_Commands_Fight_Id ON Commands (Fight, Id);
+     // and, for the fights themselves,
+     //   CREATE INDEX IX_Fights_Identifier ON Fights (Identifier);
      [Table("Commands")]
+     [Index(nameof(Fight), nameof(Id))]
      public class CommandEntity
      {
           [Key]

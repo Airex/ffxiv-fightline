@@ -125,6 +125,8 @@ export interface IFight {
   dateCreated?: Date;
   game: string;
   level?: number;
+  /** For a new fight: its commands all get an id above this one. */
+  seq?: number;
 }
 
 export interface ICommandEntry {
@@ -134,14 +136,30 @@ export interface ICommandEntry {
   timeStamp?: Date;
 }
 
+/** The "command" hub event of clients that send each command on its own. */
 export interface IHubCommand {
   id: string;
   userId: string;
 }
 
 export interface IHubUser {
+  /** The hub connection. A client that reconnects gets another one. */
   id: string;
   name: string;
+  /** The editing session of the client. It stays when the client reconnects. */
+  origin?: string;
+}
+
+/** The "commands" hub event: commands of a fight the server stored one after another. */
+export interface IHubCommands {
+  fight: string;
+  /** Id of the command of the fight stored before the first item, null when the server does not know. */
+  prev: number | null;
+  /** The editing session the commands come from. */
+  origin?: string;
+  /** The hub connection they come from. */
+  user?: string;
+  items: { id: number; data: string | null }[];
 }
 
 export interface IDetectionDependencies {
