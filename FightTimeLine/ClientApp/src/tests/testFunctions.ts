@@ -54,7 +54,7 @@ type AbilityFn = (
   a: AbilityPlayData
 ) => AbilityPlayData;
 
-function createHolders() {
+export function createHolders() {
   const mainTimeline = {
     items: new DataSet<DataItem>([], {}),
     groups: new DataSet<DataGroup>([], {}),
@@ -68,7 +68,7 @@ function createHolders() {
   return new Holders(mainTimeline, bossTimeline);
 }
 
-function createController(holders) {
+export function createController(holders) {
   const storage = new LocalStorageService();
   const settingsService = new SettingsService(storage);
   const pm = new PresenterManager(storage);

@@ -3,6 +3,7 @@ import * as M from "../../core/Models";
 import * as S from "../../services/index";
 import { Holders } from "../../core/Holders";
 import { AbilityMap } from "../../core/Maps/index";
+import { Utils } from "../../core/Utils";
 import { DomSanitizer } from "@angular/platform-browser";
 import { FFXIVApiService } from "src/services/FFxivApiService";
 import { VisStorageService } from "src/services/VisStorageService";
@@ -97,7 +98,7 @@ export class JobAbilityComponent implements OnDestroy, ISidePanelComponent {
           const description = a[propName];
           if (description) {
             const trimmed = description.replace(new RegExp("\\n+", "g"), "<br />").replace(new RegExp("(<br />)+", "g"), "<br/>");
-            this.description = this.sanitizer.bypassSecurityTrustHtml(trimmed);
+            this.description = this.sanitizer.bypassSecurityTrustHtml(Utils.sanitizeDescription(trimmed));
           } else {
             this.description = "";
           }

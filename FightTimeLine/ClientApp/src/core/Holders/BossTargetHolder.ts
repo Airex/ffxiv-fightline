@@ -7,8 +7,16 @@ export class BossTargetHolder extends BaseHolder<
   DataItem,
   BossTargetMap
 > {
+  private readonly defaultInitial: string;
+
   constructor(private visItems: DataSetDataItem, private initial: string) {
     super();
+    this.defaultInitial = initial;
+  }
+
+  /** Back to the target the holder was created with, for starting another fight. */
+  resetInitialBossTarget(): void {
+    this.initial = this.defaultInitial;
   }
 
   add(i: BossTargetMap): void {

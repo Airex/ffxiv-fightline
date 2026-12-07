@@ -11,7 +11,7 @@ import { CheckBoxColumn } from "./CheckBoxColumn";
 import { IAbility, Role } from "src/core/Models";
 import {
   abilityLevelValid,
-  getAvailabilitiesForAbility,
+  getAvailableRangesForAbility,
 } from "src/core/Defensives/functions";
 import { Subject } from "rxjs";
 import { Command } from "src/core/UndoRedo";
@@ -62,7 +62,7 @@ export class JobWithActionsColumn
           jobMap.id,
           ability.name
         );
-        const avails = getAvailabilitiesForAbility(data)(ab);
+        const avails = getAvailableRangesForAbility(data)(ab);
 
         return new CheckBoxColumn(this.onExecuted, jobMap, ability, avails);
       });

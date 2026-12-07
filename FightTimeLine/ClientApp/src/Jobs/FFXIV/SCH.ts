@@ -100,7 +100,11 @@ const statuses = MapStatuses({
   },
   protraction: {
     duration: 10,
-    effects: [Effects.hpIncrease.solo(10), Effects.healingIncrease.self(10)],
+    effects: [
+      Effects.hpIncrease.solo(10),
+      // raises the healing received by the target, not the healing done by the user
+      Effects.incomingHealingIncrease.solo(10),
+    ],
   },
   expedient: {
     duration: 20,

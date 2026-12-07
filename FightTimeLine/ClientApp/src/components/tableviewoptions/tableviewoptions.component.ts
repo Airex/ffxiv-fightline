@@ -26,7 +26,7 @@ export class TableViewOptionsComponent implements OnInit, OnDestroy {
 
   @Input() set settings(value: ITableOptionSettings) {
     this.settingsInternal = value;
-    this.options = this.settingsInternal?.reduce((acc, s) => { acc[s.name] = s.initialValue || s.defaultValue; return acc; }, {});
+    this.options = this.settingsInternal?.reduce((acc, s) => { acc[s.name] = s.initialValue ?? s.defaultValue; return acc; }, {});
     this.createForm(this.settingsInternal);
   }
 
@@ -37,7 +37,7 @@ export class TableViewOptionsComponent implements OnInit, OnDestroy {
 
     if (opts) {
       for (const d of opts) {
-        const value = d.initialValue || d.defaultValue;
+        const value = d.initialValue ?? d.defaultValue;
         groups[d.name] = new UntypedFormControl(value);
       }
     }

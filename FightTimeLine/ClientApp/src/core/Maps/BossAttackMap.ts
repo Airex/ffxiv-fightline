@@ -15,11 +15,23 @@ export class BossAttackMap extends BaseMap<string, DataItem, IBossAttackMapData>
 
   public visible = true;
 
-  onDataUpdate(data: IBossAttackMapData, originalData: IBossAttackMapData): void {
-    if (originalData && originalData.attack) {
-      this.attack.tags = originalData.attack.tags;
+  onDataUpdate(data: IBossAttackMapData, originalData?: IBossAttackMapData): void {
+    // applyData merges arrays index by index, so tags are replaced as a whole,
+    // but only when the patch carries them: a move patch holds just the offset.
+    // The copy keeps attacks updated together from sharing one array.
+    if (originalData?.attack?.tags !== undefined) {
+      this.attack.tags = originalData.attack.tags && [...originalData.attack.tags];
     }
     this.setItem(this.createBossAttack(this.id, data.attack, data.vertical));
+  }
+
+  /**
+   * Replaces the attack as a whole. applyData merges into the current attack
+   * and so cannot drop a key (pinned, color...) the restored attack lacks.
+   */
+  restoreAttack(attack: Models.IBossAbility): void {
+    this.data.attack = attack;
+    this.onDataUpdate(this.data);
   }
 
   constructor(presenter: Models.IPresenterData, id: string, data: IBossAttackMapData) {
@@ -89,7 +101,8 @@ export class BossAttackMap extends BaseMap<string, DataItem, IBossAttackMapData>
       type: "box",
       className: this.buildClass(cls),
       selectable: true,
-      title: attack.offset
+      // comes from saved data and is rendered as HTML
+      title: Utils.escapeHtml(attack.offset)
     } as DataItem;
   }
 

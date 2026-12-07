@@ -73,7 +73,8 @@ export class SerializeController {
           return {
             id: value.id,
             job: a.job.id,
-            name: a.translated,
+            // canonical (English) name: the loader resolves abilities by it, whatever the UI language
+            name: a.ability.name,
             start: Utils.formatTime(value.start),
             settings: JSON.stringify(value.settings),
           } as IAbilityUsageData;
@@ -104,6 +105,7 @@ export class SerializeController {
       filter: this.presenter.filter,
       importedFrom: this.data.importedFrom,
       view: this.presenter.view,
+      level: this.presenter.fightLevel,
       jobs: this.serializeJobs(),
       abilityMaps: abilitymaps,
       abilities,
@@ -122,8 +124,9 @@ export class SerializeController {
 
   serializeBoss(): IBoss {
 
+    // every attack, also those the current filter hides: the filter decides
+    // what is shown, saving only what is shown would delete the rest
     const attacks = this.holders.bossAttacks.getAll()
-      .filter(ab => ab.visible)
       .map(ab => {
         return {
           id: ab.id,
@@ -168,7 +171,8 @@ export class SerializeController {
     const map = this.holders.jobs.getAll()
       .map((value: JobMap) => ({
         id: value.id,
-        name: value.translated,
+        // canonical (English) name: the job registry is keyed by it, whatever the UI language
+        name: value.job.name,
         order: value.order,
         pet: value.pet,
         // filter: value.filter,
@@ -272,6 +276,8 @@ export interface IFightSerializeData {
   boss: IBoss;
   filter: IFilter;
   view: IView;
+  // level of the fight; fights saved by older versions do not have it
+  level?: number;
 }
 
 export interface IBossSerializeData {

@@ -1,6 +1,6 @@
 import * as FF from "./FFLogs";
 import * as M from "./Models";
-import { Utils } from "./Utils";
+import { Utils, startOffsetConst } from "./Utils";
 import { IDowntimeSerializeData } from "./SerializeController";
 
 export interface IProcessingContext {
@@ -49,7 +49,25 @@ const compare = (name: string, a1: number, a2: number): boolean => {
     e: (a1: number, a2: number) => a1 === a2,
     ne: (a1: number, a2: number) => a1 !== a2,
   };
-  return cmps[name](a1, a2);
+  // a condition saved without a comparer matches nothing
+  const cmp = cmps[name];
+  return cmp ? cmp(a1, a2) : false;
+};
+
+// FFLogs sends the resources of the actors only with some events
+const bossHpPercent = (event: FF.AbilityEvent): number | undefined => {
+  const withResources = event as {
+    sourceIsFriendly?: boolean;
+    sourceResources?: FF.ActorResources;
+    targetResources?: FF.ActorResources;
+  };
+  const boss = withResources.sourceIsFriendly
+    ? withResources.targetResources
+    : withResources.sourceResources;
+  if (!boss || !boss.maxHitPoints) {
+    return undefined;
+  }
+  return (boss.hitPoints / boss.maxHitPoints) * 100;
 };
 
 class Count extends Base {
@@ -68,14 +86,19 @@ class Count extends Base {
 }
 
 class Time extends Base {
-  offset: number;
+  offset: number | string;
   offsetComparer: string;
 
   process(event: FF.AbilityEvent, context: IProcessingContext) {
-    return compare(
-      this.offsetComparer,
-      Utils.getDateFromOffset(this.offset).valueOf() - context.startTime,
-      event.timestamp - context.startTime);
+    // "time of the event <comparer> configured offset", both in whole seconds
+    // since the start of the fight, as offsets are entered as mm:ss
+    const eventSeconds = Math.floor(
+      (event.timestamp - context.startTime) / 1000
+    );
+    const offsetSeconds = Math.round(
+      (Utils.getDateFromOffset(this.offset).valueOf() - startOffsetConst) / 1000
+    );
+    return compare(this.offsetComparer, eventSeconds, offsetSeconds);
   }
 
   constructor(val: any) {
@@ -84,11 +107,16 @@ class Time extends Base {
 }
 
 class Hp extends Base {
-  count: number;
-  countComparer: string;
+  // the names the sync settings dialog stores the condition under
+  hp: number;
+  hpComparer: string;
 
   process(event: FF.AbilityEvent, context: IProcessingContext) {
-    return compare(this.countComparer, (event as any).bossHp, this.count);
+    const bossHp = bossHpPercent(event);
+    if (bossHp === undefined) {
+      return false;
+    }
+    return compare(this.hpComparer, bossHp, this.hp);
   }
 
   constructor(val: any) {

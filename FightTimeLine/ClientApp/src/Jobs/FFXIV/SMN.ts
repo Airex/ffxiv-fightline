@@ -62,6 +62,7 @@ const abilities = [
     },
     cooldown: 1,
     xivDbId: 25836,
+    abilityType: AbilityType.Damage,
     levelAcquired: 86,
   },
   {
@@ -75,6 +76,7 @@ const abilities = [
     },
     cooldown: 1,
     xivDbId: 16518,
+    abilityType: AbilityType.Damage,
     levelAcquired: 80,
   },
   // {

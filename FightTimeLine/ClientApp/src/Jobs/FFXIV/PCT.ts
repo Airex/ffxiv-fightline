@@ -136,7 +136,7 @@ const abilities = [
     },
     cooldown: 120,
     xivDbId: 34686,
-    abilityType: AbilityType.Utility,
+    abilityType: AbilityType.PartyShield,
     levelAcquired: 70,
     statuses: [statuses.temperaGrassa],
   },

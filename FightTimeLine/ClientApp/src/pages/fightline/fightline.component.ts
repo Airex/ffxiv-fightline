@@ -344,7 +344,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
   }
 
   presetChanged(preset: string): void {
-    this.fightLineController.loadPreset(preset);
+    this.fightLineController.loadPreset(preset, this.fightId);
     this.location.replaceState(
       this.location.path(false).split("?")[0],
       "preset=" + encodeURIComponent(preset)
@@ -519,6 +519,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
           });
           this.fightLineController.updateFight(result);
           this.location.replaceState(`/${result.id}`);
+          this.switchToFight(result.id);
           this.notification.showFightSaved();
         }
       })
@@ -545,6 +546,24 @@ export class FightLineComponent implements OnInit, OnDestroy {
 
   openSettings(): void {
     this.dialogService.openSettings();
+  }
+
+  /**
+   * The first save of a new fight is stored under a new id. Keep working under it:
+   * otherwise later edits are still logged for the draft the page started with
+   * and are missing when the saved fight is opened again.
+   */
+  private switchToFight(id: string): void {
+    const previous = this.fightId;
+    if (!id || (previous && previous.toLowerCase() === id.toLowerCase())) {
+      return;
+    }
+    this.fightId = id;
+    this.presenterManager.save(this.fightId);
+    this.fightHubService
+      .disconnect(previous)
+      .then(() => this.startSession())
+      .catch(() => {});
   }
 
   onUndo(): void {
@@ -619,7 +638,11 @@ export class FightLineComponent implements OnInit, OnDestroy {
             if (loadedData.view) {
               this.presenterManager.view = loadedData.view;
             }
+            if (loadedData.level) {
+              this.presenterManager.fightLevel = loadedData.level;
+            }
 
+            // what was changed on this device since the save takes over
             this.presenterManager.load(fight.id);
 
             this.fightService
@@ -627,15 +650,15 @@ export class FightLineComponent implements OnInit, OnDestroy {
               .subscribe({
                 next: (commands) => {
                   this.connectToSession()
-                    .then(() => {
-                      this.planArea.setInitialWindow(
-                        this.fightLineController.getLatestBossAttackTime(),
-                        2
-                      );
-                      this.planArea.refresh();
-                    })
                     .finally(() => {
                       try {
+                        // jobs get the abilities and traits of a level when
+                        // they are added: set the level of the fight first
+                        this.visStorage.holders.level =
+                          this.presenterManager.fightLevel;
+                        this.gameService.jobRegistry.setLevel(
+                          this.presenterManager.fightLevel
+                        );
                         this.fightLineController.loadFight(
                           fight,
                           loadedData,
@@ -650,6 +673,12 @@ export class FightLineComponent implements OnInit, OnDestroy {
                           "We are unable to load this fight. Dev team is already informed about this case"
                         );
                       }
+                      // after the fight is loaded: the window ends at its last boss attack
+                      this.planArea.setInitialWindow(
+                        this.fightLineController.getLatestBossAttackTime(),
+                        2
+                      );
+                      this.planArea.refresh();
                       ref.close();
                     });
                 },
@@ -767,6 +796,8 @@ export class FightLineComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.visStorage.clear();
+    // the registry is shared between pages: start from the level a new presenter state has
+    this.gameService.jobRegistry.setLevel(100);
     this.fightLineController = new FightTimeLineController(
       this.idgen,
       this.visStorage.holders,
@@ -1207,55 +1238,64 @@ export class FightLineComponent implements OnInit, OnDestroy {
         };
 
         this.progressBar.start();
-        const source = this.fightLineController.data.importedFrom;
-        if (source) {
-          const [code, fight] = source.split(":");
-          const parser = await this.gameService.dataService.getEvents(
-            code,
-            +fight,
-            { bossAttacksOnly: true },
-            (percentage) => this.progressBar.set(percentage * 100)
-          );
-
-          const enemyAttacks = parser.events.filter((it: FF.AbilityEvent) => {
-            return (
-              !it.sourceIsFriendly &&
-              it.ability &&
-              it.ability.name.toLowerCase() !== "attack" &&
-              it.ability.name.trim() !== "" &&
-              it.ability.name.indexOf("Unknown_") < 0
+        try {
+          const source = this.fightLineController.data.importedFrom;
+          if (source) {
+            const [code, fight] = source.split(":");
+            const parser = await this.gameService.dataService.getEvents(
+              code,
+              +fight,
+              { bossAttacksOnly: true },
+              (percentage) => this.progressBar.set(percentage * 100)
             );
-          });
-          const g = _.groupBy(
-            enemyAttacks as FF.AbilityEvent[],
-            (d) => d.ability.name + "_" + Math.trunc(d.timestamp / 1000)
-          );
-          const attacks: FF.AbilityEvent[] = Object.keys(g).map((k: string) => {
-            return g[k][0];
-          });
 
-          const bossData = JSON.parse(
-            value.boss.data
-          ) as SerializeController.IBossSerializeData;
-          const result = process(
-            attacks,
-            parser.fight.start_time,
-            bossData.attacks.map((it) => it.ability),
-            bossData.downTimes
-          );
-          bossData.attacks = result.map(
-            (it) =>
-              ({
-                ability: it,
-                id: this.idgen.getNextId(M.EntryType.BossAttack),
-              } as SerializeController.IBossAbilityUsageData)
-          );
-          value.boss.data = JSON.stringify(bossData);
-          this.fightLineController.loadBoss(value.boss);
-          stop(ref);
-        } else {
-          this.fightLineController.loadBoss(value.boss);
-          stop(ref);
+            const enemyAttacks = parser.events.filter((it: FF.AbilityEvent) => {
+              return (
+                !it.sourceIsFriendly &&
+                it.ability &&
+                it.ability.name.toLowerCase() !== "attack" &&
+                it.ability.name.trim() !== "" &&
+                it.ability.name.indexOf("Unknown_") < 0
+              );
+            });
+            const g = _.groupBy(
+              enemyAttacks as FF.AbilityEvent[],
+              (d) => d.ability.name + "_" + Math.trunc(d.timestamp / 1000)
+            );
+            const attacks: FF.AbilityEvent[] = Object.keys(g).map((k: string) => {
+              return g[k][0];
+            });
+
+            const bossData = JSON.parse(
+              value.boss.data
+            ) as SerializeController.IBossSerializeData;
+            const result = process(
+              attacks,
+              parser.fight.start_time,
+              bossData.attacks.map((it) => it.ability),
+              bossData.downTimes
+            );
+            bossData.attacks = result.map(
+              (it) =>
+                ({
+                  ability: it,
+                  id: this.idgen.getNextId(M.EntryType.BossAttack),
+                } as SerializeController.IBossAbilityUsageData)
+            );
+            value.boss.data = JSON.stringify(bossData);
+            this.fightLineController.loadBoss(value.boss);
+            stop(ref);
+          } else {
+            this.fightLineController.loadBoss(value.boss);
+            stop(ref);
+          }
+        } catch (error) {
+          // the loading dialog cannot be closed by the user: without this
+          // a failed FFLogs request or a broken template would leave it open
+          console.error(error);
+          this.notification.showUnableToImport();
+          this.progressBar.complete();
+          ref.close();
         }
       });
     });

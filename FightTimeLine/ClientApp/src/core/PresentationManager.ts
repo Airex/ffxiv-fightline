@@ -150,6 +150,8 @@ export class PresenterManager implements Models.IPresenterData {
       filter: this.filter,
       view: this.view,
       jobFilters: this.jobFilters,
+      // read back by load(), like the filter and the view
+      fightLevel: this.fightLevel,
       name: this.selectedPreset
     });
   }

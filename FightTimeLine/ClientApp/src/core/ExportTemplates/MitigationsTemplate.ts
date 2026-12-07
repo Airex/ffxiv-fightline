@@ -101,7 +101,7 @@ class MitigationColumn
             ignoreShowText: true,
           },
           {
-            text: mt.shield.toFixed() + "%",
+            text: (mt.shield * 100).toFixed() + "%",
             color: "red",
             tooltip: "Shield",
             ignoreShowText: true,

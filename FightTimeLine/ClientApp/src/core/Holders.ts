@@ -54,6 +54,9 @@ export class Holders {
     this.bossTargets.clear();
     this.stances.clear();
     this.abilityAvailability.clear();
+    // the holders outlive a fight: do not carry its boss target and level into the next one
+    this.bossTargets.resetInitialBossTarget();
+    this.level = 100;
   }
 
   isIn(ids: string[]) {

@@ -63,6 +63,22 @@ export class AbilitiesMapHolder extends BaseHolder.BaseHolder<string, DataGroup,
       b.ability.name.toUpperCase() === ability.toUpperCase());
   }
 
+  /**
+   * Finds an ability of a job by its name in any supported language.
+   * Fights saved before ability names were serialized in English hold the name
+   * translated to the UI language of whoever saved them.
+   */
+  getByParentAndTranslatedAbility(jobId: string, name: string): AbilityMap {
+    if (!name) {
+      return undefined;
+    }
+    const upperName = name.toUpperCase();
+    return this.values.find((b: AbilityMap) =>
+      b.job.id === jobId &&
+      b.ability?.translation &&
+      Object.values(b.ability.translation).some(t => !!t && t.toUpperCase() === upperName));
+  }
+
   getStancesAbility(jobGroup: string): AbilityMap {
     return this.values.find((b: AbilityMap) => b.job.id === jobGroup && b.isStance);
   }

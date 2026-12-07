@@ -47,7 +47,7 @@ export class MitigationsCombinedColumn
             ignoreShowText: true,
             text: `${name} M: ${(
               m.mitigation * 100
-            ).toFixed()}% S: ${m.shield.toFixed()}%`,
+            ).toFixed()}% S: ${(m.shield * 100).toFixed()}%`,
           };
         }),
       {}

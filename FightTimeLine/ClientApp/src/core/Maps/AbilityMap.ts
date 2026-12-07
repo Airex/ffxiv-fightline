@@ -106,10 +106,8 @@ export class AbilityMap
   }
 
   public get translated() {
-    const name = this.ability.translation
-      ? this.ability.translation[this.presenter.language]
-      : this.ability.name;
-    return name;
+    // a translation can be missing or empty for a language
+    return this.ability.translation?.[this.presenter.language] || this.ability.name;
   }
 
   get hidden(): boolean {
@@ -146,7 +144,7 @@ export class AbilityMap
   public getSettingOfType(type: string): Models.IAbilitySetting {
     return (
       this.ability.settings &&
-      this.ability.settings.find((it) => it.type === type)
+      this.ability.settings.find((it) => it.name === type)
     );
   }
 

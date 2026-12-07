@@ -11,6 +11,8 @@ export class FightHubService {
   }
   private hubConnection: HubConnection;
   private connectedUsers: M.IHubUser[] = [];
+  // the fight this client has joined, to join it again after a reconnect
+  private session: { fight: string; username: string };
 
   public get connected(): boolean {
     return this.hubConnection && this.hubConnection.state === HubConnectionState.Connected;
@@ -39,19 +41,40 @@ export class FightHubService {
       .withAutomaticReconnect()
       .withUrl(this.basePath + "fighthub")
       .build();
+
+    const connection = this.hubConnection;
+    connection.onreconnecting(() => this.connectedChanged.emit(false));
+    connection.onreconnected(() => {
+      this.connectedChanged.emit(true);
+      // The server keeps fight groups by connection id and a reconnect gets a new one:
+      // without joining again this client would send commands but receive none.
+      if (this.session) {
+        connection
+          .invoke("connect", this.session.fight, this.session.username)
+          .catch((error) => console.error(error));
+      }
+    });
+    connection.onclose(() => this.connectedChanged.emit(false));
+
     return this.hubConnection;
   }
 
-  disconnect(fight: string): void {
-    if (this.connected) {
-      this.hubConnection.invoke("disconnect", fight).then(value => {
-        this.hubConnection.stop().then(() => {
-          this.connectedChanged.emit(false);
-          this.connectedUsers = [];
-          this.usersChanged.emit();
-        });
-      });
+  disconnect(fight: string): Promise<void> {
+    this.session = undefined;
+    // keep the connection being closed: a new session may replace the field before this is done
+    const connection = this.hubConnection;
+    if (!connection || connection.state !== HubConnectionState.Connected) {
+      return Promise.resolve();
     }
+    return connection
+      .invoke("disconnect", fight)
+      .then(() => connection.stop())
+      .then(() => {
+        this.connectedChanged.emit(false);
+        this.connectedUsers = [];
+        this.usersChanged.emit();
+      })
+      .catch((error) => console.error(error));
   }
 
   startSession(fight: string, username: string, handlers: IStartSessionHandlers): Promise<string> {
@@ -67,6 +90,7 @@ export class FightHubService {
             .invoke("startSession", fight, username)
             .then((result) => {
               // console.log(result);
+              this.session = { fight, username };
               resolve(result);
             })
             .catch(error => {
@@ -95,6 +119,7 @@ export class FightHubService {
             this.hubConnection.invoke("connect", fight, username)
               .then(() => {
                 console.log("connected");
+                this.session = { fight, username };
                 resolve(null);
               })
               .catch((err) => {
@@ -123,7 +148,11 @@ export class FightHubService {
       });
     connection.on("disconnected",
       (data: M.IHubUser) => {
-        this.connectedUsers.splice(this.connectedUsers.findIndex((it => it.id === data.id) as any), 1);
+        const index = this.connectedUsers.findIndex((it) => it.id === data.id);
+        // splice(-1, 1) would drop the last user when this one is not in the list
+        if (index >= 0) {
+          this.connectedUsers.splice(index, 1);
+        }
         this.usersChanged.emit();
         if (handlers && handlers.onDisconnected) {
           handlers.onDisconnected(data);

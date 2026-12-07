@@ -124,7 +124,8 @@ export class AbilityUsageMap
     )}</span><span></span></div>`;
     const note = this.getSettingData("note");
     if (note && note.value) {
-      title += `<div>${note.value}</div>`;
+      // the note is user text and the tooltip is rendered as HTML
+      title += `<div>${Utils.escapeHtml(note.value)}</div>`;
     }
 
     const ogcdPoint = data.ogcdAsPoints && !ability.isDef;
@@ -160,9 +161,10 @@ export class AbilityUsageMap
   }
 
   canMove(overlapData: IOverlapCheckData): boolean {
+    // a move keeps the length of the item, which is the longer of cooldown and duration
     const doNotAllowResize =
       overlapData.end.valueOf() - overlapData.start.valueOf() ===
-      this.ability.ability.cooldown * 1000;
+      this.endAsNumber - this.startAsNumber;
     const diff = new Date(
       overlapData.globalStart.valueOf() -
         (this.ability.ability.requiresBossTarget ? 0 : 1) * 30 * 1000

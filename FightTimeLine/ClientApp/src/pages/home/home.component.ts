@@ -16,7 +16,7 @@ export class HomeComponent implements OnInit, OnDestroy {
   public container = { pinned: [], nonpinned: [] };
   private subs = [];
 
-  public fflogsExtraPath: string;
+  public fflogsExtraPath = "";
 
   public constructor(
     @Inject(S.authenticationServiceToken) public authenticationService: S.IAuthenticationService,

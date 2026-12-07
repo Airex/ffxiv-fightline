@@ -37,6 +37,7 @@ export class FFXIVJobRegistryService implements IJobRegistryService {
 
   setLevel(level: number) {
     if (!this.jobs || this.level !== level) {
+      this.level = level;
       this.jobs = [
         WAR,
         PLD,

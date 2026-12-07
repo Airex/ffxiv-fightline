@@ -16,7 +16,10 @@ export class TimeColumn extends BaseColumnTemplate implements IColumnTemplate<Bo
         .map(d => ({ text: d.comment, value: d, byDefault: true }))
         .concat({ text: "Other", value: { comment: "Other" } as any, byDefault: true }),
       filterFn: (d, row, col) => {
-        const found = col?.listOfFilter?.find(item => item.value && Utils.inRange(item.value.start, item.value.end, row.filterData.offset));
+        // the filter values are downtimes, whose start and end are dates ("Other" has none)
+        const at = Utils.getDateFromOffset(row.filterData.offset);
+        const found = col?.listOfFilter?.find(item =>
+          item.value?.start && item.value?.end && Utils.inRangeDates(item.value.start, item.value.end, at));
 
         if (found) {
           return d.some(item => item && item.comment === found.value.comment);

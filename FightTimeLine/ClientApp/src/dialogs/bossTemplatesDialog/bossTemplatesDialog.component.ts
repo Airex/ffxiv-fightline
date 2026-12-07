@@ -149,6 +149,11 @@ export class BossTemplatesDialogComponent implements OnInit, OnDestroy {
             }
           }
         },
+        // complete is not called after an error: without this the spinner never stops
+        error: () => {
+          this.isSpinning = false;
+          this.notification.error("Unable to load encounters");
+        },
         complete: () => {
           this.isSpinning = false;
         },
@@ -247,6 +252,10 @@ export class BossTemplatesDialogComponent implements OnInit, OnDestroy {
           );
           this.onSearchFightChange(null);
         },
+        error: () => {
+          this.isListLoading = false;
+          this.notification.error("Unable to load templates");
+        },
         complete: () => {
           this.isListLoading = false;
           this.listContainer.nativeElement.scrollTop = 0;
@@ -261,7 +270,7 @@ export class BossTemplatesDialogComponent implements OnInit, OnDestroy {
         this.selectedTemplate = null;
       },
       error: (error) => {
-        this.notification.success("Unable to remove template");
+        this.notification.error("Unable to remove template");
       },
       complete: () => {
         this.loadBosses(this.selectedEncounter, true);
@@ -304,6 +313,10 @@ export class BossTemplatesDialogComponent implements OnInit, OnDestroy {
           )
         );
         this.visTimelineService.fit(this.visTimelineBoss);
+      },
+      error: () => {
+        this.isTimelineLoading = false;
+        this.notification.error("Unable to load template");
       },
       complete: () => {
         this.isTimelineLoading = false;

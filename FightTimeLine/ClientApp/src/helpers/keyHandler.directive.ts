@@ -2,6 +2,7 @@ import {
   Directive,
   EventEmitter,
   HostListener,
+  OnDestroy,
   Output
 } from "@angular/core";
 
@@ -11,16 +12,30 @@ import { DialogService } from "../services/DialogService";
 @Directive({
   selector: "[keyHandler]"
 })
-export class KeyHandlerDirective {
+export class KeyHandlerDirective implements OnDestroy {
 
   @Output() command = new EventEmitter<{ name: string, data?: {} }>();
 
   code = null;
+  private timer: ReturnType<typeof setTimeout>;
 
   @HostListener("window:keydown", ["$event"])
   onKeyDown(event) {
+    // Delete, the arrows and Ctrl+Z belong to the field being typed in
+    // (a note in the side panel, a preset name), not to the timeline
+    if (this.isEditable(event.target)) {
+      return;
+    }
     this.code = event.code;
     this.handleKey(event);
+  }
+
+  private isEditable(target: any): boolean {
+    if (!target || !target.tagName) {
+      return false;
+    }
+    return !!target.isContentEditable ||
+      ["INPUT", "TEXTAREA", "SELECT"].indexOf(target.tagName) >= 0;
   }
 
   private handleKey(event: any) {
@@ -44,13 +59,32 @@ export class KeyHandlerDirective {
             if (event.code === "ArrowRight") {
               this.command.next({ name: "keyMove", data: { delta: 1 * (event.ctrlKey ? 10 : 1) } });
             }
-    setTimeout(() => this.handleKey(event), 500);
+    // one repeat timer at a time: the browser sends keydown again and again
+    // while a key is held, and each of them used to start a timer of its own
+    this.stopRepeat();
+    this.timer = setTimeout(() => this.handleKey(event), 500);
   }
 
+  private stopRepeat() {
+    clearTimeout(this.timer);
+    this.timer = undefined;
+  }
 
   @HostListener("window:keyup", ["$event"])
   onKeyUp(event) {
     this.code = null;
+    this.stopRepeat();
+  }
+
+  // keyup does not arrive when the window loses focus with a key held
+  @HostListener("window:blur")
+  onBlur() {
+    this.code = null;
+    this.stopRepeat();
+  }
+
+  ngOnDestroy(): void {
+    this.stopRepeat();
   }
 
   constructor(private dialogService: DialogService) {

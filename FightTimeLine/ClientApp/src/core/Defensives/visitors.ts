@@ -62,7 +62,8 @@ export class HealIncreaseVisitor implements IEffectVisitor {
         addIncomingHeal(context.targetJobId, value);
       },
       addHealIncreaseForSelf(value) {
-        addIncomingHeal(context.sourceJobId, value);
+        // "self" buffs raise the healing done by whoever used them
+        addOutgoingHeal(context.sourceJobId, value);
       },
     });
   }
@@ -85,7 +86,9 @@ export class MitigationVisitor implements IEffectVisitor {
 
   addHpIncrease(target: string, value: number) {
     this.initTarget(target);
-    this.sums[target].hpIncrease = (this.sums[target].hpIncrease || 1) * value;
+    // each buff scales max HP, so they compound: +20% and +10% give +32%
+    const current = this.sums[target].hpIncrease || 0;
+    this.sums[target].hpIncrease = (1 + current) * (1 + value) - 1;
   }
 
   addMitigation(target: string, value: number) {
@@ -129,11 +132,17 @@ export class MitigationVisitor implements IEffectVisitor {
 
     const visitor = new HealIncreaseVisitor(this.holders);
     healingBuffs.forEach((item) => {
-      const target = item.target;
-      const lc = { ...context, target };
+      // a buff counts for whoever used it and whoever it was used on,
+      // not for the source and target of the shield being calculated
+      const lc: MitigationCalculateContext = {
+        ...context,
+        targetJobId: item.target,
+        sourceJobId: item.ability.job.id,
+        sourceAbilityId: item.id,
+      };
       item.ability.ability.statuses?.forEach((status) => {
         status.effects?.forEach((effect) => {
-          effect.visit(visitor, lc);
+          effect.visit(visitor, { ...lc, status, effect });
         });
       });
     });

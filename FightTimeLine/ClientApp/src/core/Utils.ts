@@ -1,10 +1,24 @@
 import { ITableOptions, ITableOptionSettings } from "./ExportModels";
 import { TimeOffset } from "./Models";
 import * as _ from "lodash";
+import { FilterXSS } from "xss";
 
 export const startOffsetConst = new Date(2000,1,1,0,0,0).valueOf() as number;
 
+// Descriptions come from a third-party API and are shown as HTML:
+// keep their line breaks and coloured spans, drop everything else.
+const descriptionFilter = new FilterXSS({
+  whiteList: { br: [], span: ["style"] },
+  css: { whiteList: { color: true } },
+  stripIgnoreTag: true,
+  stripIgnoreTagBody: ["script", "style"],
+});
+
 export class Utils {
+  static sanitizeDescription(html: string): string {
+    return descriptionFilter.process(html);
+  }
+
   static entityMap: { [name: string]: string } = {
     "&": "&amp;",
     "<": "&lt;",
@@ -156,7 +170,9 @@ export class Utils {
       const s = options.find((f) => f.name === val);
       if (s) {
         if (Array.isArray(values[val])) {
-          if (!_.isEqual(s.defaultValue?.sort(), values[val].sort())) {
+          // compare copies: sorting in place would reorder the option values themselves
+          const defaults = s.defaultValue && [...s.defaultValue].sort();
+          if (!_.isEqual(defaults, [...values[val]].sort())) {
             acc.append(val, String(values[val]));
           }
         } else if (s.defaultValue !== values[val]) {

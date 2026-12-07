@@ -22,17 +22,22 @@ export class ChangeBossAttackCommand extends Command {
   }
 
   reverse(context: ICommandExecutionContext): void {
-    const pbossAttackMaps = JSON.parse(this.prevDatas) as BossAttackMap[];
+    const prevDatas = JSON.parse(this.prevDatas) as { id: string, attack: IBossAbility }[];
 
-    const prevData = context.holders.bossAttacks.get(this.id);
-    const bossAttackMaps = this.updateAllWithSameName
-      ? context.holders.bossAttacks.getByName(prevData.attack.name)
-      : [prevData];
-
-    bossAttackMaps.forEach((it) => {
-      const data = { attack: pbossAttackMaps.find(v => v.id === it.id).attack };
-      it.applyData(data);
+    // restore exactly the attacks execute changed: looking them up by name again
+    // would use the name after the change and can pick a different set
+    const bossAttackMaps: BossAttackMap[] = [];
+    prevDatas.forEach((prev) => {
+      const it = context.holders.bossAttacks.get(prev.id);
+      if (it) {
+        it.restoreAttack(prev.attack);
+        bossAttackMaps.push(it);
+      }
     });
+
+    if (!bossAttackMaps.length) {
+      return;
+    }
 
     context.holders.bossAttacks.update(bossAttackMaps);
     context.update({ updateBossAttacks: [this.id], updateBossTargets: true, updateIntersectedWithBossAttackAtDate: bossAttackMaps[0].start  });
