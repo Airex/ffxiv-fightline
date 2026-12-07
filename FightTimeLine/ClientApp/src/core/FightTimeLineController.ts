@@ -131,7 +131,7 @@ export class FightTimeLineController {
     return this.commandStorage.canRedo();
   }
 
-  loadPreset(preset: string) {
+  loadPreset(preset: string, fightId?: string) {
     const template = this.presenterManager.presets[preset];
     if (template) {
       this.presenterManager.selectedPreset = preset;
@@ -143,7 +143,11 @@ export class FightTimeLineController {
       this.holders.abilities.refresh();
       this.holders.jobs.refresh();
       this.holders.itemUsages.refresh();
-      this.presenterManager.save(this.data.fight.id);
+      // a new or imported fight has no saved fight yet, only the id the page works under
+      const id = fightId || this.data.fight?.id;
+      if (id) {
+        this.presenterManager.save(id);
+      }
     }
   }
 
@@ -911,6 +915,23 @@ export class FightTimeLineController {
     this.hasChanges = false;
   }
 
+  /**
+   * Fights saved before job names were serialized in English hold the name
+   * translated to the UI language of whoever saved them (e.g. "KRG" for WAR).
+   */
+  private resolveSavedJobName(name: string): string {
+    const registry = this.gameService.jobRegistry;
+    if (!name || registry.getJob(name)) {
+      return name;
+    }
+    const job = registry
+      .getJobs()
+      .find(
+        (j) => j.translation && Object.values(j.translation).includes(name)
+      );
+    return job ? job.name : name;
+  }
+
   loadFight(
     fight: M.IFight,
     loadedData: SerializeController.IFightSerializeData,
@@ -944,7 +965,7 @@ export class FightTimeLineController {
         for (const j of loadedData.jobs.sort((a, b) => b.order - a.order)) {
           const jid = this.addJob(
             j.id,
-            j.name,
+            this.resolveSavedJobName(j.name),
             null,
             j.pet,
             j.collapsed,
@@ -962,11 +983,14 @@ export class FightTimeLineController {
 
       if (loadedData?.abilities) {
         for (const a of loadedData.abilities) {
-          if (a) {
-            const abilityMap = this.holders.abilities.getByParentAndAbility(
-              a.job,
-              a.name
-            );
+          if (a && a.name) {
+            // fights saved by older versions hold the name in the saver's UI language
+            const abilityMap =
+              this.holders.abilities.getByParentAndAbility(a.job, a.name) ||
+              this.holders.abilities.getByParentAndTranslatedAbility(
+                a.job,
+                a.name
+              );
             if (abilityMap) {
               this.addClassAbility(
                 a.id,
@@ -1256,8 +1280,9 @@ export class FightTimeLineController {
           group: r.ability && r.ability.id,
           content: null,
         } as DataItem;
+        // the commands built by notifyMove do the move: moving here as well
+        // would make them record the new position as the one to undo to
         if (this.canMove(item, selection)) {
-          r.move(delta);
           itom.push(item);
         }
       }

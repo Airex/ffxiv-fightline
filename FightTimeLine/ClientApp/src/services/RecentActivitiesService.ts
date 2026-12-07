@@ -29,7 +29,8 @@ export class RecentActivityService {
 
     const found = storage.activities.find(t => t.id === input.id);
     if (found) {
-      storage.activities.push({ ...found });
+      // keep what the user set on the entry, take the new name, url and time
+      storage.activities.push({ ...found, ...input, pinned: found.pinned });
     }
     else {
       storage.activities.push(input);

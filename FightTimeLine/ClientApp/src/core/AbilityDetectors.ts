@@ -72,7 +72,8 @@ class ByNameDetector implements IDetectionStrategy {
       if (this.names.some((n) => n === ev.ability.name)) {
         return { offset: ev.timestamp, name: this.names[0] };
       }
-      if (this.ids.some((n) => n === ev.ability.guid)) {
+      // ids are written as numbers or as strings in the job data, FFLogs sends a number
+      if (this.ids.some((n) => +n === ev.ability.guid)) {
         return { offset: ev.timestamp, name: this.names[0] };
       }
     }

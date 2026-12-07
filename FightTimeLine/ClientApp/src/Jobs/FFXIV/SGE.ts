@@ -15,7 +15,7 @@ import { AllowOverlapStrategy } from "../../core/Overlap";
 const statuses = MapStatuses({
   physisII: {
     duration: 10,
-    Effects: [Effects.healingIncrease.solo(10)],
+    effects: [Effects.healingIncrease.solo(10)],
   },
   ediag: {
     duration: 30,
@@ -152,7 +152,7 @@ const abilities = [
     },
     cooldown: 30,
     overlapStrategy: new AllowOverlapStrategy(),
-    levelAcquired: 30,
+    levelAcquired: 96,
     potency: 100,
     xivDbId: 37034,
     statuses: [statuses.eprog],
@@ -319,7 +319,7 @@ const abilities = [
     cooldown: 120,
     xivDbId: 24310,
     levelAcquired: 76,
-    statuses: [statuses.holos],
+    statuses: [statuses.holos, statuses.holosShield],
     abilityType: AbilityType.PartyDefense | AbilityType.PartyHealing,
   },
   {

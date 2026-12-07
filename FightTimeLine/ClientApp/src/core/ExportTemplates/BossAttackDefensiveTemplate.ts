@@ -174,7 +174,11 @@ export class BossAttackDefensiveTemplateV2 extends AttackRowExportTemplate {
         (o) => o.defaultValue
       ) as OptionsType);
 
-    const sortedHealingRange = healingRange.sort();
+    // a copy sorted as numbers: the default sort compares as text (10 before 2) and reorders the option itself
+    const sortedHealingRange = [...healingRange].sort((a, b) => a - b) as [
+      number,
+      number
+    ];
 
     const jobs = context.holders.jobs
       .getAll()

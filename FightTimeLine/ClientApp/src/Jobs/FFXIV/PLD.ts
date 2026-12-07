@@ -88,7 +88,9 @@ const statuses = MapStatuses({
   },
   guardian: {
     duration: 15,
-    effects: [Effects.mitigation.solo(40), Effects.shieldFromHeal.solo(1000)],
+    // a barrier worth a heal of 1000 potency: the effect value is a percent of that heal
+    potency: 1000,
+    effects: [Effects.mitigation.solo(40), Effects.shieldFromHeal.solo(100)],
   },
   hallowedGround: {
     duration: 10,

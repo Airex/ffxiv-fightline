@@ -18,7 +18,7 @@ export class FightsService implements IFightService {
   };
 
   getBosses(reference: number, searchString: string, privateOnly: boolean): Observable<IBossSearchEntry[]> {
-    return this.httpClient.get<IBossSearchEntry[]>(this.basePath + `api/data/bosses/${reference}/${this.gameService.name}/${searchString}?privateOnly=${privateOnly}`,
+    return this.httpClient.get<IBossSearchEntry[]>(this.basePath + `api/data/bosses/${reference}/${this.gameService.name}/${encodeURIComponent(searchString)}?privateOnly=${privateOnly}`,
       {
         headers: this.headers
       });

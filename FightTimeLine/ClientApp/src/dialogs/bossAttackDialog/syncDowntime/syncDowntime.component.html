@@ -6,7 +6,7 @@
           <nz-form-control [nzSpan]="14">
             <nz-select name="predowntime" style="width: 90%;" [(ngModel)]="selectedPre" nzPlaceHolder="Select downtime to connect">
               <nz-option nzValue="" nzLabel="None"></nz-option>
-              <nz-option *ngFor="let it of downtimes" [nzValue]="it.id" [nzLabel]="it.dispayName"></nz-option>
+              <nz-option *ngFor="let it of downtimes" [nzValue]="it.id" [nzLabel]="it.displayName"></nz-option>
             </nz-select>
           </nz-form-control>
           <nz-form-control>
@@ -18,7 +18,7 @@
           <nz-form-control [nzSpan]="14">
             <nz-select name="downtime" style="width: 90%;" [(ngModel)]="selected" nzPlaceHolder="Select downtime to connect">
               <nz-option nzValue="" nzLabel="None"></nz-option>
-              <nz-option *ngFor="let it of downtimes" [nzValue]="it.id" [nzLabel]="it.dispayName"></nz-option>
+              <nz-option *ngFor="let it of downtimes" [nzValue]="it.id" [nzLabel]="it.displayName"></nz-option>
             </nz-select>
           </nz-form-control>
           <nz-form-control>

@@ -250,7 +250,7 @@ const traits: ITrait[] = [
   {
     name: "Adept Assassination",
     level: 56,
-    apply: abilityRemovedTrait("Assassination", 56),
+    apply: abilityRemovedTrait("Assassinate", 56),
   },
 ];
 

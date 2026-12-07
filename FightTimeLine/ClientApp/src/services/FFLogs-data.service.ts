@@ -34,24 +34,25 @@ export class FFLogsService implements IDataService {
   ): Promise<T> {
     let cache = this.storage.getObject<ICacheItem<T>[]>(cacheKey) || [];
 
-    const item = cache.find(
-      (it) =>
-        it.key === itemKey &&
-        new Date().valueOf() - it.timestamp.valueOf() <
-          1000 * 60 * 60 * 24 * cacheDays
-    ) || { key: itemKey, timestamp: new Date(), data: await action() };
+    const maxAge = 1000 * 60 * 60 * 24 * cacheDays;
 
-    item.timestamp = new Date();
+    const item = cache.find(
+      (it) => it.key === itemKey && cacheItemAge(it) < maxAge
+    ) || { key: itemKey, timestamp: Date.now(), data: await action() };
+
+    item.timestamp = Date.now();
 
     cache = cache.filter(
-      (it) =>
-        it.key !== itemKey &&
-        new Date().valueOf() - it.timestamp.valueOf() <
-          1000 * 60 * 60 * 24 * cacheDays
+      (it) => it.key !== itemKey && cacheItemAge(it) < maxAge
     );
     cache.push(item);
     if (cache.length > maxItems) {
       cache.splice(0, cache.length - maxItems);
+    }
+    // event lists are large and local storage is small and shared with the settings:
+    // drop the oldest entries until the cache fits its share
+    while (cache.length > 0 && JSON.stringify(cache).length > maxCacheSize) {
+      cache.shift();
     }
 
     this.storage.setObject(cacheKey, cache);
@@ -64,7 +65,8 @@ export class FFLogsService implements IDataService {
       "fights_cache",
       code,
       15,
-      10,
+      // a report gets new fights while it is being logged: keep its list for 5 minutes only
+      5 / (24 * 60),
       async () => {
         const url = `${this.fflogsUrl}v1/report/fights/${encodeURIComponent(
           code
@@ -105,9 +107,13 @@ export class FFLogsService implements IDataService {
     const f = await this.getFight(code);
     const parser = new Parser(instance, f);
 
+    // boss-only and translated requests return different events for the same fight
+    const eventsKey =
+      code + instance + (options?.bossAttacksOnly ? ":boss" : "") + (translate ? "" : ":raw");
+
     const resp = await this.getCached<BaseEventFields[]>(
       "events_cache",
-      code + instance,
+      eventsKey,
       10,
       10,
       async () => {
@@ -157,10 +163,7 @@ export class FFLogsService implements IDataService {
   getZones(): Observable<Zone[]> {
     const cache = this.storage.getObject<ICacheItem<Zone[]>>("zones_cache");
     if (cache) {
-      if (
-        new Date().valueOf() - cache.timestamp.valueOf() <
-        1000 * 60 * 60 * 24
-      ) {
+      if (cacheItemAge(cache) < 1000 * 60 * 60 * 24) {
         return of(cache.data);
       }
     }
@@ -171,7 +174,7 @@ export class FFLogsService implements IDataService {
           this.storage.setObject("zones_cache", {
             key: "",
             data: x,
-            timestamp: new Date(),
+            timestamp: Date.now(),
           });
         })
       );
@@ -193,8 +196,19 @@ export class FFLogsService implements IDataService {
   }
 }
 
+// characters of JSON one cache may take in local storage
+const maxCacheSize = 2 * 1000 * 1000;
+
 interface ICacheItem<T> {
   key: string;
   data: T;
-  timestamp: Date;
+  // milliseconds; caches written by older versions hold an ISO date string
+  timestamp: number | string;
+}
+
+// A stored date comes back from JSON as a string: subtracting it gave NaN,
+// which made every entry look expired.
+function cacheItemAge(item: ICacheItem<unknown>): number {
+  const age = Date.now() - new Date(item.timestamp).valueOf();
+  return Number.isNaN(age) ? Number.POSITIVE_INFINITY : age;
 }

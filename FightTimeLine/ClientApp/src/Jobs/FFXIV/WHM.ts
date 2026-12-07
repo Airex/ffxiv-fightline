@@ -45,7 +45,9 @@ const statuses = MapStatuses({
   },
   divineCaress: {
     duration: 10,
-    effects: [Effects.shieldFromHeal.party(400)],
+    // a barrier worth a heal of 400 potency: the effect value is a percent of that heal
+    potency: 400,
+    effects: [Effects.shieldFromHeal.party(100)],
   },
 });
 
@@ -180,7 +182,8 @@ const abilities: IAbility[] = [
     cooldown: 60,
     xivDbId: "7433",
     statuses: [statuses.plenaryIndulgence],
-    abilityType: AbilityType.PartyHealing,
+    // PartyDefense: the 10% mitigation only counts for abilities typed as defensive
+    abilityType: AbilityType.PartyHealing | AbilityType.PartyDefense,
     levelAcquired: 70,
   },
   {

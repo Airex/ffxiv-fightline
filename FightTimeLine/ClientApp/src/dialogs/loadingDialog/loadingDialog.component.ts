@@ -1,5 +1,5 @@
-import { Component } from "@angular/core";
-import { NzModalRef } from "ng-zorro-antd/modal";
+import { Component, inject } from "@angular/core";
+import { NZ_MODAL_DATA, NzModalRef } from "ng-zorro-antd/modal";
 
 @Component({
     selector: "loadingDialog",
@@ -8,7 +8,7 @@ import { NzModalRef } from "ng-zorro-antd/modal";
 })
 export class LoadingDialogComponent {
 
-    public text = "Loading...";
+    public text: string = inject(NZ_MODAL_DATA, { optional: true }) || "Loading...";
 
     constructor(
         public dialogRef: NzModalRef

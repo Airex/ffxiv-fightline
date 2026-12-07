@@ -5,6 +5,7 @@ import { BossDownTimeMap } from "../Maps/index";
 export class RemoveDownTimeCommand extends Command {
   private data: { start: Date; startId: string; end: Date; endId: string; };
   private prevColor: string;
+  private prevComment: string;
   constructor(private id: string) {
     super();
   }
@@ -23,7 +24,8 @@ export class RemoveDownTimeCommand extends Command {
       {
         start: this.data.start,
         end: this.data.end,
-        color: this.prevColor
+        color: this.prevColor,
+        comment: this.prevComment
       }));
 
     context.update({ updateDowntimeMarkers: true });
@@ -33,6 +35,7 @@ export class RemoveDownTimeCommand extends Command {
     const item = context.holders.bossDownTime.get(this.id);
     this.data = { start: item.start, startId: item.startId, end: item.end, endId: item.endId };
     this.prevColor = item.color;
+    this.prevComment = item.comment;
     context.holders.bossDownTime.remove([this.id]);
 
     context.update({ updateDowntimeMarkers: true });

@@ -78,8 +78,8 @@ export class JobMap extends BaseMap<string, DataGroup, IJobMapData> implements I
   // }
 
   public get translated() {
-    const name = this.job.translation ? this.job.translation[this.presenter.language] : this.job.name;
-    return name;
+    // a translation can be missing or empty for a language
+    return this.job.translation?.[this.presenter.language] || this.job.name;
   }
 
   createJob(job: IJob, id: string, data: IJobMapData): DataGroup {

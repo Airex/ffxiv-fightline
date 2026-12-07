@@ -37,7 +37,7 @@ import { Location } from "@angular/common";
 import { SidepanelComponent } from "../../components/sidepanel/sidepanel.component";
 import {
   calculateAvailDefsForAttack,
-  getAvailabilitiesForAbility,
+  getAvailableRangesForAbility,
   getTimeGoodAbilityToUse,
 } from "../../core/Defensives/functions";
 import { CdkDrag, CdkDragDrop, CdkDropList } from "@angular/cdk/drag-drop";
@@ -396,7 +396,8 @@ export class TableViewComponent implements OnInit, OnDestroy {
       });
 
       this.currentOptions = this.options.reduce((acc, c) => {
-        acc[c.name] = c.initialValue || c.defaultValue;
+        // "??": an initial value of false or 0 from the URL is a value, not a missing one
+        acc[c.name] = c.initialValue ?? c.defaultValue;
         return acc;
       }, {});
     }
@@ -446,7 +447,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
     const u = this.visStorage.holders.itemUsages.get(id);
     if (!u) return;
 
-    const p = getAvailabilitiesForAbility(
+    const p = getAvailableRangesForAbility(
       this.visStorage.holders,
       id
     )(u.ability);
@@ -484,7 +485,8 @@ export class TableViewComponent implements OnInit, OnDestroy {
     return false;
   }
 
-  canDrop(drag: CdkDrag, drop: CdkDropList) {
+  // an arrow function: the drop list calls the predicate with itself as "this"
+  canDrop = (drag: CdkDrag, drop: CdkDropList) => {
     const itemId = drag.data.refId;
     const colId = drop.data.col.refId;
     const rowId = drop.data.row.filterData.id;
@@ -509,7 +511,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
       }
     }
     return false;
-  }
+  };
 
   onDrop(ev: CdkDragDrop<DropData>) {
     this.draggingContext = undefined;
@@ -617,6 +619,9 @@ export class TableViewComponent implements OnInit, OnDestroy {
     if (this.tplExecutedSub) {
       this.tplExecutedSub.unsubscribe();
     }
+    // leave the fight session, as the timeline page does: otherwise its
+    // handlers keep applying remote commands after this page is gone
+    this.stopSession();
     this.dispatcher.destroy();
   }
 

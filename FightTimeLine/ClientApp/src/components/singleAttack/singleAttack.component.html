@@ -121,7 +121,7 @@
             *ngFor="let ab of d.abilities | soloparty : [defSolo, defParty]"
           >
             <img class="abilityIcon" [src]="ab.ability.icon" />
-            <a class="defenseLink" (click)="defenseClick(it)">
+            <a class="defenseLink" (click)="defenseClick(ab)">
               <span class="abilityNameDef">{{ ab.ability.name }}</span>
             </a>
             <span

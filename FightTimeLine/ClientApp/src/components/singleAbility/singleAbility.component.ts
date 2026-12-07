@@ -129,7 +129,7 @@ export class SingleAbilityComponent implements  OnDestroy, ISidePanelComponent {
         const description = a[propName];
         if (description) {
           const trimmed = description.replace(new RegExp("\\n+", "g"), "<br />").replace(new RegExp("(<br />)+", "g"), "<br/>");
-          this.description = this.sanitizer.bypassSecurityTrustHtml(trimmed);
+          this.description = this.sanitizer.bypassSecurityTrustHtml(Utils.sanitizeDescription(trimmed));
         } else {
           this.description = "";
         }

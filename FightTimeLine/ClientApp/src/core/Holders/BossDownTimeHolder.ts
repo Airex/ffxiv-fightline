@@ -8,7 +8,8 @@ export class BossDownTimeHolder extends BaseHolder<string, DataItem, BossDownTim
   setShowInPartyArea(showDowntimesInPartyArea: boolean): void {
     this.showInPartyArea = showDowntimesInPartyArea;
     if (this.showInPartyArea) {
-      this.values.forEach(it => this.visPartyItems.add(this.itemOf(it)));
+      // update adds the missing items; add throws for those already shown
+      this.visPartyItems.update(this.itemsOf(this.values));
     } else {
       this.values.forEach(it => this.visPartyItems.remove(it.id));
     }

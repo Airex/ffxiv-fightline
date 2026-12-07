@@ -14,6 +14,10 @@ export class CommandBag {
   }
 
   evaluate(): void {
+    // an empty command would still land on the undo stack, clear redo and be sent to the server
+    if (!this.commandsBag.length) {
+      return;
+    }
     this.commandStorage.execute(new CombinedCommand(this.commandsBag));
     this.commandsBag = [];
   }

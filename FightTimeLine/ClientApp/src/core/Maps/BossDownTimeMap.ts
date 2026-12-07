@@ -61,7 +61,8 @@ export class BossDownTimeMap extends BaseMap<string, DataItem, IBossDownTimeMapD
       start: start < end ? start : end,
       end: end < start ? start : end,
       id,
-      content: this.data.comment || "",
+      // the comment is user text and the content is rendered as HTML
+      content: Utils.escapeHtml(this.data.comment || ""),
       type: "background",
       style: "background-color:" + color,
       className: "downtime"

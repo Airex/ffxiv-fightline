@@ -38,8 +38,8 @@ export class SettingsFilterComponent {
     this.damage = filter.abilities.damage;
     this.healing = filter.abilities.healing;
     this.partyHealing = filter.abilities.partyHealing;
-    this.healingBuff = filter.abilities.healing;
-    this.partyHealingBuff = filter.abilities.partyHealing;
+    this.healingBuff = filter.abilities.healingBuff;
+    this.partyHealingBuff = filter.abilities.partyHealingBuff;
     this.utility = filter.abilities.utility;
     this.enmity = filter.abilities.enmity;
     this.unused = filter.abilities.unused;

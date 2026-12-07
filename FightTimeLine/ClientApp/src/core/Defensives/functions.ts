@@ -7,7 +7,12 @@ import {
   IAbilityAvailabilityMapData,
   JobMap,
 } from "../Maps";
-import { SettingsEnum, Role, MitigationCalculateContext } from "../Models";
+import {
+  AbilityType,
+  SettingsEnum,
+  Role,
+  MitigationCalculateContext,
+} from "../Models";
 import { Utils, addSeconds, startOffsetConst } from "../Utils";
 import { Warnings } from "../../core/Warnings";
 import {
@@ -40,6 +45,54 @@ export const getAvailabilitiesForAbility =
     }
   };
 
+/**
+ * Ranges in which the ability can be used; undefined when it can be used at any time.
+ * getAvailabilitiesForAbility reports those ranges for a plain cooldown, but for an
+ * ability with charges it reports the opposite: the ranges in which no charge is left.
+ */
+export const getAvailableRangesForAbility =
+  (holders: Holders, usageExceptId: string | undefined = undefined) =>
+  (it: AbilityMap): AvailabilityForAbilityResult => {
+    const ranges = getAvailabilitiesForAbility(holders, usageExceptId)(it);
+    if (!ranges || !it.ability.charges) {
+      return ranges;
+    }
+
+    const unavailable = ranges
+      .filter((r) => !r.data.available)
+      .sort((a, b) => a.data.start.valueOf() - b.data.start.valueOf());
+    if (unavailable.length === 0) {
+      return undefined;
+    }
+
+    const available: { it: AbilityMap; data: IAbilityAvailabilityMapData }[] =
+      [];
+    const addAvailable = (start: number, end: number) => {
+      if (end > start) {
+        available.push({
+          it,
+          data: {
+            start: new Date(start),
+            end: new Date(end),
+            available: true,
+          } as IAbilityAvailabilityMapData,
+        });
+      }
+    };
+
+    // same window the plain cooldown ranges cover: prepull to the 30 minute mark
+    let from = it.ability.requiresBossTarget
+      ? startOffsetConst
+      : startOffsetConst - 30 * 1000;
+    unavailable.forEach((r) => {
+      addAvailable(from, r.data.start.valueOf());
+      from = Math.max(from, r.data.end.valueOf());
+    });
+    addAvailable(from, startOffsetConst + 30 * 60 * 1000);
+
+    return available;
+  };
+
 export const processChargesAbility = (holders: Holders) => (it: AbilityMap) => {
   const usages = [
     // ...this.getDependencies(deps, it.job),
@@ -60,7 +113,8 @@ export const processChargesAbility = (holders: Holders) => (it: AbilityMap) => {
       return;
     }
 
-    while (nextIncreaseDate && nextIncreaseDate < u.start) {
+    // "<=": a charge that comes back at this very moment can be used by this usage
+    while (nextIncreaseDate && nextIncreaseDate <= u.start) {
       chargesCount++;
       if (chargesCount < maxCharges) {
         nextIncreaseDate = addSeconds(nextIncreaseDate, cooldown);
@@ -230,7 +284,7 @@ export function calculateAvailDefsForAttack(
   });
 
   const intersected = defAbilities.filter((it) => {
-    const availableRanges = getAvailabilitiesForAbility(
+    const availableRanges = getAvailableRangesForAbility(
       holders,
       usageExceptId
     )(it);
@@ -282,7 +336,7 @@ export function getTimeGoodAbilityToUse(
   attack: BossAttackMap,
   exceptId: string = null
 ) {
-  const availableRanges = getAvailabilitiesForAbility(
+  const availableRanges = getAvailableRangesForAbility(
     holders,
     exceptId
   )(abilityMap);
@@ -384,6 +438,15 @@ export function calculateMitigationForAttack(
       return;
     }
 
+    // The same ability does not stack on one player. A party-wide one reaches everybody
+    // whoever uses it; any other is told apart by the player it lands on, so that
+    // two tanks using their own Rampart are not taken for a duplicate.
+    const isPartyWide =
+      (a.ability.abilityType &
+        (AbilityType.PartyDefense | AbilityType.PartyShield)) !==
+      0;
+    const usedKey = a.ability.name + (isPartyWide ? "" : target);
+
     a.ability.statuses?.forEach((status) => {
       const end = new Date(a.start.valueOf() + status.duration * 1000);
       const covered = a.start <= bossAttackStart && end >= bossAttackStart;
@@ -391,10 +454,7 @@ export function calculateMitigationForAttack(
         return;
       }
 
-      if (
-        used.has(a.ability.name + targetSetting) ||
-        used.has(status.shareGroup)
-      ) {
+      if (used.has(usedKey) || used.has(status.shareGroup)) {
         warnings.push(Warnings.duplicateMitigationWarning(a));
         return;
       }
@@ -407,7 +467,7 @@ export function calculateMitigationForAttack(
         used.add(status?.shareGroup);
       }
     });
-    used.add(a.ability.name + targetSetting);
+    used.add(usedKey);
   });
 
   const mitigated = mitigationVisitor.build();
@@ -475,16 +535,14 @@ export function isLevelInRange(
     return true;
   }
 
+  // [levelAcquired, levelRemoved]: both bounds have to hold,
+  // and the ability is gone once the level reaches levelRemoved
   const [from, to] = abilityLevel;
-  if (from === undefined) {
-    return true;
+  if (from !== undefined && from !== null && from > level) {
+    return false;
   }
-
-  if (from <= level) {
-    return true;
+  if (to !== undefined && to !== null && to <= level) {
+    return false;
   }
-  if (to && to >= level) {
-    return true;
-  }
-  return false;
+  return true;
 }

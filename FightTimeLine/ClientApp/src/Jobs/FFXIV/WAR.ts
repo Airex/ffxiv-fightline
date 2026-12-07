@@ -328,7 +328,7 @@ const abilities: IAbility[] = [
     abilityType: AbilityType.PartyShield,
     statuses: [statuses.shakeItOff],
     relatedAbilities: {
-      affects: ["Thrill of Battle", "Vengence", "Raw Intuition", "Damnation"],
+      affects: ["Thrill of Battle", "Vengeance", "Bloodwhetting", "Damnation"],
       parentOnly: true,
     },
     levelAcquired: 68,

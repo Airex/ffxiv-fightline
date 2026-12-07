@@ -164,7 +164,9 @@ describe("Mitigations", () => {
     expect(result.mitigations[0].name).toBe("SCH");
     expect(result.mitigations[0].shield).toBe(0.17);
     expect(result.mitigations[1].name).toBe("WAR");
-    expect(result.mitigations[1].shield).toBe(0.269);
+    // 0.17 from Shake It Off + 0.082 from Adloquium without the consumed Thrill of Battle bonus
+    // (0.269 would be Adloquium still getting the 20% from it)
+    expect(result.mitigations[1].shield).toBe(0.252);
     expect(result.mitigations[1].hpIncrease).toBe(0);
   });
 

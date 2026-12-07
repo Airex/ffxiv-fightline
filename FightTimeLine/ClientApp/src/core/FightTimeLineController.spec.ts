@@ -1,0 +1,341 @@
+import { createController, createHolders } from "../tests/testFunctions";
+import { ChangeBossAttackCommand } from "./commands/ChangeBossAttackCommand";
+import { DamageType, IBossAbility, SettingsEnum, defaultFilter, defaultView } from "./Models";
+import { Utils } from "./Utils";
+
+function createFightLine() {
+  localStorage.setItem("lang", "en");
+  const holders = createHolders();
+  const controller = createController(holders);
+  return { controller, holders };
+}
+
+function addAttack(
+  fightLine: ReturnType<typeof createFightLine>,
+  attack: Partial<IBossAbility>
+) {
+  const before = new Set(fightLine.holders.bossAttacks.getAll().map((a) => a.id));
+  fightLine.controller.addBossAttack("", {
+    offset: "0:10",
+    type: DamageType.Physical,
+    ...attack,
+  } as IBossAbility);
+  return fightLine.holders.bossAttacks.getAll().find((a) => !before.has(a.id));
+}
+
+function addUsage(
+  fightLine: ReturnType<typeof createFightLine>,
+  job: string,
+  ability: string,
+  offset: string,
+  settings?: { name: string; value: any }[]
+) {
+  if (!fightLine.holders.jobs.get(job)) {
+    fightLine.controller.addJob(job, job);
+  }
+  const before = new Set(fightLine.holders.itemUsages.getAll().map((u) => u.id));
+  fightLine.controller.addClassAbility(
+    "",
+    fightLine.holders.abilities.getByParentAndAbility(job, ability),
+    Utils.getDateFromOffset(offset),
+    false,
+    settings && JSON.stringify(settings)
+  );
+  return fightLine.holders.itemUsages.getAll().find((u) => !before.has(u.id));
+}
+
+function addDowntime(
+  fightLine: ReturnType<typeof createFightLine>,
+  comment: string
+) {
+  fightLine.controller.addDownTime(
+    {
+      start: Utils.getDateFromOffset("1:00"),
+      startId: "start",
+      end: Utils.getDateFromOffset("1:30"),
+      endId: "end",
+    },
+    "#ff0000",
+    comment
+  );
+  return fightLine.holders.bossDownTime.getAll()[0];
+}
+
+afterEach(() => {
+  localStorage.clear();
+});
+
+describe("FightTimeLineController boss attacks", () => {
+  it("keeps the tags of an attack that is dragged", () => {
+    const fightLine = createFightLine();
+    const attack = addAttack(fightLine, { name: "Buster", tags: ["Tank Buster"] });
+
+    fightLine.controller.notifyMove([
+      { id: attack.id, start: Utils.getDateFromOffset("0:11") } as any,
+    ]);
+
+    expect(attack.attack.offset).toBe("00:11");
+    expect(attack.attack.tags).toEqual(["Tank Buster"]);
+    expect(attack.isTankBuster).toBe(true);
+  });
+
+  it("moves an attack with the arrow keys keeping its tags, and undoes the move", () => {
+    const fightLine = createFightLine();
+    const attack = addAttack(fightLine, { name: "Buster", tags: ["Tank Buster"] });
+
+    fightLine.controller.moveSelection(1, [attack.id]);
+    expect(attack.offset).toBe("00:11");
+    expect(attack.attack.tags).toEqual(["Tank Buster"]);
+
+    fightLine.controller.undo();
+    expect(attack.offset).toBe("00:10");
+    expect(attack.attack.tags).toEqual(["Tank Buster"]);
+  });
+
+  it("replaces the tags when an edit carries them", () => {
+    const fightLine = createFightLine();
+    const attack = addAttack(fightLine, {
+      name: "Buster",
+      tags: ["Tank Buster", "Share Damage"],
+    });
+
+    fightLine.controller.combineAndExecute([
+      new ChangeBossAttackCommand(
+        attack.id,
+        { ...attack.attack, tags: ["AoE"] },
+        false
+      ),
+    ]);
+
+    expect(attack.attack.tags).toEqual(["AoE"]);
+  });
+
+  it("does not change the tags of other attacks when one of a group updated together is edited", () => {
+    const fightLine = createFightLine();
+    const first = addAttack(fightLine, { name: "Cleave", offset: "0:10" as any });
+    const second = addAttack(fightLine, { name: "Cleave", offset: "0:20" as any });
+
+    fightLine.controller.combineAndExecute([
+      new ChangeBossAttackCommand(
+        first.id,
+        { ...first.attack, tags: ["Tank Buster", "Share Damage"] },
+        true
+      ),
+    ]);
+    expect(second.attack.tags).toEqual(["Tank Buster", "Share Damage"]);
+
+    fightLine.controller.combineAndExecute([
+      new ChangeBossAttackCommand(
+        second.id,
+        { ...second.attack, tags: ["AoE"] },
+        false
+      ),
+    ]);
+
+    expect(second.attack.tags).toEqual(["AoE"]);
+    expect(first.attack.tags).toEqual(["Tank Buster", "Share Damage"]);
+  });
+
+  it("removes the pin when pinning is undone", () => {
+    const fightLine = createFightLine();
+    const attack = addAttack(fightLine, { name: "Buster" });
+    expect(attack.pinned).toBe(false);
+
+    fightLine.controller.toggleBossAttackPin(attack.id);
+    expect(attack.pinned).toBe(true);
+
+    fightLine.controller.undo();
+    expect(attack.pinned).toBe(false);
+  });
+
+  it("undoes a rename of all attacks with the same name when another attack already has the new name", () => {
+    const fightLine = createFightLine();
+    const first = addAttack(fightLine, { name: "Foo", offset: "0:10" as any });
+    const second = addAttack(fightLine, { name: "Foo", offset: "0:20" as any });
+    const other = addAttack(fightLine, { name: "Bar", offset: "0:30" as any });
+
+    fightLine.controller.combineAndExecute([
+      new ChangeBossAttackCommand(first.id, { ...first.attack, name: "Bar" }, true),
+    ]);
+    expect([first.attack.name, second.attack.name]).toEqual(["Bar", "Bar"]);
+
+    fightLine.controller.undo();
+
+    expect([first.attack.name, second.attack.name]).toEqual(["Foo", "Foo"]);
+    expect(first.offset).toBe("00:10");
+    expect(second.offset).toBe("00:20");
+    expect(other.attack.name).toBe("Bar");
+  });
+
+  it("escapes the offset shown as the tooltip of an attack", () => {
+    const fightLine = createFightLine();
+    const attack = addAttack(fightLine, { name: "Buster" });
+
+    const item = attack.createBossAttack(
+      attack.id,
+      { ...attack.attack, offset: "0:10<img src=x onerror=alert(1)>" as any },
+      false
+    );
+
+    expect(item.title).not.toContain("<img");
+  });
+});
+
+describe("FightTimeLineController ability usages", () => {
+  it("undoes an arrow key move of a usage", () => {
+    const fightLine = createFightLine();
+    const usage = addUsage(fightLine, "WAR", "Rampart", "0:10");
+
+    fightLine.controller.moveSelection(1, [usage.id]);
+    expect(Utils.formatTime(usage.start)).toBe("00:11");
+
+    fightLine.controller.undo();
+    expect(Utils.formatTime(usage.start)).toBe("00:10");
+  });
+
+  it("allows moving a usage whose effect lasts longer than its cooldown", () => {
+    const fightLine = createFightLine();
+    const usage = addUsage(fightLine, "WHM", "Divine Caress", "0:10");
+    const length = usage.endAsNumber - usage.startAsNumber;
+    expect(length).toBeGreaterThan(usage.ability.ability.cooldown * 1000);
+
+    const moved = {
+      id: usage.id,
+      group: usage.ability.id,
+      start: new Date(usage.startAsNumber + 1000),
+      end: new Date(usage.endAsNumber + 1000),
+    } as any;
+
+    // the items being moved are passed as the selection, so they do not block themselves
+    expect(fightLine.controller.canMove(moved, [usage.id])).toBe(true);
+  });
+
+  it("does not allow resizing a usage", () => {
+    const fightLine = createFightLine();
+    const usage = addUsage(fightLine, "WAR", "Rampart", "0:10");
+
+    const resized = {
+      id: usage.id,
+      group: usage.ability.id,
+      start: usage.start,
+      end: new Date(usage.endAsNumber + 5000),
+    } as any;
+
+    expect(fightLine.controller.canMove(resized, [usage.id])).toBe(false);
+  });
+
+  it("finds the changes target setting of Provoke by its name", () => {
+    const fightLine = createFightLine();
+    fightLine.controller.addJob("WAR", "WAR");
+    const provoke = fightLine.holders.abilities.getByParentAndAbility("WAR", "Provoke");
+
+    expect(provoke.getSettingOfType(SettingsEnum.ChangesTarget)?.name).toBe(
+      SettingsEnum.ChangesTarget
+    );
+    expect(provoke.getSettingOfType("boolean")).toBeUndefined();
+  });
+
+  it("escapes the note shown in the tooltip of a usage", () => {
+    const fightLine = createFightLine();
+    const usage = addUsage(fightLine, "WAR", "Rampart", "0:10", [
+      { name: "note", value: "<img src=x onerror=alert(1)> & co" },
+    ]);
+
+    const item = usage.createAbilityUsage(usage.id, usage.ability, {
+      start: usage.start,
+    });
+
+    expect(item.title).not.toContain("<img src=x");
+    expect(item.title).toContain("&lt;img src=x onerror=alert(1)&gt; &amp; co");
+  });
+});
+
+describe("FightTimeLineController downtimes", () => {
+  it("restores the comment of a removed downtime on undo", () => {
+    const fightLine = createFightLine();
+    const downtime = addDowntime(fightLine, "P2 intermission");
+
+    fightLine.controller.removeDownTime(downtime.id);
+    expect(fightLine.holders.bossDownTime.getAll()).toEqual([]);
+
+    fightLine.controller.undo();
+    expect(fightLine.holders.bossDownTime.getAll()[0].comment).toBe("P2 intermission");
+  });
+
+  it("escapes the comment shown on the timeline", () => {
+    const fightLine = createFightLine();
+    const downtime = addDowntime(fightLine, "<img src=x onerror=alert(1)>");
+
+    const item = downtime.createDownTime(
+      downtime.id,
+      downtime.start,
+      downtime.end,
+      downtime.color
+    );
+
+    expect(item.content).toBe("&lt;img src=x onerror=alert(1)&gt;");
+    // the comment itself is kept as entered
+    expect(downtime.comment).toBe("<img src=x onerror=alert(1)>");
+  });
+
+  it("can be told to show downtimes in the party area more than once", () => {
+    const fightLine = createFightLine();
+    fightLine.holders.bossDownTime.setShowInPartyArea(true);
+    addDowntime(fightLine, "P2");
+
+    expect(() => fightLine.holders.bossDownTime.setShowInPartyArea(true)).not.toThrow();
+    expect(() => fightLine.holders.bossDownTime.setShowInPartyArea(false)).not.toThrow();
+  });
+});
+
+describe("FightTimeLineController undo stack", () => {
+  it("does not add an undo step when there is nothing to delete", () => {
+    const fightLine = createFightLine();
+    expect(fightLine.controller.canUndo).toBe(false);
+
+    fightLine.controller.handleDelete([]);
+
+    expect(fightLine.controller.canUndo).toBe(false);
+  });
+
+  it("still deletes what is selected, as one undo step", () => {
+    const fightLine = createFightLine();
+    const usage = addUsage(fightLine, "WAR", "Rampart", "0:10");
+
+    fightLine.controller.handleDelete([usage.id]);
+    expect(fightLine.holders.itemUsages.getAll()).toEqual([]);
+
+    fightLine.controller.undo();
+    expect(fightLine.holders.itemUsages.getAll().length).toBe(1);
+  });
+});
+
+describe("FightTimeLineController presets", () => {
+  it("loads a preset into a fight that has not been saved yet", () => {
+    const fightLine = createFightLine();
+    fightLine.controller.addJob("WAR", "WAR");
+    const presenter = (fightLine.controller as any).presenterManager;
+    presenter.presets = {
+      mine: { filter: defaultFilter(), view: defaultView(), jobFilters: {} },
+    };
+
+    expect(() => fightLine.controller.loadPreset("mine", "draft-id")).not.toThrow();
+    expect(localStorage.getItem("presenter_draft-id")).not.toBeNull();
+
+    expect(() => fightLine.controller.loadPreset("mine")).not.toThrow();
+  });
+});
+
+describe("Holders.clear", () => {
+  it("does not carry the boss target and the level into the next fight", () => {
+    const { holders } = createFightLine();
+    const initial = holders.bossTargets.initialBossTarget;
+    holders.bossTargets.initialBossTarget = "some-job-id";
+    holders.level = 70;
+
+    holders.clear();
+
+    expect(holders.bossTargets.initialBossTarget).toBe(initial);
+    expect(holders.level).toBe(100);
+  });
+});

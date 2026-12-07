@@ -43,7 +43,7 @@ const statuses = MapStatuses({
   },
   neutralSect: {
     duration: 20,
-    Effects: [Effects.healingIncrease.solo(20)],
+    effects: [Effects.healingIncrease.solo(20)],
     // todo: When casting Aspected Benefic or Aspected Helios, erects a magicked barrier which nullifies damage
     // Aspected Benefic Effect: Nullifies damage equaling 250% of the amount of HP restored
     // Aspected Helios Effect: Nullifies damage equaling 125% of the amount of HP restored
