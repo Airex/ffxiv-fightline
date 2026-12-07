@@ -1,17 +1,14 @@
 #See https://aka.ms/containerfastmode to understand how Visual Studio uses this Dockerfile to build your images for faster debugging.
 
-FROM mcr.microsoft.com/dotnet/sdk:7.0 AS node
+FROM node:20-bullseye-slim AS node
 
-# ENV APT_KEY_DONT_WARN_ON_DANGEROUS_USAGE=1
-
-# install NodeJS 13.x
-# see https://github.com/nodesource/distributions/blob/master/README.md#deb
-RUN apt-get update -yq && apt-get install curl gnupg -yq 
-RUN curl -sL https://deb.nodesource.com/setup_20.x | bash -
-RUN apt-get install -y nodejs
-
-FROM  node AS build
+FROM mcr.microsoft.com/dotnet/sdk:7.0 AS build
 WORKDIR /app
+
+COPY --from=node /usr/local/bin/node /usr/local/bin/
+COPY --from=node /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
+RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
+    && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx
 
 COPY . .
 
