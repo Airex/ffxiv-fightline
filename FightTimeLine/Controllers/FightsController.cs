@@ -2,9 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.IdentityModel.Tokens.Jwt;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
+using FightTimeLine.Contracts;
 using FightTimeLine.DataLayer;
 using FightTimeLine.DataModels;
+using FightTimeLine.Hubs;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -16,7 +19,16 @@ namespace FightTimeLine.Controllers
    [Authorize]
    public class DataController : Controller
    {
+      // a client sends what it has waiting in one request
+      private const int MaxCommandsInBatch = 200;
+      private const int MaxClientIdLength = 64;
+
+      // Clients from before the "commands" hub event load a command right after they are told
+      // its id. Its id alone must not open a command for longer: ids can be counted up.
+      private static readonly TimeSpan CommandByIdLifetime = TimeSpan.FromMinutes(5);
+
       private readonly FightTimelineDataContext _dataContext;
+      private readonly IFightCommandLog _commandLog;
       private ILogger<DataController> _logger;
 
       private string CurrentUserName
@@ -27,9 +39,11 @@ namespace FightTimeLine.Controllers
          }
       }
 
-      public DataController(FightTimelineDataContext dataContext, ILogger<DataController> logger)
+      public DataController(FightTimelineDataContext dataContext, IFightCommandLog commandLog,
+         ILogger<DataController> logger)
       {
          _dataContext = dataContext ?? throw new ArgumentNullException(nameof(dataContext));
+         _commandLog = commandLog ?? throw new ArgumentNullException(nameof(commandLog));
          _logger = logger;
       }
 
@@ -208,6 +222,10 @@ namespace FightTimeLine.Controllers
 
          await _dataContext.SaveChangesAsync().ConfigureAwait(false);
 
+         // every command of the new fight gets a higher id than the commands there are now
+         var lastCommandId = await _dataContext.Commands.AsNoTracking()
+            .MaxAsync(entity => (int?)entity.Id).ConfigureAwait(false) ?? 0;
+
          return Json(new FightData()
          {
             Id = entityEntry.Entity.Identifier.ToString("N"),
@@ -216,7 +234,8 @@ namespace FightTimeLine.Controllers
             UserName = entityEntry.Entity.UserName,
             Data = entityEntry.Entity.Data,
             DateModified = entityEntry.Entity.ModifiedDate.GetValueOrDefault(DateTimeOffset.UtcNow),
-            Game = entityEntry.Entity.Game
+            Game = entityEntry.Entity.Game,
+            Seq = lastCommandId
          });
       }
 
@@ -327,9 +346,82 @@ namespace FightTimeLine.Controllers
          return Ok();
       }
 
+      /// <summary>
+      /// Stores the commands a client made, in their order, and pushes them to the clients
+      /// that follow the fight. Sending the same batch again stores nothing new.
+      /// </summary>
       [HttpPost("[action]")]
       [AllowAnonymous]
-      public async Task<IActionResult> AddCommand([FromBody] AddCommandData data)
+      public async Task<IActionResult> AddCommands([FromBody] AddCommandsData data,
+         CancellationToken cancellationToken)
+      {
+         if (data == null)
+            return BadRequest("Request is not provided");
+         if (!FightHub.TryParseFight(data.Fight, out var fight))
+            return BadRequest("Fight is not provided");
+         if (data.Commands == null || data.Commands.Length == 0)
+            return BadRequest("Commands are not provided");
+         if (data.Commands.Length > MaxCommandsInBatch)
+            return BadRequest("Too many commands");
+         if (data.Commands.Any(string.IsNullOrWhiteSpace))
+            return BadRequest("Data is empty");
+         if (data.Origin?.Length > MaxClientIdLength || data.Connection?.Length > MaxClientIdLength)
+            return BadRequest("Client is not recognized");
+
+         if (!await _commandLog.FightExistsAsync(fight, cancellationToken).ConfigureAwait(false))
+            return NotFound();
+
+         var result = await _commandLog.AppendAsync(new AppendRequest
+         {
+            Fight = fight,
+            UserName = CurrentUserName,
+            Origin = string.IsNullOrWhiteSpace(data.Origin) ? null : data.Origin,
+            First = data.First,
+            Connection = string.IsNullOrWhiteSpace(data.Connection) ? null : data.Connection,
+            Commands = data.Commands
+         }, cancellationToken).ConfigureAwait(false);
+
+         return Json(new CommandsReceipt { Prev = result.Prev, Ids = result.Ids });
+      }
+
+      /// <summary>
+      /// The commands of a fight after the command with the id <paramref name="after"/>, or,
+      /// for a fight whose saved data does not tell that id, those stored after
+      /// <paramref name="since"/> (milliseconds, Unix time).
+      /// </summary>
+      [HttpGet("[action]/{fight}")]
+      [AllowAnonymous]
+      public async Task<IActionResult> Commands([FromRoute] string fight, [FromQuery] int? after,
+         [FromQuery] long? since, CancellationToken cancellationToken)
+      {
+         if (!FightHub.TryParseFight(fight, out var fightValue))
+            return BadRequest("Fight value is not recognized");
+         if (!after.HasValue && !since.HasValue)
+            return BadRequest("Position is not provided");
+
+         DateTimeOffset? sinceTime = null;
+         if (!after.HasValue)
+         {
+            try
+            {
+               sinceTime = DateTimeOffset.FromUnixTimeMilliseconds(since.Value);
+            }
+            catch (ArgumentOutOfRangeException)
+            {
+               return BadRequest("Position is not recognized");
+            }
+         }
+
+         var page = await _commandLog.ReadAsync(fightValue, after, sinceTime, cancellationToken)
+            .ConfigureAwait(false);
+         return Json(page);
+      }
+
+      // For clients loaded before AddCommands existed: one command a request.
+      [HttpPost("[action]")]
+      [AllowAnonymous]
+      public async Task<IActionResult> AddCommand([FromBody] AddCommandData data,
+         CancellationToken cancellationToken)
       {
          if (data == null)
             return BadRequest("Request is not provided");
@@ -338,27 +430,18 @@ namespace FightTimeLine.Controllers
          if (string.IsNullOrWhiteSpace(data.Data))
             return BadRequest("Data is empty");
 
-
-         var userName = CurrentUserName;
-
-         var commandEntity = new CommandEntity
+         // through the log, so the clients that follow the fight get the command pushed
+         var result = await _commandLog.AppendAsync(new AppendRequest
          {
-            UserName = userName ?? "anonymous",
-            Body = data.Data,
-            DateCreated = DateTimeOffset.UtcNow,
-            Fight = id
-         };
-         var entityEntry = await _dataContext.Commands
-            .AddAsync(commandEntity)
-            .ConfigureAwait(false);
+            Fight = id,
+            UserName = CurrentUserName,
+            Commands = new[] { data.Data }
+         }, cancellationToken).ConfigureAwait(false);
 
-         await _dataContext
-            .SaveChangesAsync()
-            .ConfigureAwait(false);
-
-         return Json(new { id = entityEntry.Entity.Id });
+         return Json(new { id = result.Ids[0] });
       }
 
+      // For clients loaded before the "commands" hub event existed.
       [HttpGet("[action]/{id}")]
       [AllowAnonymous]
       public async Task<IActionResult> GetCommand([FromRoute] string id)
@@ -366,12 +449,18 @@ namespace FightTimeLine.Controllers
          if (!int.TryParse(id, out var intid))
             return BadRequest("CommandId is not provided");
 
-         var entityEntry = await _dataContext.Commands
+         var notBefore = DateTimeOffset.UtcNow - CommandByIdLifetime;
+         var body = await _dataContext.Commands
             .AsNoTracking()
-            .FirstOrDefaultAsync(entity => entity.Id == intid)
+            .Where(entity => entity.Id == intid && entity.DateCreated > notBefore)
+            .Select(entity => entity.Body)
+            .FirstOrDefaultAsync()
             .ConfigureAwait(false);
 
-         return Ok(entityEntry.Body);
+         if (body == null)
+            return NotFound();
+
+         return Ok(body);
       }
 
       [HttpGet("[action]/{fight}/{timestamp?}")]
@@ -395,10 +484,12 @@ namespace FightTimeLine.Controllers
          if (timeOffset.HasValue)
             query = query.Where(entity => entity.DateCreated > timeOffset.Value.ToUniversalTime());
 
-         var arrayAsync = await query.OrderBy(entity => entity.DateCreated).ToArrayAsync().ConfigureAwait(false);
+         // by id: that is the order the commands were stored in, two can have the same time
+         var arrayAsync = await query.OrderBy(entity => entity.Id).ToArrayAsync().ConfigureAwait(false);
 
          var commandDatas = arrayAsync.Select(entity => new CommandData()
          {
+            Id = entity.Id,
             UserName = entity.UserName,
             Fight = entity.Fight.ToString("N"),
             Data = entity.Body,

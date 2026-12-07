@@ -54,7 +54,7 @@ export class SerializeController {
     };
   }
 
-  serializeFight(): IFight {
+  serializeFight(position?: ISavePosition): IFight {
     const abilitymaps = this.holders.abilities
       .getNonStancesAbilities()
       .map((it) => {
@@ -112,6 +112,10 @@ export class SerializeController {
       stances,
       encounter: ""
     } as IFightSerializeData;
+    if (position && typeof position.seq === "number") {
+      fightData.seq = position.seq;
+      fightData.own = position.own;
+    }
     return {
       id: this.data.fight && this.data.fight.id || "",
       name: this.data.fight && this.data.fight.name || "",
@@ -278,6 +282,19 @@ export interface IFightSerializeData {
   view: IView;
   // level of the fight; fights saved by older versions do not have it
   level?: number;
+  // Id of the last command of the fight that is in the saved data: the commands stored
+  // after it are executed on top when the fight is loaded. Fights saved by older versions
+  // do not have it: for them it is the commands stored after the time of the save.
+  seq?: number;
+  // The editing session that saved and the number of its last command then: its commands
+  // up to that one are in the saved data, also those the server stored later.
+  own?: { o: string; n: number };
+}
+
+/** Where a fight is among its commands as it is saved. See IFightSerializeData. */
+export interface ISavePosition {
+  seq: number;
+  own?: { o: string; n: number };
 }
 
 export interface IBossSerializeData {

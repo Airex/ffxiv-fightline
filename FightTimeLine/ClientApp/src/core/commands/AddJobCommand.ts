@@ -4,6 +4,8 @@ import { AbilityMap, JobMap } from "../Maps/index";
 
 
 export class AddJobCommand extends Command {
+  // the boss target execute found, when execute changed it
+  private targetBefore: { value: string } = null;
 
   constructor(
     private id: string,
@@ -33,13 +35,27 @@ export class AddJobCommand extends Command {
   reverse(context: ICommandExecutionContext): void {
     const abilities = context.holders.abilities.getByParentId(this.id);
     for (const sg of abilities) {
+      // Another client can have used abilities of the job since it was added.
+      // Without their rows they would stay in the fight, shown nowhere.
+      const usages = context.holders.itemUsages.getByAbility(sg.id);
+      if (usages.length) {
+        context.holders.itemUsages.remove(usages.map((u) => u.id));
+      }
       context.holders.abilities.remove([sg.id]);
     }
     // const job = context.holders.jobs.get(this.id);
     context.holders.jobs.remove([this.id]);
 
     // this.filter = job.filter;
-    context.holders.bossTargets.initialBossTarget = this.prevBossTarget;
+    // The target goes back to what it was when adding the job changed it and nothing changed
+    // it since. prevBossTarget is what the client that made the command had then: on another
+    // client, or when the command is executed again later, that can be another one.
+    if (context.holders.bossTargets.initialBossTarget === this.id) {
+      context.holders.bossTargets.initialBossTarget = this.targetBefore
+        ? this.targetBefore.value
+        : this.prevBossTarget;
+    }
+    this.targetBefore = null;
 
     context.update({ updateBossTargets: true, updateBossAttacks: true });
   }
@@ -85,8 +101,10 @@ export class AddJobCommand extends Command {
     context.holders.abilities.addRange(abilityIds);
 
 
+    this.targetBefore = null;
     if ((context.holders.bossTargets.initialBossTarget === undefined || context.holders.bossTargets.initialBossTarget === "boss")
       && map.job.role === Role.Tank) {
+      this.targetBefore = { value: context.holders.bossTargets.initialBossTarget };
       context.holders.bossTargets.initialBossTarget = this.id;
     }
 

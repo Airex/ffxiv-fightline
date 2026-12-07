@@ -2,6 +2,7 @@ import { Injectable } from "@angular/core";
 import { LocalStorageService } from "./LocalStorageService";
 import { Observable } from "rxjs";
 import * as D from "../dialogs";
+import { IFightSaveDialogData } from "../dialogs/fightSaveDialog/fightSaveDialog.component";
 import { NzModalService, NzModalState } from "ng-zorro-antd/modal";
 import { IBoss, IBossAbility, IFight, IJobStats } from "../core/Models";
 import { PresenterManager } from "../core/PresentationManager";
@@ -150,7 +151,21 @@ export class DialogService {
     return this.toPromise(dialogRef.afterClose);
   }
 
-  openSaveFight(dataFn: () => any): Promise<IFight> {
+  /**
+   * @param dataFn the fight as it is when it is called. It is called for showing the dialog
+   * and again for saving: others can change the fight while the dialog is open.
+   * @param beforeSave what to wait for before the fight is taken for saving
+   */
+  openSaveFight(dataFn: () => IFight, beforeSave?: () => Promise<any>): Promise<IFight> {
+    const data: IFightSaveDialogData = {
+      fight: dataFn(),
+      current: async () => {
+        if (beforeSave) {
+          await beforeSave();
+        }
+        return dataFn();
+      },
+    };
     const dialogref = this.dialogs.create({
       nzWrapClassName: "vertical-center-modal",
       nzTitle: "Save",
@@ -162,7 +177,7 @@ export class DialogService {
       nzCancelDisabled: true,
       nzFooter: null,
       nzMaskClosable: false,
-      nzData: dataFn(),
+      nzData: data,
     });
     return this.toPromise(dialogref.afterClose);
   }

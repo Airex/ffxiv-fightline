@@ -6,7 +6,15 @@ import { BossAttackMap } from "../Maps/index";
 export class ChangeBossAttackCommand extends Command {
   private prevDatas: string;
 
-  constructor(private id: string, private bossAbility: IBossAbility, private updateAllWithSameName: boolean) {
+  /**
+   * @param replace the attack becomes exactly bossAbility. Without it bossAbility is merged
+   * into the attack, which cannot drop a key (pinned, color...) bossAbility does not have.
+   */
+  constructor(
+    private id: string,
+    private bossAbility: IBossAbility,
+    private updateAllWithSameName: boolean,
+    private replace: boolean = false) {
     super();
   }
 
@@ -16,7 +24,8 @@ export class ChangeBossAttackCommand extends Command {
       params: {
         id: this.id,
         attack: this.bossAbility,
-        updateAllWithSameName: this.updateAllWithSameName
+        updateAllWithSameName: this.updateAllWithSameName,
+        ...(this.replace ? { replace: true } : {})
       }
     };
   }
@@ -53,7 +62,11 @@ export class ChangeBossAttackCommand extends Command {
     bossAttackMaps.forEach((it) => {
       if (it) {
         if (it.id === this.id) {
-          it.applyData({ attack: this.bossAbility });
+          if (this.replace) {
+            it.restoreAttack(JSON.parse(JSON.stringify(this.bossAbility)));
+          } else {
+            it.applyData({ attack: this.bossAbility });
+          }
         }
         else {
           it.applyData({

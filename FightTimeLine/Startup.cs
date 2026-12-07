@@ -51,7 +51,10 @@ namespace FightTimeLine
                         };
                    });
 
-               services.AddScoped<IHubUsersStorage, SqlServerHubUsersStorage>();
+               // SignalR keeps connections and groups in the memory of the process: so do these
+               services.AddSingleton<IHubUsersStorage, InMemoryHubUsersStorage>();
+               services.AddSingleton<FightSequencer>();
+               services.AddScoped<IFightCommandLog, FightCommandLog>();
 
                services.AddCors(options =>
                     {

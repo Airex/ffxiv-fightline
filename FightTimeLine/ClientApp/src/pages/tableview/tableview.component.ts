@@ -24,7 +24,8 @@ import { IGameService } from "../../services/game.service-interface";
 
 import * as FightTimeLineController from "../../core/FightTimeLineController";
 import * as Generators from "../../core/Generators";
-import { ICommandData } from "../../core/UndoRedo";
+import { ILocalOp } from "../../core/UndoRedo";
+import { SyncFailure } from "../../core/Collab/FightSyncSession";
 import { DescriptiveTemplate } from "../../core/ExportTemplates/DescriptiveTemplate";
 import * as ExportModels from "../../core/ExportModels";
 import { VisStorageService } from "../../services/VisStorageService";
@@ -124,8 +125,11 @@ export class TableViewComponent implements OnInit, OnDestroy {
     @Inject("DispatcherPayloads")
     private dispatcher: S.DispatcherService<DispatcherPayloads>,
     public fightHubService: S.FightHubService,
+    public sync: S.FightSyncService,
     private settingsService: SettingsService
   ) {}
+
+  private reloading = false;
 
   home() {
     this.router.navigateByUrl("/");
@@ -203,12 +207,9 @@ export class TableViewComponent implements OnInit, OnDestroy {
         this.settingsService,
         this.visStorage.presenter
       );
-    this.fightLineController.commandExecuted.subscribe((data) => {
-      this.fightService
-        .addCommand(this.fightId, JSON.stringify(data))
-        .subscribe((result) => {
-          this.fightHubService.sendCommand(this.fightId, "", result.id);
-        });
+    this.fightLineController.commandExecuted.subscribe((op: ILocalOp) => {
+      // it is stored and the others who follow the fight get it
+      this.sync.submit(op);
       this.loadTable();
       this.sidepanel.refresh();
     });
@@ -262,38 +263,54 @@ export class TableViewComponent implements OnInit, OnDestroy {
       this.fightService.getFight(id).subscribe(
         (fight: M.IFight) => {
           if (fight) {
-            this.fightService
-              .getCommands(id, new Date(fight.dateModified).valueOf())
-              .subscribe({
-                next: (value) => {
-                  const loadedData =
-                    fight.data &&
-                    (JSON.parse(fight.data) as IFightSerializeData);
-                  this.fightLineController.loadFight(
-                    fight,
-                    loadedData,
-                    value.map((cmd) => JSON.parse(cmd.data))
+            const loadedData =
+              fight.data && (JSON.parse(fight.data) as IFightSerializeData);
+
+            // Follow the fight before its commands are read: what others do from here on
+            // is pushed and kept until the fight is loaded, nothing falls in between.
+            const session = this.follow();
+
+            // The saved data tells the last command that is in it. Fights saved by
+            // older versions do not: for them it is the commands stored after the save.
+            const seq: number =
+              loadedData && typeof loadedData.seq === "number"
+                ? loadedData.seq
+                : undefined;
+            const stored =
+              seq !== undefined
+                ? this.fightService.getCommandsAfter(id, seq)
+                : this.fightService.getCommandsSince(
+                    id,
+                    new Date(fight.dateModified).valueOf()
                   );
-                  this.connectToSession().finally(() => {
-                    this.gameService.jobRegistry.setLevel(100);
-                    this.tpl = new this.templates[
-                      this.template.toLowerCase()
-                    ]();
-                    this.tplExecutedSub = this.tpl.onExecuted.subscribe(
-                      (data) => {
-                        this.fightLineController.combineAndExecute([data]);
-                      }
-                    );
-                    this.loadTable();
-                    ref.close();
-                  });
-                },
-                error: (error) => {
-                  console.error(error);
-                  ref.close();
-                  this.notification.error("Unable to load data");
-                },
-              });
+
+            stored.subscribe({
+              next: (page) => {
+                this.fightLineController.loadFight(
+                  fight,
+                  loadedData,
+                  session.prepareReplay(
+                    (page && page.items) || [],
+                    (loadedData && loadedData.own) || undefined
+                  )
+                );
+                session.start(Math.max((page && page.lastId) || 0, seq || 0));
+
+                this.gameService.jobRegistry.setLevel(100);
+                this.tpl = new this.templates[this.template.toLowerCase()]();
+                this.tplExecutedSub = this.tpl.onExecuted.subscribe((data) => {
+                  this.fightLineController.combineAndExecute([data]);
+                });
+                this.loadTable();
+                ref.close();
+              },
+              error: (error) => {
+                console.error(error);
+                this.sync.close();
+                ref.close();
+                this.notification.error("Unable to load data");
+              },
+            });
           } else {
             ref.close();
             this.notification.showUnableToLoadFight(() => {});
@@ -548,49 +565,65 @@ export class TableViewComponent implements OnInit, OnDestroy {
     console.log(ev);
   }
 
-  async connectToSession() {
-    const handlers: S.IConnectToSessionHandlers = {
-      onCommand: ((data: M.IHubCommand) =>
-        this.handleRemoteCommand(data.id, data.userId)).bind(this),
-      onConnected: ((data: M.IHubUser) =>
-        this.notification.showUserConnected(data)).bind(this),
-      onDisconnected: ((data: M.IHubUser) =>
-        this.notification.showUserDisconnected(data)).bind(this),
-    };
-
+  /**
+   * Starts following the fight of this page: its changes are stored and go to the others,
+   * theirs come here. `start` of the session it gives tells that the fight is loaded.
+   */
+  private follow() {
     const settings = this.settingsService.load();
     const name =
       settings.teamwork.displayName ||
       this.authenticationService.username ||
       "Anonymous";
-    try {
-      await this.fightHubService.connect(this.fightId, name, handlers);
-      this.notification.showConnectedToSession();
-    } catch {
-      this.notification.showConnectedToSessionError();
-    }
+
+    return this.sync.open(this.fightId, name, {
+      applyRemote: (data) => this.fightLineController.applyRemote(data),
+      changed: () => {
+        if (this.tpl) {
+          this.loadTable();
+        }
+      },
+      active: (user) => this.ping(user, false),
+      reload: (reason) => this.reloadFight(reason),
+      userConnected: (user) => this.notification.showUserConnected(user),
+      userDisconnected: (user) => this.notification.showUserDisconnected(user),
+    });
   }
 
   stopSession() {
-    this.fightHubService.disconnect(this.fightId);
+    this.sync.close();
   }
 
-  handleRemoteCommand(id: string, userId: string) {
-    this.ping(userId, false);
+  /**
+   * The fight on this page cannot be kept the same as it is for the others. The server
+   * has every change in the order they count in: load the fight from there.
+   */
+  private reloadFight(reason: SyncFailure): void {
+    if (this.reloading) {
+      return;
+    }
+    this.reloading = true;
+    console.warn("The fight is loaded again: " + reason);
 
-    this.fightService.getCommand(+id).subscribe(
-      (data: ICommandData) => {
-        this.handleRemoteCommandData(data);
-      },
-      (error) => {
-        console.log(error);
-      }
+    if (!this.sync.mayReload()) {
+      this.notification.error(
+        "This page cannot keep up with the changes to the fight. Reload it to go on."
+      );
+      return;
+    }
+
+    this.notification.warn(
+      reason === "rejected"
+        ? "The server does not take changes to this fight. Loading it again."
+        : "This page is out of step with the fight. Loading it again."
     );
-  }
-
-  handleRemoteCommandData(data: ICommandData) {
-    this.fightLineController.execute(data);
-    this.loadTable();
+    const session = this.sync.session;
+    // what was done here goes to the server first
+    const stored =
+      session && reason !== "rejected"
+        ? session.settled(3000)
+        : Promise.resolve(true);
+    stored.then(() => setTimeout(() => window.location.reload(), 1500));
   }
 
   @HostListener("window:unload", ["$event"])

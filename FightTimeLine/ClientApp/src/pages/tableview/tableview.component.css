@@ -63,3 +63,23 @@ mat-footer-row, mat-row {
 }
 
 
+
+/* shown while changes do not reach the server or those of others do not arrive */
+.sync-status {
+  align-self: center;
+  margin-left: 8px;
+  padding: 0 8px;
+  border: 1px solid #ffe58f;
+  border-radius: 10px;
+  background-color: #fffbe6;
+  color: #ad6800;
+  font-size: 12px;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.sync-status.offline {
+  border-color: #ffccc7;
+  background-color: #fff2f0;
+  color: #a8071a;
+}

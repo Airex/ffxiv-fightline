@@ -1,7 +1,8 @@
 import { Injectable, Inject } from "@angular/core";
 import { HttpClient } from "@angular/common/http";
 import { Observable } from "rxjs";
-import { IBoss, IFight, IBossSearchEntry, ICommandEntry } from "../../core/Models";
+import { IBoss, IFight, IBossSearchEntry } from "../../core/Models";
+import { ISyncPage, ISyncReceipt } from "../../core/Collab/FightSyncSession";
 import { IFightService } from "./fight.service-interface";
 import * as Gameserviceprovider from "../game.service-provider";
 import * as Gameserviceinterface from "../game.service-interface";
@@ -84,29 +85,33 @@ export class FightsService implements IFightService {
       });
   }
 
-  addCommand(fight: string, data: any): Observable<{id: string}> {
-    // console.log("adding commmand in fightservice.addcommand");
-    return this.httpClient.post<any>(this.basePath + "api/data/addCommand",
+  addCommands(fight: string, origin: string, first: number, connection: string | null, commands: string[]): Observable<ISyncReceipt> {
+    return this.httpClient.post<ISyncReceipt>(this.basePath + "api/data/addCommands",
       {
         fight,
-        data
+        origin,
+        first,
+        connection,
+        commands
       },
       {
         headers: this.headers
       });
   }
 
-  getCommands(fight: string, timestamp: number): Observable<ICommandEntry[]> {
-    return this.httpClient.get<ICommandEntry[]>(this.basePath + `api/data/loadCommands/${fight}/${timestamp}`,
+  getCommandsAfter(fight: string, after: number): Observable<ISyncPage> {
+    return this.httpClient.get<ISyncPage>(this.basePath + `api/data/commands/${encodeURIComponent(fight)}`,
       {
-        headers: this.headers
+        headers: this.headers,
+        params: { after: String(after) }
       });
   }
 
-  getCommand(id: number): Observable<string> {
-    return this.httpClient.get<string>(this.basePath + `api/data/getCommand/${id}`,
+  getCommandsSince(fight: string, timestamp: number): Observable<ISyncPage> {
+    return this.httpClient.get<ISyncPage>(this.basePath + `api/data/commands/${encodeURIComponent(fight)}`,
       {
-        headers: this.headers
+        headers: this.headers,
+        params: { since: String(timestamp) }
       });
   }
 }
