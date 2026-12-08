@@ -44,7 +44,7 @@ Time is shown as `minutes:seconds` from the pull. The timeline covers 30 seconds
 
 ## Tools
 
-The **Tools** menu switches the timeline into a special mode. While a tool is on, its name shows as a red button in the top bar. Click that button to turn the tool off.
+The **Tools** panel lists the tools and says what each one is for. A tool switches the timeline into a special mode. While a tool is on, its name and what to do next show in the top bar in place of the **Tools** button. Click **Done** or press **Esc** to turn the tool off.
 
 - **Phases.** Double-click the boss row once where a phase starts and once where it ends. See [Boss attacks and phases](#boss-attacks).
-- **Copy & Paste.** Double-click the boss row to paste copied boss attacks at that time.
+- **Copy & Paste.** Double-click the boss row to paste copied boss attacks at that time. It can be turned on once boss attacks are copied.

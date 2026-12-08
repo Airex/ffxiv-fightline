@@ -44,7 +44,7 @@ Die Zeit wird als `minutes:seconds` (Minuten:Sekunden) ab dem Pull angezeigt. Di
 
 ## Werkzeuge
 
-Das Menü **Werkzeuge** schaltet die Zeitleiste in einen besonderen Modus. Solange ein Werkzeug aktiv ist, steht sein Name als rote Schaltfläche in der oberen Leiste. Klicke auf diese Schaltfläche, um das Werkzeug auszuschalten.
+Das Panel **Werkzeuge** führt die Werkzeuge auf und sagt, wofür jedes da ist. Ein Werkzeug schaltet die Zeitleiste in einen besonderen Modus. Solange ein Werkzeug aktiv ist, stehen sein Name und der nächste Schritt anstelle der Schaltfläche **Werkzeuge** in der oberen Leiste. Klicke auf **Fertig** oder drücke **Esc**, um das Werkzeug auszuschalten.
 
-- **Phases** (Phasen). Doppelklicke einmal auf die Boss-Zeile, wo eine Phase beginnt, und einmal, wo sie endet. Siehe [Boss-Angriffe und Phasen](#boss-attacks).
-- **Copy & Paste** (Kopieren und Einfügen). Doppelklicke auf die Boss-Zeile, um kopierte Boss-Angriffe zu diesem Zeitpunkt einzufügen.
+- **Phasen.** Doppelklicke einmal auf die Boss-Zeile, wo eine Phase beginnt, und einmal, wo sie endet. Siehe [Boss-Angriffe und Phasen](#boss-attacks).
+- **Kopieren & Einfügen.** Doppelklicke auf die Boss-Zeile, um kopierte Boss-Angriffe zu diesem Zeitpunkt einzufügen. Es lässt sich einschalten, sobald Boss-Angriffe kopiert sind.

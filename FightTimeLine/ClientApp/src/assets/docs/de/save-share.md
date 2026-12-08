@@ -35,7 +35,7 @@ Wenn mehrere Personen denselben Plan geöffnet haben, sehen alle die Änderungen
 
 ## Exportieren
 
-**Menü → Exportieren → JSON** lädt den Plan als Datei herunter (`data.json`), zum Beispiel um eine Kopie zu behalten oder sie mit eigenen Tools zu verarbeiten.
+**Menü → Exportieren** lädt den Plan als JSON-Datei herunter, die den Namen des Plans trägt (`plan.json` für einen Plan ohne Namen), zum Beispiel um eine Kopie zu behalten oder sie mit eigenen Tools zu verarbeiten.
 
 ## Neu anfangen
 

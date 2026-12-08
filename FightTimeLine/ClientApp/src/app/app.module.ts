@@ -122,6 +122,8 @@ import { SettingsDialogFflogsTabComponent } from "../dialogs/settingsDialog/tabs
 import { SettingsDialogTeamworkTabComponent } from "../dialogs/settingsDialog/tabs/teamwork/teamwork.component";
 import { SettingsDialogPresetsTabComponent } from "../dialogs/settingsDialog/tabs/presets/presets.component";
 import { AddJobComponent } from "../pages/fightline/addJob/addJob.component";
+import { MenuComponent } from "../pages/fightline/menu/menu.component";
+import { ToolsComponent } from "../pages/fightline/tools/tools.component";
 import { TableViewOptionsComponent } from "../components/tableviewoptions/tableviewoptions.component";
 import { RecentListComponent } from "../components/recent-list/recent-list.component";
 
@@ -209,6 +211,8 @@ export function HttpLoaderFactory(http: HttpClient): TranslateHttpLoader {
   declarations: [
     //    BossTemplateComponent,
     AddJobComponent,
+    MenuComponent,
+    ToolsComponent,
     AppComponent,
     AreaComponent,
     CellComponent,

@@ -785,6 +785,16 @@ export class FightTimeLineController {
     localStorage.setItem("copypaste", JSON.stringify(ba));
   }
 
+  /** How many boss attacks are copied and can be pasted. They are kept in the browser, for every plan. */
+  get copiedAttacks(): number {
+    try {
+      const copied = JSON.parse(localStorage.getItem("copypaste") || "null");
+      return Array.isArray(copied) ? copied.length : 0;
+    } catch {
+      return 0;
+    }
+  }
+
   paste(time: any) {
     const containerString = localStorage.getItem("copypaste");
     if (containerString) {
