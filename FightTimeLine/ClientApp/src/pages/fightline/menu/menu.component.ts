@@ -73,9 +73,11 @@ export class MenuComponent {
     return item.id;
   }
 
-  // the menu is out of the way before the page opens a dialog or another tab
+  // the menu is out of the way before the page opens a dialog or another tab. The focus goes back
+  // to the button first: a command that opens nothing (Export) would leave it on the page, and a
+  // dialog takes it from there and gives it back when it closes
   private send(command: MenuCommand): void {
-    this.open = false;
+    this.close();
     this.command.emit(command);
   }
 }

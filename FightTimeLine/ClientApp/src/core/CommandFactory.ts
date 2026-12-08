@@ -23,6 +23,7 @@ import { AddBossAttackCommand } from "./commands/AddBossAttackCommand";
 import { RemoveJobCommand } from "./commands/RemoveJobCommand";
 import { AddJobCommand } from "./commands/AddJobCommand";
 import { CombinedCommand } from "./commands/CombinedCommand";
+import { SetBossCommand } from "./commands/SetBossCommand";
 import { IView, IBossAbility } from "./Models";
 import { Utils, startOffsetConst } from "./Utils";
 
@@ -158,6 +159,8 @@ export class CommandFactory {
           data.params.id,
           JSON.parse(data.params.newData)
         );
+      case "setBoss":
+        return new SetBossCommand(data.params.boss || null);
       case "attachPreset":
         return new AttachPresetCommand(
           data.params.id,

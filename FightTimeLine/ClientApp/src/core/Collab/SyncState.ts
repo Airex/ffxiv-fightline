@@ -1,4 +1,5 @@
 import type { Holders } from "../Holders";
+import type { IBoss } from "../Models";
 import type { ICommandData } from "../UndoRedo";
 import { Utils } from "../Utils";
 
@@ -15,6 +16,8 @@ export interface ISyncState {
   attacks: Map<string, string>;
   downtimes: Map<string, IDowntimeState>;
   target: string;
+  /** Which boss template the plan has, as JSON; empty for none. */
+  boss: string;
 }
 
 interface IJobState {
@@ -49,7 +52,25 @@ interface IDowntimeState {
   comment: string;
 }
 
-export function captureSyncState(holders: Holders): ISyncState {
+/**
+ * What a plan keeps of the boss template its attacks were loaded from: which template it is.
+ * The template's attacks and phases are the plan's own, so they are left out.
+ */
+export function bossInfo(boss: IBoss | null | undefined): IBoss | null {
+  if (!boss) {
+    return null;
+  }
+  return {
+    id: boss.id,
+    name: boss.name,
+    userName: boss.userName,
+    isPrivate: boss.isPrivate,
+    ref: boss.ref,
+    game: boss.game,
+  } as IBoss;
+}
+
+export function captureSyncState(holders: Holders, boss?: IBoss | null): ISyncState {
   const state: ISyncState = {
     jobs: new Map(),
     usages: new Map(),
@@ -57,6 +78,7 @@ export function captureSyncState(holders: Holders): ISyncState {
     attacks: new Map(),
     downtimes: new Map(),
     target: holders.bossTargets.initialBossTarget,
+    boss: boss ? JSON.stringify(bossInfo(boss)) : "",
   };
 
   for (const job of holders.jobs.getAll()) {
@@ -188,6 +210,10 @@ export function diffSyncState(from: ISyncState, to: ISyncState): ICommandData[] 
   });
 
   // Boss
+
+  if (from.boss !== to.boss) {
+    command("setBoss", { boss: to.boss ? JSON.parse(to.boss) : null });
+  }
 
   to.attacks.forEach((attack, id) => {
     const was = from.attacks.get(id);

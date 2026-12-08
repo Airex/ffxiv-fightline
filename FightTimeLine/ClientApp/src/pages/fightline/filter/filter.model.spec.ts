@@ -131,8 +131,17 @@ describe("what the filter hides", () => {
       isMagical: true,
       isPhysical: true,
       isUnaspected: true,
+      fflogsSource: "damage",
       keywords: []
     });
+  });
+
+  it("times imported attacks from damage, as the panel shows, when a saved filter has no source", () => {
+    const filter = wholeFilter();
+    delete filter.attacks!.fflogsSource;
+
+    expect(withAttacks(filter, TAGS, []).attacks!.fflogsSource).toBe("damage");
+    expect(showAll({ abilities: {} }, TAGS, []).attacks!.fflogsSource).toBe("damage");
   });
 
   it("keeps the boss attack filter a plan has", () => {

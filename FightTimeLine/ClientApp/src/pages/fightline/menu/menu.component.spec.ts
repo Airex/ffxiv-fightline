@@ -52,6 +52,31 @@ describe("MenuComponent", () => {
     expect(component.open).toBe(false);
   });
 
+  // Export opens nothing: the focus would be left on the page when the panel goes
+  it("gives the focus back to its button before it asks the page for the command", () => {
+    const component = create();
+    const button = document.createElement("button");
+    const panel = document.createElement("div");
+    const command = document.createElement("button");
+    panel.appendChild(command);
+    document.body.append(button, panel);
+    component.trigger = new ElementRef(button);
+    component.panel = new ElementRef(panel);
+    component.onOpenChange(true);
+    command.focus();
+    let focusedWhenAsked: Element | null = null;
+    component.command.subscribe(() => focusedWhenAsked = document.activeElement);
+
+    component.run(item(component, "export"));
+    // the popover reports the close it was told of
+    component.onOpenChange(false);
+
+    expect(focusedWhenAsked).toBe(button);
+    expect(document.activeElement).toBe(button);
+    button.remove();
+    panel.remove();
+  });
+
   it("asks the page for the table that is chosen", () => {
     const component = create();
     component.onOpenChange(true);

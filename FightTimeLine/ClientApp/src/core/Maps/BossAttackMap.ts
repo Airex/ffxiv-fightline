@@ -75,9 +75,13 @@ export class BossAttackMap extends BaseMap<string, DataItem, IBossAttackMapData>
     return JSON.stringify(this.data.attack.fflogsData);
   }
 
-  public isForFfLogs(source: string){
+  /**
+   * Whether the attack shows when imported attacks are timed from `source`. A filter saved without a
+   * source is read as the filter panel shows it: timed from damage.
+   */
+  public isForFfLogs(source: string | undefined){
     return (this.attack.fflogsAttackSource === undefined
-      || source === this.attack.fflogsAttackSource
+      || (source || "damage") === this.attack.fflogsAttackSource
       || this.pinned)
   }
 

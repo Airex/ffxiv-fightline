@@ -7,7 +7,7 @@
     <span class="tool-on-step" role="status" [attr.title]="tool.stepKey ? (tool.stepKey | translate: { count: tool.count }) : null">
       <ng-container *ngIf="tool.stepKey">{{ tool.stepKey | translate: { count: tool.count } }}</ng-container>
     </span>
-    <button type="button" class="tool-on-done" (click)="finish()" nz-tooltip
+    <button #done type="button" class="tool-on-done" (click)="finish()" nz-tooltip
       [nzTooltipTitle]="'fightline.toolbar.tools.doneHint' | translate">
       {{ "fightline.toolbar.tools.done" | translate }}
     </button>

@@ -1,6 +1,6 @@
 import { createController, createHolders } from "../tests/testFunctions";
 import { ChangeBossAttackCommand } from "./commands/ChangeBossAttackCommand";
-import { DamageType, IBossAbility, SettingsEnum, defaultFilter, defaultView } from "./Models";
+import { DamageType, IBoss, IBossAbility, SettingsEnum, defaultFilter, defaultView } from "./Models";
 import { Utils } from "./Utils";
 import { JobStanceMap } from "./Maps/index";
 
@@ -286,6 +286,55 @@ describe("FightTimeLineController downtimes", () => {
 
     expect(() => fightLine.holders.bossDownTime.setShowInPartyArea(true)).not.toThrow();
     expect(() => fightLine.holders.bossDownTime.setShowInPartyArea(false)).not.toThrow();
+  });
+});
+
+describe("FightTimeLineController boss templates", () => {
+  const template = (id: string, data: object): IBoss =>
+    ({ id, name: "Template " + id, userName: "", isPrivate: false, ref: 1, game: "ffxiv", data: JSON.stringify(data) });
+  const attackEntry = (name: string, offset: string) =>
+    ({ ability: { name, offset, type: DamageType.Magical } as IBossAbility });
+
+  it("loads a template saved without phases or without attacks", () => {
+    const fightLine = createFightLine();
+
+    fightLine.controller.loadBoss(template("a", { attacks: [attackEntry("Raidwide", "0:10")] }));
+    expect(fightLine.holders.bossAttacks.getAll().map((a) => a.attack.name)).toEqual(["Raidwide"]);
+    expect(fightLine.holders.bossDownTime.getAll()).toEqual([]);
+
+    fightLine.controller.loadBoss(template("b", { downTimes: [{ start: "1:00", end: "1:30", color: "#ff0000", comment: "" }] }));
+    expect(fightLine.holders.bossAttacks.getAll()).toEqual([]);
+    expect(fightLine.holders.bossDownTime.getAll().length).toBe(1);
+    expect(fightLine.controller.data.boss.id).toBe("b");
+  });
+
+  // saving the template after the undo wrote the old attacks over the template that was loaded
+  it("undoes the template together with its attacks, and redoes both", () => {
+    const fightLine = createFightLine();
+    fightLine.controller.loadBoss(template("a", { attacks: [attackEntry("Raidwide", "0:10")] }));
+    fightLine.controller.loadBoss(template("b", { attacks: [attackEntry("Buster", "0:20")] }));
+
+    fightLine.controller.undo();
+
+    expect(fightLine.controller.data.boss.id).toBe("a");
+    const saved = fightLine.controller.createSerializer().serializeBoss();
+    expect(saved.id).toBe("a");
+    expect(JSON.parse(saved.data).attacks.map((a: any) => a.ability.name)).toEqual(["Raidwide"]);
+
+    fightLine.controller.redo();
+
+    expect(fightLine.controller.data.boss.id).toBe("b");
+    expect(fightLine.holders.bossAttacks.getAll().map((a) => a.attack.name)).toEqual(["Buster"]);
+  });
+
+  it("keeps the template of the plan when the one to load cannot be read", () => {
+    const fightLine = createFightLine();
+    fightLine.controller.loadBoss(template("a", { attacks: [attackEntry("Raidwide", "0:10")] }));
+
+    expect(() => fightLine.controller.loadBoss({ ...template("b", {}), data: "not a template" })).toThrow();
+
+    expect(fightLine.controller.data.boss.id).toBe("a");
+    expect(fightLine.holders.bossAttacks.getAll().length).toBe(1);
   });
 });
 

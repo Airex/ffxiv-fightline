@@ -26,8 +26,24 @@ export class ToolsComponent {
    * brought into view, so Done is in reach.
    */
   @ViewChild("toolOn") set toolOn(shown: ElementRef<HTMLElement> | undefined) {
+    this.toolOnElement = shown?.nativeElement;
     shown?.nativeElement.scrollIntoView?.({ block: "nearest", inline: "nearest" });
   }
+
+  /**
+   * A tool turned on from the panel takes the row that had the focus away with the panel, and
+   * the Tools button with it: Done gets the focus once it is drawn. A tool the page turns on
+   * (Copy in the side panel) leaves the focus where it is.
+   */
+  @ViewChild("done") set done(shown: ElementRef<HTMLElement> | undefined) {
+    if (shown && this.focusDone) {
+      this.focusDone = false;
+      setTimeout(() => shown.nativeElement.focus());
+    }
+  }
+
+  private toolOnElement?: HTMLElement;
+  private focusDone = false;
 
   /** The tool that is on, with what it waits for now. */
   get active(): ActiveTool | null {
@@ -59,6 +75,7 @@ export class ToolsComponent {
     }
     this.open = false;
     this.manager.setActive(row.name);
+    this.focusDone = this.manager.active === row.name;
   }
 
   /** Turns the tool off. The Tools button is back then, and gets the focus the Done button had. */
@@ -70,7 +87,8 @@ export class ToolsComponent {
   /**
    * Escape closes the panel, and leaves the tool that is on. It leaves the tool only when the
    * key is for the page itself: not while something is typed, and not while a dialog, a menu
-   * or another panel is open, which Escape closes first.
+   * or another panel is open, which Escape closes first. Pressed on Done, it is Done: the focus
+   * goes to the Tools button that takes its place.
    */
   @HostListener("document:keydown.escape", ["$event"])
   onEscape(event: KeyboardEvent): void {
@@ -79,6 +97,10 @@ export class ToolsComponent {
       return;
     }
     if (!this.manager?.current || event.defaultPrevented || this.isBusy(event.target as HTMLElement | null)) {
+      return;
+    }
+    if (this.toolOnElement?.contains(event.target as Node | null)) {
+      this.finish();
       return;
     }
     this.manager.setActive(null);
