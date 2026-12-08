@@ -538,5 +538,21 @@
 	"help.section.settings": "设置",
 	"help.section.shortcuts": "鼠标与键盘",
 	"help.section.faq": "常见问题与故障排除",
-	"sync.reloadWaits": "您最近的更改（{{count}} 项）尚未到达服务器。更改到达后，页面将重新加载。"
+	"sync.reloadWaits": "您最近的更改（{{count}} 项）尚未到达服务器。更改到达后，页面将重新加载。",
+	"tableview.actions.addAttack": "添加BOSS技能",
+	"tableview.actions.editAttack": "编辑BOSS技能…",
+	"tableview.actions.insertAttack": "在后面插入BOSS技能…",
+	"tableview.actions.duplicateAttack": "复制一份BOSS技能",
+	"tableview.actions.copyAttack": "复制BOSS技能",
+	"tableview.actions.copied": "已复制BOSS技能。可在此处或时间轴上粘贴到其他BOSS技能之后。",
+	"tableview.actions.pasteAttacks": "粘贴到此BOSS技能之后",
+	"tableview.actions.deleteAttack": "删除BOSS技能",
+	"tableview.actions.removeCooldown": "移除技能",
+	"tableview.actions.addCooldown": "添加减伤技能",
+	"tableview.actions.noCooldown": "该职业没有可覆盖此BOSS技能的减伤技能",
+	"tableview.actions.rowMenu": "操作",
+	"tableview.edit.timeHint": "时间格式为 m:ss。按 Enter 保存，按 Esc 取消。",
+	"tableview.edit.nameHint": "此BOSS技能的名称。按 Enter 保存，按 Esc 取消。",
+	"tableview.edit.invalidTime": "请按 m:ss 格式输入时间，例如 1:05",
+	"tableview.edit.invalidName": "名称不能为空"
 }

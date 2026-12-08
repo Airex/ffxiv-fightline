@@ -17,11 +17,12 @@ export class CellComponent {
   @Input() showTarget = true;
 
   @Input() iconSize = 16;
+  /** the item drawn as selected */
+  @Input() selectedId: string = null;
+  /** false where the table is read: nothing is ticked or dragged */
+  @Input() editable = true;
   @Output() selected = new EventEmitter<string>();
   @Output() dragStarted = new EventEmitter<string>();
-
-  public constructor() {
-  }
 
   isExportItemCommon(item: any): item is IExportItemCommon {
     return isExportItemCommon(item);

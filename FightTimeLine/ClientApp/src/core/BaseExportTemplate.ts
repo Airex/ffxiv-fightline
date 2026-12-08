@@ -14,6 +14,12 @@ import { IColumnTemplate, wholeSecond } from "./TableModels";
 import { BossAttackMap } from "./Maps";
 import { Subject } from "rxjs";
 import { Command } from "./UndoRedo";
+import {
+  attackActions,
+  attackEditors,
+  TableAction,
+  TableCellEditor,
+} from "./TableActions";
 
 export type ExportTemplateContext = {
   presenter: PresenterManager;
@@ -35,6 +41,19 @@ export abstract class TableViewTemplate<RowType = any> {
 
   public abstract loadOptions(holders?: Holders): ITableOptionSettings | null;
 
+  /**
+   * What can be done to the plan from this table (see TableActions). A table offers
+   * nothing by default: it is read only.
+   */
+  public getActions(): TableAction[] {
+    return [];
+  }
+
+  /** The columns whose cells are edited in place, by a double click. */
+  public getEditors(): TableCellEditor[] {
+    return [];
+  }
+
   offsetCompareFn(a: string, b: string): number {
     const d = new Date();
     return (
@@ -45,6 +64,16 @@ export abstract class TableViewTemplate<RowType = any> {
 }
 
 export abstract class AttackRowExportTemplate extends TableViewTemplate<BossAttackMap> {
+  /** A row is an attack: attacks are added, edited, copied and removed, and so are cooldowns shown. */
+  public override getActions(): TableAction[] {
+    return attackActions;
+  }
+
+  /** The time and the name of an attack are edited in their cells. */
+  public override getEditors(): TableCellEditor[] {
+    return attackEditors;
+  }
+
   public loadOptions(holders?: Holders): ITableOptionSettings | null {
     return [
       {

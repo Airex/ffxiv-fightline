@@ -1,5 +1,9 @@
 import { createController, createHolders } from "../tests/testFunctions";
 import { AttackRowExportTemplate, ExportTemplateContext } from "./BaseExportTemplate";
+import { BossAttackDefensiveTemplateV2 } from "./ExportTemplates/BossAttackDefensiveTemplate";
+import { BossAttackAndMitigationAbilities } from "./ExportTemplates/BossAttackAndMitigationAbilities";
+import { DescriptiveTemplate } from "./ExportTemplates/DescriptiveTemplate";
+import { MitigationsTemplate } from "./ExportTemplates/MitigationsTemplate";
 import { IExportCell, IExportColumn } from "./ExportModels";
 import { Holders } from "./Holders";
 import { BossAttackMap } from "./Maps";
@@ -82,6 +86,22 @@ describe("AttackRowExportTemplate", () => {
   it("gives an empty cell for a column that has none, as a group left without columns", () => {
     const set = new FakeTemplate([new FakeColumn("empty group", [], true)]).buildTable(context);
     expect(set.rows[0].cells).toEqual([{ items: [] }]);
+  });
+
+  describe("actions", () => {
+    it("lets attacks and cooldowns be changed in every table of attacks", () => {
+      for (const tpl of [new DescriptiveTemplate(), new MitigationsTemplate(), new BossAttackAndMitigationAbilities()]) {
+        const ids = tpl.getActions().map((a) => a.id);
+        expect(ids).toContain("editAttack");
+        expect(ids).toContain("removeCooldown");
+        expect(ids).not.toContain("addCooldown");
+        expect(tpl.getEditors().map((e) => e.column)).toEqual(["time", "boss"]);
+      }
+    });
+
+    it("adds cooldowns from the job columns of the defence table", () => {
+      expect(new BossAttackDefensiveTemplateV2().getActions().map((a) => a.id)).toContain("addCooldown");
+    });
   });
 });
 

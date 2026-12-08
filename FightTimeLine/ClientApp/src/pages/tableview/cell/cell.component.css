@@ -27,3 +27,9 @@ nz-tag {
 .largeIconTag{
   line-height: 29px;
 }
+
+/* the item that is selected, as for the Delete key */
+nz-tag.selected {
+  outline: 2px solid #1677ff;
+  outline-offset: 1px;
+}

@@ -538,5 +538,21 @@
 	"help.section.settings": "設定",
 	"help.section.shortcuts": "マウスとキーボード",
 	"help.section.faq": "よくある質問とトラブルシューティング",
-	"sync.reloadWaits": "最後の変更（{{count}} 件）がまだサーバーに届いていません。届き次第、ページを再読み込みします。"
+	"sync.reloadWaits": "最後の変更（{{count}} 件）がまだサーバーに届いていません。届き次第、ページを再読み込みします。",
+	"tableview.actions.addAttack": "攻撃を追加",
+	"tableview.actions.editAttack": "攻撃を編集…",
+	"tableview.actions.insertAttack": "後ろに攻撃を挿入…",
+	"tableview.actions.duplicateAttack": "攻撃を複製",
+	"tableview.actions.copyAttack": "攻撃をコピー",
+	"tableview.actions.copied": "攻撃をコピーしました。ここかプランで、別の攻撃の後ろに貼り付けられます。",
+	"tableview.actions.pasteAttacks": "この攻撃の後ろに貼り付け",
+	"tableview.actions.deleteAttack": "攻撃を削除",
+	"tableview.actions.removeCooldown": "アビリティを削除",
+	"tableview.actions.addCooldown": "防御アビリティを追加",
+	"tableview.actions.noCooldown": "このジョブにはこの攻撃をカバーできる防御アビリティがありません",
+	"tableview.actions.rowMenu": "操作",
+	"tableview.edit.timeHint": "時間（m:ss）。Enterで保存、Escでキャンセル。",
+	"tableview.edit.nameHint": "この攻撃の名前。Enterで保存、Escでキャンセル。",
+	"tableview.edit.invalidTime": "時間を m:ss で入力してください（例：1:05）",
+	"tableview.edit.invalidName": "名前を空にはできません"
 }

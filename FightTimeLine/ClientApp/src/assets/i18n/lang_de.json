@@ -538,5 +538,21 @@
 	"help.section.settings": "Einstellungen",
 	"help.section.shortcuts": "Maus und Tastatur",
 	"help.section.faq": "FAQ und Fehlerbehebung",
-	"sync.reloadWaits": "Deine letzten Änderungen ({{count}}) sind noch nicht beim Server angekommen. Die Seite wird neu geladen, sobald sie dort sind."
+	"sync.reloadWaits": "Deine letzten Änderungen ({{count}}) sind noch nicht beim Server angekommen. Die Seite wird neu geladen, sobald sie dort sind.",
+	"tableview.actions.addAttack": "Angriff hinzufügen",
+	"tableview.actions.editAttack": "Angriff bearbeiten…",
+	"tableview.actions.insertAttack": "Angriff danach einfügen…",
+	"tableview.actions.duplicateAttack": "Angriff duplizieren",
+	"tableview.actions.copyAttack": "Angriff kopieren",
+	"tableview.actions.copied": "Angriff kopiert. Füge ihn nach einem anderen Angriff ein, hier oder im Plan.",
+	"tableview.actions.pasteAttacks": "Nach diesem Angriff einfügen",
+	"tableview.actions.deleteAttack": "Angriff löschen",
+	"tableview.actions.removeCooldown": "Cooldown entfernen",
+	"tableview.actions.addCooldown": "Defensiv-Cooldown hinzufügen",
+	"tableview.actions.noCooldown": "Kein Defensiv-Cooldown dieses Jobs kann diesen Angriff abdecken",
+	"tableview.actions.rowMenu": "Aktionen",
+	"tableview.edit.timeHint": "Zeit als m:ss. Enter speichert, Esc bricht ab.",
+	"tableview.edit.nameHint": "Name dieses Angriffs. Enter speichert, Esc bricht ab.",
+	"tableview.edit.invalidTime": "Gib eine Zeit als m:ss ein, zum Beispiel 1:05",
+	"tableview.edit.invalidName": "Der Name darf nicht leer sein"
 }
