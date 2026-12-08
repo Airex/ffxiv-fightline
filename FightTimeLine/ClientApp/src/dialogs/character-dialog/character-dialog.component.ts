@@ -1,4 +1,4 @@
-import { Component, inject, Inject, Input, OnInit } from "@angular/core";
+import { Component, inject, Inject, Input, OnInit, ChangeDetectionStrategy } from "@angular/core";
 import {
   UntypedFormBuilder,
   UntypedFormControl,
@@ -10,9 +10,11 @@ import { IGameService } from "src/services/game.service-interface";
 import { gameServiceToken } from "src/services/game.service-provider";
 
 @Component({
-  selector: "app-character-dialog",
-  templateUrl: "./character-dialog.component.html",
-  styleUrls: ["./character-dialog.component.css"],
+    selector: "app-character-dialog",
+    templateUrl: "./character-dialog.component.html",
+    styleUrls: ["./character-dialog.component.css"],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class CharacterDialogComponent implements OnInit {
   data: IJobStats = inject(NZ_MODAL_DATA);

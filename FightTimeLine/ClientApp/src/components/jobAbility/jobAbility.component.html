@@ -4,16 +4,20 @@
     <h2 class="sp-title">{{ it.translated }}</h2>
     <div class="sp-sub">
       <span class="sp-chip"><img class="chip-icon" [src]="it.job.job.icon" alt="" />{{ it.job.actorName || it.job.translated }}</span>
-      <span *ngIf="ability.cooldown" class="sp-chip" nz-tooltip [nzTooltipTitle]="'component.jobAbility.cooldown' | translate">
-        <span nz-icon nzType="sync"></span>{{ "component.singleAbility.seconds" | translate: { value: ability.cooldown } }}
-      </span>
+      @if (ability.cooldown) {
+        <span class="sp-chip" nz-tooltip [nzTooltipTitle]="'component.jobAbility.cooldown' | translate">
+          <span nz-icon nzType="sync"></span>{{ "component.singleAbility.seconds" | translate: { value: ability.cooldown } }}
+        </span>
+      }
     </div>
   </div>
 </div>
 
-<div *ngIf="description" class="sp-desc description" [innerHtml]="description"></div>
+@if (description) {
+  <div class="sp-desc description" [innerHtml]="description"></div>
+}
 
-<ng-container *ngIf="editable">
+@if (editable) {
   <label class="sp-line">
     <span>
       {{ "component.jobAbility.compactView" | translate }}
@@ -21,24 +25,26 @@
     </span>
     <nz-switch nzSize="small" [ngModel]="compactView" (ngModelChange)="compact()"></nz-switch>
   </label>
-
   <div class="sp-line">
     <span class="sp-hint">{{ "component.jobAbility.hideHint" | translate }}</span>
     <button nz-button nzSize="small" (click)="hide()">
-      <span nz-icon nzType="eye-invisible"></span>{{ "component.jobAbility.hide" | translate }}
+      <span nz-icon nzType="eye-invisible"></span><span>{{ "component.jobAbility.hide" | translate }}</span>
     </button>
   </div>
-
   <div class="sp-line">
     <span class="sp-hint">{{ "component.jobAbility.clearHint" | translate: { count: uses.length } }}</span>
     <button nz-button nzSize="small" nzDanger [disabled]="!uses.length" (click)="clear()">
-      <span nz-icon nzType="delete"></span>{{ "component.jobAbility.clear" | translate }}
+      <span nz-icon nzType="delete"></span><span>{{ "component.jobAbility.clear" | translate }}</span>
     </button>
   </div>
-</ng-container>
+}
 
-<sidepanel-area *ngIf="uses.length" name="row.uses" [header]="'component.jobAbility.uses' | translate" [count]="uses.length">
-  <div class="times">
-    <button *ngFor="let u of uses; trackBy: trackById" type="button" class="sp-pill time" (click)="select(u)">{{ u.offset }}</button>
-  </div>
-</sidepanel-area>
+@if (uses.length) {
+  <sidepanel-area name="row.uses" [header]="'component.jobAbility.uses' | translate" [count]="uses.length">
+    <div class="times">
+      @for (u of uses; track trackById($index, u)) {
+        <button type="button" class="sp-pill time" (click)="select(u)">{{ u.offset }}</button>
+      }
+    </div>
+  </sidepanel-area>
+}

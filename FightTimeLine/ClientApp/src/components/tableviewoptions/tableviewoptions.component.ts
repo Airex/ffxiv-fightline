@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, Input, Output, EventEmitter } from "@angular/core";
+import { Component, OnInit, OnDestroy, Input, Output, EventEmitter, ChangeDetectionStrategy } from "@angular/core";
 import { UntypedFormControl, UntypedFormGroup } from "@angular/forms";
 import { Subject, Subscription } from "rxjs";
 import { debounceTime } from "rxjs/operators";
@@ -7,9 +7,11 @@ import { debounceTime } from "rxjs/operators";
 import { ITableOptions, ITableOptionSettings } from "../../core/ExportModels";
 
 @Component({
-  selector: "tableviewoptions",
-  templateUrl: "./tableviewoptions.component.html",
-  styleUrls: ["./tableviewoptions.component.css"],
+    selector: "tableviewoptions",
+    templateUrl: "./tableviewoptions.component.html",
+    styleUrls: ["./tableviewoptions.component.css"],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class TableViewOptionsComponent implements OnInit, OnDestroy {
 

@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, ElementRef, Inject, OnDestroy, OnInit, Optional, ViewChild } from "@angular/core";
+import { AfterViewInit, Component, ElementRef, Inject, OnDestroy, OnInit, Optional, ViewChild, ChangeDetectionStrategy } from "@angular/core";
 import { marker } from "@biesbjerg/ngx-translate-extract-marker";
 import { TranslateService } from "@ngx-translate/core";
 import moment from "moment";
@@ -48,9 +48,11 @@ const TIMELINE = "bossTemplatesPreview";
  * a template too.
  */
 @Component({
-  selector: "bossTemplatesDialog",
-  templateUrl: "./bossTemplatesDialog.component.html",
-  styleUrls: ["./bossTemplatesDialog.component.css"],
+    selector: "bossTemplatesDialog",
+    templateUrl: "./bossTemplatesDialog.component.html",
+    styleUrls: ["./bossTemplatesDialog.component.css"],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class BossTemplatesDialogComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild("timeline", { static: true }) timeline!: ElementRef<HTMLElement>;

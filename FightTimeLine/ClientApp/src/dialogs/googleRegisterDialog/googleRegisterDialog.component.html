@@ -11,12 +11,20 @@
           [attr.maxlength]="maxLength"
           placeholder="{{ 'dialog.login.userName' | translate }}"
           cdkFocusInitial
-        />
+          />
         <ng-template #usernameErrors let-control>
-          <ng-container *ngIf="control.hasError('required')">{{ "dialog.googleRegister.usernameRequired" | translate }}</ng-container>
-          <ng-container *ngIf="control.hasError('maxlength')">{{ "dialog.googleRegister.usernameTooLong" | translate: { max: maxLength } }}</ng-container>
-          <ng-container *ngIf="control.hasError('reserved')">{{ "dialog.googleRegister.usernameReserved" | translate }}</ng-container>
-          <ng-container *ngIf="control.hasError('taken')">{{ "dialog.googleRegister.usernameTaken" | translate }}</ng-container>
+          @if (control.hasError('required')) {
+            {{ "dialog.googleRegister.usernameRequired" | translate }}
+          }
+          @if (control.hasError('maxlength')) {
+            {{ "dialog.googleRegister.usernameTooLong" | translate: { max: maxLength } }}
+          }
+          @if (control.hasError('reserved')) {
+            {{ "dialog.googleRegister.usernameReserved" | translate }}
+          }
+          @if (control.hasError('taken')) {
+            {{ "dialog.googleRegister.usernameTaken" | translate }}
+          }
         </ng-template>
       </nz-form-control>
     </nz-form-item>
@@ -33,7 +41,7 @@
       (click)="onCreate()"
       [nzLoading]="loading"
       [disabled]="loading"
-    >
+      >
       {{ "dialog.googleRegister.create" | translate }}
     </button>
   </div>

@@ -1,12 +1,14 @@
-import { Component, Input, OnInit, ViewChild } from "@angular/core";
+import { Component, Input, OnInit, ViewChild, ChangeDetectionStrategy } from "@angular/core";
 import { NzFormatBeforeDropEvent, NzFormatEmitEvent, NzTreeComponent, NzTreeNodeOptions } from "ng-zorro-antd/tree";
 import { Observable, of } from "rxjs";
 import * as M from "../../../core/Models";
 
 @Component({
-  selector: "syncSettings",
-  templateUrl: "./syncSettings.component.html",
-  styleUrls: ["./syncSettings.component.css"]
+    selector: "syncSettings",
+    templateUrl: "./syncSettings.component.html",
+    styleUrls: ["./syncSettings.component.css"],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 
 export class SyncSettingsComponent implements OnInit {
@@ -19,7 +21,10 @@ export class SyncSettingsComponent implements OnInit {
   expression: string;
 
   formatterPercent = (value: number) => `${value || 0} %`;
-  parserPercent = (value: string) => value.replace(' %', '');
+  parserPercent = (value: string): number => {
+    const text = value.replace('%', '').trim();
+    return text.length ? +text : NaN;
+  };
 
   get selected(): NzTreeNodeOptions {
     const s = this.tree.getSelectedNodeList();

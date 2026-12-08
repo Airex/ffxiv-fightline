@@ -7,6 +7,7 @@ import {
   Inject,
   QueryList,
   ViewChildren,
+  ChangeDetectionStrategy
 } from "@angular/core";
 import { Location } from "@angular/common";
 import {
@@ -71,9 +72,11 @@ import { TranslateService } from "@ngx-translate/core";
 import { marker } from "@biesbjerg/ngx-translate-extract-marker";
 
 @Component({
-  selector: "fightline",
-  templateUrl: "./fightline.component.html",
-  styleUrls: ["./fightline.component.css"],
+    selector: "fightline",
+    templateUrl: "./fightline.component.html",
+    styleUrls: ["./fightline.component.css"],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class FightLineComponent implements OnInit, OnDestroy {
   fightId: string;

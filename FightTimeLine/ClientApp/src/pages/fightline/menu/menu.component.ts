@@ -1,4 +1,4 @@
-import { Component, ElementRef, EventEmitter, HostListener, Input, Output, ViewChild } from "@angular/core";
+import { Component, ElementRef, EventEmitter, HostListener, Input, Output, ViewChild, ChangeDetectionStrategy } from "@angular/core";
 import { moveInList } from "../panel-keys";
 import { MenuCommand, MenuGroup, menuGroups, MenuItem, TableChoice } from "./menu.model";
 
@@ -7,9 +7,11 @@ import { MenuCommand, MenuGroup, menuGroups, MenuItem, TableChoice } from "./men
  * Every command says in a line what it does. The page does it.
  */
 @Component({
-  selector: "planMenu",
-  templateUrl: "./menu.component.html",
-  styleUrls: ["../toolbar-panel.css", "../toolbar-commands.css", "./menu.component.css"]
+    selector: "planMenu",
+    templateUrl: "./menu.component.html",
+    styleUrls: ["../toolbar-panel.css", "../toolbar-commands.css", "./menu.component.css"],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class MenuComponent {
   /** The game has FFLogs reports to import from. */

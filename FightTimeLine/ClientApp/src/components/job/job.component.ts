@@ -1,4 +1,4 @@
-import { Component, Inject, OnDestroy } from "@angular/core";
+import { Component, Inject, OnDestroy, ChangeDetectionStrategy } from "@angular/core";
 import { Subscription } from "rxjs";
 import * as M from "../../core/Models";
 import { Holders } from "../../core/Holders";
@@ -24,9 +24,11 @@ const STATS: readonly (keyof M.IJobStats)[] = [
 ];
 
 @Component({
-  selector: "job-area",
-  templateUrl: "./job.component.html",
-  styleUrls: ["./job.component.css"],
+    selector: "job-area",
+    templateUrl: "./job.component.html",
+    styleUrls: ["./job.component.css"],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class JobComponent implements OnDestroy, ISidePanelComponent {
   readonly stats = STATS;

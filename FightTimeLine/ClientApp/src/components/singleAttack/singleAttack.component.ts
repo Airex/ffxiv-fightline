@@ -1,4 +1,4 @@
-import { Component, Inject, OnDestroy } from "@angular/core";
+import { Component, Inject, OnDestroy, ChangeDetectionStrategy } from "@angular/core";
 import { Subscription } from "rxjs";
 import * as M from "../../core/Models";
 import { Holders } from "../../core/Holders";
@@ -24,9 +24,11 @@ type JobGroup<T> = { jobId: string; icon: string; name: string; abilities: T[] }
 type UsedDefensive = DefsCalcResultAbility & { time: string; targetIcon?: string };
 
 @Component({
-  selector: "[singleAttack]",
-  templateUrl: "./singleAttack.component.html",
-  styleUrls: ["./singleAttack.component.css"],
+    selector: "[singleAttack]",
+    templateUrl: "./singleAttack.component.html",
+    styleUrls: ["./singleAttack.component.css"],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class SingleAttackComponent implements OnDestroy, ISidePanelComponent {
   used: JobGroup<UsedDefensive>[] = [];

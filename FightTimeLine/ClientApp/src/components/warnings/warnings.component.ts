@@ -1,4 +1,4 @@
-import { Component, Inject, OnDestroy } from "@angular/core";
+import { Component, Inject, OnDestroy, ChangeDetectionStrategy } from "@angular/core";
 import { Subscription } from "rxjs";
 import { Holders } from "../../core/Holders";
 import { Warning } from "../../core/Defensives/types";
@@ -10,9 +10,11 @@ type Row = Warning & { what: "attack" | "ability" | undefined; at: number; time?
 
 /** Every warning of the plan; one about an attack or an ability selects it. */
 @Component({
-  selector: "[warnings]",
-  templateUrl: "./warnings.component.html",
-  styleUrls: ["./warnings.component.css"],
+    selector: "[warnings]",
+    templateUrl: "./warnings.component.html",
+    styleUrls: ["./warnings.component.css"],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class WarningsComponent implements OnDestroy, ISidePanelComponent {
   holders: Holders;

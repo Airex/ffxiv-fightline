@@ -13,7 +13,8 @@ enum WheelOperator {
 }
 
 @Directive({
-  selector: "[wheelOn]"
+    selector: "[wheelOn]",
+    standalone: false
 })
 export class OffsetWheelDirective {
   private operators: any = {

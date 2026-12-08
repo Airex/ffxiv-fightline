@@ -1,12 +1,14 @@
 <form nz-form>
   <nz-form-item>
     <nz-form-control nzSpan="4">
-      <span style="margin-left: 10px" *ngIf="selectedValue">
-        <tableviewoptions
-          [settings]="options"
-          (changed)="optionsChanged($event)"
-        ></tableviewoptions>
-      </span>
+      @if (selectedValue) {
+        <span style="margin-left: 10px">
+          <tableviewoptions
+            [settings]="options"
+            (changed)="optionsChanged($event)"
+          ></tableviewoptions>
+        </span>
+      }
     </nz-form-control>
     <nz-form-control nzSpan="8">
       <nz-select
@@ -15,12 +17,13 @@
         [(ngModel)]="selectedValue"
         (ngModelChange)="show()"
         nzSize="small"
-      >
-        <nz-option
-          *ngFor="let template of templates"
-          [nzValue]="template.name"
-          [nzLabel]="template.name"
-        ></nz-option>
+        >
+        @for (template of templates; track template) {
+          <nz-option
+            [nzValue]="template.name"
+            [nzLabel]="template.name"
+          ></nz-option>
+        }
       </nz-select>
     </nz-form-control>
   </nz-form-item>
@@ -35,55 +38,64 @@
     [nzPageSize]="pagesize"
     [nzScroll]="{ y: '600px' }"
     nzSize="small"
-  >
+    >
     <thead>
-      <tr *ngFor="let h of set.headers">
-        <th
-          *ngFor="let column of h; trackBy: trackByName"
-          [nzAlign]="column.align || 'center'"
-          [nzFilterMultiple]="true"
-          [nzFilters]="column.listOfFilter || []"
-          [nzWidth]="column.width || null"
-          [ngStyle]="{ cursor: column.cursor }"
-          [style.background-color]="column.backgroundColor"
-          [colSpan]="column.colSpan || null"
-          [rowSpan]="column.rowSpan || null"
-          (nzFilterChange)="filterChange($event, column.name || null)"
-        >
-          <img
-            *ngIf="column.icon"
-            class="abilityIcon"
-            style="margin-right: 2px; margin-top: -3px"
-            [style.width]="(column.iconSize || 24) + 'px'"
-            [style.height]="(column.iconSize || 24) + 'px'"
-            [src]="column.icon"
-          />
-          <span *ngIf="!column.icon || (column.icon && showText)">{{
-            column.text
-          }}</span>
-        </th>
-      </tr>
+      @for (h of set.headers; track h) {
+        <tr>
+          @for (column of h; track trackByName($index, column)) {
+            <th
+              [nzAlign]="column.align || 'center'"
+              [nzFilterMultiple]="true"
+              [nzFilters]="column.listOfFilter || []"
+              [nzWidth]="column.width || null"
+              [ngStyle]="{ cursor: column.cursor }"
+              [style.background-color]="column.backgroundColor"
+              [colSpan]="column.colSpan || null"
+              [rowSpan]="column.rowSpan || null"
+              (nzFilterChange)="filterChange($event, column.name || null)"
+              >
+              @if (column.icon) {
+                <img
+                  class="abilityIcon"
+                  style="margin-right: 2px; margin-top: -3px"
+                  [style.width]="(column.iconSize || 24) + 'px'"
+                  [style.height]="(column.iconSize || 24) + 'px'"
+                  [src]="column.icon"
+                  />
+              }
+              @if (!column.icon || (column.icon && showText)) {
+                <span>{{
+                  column.text
+                }}</span>
+              }
+            </th>
+          }
+        </tr>
+      }
     </thead>
     <tbody>
-      <tr *ngFor="let row of filtered">
-        <td
-          *ngFor="let cell of row.cells"
-          [nzAlign]="cell.align || 'left'"
+      @for (row of filtered; track row) {
+        <tr>
+          @for (cell of row.cells; track cell) {
+            <td
+              [nzAlign]="cell.align || 'left'"
           [ngStyle]="{
             'background-color':
               (cell.colorFn && cell.colorFn(row.filterData)) || ''
           }"
-        >
-          <cell
-            [input]="cell"
-            [showText]="showText"
-            [showIcon]="showIcon"
-            [showOffset]="showOffset"
-            [showTarget]="showTarget"
-            [iconSize]="iconSize"
-          ></cell>
-        </td>
-      </tr>
+              >
+              <cell
+                [input]="cell"
+                [showText]="showText"
+                [showIcon]="showIcon"
+                [showOffset]="showOffset"
+                [showTarget]="showTarget"
+                [iconSize]="iconSize"
+              ></cell>
+            </td>
+          }
+        </tr>
+      }
     </tbody>
   </nz-table>
 </div>

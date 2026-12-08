@@ -1,4 +1,4 @@
-import { Component, Inject, OnDestroy } from "@angular/core";
+import { Component, Inject, OnDestroy, ChangeDetectionStrategy } from "@angular/core";
 import { Subscription } from "rxjs";
 import { BossDownTimeMap } from "../../core/Maps/BossDownTimeMap";
 import { Utils } from "../../core/Utils";
@@ -7,9 +7,11 @@ import { ISidePanelComponent, SIDEPANEL_DATA, SidepanelParams } from "../sidepan
 import { formatGap, PHASE_COLORS, sameColor } from "../sidepanel/sidepanel.model";
 
 @Component({
-  selector: "downtime-area",
-  templateUrl: "./downtime.component.html",
-  styleUrls: ["./downtime.component.css"],
+    selector: "downtime-area",
+    templateUrl: "./downtime.component.html",
+    styleUrls: ["./downtime.component.css"],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class DownTimeComponent implements OnDestroy, ISidePanelComponent {
   readonly colors = PHASE_COLORS;

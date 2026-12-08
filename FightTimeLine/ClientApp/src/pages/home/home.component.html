@@ -17,46 +17,61 @@
             [attr.aria-label]="(gameService.showImport ? 'home.searchPlaceholder' : 'home.searchPlaceholderNoImport') | translate"
             [placeholder]="(gameService.showImport ? 'home.searchPlaceholder' : 'home.searchPlaceholderNoImport') | translate"
             [ngModel]="query" (ngModelChange)="onQueryChange($event)" aria-describedby="command-hint" />
-          <button *ngIf="query" type="button" class="command-clear" (click)="clearQuery(); search.focus()"
-            [attr.aria-label]="'home.clear' | translate">
-            <i nz-icon nzType="close" aria-hidden="true"></i>
-          </button>
-          <kbd *ngIf="!query" class="command-kbd" aria-hidden="true">/</kbd>
+          @if (query) {
+            <button type="button" class="command-clear" (click)="clearQuery(); search.focus()"
+              [attr.aria-label]="'home.clear' | translate">
+              <i nz-icon nzType="close" aria-hidden="true"></i>
+            </button>
+          }
+          @if (!query) {
+            <kbd class="command-kbd" aria-hidden="true">/</kbd>
+          }
         </form>
 
         <p id="command-hint" class="command-hint" aria-live="polite">
-          <ng-container *ngIf="reference; else searchHint">
-            <ng-container *ngIf="reference.fight && reference.fight !== 'last'; else reportOnly">
+          @if (reference) {
+            @if (reference.fight && reference.fight !== 'last') {
               {{ "home.hintFight" | translate: { fight: reference.fight, code: reference.code } }}
-            </ng-container>
-            <ng-template #reportOnly>{{ "home.hintReport" | translate: { code: reference.code } }}</ng-template>
-          </ng-container>
-          <ng-template #searchHint>
-            <ng-container *ngIf="firstMatch as match; else idleHint">
+            } @else {
+              {{ "home.hintReport" | translate: { code: reference.code } }}
+            }
+          } @else {
+            @if (firstMatch; as match) {
               {{ "home.hintSearch" | translate: { name: match.name } }}
-            </ng-container>
-          </ng-template>
-          <ng-template #idleHint>
-            <ng-container *ngIf="gameService.showImport">{{ "home.tip" | translate }}</ng-container>
-          </ng-template>
+            } @else {
+              @if (gameService.showImport) {
+                {{ "home.tip" | translate }}
+              }
+            }
+          }
         </p>
       </div>
 
       <div class="ruler" #ruler aria-hidden="true">
         <div class="ruler-axis">
-          <span *ngFor="let tick of ticks; let last = last" class="tick" [style.left.%]="tick.at" [class.last]="last">
-            <span class="tick-label">{{ tick.label }}</span>
-          </span>
-          <span *ngFor="let cast of casts" class="cast" [style.left.%]="cast"></span>
+          @for (tick of ticks; track tick; let last = $last) {
+            <span class="tick" [style.left.%]="tick.at" [class.last]="last">
+              <span class="tick-label">{{ tick.label }}</span>
+            </span>
+          }
+          @for (cast of casts; track cast) {
+            <span class="cast" [style.left.%]="cast"></span>
+          }
         </div>
-        <div *ngFor="let lane of lanes; let laneIndex = index" class="lane" [ngClass]="'lane-' + lane.role">
-          <span *ngFor="let bar of lane.bars; let barIndex = index" class="bar"
-            [style.left.%]="bar.start" [style.width.%]="bar.length"
-            [style.animation-delay.ms]="(bar.start * 9) + laneIndex * 40"></span>
-        </div>
-        <div *ngIf="playhead !== null" class="playhead" [style.left.%]="playhead">
-          <span class="playhead-time">{{ playheadLabel }}</span>
-        </div>
+        @for (lane of lanes; track lane; let laneIndex = $index) {
+          <div class="lane" [ngClass]="'lane-' + lane.role">
+            @for (bar of lane.bars; track bar; let barIndex = $index) {
+              <span class="bar"
+                [style.left.%]="bar.start" [style.width.%]="bar.length"
+              [style.animation-delay.ms]="(bar.start * 9) + laneIndex * 40"></span>
+            }
+          </div>
+        }
+        @if (playhead !== null) {
+          <div class="playhead" [style.left.%]="playhead">
+            <span class="playhead-time">{{ playheadLabel }}</span>
+          </div>
+        }
       </div>
     </section>
 
@@ -79,84 +94,100 @@
         </div>
 
         <!-- On this device -->
-        <ng-container *ngIf="tab === 'device'">
-
-          <div *ngIf="!hasActivities" class="empty">
-            <div class="empty-ruler" aria-hidden="true"><span></span><span></span><span></span></div>
-            <h3 class="empty-title">{{ "home.emptyTitle" | translate }}</h3>
-            <p class="empty-text">{{ "home.emptyText" | translate }}</p>
-          </div>
-
-          <ng-container *ngIf="hasActivities">
-            <div *ngIf="pinned.length" class="group">
-              <h3 class="group-title">
-                <i nz-icon nzType="pushpin" aria-hidden="true"></i>{{ "home.pinned" | translate }}
-              </h3>
-              <ul class="rows">
-                <ng-container *ngFor="let item of pinned; trackBy: trackById">
-                  <ng-container *ngTemplateOutlet="activityRow; context: { $implicit: item }"></ng-container>
-                </ng-container>
-              </ul>
+        @if (tab === 'device') {
+          @if (!hasActivities) {
+            <div class="empty">
+              <div class="empty-ruler" aria-hidden="true"><span></span><span></span><span></span></div>
+              <h3 class="empty-title">{{ "home.emptyTitle" | translate }}</h3>
+              <p class="empty-text">{{ "home.emptyText" | translate }}</p>
             </div>
-
-            <div *ngFor="let group of groups" class="group">
-              <h3 class="group-title">{{ "home.group." + group.key | translate }}</h3>
-              <ul class="rows">
-                <ng-container *ngFor="let item of group.items; trackBy: trackById">
-                  <ng-container *ngTemplateOutlet="activityRow; context: { $implicit: item }"></ng-container>
-                </ng-container>
-              </ul>
-            </div>
-          </ng-container>
-        </ng-container>
+          }
+          @if (hasActivities) {
+            @if (pinned.length) {
+              <div class="group">
+                <h3 class="group-title">
+                  <i nz-icon nzType="pushpin" aria-hidden="true"></i>{{ "home.pinned" | translate }}
+                </h3>
+                <ul class="rows">
+                  @for (item of pinned; track trackById($index, item)) {
+                    <ng-container *ngTemplateOutlet="activityRow; context: { $implicit: item }"></ng-container>
+                  }
+                </ul>
+              </div>
+            }
+            @for (group of groups; track group) {
+              <div class="group">
+                <h3 class="group-title">{{ "home.group." + group.key | translate }}</h3>
+                <ul class="rows">
+                  @for (item of group.items; track trackById($index, item)) {
+                    <ng-container *ngTemplateOutlet="activityRow; context: { $implicit: item }"></ng-container>
+                  }
+                </ul>
+              </div>
+            }
+          }
+        }
 
         <!-- Saved to account -->
-        <ng-container *ngIf="tab === 'account'">
-          <div *ngIf="!authenticationService.authenticated" class="empty">
-            <h3 class="empty-title">{{ "home.signInTitle" | translate }}</h3>
-            <p class="empty-text">{{ "home.signInText" | translate }}</p>
-            <button nz-button nzType="primary" (click)="signIn()">{{ "home.signIn" | translate }}</button>
-          </div>
-
-          <ng-container *ngIf="authenticationService.authenticated">
-            <div *ngIf="savedLoading" class="empty"><nz-spin nzSimple></nz-spin></div>
-
-            <div *ngIf="savedError && !savedLoading" class="empty">
-              <p class="empty-text">{{ "home.savedError" | translate }}</p>
-              <button nz-button (click)="loadSaved()">{{ "home.retry" | translate }}</button>
+        @if (tab === 'account') {
+          @if (!authenticationService.authenticated) {
+            <div class="empty">
+              <h3 class="empty-title">{{ "home.signInTitle" | translate }}</h3>
+              <p class="empty-text">{{ "home.signInText" | translate }}</p>
+              <button nz-button nzType="primary" (click)="signIn()">{{ "home.signIn" | translate }}</button>
             </div>
-
-            <ng-container *ngIf="saved && !savedLoading">
-              <div *ngIf="!saved.length" class="empty">
-                <h3 class="empty-title">{{ "home.savedEmptyTitle" | translate }}</h3>
-                <p class="empty-text">{{ "home.savedEmptyText" | translate }}</p>
+          }
+          @if (authenticationService.authenticated) {
+            @if (savedLoading) {
+              <div class="empty"><nz-spin nzSimple></nz-spin></div>
+            }
+            @if (savedError && !savedLoading) {
+              <div class="empty">
+                <p class="empty-text">{{ "home.savedError" | translate }}</p>
+                <button nz-button (click)="loadSaved()">{{ "home.retry" | translate }}</button>
               </div>
-              <ul *ngIf="saved.length" class="rows">
-                <li *ngFor="let fight of visibleSaved; trackBy: trackById" class="row">
-                  <a class="row-link" [routerLink]="'/' + fight.id.toLowerCase()">
-                    <span class="avatar avatar-plan" aria-hidden="true">{{ monogram(fight.name) }}</span>
-                    <span class="row-main">
-                      <span class="row-name">{{ fight.name || ("home.untitled" | translate) }}</span>
-                      <span class="row-meta">
-                        <span *ngIf="fight.isDraft" class="badge badge-draft">{{ "home.draft" | translate }}</span>
-                        <time [attr.datetime]="fight.dateModified || fight.dateCreated"
-                          [title]="(fight.dateModified || fight.dateCreated) | date: 'medium'">
-                          {{ ago(fight.dateModified || fight.dateCreated) }}
-                        </time>
-                      </span>
-                    </span>
-                  </a>
-                </li>
-              </ul>
+            }
+            @if (saved && !savedLoading) {
+              @if (!saved.length) {
+                <div class="empty">
+                  <h3 class="empty-title">{{ "home.savedEmptyTitle" | translate }}</h3>
+                  <p class="empty-text">{{ "home.savedEmptyText" | translate }}</p>
+                </div>
+              }
+              @if (saved.length) {
+                <ul class="rows">
+                  @for (fight of visibleSaved; track trackById($index, fight)) {
+                    <li class="row">
+                      <a class="row-link" [routerLink]="'/' + fight.id.toLowerCase()">
+                        <span class="avatar avatar-plan" aria-hidden="true">{{ monogram(fight.name) }}</span>
+                        <span class="row-main">
+                          <span class="row-name">{{ fight.name || ("home.untitled" | translate) }}</span>
+                          <span class="row-meta">
+                            @if (fight.isDraft) {
+                              <span class="badge badge-draft">{{ "home.draft" | translate }}</span>
+                            }
+                            <time [attr.datetime]="fight.dateModified || fight.dateCreated"
+                              [title]="(fight.dateModified || fight.dateCreated) | date: 'medium'">
+                              {{ ago(fight.dateModified || fight.dateCreated) }}
+                            </time>
+                          </span>
+                        </span>
+                      </a>
+                    </li>
+                  }
+                </ul>
+              }
               <button nz-button nzType="link" class="manage" (click)="load()">{{ "home.manageSaved" | translate }}</button>
-            </ng-container>
-          </ng-container>
-        </ng-container>
+            }
+          }
+        }
 
-        <p *ngIf="query && !reference && !hasVisibleItems && (tab === 'device' ? hasActivities : saved?.length)"
-          class="no-match">
-          {{ "home.noMatches" | translate: { query: query } }}
-        </p>
+        @if (query && !reference && !hasVisibleItems && (tab === 'device' ? hasActivities : saved?.length)) {
+          <p
+            class="no-match">
+            {{ "home.noMatches" | translate: { query: query } }}
+          </p>
+        }
       </section>
 
       <!-- Start something -->
@@ -173,16 +204,18 @@
               <kbd>N</kbd>
             </button>
           </li>
-          <li *ngIf="gameService.showImport">
-            <button type="button" class="action" (click)="importFromFFLogs()">
-              <i nz-icon nzType="cloud-download" aria-hidden="true"></i>
-              <span class="action-text">
-                <span class="action-name">{{ "home.importFFLogs" | translate }}</span>
-                <span class="action-desc">{{ "home.importFFLogsDesc" | translate }}</span>
-              </span>
-              <kbd>I</kbd>
-            </button>
-          </li>
+          @if (gameService.showImport) {
+            <li>
+              <button type="button" class="action" (click)="importFromFFLogs()">
+                <i nz-icon nzType="cloud-download" aria-hidden="true"></i>
+                <span class="action-text">
+                  <span class="action-name">{{ "home.importFFLogs" | translate }}</span>
+                  <span class="action-desc">{{ "home.importFFLogsDesc" | translate }}</span>
+                </span>
+                <kbd>I</kbd>
+              </button>
+            </li>
+          }
           <li>
             <button type="button" class="action" (click)="bossTemplates()">
               <i nz-icon nzType="profile" aria-hidden="true"></i>
@@ -212,33 +245,41 @@
             <i nz-icon nzType="question-circle" aria-hidden="true"></i>{{ "home.openHelp" | translate }}
             <kbd>?</kbd>
           </button>
-          <a *ngIf="gameService.showImport" class="link" target="_blank" rel="noopener"
-            [href]="'https://www.fflogs.com/' + fflogsExtraPath">
-            <i nz-icon nzType="export" aria-hidden="true"></i>
-            {{ (fflogsExtraPath ? "home.openFFLogsProfile" : "home.openFFLogs") | translate }}
-          </a>
+          @if (gameService.showImport) {
+            <a class="link" target="_blank" rel="noopener"
+              [href]="'https://www.fflogs.com/' + fflogsExtraPath">
+              <i nz-icon nzType="export" aria-hidden="true"></i>
+              {{ (fflogsExtraPath ? "home.openFFLogsProfile" : "home.openFFLogs") | translate }}
+            </a>
+          }
         </div>
       </aside>
     </div>
   </main>
 </div>
 
-<div *ngIf="dragging" class="drop-overlay" aria-hidden="true">
-  <div class="drop-card">
-    <i nz-icon nzType="link"></i>
-    {{ "home.dropHint" | translate }}
+@if (dragging) {
+  <div class="drop-overlay" aria-hidden="true">
+    <div class="drop-card">
+      <i nz-icon nzType="link"></i>
+      {{ "home.dropHint" | translate }}
+    </div>
   </div>
-</div>
+}
 
 <!-- One recent activity row; actions sit beside the link so the row stays a real, middle-clickable link -->
 <ng-template #activityRow let-item>
   <li class="row" [class.row-pinned]="item.pinned" [class.force]="menuFor === item.id">
     <a class="row-link" [routerLink]="item.url">
-      <ng-container [ngSwitch]="item.source">
-        <img *ngSwitchCase="ActivitySource.FFLogs" class="avatar" width="40" height="40" loading="lazy" alt=""
-          [src]="item.boss ? bossIcon(item.boss) : 'https://assets.rpglogs.com/img/ff/favicon.png'" />
-        <span *ngSwitchDefault class="avatar avatar-plan" aria-hidden="true">{{ monogram(item.name) }}</span>
-      </ng-container>
+      @switch (item.source) {
+        @case (ActivitySource.FFLogs) {
+          <img class="avatar" width="40" height="40" loading="lazy" alt=""
+            [src]="item.boss ? bossIcon(item.boss) : 'https://assets.rpglogs.com/img/ff/favicon.png'" />
+        }
+        @default {
+          <span class="avatar avatar-plan" aria-hidden="true">{{ monogram(item.name) }}</span>
+        }
+      }
       <span class="row-main">
         <span class="row-name">{{ item.name || ("home.untitled" | translate) }}</span>
         <span class="row-meta">
@@ -258,7 +299,9 @@
       </button>
       <nz-dropdown-menu #tableMenu="nzDropdownMenu">
         <ul nz-menu>
-          <li *ngFor="let view of tableViews" nz-menu-item (click)="openTable(item, view.name)">{{ view.label | translate }}</li>
+          @for (view of tableViews; track view) {
+            <li nz-menu-item (click)="openTable(item, view.name)">{{ view.label | translate }}</li>
+          }
         </ul>
       </nz-dropdown-menu>
       <button type="button" class="icon-btn" [class.on]="item.pinned" (click)="togglePin(item)"

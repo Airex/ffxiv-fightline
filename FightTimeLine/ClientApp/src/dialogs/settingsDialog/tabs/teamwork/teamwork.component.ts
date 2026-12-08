@@ -1,12 +1,14 @@
-import { Component, Inject, Input } from "@angular/core";
+import { Component, Inject, Input, ChangeDetectionStrategy } from "@angular/core";
 import { authenticationServiceToken, IAuthenticationService } from "src/services";
 import { ITeamworkSettings } from "src/services/SettingsService";
 
 /** The name others see when they work on a plan together with this browser. */
 @Component({
-  selector: "settingsDialogTeamworkTab",
-  templateUrl: "./teamwork.component.html",
-  styleUrls: ["../settings-section.css", "./teamwork.component.css"]
+    selector: "settingsDialogTeamworkTab",
+    templateUrl: "./teamwork.component.html",
+    styleUrls: ["../settings-section.css", "./teamwork.component.css"],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class SettingsDialogTeamworkTabComponent {
   @Input({ required: true }) teamwork: ITeamworkSettings;

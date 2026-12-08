@@ -1,4 +1,4 @@
-import { Component, ElementRef, HostListener, Input, ViewChild } from "@angular/core";
+import { Component, ElementRef, HostListener, Input, ViewChild, ChangeDetectionStrategy } from "@angular/core";
 import { ToolsManager } from "../../../core/ToolsManager";
 import { moveInList } from "../panel-keys";
 import { ActiveTool, activeTool, ToolRow, toolRows } from "./tools.model";
@@ -8,9 +8,11 @@ import { ActiveTool, activeTool, ToolRow, toolRows } from "./tools.model";
  * its own: while one is on, the button gives way to its name, what to do next, and Done.
  */
 @Component({
-  selector: "toolsMenu",
-  templateUrl: "./tools.component.html",
-  styleUrls: ["../toolbar-panel.css", "../toolbar-commands.css", "./tools.component.css"]
+    selector: "toolsMenu",
+    templateUrl: "./tools.component.html",
+    styleUrls: ["../toolbar-panel.css", "../toolbar-commands.css", "./tools.component.css"],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class ToolsComponent {
   @Input({ required: true }) manager: ToolsManager;
@@ -91,7 +93,7 @@ export class ToolsComponent {
    * goes to the Tools button that takes its place.
    */
   @HostListener("document:keydown.escape", ["$event"])
-  onEscape(event: KeyboardEvent): void {
+  onEscape(event: Event): void {
     if (this.open) {
       this.close();
       return;
