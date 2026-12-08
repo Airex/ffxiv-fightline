@@ -6,6 +6,7 @@ import { IFightSaveDialogData } from "../dialogs/fightSaveDialog/fightSaveDialog
 import { IHelpDialogData } from "../dialogs/helpDialog/helpDialog.component";
 import { LoginDialogResult } from "../dialogs/loginDialog/loginDialog.component";
 import { FFLogsImportData, FFLogsImportResult } from "../dialogs/ffLogsImportDialog/ffLogsImportDialog.component";
+import { BossTemplatesData } from "../dialogs/bossTemplatesDialog/bossTemplatesDialog.component";
 import { IGoogleRegisterDialogData } from "../dialogs/googleRegisterDialog/googleRegisterDialog.component";
 import { ModalOptions, NzModalRef, NzModalService, NzModalState } from "ng-zorro-antd/modal";
 import { IBoss, IBossAbility, IFight, IJobStats } from "../core/Models";
@@ -248,11 +249,15 @@ export class DialogService {
     });
   }
 
+  /**
+   * @param needSave opened from a plan: its boss attacks and phases can be saved as a template
+   * @param boss the template the plan was loaded from or last saved to
+   */
   openBossTemplates(needSave: boolean, boss?: IBoss) {
-    this.createDialog({
+    this.createDialog<D.BossTemplatesDialog, BossTemplatesData>({
       nzContent: D.BossTemplatesDialog,
-      nzTitle: null,
-      nzWidth: "90%",
+      nzTitle: this.translate.instant(marker("dialog.bossTemplates.title")),
+      nzWidth: "min(1100px, 94vw)",
       nzData: {
         needSave,
         boss,

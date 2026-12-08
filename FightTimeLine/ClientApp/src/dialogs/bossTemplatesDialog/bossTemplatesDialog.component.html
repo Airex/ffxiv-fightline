@@ -1,262 +1,224 @@
-<div class="boss-templates-dialog__content">
-  <nz-layout>
-    <nz-sider style="overflow: auto; height: 600px" [nzWidth]="350">
-      <nz-spin
-        nzTip="{{ 'system.loading' | translate }}"
-        [nzSpinning]="isSpinning"
-        [nzDelay]="100"
-      >
-        <nz-layout style="height: 600px; min-width: 350px">
-          <nz-header style="padding: 3px">
-            <nz-input-group
-              [nzPrefix]="prefixTemplate1"
-              [nzSuffix]="suffixTemplate1"
-            >
-              <input
-                nz-input
-                placeholder="{{
-                  'dialog.bossTemplates.bossSearch' | translate
-                }}"
-                [(ngModel)]="searchString"
-                (ngModelChange)="onSearchChange($event)"
-              />
-            </nz-input-group>
-            <ng-template #prefixTemplate1>
-              <i nz-icon nzType="search"></i>
-            </ng-template>
-            <ng-template #suffixTemplate1>
-              <i
-                nz-icon
-                nzType="close-circle"
-                (click)="clear()"
-                *ngIf="searchString"
-              ></i>
-            </ng-template>
-          </nz-header>
-          <nz-content customScroll style="overflow: auto">
-            <ul nz-menu [nzMode]="'inline'" style="min-height: 100%">
-              <li
-                nz-submenu
-                *ngFor="let zone of filteredZones"
-                [nzOpen]="!!searchString || zone.id === selectedZone"
-              >
-                <span title
-                  ><img
-                    class="boss-icon"
-                    style="margin-right: 5px"
-                    [src]="getZoneIcon(zone.id)"
-                  />{{ zone.name }}</span
-                >
-                <ul>
-                  <li
-                    nz-menu-item
-                    *ngFor="let encounter of filterEncounters(zone.encounters)"
-                    [nzSelected]="
-                      selectedEncounter && selectedEncounter.id === encounter.id
-                    "
-                    (click)="onEncounterSelected(zone.id, encounter)"
-                  >
-                    <img
-                      class="boss-icon"
-                      style="margin-right: 5px"
-                      [src]="getBossIcon(encounter.id)"
-                    />
-                    {{ encounter.name }}
-                  </li>
-                </ul>
+<div class="templates">
+  <div *ngIf="inPlan" class="plan">
+    <i nz-icon nzType="save" class="plan-icon" aria-hidden="true"></i>
+    <p class="plan-text">
+      <ng-container [ngSwitch]="planInfo">
+        <span *ngSwitchCase="'signIn'">{{ "dialog.bossTemplates.signInToSave" | translate }}</span>
+        <span *ngSwitchCase="'yours'">
+          {{ "dialog.bossTemplates.planTemplateYours" | translate: { name: planTemplate!.name } }}
+        </span>
+        <span *ngSwitchCase="'other'">
+          {{ "dialog.bossTemplates.planTemplateOther" | translate: { name: planTemplate!.name, owner: planTemplate!.owner } }}
+        </span>
+        <span *ngSwitchCase="'otherUnknown'">
+          {{ "dialog.bossTemplates.planTemplate" | translate: { name: planTemplate!.name } }}
+        </span>
+        <span *ngSwitchDefault>{{ "dialog.bossTemplates.planNoTemplate" | translate }}</span>
+      </ng-container>
+      <span *ngIf="signedIn && !encounter" class="plan-hint">
+        {{ "dialog.bossTemplates.chooseBossToSave" | translate }}
+      </span>
+    </p>
+    <div *ngIf="signedIn" class="plan-actions">
+      <button *ngIf="canSave" nz-button nzSize="small" type="button"
+        [attr.title]="'dialog.bossTemplates.saveHint' | translate: { name: planTemplate!.name }" (click)="save()">
+        {{ "dialog.save" | translate }}
+      </button>
+      <button nz-button nzSize="small" type="button" [disabled]="!canSaveAsNew"
+        [attr.title]="canSaveAsNew ? ('dialog.bossTemplates.saveAsNewHint' | translate: { boss: encounterName }) : null"
+        (click)="saveAsNew()">
+        {{ "dialog.saveAsNew" | translate }}
+      </button>
+    </div>
+  </div>
+
+  <div class="columns">
+    <nav class="nav" [attr.aria-label]="'dialog.bossTemplates.bosses' | translate" (keydown)="onListKey($event)">
+      <nz-input-group [nzPrefix]="searchIcon" [nzSuffix]="clearBoss">
+        <input #bossSearch nz-input type="text" name="boss" autocomplete="off" spellcheck="false" data-nav
+          [ngModel]="bossQuery" (ngModelChange)="onBossQuery($event)"
+          (keydown.escape)="onBossEscape($event)"
+          [placeholder]="'dialog.bossTemplates.bossSearch' | translate"
+          [attr.aria-label]="'dialog.bossTemplates.bossSearch' | translate" />
+      </nz-input-group>
+      <ng-template #clearBoss>
+        <button *ngIf="bossQuery" type="button" class="clear" [attr.aria-label]="'dialog.bossTemplates.clear' | translate"
+          [attr.title]="'dialog.bossTemplates.clear' | translate" (click)="clearBossQuery()">
+          <i nz-icon nzType="close-circle" nzTheme="fill" aria-hidden="true"></i>
+        </button>
+      </ng-template>
+
+      <div class="nav-list" customScroll [attr.aria-busy]="zonesState === 'loading'">
+        <div *ngIf="zonesState === 'loading'" class="state"><nz-spin nzSimple></nz-spin></div>
+
+        <div *ngIf="zonesState === 'error'" class="state">
+          <i nz-icon nzType="warning" class="state-icon" aria-hidden="true"></i>
+          <p class="state-text">{{ "dialog.bossTemplates.zonesError" | translate }}</p>
+          <button nz-button nzSize="small" type="button" (click)="loadZones()">
+            {{ "dialog.bossTemplates.retry" | translate }}
+          </button>
+        </div>
+
+        <p *ngIf="zonesState === 'loaded' && !zones.length" class="nav-empty">
+          {{ "dialog.bossTemplates.noBoss" | translate: { query: bossQuery.trim() } }}
+        </p>
+
+        <ng-container *ngIf="zonesState === 'loaded'">
+          <section *ngFor="let z of zones; trackBy: trackById" class="zone">
+            <button type="button" class="zone-toggle" data-nav [attr.aria-expanded]="isOpen(z)" (click)="toggleZone(z)">
+              <i nz-icon [nzType]="isOpen(z) ? 'down' : 'right'" class="zone-chevron" aria-hidden="true"></i>
+              <span class="zone-name">{{ z.name }}</span>
+            </button>
+            <ul *ngIf="isOpen(z)" class="bosses">
+              <li *ngFor="let e of z.encounters; trackBy: trackById">
+                <button type="button" class="boss" data-nav [class.active]="encounter?.id === e.id"
+                  [attr.aria-current]="encounter?.id === e.id ? 'true' : null" (click)="selectEncounter(z, e)">
+                  <img class="boss-icon" [src]="bossIconUrl(e.id)" alt="" loading="lazy" (error)="hideImage($event)" />
+                  <span class="boss-name">{{ e.name }}</span>
+                </button>
               </li>
             </ul>
-          </nz-content>
-        </nz-layout>
-      </nz-spin>
-    </nz-sider>
+          </section>
+        </ng-container>
+      </div>
+    </nav>
 
-    <nz-layout style="min-height: 600px">
-      <nz-header style="padding: 3px">
-        <nz-input-group
-          nzSpan="8"
-          [nzPrefix]="prefixTemplate2"
-          [nzSuffix]="suffixTemplate2"
-        >
-          <input
-            nz-input
-            placeholder="{{
-              'dialog.bossTemplates.searchTemplate' | translate
-            }}"
-            [(ngModel)]="searchFightString"
-            (ngModelChange)="onSearchFightChange($event)"
-          />
-        </nz-input-group>
-        <ng-template #prefixTemplate2
-          ><i nz-icon nzType="search"></i
-        ></ng-template>
-        <ng-template #suffixTemplate2
-          ><i
-            nz-icon
-            nzType="close-circle"
-            (click)="clearTemplates()"
-            *ngIf="searchFightString"
-          ></i
-        ></ng-template>
-      </nz-header>
-      <nz-content
-        style="
-          margin: 4px 2px 2px 4px;
-          overflow: auto;
-          min-height: 524px;
-          height: 524px;
-        "
-        customScroll
-      >
-        <as-split
-          direction="vertical"
-          unit="percent"
-          [gutterSize]="5"
-          [restrictMove]="true"
-          style="min-height: 524px; height: 524px"
-        >
-          <as-split-area [size]="50" [minSize]="10" [maxSize]="50">
-            <nz-spin
-              nzTip="{{ 'system.loading' | translate }}"
-              [nzSpinning]="isListLoading"
-              [nzDelay]="100"
-              style="min-width: 100%; min-height: 100%; height: 100%"
-            >
-              <div
-                #listContainer
-                [class.fullSize]="true"
-                style="overflow: auto"
-                customScroll
-              >
-                <nz-list
-                  [nzDataSource]="filteredTemplates"
-                  nzSize="small"
-                  [ngClass]="{ loadList: true }"
-                  [class.fullSize]="true"
-                  [nzBordered]="true"
-                  [nzNoResult]="nothing"
-                  [nzRenderItem]="item"
-                >
-                  <ng-template #nothing>
-                    <nz-empty></nz-empty>
-                  </ng-template>
-                  <ng-template #item let-item>
-                    <nz-list-item
-                      [class.selected]="
-                        selectedTemplate &&
-                        selectedTemplate.id.toLowerCase() ===
-                          item.id.toLowerCase()
-                      "
-                      [nzActions]="[removeAction]"
-                    >
-                      <nz-list-item-meta
-                        [nzTitle]="nzTitle"
-                        (click)="select(item)"
-                      >
-                        <ng-template #nzTitle>
-                          <span
-                            [class.selected]="
-                              selectedTemplate &&
-                              selectedTemplate.id.toLowerCase() ===
-                                item.id.toLowerCase()
-                            "
-                          >
-                            {{ item.name }}
-                          </span>
-                        </ng-template>
-                      </nz-list-item-meta>
-                      <ng-template #removeAction>
-                        <a
-                          *ngIf="item.canRemove"
-                          nz-popconfirm
-                          nzPopconfirmTitle="{{
-                            'dialog.bossTemplates.areYouSureDeleteBossTemplate'
-                              | translate
-                          }}"
-                          nzPopconfirmPlacement="left"
-                          (nzOnConfirm)="remove(item, $event)"
-                        >
-                          <i
-                            nz-icon
-                            nzType="delete"
-                            class="action-icon"
-                            nzTheme="twotone"
-                          ></i>
-                        </a>
-                      </ng-template>
-                    </nz-list-item>
-                  </ng-template>
-                </nz-list>
+    <section class="main">
+      <div *ngIf="!encounter" class="state cover">
+        <i nz-icon nzType="profile" class="state-icon" aria-hidden="true"></i>
+        <p class="state-text">{{ "dialog.bossTemplates.chooseBoss" | translate }}</p>
+      </div>
+
+      <!-- Hidden but laid out while no boss is chosen: the timeline needs its size from the start. -->
+      <div class="detail" [class.concealed]="!encounter" (keydown)="onListKey($event)">
+        <header class="main-header">
+          <img *ngIf="encounter" class="boss-icon large" [src]="bossIconUrl(encounter.id)" alt=""
+            (error)="hideImage($event)" />
+          <div class="heading">
+            <h4 class="title">{{ encounterName }}</h4>
+            <p class="sub">
+              <span *ngIf="zone">{{ zone.name }}</span>
+              <span *ngIf="zone && listState === 'loaded'"> · </span>
+              <span *ngIf="listState === 'loaded'">
+                {{ "dialog.bossTemplates.templateCount" | translate: { count: templateCount } }}
+              </span>
+            </p>
+          </div>
+          <nz-input-group *ngIf="templateCount > 1 || templateQuery" class="template-search" [nzPrefix]="searchIcon"
+            [nzSuffix]="clearTemplate">
+            <input nz-input type="text" name="template" autocomplete="off" spellcheck="false" data-nav
+              [ngModel]="templateQuery" (ngModelChange)="onTemplateQuery($event)"
+              (keydown.escape)="onTemplateEscape($event)"
+              [placeholder]="'dialog.bossTemplates.searchTemplate' | translate"
+              [attr.aria-label]="'dialog.bossTemplates.searchTemplate' | translate" />
+          </nz-input-group>
+          <ng-template #clearTemplate>
+            <button *ngIf="templateQuery" type="button" class="clear"
+              [attr.aria-label]="'dialog.bossTemplates.clear' | translate"
+              [attr.title]="'dialog.bossTemplates.clear' | translate" (click)="onTemplateQuery('')">
+              <i nz-icon nzType="close-circle" nzTheme="fill" aria-hidden="true"></i>
+            </button>
+          </ng-template>
+        </header>
+
+        <div class="list" customScroll aria-live="polite" [attr.aria-busy]="listState === 'loading'">
+          <ng-container [ngSwitch]="listState">
+            <div *ngSwitchCase="'loading'" class="state"><nz-spin nzSimple></nz-spin></div>
+
+            <div *ngSwitchCase="'error'" class="state">
+              <i nz-icon nzType="warning" class="state-icon" aria-hidden="true"></i>
+              <p class="state-text">{{ "dialog.bossTemplates.templatesError" | translate }}</p>
+              <button nz-button nzSize="small" type="button" (click)="loadTemplates()">
+                {{ "dialog.bossTemplates.retry" | translate }}
+              </button>
+            </div>
+
+            <ng-container *ngSwitchCase="'loaded'">
+              <div *ngIf="!templateCount" class="state">
+                <i nz-icon nzType="inbox" class="state-icon" aria-hidden="true"></i>
+                <p class="state-text">{{ "dialog.bossTemplates.noTemplates" | translate }}</p>
               </div>
-            </nz-spin>
-          </as-split-area>
-          <as-split-area [size]="50" [minSize]="50">
-            <nz-spin
-              nzTip="{{ 'system.loading' | translate }}"
-              [nzSpinning]="isTimelineLoading"
-              [nzDelay]="100"
-              style="
-                width: 100%;
-                height: 100%;
-                min-width: 100%;
-                min-height: 100%;
-              "
-            >
-              <div
-                style="
-                  width: 100%;
-                  height: 100%;
-                  min-width: 100%;
-                  min-height: 100%;
-                  display: block;
-                "
-              >
-                <div #timeline class="boss-timeline fullSize"></div>
+              <div *ngIf="templateCount && !templates.length" class="state">
+                <p class="state-text">
+                  {{ "dialog.bossTemplates.noTemplateMatch" | translate: { query: templateQuery.trim() } }}
+                </p>
               </div>
-            </nz-spin>
-          </as-split-area>
-        </as-split>
-      </nz-content>
-    </nz-layout>
-  </nz-layout>
-  <div *nzModalFooter>
-    <button nz-button type="button" (click)="dialogRef.destroy()">
-      {{ "dialog.cancel" | translate }}
-    </button>
-    <button
-      nz-button
-      nzType="primary"
-      type="button"
-      *ngIf="!!selectedTemplate"
-      (click)="load()"
-    >
+
+              <ul *ngIf="templates.length" class="rows">
+                <li *ngFor="let t of templates; trackBy: trackById" class="template" [class.selected]="selected?.id === t.id">
+                  <button type="button" class="row-select" data-nav [attr.aria-pressed]="selected?.id === t.id"
+                    (click)="select(t)">
+                    <span class="row-main">
+                      <span class="row-title">{{ t.name }}</span>
+                      <span *ngIf="t.owner || t.modified" class="row-sub">
+                        <span *ngIf="t.owner">{{ "dialog.bossTemplates.byOwner" | translate: { owner: t.owner } }}</span>
+                        <span *ngIf="t.owner && t.modified"> · </span>
+                        <span *ngIf="t.modified">
+                          {{ "dialog.bossTemplates.updated" | translate: { date: (t.modified | date: "mediumDate") } }}
+                        </span>
+                      </span>
+                    </span>
+                    <span *ngIf="t.inPlan" class="tag in-plan">{{ "dialog.bossTemplates.inPlan" | translate }}</span>
+                    <span *ngIf="t.mine" class="tag">{{ "dialog.bossTemplates.yours" | translate }}</span>
+                  </button>
+                  <button *ngIf="t.canRemove" type="button" class="row-delete" [disabled]="removing === t.id"
+                    [attr.aria-label]="'dialog.bossTemplates.delete' | translate: { name: t.name }"
+                    [attr.title]="'dialog.bossTemplates.delete' | translate: { name: t.name }" nz-popconfirm
+                    [nzPopconfirmTitle]="'dialog.bossTemplates.deleteConfirm' | translate: { name: t.name }"
+                    [nzOkText]="'dialog.bossTemplates.deleteOk' | translate" [nzOkDanger]="true"
+                    nzPopconfirmPlacement="left" (nzOnConfirm)="remove(t)">
+                    <i nz-icon [nzType]="removing === t.id ? 'loading' : 'delete'" aria-hidden="true"></i>
+                  </button>
+                </li>
+              </ul>
+            </ng-container>
+          </ng-container>
+        </div>
+
+        <section class="preview" [attr.aria-label]="'dialog.bossTemplates.preview' | translate">
+          <header class="preview-header">
+            <h5 class="preview-title">{{ selected?.name || ("dialog.bossTemplates.preview" | translate) }}</h5>
+            <p *ngIf="preview && previewState === 'loaded'" class="preview-summary">
+              {{ "dialog.bossTemplates.summary" | translate: { attacks: preview.attacks, phases: preview.phases } }}
+              <span *ngIf="preview.lastAttack">
+                · {{ "dialog.bossTemplates.lastAttack" | translate: { time: preview.lastAttack } }}
+              </span>
+            </p>
+          </header>
+          <div class="preview-body" [attr.aria-busy]="previewState === 'loading'">
+            <div #timeline class="boss-timeline" [class.concealed]="previewState !== 'loaded'"></div>
+
+            <div *ngIf="previewState !== 'loaded'" class="state cover" [ngSwitch]="previewState">
+              <nz-spin *ngSwitchCase="'loading'" nzSimple></nz-spin>
+              <ng-container *ngSwitchCase="'error'">
+                <i nz-icon nzType="warning" class="state-icon" aria-hidden="true"></i>
+                <p class="state-text">{{ "dialog.bossTemplates.previewError" | translate }}</p>
+                <button nz-button nzSize="small" type="button" (click)="loadPreview()">
+                  {{ "dialog.bossTemplates.retry" | translate }}
+                </button>
+              </ng-container>
+              <p *ngSwitchCase="'empty'" class="state-text">{{ "dialog.bossTemplates.previewEmpty" | translate }}</p>
+              <ng-container *ngSwitchDefault>
+                <p *ngIf="listState === 'loaded' && templateCount" class="state-text">
+                  {{ "dialog.bossTemplates.selectTemplate" | translate }}
+                </p>
+              </ng-container>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+  </div>
+
+  <ng-template #searchIcon><i nz-icon nzType="search" aria-hidden="true"></i></ng-template>
+
+  <div *nzModalFooter class="templates-footer">
+    <span *ngIf="inPlan" class="footer-note">
+      <i nz-icon nzType="info-circle" aria-hidden="true"></i>{{ "dialog.bossTemplates.loadNote" | translate }}
+    </span>
+    <button nz-button type="button" (click)="cancel()">{{ "dialog.cancel" | translate }}</button>
+    <button nz-button nzType="primary" type="button" [disabled]="!canLoad" [nzLoading]="loading" (click)="load()">
       {{ "dialog.load" | translate }}
-    </button>
-    <button
-      nzType="primary"
-      nz-button
-      type="button"
-      *ngIf="data && data.needSave && data.boss"
-      [nzDanger]="!authService.authenticated"
-      (click)="saveAsNew()"
-    >
-      {{ "dialog.saveAsNew" | translate }}
-    </button>
-    <button
-      nz-button
-      nzType="primary"
-      type="button"
-      *ngIf="
-        data &&
-        data.needSave &&
-        selectedEncounter &&
-        ((data.boss && data.boss.userName === authService.username) ||
-          !data.boss)
-      "
-      [nzDanger]="!authService.authenticated"
-      (click)="save()"
-    >
-      {{ "dialog.save" | translate }}
     </button>
   </div>
 </div>

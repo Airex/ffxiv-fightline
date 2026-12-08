@@ -1103,13 +1103,15 @@ export class FightLineComponent implements OnInit, OnDestroy {
       this.dialogService
         .openSaveBoss(value.name + " new template")
         .then((data) => {
+          // without a name the save was cancelled: the templates dialog stays open
           if (data) {
             bossData.id = null;
             bossData.name = data;
-            bossData.userName =
-              (bossData && bossData.userName) ||
-              this.authenticationService.username;
-            bossData.ref = (bossData && bossData.ref) || value.reference;
+            // a new template belongs to whoever saves it, not to the author of the
+            // template the plan was loaded from
+            bossData.userName = this.authenticationService.username;
+            // the encounter chosen in the dialog, which opens at the plan's own
+            bossData.ref = value.reference || (bossData && bossData.ref);
             bossData.isPrivate =
               (bossData && bossData.isPrivate) || value.isPrivate;
             bossData.game = this.gameService.name;
@@ -1125,8 +1127,6 @@ export class FightLineComponent implements OnInit, OnDestroy {
                 this.notification.error("Boss save failed");
               },
             });
-          } else {
-            value.close();
           }
         });
     });
@@ -1324,6 +1324,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
           this.notification.showUnableToImport();
           this.progressBar.complete();
           ref.close();
+          value.failed?.();
         }
       });
     });
