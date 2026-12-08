@@ -1,5 +1,7 @@
 import { Component, inject, Inject, Input, OnInit } from "@angular/core";
 import { UntypedFormBuilder, UntypedFormControl } from "@angular/forms";
+import { marker } from "@biesbjerg/ngx-translate-extract-marker";
+import { TranslateService } from "@ngx-translate/core";
 import { IFight } from "../../core/Models";
 import { IFightService } from "../../services/fight/fight.service-interface";
 import { ScreenNotificationsService } from "../../services/ScreenNotificationsService";
@@ -28,7 +30,8 @@ export class FightSaveDialogComponent {
     private formBuilder: UntypedFormBuilder,
     private notification: ScreenNotificationsService,
     public dialogRef: NzModalRef,
-    @Inject(fightServiceToken) public service: IFightService
+    @Inject(fightServiceToken) public service: IFightService,
+    private translate: TranslateService
   ) {
 
   }
@@ -86,8 +89,9 @@ export class FightSaveDialogComponent {
   handleSaveError(error: any) {
     // console.log(error);
     let text: string = (error && error.statusText) || "Unable to save Fight";
+    // the fight belongs to another user: it can be saved as a new one
     if (error && error.status === 403) {
-      text = "Invalid Username or Secret used to update this Fight";
+      text = this.translate.instant(marker("dialog.fightSave.notYours"));
     }
     this.notification.error(text);
   }

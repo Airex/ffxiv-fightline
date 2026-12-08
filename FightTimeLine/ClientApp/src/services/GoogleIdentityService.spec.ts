@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from "@angular/common/http";
 import { NgZone } from "@angular/core";
-import { Observable, of, throwError } from "rxjs";
+import { Observable, of, Subject, throwError } from "rxjs";
 import {
   GOOGLE_IDENTITY_SCRIPT, GoogleAccountsId, GoogleCredentialResponse, GoogleIdentityService,
   googleButtonWidth, googleErrorCode, googleErrorKey, googleLocale,
@@ -133,6 +133,58 @@ describe("GoogleIdentityService", () => {
     s.release(old);
     google.signIn("token");
 
+    expect(received).toEqual(["token"]);
+  });
+
+  it("shows nothing, and takes no credential, for a dialog closed while Google loads", async () => {
+    const config = new Subject<{ clientId: string | null }>();
+    const { service: s } = service(() => config);
+    const received: string[] = [];
+    const handler = (c: string) => received.push(c);
+
+    const rendered = s.renderButton(document.createElement("div"), handler);
+    s.release(handler);
+    config.next({ clientId: "id" });
+    config.complete();
+
+    expect(await rendered).toBe(false);
+    expect(google.rendered).toEqual([]);
+    google.signIn("token");
+    expect(received).toEqual([]);
+  });
+
+  it("shows only the button rendered last when the first is still loading", async () => {
+    const config = new Subject<{ clientId: string | null }>();
+    const { service: s } = service(() => config);
+    const received: string[] = [];
+    const first = document.createElement("div");
+    const second = document.createElement("div");
+
+    const firstRendered = s.renderButton(first, (c) => received.push("first " + c));
+    const secondRendered = s.renderButton(second, (c) => received.push("second " + c));
+    config.next({ clientId: "id" });
+    config.complete();
+
+    expect(await firstRendered).toBe(false);
+    expect(await secondRendered).toBe(true);
+    expect(google.rendered.map((r) => r.parent)).toEqual([second]);
+    google.signIn("token");
+    expect(received).toEqual(["second token"]);
+  });
+
+  it("shows the button on its way when the dialog of an older one closes", async () => {
+    const { service: s } = service(() => of({ clientId: "id" }));
+    const received: string[] = [];
+    const old = () => received.push("old");
+    const element = document.createElement("div");
+    await s.renderButton(document.createElement("div"), old);
+
+    const rendered = s.renderButton(element, (c) => received.push(c));
+    s.release(old);
+
+    expect(await rendered).toBe(true);
+    expect(google.rendered[google.rendered.length - 1].parent).toBe(element);
+    google.signIn("token");
     expect(received).toEqual(["token"]);
   });
 

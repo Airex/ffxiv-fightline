@@ -231,6 +231,7 @@
 	"dialog.fightLoad.showDraft": "显示草稿",
 	"dialog.fightLoad.doNotShowDraft": "不显示草稿",
 	"dialog.fightSave.fightName": "战斗名称",
+	"dialog.fightSave.notYours": "此战斗属于其他用户。请使用“另存为”保存一份自己的副本。",
 	"dialog.login.userName": "用户名",
 	"dialog.login.password": "密码",
 	"dialog.login.doNotHaveAccount": "没有账号？",

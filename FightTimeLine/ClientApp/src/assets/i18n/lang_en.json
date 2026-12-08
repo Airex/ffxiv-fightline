@@ -231,6 +231,7 @@
 	"dialog.fightLoad.showDraft": "Show draft",
 	"dialog.fightLoad.doNotShowDraft": "Do not show draft",
 	"dialog.fightSave.fightName": "Fight name",
+	"dialog.fightSave.notYours": "This fight belongs to another user. Use \"Save as New\" to keep a copy of your own.",
 	"dialog.login.userName": "Username",
 	"dialog.login.password": "Password",
 	"dialog.login.doNotHaveAccount": "Do not have an account?",

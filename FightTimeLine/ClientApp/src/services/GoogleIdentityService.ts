@@ -81,6 +81,8 @@ export class GoogleIdentityService {
   private clientIdRequest?: Promise<string | null>;
   private ready?: Promise<GoogleAccountsId | null>;
   private handler?: (credential: string) => void;
+  /** The button rendered last, while Google loads: released, or replaced by a later one, it is not shown. */
+  private claim?: { onCredential: (credential: string) => void };
 
   constructor(
     private readonly http: HttpClient,
@@ -115,7 +117,14 @@ export class GoogleIdentityService {
     element: HTMLElement,
     onCredential: (credential: string) => void,
     options: GoogleButtonOptions = {}): Promise<boolean> {
+    const claim = { onCredential };
+    this.claim = claim;
     const id = await this.load();
+    // its dialog closed while Google loaded, or another button was rendered since
+    if (this.claim !== claim) {
+      return false;
+    }
+    this.claim = undefined;
     if (!id) {
       return false;
     }
@@ -137,6 +146,9 @@ export class GoogleIdentityService {
   release(onCredential: (credential: string) => void): void {
     if (this.handler === onCredential) {
       this.handler = undefined;
+    }
+    if (this.claim?.onCredential === onCredential) {
+      this.claim = undefined;
     }
   }
 

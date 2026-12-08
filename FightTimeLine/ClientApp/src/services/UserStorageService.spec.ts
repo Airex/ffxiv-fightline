@@ -97,6 +97,47 @@ describe("UserStorageService", () => {
     expect(expired).toBe(0);
   });
 
+  it("does not remove the user another tab signed in when its own token is refused", async () => {
+    const old = tokenFor({ sub: "Alice", exp: inDays(1) });
+    storage.set({ username: "Alice", token: old });
+    const bob = { username: "Bob", token: tokenFor({ sub: "Bob", exp: inDays(1) }) };
+    fresh().set(bob);
+
+    storage.expire(old);
+
+    expect(storage.user).toEqual(bob);
+    expect(JSON.parse(localStorage.getItem("currentUser")!)).toEqual(bob);
+    await flush();
+    expect(expired).toBe(0);
+  });
+
+  it("does not remove the user another tab signed in when its own token expires", async () => {
+    storage.set({ username: "Alice", token: tokenFor({ sub: "Alice", exp: inDays(1) }) });
+    expect(storage.user?.username).toBe("Alice");
+    const bob = { username: "Bob", token: tokenFor({ sub: "Bob", exp: inDays(3) }) };
+    fresh().set(bob);
+
+    storage.now = () => NOW + 2 * 24 * 3600 * 1000;
+
+    expect(storage.user).toEqual(bob);
+    expect(JSON.parse(localStorage.getItem("currentUser")!)).toEqual(bob);
+    await flush();
+    expect(expired).toBe(0);
+  });
+
+  it("signs out when the user another tab signed in has expired too", async () => {
+    storage.set({ username: "Alice", token: tokenFor({ sub: "Alice", exp: inDays(1) }) });
+    expect(storage.user?.username).toBe("Alice");
+    fresh().set({ username: "Bob", token: tokenFor({ sub: "Bob", exp: inDays(1) }) });
+
+    storage.now = () => NOW + 2 * 24 * 3600 * 1000;
+
+    expect(storage.user).toBeNull();
+    expect(localStorage.getItem("currentUser")).toBeNull();
+    await flush();
+    expect(expired).toBe(1);
+  });
+
   it("signs out when the token kept is refused", async () => {
     const token = tokenFor({ sub: "Alice", exp: inDays(1) });
     storage.set({ username: "Alice", token });
