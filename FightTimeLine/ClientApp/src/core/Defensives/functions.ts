@@ -41,7 +41,7 @@ export const getAvailabilitiesForAbility =
       const deps = it.ability.overlapStrategy.getDependencies();
       return processStandardAbility(holders)(it, deps, usageExceptId);
     } else {
-      return processChargesAbility(holders)(it);
+      return processChargesAbility(holders)(it, usageExceptId);
     }
   };
 
@@ -93,10 +93,12 @@ export const getAvailableRangesForAbility =
     return available;
   };
 
-export const processChargesAbility = (holders: Holders) => (it: AbilityMap) => {
+export const processChargesAbility = (holders: Holders) => (it: AbilityMap, usageExceptId?: string) => {
   const usages = [
     // ...this.getDependencies(deps, it.job),
-    ...holders.itemUsages.getByAbility(it.id),
+    ...holders.itemUsages
+      .getByAbility(it.id)
+      .filter((f) => f.id !== usageExceptId),
   ].sort((a, b) => a.startAsNumber - b.startAsNumber);
 
   const maxCharges = it.ability.charges.count;

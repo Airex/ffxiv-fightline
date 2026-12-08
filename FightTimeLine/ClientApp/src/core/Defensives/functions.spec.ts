@@ -251,8 +251,8 @@ describe("availability of abilities with charges", () => {
       } as IBossAbility);
       return holders.bossAttacks.getByName("attack" + seconds)[0];
     };
-    const listedFor = (attackId: string) =>
-      calculateAvailDefsForAttack(holders, attackId).defs.some((d) =>
+    const listedFor = (attackId: string, movedId?: string) =>
+      calculateAvailDefsForAttack(holders, attackId, movedId).defs.some((d) =>
         d.abilities.some((a) => a.ability.name === "Oblation")
       );
     return { holders, oblation, use, addAttack, listedFor };
@@ -299,6 +299,19 @@ describe("availability of abilities with charges", () => {
       [Utils.formatTime(Utils.getDateFromOffset(-30)), "00:40"],
       [Utils.formatTime(Utils.getDateFromOffset(30 + recharge)), "30:00"],
     ]);
+  });
+
+  it("lets a use move into the time its own charge was missing from", () => {
+    const fightLine = createFightLine();
+    fightLine.use(30);
+    fightLine.use(40);
+    const attack = fightLine.addAttack(60);
+    const moved = fightLine.holders.itemUsages
+      .getByAbility(fightLine.oblation.id)
+      .find((u) => u.startAsNumber === Utils.getDateFromOffset(40).valueOf());
+
+    expect(fightLine.listedFor(attack.id)).toBe(false);
+    expect(fightLine.listedFor(attack.id, moved.id)).toBe(true);
   });
 
   it("gives back a charge to a usage placed exactly when it returns", () => {
