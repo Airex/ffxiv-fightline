@@ -36,7 +36,7 @@ export class GoogleLinkDialogComponent implements AfterViewInit, OnDestroy {
       .renderButton(this.googleButton.nativeElement, this.onGoogleCredential, {
         text: "continue_with",
         dark: localStorage.getItem("theme") === "dark",
-        language: this.translate.currentLang,
+        language: this.translate.getCurrentLang(),
       })
       .then((shown) => this.unavailable = !shown);
   }

@@ -57,7 +57,7 @@ export class LoginDialogComponent implements OnInit, AfterViewInit, OnDestroy {
       .renderButton(this.googleButton.nativeElement, this.onGoogleCredential, {
         text: "signin_with",
         dark: localStorage.getItem("theme") === "dark",
-        language: this.translate.currentLang,
+        language: this.translate.getCurrentLang(),
       })
       .then((shown) => this.googleAvailable = shown);
   }

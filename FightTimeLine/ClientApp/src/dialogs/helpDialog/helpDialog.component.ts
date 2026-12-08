@@ -53,14 +53,14 @@ export class HelpDialogComponent implements OnInit, OnDestroy {
     @Optional() @Inject(NZ_MODAL_DATA) data: IHelpDialogData | null
   ) {
     this.section = findHelpSection(data && data.section) ? data.section : DEFAULT_HELP_SECTION;
-    this.language = helpLanguage(this.translate.currentLang);
+    this.language = helpLanguage(this.translate.getCurrentLang());
     this.shownLanguage = this.language;
   }
 
   ngOnInit(): void {
     this.loadTexts();
     this.subs.push(this.translate.onLangChange.subscribe(() => {
-      this.language = helpLanguage(this.translate.currentLang);
+      this.language = helpLanguage(this.translate.getCurrentLang());
       this.shownLanguage = this.language;
       this.loadTexts();
     }));
