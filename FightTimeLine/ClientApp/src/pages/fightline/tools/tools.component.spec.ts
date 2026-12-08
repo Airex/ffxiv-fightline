@@ -64,6 +64,46 @@ describe("ToolsComponent", () => {
       expect(component.active).toMatchObject({ name: "Phases", stepKey: "fightline.toolbar.tools.phases.start" });
     });
 
+    // the row and the Tools button go with the panel
+    it("gives the focus to Done once it is drawn", () => {
+      jest.useFakeTimers();
+      try {
+        const component = create();
+        component.onOpenChange(true);
+        jest.runAllTimers();
+        const done = document.createElement("button");
+        document.body.appendChild(done);
+
+        component.use(component.rows[0]);
+        component.done = new ElementRef(done);
+        jest.runAllTimers();
+
+        expect(document.activeElement).toBe(done);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it("leaves the focus where it is when the page turns a tool on", () => {
+      jest.useFakeTimers();
+      try {
+        const component = create();
+        const copy = document.createElement("button");
+        const done = document.createElement("button");
+        document.body.append(copy, done);
+        copy.focus();
+        copyPaste.state = "ready";
+
+        manager.setActive("Copy & Paste");
+        component.done = new ElementRef(done);
+        jest.runAllTimers();
+
+        expect(document.activeElement).toBe(copy);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
     it("does not turn on a tool that has nothing to work with", () => {
       const component = create();
       component.onOpenChange(true);
@@ -115,6 +155,50 @@ describe("ToolsComponent", () => {
       component.onEscape(escape());
 
       expect(manager.active).toBeNull();
+    });
+
+    // Done goes with the tool: the focus would be lost
+    it("is turned off by Escape on Done, which gives the focus to the Tools button", () => {
+      jest.useFakeTimers();
+      try {
+        const component = create();
+        manager.setActive("Phases");
+        const toolOn = document.createElement("span");
+        const done = document.createElement("button");
+        toolOn.appendChild(done);
+        const button = document.createElement("button");
+        document.body.append(toolOn, button);
+        component.toolOn = new ElementRef(toolOn);
+        component.trigger = new ElementRef(button);
+        done.focus();
+
+        component.onEscape(escape(done));
+        jest.runAllTimers();
+
+        expect(manager.active).toBeNull();
+        expect(document.activeElement).toBe(button);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it("leaves the focus where it is when Escape on the page turns the tool off", () => {
+      jest.useFakeTimers();
+      try {
+        const component = create();
+        manager.setActive("Phases");
+        const button = document.createElement("button");
+        document.body.appendChild(button);
+        component.trigger = new ElementRef(button);
+
+        component.onEscape(escape());
+        jest.runAllTimers();
+
+        expect(manager.active).toBeNull();
+        expect(document.activeElement).toBe(document.body);
+      } finally {
+        jest.useRealTimers();
+      }
     });
 
     it("stays on when Escape is for a field that is typed in", () => {
