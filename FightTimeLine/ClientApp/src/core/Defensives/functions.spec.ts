@@ -167,6 +167,41 @@ describe("healing buffs and shields from heals", () => {
     expect(adloquiumOn("WAR", protractionOnWar) / baseWar).toBeCloseTo(1.1, 1);
     expect(adloquiumOn("DRK", protractionOnWar)).toBe(baseDrk);
   });
+
+  it("applies SGE Physis II to shields other healers put on the party", () => {
+    const base = adloquiumOn("WAR", jobs.SGE("9:00", "Holos"));
+    const withPhysis = adloquiumOn("WAR", jobs.SGE("0:03", "Physis II"));
+
+    expect(withPhysis / base).toBeCloseTo(1.1, 1);
+  });
+
+  describe("Thrill of Battle dispelled by Shake It Off", () => {
+    // Shake It Off puts its own barrier on WAR, so compare the absorb
+    // of two plans that differ only in when Adloquium was cast
+    const absorbOnWar = (...actions: Parameters<typeof play>) =>
+      of(
+        play(
+          jobs.WAR("0:01", "Thrill of Battle"),
+          ...actions,
+          boss("0:10", "test", damage(120000), aoe)
+        ).mitigate("test"),
+        "WAR"
+      ).absorb;
+    const adloquium = jobs.SCH("0:05", "Adloquium", target("WAR"));
+
+    it("keeps its bonus on a shield cast before the dispel", () => {
+      const castBefore = absorbOnWar(adloquium, jobs.WAR("0:07", "Shake It Off"));
+      const castAfter = absorbOnWar(jobs.WAR("0:03", "Shake It Off"), adloquium);
+      const adloquiumAlone = of(
+        play(adloquium, jobs.WAR("9:00", "Rampart"), boss("0:10", "test", damage(120000), aoe))
+          .mitigate("test"),
+        "WAR"
+      ).absorb;
+
+      expect(adloquiumAlone).toBeGreaterThan(0);
+      expect(castBefore - castAfter).toBeCloseTo(adloquiumAlone * 0.2, 0);
+    });
+  });
 });
 
 describe("isLevelInRange", () => {
