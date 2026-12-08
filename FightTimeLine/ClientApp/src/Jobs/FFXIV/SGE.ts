@@ -15,7 +15,9 @@ import { AllowOverlapStrategy } from "../../core/Overlap";
 const statuses = MapStatuses({
   physisII: {
     duration: 10,
-    effects: [Effects.healingIncrease.solo(10)],
+    // raises the healing every nearby party member receives, so it
+    // boosts other healers' heals and shields too, not only the Sage's
+    effects: [Effects.healingIncrease.party(10)],
   },
   ediag: {
     duration: 30,

@@ -133,9 +133,12 @@ export class MitigationVisitor implements IEffectVisitor {
     const visitor = new HealIncreaseVisitor(this.holders);
     healingBuffs.forEach((item) => {
       // a buff counts for whoever used it and whoever it was used on,
-      // not for the source and target of the shield being calculated
+      // not for the source and target of the shield being calculated.
+      // The barrier's size is fixed when it is cast, so a buff dispelled
+      // later (Thrill of Battle by Shake It Off) still counts for it
       const lc: MitigationCalculateContext = {
         ...context,
+        attackAt: ab.start,
         targetJobId: item.target,
         sourceJobId: item.ability.job.id,
         sourceAbilityId: item.id,
