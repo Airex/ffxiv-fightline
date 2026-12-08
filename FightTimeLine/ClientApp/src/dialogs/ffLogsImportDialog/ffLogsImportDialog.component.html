@@ -1,80 +1,98 @@
 <div class="import" (keydown)="onListKey($event)">
   <div class="field">
-    <nz-input-group nzSize="large" [nzPrefix]="linkIcon" [nzSuffix]="clearButton" [nzStatus]="invalid ? 'error' : ''">
-      <input #input nz-input type="text" name="report" autocomplete="off" spellcheck="false" [(ngModel)]="text"
+    <nz-input-wrapper>
+      <i nzInputPrefix nz-icon nzType="link" aria-hidden="true"></i>
+      <input #input nz-input nzSize="large" [nzStatus]="invalid ? 'error' : ''" type="text" name="report"
+        autocomplete="off" spellcheck="false" [(ngModel)]="text"
         (ngModelChange)="onTextChange($event)" (blur)="checkText()" (keydown.enter)="checkText()"
         [placeholder]="'dialog.fflogsImport.placeholder' | translate"
         [attr.aria-label]="'dialog.fflogsImport.placeholder' | translate" [attr.aria-invalid]="invalid"
         aria-describedby="fflogs-import-hint" />
-    </nz-input-group>
-    <ng-template #linkIcon><i nz-icon nzType="link" aria-hidden="true"></i></ng-template>
-    <ng-template #clearButton>
-      <button *ngIf="text" type="button" class="clear" [attr.aria-label]="'dialog.fflogsImport.clear' | translate"
-        [attr.title]="'dialog.fflogsImport.clear' | translate" (click)="clearText()">
-        <i nz-icon nzType="close-circle" nzTheme="fill" aria-hidden="true"></i>
-      </button>
-    </ng-template>
+      <span nzInputSuffix>
+        @if (text) {
+          <button type="button" class="clear" [attr.aria-label]="'dialog.fflogsImport.clear' | translate"
+            [attr.title]="'dialog.fflogsImport.clear' | translate" (click)="clearText()">
+            <i nz-icon nzType="close-circle" nzTheme="fill" aria-hidden="true"></i>
+          </button>
+        }
+      </span>
+    </nz-input-wrapper>
     <p id="fflogs-import-hint" class="hint" [class.invalid]="invalid" [attr.role]="invalid ? 'alert' : null">
       {{ (invalid ? "dialog.fflogsImport.notAReport" : "dialog.fflogsImport.inputHint") | translate }}
     </p>
   </div>
 
   <div #body class="body" customScroll aria-live="polite" [attr.aria-busy]="view === 'loading'">
-    <ng-container [ngSwitch]="view">
-
-      <ng-container *ngSwitchCase="'parses'">
+    @switch (view) {
+      @case ('parses') {
         <header class="list-header">
           <div>
             <h4 class="list-title">{{ "dialog.fflogsImport.yourLatestParses" | translate }}</h4>
-            <p *ngIf="character" class="list-sub">{{ character.name }} · {{ character.server }}</p>
+            @if (character) {
+              <p class="list-sub">{{ character.name }} · {{ character.server }}</p>
+            }
           </div>
         </header>
-
-        <div *ngIf="parsesState === 'loading'" class="state"><nz-spin nzSimple></nz-spin></div>
-        <div *ngIf="parsesState === 'noCharacter'" class="state">
-          <i nz-icon nzType="user" class="state-icon" aria-hidden="true"></i>
-          <p class="state-text">{{ "dialog.fflogsImport.noCharacter" | translate }}</p>
+        @if (parsesState === 'loading') {
+          <div class="state"><nz-spin nzSimple></nz-spin></div>
+        }
+        @if (parsesState === 'noCharacter') {
+          <div class="state">
+            <i nz-icon nzType="user" class="state-icon" aria-hidden="true"></i>
+            <p class="state-text">{{ "dialog.fflogsImport.noCharacter" | translate }}</p>
+          </div>
+        }
+        @if (parsesState === 'empty') {
+          <div class="state">
+            <p class="state-text">{{ "dialog.fflogsImport.noParses" | translate }}</p>
+          </div>
+        }
+        @if (parsesState === 'error') {
+          <div class="state">
+            <i nz-icon nzType="warning" class="state-icon" aria-hidden="true"></i>
+            <p class="state-text">{{ "dialog.fflogsImport.parsesError" | translate }}</p>
+          </div>
+        }
+        @if (parsesState === 'loaded') {
+          <ul class="rows">
+            @for (p of parses; track p) {
+              <li>
+                <button type="button" class="row" (click)="selectParse(p)">
+                  <img class="boss-icon" [src]="bossIconUrl(p.encounterID)" alt="" (error)="hideImage($event)" />
+                  <span class="row-main">
+                    <span class="row-title">{{ p.encounterName }}</span>
+                    <span class="row-sub">
+                      @if (p.jobIcon) {
+                        <img class="job-icon" [src]="p.jobIcon" alt="" />
+                      }
+                      <span>{{ p.jobName }}</span>
+                      <span>· {{ p.startTime | date: "short" }}</span>
+                      <span>· {{ formatDuration(p.durationMs) }}</span>
+                    </span>
+                  </span>
+                  <span class="percentile tier-{{ p.tier }}" [attr.title]="'dialog.fflogsImport.percentile' | translate">
+                    {{ p.percentile }}
+                  </span>
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      }
+      @case ('loading') {
+        <div class="state">
+          <nz-spin nzSimple></nz-spin>
+          <p class="state-text">{{ "dialog.fflogsImport.loading" | translate }}</p>
         </div>
-        <div *ngIf="parsesState === 'empty'" class="state">
-          <p class="state-text">{{ "dialog.fflogsImport.noParses" | translate }}</p>
-        </div>
-        <div *ngIf="parsesState === 'error'" class="state">
-          <i nz-icon nzType="warning" class="state-icon" aria-hidden="true"></i>
-          <p class="state-text">{{ "dialog.fflogsImport.parsesError" | translate }}</p>
-        </div>
-
-        <ul *ngIf="parsesState === 'loaded'" class="rows">
-          <li *ngFor="let p of parses">
-            <button type="button" class="row" (click)="selectParse(p)">
-              <img class="boss-icon" [src]="bossIconUrl(p.encounterID)" alt="" (error)="hideImage($event)" />
-              <span class="row-main">
-                <span class="row-title">{{ p.encounterName }}</span>
-                <span class="row-sub">
-                  <img *ngIf="p.jobIcon" class="job-icon" [src]="p.jobIcon" alt="" />
-                  <span>{{ p.jobName }}</span>
-                  <span>· {{ p.startTime | date: "short" }}</span>
-                  <span>· {{ formatDuration(p.durationMs) }}</span>
-                </span>
-              </span>
-              <span class="percentile tier-{{ p.tier }}" [attr.title]="'dialog.fflogsImport.percentile' | translate">
-                {{ p.percentile }}
-              </span>
-            </button>
-          </li>
-        </ul>
-      </ng-container>
-
-      <div *ngSwitchCase="'loading'" class="state">
-        <nz-spin nzSimple></nz-spin>
-        <p class="state-text">{{ "dialog.fflogsImport.loading" | translate }}</p>
-      </div>
-
-      <ng-container *ngSwitchCase="'report'">
+      }
+      @case ('report') {
         <header class="list-header">
           <div class="report-heading">
             <h4 class="list-title">{{ report!.title || report!.code }}</h4>
             <p class="list-sub">
-              <span *ngIf="report!.owner">{{ report!.owner }} · </span>
+              @if (report!.owner) {
+                <span>{{ report!.owner }} · </span>
+              }
               <span>{{ report!.start | date: "short" }} · </span>
               <a [href]="report!.url" target="_blank" rel="noopener noreferrer">
                 {{ "dialog.fflogsImport.openOnFFLogs" | translate }}
@@ -92,50 +110,64 @@
             </label>
           </nz-radio-group>
         </header>
-
-        <section *ngFor="let group of groups" class="zone">
-          <h5 class="zone-title">{{ group.zone }}</h5>
-          <ul class="rows">
-            <li *ngFor="let f of group.fights">
-              <button type="button" class="row" (click)="selectFight(f)">
-                <img class="boss-icon small" [src]="bossIconUrl(f.boss)" alt="" (error)="hideImage($event)" />
-                <span class="row-main">
-                  <span class="row-title">{{ f.name }}</span>
-                  <span class="row-sub">
-                    {{ "dialog.fflogsImport.pull" | translate: { n: f.pull } }} · {{ formatDuration(f.durationMs) }}
-                  </span>
-                </span>
-                <span *ngIf="f.kill" class="outcome kill">{{ "dialog.fflogsImport.kill" | translate }}</span>
-                <span *ngIf="!f.kill" class="outcome wipe">
-                  <span>{{ "dialog.fflogsImport.wipe" | translate }}</span>
-                  <span *ngIf="f.phase">· {{ "dialog.fflogsImport.phase" | translate: { n: f.phase } }}</span>
-                  <span *ngIf="f.bossHpLeft !== null" class="hp" [attr.title]="'dialog.fflogsImport.bossHpLeft' | translate">
-                    · {{ formatPercent(f.bossHpLeft) }}%
-                    <span class="hp-bar" aria-hidden="true"><span [style.width.%]="f.bossHpLeft"></span></span>
-                  </span>
-                </span>
-              </button>
-            </li>
-          </ul>
-        </section>
-      </ng-container>
-
-      <div *ngSwitchCase="'noFights'" class="state">
-        <p class="state-text">{{ "dialog.fflogsImport.noFights" | translate }}</p>
-      </div>
-
-      <div *ngSwitchCase="'processing'" class="state">
-        <i nz-icon nzType="hourglass" class="state-icon" aria-hidden="true"></i>
-        <p class="state-text">{{ "dialog.fflogsImport.processing" | translate }}</p>
-        <button nz-button type="button" (click)="retry()">{{ "dialog.fflogsImport.retry" | translate }}</button>
-      </div>
-
-      <div *ngSwitchCase="'error'" class="state">
-        <i nz-icon nzType="warning" class="state-icon" aria-hidden="true"></i>
-        <p class="state-text">{{ "dialog.fflogsImport.loadError" | translate }}</p>
-        <button nz-button type="button" (click)="retry()">{{ "dialog.fflogsImport.retry" | translate }}</button>
-      </div>
-    </ng-container>
+        @for (group of groups; track group) {
+          <section class="zone">
+            <h5 class="zone-title">{{ group.zone }}</h5>
+            <ul class="rows">
+              @for (f of group.fights; track f) {
+                <li>
+                  <button type="button" class="row" (click)="selectFight(f)">
+                    <img class="boss-icon small" [src]="bossIconUrl(f.boss)" alt="" (error)="hideImage($event)" />
+                    <span class="row-main">
+                      <span class="row-title">{{ f.name }}</span>
+                      <span class="row-sub">
+                        {{ "dialog.fflogsImport.pull" | translate: { n: f.pull } }} · {{ formatDuration(f.durationMs) }}
+                      </span>
+                    </span>
+                    @if (f.kill) {
+                      <span class="outcome kill">{{ "dialog.fflogsImport.kill" | translate }}</span>
+                    }
+                    @if (!f.kill) {
+                      <span class="outcome wipe">
+                        <span>{{ "dialog.fflogsImport.wipe" | translate }}</span>
+                        @if (f.phase) {
+                          <span>· {{ "dialog.fflogsImport.phase" | translate: { n: f.phase } }}</span>
+                        }
+                        @if (f.bossHpLeft !== null) {
+                          <span class="hp" [attr.title]="'dialog.fflogsImport.bossHpLeft' | translate">
+                            · {{ formatPercent(f.bossHpLeft) }}%
+                            <span class="hp-bar" aria-hidden="true"><span [style.width.%]="f.bossHpLeft"></span></span>
+                          </span>
+                        }
+                      </span>
+                    }
+                  </button>
+                </li>
+              }
+            </ul>
+          </section>
+        }
+      }
+      @case ('noFights') {
+        <div class="state">
+          <p class="state-text">{{ "dialog.fflogsImport.noFights" | translate }}</p>
+        </div>
+      }
+      @case ('processing') {
+        <div class="state">
+          <i nz-icon nzType="hourglass" class="state-icon" aria-hidden="true"></i>
+          <p class="state-text">{{ "dialog.fflogsImport.processing" | translate }}</p>
+          <button nz-button type="button" (click)="retry()">{{ "dialog.fflogsImport.retry" | translate }}</button>
+        </div>
+      }
+      @case ('error') {
+        <div class="state">
+          <i nz-icon nzType="warning" class="state-icon" aria-hidden="true"></i>
+          <p class="state-text">{{ "dialog.fflogsImport.loadError" | translate }}</p>
+          <button nz-button type="button" (click)="retry()">{{ "dialog.fflogsImport.retry" | translate }}</button>
+        </div>
+      }
+    }
   </div>
 
   <div *nzModalFooter>

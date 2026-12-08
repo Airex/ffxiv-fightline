@@ -1,4 +1,4 @@
-import { Component, Inject, inject } from "@angular/core";
+import { Component, Inject, inject, ChangeDetectionStrategy } from "@angular/core";
 import { AbstractControl, AsyncValidatorFn, UntypedFormBuilder, UntypedFormGroup, ValidationErrors, ValidatorFn, Validators } from "@angular/forms";
 import { NZ_MODAL_DATA, NzModalRef } from "ng-zorro-antd/modal";
 import { TranslateService } from "@ngx-translate/core";
@@ -43,9 +43,11 @@ export function usernameAvailableValidator(isTaken: (name: string) => Observable
  * name others see on their fights. Google's own name or email are not used for it.
  */
 @Component({
-  selector: "googleRegisterDialog",
-  templateUrl: "./googleRegisterDialog.component.html",
-  styleUrls: ["./googleRegisterDialog.component.css"]
+    selector: "googleRegisterDialog",
+    templateUrl: "./googleRegisterDialog.component.html",
+    styleUrls: ["./googleRegisterDialog.component.css"],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class GoogleRegisterDialogComponent {
   readonly data: IGoogleRegisterDialogData = inject(NZ_MODAL_DATA);

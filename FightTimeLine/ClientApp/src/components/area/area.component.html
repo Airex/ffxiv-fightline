@@ -3,13 +3,19 @@
     <button type="button" class="toggle" [attr.aria-expanded]="opened" [attr.aria-controls]="bodyId" (click)="toggle()">
       <span nz-icon nzType="down" class="chevron"></span>
       <span>{{ header }}</span>
-      <span *ngIf="count !== undefined && count !== null" class="count">{{ count }}</span>
+      @if (count !== undefined && count !== null) {
+        <span class="count">{{ count }}</span>
+      }
     </button>
-    <div *ngIf="extra && opened" class="extra">
-      <ng-container *ngTemplateOutlet="extra"></ng-container>
+    @if (extra && opened) {
+      <div class="extra">
+        <ng-container *ngTemplateOutlet="extra"></ng-container>
+      </div>
+    }
+  </div>
+  @if (opened) {
+    <div class="body" [id]="bodyId">
+      <ng-content></ng-content>
     </div>
-  </div>
-  <div *ngIf="opened" class="body" [id]="bodyId">
-    <ng-content></ng-content>
-  </div>
+  }
 </section>

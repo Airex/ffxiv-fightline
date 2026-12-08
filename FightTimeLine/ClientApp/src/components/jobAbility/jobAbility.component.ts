@@ -1,4 +1,4 @@
-import { Component, Inject, OnDestroy } from "@angular/core";
+import { Component, Inject, OnDestroy, ChangeDetectionStrategy } from "@angular/core";
 import { DomSanitizer, SafeHtml } from "@angular/platform-browser";
 import { Subscription } from "rxjs";
 import * as M from "../../core/Models";
@@ -13,9 +13,11 @@ import { descriptionField, descriptionLines } from "../sidepanel/sidepanel.model
 
 /** The row of one ability of a job, chosen by its name on the left. */
 @Component({
-  selector: "job-ability",
-  templateUrl: "./jobAbility.component.html",
-  styleUrls: ["./jobAbility.component.css"],
+    selector: "job-ability",
+    templateUrl: "./jobAbility.component.html",
+    styleUrls: ["./jobAbility.component.css"],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class JobAbilityComponent implements OnDestroy, ISidePanelComponent {
   description: SafeHtml | undefined;

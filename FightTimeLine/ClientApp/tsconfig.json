@@ -4,12 +4,15 @@
     "rootDir": "src",
     "resolveJsonModule": true,
     "esModuleInterop": true,
-    "baseUrl": "./",
+    "strict": false,
+    "paths": {
+      "src/*": ["./src/*"]
+    },
     "outDir": "./dist/out-tsc",
     "sourceMap": true,
     "declaration": false,
     "module": "es2022",
-    "moduleResolution": "node",
+    "moduleResolution": "bundler",
     "experimentalDecorators": true,
     "importHelpers": true,
     "target": "ES2022",
@@ -17,7 +20,7 @@
       "node_modules/@types"
     ],
     "lib": [
-      "es2021",
+      "es2022",
       "dom"
     ],
     "useDefineForClassFields": false

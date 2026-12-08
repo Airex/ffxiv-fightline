@@ -10,7 +10,8 @@ import {
 import { DialogService } from "../services/DialogService";
 
 @Directive({
-  selector: "[keyHandler]"
+    selector: "[keyHandler]",
+    standalone: false
 })
 export class KeyHandlerDirective implements OnDestroy {
 

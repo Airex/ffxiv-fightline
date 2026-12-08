@@ -1,19 +1,22 @@
 <header class="bar noselect" [class.inner]="showHome">
 
   <!-- Brand: full wordmark on home, a compact home link everywhere else -->
-  <a *ngIf="showHome; else brandHome" class="brand brand-link" routerLink="/"
-    nz-tooltip [nzTooltipTitle]="'component.toolbar.home-tooltip' | translate"
-    [attr.aria-label]="'component.toolbar.home-tooltip' | translate">
-    <ng-container *ngTemplateOutlet="mark"></ng-container>
-  </a>
-  <ng-template #brandHome>
+  @if (showHome) {
+    <a class="brand brand-link" routerLink="/"
+      nz-tooltip [nzTooltipTitle]="'component.toolbar.home-tooltip' | translate"
+      [attr.aria-label]="'component.toolbar.home-tooltip' | translate">
+      <ng-container *ngTemplateOutlet="mark"></ng-container>
+    </a>
+  } @else {
     <span class="brand" aria-current="page">
       <ng-container *ngTemplateOutlet="mark"></ng-container>
       <span class="wordmark">Fight Time Line</span>
     </span>
-  </ng-template>
+  }
 
-  <span *ngIf="showHome" class="sep" aria-hidden="true"></span>
+  @if (showHome) {
+    <span class="sep" aria-hidden="true"></span>
+  }
 
   <!-- Page tools (fight editor menus, table options, collaborators) -->
   <div class="content">
@@ -38,9 +41,11 @@
           <i nz-icon nzType="gift"></i>
           <span class="menu-text">
             {{ "component.toolbar.whatsNew" | translate }}
-            <small *ngIf="lastUpdated" class="menu-sub">
-              {{ "component.toolbar.updated" | translate: { date: lastUpdated } }}
-            </small>
+            @if (lastUpdated) {
+              <small class="menu-sub">
+                {{ "component.toolbar.updated" | translate: { date: lastUpdated } }}
+              </small>
+            }
           </span>
         </li>
         <li nz-menu-divider></li>
@@ -54,13 +59,17 @@
       nz-tooltip [nzTooltipTitle]="(darkTheme ? 'component.toolbar.lightTheme' : 'component.toolbar.darkTheme') | translate"
       [attr.aria-label]="(darkTheme ? 'component.toolbar.lightTheme' : 'component.toolbar.darkTheme') | translate">
       <!-- shows the theme you switch to -->
-      <svg *ngIf="darkTheme" class="glyph" viewBox="0 0 24 24" aria-hidden="true">
-        <circle cx="12" cy="12" r="4.2" />
-        <path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" />
-      </svg>
-      <svg *ngIf="!darkTheme" class="glyph" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M20 14.6A8.2 8.2 0 0 1 9.4 4a8.2 8.2 0 1 0 10.6 10.6Z" />
-      </svg>
+      @if (darkTheme) {
+        <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="4.2" />
+          <path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" />
+        </svg>
+      }
+      @if (!darkTheme) {
+        <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M20 14.6A8.2 8.2 0 0 1 9.4 4a8.2 8.2 0 1 0 10.6 10.6Z" />
+        </svg>
+      }
     </button>
 
     <button type="button" class="icon-btn lang-btn wide-only" nz-dropdown [nzDropdownMenu]="langMenu" nzTrigger="click"
@@ -70,10 +79,12 @@
     </button>
     <nz-dropdown-menu #langMenu="nzDropdownMenu">
       <ul nz-menu class="noselect toolbar-menu">
-        <li *ngFor="let lang of languages" nz-menu-item [nzSelected]="lang.code === currentLangCode"
-          (click)="setLang(lang.code)" [attr.lang]="lang.code === 'cn' ? 'zh' : lang.code">
-          <span class="lang-short">{{ lang.short }}</span>{{ lang.name }}
-        </li>
+        @for (lang of languages; track lang) {
+          <li nz-menu-item [nzSelected]="lang.code === currentLangCode"
+            (click)="setLang(lang.code)" [attr.lang]="lang.code === 'cn' ? 'zh' : lang.code">
+            <span class="lang-short">{{ lang.short }}</span>{{ lang.name }}
+          </li>
+        }
       </ul>
     </nz-dropdown-menu>
 
@@ -110,10 +121,12 @@
         <li nz-menu-divider></li>
         <li nz-menu-group [nzTitle]="'component.toolbar.language' | translate">
           <ul>
-            <li *ngFor="let lang of languages" nz-menu-item [nzSelected]="lang.code === currentLangCode"
-              (click)="setLang(lang.code)" [attr.lang]="lang.code === 'cn' ? 'zh' : lang.code">
-              <span class="lang-short">{{ lang.short }}</span>{{ lang.name }}
-            </li>
+            @for (lang of languages; track lang) {
+              <li nz-menu-item [nzSelected]="lang.code === currentLangCode"
+                (click)="setLang(lang.code)" [attr.lang]="lang.code === 'cn' ? 'zh' : lang.code">
+                <span class="lang-short">{{ lang.short }}</span>{{ lang.name }}
+              </li>
+            }
           </ul>
         </li>
       </ul>
@@ -121,7 +134,7 @@
 
     <span class="sep" aria-hidden="true"></span>
 
-    <ng-container *ngIf="authenticationService.authenticated; else signedOut">
+    @if (authenticationService.authenticated) {
       <button type="button" class="account" nz-dropdown [nzDropdownMenu]="accountMenu" nzTrigger="click"
         nzPlacement="bottomRight" [attr.aria-label]="'component.toolbar.account' | translate">
         <span class="avatar" aria-hidden="true">{{ initials }}</span>
@@ -134,21 +147,22 @@
             {{ "component.toolbar.signedInAs" | translate: { name: authenticationService.username } }}
           </li>
           <li nz-menu-divider></li>
-          <li *ngIf="googleAvailable" nz-menu-item (click)="linkGoogle()">
-            <i nz-icon nzType="google"></i>{{ "component.toolbar.linkGoogle" | translate }}
-          </li>
+          @if (googleAvailable) {
+            <li nz-menu-item (click)="linkGoogle()">
+              <i nz-icon nzType="google"></i>{{ "component.toolbar.linkGoogle" | translate }}
+            </li>
+          }
           <li nz-menu-item (click)="logout()">
             <i nz-icon nzType="logout"></i>{{ "component.toolbar.signOut" | translate }}
           </li>
         </ul>
       </nz-dropdown-menu>
-    </ng-container>
-    <ng-template #signedOut>
+    } @else {
       <button type="button" class="signin" (click)="login()" [attr.aria-label]="'component.toolbar.signIn' | translate">
         <i nz-icon nzType="user" aria-hidden="true"></i>
         <span class="signin-text">{{ "component.toolbar.signIn" | translate }}</span>
       </button>
-    </ng-template>
+    }
   </div>
 </header>
 

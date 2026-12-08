@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, ViewChild, Inject, inject } from "@angular/core";
+import { Component, Input, OnInit, ViewChild, Inject, inject, ChangeDetectionStrategy } from "@angular/core";
 import { SyncSettingsComponent } from "./syncSettings/syncSettings.component";
 import { SyncDowntimeComponent } from "./syncDowntime/syncDowntime.component";
 import { UntypedFormBuilder, UntypedFormGroup, Validators, UntypedFormControl } from "@angular/forms";
@@ -10,9 +10,11 @@ import { NZ_MODAL_DATA, NzModalRef } from "ng-zorro-antd/modal";
 import { VisStorageService } from "src/services/VisStorageService";
 
 @Component({
-  selector: "bossAttackDialog",
-  templateUrl: "./bossAttackDialog.component.html",
-  styleUrls: ["./bossAttackDialog.component.css"]
+    selector: "bossAttackDialog",
+    templateUrl: "./bossAttackDialog.component.html",
+    styleUrls: ["./bossAttackDialog.component.css"],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class BossAttackDialogComponent implements OnInit {
 

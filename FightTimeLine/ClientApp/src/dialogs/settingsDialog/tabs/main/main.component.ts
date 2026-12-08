@@ -1,4 +1,4 @@
-import { Component, Input } from "@angular/core";
+import { Component, Input, ChangeDetectionStrategy } from "@angular/core";
 import { IAbilityFilter, IBossAttackFilter, IView } from "src/core/Models";
 import { IMainSettings } from "src/services/SettingsService";
 import {
@@ -12,9 +12,11 @@ import {
 
 /** The filter and the view that new and imported plans start with. */
 @Component({
-  selector: "settingsMainTab",
-  templateUrl: "./main.component.html",
-  styleUrls: ["../settings-section.css", "./main.component.css"]
+    selector: "settingsMainTab",
+    templateUrl: "./main.component.html",
+    styleUrls: ["../settings-section.css", "./main.component.css"],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class SettingsDialogMainTabComponent {
   @Input({ required: true }) main: IMainSettings;

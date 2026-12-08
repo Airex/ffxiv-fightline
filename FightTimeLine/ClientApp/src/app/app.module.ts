@@ -5,11 +5,13 @@ import {
   HttpClient,
   provideHttpClient,
   withInterceptorsFromDi,
+  withXhr
 } from "@angular/common/http";
 import { CommonModule } from "@angular/common";
 import { FormsModule, ReactiveFormsModule } from "@angular/forms";
 import { DragDropModule } from "@angular/cdk/drag-drop";
 import { PortalModule } from "@angular/cdk/portal";
+import { TextFieldModule } from "@angular/cdk/text-field";
 import { VisModule } from "ngx-vis";
 import { AppRoutingModule } from "./app-routing.module";
 import { AppComponent } from "./app.component";
@@ -49,7 +51,7 @@ import { PingComponent } from "../components/ping/ping.component";
 import * as Sentry from "@sentry/browser";
 import { AngularSplitModule } from "angular-split";
 import { environment } from "../environments/environment";
-import { ColorPickerModule } from "ngx-color-picker";
+import { ColorPickerDirective } from "ngx-color-picker";
 
 import { NzAlertModule } from "ng-zorro-antd/alert";
 
@@ -63,13 +65,13 @@ import { NzCarouselModule } from "ng-zorro-antd/carousel";
 import { NzCascaderModule } from "ng-zorro-antd/cascader";
 import { NzCheckboxModule } from "ng-zorro-antd/checkbox";
 import { NzCollapseModule } from "ng-zorro-antd/collapse";
-import { NzNoAnimationModule } from "ng-zorro-antd/core/no-animation";
+import { NzNoAnimationModule } from "ng-zorro-antd/core/animation";
 import { NzTransButtonModule } from "ng-zorro-antd/core/trans-button";
 import { NzWaveModule } from "ng-zorro-antd/core/wave";
 import { NzDatePickerModule } from "ng-zorro-antd/date-picker";
 import { NzDividerModule } from "ng-zorro-antd/divider";
 import { NzDrawerModule } from "ng-zorro-antd/drawer";
-import { NzDropDownModule } from "ng-zorro-antd/dropdown";
+import { NzDropdownModule } from "ng-zorro-antd/dropdown";
 import { NzEmptyModule } from "ng-zorro-antd/empty";
 import { NzFormModule } from "ng-zorro-antd/form";
 import { NzGridModule } from "ng-zorro-antd/grid";
@@ -88,9 +90,7 @@ import { NzInputNumberModule } from "ng-zorro-antd/input-number";
 import { NzLayoutModule } from "ng-zorro-antd/layout";
 import { NzListModule } from "ng-zorro-antd/list";
 import { NzMenuModule } from "ng-zorro-antd/menu";
-import { NzMessageModule } from "ng-zorro-antd/message";
 import { NzModalModule } from "ng-zorro-antd/modal";
-import { NzNotificationModule } from "ng-zorro-antd/notification";
 import { NzPageHeaderModule } from "ng-zorro-antd/page-header";
 import { NzPaginationModule } from "ng-zorro-antd/pagination";
 import { NzPopconfirmModule } from "ng-zorro-antd/popconfirm";
@@ -109,7 +109,7 @@ import { NzTabsModule } from "ng-zorro-antd/tabs";
 import { NzTagModule } from "ng-zorro-antd/tag";
 import { NzTimePickerModule } from "ng-zorro-antd/time-picker";
 import { NzTimelineModule } from "ng-zorro-antd/timeline";
-import { NzToolTipModule } from "ng-zorro-antd/tooltip";
+import { NzTooltipModule } from "ng-zorro-antd/tooltip";
 import { NzTreeModule } from "ng-zorro-antd/tree";
 import { NzTreeSelectModule } from "ng-zorro-antd/tree-select";
 import { NzResizableModule } from "ng-zorro-antd/resizable";
@@ -128,7 +128,9 @@ import { RecentListComponent } from "../components/recent-list/recent-list.compo
 
 import { TranslateLoader, TranslateModule } from "@ngx-translate/core";
 import { TranslateHttpLoader } from "@ngx-translate/http-loader";
-import { MarkdownModule, MARKED_OPTIONS, provideMarkdown } from "ngx-markdown";
+import { MarkdownModule, provideMarkdown } from "ngx-markdown";
+import { provideNzDateFnsAdapter } from 'ng-zorro-antd/core/time';
+
 
 const zorroModules = [
   NzAlertModule,
@@ -144,7 +146,7 @@ const zorroModules = [
   NzDatePickerModule,
   NzDividerModule,
   NzDrawerModule,
-  NzDropDownModule,
+  NzDropdownModule,
   NzEmptyModule,
   NzFormModule,
   NzGridModule,
@@ -155,10 +157,8 @@ const zorroModules = [
   NzLayoutModule,
   NzListModule,
   NzMenuModule,
-  NzMessageModule,
   NzModalModule,
   NzNoAnimationModule,
-  NzNotificationModule,
   NzPageHeaderModule,
   NzPaginationModule,
   NzPopconfirmModule,
@@ -177,7 +177,7 @@ const zorroModules = [
   NzTagModule,
   NzTimePickerModule,
   NzTimelineModule,
-  NzToolTipModule,
+  NzTooltipModule,
   NzTransButtonModule,
   NzTreeModule,
   NzTreeSelectModule,
@@ -259,13 +259,14 @@ export function HttpLoaderFactory(http: HttpClient): TranslateHttpLoader {
     BrowserAnimationsModule,
     BrowserModule,
     ClipboardModule,
-    ColorPickerModule,
+    ColorPickerDirective,
     CommonModule,
     DragDropModule,
     FormsModule,
     NgProgressbar,
     NgxCaptchaModule,
     PortalModule,
+    TextFieldModule,
     ReactiveFormsModule,
     VisModule,
     TranslateModule.forRoot({
@@ -304,16 +305,9 @@ export function HttpLoaderFactory(http: HttpClient): TranslateHttpLoader {
     },
     ...Services.ServicesModuleComponents,
     VisStorageService,
-    provideHttpClient(withInterceptorsFromDi()),
-    provideMarkdown({
-      loader: HttpClient,
-      markedOptions: {
-        provide: MARKED_OPTIONS,
-        useValue: {
-          baseUrl: "/assets/images/changelog/",
-        },
-      },
-    }),
+    provideHttpClient(withXhr(), withInterceptorsFromDi()),
+    provideMarkdown({ loader: HttpClient }),
+    provideNzDateFnsAdapter(),
   ],
 })
 export class AppModule {}

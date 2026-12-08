@@ -10,45 +10,63 @@
   <div nz-row style="width: 320px;" class="noselect">
     <div nz-col nzSpan="24">
       <form nz-form [formGroup]="form" nzLayout="horizontal">
-        <nz-form-item *ngFor="let setting of settings">
-          <ng-container *ngIf="setting.visible">
-            <nz-form-label [nzFor]="setting.name">
-              <span>
-                {{setting.displayName}}
-              </span>
-              <i nz-icon nzType="info-circle" theme="twotone" style="margin-left: 8px" nz-tooltip
-                *ngIf="setting.description" [nzTooltipTitle]="setting.description">
-              </i>
-            </nz-form-label>
-            <nz-form-control>
-              <div [ngSwitch]="setting.kind">
-                <div *ngSwitchCase="0">
-                  <nz-switch [nzDisabled]="false" [nzSize]="'small'" [formControlName]="setting.name"
-                    [nzCheckedChildren]="setting.options?.true"
-                    [nzUnCheckedChildren]="setting.options?.false"
-                    style="margin-left: 15px" [id]="setting.name" (ngModelChange)="change(setting.name, $event)">
-                  </nz-switch>
+        @for (setting of settings; track setting) {
+          <nz-form-item>
+            @if (setting.visible) {
+              <nz-form-label [nzFor]="setting.name">
+                <span>
+                  {{setting.displayName}}
+                </span>
+                @if (setting.description) {
+                  <i nz-icon nzType="info-circle" theme="twotone" style="margin-left: 8px" nz-tooltip
+                    [nzTooltipTitle]="setting.description">
+                  </i>
+                }
+              </nz-form-label>
+              <nz-form-control>
+                <div>
+                  @switch (setting.kind) {
+                    @case (0) {
+                      <div>
+                        <nz-switch [nzDisabled]="false" [nzSize]="'small'" [formControlName]="setting.name"
+                          [nzCheckedChildren]="$safeNavigationMigration(setting.options?.true)"
+                          [nzUnCheckedChildren]="$safeNavigationMigration(setting.options?.false)"
+                          style="margin-left: 15px" [id]="setting.name" (ngModelChange)="change(setting.name, $event)">
+                        </nz-switch>
+                      </div>
+                    }
+                    @case (1) {
+                      <div>
+                        <nz-slider [nzMin]="$safeNavigationMigration(setting.options?.min)" [nzMax]="$safeNavigationMigration(setting.options?.max)" [nzStep]="$safeNavigationMigration(setting.options?.step)"
+                          [formControlName]="setting.name" (ngModelChange)="change(setting.name, $event)" [id]="setting.name">
+                        </nz-slider>
+                      </div>
+                    }
+                    @case (2) {
+                      <div>
+                        @for (tag of setting.options.items; track tag) {
+                          <nz-tag nzMode="checkable" [(nzChecked)]="tag.checked"
+                            (nzCheckedChange)="changeTagOptions(setting)">@if (tag.icon) {
+                            <img style="margin-top: -5px;"
+                              width="16" height="16" [src]="tag.icon">
+                          }{{tag.text}}</nz-tag>
+                        }
+                      </div>
+                    }
+                    @case (3) {
+                      <div>
+                        <nz-slider [nzMin]="$safeNavigationMigration(setting.options?.min)" [nzMax]="$safeNavigationMigration(setting.options?.max)" nzRange
+                          [nzMarks]="setting.options.marks" [formControlName]="setting.name"
+                          (ngModelChange)="change(setting.name, $event)" [id]="setting.name">
+                        </nz-slider>
+                      </div>
+                    }
+                  }
                 </div>
-                <div *ngSwitchCase="1">
-                  <nz-slider [nzMin]="setting.options?.min" [nzMax]="setting.options?.max" [nzStep]="setting.options?.step"
-                    [formControlName]="setting.name" (ngModelChange)="change(setting.name, $event)" [id]="setting.name">
-                  </nz-slider>
-                </div>
-                <div *ngSwitchCase="2">
-                  <nz-tag *ngFor="let tag of setting.options.items" nzMode="checkable" [(nzChecked)]="tag.checked"
-                    (nzCheckedChange)="changeTagOptions(setting)"><img style="margin-top: -5px;" *ngIf="tag.icon"
-                      width="16" height="16" [src]="tag.icon">{{tag.text}}</nz-tag>
-                </div>
-                <div *ngSwitchCase="3">
-                  <nz-slider [nzMin]="setting.options?.min" [nzMax]="setting.options?.max" nzRange
-                    [nzMarks]="setting.options.marks" [formControlName]="setting.name"
-                    (ngModelChange)="change(setting.name, $event)" [id]="setting.name">
-                  </nz-slider>
-                </div>
-              </div>
-            </nz-form-control>
-          </ng-container>
-        </nz-form-item>
+              </nz-form-control>
+            }
+          </nz-form-item>
+        }
       </form>
     </div>
   </div>

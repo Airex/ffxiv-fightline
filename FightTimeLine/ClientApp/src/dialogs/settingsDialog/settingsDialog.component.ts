@@ -1,4 +1,4 @@
-import { Component, Inject, Optional } from "@angular/core";
+import { Component, Inject, Optional, ChangeDetectionStrategy } from "@angular/core";
 import { NZ_MODAL_DATA, NzModalRef } from "ng-zorro-antd/modal";
 import { IPresetStorage } from "../../core/Models";
 import { DispatcherPayloads, DispatcherService } from "../../services/dispatcher.service";
@@ -28,9 +28,11 @@ const PRESETS_KEY = "presets";
  * the renamed and deleted presets, and Cancel forgets it.
  */
 @Component({
-  selector: "settingsDialog",
-  templateUrl: "./settingsDialog.component.html",
-  styleUrls: ["./settingsDialog.component.css"]
+    selector: "settingsDialog",
+    templateUrl: "./settingsDialog.component.html",
+    styleUrls: ["./settingsDialog.component.css"],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class SettingsDialogComponent {
   readonly sections: SettingsSection[];

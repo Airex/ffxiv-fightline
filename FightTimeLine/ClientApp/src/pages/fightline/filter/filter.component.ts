@@ -1,4 +1,4 @@
-import { Component, ElementRef, EventEmitter, HostListener, Input, OnInit, Output, ViewChild } from "@angular/core";
+import { Component, ElementRef, EventEmitter, HostListener, Input, OnInit, Output, ViewChild, ChangeDetectionStrategy } from "@angular/core";
 import { IAbilityFilter, IBossAttackFilter, IPresetStorage, IPresetTemplate } from "../../../core/Models";
 import { PresenterManager } from "../../../core/PresentationManager";
 import {
@@ -42,9 +42,11 @@ export interface PresetStatus {
  * shown, the level the fight is planned at, and the presets that keep how a plan looks.
  */
 @Component({
-  selector: "abilityFilter",
-  templateUrl: "./filter.component.html",
-  styleUrls: ["../toolbar-panel.css", "./filter.component.css"]
+    selector: "abilityFilter",
+    templateUrl: "./filter.component.html",
+    styleUrls: ["../toolbar-panel.css", "./filter.component.css"],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class FilterComponent implements OnInit {
   public presenterManager: PresenterManager;
