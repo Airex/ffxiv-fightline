@@ -4,7 +4,7 @@
     nz-checkbox
     [nzId]="d.id"
     [ngModel]="d.checked"
-    [nzDisabled]="d.disabled"
+    [nzDisabled]="d.disabled || !editable"
     (nzCheckedChange)="d.onChanged(d.id, $event)"
   >
   </label>
@@ -15,7 +15,9 @@
     cdkDrag
     (cdkDragStarted)="onDragStart(d.refId, $event)"
     [cdkDragData]="d"
-    [cdkDragDisabled]="!(showIcon && d.icon)"
+    [cdkDragDisabled]="!editable || !(showIcon && d.icon)"
+    [attr.data-ref]="d.refId || null"
+    [class.selected]="!!d.refId && d.refId === selectedId"
     [nzColor]="d.color"
     [nz-tooltip]="!!d.tooltip && tt"
     [nzTooltipPlacement]="'right'"

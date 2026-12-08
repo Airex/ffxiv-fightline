@@ -7,12 +7,17 @@ import {
   HostListener,
   QueryList,
   ViewChildren,
+  ElementRef,
 } from "@angular/core";
 import { ActivatedRoute, Router } from "@angular/router";
 import { SettingsService } from "../../services/SettingsService";
 import * as S from "../../services/index";
 import * as M from "../../core/Models";
 import { NgProgressbar } from "ngx-progressbar";
+import {
+  NzContextMenuService,
+  NzDropdownMenuComponent,
+} from "ng-zorro-antd/dropdown";
 
 import { BossAttackDefensiveTemplateV2 } from "../../core/ExportTemplates/BossAttackDefensiveTemplate";
 import {
@@ -37,20 +42,73 @@ import { Utils } from "../../core/Utils";
 import { Location } from "@angular/common";
 import { SidepanelComponent } from "../../components/sidepanel/sidepanel.component";
 import {
-  calculateAvailDefsForAttack,
   getAvailableRangesForAbility,
   getTimeGoodAbilityToUse,
+  isAbilityAvailableForAttack,
 } from "../../core/Defensives/functions";
 import { CdkDrag, CdkDragDrop, CdkDropList } from "@angular/cdk/drag-drop";
 import { MoveCommand } from "../../core/commands/MoveCommand";
-import { BossAttackAndMitigationAbilities } from "src/core/ExportTemplates/BossAttackAndMitigationAbilities";
+import { BossAttackAndMitigationAbilities } from "../../core/ExportTemplates/BossAttackAndMitigationAbilities";
 import { Subscription } from "rxjs";
 import { TranslateService } from "@ngx-translate/core";
 import { marker } from "@biesbjerg/ngx-translate-extract-marker";
+import { BossAttackMap } from "../../core/Maps";
+import {
+  TableAction,
+  TableActionChoice,
+  TableActionHost,
+  TableActionPlace,
+  TableActionTarget,
+  TableCellEditor,
+} from "../../core/TableActions";
+import { isCompactScreen } from "../fightline/planArea/planArea.model";
+import {
+  actionForKey,
+  buildMenu,
+  hasActions,
+  isInOverlay,
+  isTypingTarget,
+  keyOf,
+  mergeJobsFilter,
+  MenuGroup,
+  REDO_KEYS,
+  UNDO_KEYS,
+} from "./tableview.model";
 
 type DropData = {
-  row: ExportModels.IExportRow;
+  row: RowView;
   col: ExportModels.IExportColumn;
+};
+
+/** A cell as the page draws it: what the template gave, with what it needs worked out once. */
+export type CellView = {
+  cell: ExportModels.IExportCell;
+  column: ExportModels.IExportColumn;
+  /** background colour */
+  bg: string;
+  /** what a click on the cell (not on an item) selects */
+  bgRefId: string;
+  /** its text box, when the cell is edited in place */
+  editor?: TableCellEditor;
+  /** whether it has a + (actions placed in a cell) */
+  addable: boolean;
+};
+
+export type RowView = {
+  id: string;
+  row: ExportModels.IExportRow;
+  /** the attack of the row, when the row is one */
+  attack?: BossAttackMap;
+  cells: CellView[];
+};
+
+/** The cell being edited in place, and what is typed in it. */
+type Editing = {
+  rowId: string;
+  column: string;
+  editor: TableCellEditor;
+  text: string;
+  error?: string;
 };
 
 @Component({
@@ -69,7 +127,19 @@ export class TableViewComponent implements OnInit, OnDestroy {
 
   @ViewChild("sidepanel", { static: true }) sidepanel: SidepanelComponent;
   @ViewChild("progressBar", { static: true }) progressBar: NgProgressbar;
+  @ViewChild("actionMenu", { static: true }) actionMenu: NzDropdownMenuComponent;
   @ViewChildren(PingComponent) pings: QueryList<PingComponent>;
+
+  /** focuses the text box of the cell being edited once it is drawn */
+  @ViewChild("editInput") set editInput(ref: ElementRef<HTMLInputElement>) {
+    if (ref && this.editing && !this.editFocused) {
+      this.editFocused = true;
+      setTimeout(() => {
+        ref.nativeElement.focus();
+        ref.nativeElement.select();
+      });
+    }
+  }
 
   set: ExportModels.IExportResultSet = {
     columns: [],
@@ -79,11 +149,38 @@ export class TableViewComponent implements OnInit, OnDestroy {
     filterByFirstEntry: false,
   };
 
-  filtered: ExportModels.IExportRow[] = [];
+  rows: RowView[] = [];
+  filtered: RowView[] = [];
   pagesize = Number.MAX_VALUE;
   private lvl: number;
   private ff: boolean;
   tpl: TableViewTemplate;
+
+  /** what can be done to the plan from this table; nothing on a phone, where it is read */
+  actions: TableAction[] = [];
+  editors: TableCellEditor[] = [];
+  tableActions: TableAction[] = [];
+  readonly editable = !isCompactScreen(window);
+
+  /** what is selected: an item of a cell, a column, an attack */
+  selectedId: string = null;
+  private selectedTarget: TableActionTarget = {};
+
+  /** the menu that is open, and what it is for */
+  menu: { groups: MenuGroup[]; target: TableActionTarget; flat: boolean } = {
+    groups: [],
+    target: {},
+    flat: false,
+  };
+
+  editing: Editing = null;
+  private editFocused = false;
+
+  showIcon = true;
+  showOffset = false;
+  showText = true;
+  showTarget = true;
+  iconSize = 16;
 
   templates = {
     defence: BossAttackDefensiveTemplateV2,
@@ -92,26 +189,13 @@ export class TableViewComponent implements OnInit, OnDestroy {
     mitwithabilities: BossAttackAndMitigationAbilities,
   } as const;
 
-  get showIcon(): boolean {
-    return this.currentOptions.co.indexOf("icon") >= 0;
-  }
-  get showOffset(): boolean {
-    return this.currentOptions.co.indexOf("offset") >= 0;
-  }
-
-  get showText(): boolean {
-    return this.currentOptions.co.indexOf("text") >= 0;
-  }
-
-  get showTarget(): boolean {
-    return this.currentOptions.co.indexOf("target") >= 0;
-  }
-
-  get iconSize(): number {
-    return this.currentOptions.is;
-  }
-
   private idgen = new Generators.IdGenerator();
+  private refreshPending = false;
+  /** the jobs of the party, by order, when the options were made */
+  private jobOrders: string[] = [];
+
+  /** What the actions of the table work with. */
+  readonly host: TableActionHost;
 
   public constructor(
     @Inject(S.fightServiceToken) private fightService: S.IFightService,
@@ -129,8 +213,41 @@ export class TableViewComponent implements OnInit, OnDestroy {
     public fightHubService: S.FightHubService,
     public sync: S.FightSyncService,
     private settingsService: SettingsService,
-    private translate: TranslateService
-  ) {}
+    private translate: TranslateService,
+    private contextMenu: NzContextMenuService
+  ) {
+    const page = this;
+    this.host = {
+      holders: this.visStorage.holders,
+      idgen: this.idgen,
+      get level() {
+        return page.currentOptions?.l || page.visStorage.presenter.fightLevel;
+      },
+      get copiedAttacks() {
+        return page.fightLineController?.copiedAttacks || 0;
+      },
+      execute: (commands) => this.fightLineController.combineAndExecute(commands),
+      editAttack: (id) => this.fightLineController.updateBossAttack(id),
+      newAttack: (offset) => this.openNewAttack(offset),
+      addAbility: (ability, at) =>
+        this.fightLineController.addClassAbility(null, ability, at, false),
+      remove: (ids) => {
+        this.fightLineController.handleDelete(ids);
+        if (ids.includes(this.selectedId)) {
+          this.clearSelection();
+        }
+      },
+      copyAttacks: (ids) => {
+        this.fightLineController.copy(ids);
+        this.notification.info(
+          this.translate.instant(marker("tableview.actions.copied"), {
+            count: ids.length,
+          })
+        );
+      },
+      pasteAttacks: (at) => this.fightLineController.paste(at),
+    };
+  }
 
   private reloading = false;
 
@@ -143,9 +260,9 @@ export class TableViewComponent implements OnInit, OnDestroy {
       this.filterData[column] = event;
     }
     const cellFilter = this.createCellFilter();
-    this.filtered = this.set.rows.filter((row) => {
-      const flattenedColumns = this.set.columns;
-      const visible = flattenedColumns.every((c) => {
+    const columns = this.set.columns;
+    this.filtered = this.rows.filter(({ row }) => {
+      const visible = columns.every((c) => {
         const v =
           !c.filterFn ||
           !this.filterData[c.name] ||
@@ -155,7 +272,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
 
       if (visible) {
         row.cells.forEach((cell, index) =>
-          cellFilter(cell, this.filterData[flattenedColumns[index].name])
+          cellFilter(cell, this.filterData[columns[index].name])
         );
       }
 
@@ -204,7 +321,13 @@ export class TableViewComponent implements OnInit, OnDestroy {
         this.idgen,
         this.visStorage.holders,
         {
-          openBossAttackAddDialog: () => {},
+          // the attack dialog, for "Edit attack" (updateBossAttack)
+          openBossAttackAddDialog: (attack, callBack) =>
+            this.dialogService.openBossAttackAddDialog(
+              attack as M.IBossAbility,
+              this.visStorage.presenter,
+              callBack
+            ),
         },
         this.gameService,
         this.settingsService,
@@ -213,8 +336,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
     this.fightLineController.commandExecuted.subscribe((op: ILocalOp) => {
       // it is stored and the others who follow the fight get it
       this.sync.submit(op);
-      this.loadTable();
-      this.sidepanel.refresh();
+      this.scheduleRefresh();
     });
 
     this.fightLineController.applyFilter(null, "level");
@@ -302,6 +424,13 @@ export class TableViewComponent implements OnInit, OnDestroy {
 
                 this.gameService.jobRegistry.setLevel(100);
                 this.tpl = new this.templates[this.template.toLowerCase()]();
+                if (this.editable) {
+                  this.actions = this.tpl.getActions();
+                  this.editors = this.tpl.getEditors();
+                  this.tableActions = this.actions.filter(
+                    (a) => a.place === "table"
+                  );
+                }
                 this.tplExecutedSub = this.tpl.onExecuted.subscribe((data) => {
                   this.fightLineController.combineAndExecute([data]);
                 });
@@ -329,6 +458,150 @@ export class TableViewComponent implements OnInit, OnDestroy {
     });
   }
 
+  /**
+   * Builds the table again after the plan changed. Changes that come together (a
+   * command and the ones it brings, a burst from the others) build it once.
+   */
+  private scheduleRefresh() {
+    if (this.refreshPending || !this.tpl) {
+      return;
+    }
+    this.refreshPending = true;
+    Promise.resolve().then(() => {
+      this.refreshPending = false;
+      this.loadTable();
+      this.sidepanel.refresh();
+    });
+  }
+
+  private createOptions(): ExportModels.ITableOptionSettings {
+    const cellOptions: ExportModels.TagsOptionsSetting = {
+      name: "co",
+      defaultValue: ["icon", "text", "target"],
+      displayName: "Cell Options",
+      kind: ExportModels.TableOptionSettingType.Tags,
+      description: "",
+      visible: true,
+      options: {
+        items: [
+          { id: "icon", checked: true, text: "Icon" },
+          { id: "text", checked: true, text: "Text" },
+          { id: "offset", checked: false, text: "Offset" },
+          { id: "target", checked: true, text: "Target" },
+        ],
+      },
+    };
+
+    const iconSize: ExportModels.NumberRangeOptionsSetting = {
+      name: "is",
+      defaultValue: 16,
+      displayName: "Icon Size",
+      visible: true,
+      kind: ExportModels.TableOptionSettingType.NumberRange,
+      description: "Changes size of icons",
+      options: {
+        min: 16,
+        max: 48,
+        step: 1,
+      },
+    };
+
+    const level: ExportModels.NumberRangeOptionsSetting = {
+      name: "l",
+      defaultValue: 100,
+      displayName: "Fight Level",
+      visible: true,
+      kind: ExportModels.TableOptionSettingType.NumberRange,
+      description: "Set level of fight",
+      options: {
+        min: 50,
+        max: 100,
+        step: 10,
+      },
+    };
+
+    const fflogs: ExportModels.BooleanOptionsSetting = {
+      name: "ff",
+      defaultValue: false,
+      displayName: "FFLogs Attack Source",
+      visible: this.visStorage.presenter.fflogsSource,
+      kind: ExportModels.TableOptionSettingType.Boolean,
+      description: "FFLogs Attack Source",
+      options: {
+        true: "Cast",
+        false: "Damage",
+      },
+    };
+
+    return [
+      level,
+      fflogs,
+      ...(this.tpl.loadOptions(this.visStorage.holders) || []),
+      cellOptions,
+      iconSize,
+    ].filter(Boolean);
+  }
+
+  /** Sets what an option starts with, and the ticks of a list of tags to match. */
+  private setInitialValue(opts: ExportModels.ITableOptionsSetting, value: any) {
+    opts.initialValue = value;
+    if (opts.kind === ExportModels.TableOptionSettingType.Tags) {
+      opts.options.items.forEach((opt) => {
+        opt.checked = opts.initialValue.indexOf(opt.id) >= 0;
+      });
+    }
+  }
+
+  private currentJobOrders(): string[] {
+    return this.visStorage.holders.jobs.getAll().map((j) => j.order.toString());
+  }
+
+  private initOptions() {
+    this.options = this.createOptions();
+    this.jobOrders = this.currentJobOrders();
+
+    const [_, search] = this.location.path().split("?");
+    const params = new URLSearchParams(search);
+    this.options.forEach((opts) => {
+      const p = params.get(opts.name);
+      if (p != null) {
+        this.setInitialValue(opts, parseOptions(opts.kind, p));
+      }
+    });
+
+    this.currentOptions = this.options.reduce((acc, c) => {
+      // "??": an initial value of false or 0 from the URL is a value, not a missing one
+      acc[c.name] = c.initialValue ?? c.defaultValue;
+      return acc;
+    }, {});
+  }
+
+  /**
+   * The party changed (here or by someone else): the options list the jobs again. What
+   * was chosen stays, and a job that joined shows in the jobs filter.
+   */
+  private refreshJobOptions() {
+    const now = this.currentJobOrders();
+    if (now.join() === this.jobOrders.join()) {
+      return;
+    }
+    const chosen = { ...this.currentOptions };
+    if (Array.isArray(chosen.jf)) {
+      chosen.jf = mergeJobsFilter(chosen.jf, this.jobOrders, now);
+    }
+    this.jobOrders = now;
+    this.options = this.createOptions();
+    this.options.forEach((opts) => {
+      if (chosen[opts.name] !== undefined) {
+        this.setInitialValue(opts, chosen[opts.name]);
+      }
+    });
+    this.currentOptions = this.options.reduce((acc, c) => {
+      acc[c.name] = c.initialValue ?? c.defaultValue;
+      return acc;
+    }, {});
+  }
+
   private loadTable() {
     if (!this.tpl) {
       this.notification.error("Table template not found");
@@ -336,92 +609,11 @@ export class TableViewComponent implements OnInit, OnDestroy {
     }
 
     if (!this.options) {
-      const cellOptions: ExportModels.TagsOptionsSetting = {
-        name: "co",
-        defaultValue: ["icon", "text", "target"],
-        displayName: "Cell Options",
-        kind: ExportModels.TableOptionSettingType.Tags,
-        description: "",
-        visible: true,
-        options: {
-          items: [
-            { id: "icon", checked: true, text: "Icon" },
-            { id: "text", checked: true, text: "Text" },
-            { id: "offset", checked: false, text: "Offset" },
-            { id: "target", checked: true, text: "Target" },
-          ],
-        },
-      };
-
-      const iconSize: ExportModels.NumberRangeOptionsSetting = {
-        name: "is",
-        defaultValue: 16,
-        displayName: "Icon Size",
-        visible: true,
-        kind: ExportModels.TableOptionSettingType.NumberRange,
-        description: "Changes size of icons",
-        options: {
-          min: 16,
-          max: 48,
-          step: 1,
-        },
-      };
-
-      const level: ExportModels.NumberRangeOptionsSetting = {
-        name: "l",
-        defaultValue: 100,
-        displayName: "Fight Level",
-        visible: true,
-        kind: ExportModels.TableOptionSettingType.NumberRange,
-        description: "Set level of fight",
-        options: {
-          min: 50,
-          max: 100,
-          step: 10,
-        },
-      };
-
-      const fflogs: ExportModels.BooleanOptionsSetting = {
-        name: "ff",
-        defaultValue: false,
-        displayName: "FFLogs Attack Source",
-        visible: this.visStorage.presenter.fflogsSource,
-        kind: ExportModels.TableOptionSettingType.Boolean,
-        description: "FFLogs Attack Source",
-        options: {
-          true: "Cast",
-          false: "Damage",
-        },
-      };
-
-      this.options = [
-        level,
-        fflogs,
-        ...(this.tpl.loadOptions(this.visStorage.holders) || []),
-        cellOptions,
-        iconSize,
-      ].filter(Boolean);
-
-      const [_, search] = this.location.path().split("?");
-      const params = new URLSearchParams(search);
-      this.options.forEach((opts) => {
-        const p = params.get(opts.name);
-        if (p != null) {
-          opts.initialValue = parseOptions(opts.kind, p);
-          if (opts.kind === ExportModels.TableOptionSettingType.Tags) {
-            opts.options.items.forEach((opt) => {
-              opt.checked = opts.initialValue.indexOf(opt.id) >= 0;
-            });
-          }
-        }
-      });
-
-      this.currentOptions = this.options.reduce((acc, c) => {
-        // "??": an initial value of false or 0 from the URL is a value, not a missing one
-        acc[c.name] = c.initialValue ?? c.defaultValue;
-        return acc;
-      }, {});
+      this.initOptions();
+    } else {
+      this.refreshJobOptions();
     }
+    this.readCellOptions();
 
     const ff = this.currentOptions.ff as boolean;
     if (ff !== this.ff) {
@@ -444,9 +636,64 @@ export class TableViewComponent implements OnInit, OnDestroy {
       holders: this.visStorage.holders,
     } as ExportTemplateContext;
     this.set = this.tpl.buildTable(context);
+    this.rows = this.set.rows.map((row) => this.rowView(row));
+
+    // what was selected or edited may be gone, as when someone else removed it
+    if (this.editing && !this.rows.some((r) => r.id === this.editing.rowId)) {
+      this.editing = null;
+    }
+    if (this.selectedTarget.attack && !this.visStorage.holders.bossAttacks.get(this.selectedTarget.attack.id)) {
+      this.clearSelection();
+    }
 
     this.filterChange(null, null);
   }
+
+  private readCellOptions() {
+    const co: string[] = this.currentOptions.co || [];
+    this.showIcon = co.indexOf("icon") >= 0;
+    this.showOffset = co.indexOf("offset") >= 0;
+    this.showText = co.indexOf("text") >= 0;
+    this.showTarget = co.indexOf("target") >= 0;
+    this.iconSize = this.currentOptions.is;
+  }
+
+  private rowView(row: ExportModels.IExportRow): RowView {
+    const id = row.filterData?.id;
+    const attack = this.idgen.isBossAttack(id)
+      ? (row.filterData as BossAttackMap)
+      : undefined;
+    return {
+      id,
+      row,
+      attack,
+      cells: row.cells.map((cell, i) => {
+        const column = this.set.columns[i];
+        const target = { attack, column };
+        return {
+          cell,
+          column,
+          bg: (cell.colorFn && cell.colorFn(row.filterData)) || "",
+          bgRefId: (cell.bgRefIdFn && cell.bgRefIdFn(row.filterData)) || "",
+          editor: this.editors.find(
+            (e) => e.column === column?.name && e.appliesTo(target)
+          ),
+          addable: hasActions(this.actions, target, this.host, "cell"),
+        };
+      }),
+    };
+  }
+
+  trackByRow(_: number, row: RowView): string {
+    return row.id;
+  }
+
+  trackByIndex(index: number): number {
+    return index;
+  }
+
+  // ---------------------------------------------------------------------------
+  // selection
 
   select(id: string, $event?: MouseEvent) {
     if ($event) {
@@ -454,10 +701,231 @@ export class TableViewComponent implements OnInit, OnDestroy {
       $event.preventDefault();
     }
 
+    this.selectedId = id || null;
+    this.selectedTarget = this.targetOfId(id);
     this.sidepanel.setSidePanel({ items: [id] });
 
     this.setDragContext(id);
   }
+
+  /** A click on an item of a cell, or on the cell itself: the row is known. */
+  selectInCell(id: string, row: RowView, cell: CellView, $event?: MouseEvent) {
+    this.select(id, $event);
+    this.selectedTarget = {
+      attack: row.attack,
+      column: cell.column,
+      itemId: id || undefined,
+    };
+  }
+
+  private clearSelection() {
+    this.selectedId = null;
+    this.selectedTarget = {};
+  }
+
+  private targetOfId(id: string): TableActionTarget {
+    if (!id) {
+      return {};
+    }
+    if (this.idgen.isBossAttack(id)) {
+      return { attack: this.visStorage.holders.bossAttacks.get(id), itemId: id };
+    }
+    return { itemId: id };
+  }
+
+  isRowSelected(row: RowView): boolean {
+    return !!row.attack && this.selectedTarget.attack === row.attack;
+  }
+
+  // ---------------------------------------------------------------------------
+  // actions
+
+  /**
+   * Opens the menu of actions: on a right click on a cell (the actions of what was
+   * clicked, of the cell and of the row), or from the ⋯ of a row or the + of a cell.
+   */
+  openMenu(
+    event: MouseEvent,
+    row: RowView,
+    cell: CellView | null,
+    places: TableActionPlace[]
+  ) {
+    if (!this.editable || !this.actions.length) {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+
+    const itemEl = (event.target as Element)?.closest?.("[data-ref]");
+    const itemId = itemEl?.getAttribute("data-ref") || undefined;
+    const target: TableActionTarget = {
+      attack: row.attack,
+      column: cell?.column,
+      itemId: places.includes("item") ? itemId : undefined,
+    };
+    const groups = buildMenu(this.actions, target, this.host, places);
+    if (!groups.length) {
+      return;
+    }
+    // the + of a cell lists the choices of its one action straight away
+    const flat =
+      places.length === 1 &&
+      places[0] === "cell" &&
+      groups[0].length === 1 &&
+      !!groups[0][0].choices;
+    this.menu = { groups, target, flat };
+    if (row.attack) {
+      this.selectedTarget = { ...target };
+      this.selectedId = target.itemId || row.attack.id;
+    }
+    this.contextMenu.create(event, this.actionMenu);
+  }
+
+  runAction(action: TableAction, choice?: TableActionChoice) {
+    this.contextMenu.close();
+    action.run(this.menu.target, this.host, choice);
+  }
+
+  runTableAction(action: TableAction) {
+    action.run({}, this.host);
+  }
+
+  private openNewAttack(offset: M.TimeOffset) {
+    this.dialogService.openBossAttackAddDialog(
+      { offset },
+      this.visStorage.presenter,
+      (result) => {
+        if (result) {
+          this.fightLineController.addBossAttack(null, result.data);
+        }
+      }
+    );
+  }
+
+  get canUndo(): boolean {
+    return !!this.fightLineController?.canUndo;
+  }
+
+  get canRedo(): boolean {
+    return !!this.fightLineController?.canRedo;
+  }
+
+  // Undo and redo are for what was done on this page; the table follows through
+  // commandExecuted, as for any change.
+  undo() {
+    this.fightLineController.undo();
+  }
+
+  redo() {
+    this.fightLineController.redo();
+  }
+
+  // ---------------------------------------------------------------------------
+  // editing in place
+
+  startEdit(row: RowView, cell: CellView, $event?: MouseEvent) {
+    if (!this.editable || !cell.editor) {
+      return;
+    }
+    $event?.stopPropagation();
+    $event?.preventDefault();
+    const target = { attack: row.attack, column: cell.column };
+    this.editFocused = false;
+    this.editing = {
+      rowId: row.id,
+      column: cell.column.name,
+      editor: cell.editor,
+      text: cell.editor.read(target),
+    };
+  }
+
+  isEditing(row: RowView, cell: CellView): boolean {
+    return (
+      !!this.editing &&
+      this.editing.rowId === row.id &&
+      this.editing.column === cell.column?.name
+    );
+  }
+
+  /**
+   * Saves what is typed. With Enter a text that is wrong stays to be put right; when
+   * the box loses the focus it is let go.
+   */
+  commitEdit(onBlur = false) {
+    const editing = this.editing;
+    if (!editing) {
+      return;
+    }
+    const row = this.rows.find((r) => r.id === editing.rowId);
+    const target = { attack: row?.attack };
+    const parsed = editing.editor.parse(editing.text, target);
+    if ("error" in parsed) {
+      if (onBlur) {
+        this.editing = null;
+      } else {
+        editing.error = parsed.error;
+      }
+      return;
+    }
+    this.editing = null;
+    if (row) {
+      editing.editor.save(target, parsed.value, this.host);
+    }
+  }
+
+  cancelEdit() {
+    this.editing = null;
+  }
+
+  onEditKey(event: KeyboardEvent) {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      this.commitEdit();
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      this.cancelEdit();
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // keys
+
+  @HostListener("window:keydown", ["$event"])
+  onKeyDown(event: KeyboardEvent) {
+    if (!this.editable || !this.tpl || event.defaultPrevented) {
+      return;
+    }
+    if (isTypingTarget(event.target)) {
+      return;
+    }
+    const key = keyOf(event);
+    if (!key) {
+      return;
+    }
+    // undo and redo work from anywhere; other keys not from a dialog or a menu
+    if (UNDO_KEYS.includes(key)) {
+      event.preventDefault();
+      this.undo();
+      return;
+    }
+    if (REDO_KEYS.includes(key)) {
+      event.preventDefault();
+      this.redo();
+      return;
+    }
+    if (isInOverlay(event.target) || document.querySelector(".ant-modal-wrap")) {
+      return;
+    }
+    const action = actionForKey(this.actions, key, this.selectedTarget, this.host);
+    if (action) {
+      event.preventDefault();
+      action.run(this.selectedTarget, this.host);
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // dragging cooldowns
 
   private setDragContext(id: string) {
     if (!id) {
@@ -472,18 +940,15 @@ export class TableViewComponent implements OnInit, OnDestroy {
       this.visStorage.holders,
       id
     )(u.ability);
-    
-    const ids = this.set.rows
-      .map((r) => ({
-        r,
-        m: this.visStorage.holders.bossAttacks.get(r.filterData.id),
-      }))
+
+    const ids = this.rows
       .filter((r) => {
+        if (!r.attack) return false;
         if (!p) return true;
-        const start = r.m.start;
+        const start = r.attack.start;
         return p.some((d) => d.data.start <= start && d.data.end >= start);
       })
-      .map((r) => r.m.id);
+      .map((r) => r.id);
     this.draggingContext = { a: new Set(ids), jid: u.ability.job.id };
   }
 
@@ -492,46 +957,31 @@ export class TableViewComponent implements OnInit, OnDestroy {
   }
   private draggingContext: { a: Set<string>; jid: string } = undefined;
 
-  isAvailableToDrop(d: DropData) {
+  isAvailableToDrop(row: RowView, col: ExportModels.IExportColumn) {
     if (!this.draggingContext) return false;
-
-    const colId = d.col.refId;
-    if (this.draggingContext.jid !== colId) return false;
-
-    const rowId = d.row.filterData.id;
-    if (this.idgen.isBossAttack(rowId)) {
-      if (!this.draggingContext.a) return true;
-      return this.draggingContext.a.has(rowId);
-    }
-    return false;
+    if (this.draggingContext.jid !== col?.refId) return false;
+    return !!row.attack && this.draggingContext.a.has(row.id);
   }
 
   // an arrow function: the drop list calls the predicate with itself as "this"
-  canDrop = (drag: CdkDrag, drop: CdkDropList) => {
+  canDrop = (drag: CdkDrag, drop: CdkDropList<DropData>) => {
     const itemId = drag.data.refId;
-    const colId = drop.data.col.refId;
-    const rowId = drop.data.row.filterData.id;
-    if (this.idgen.isAbilityUsage(itemId)) {
-      const u = this.visStorage.holders.itemUsages.get(itemId);
-      const jid = u.ability.job.id;
-      if (jid === colId) {
-        if (this.idgen.isBossAttack(rowId)) {
-          const avail = calculateAvailDefsForAttack(
-            this.visStorage.holders,
-            rowId,
-            itemId
-          );
-          return (
-            avail.defs
-              ?.filter((a) => a.jobId === jid)?.[0]
-              ?.abilities.some(
-                (ab) => ab.ability.name === u.ability.ability.name
-              ) || false
-          );
-        }
-      }
+    const { row, col } = drop.data;
+    if (!this.idgen.isAbilityUsage(itemId) || !row.attack) {
+      return false;
     }
-    return false;
+    const u = this.visStorage.holders.itemUsages.get(itemId);
+    return (
+      !!u &&
+      u.ability.job.id === col.refId &&
+      u.ability.isDef &&
+      isAbilityAvailableForAttack(
+        this.visStorage.holders,
+        u.ability,
+        row.attack,
+        itemId
+      )
+    );
   };
 
   onDrop(ev: CdkDragDrop<DropData>) {
@@ -539,34 +989,23 @@ export class TableViewComponent implements OnInit, OnDestroy {
 
     const { item, container } = ev;
     const itemId = item.data.refId;
-    const colId = container.data.col.refId;
-    const rowId = container.data.row.filterData.id;
-    if (this.idgen.isAbilityUsage(itemId)) {
-      const u = this.visStorage.holders.itemUsages.get(itemId);
-      const jid = u.ability.job.id;
-      if (jid === colId) {
-        if (this.idgen.isBossAttack(rowId)) {
-          const att = this.visStorage.holders.bossAttacks.get(rowId);
-          console.log(
-            `dropping ${u.ability.ability.name} on ${att.attack.name} at ${att.attack.offset}`
-          );
-
-          const at = getTimeGoodAbilityToUse(
-            this.visStorage.holders,
-            u.ability,
-            att,
-            itemId
-          );
-
-          this.fightLineController.combineAndExecute([
-            new MoveCommand(itemId, at),
-          ]);
-        }
-      } else {
-        console.log("not same job");
-      }
+    const { row, col } = container.data;
+    if (!this.idgen.isAbilityUsage(itemId) || !row.attack) {
+      return;
     }
-    console.log(ev);
+    const u = this.visStorage.holders.itemUsages.get(itemId);
+    if (!u || u.ability.job.id !== col.refId) {
+      return;
+    }
+    const at = getTimeGoodAbilityToUse(
+      this.visStorage.holders,
+      u.ability,
+      row.attack,
+      itemId
+    );
+    if (at) {
+      this.fightLineController.combineAndExecute([new MoveCommand(itemId, at)]);
+    }
   }
 
   /**
@@ -582,11 +1021,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
 
     return this.sync.open(this.fightId, name, {
       applyRemote: (data) => this.fightLineController.applyRemote(data),
-      changed: () => {
-        if (this.tpl) {
-          this.loadTable();
-        }
-      },
+      changed: () => this.scheduleRefresh(),
       active: (user) => this.ping(user, false),
       reload: (reason) => this.reloadFight(reason),
       userConnected: (user) => this.notification.showUserConnected(user),
@@ -661,6 +1096,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
     if (this.tplExecutedSub) {
       this.tplExecutedSub.unsubscribe();
     }
+    this.contextMenu.close();
     // leave the fight session, as the timeline page does: otherwise its
     // handlers keep applying remote commands after this page is gone
     this.stopSession();

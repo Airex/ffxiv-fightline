@@ -538,5 +538,21 @@
 	"help.section.settings": "Settings",
 	"help.section.shortcuts": "Mouse and keyboard",
 	"help.section.faq": "FAQ and troubleshooting",
-	"sync.reloadWaits": "Your last changes ({{count}}) have not reached the server yet. The page is loaded again as soon as they have."
+	"sync.reloadWaits": "Your last changes ({{count}}) have not reached the server yet. The page is loaded again as soon as they have.",
+	"tableview.actions.addAttack": "Add attack",
+	"tableview.actions.editAttack": "Edit attack…",
+	"tableview.actions.insertAttack": "Insert attack after…",
+	"tableview.actions.duplicateAttack": "Duplicate attack",
+	"tableview.actions.copyAttack": "Copy attack",
+	"tableview.actions.copied": "Attack copied. Paste it after another attack, here or on the plan.",
+	"tableview.actions.pasteAttacks": "Paste after this attack",
+	"tableview.actions.deleteAttack": "Delete attack",
+	"tableview.actions.removeCooldown": "Remove cooldown",
+	"tableview.actions.addCooldown": "Add defensive",
+	"tableview.actions.noCooldown": "No defensive of this job can cover this attack",
+	"tableview.actions.rowMenu": "Actions",
+	"tableview.edit.timeHint": "Time as m:ss. Enter saves, Esc cancels.",
+	"tableview.edit.nameHint": "Name of this attack. Enter saves, Esc cancels.",
+	"tableview.edit.invalidTime": "Type a time as m:ss, for example 1:05",
+	"tableview.edit.invalidName": "The name cannot be empty"
 }

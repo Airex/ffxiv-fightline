@@ -538,5 +538,21 @@
 	"help.section.settings": "help.section.settings",
 	"help.section.shortcuts": "help.section.shortcuts",
 	"help.section.faq": "help.section.faq",
-	"sync.reloadWaits": "sync.reloadWaits"
+	"sync.reloadWaits": "sync.reloadWaits",
+	"tableview.actions.addAttack": "tableview.actions.addAttack",
+	"tableview.actions.editAttack": "tableview.actions.editAttack",
+	"tableview.actions.insertAttack": "tableview.actions.insertAttack",
+	"tableview.actions.duplicateAttack": "tableview.actions.duplicateAttack",
+	"tableview.actions.copyAttack": "tableview.actions.copyAttack",
+	"tableview.actions.copied": "tableview.actions.copied",
+	"tableview.actions.pasteAttacks": "tableview.actions.pasteAttacks",
+	"tableview.actions.deleteAttack": "tableview.actions.deleteAttack",
+	"tableview.actions.removeCooldown": "tableview.actions.removeCooldown",
+	"tableview.actions.addCooldown": "tableview.actions.addCooldown",
+	"tableview.actions.noCooldown": "tableview.actions.noCooldown",
+	"tableview.actions.rowMenu": "tableview.actions.rowMenu",
+	"tableview.edit.timeHint": "tableview.edit.timeHint",
+	"tableview.edit.nameHint": "tableview.edit.nameHint",
+	"tableview.edit.invalidTime": "tableview.edit.invalidTime",
+	"tableview.edit.invalidName": "tableview.edit.invalidName"
 }

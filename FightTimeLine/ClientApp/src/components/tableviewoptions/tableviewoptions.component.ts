@@ -4,7 +4,7 @@ import { Subject, Subscription } from "rxjs";
 import { debounceTime } from "rxjs/operators";
 
 
-import { ITableOptions, ITableOptionSettings } from "src/core/ExportModels";
+import { ITableOptions, ITableOptionSettings } from "../../core/ExportModels";
 
 @Component({
   selector: "tableviewoptions",

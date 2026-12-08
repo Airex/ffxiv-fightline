@@ -538,5 +538,21 @@
 	"help.section.settings": "Réglages",
 	"help.section.shortcuts": "Souris et clavier",
 	"help.section.faq": "FAQ et dépannage",
-	"sync.reloadWaits": "Vos dernières modifications ({{count}}) ne sont pas encore parvenues au serveur. La page sera rechargée dès qu'elles y seront."
+	"sync.reloadWaits": "Vos dernières modifications ({{count}}) ne sont pas encore parvenues au serveur. La page sera rechargée dès qu'elles y seront.",
+	"tableview.actions.addAttack": "Ajouter une attaque",
+	"tableview.actions.editAttack": "Modifier l'attaque…",
+	"tableview.actions.insertAttack": "Insérer une attaque après…",
+	"tableview.actions.duplicateAttack": "Dupliquer l'attaque",
+	"tableview.actions.copyAttack": "Copier l'attaque",
+	"tableview.actions.copied": "Attaque copiée. Collez-la après une autre attaque, ici ou sur le plan.",
+	"tableview.actions.pasteAttacks": "Coller après cette attaque",
+	"tableview.actions.deleteAttack": "Supprimer l'attaque",
+	"tableview.actions.removeCooldown": "Retirer la compétence",
+	"tableview.actions.addCooldown": "Ajouter une défense",
+	"tableview.actions.noCooldown": "Aucune défense de ce job ne peut couvrir cette attaque",
+	"tableview.actions.rowMenu": "Actions",
+	"tableview.edit.timeHint": "Temps au format m:ss. Entrée enregistre, Échap annule.",
+	"tableview.edit.nameHint": "Nom de cette attaque. Entrée enregistre, Échap annule.",
+	"tableview.edit.invalidTime": "Saisissez un temps au format m:ss, par exemple 1:05",
+	"tableview.edit.invalidName": "Le nom ne peut pas être vide"
 }

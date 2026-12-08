@@ -1,5 +1,6 @@
 import { Utils } from "./Utils";
 import {
+  IExportCell,
   IExportColumn,
   IExportResultSet,
   ITableOptions,
@@ -8,11 +9,17 @@ import {
 } from "./ExportModels";
 import { PresenterManager } from "./PresentationManager";
 import { Holders } from "./Holders";
-import { IJobRegistryService } from "src/services/jobregistry.service-interface";
-import { IColumnTemplate } from "./TableModels";
+import { IJobRegistryService } from "../services/jobregistry.service-interface";
+import { IColumnTemplate, wholeSecond } from "./TableModels";
 import { BossAttackMap } from "./Maps";
 import { Subject } from "rxjs";
 import { Command } from "./UndoRedo";
+import {
+  attackActions,
+  attackEditors,
+  TableAction,
+  TableCellEditor,
+} from "./TableActions";
 
 export type ExportTemplateContext = {
   presenter: PresenterManager;
@@ -34,7 +41,18 @@ export abstract class TableViewTemplate<RowType = any> {
 
   public abstract loadOptions(holders?: Holders): ITableOptionSettings | null;
 
+  /**
+   * What can be done to the plan from this table (see TableActions). A table offers
+   * nothing by default: it is read only.
+   */
+  public getActions(): TableAction[] {
+    return [];
+  }
 
+  /** The columns whose cells are edited in place, by a double click. */
+  public getEditors(): TableCellEditor[] {
+    return [];
+  }
 
   offsetCompareFn(a: string, b: string): number {
     const d = new Date();
@@ -46,6 +64,16 @@ export abstract class TableViewTemplate<RowType = any> {
 }
 
 export abstract class AttackRowExportTemplate extends TableViewTemplate<BossAttackMap> {
+  /** A row is an attack: attacks are added, edited, copied and removed, and so are cooldowns shown. */
+  public override getActions(): TableAction[] {
+    return attackActions;
+  }
+
+  /** The time and the name of an attack are edited in their cells. */
+  public override getEditors(): TableCellEditor[] {
+    return attackEditors;
+  }
+
   public loadOptions(holders?: Holders): ITableOptionSettings | null {
     return [
       {
@@ -62,40 +90,34 @@ export abstract class AttackRowExportTemplate extends TableViewTemplate<BossAtta
     ];
   }
 
-  recalculateColumns(columns: IColumnTemplate<BossAttackMap>[]) {
-    const layers = [];
-    for (const column of columns) {
-      if (column.getColumns) {
-        layers.push(column.getColumns);
-      }
-    }
-  }
-
   buildTable(context: ExportTemplateContext): IExportResultSet {
     const ffSource = context.options["fflogs"] ? "cast" : "damage";
 
-    const rawCols = this.getColumns(context);
-    const cols = getBottomColumns(rawCols, context.holders, context.options);
-
-    const headers = generateTableHeaders(
-      rawCols,
+    // the columns under each column are asked for once: for some columns it takes
+    // working out when every ability of a job can be used
+    const tree = resolveColumns(
+      this.getColumns(context),
       context.holders,
       context.options
     );
+    const leaves = leavesOf(tree);
+
     const rows = context.holders.bossAttacks
       .getAll()
       .filter((a) => a.isForFfLogs(ffSource))
-      .sort((a, b) => this.offsetCompareFn(a.offset, b.offset))
-      .map((attack) => ({
-        cells: cols.map((columnTemplate) =>
-          columnTemplate.buildCell(context.holders, attack)
+      .map((attack) => ({ attack, at: wholeSecond(attack.startAsNumber) }))
+      .sort((a, b) => a.at - b.at)
+      .map(({ attack }) => ({
+        cells: leaves.map(
+          (node) =>
+            node.column.buildCell(context.holders, attack) || emptyCell()
         ),
         filterData: attack,
       }));
 
     return {
-      headers: headers,
-      columns: cols.map((x) => x.buildHeader(context.holders)),
+      headers: headerRows(tree),
+      columns: leaves.map((node) => ({ ...node.header })),
       rows,
       title: this.name,
       filterByFirstEntry: true,
@@ -103,74 +125,65 @@ export abstract class AttackRowExportTemplate extends TableViewTemplate<BossAtta
   }
 }
 
-// Function to get the most bottom (leaf) columns in the same order as declared in the array
-function getBottomColumns(
-  columns: IColumnTemplate<BossAttackMap>[],
-  holder: Holders,
-  options?: ITableOptions
-): IColumnTemplate<BossAttackMap>[] {
-  let bottomColumns = [];
+/** A column with what is under it, resolved once for a build. */
+type ColumnNode = {
+  column: IColumnTemplate<BossAttackMap>;
+  header: IExportColumn;
+  children: ColumnNode[];
+  /** rows of headers it takes, itself included */
+  depth: number;
+  /** columns of cells under it */
+  width: number;
+};
 
-  function traverse(column: IColumnTemplate<BossAttackMap>, _i, _a) {
-    const childColumns = column.getColumns(holder, options);
-    if (!childColumns?.length) {
-      // If there are no children, this is a bottom column
-      bottomColumns.push(column);
-    } else {
-      // Otherwise, continue to traverse the children
-      childColumns.forEach(traverse);
-    }
-  }
-
-  columns.forEach(traverse);
-  return bottomColumns;
-}
-
-// Function to calculate the depth of columns recursively
-function calculateDepth(
-  column: IColumnTemplate<BossAttackMap>,
-  holders: Holders,
-  options?: ITableOptions
-): number {
-  const childColumns = column.getColumns(holders, options);
-  if (!childColumns?.length) {
-    return 1;
-  }
-  return (
-    1 +
-    Math.max(...childColumns.map((x) => calculateDepth(x, holders, options)))
-  );
-}
-
-// Function to convert columns to HTML
-function generateTableHeaders(
+function resolveColumns(
   columns: IColumnTemplate<BossAttackMap>[],
   holders: Holders,
   options?: ITableOptions
-) {
-  const maxDepth = Math.max(
-    ...columns.map((x) => calculateDepth(x, holders, options))
-  );
-  let rows = Array.from({ length: maxDepth }, () => [] as IExportColumn[]);
+): ColumnNode[] {
+  return columns.map((column) => {
+    const children = resolveColumns(
+      column.getColumns(holders, options) || [],
+      holders,
+      options
+    );
+    return {
+      column,
+      header: column.buildHeader(holders),
+      children,
+      depth: 1 + Math.max(0, ...children.map((c) => c.depth)),
+      width: children.length
+        ? children.reduce((sum, c) => sum + c.width, 0)
+        : 1,
+    };
+  });
+}
 
-  function fillRows(column: IColumnTemplate<BossAttackMap>, depth: number) {
-    const childColumns = column.getColumns(holders, options);
-    const rowSpan = maxDepth - depth;
-    const colSpan =
-      !childColumns?.length
-        ? 1
-        : childColumns
-            .map((x) => calculateDepth(x, holders, options))
-            .reduce((a, b) => a + b, 0);
+// the columns that hold cells (no columns under them), in the order they are declared
+function leavesOf(nodes: ColumnNode[]): ColumnNode[] {
+  return nodes.flatMap((n) => (n.children.length ? leavesOf(n.children) : [n]));
+}
 
-    const header = column.buildHeader(holders);
-    header.rowSpan = !childColumns?.length ? rowSpan : 1;
-    header.colSpan = !!childColumns?.length ? colSpan : 1;
-    rows[depth].push(header);
+/** The rows of headers: a column spans the columns under it, one with none spans the rows below. */
+function headerRows(nodes: ColumnNode[]): IExportColumn[][] {
+  const maxDepth = Math.max(0, ...nodes.map((n) => n.depth));
+  const rows = Array.from({ length: maxDepth }, () => [] as IExportColumn[]);
 
-    childColumns?.forEach((child) => fillRows(child, depth + 1));
-  }
+  const fill = (node: ColumnNode, level: number) => {
+    const leaf = !node.children.length;
+    rows[level].push({
+      ...node.header,
+      rowSpan: leaf ? maxDepth - level : 1,
+      colSpan: leaf ? 1 : node.width,
+    });
+    node.children.forEach((child) => fill(child, level + 1));
+  };
 
-  columns.forEach((col) => fillRows(col, 0));
+  nodes.forEach((node) => fill(node, 0));
   return rows;
+}
+
+// a column that gives no cell (a group left without columns) shows an empty one
+function emptyCell(): IExportCell {
+  return { items: [] };
 }

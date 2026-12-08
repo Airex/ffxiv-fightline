@@ -1,8 +1,11 @@
-import { IExportColumn, IExportCell, ITableOptions } from "src/core/ExportModels";
-import { Holders } from "src/core/Holders";
-import { BossAttackMap } from "src/core/Maps";
-import { BaseColumnTemplate, IColumnTemplate } from "src/core/TableModels";
-import { Utils } from "src/core/Utils";
+import { IExportColumn, IExportCell, ITableOptions } from "../../ExportModels";
+import { Holders } from "../../Holders";
+import { BossAttackMap } from "../../Maps";
+import {
+  BaseColumnTemplate,
+  IColumnTemplate,
+  wholeSecond,
+} from "../../TableModels";
 
 export class BossTargetColumn
   extends BaseColumnTemplate
@@ -20,17 +23,13 @@ export class BossTargetColumn
     };
   }
   buildCell(data: Holders, attack: BossAttackMap): IExportCell {
-    const jobs = data.jobs.getAll().sort((a, b) => a.job.role - b.job.role);
+    const at = wholeSecond(attack.startAsNumber);
     return this.items(
       data.bossTargets
         .filter((bt) =>
-          this.isOffsetInRange(
-            Utils.formatTime(attack.start),
-            Utils.formatTime(bt.start),
-            Utils.formatTime(bt.end)
-          )
+          this.inRangeMs(at, wholeSecond(bt.start), wholeSecond(bt.end))
         )
-        .map((bt) => jobs.find((j) => j.id === bt.target))
+        .map((bt) => data.jobs.get(bt.target))
         .filter((p) => !!p)
         .map((p) => ({
           type: "common",

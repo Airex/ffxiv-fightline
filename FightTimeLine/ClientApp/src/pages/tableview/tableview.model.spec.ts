@@ -1,0 +1,144 @@
+import {
+  TableAction,
+  TableActionHost,
+  TableActionTarget,
+} from "../../core/TableActions";
+import {
+  actionForKey,
+  buildMenu,
+  hasActions,
+  isInOverlay,
+  isTypingTarget,
+  keyOf,
+  mergeJobsFilter,
+  REDO_KEYS,
+  UNDO_KEYS,
+} from "./tableview.model";
+
+describe("tableview.model", () => {
+  const host = {} as TableActionHost;
+  const action = (
+    id: string,
+    place: TableAction["place"],
+    extra: Partial<TableAction> = {}
+  ): TableAction => ({
+    id,
+    place,
+    label: "label." + id,
+    appliesTo: (t: TableActionTarget) => !!t.attack,
+    run: () => undefined,
+    ...extra,
+  });
+
+  const attack = { id: "b1" } as any;
+  const edit = action("edit", "row", { keys: ["Enter"] });
+  const remove = action("delete", "row", { keys: ["Delete"], danger: true });
+  const paste = action("paste", "row", { keys: ["Ctrl+V"], enabled: () => false });
+  const removeItem = action("removeItem", "item", {
+    keys: ["Delete"],
+    appliesTo: (t) => !!t.itemId && t.itemId.startsWith("u"),
+  });
+  const add = action("add", "cell", {
+    appliesTo: (t) => !!t.column?.refId,
+    choices: () => [{ id: "a1", text: "Rampart" }],
+  });
+  const actions = [edit, remove, paste, removeItem, add, action("new", "table", { appliesTo: () => true })];
+
+  describe("buildMenu", () => {
+    it("groups the actions that apply by place, in the order asked", () => {
+      const groups = buildMenu(actions, { attack, itemId: "u1", column: { text: "", refId: "j1" } }, host, ["item", "cell", "row"]);
+      expect(groups.map((g) => g.map((e) => e.action.id))).toEqual([
+        ["removeItem"],
+        ["add"],
+        ["edit", "delete", "paste"],
+      ]);
+      expect(groups[1][0].choices).toEqual([{ id: "a1", text: "Rampart" }]);
+      expect(groups[2].map((e) => e.enabled)).toEqual([true, true, false]);
+    });
+
+    it("leaves out places with nothing in them", () => {
+      expect(buildMenu(actions, { attack }, host, ["item", "cell", "row"]).length).toBe(1);
+      expect(buildMenu(actions, {}, host, ["row"])).toEqual([]);
+    });
+
+    it("tells whether a cell has a +", () => {
+      expect(hasActions(actions, { attack, column: { text: "", refId: "j1" } }, host, "cell")).toBe(true);
+      expect(hasActions(actions, { attack, column: { text: "" } }, host, "cell")).toBe(false);
+    });
+  });
+
+  describe("keys", () => {
+    const key = (k: string, mods: Partial<KeyboardEvent> = {}) => keyOf({ key: k, ...mods } as KeyboardEvent);
+
+    it("names the keys actions take", () => {
+      expect(key("Delete")).toBe("Delete");
+      expect(key("Backspace")).toBe("Delete");
+      expect(key("Enter")).toBe("Enter");
+      expect(key("c", { ctrlKey: true })).toBe("Ctrl+C");
+      expect(key("v", { metaKey: true })).toBe("Ctrl+V");
+      expect(key("z", { ctrlKey: true, shiftKey: true })).toBe("Ctrl+Shift+Z");
+      expect(UNDO_KEYS).toContain(key("z", { ctrlKey: true }));
+      expect(REDO_KEYS).toContain(key("y", { ctrlKey: true }));
+      expect(REDO_KEYS).toContain(key("Z", { metaKey: true, shiftKey: true }));
+    });
+
+    it("leaves out other keys", () => {
+      expect(key("a")).toBeNull();
+      expect(key("ArrowUp")).toBeNull();
+      expect(key("c", { ctrlKey: true, altKey: true })).toBeNull();
+      expect(key("Delete", { altKey: true })).toBeNull();
+      expect(key("F5", { ctrlKey: true })).toBeNull();
+    });
+
+    it("runs the action of the selected item before the one of its row", () => {
+      expect(actionForKey(actions, "Delete", { attack, itemId: "u1" }, host)).toBe(removeItem);
+      expect(actionForKey(actions, "Delete", { attack, itemId: "b1" }, host)).toBe(remove);
+      expect(actionForKey(actions, "Enter", { attack }, host)).toBe(edit);
+    });
+
+    it("runs nothing that does not apply or is greyed out", () => {
+      expect(actionForKey(actions, "Delete", {}, host)).toBeUndefined();
+      expect(actionForKey(actions, "Ctrl+V", { attack }, host)).toBeUndefined();
+      expect(actionForKey(actions, "Ctrl+X", { attack }, host)).toBeUndefined();
+    });
+  });
+
+  describe("where keys come from", () => {
+    afterEach(() => (document.body.innerHTML = ""));
+
+    it("knows text boxes", () => {
+      const input = document.createElement("input");
+      const div = document.createElement("div");
+      const editable = document.createElement("div");
+      editable.contentEditable = "true";
+      Object.defineProperty(editable, "isContentEditable", { value: true });
+      expect(isTypingTarget(input)).toBe(true);
+      expect(isTypingTarget(document.createElement("textarea"))).toBe(true);
+      expect(isTypingTarget(editable)).toBe(true);
+      expect(isTypingTarget(div)).toBe(false);
+      expect(isTypingTarget(null)).toBe(false);
+    });
+
+    it("knows dialogs and menus", () => {
+      document.body.innerHTML =
+        '<div class="cdk-overlay-container"><ul><li id="in"></li></ul></div><div id="out"></div>';
+      expect(isInOverlay(document.getElementById("in"))).toBe(true);
+      expect(isInOverlay(document.getElementById("out"))).toBe(false);
+      expect(isInOverlay(null)).toBe(false);
+    });
+  });
+
+  describe("mergeJobsFilter", () => {
+    it("keeps the jobs chosen and shows the ones that joined", () => {
+      expect(mergeJobsFilter(["0", "2"], ["0", "1", "2"], ["0", "1", "2", "3"])).toEqual(["0", "2", "3"]);
+    });
+
+    it("drops the jobs that left", () => {
+      expect(mergeJobsFilter(["0", "2"], ["0", "1", "2"], ["0", "1"])).toEqual(["0"]);
+    });
+
+    it("shows every job when nothing was chosen", () => {
+      expect(mergeJobsFilter(undefined, [], ["0", "1"])).toEqual(["0", "1"]);
+    });
+  });
+});

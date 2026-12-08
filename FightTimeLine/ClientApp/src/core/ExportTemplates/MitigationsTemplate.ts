@@ -3,10 +3,6 @@ import {
   ExportTemplateContext,
 } from "../BaseExportTemplate";
 import {
-  calculateDefsForAttack,
-  calculateMitigationForAttack,
-} from "../Defensives/functions";
-import {
   IExportCell,
   IExportColumn,
   ITableOptionSettings,
@@ -17,6 +13,7 @@ import { BaseColumnTemplate, IColumnTemplate } from "../TableModels";
 import { AttackNameColumn } from "./Columns/AttackNameColumn";
 import { BossTargetColumn } from "./Columns/BossTargetColumn";
 import { TimeColumn } from "./Columns/TimeColumn";
+import { MitigationCache } from "./Columns/MitigationsCombinedColumn";
 
 export class MitigationsTemplate extends AttackRowExportTemplate {
   public loadOptions(): ITableOptionSettings {
@@ -41,13 +38,14 @@ export class MitigationsTemplate extends AttackRowExportTemplate {
       order: -1,
     };
 
+    // one for the table: every job column shows a part of the same result
+    const cache = new MitigationCache();
+
     return [
       new TimeColumn(),
       new AttackNameColumn(context.presenter),
       new BossTargetColumn(),
-      ...[partyJob, ...jobs].map(
-        (j) => new MitigationColumn(j)
-      ),
+      ...[partyJob, ...jobs].map((j) => new MitigationColumn(j, cache)),
     ];
   }
 
@@ -60,6 +58,7 @@ class MitigationColumn
 {
   constructor(
     private it: { id: string; translated: string; job?: { icon?: string } },
+    private cache: MitigationCache
   ) {
     super();
   }
@@ -74,8 +73,7 @@ class MitigationColumn
   }
 
   buildCell(data: Holders, attack: BossAttackMap): IExportCell {
-    const defs = calculateDefsForAttack(data, attack.id);
-    const mts = calculateMitigationForAttack(data, defs);
+    const mts = this.cache.get(data, attack.id);
     return this.createJobCell(mts.mitigations, this.it.id);
   }
 
