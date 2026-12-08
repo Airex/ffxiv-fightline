@@ -57,6 +57,7 @@
 	"component.toolbar.account": "component.toolbar.account",
 	"component.toolbar.signIn": "component.toolbar.signIn",
 	"component.toolbar.signOut": "component.toolbar.signOut",
+	"component.toolbar.signInExpired": "component.toolbar.signInExpired",
 	"component.toolbar.linkGoogle": "component.toolbar.linkGoogle",
 	"component.toolbar.whatsNew": "component.toolbar.whatsNew",
 	"component.toolbar.help": "component.toolbar.help",

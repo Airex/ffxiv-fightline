@@ -57,6 +57,7 @@
 	"component.toolbar.account": "账号",
 	"component.toolbar.signIn": "登录",
 	"component.toolbar.signOut": "退出登录",
+	"component.toolbar.signInExpired": "登录已过期，请重新登录。",
 	"component.toolbar.linkGoogle": "关联 Google 账号",
 	"component.toolbar.whatsNew": "更新日志",
 	"component.toolbar.help": "帮助",

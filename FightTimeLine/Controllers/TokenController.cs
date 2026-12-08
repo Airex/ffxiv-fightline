@@ -14,12 +14,15 @@ namespace FightTimeLine.Controllers
     {
         private readonly FightTimelineDataContext _dataContext;
         private readonly TokenIssuer _tokenIssuer;
+        private readonly UserPasswords _passwords;
         private ILogger<TokenController> _logger;
 
-        public TokenController(FightTimelineDataContext dataContext, TokenIssuer tokenIssuer, ILogger<TokenController> logger)
+        public TokenController(FightTimelineDataContext dataContext, TokenIssuer tokenIssuer, UserPasswords passwords,
+            ILogger<TokenController> logger)
         {
             _dataContext = dataContext;
             _tokenIssuer = tokenIssuer;
+            _passwords = passwords;
             _logger = logger;
         }
 
@@ -28,8 +31,6 @@ namespace FightTimeLine.Controllers
         [Route("[action]")]
         public async Task<IActionResult> CreateToken([FromBody] LoginModel login)
         {
-            // An account made with Google has no password (NULL), and the query below would
-            // match a missing password to it: a password is required.
             if (string.IsNullOrEmpty(login?.Username) || string.IsNullOrEmpty(login.Password))
                 return Unauthorized();
 
@@ -50,12 +51,20 @@ namespace FightTimeLine.Controllers
             return response;
         }
 
-        private Task<UserEntity> Authenticate(LoginModel login)
+        private async Task<UserEntity> Authenticate(LoginModel login)
         {
-            _logger.LogInformation("Authenticating user {User}", login.Username);
-            var found = _dataContext.Users.FirstOrDefaultAsync(entity => entity.Name == login.Username && entity.Password == login.Password);
-            _logger.LogInformation("User {User} found: {Found}", login.Username, found!=null);
-            return found;
+            var user = await _dataContext.Users.FirstOrDefaultAsync(entity => entity.Name == login.Username).ConfigureAwait(false);
+            _logger.LogInformation("User {User} found: {Found}", login.Username, user != null);
+            if (user == null || !_passwords.Verify(user, login.Password))
+                return null;
+
+            // the password was kept in plain text or hashed the old way: it was hashed again
+            if (_dataContext.ChangeTracker.HasChanges())
+            {
+                await _dataContext.SaveChangesAsync().ConfigureAwait(false);
+                _logger.LogInformation("Password of user {User} hashed again", login.Username);
+            }
+            return user;
         }
     }
 

@@ -1,5 +1,6 @@
 using System;
 using System.Threading.Tasks;
+using FightTimeLine.Auth;
 using FightTimeLine.DataLayer;
 using FightTimeLine.DataModels;
 using FightTimeLine.Filters;
@@ -14,12 +15,14 @@ namespace FightTimeLine.Controllers
    public class UsersController : Controller
    {
       private readonly FightTimelineDataContext _dataContext;
+      private readonly UserPasswords _passwords;
       ILogger<UsersController> _logger;
 
-      public UsersController(FightTimelineDataContext dataContext,
+      public UsersController(FightTimelineDataContext dataContext, UserPasswords passwords,
          ILogger<UsersController> logger)
       {
          _dataContext = dataContext;
+         _passwords = passwords;
          _logger = logger;
       }
 
@@ -38,6 +41,9 @@ namespace FightTimeLine.Controllers
       [CaptchaValidate]
       public async Task<IActionResult> CreateUser([FromBody] RegisterUserModel model)
       {
+         if (string.IsNullOrWhiteSpace(model?.Username) || string.IsNullOrEmpty(model.Password))
+            return BadRequest();
+
          _logger.LogInformation("Creating user for {User}", model.Username);
          if (await _dataContext.Users.AsNoTracking().AnyAsync(entity => entity.Name == model.Username))
          {
@@ -45,11 +51,8 @@ namespace FightTimeLine.Controllers
             return BadRequest();
          }
 
-         var userEntity = new UserEntity
-         {
-            Name = model.Username,
-            Password = model.Password
-         };
+         var userEntity = new UserEntity { Name = model.Username };
+         userEntity.PasswordHash = _passwords.Hash(userEntity, model.Password);
          await _dataContext.Users.AddAsync(userEntity);
          var inserted = await _dataContext.SaveChangesAsync();
          

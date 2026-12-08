@@ -57,6 +57,7 @@
 	"component.toolbar.account": "Account",
 	"component.toolbar.signIn": "Sign in",
 	"component.toolbar.signOut": "Sign out",
+	"component.toolbar.signInExpired": "Your sign-in has expired. Please sign in again.",
 	"component.toolbar.linkGoogle": "Link Google account",
 	"component.toolbar.whatsNew": "What's new?",
 	"component.toolbar.help": "Help",
