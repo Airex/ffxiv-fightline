@@ -1,5 +1,6 @@
 <toolbar #toolbar [showHome]="true">
-  <span>
+  <!-- On a phone the plan is read: the controls that change it are left out (see planArea.model.ts) -->
+  <span *ngIf="!planArea.compact">
     <addJob (added)="addJob($event)"></addJob>
   </span>
   <span>
@@ -9,7 +10,7 @@
       (command)="onMenu($event)"
     ></planMenu>
   </span>
-  <span style="margin-left: 10px">
+  <span *ngIf="!planArea.compact" style="margin-left: 10px">
     <nz-button-group>
       <button
         nz-button
@@ -44,6 +45,7 @@
     <viewMenu #view (changed)="updateView($event)"></viewMenu>
   </span>
   <toolsMenu
+    *ngIf="!planArea.compact"
     [manager]="toolsManager"
     style="margin-left: 10px; flex: 0 1 auto"
   ></toolsMenu>

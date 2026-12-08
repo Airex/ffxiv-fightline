@@ -18,6 +18,12 @@ import {
 } from "../../../core/Utils";
 import {} from "xss";
 import moment from "moment";
+import {
+  BOSS_AREA_SIZE,
+  compactOptions,
+  initialWindowMinutes,
+  isCompactScreen,
+} from "./planArea.model";
 
 export type ActionName =
   | "delete"
@@ -59,7 +65,19 @@ export class PlanAreaComponent
   ) {
     this.playerContainer = this.visStorage.playerContainer;
     this.bossContainer = this.visStorage.bossContainer;
+    if (this.compact) {
+      this.options = compactOptions(this.options);
+      this.optionsBoss = compactOptions(this.optionsBoss);
+    }
   }
+
+  /** On a phone the plan is read: items are not dragged or removed by touch. */
+  readonly compact = isCompactScreen(
+    typeof window === "undefined" ? undefined : window
+  );
+  readonly bossAreaSize = this.compact
+    ? BOSS_AREA_SIZE.compact
+    : BOSS_AREA_SIZE.regular;
   subs: any[] = [];
   visTimeline = "timeLineMain";
   visTimelineBoss = "timeLineBoss";
@@ -398,7 +416,10 @@ export class PlanAreaComponent
     const eDate = (date || new Date(startOffsetConst)).getMinutes() + mins;
 
     setTimeout(() => {
-      const endDate = addMinutes(startOffsetConst, Math.max(eDate, 3));
+      const endDate = addMinutes(
+        startOffsetConst,
+        initialWindowMinutes(eDate, this.compact)
+      );
       this.visTimelineService.setWindow(
         this.visTimeline,
         startOffsetConst,
