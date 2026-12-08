@@ -3,80 +3,11 @@
     <addJob (added)="addJob($event)"></addJob>
   </span>
   <span>
-    <button
-      nz-dropdown
-      [nzDropdownMenu]="mainMenu"
-      nzTooltipTrigger="click"
-      nz-button
-      nz-tooltip
-      nzTooltipTitle="{{ 'fightline.toolbar.menu-tooltip' | translate }}"
-    >
-      <i nz-icon nzType="menu"></i>
-    </button>
-    <nz-dropdown-menu #mainMenu="nzDropdownMenu">
-      <ul nz-menu>
-        <li nz-menu-item (click)="onNew()">
-          {{ "fightline.toolbar.menu.new" | translate }}
-        </li>
-        <li nz-menu-item (click)="load()">
-          {{ "fightline.toolbar.menu.load" | translate }}
-        </li>
-        <li nz-menu-item (click)="saveFight()">
-          {{ "fightline.toolbar.menu.save" | translate }}
-        </li>
-        <li nz-menu-item (click)="openBossTemplates()">
-          {{ "fightline.toolbar.menu.bossTemplates" | translate }}
-        </li>
-        <li nz-menu-item (click)="showAsTable()">
-          {{ "fightline.toolbar.menu.tableview" | translate }}
-        </li>
-        <li
-          nz-submenu
-          nzTitle="{{ 'fightline.toolbar.menu.openAsTable._' | translate }}"
-        >
-          <ul>
-            <li nz-menu-item (click)="onTable('defence')">
-              {{ "fightline.toolbar.menu.openAsTable.defence" | translate }}
-            </li>
-            <li nz-menu-item (click)="onTable('descriptive')">
-              {{ "fightline.toolbar.menu.openAsTable.timeline" | translate }}
-            </li>
-            <li nz-menu-item (click)="onTable('mitigations')">
-              {{ "fightline.toolbar.menu.openAsTable.mitigations" | translate }}
-            </li>
-            <li nz-menu-item (click)="onTable('mitWithAbilities')">
-              {{ "fightline.toolbar.menu.openAsTable.mitigationsWithAbilities" | translate }}
-            </li>
-          </ul>
-        </li>
-        <li
-          nz-submenu
-          nzTitle="{{ 'fightline.toolbar.menu.export._' | translate }}"
-        >
-          <ul>
-            <li nz-menu-item (click)="exportData('json')">
-              {{ "fightline.toolbar.menu.export.json" | translate }}
-            </li>
-          </ul>
-        </li>
-        <li
-          nz-submenu
-          nzTitle="{{ 'fightline.toolbar.menu.fflogs._' | translate }}"
-          *ngIf="gameService.showImport"
-        >
-          <ul>
-            <li nz-menu-item (click)="importFromFFLogs()">
-              {{ "fightline.toolbar.menu.fflogs.import" | translate }}
-            </li>
-            <li nz-menu-item (click)="importBossAttacksFromFFLogs()">
-              {{
-                "fightline.toolbar.menu.fflogs.importBossAttacks" | translate
-              }}
-            </li>
-          </ul>
-        </li>
-      </ul>
-    </nz-dropdown-menu>
+    <planMenu
+      [showImport]="gameService.showImport"
+      [signedIn]="authenticationService.authenticated"
+      (command)="onMenu($event)"
+    ></planMenu>
   </span>
   <span style="margin-left: 10px">
     <nz-button-group>
@@ -106,38 +37,16 @@
       (filterChanged)="updateFilter($event)"
       (presetChanged)="presetChanged($event)"
       (attachPresetEvent)="attachPreset($event)"
+      (managePresetsEvent)="openSettings('presets')"
     ></abilityFilter>
   </span>
   <span style="margin-left: 10px">
     <viewMenu #view (changed)="updateView($event)"></viewMenu>
   </span>
-  <span style="margin-left: 10px" *ngIf="!toolsManager.active">
-    <button
-      nz-dropdown
-      [nzDropdownMenu]="toolMenu"
-      [nzTrigger]="'click'"
-      nz-button
-    >
-      <i nz-icon nzType="tool" theme="twotone"></i
-      >{{ "fightline.toolbar.tools" | translate }}
-    </button>
-    <nz-dropdown-menu #toolMenu="nzDropdownMenu">
-      <ul nz-menu class="noselect">
-        <li
-          nz-menu-item
-          (click)="useTool(t)"
-          *ngFor="let t of toolsManager.toolNames"
-        >
-          {{ t }}
-        </li>
-      </ul>
-    </nz-dropdown-menu>
-  </span>
-  <span style="margin-left: 10px" *ngIf="toolsManager.active">
-    <button nz-button [nzDanger]="true" (click)="useTool(null)">
-      {{ toolsManager.active }}
-    </button>
-  </span>
+  <toolsMenu
+    [manager]="toolsManager"
+    style="margin-left: 10px; flex: 0 1 auto"
+  ></toolsMenu>
   <span style="display: inline-flex; margin-left: 20px">
     <avatarWithPing
       *ngFor="let user of fightHubService.users"

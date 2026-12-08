@@ -542,7 +542,7 @@ export const SCH: IJobTemplate = withHealerSharedAbilities({
     de: "Gelehrter",
     ja: "\u5B66\u8005",
     en: "Scholar",
-    fr: "\u00E9rudit",
+    fr: "\u00C9rudit",
     cn: "学者",
   },
   role: Role.Healer,

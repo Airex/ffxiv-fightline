@@ -14,10 +14,17 @@ import {
   presetNameError,
   presetsChanged,
   renamedPreset,
+  ROLES,
   sameSettings,
   serverValue,
   VIEW_OPTIONS
 } from "./settings.model";
+
+// jest runs the specs in node; the project has no node typings, so its globals are declared here
+declare const require: (id: string) => any;
+declare const __dirname: string;
+const fs = require("fs");
+const path = require("path");
 
 const preset = (jobs: string[] = []): IPresetTemplate => ({
   filter: { abilities: {} },
@@ -34,6 +41,14 @@ describe("settings sections", () => {
 
   it("offer every option of the default view", () => {
     expect(VIEW_OPTIONS.map(v => v.key).sort()).toEqual(Object.keys(defaultView()).sort());
+  });
+
+  // the icons were missing from the source for years: the roles of the import order had broken images
+  it("have the icon of every role among the files of the site", () => {
+    const missing = ROLES.map(r => r.icon).filter(icon => !fs.existsSync(path.join(__dirname, "../..", icon)));
+
+    expect(ROLES.map(r => r.name)).toEqual(["Tank", "Heal", "DD"]);
+    expect(missing).toEqual([]);
   });
 
   it("offer a colour for every effect type but Pet, each with a default", () => {

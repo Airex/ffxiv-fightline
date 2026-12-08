@@ -27,8 +27,20 @@
 | **Ctrl** + **←** / **→** | Die ausgewählten Elemente um 10 Sekunden verschieben |
 | **Ctrl+Z** | Rückgängig |
 | **Ctrl+Y** | Wiederherstellen |
+| **Esc** | Das aktive Werkzeug ausschalten |
 
-Die Tasten tun nichts, während du in ein Textfeld tippst oder ein Dialog geöffnet ist.
+Die Tasten tun nichts, während du in ein Textfeld tippst oder ein Dialog geöffnet ist. Solange der Fokus in einem Panel der oberen Leiste ist, etwa **Job hinzufügen** oder **Filter**, funktionieren nur Rückgängig und Wiederherstellen: Die anderen Tasten gehören dem Panel.
+
+## Im Panel „Job hinzufügen“
+
+| Taste | Aktion |
+| --- | --- |
+| **↑** / **↓** / **←** / **→** | Zwischen den Jobs wechseln |
+| Der Anfang einer Abkürzung oder eines Namens | Zu diesem Job springen |
+| **Enter** | Den Job hinzufügen |
+| **Esc** | Das Panel schließen. Das schließt auch das Menü und die Panels **Filter**, **Ansicht** und **Werkzeuge**. |
+
+Im Menü und in **Werkzeuge** wechseln **↑** und **↓** zwischen den Befehlen, **Home** und **End** springen zum ersten und zum letzten, und **Enter** wählt einen aus.
 
 ## Im Dialog für Boss-Angriffe
 

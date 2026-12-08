@@ -1,27 +1,181 @@
-.ant-menu-item {
-  height: 24px !important;
-  line-height: 24px !important;
+.filter {
+  width: 760px;
 }
 
-.ant-tag-checkable {
-  border-color: #1890ff;
-  margin: 3px;
+/* Rows above, level and presets below: abilities and level on the left, boss attacks and presets on the right. */
+.filter-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
 }
 
-nz-select {
-  width: 240px;
+.filter-grid > .tp-cell:nth-child(odd) {
+  border-right: 1px solid var(--line);
 }
-nz-divider {
-  margin: 4px 0;
+
+.filter-grid > .tp-cell:nth-child(n + 3) {
+  border-top: 1px solid var(--line);
 }
-.container {
+
+/* ---- Ability types ---- */
+
+.type-groups {
+  display: grid;
+  gap: 12px 20px;
+  grid-template-columns: 1fr 1fr;
+}
+
+.type-group {
   display: flex;
-  flex-wrap: nowrap;
-  padding: 8px;
+  flex-direction: column;
+  min-width: 0;
 }
 
-.add-item {
-  flex: 0 0 auto;
-  padding: 8px;
-  display: block;
+/* the whole line is the label, so a click beside the text counts too */
+.type-group .ant-checkbox-wrapper {
+  align-items: flex-start;
+  color: var(--ink);
+  display: flex;
+  margin-left: 0;
+  padding: 3px 0;
+}
+
+.type-group .type-group-title {
+  border-bottom: 1px solid var(--line);
+  font-weight: 600;
+  margin-bottom: 3px;
+  padding-bottom: 6px;
+}
+
+.unused {
+  margin-top: 10px;
+}
+
+/* ---- Boss attacks ---- */
+
+.field + .field {
+  margin-top: 12px;
+}
+
+.field-label {
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  margin-bottom: 5px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  align-items: center;
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  color: var(--ink-soft);
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  font-size: 13px;
+  gap: 6px;
+  min-height: 26px;
+  padding: 0 10px 0 8px;
+  text-align: left;
+}
+
+/* a hollow dot for hidden, a full one for shown: the state does not rest on colour alone */
+.chip::before {
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  content: "";
+  flex: none;
+  height: 8px;
+  opacity: 0.6;
+  width: 8px;
+}
+
+.chip:hover {
+  border-color: var(--accent);
+}
+
+.chip.on {
+  background: color-mix(in srgb, var(--accent) 11%, var(--surface));
+  border-color: color-mix(in srgb, var(--accent) 50%, var(--line));
+  color: var(--ink);
+}
+
+.chip.on::before {
+  background: var(--accent);
+  border-color: var(--accent);
+  opacity: 1;
+}
+
+/* the colours of the line under a boss attack on the timeline */
+.chip.on.isMagical::before {
+  background: var(--tank);
+  border-color: var(--tank);
+}
+
+.chip.on.isPhysical::before {
+  background: var(--dps);
+  border-color: var(--dps);
+}
+
+.chip.on.isUnaspected::before {
+  background: var(--ink-soft);
+  border-color: var(--ink-soft);
+}
+
+/* ---- Presets ---- */
+
+.preset-line {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.preset-line + .preset-line {
+  margin-top: 8px;
+}
+
+.preset-select {
+  flex: 1;
+  min-width: 120px;
+}
+
+.preset-status {
+  color: var(--healer);
+  font-size: 12.5px;
+  margin: 8px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.preset-status-icon {
+  margin-right: 5px;
+}
+
+.preset-error {
+  color: var(--dps);
+}
+
+@media (max-width: 720px) {
+  .filter-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .filter-grid > .tp-cell:nth-child(odd) {
+    border-right: 0;
+  }
+
+  .filter-grid > .tp-cell:nth-child(n + 2) {
+    border-top: 1px solid var(--line);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .chip {
+    transition: background-color 0.12s, border-color 0.12s, color 0.12s;
+  }
 }

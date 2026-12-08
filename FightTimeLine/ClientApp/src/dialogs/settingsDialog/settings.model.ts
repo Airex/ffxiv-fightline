@@ -6,6 +6,12 @@ import { IColorsSettings, ISettings } from "../../services/SettingsService";
 /** The sections of the settings dialog, in the order of its menu. */
 export type SettingsSectionId = "plan" | "fflogs" | "colors" | "presets" | "teamwork";
 
+/** What the settings dialog is opened with. */
+export interface SettingsDialogData {
+  /** The section to open at, instead of the first. */
+  section?: SettingsSectionId;
+}
+
 export interface SettingsSection {
   id: SettingsSectionId;
   titleKey: string;

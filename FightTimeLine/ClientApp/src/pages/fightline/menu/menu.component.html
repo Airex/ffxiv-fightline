@@ -1,0 +1,45 @@
+<button #trigger nz-button type="button" nz-popover nzPopoverTrigger="click" nzPopoverPlacement="bottomLeft"
+  nzPopoverOverlayClassName="tp-popover" [nzPopoverContent]="panelTemplate" [nzPopoverVisible]="open"
+  (nzPopoverVisibleChange)="onOpenChange($event)" aria-haspopup="menu" [attr.aria-expanded]="open"
+  [attr.aria-label]="'fightline.toolbar.menu-tooltip' | translate" nz-tooltip
+  [nzTooltipTitle]="open ? null : ('fightline.toolbar.menu-tooltip' | translate)">
+  <i nz-icon nzType="menu" aria-hidden="true"></i>
+</button>
+
+<ng-template #panelTemplate>
+  <div #panel class="tp-panel menu noselect" role="menu" tabindex="-1"
+    [attr.aria-label]="'fightline.toolbar.menu-tooltip' | translate" (keydown)="onKey($event)">
+    <section *ngFor="let g of groups; trackBy: trackGroup" class="tp-cell tp-commands" role="group"
+      [attr.aria-labelledby]="'menu-' + g.id">
+      <h3 class="tp-title tp-commands-title" [id]="'menu-' + g.id">{{ g.titleKey | translate }}</h3>
+
+      <ng-container *ngFor="let i of g.items; trackBy: trackItem">
+        <button *ngIf="!i.choices; else chooser" type="button" class="tp-command" role="menuitem" data-command
+          (click)="run(i)">
+          <i nz-icon [nzType]="i.icon" class="tp-command-icon" aria-hidden="true"></i>
+          <span class="tp-command-text">
+            <span class="tp-command-label">{{ i.labelKey | translate }}</span>
+            <span class="tp-hint">{{ i.hintKey | translate }}</span>
+          </span>
+        </button>
+
+        <!-- a command with a choice to make: one button for each -->
+        <ng-template #chooser>
+          <div class="tp-command chooser" role="group" [attr.aria-labelledby]="'menu-item-' + i.id">
+            <i nz-icon [nzType]="i.icon" class="tp-command-icon" aria-hidden="true"></i>
+            <span class="tp-command-text">
+              <span class="tp-command-label" [id]="'menu-item-' + i.id">{{ i.labelKey | translate }}</span>
+              <span class="tp-hint">{{ i.hintKey | translate }}</span>
+              <span class="choices">
+                <button *ngFor="let c of i.choices" type="button" class="choice" role="menuitem" data-command
+                  (click)="openTable(c)">
+                  {{ c.labelKey | translate }}
+                </button>
+              </span>
+            </span>
+          </div>
+        </ng-template>
+      </ng-container>
+    </section>
+  </div>
+</ng-template>

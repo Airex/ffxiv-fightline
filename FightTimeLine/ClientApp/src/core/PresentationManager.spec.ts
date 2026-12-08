@@ -1,4 +1,6 @@
 import { LocalStorageService } from "../services/LocalStorageService";
+import { Holders } from "./Holders";
+import { defaultFilter, defaultView, IPresetTemplate } from "./Models";
 import { PresenterManager } from "./PresentationManager";
 
 // what is changed on the timeline page without saving the fight is kept per fight on the device
@@ -54,5 +56,104 @@ describe("PresenterManager save and load", () => {
     presenter.load("old");
 
     expect(presenter.fightLevel).toBe(80);
+  });
+});
+
+describe("PresenterManager and the chosen preset", () => {
+  let presenter: PresenterManager;
+
+  beforeEach(() => {
+    localStorage.clear();
+    presenter = new PresenterManager(new LocalStorageService());
+  });
+
+  afterEach(() => {
+    localStorage.clear();
+  });
+
+  it("keeps the preset chosen for a plan", () => {
+    presenter.selectedPreset = "Tanks";
+    presenter.save("fight");
+    presenter.reset();
+
+    presenter.load("fight");
+
+    expect(presenter.selectedPreset).toBe("Tanks");
+  });
+
+  // the id of the plan used to stand in for a preset, and the Filter menu offered to attach it
+  it("has no chosen preset for a plan that none was chosen for", () => {
+    presenter.save("fight");
+
+    presenter.load("fight");
+
+    expect(presenter.selectedPreset).toBeUndefined();
+  });
+
+  it("has no chosen preset for a plan nothing was kept for", () => {
+    presenter.load("unknown");
+
+    expect(presenter.selectedPreset).toBeUndefined();
+  });
+
+  it("drops the id of the plan that an older version kept as the preset", () => {
+    localStorage.setItem("presenter_fight", JSON.stringify({ name: "fight" }));
+
+    presenter.load("fight");
+
+    expect(presenter.selectedPreset).toBeUndefined();
+  });
+
+  // the presenter is one for all the plans opened on the page
+  it("does not carry the chosen preset into the next plan", () => {
+    presenter.selectedPreset = "Tanks";
+
+    presenter.reset();
+
+    expect(presenter.selectedPreset).toBeUndefined();
+  });
+});
+
+describe("PresenterManager.loadTemplate", () => {
+  const holders = { jobs: { getAll: () => [{ id: "j1", job: { name: "WAR" } }] } } as unknown as Holders;
+  let presenter: PresenterManager;
+
+  beforeEach(() => {
+    presenter = new PresenterManager(new LocalStorageService());
+  });
+
+  it("takes the filter, the view and the rows of each job from the preset", () => {
+    const filter = defaultFilter();
+    filter.abilities.enmity = false;
+    const preset = {
+      filter,
+      view: { ...defaultView(), buffmap: true },
+      jobFilters: { WAR: { abilityHidden: ["Rampart"] } }
+    };
+
+    presenter.loadTemplate(preset, holders);
+
+    expect(presenter.filter).toEqual(filter);
+    expect(presenter.view.buffmap).toBe(true);
+    expect(presenter.jobFilter("j1").abilityHidden).toEqual(["Rampart"]);
+  });
+
+  it("copies the preset, so the plan can change without changing it", () => {
+    const preset = { filter: defaultFilter(), view: defaultView(), jobFilters: { WAR: { abilityHidden: ["Rampart"] } } };
+    presenter.loadTemplate(preset, holders);
+
+    presenter.filter.abilities.enmity = false;
+    presenter.view.buffmap = true;
+    presenter.setHiddenAbility("j1", "Reprisal", true);
+
+    expect(preset).toEqual({ filter: defaultFilter(), view: defaultView(), jobFilters: { WAR: { abilityHidden: ["Rampart"] } } });
+  });
+
+  it("gives a preset of an older version the view options it lacks", () => {
+    const preset = { filter: defaultFilter(), view: { buffmap: true }, jobFilters: {} } as unknown as IPresetTemplate;
+
+    presenter.loadTemplate(preset, holders);
+
+    expect(presenter.view).toEqual({ ...defaultView(), buffmap: true });
   });
 });

@@ -1,101 +1,196 @@
-<button nz-button nz-popover (click)="change()" (nzPopoverVisibleChange)="change()" nzPopoverTrigger="click"
-  nzPopoverPlacement="bottomLeft" [nzPopoverContent]="contentTemplate">
-  <span>
-    <i nz-icon nzType="filter" theme="twotone"></i>
-    {{"fightline.toolbar.filter._" | translate}}
+<button #trigger nz-button type="button" nz-popover nzPopoverTrigger="click"
+  nzPopoverPlacement="bottomLeft" nzPopoverOverlayClassName="tp-popover" [nzPopoverContent]="panelTemplate"
+  [nzPopoverVisible]="open" (nzPopoverVisibleChange)="onOpenChange($event)" aria-haspopup="dialog"
+  [attr.aria-expanded]="open">
+  <i nz-icon nzType="filter" theme="twotone" aria-hidden="true"></i>{{ "fightline.toolbar.filter._" | translate }}
+  <span *ngIf="hidden > 0" class="tp-count">
+    <span class="tp-sr">{{ "fightline.toolbar.filter.hidden" | translate: { count: hidden } }}</span>
+    <span aria-hidden="true">{{ hidden }}</span>
   </span>
 </button>
 
-<ng-template #contentTemplate>
-  <div nz-row style="width: 560px;" class="noselect">
-    <div nz-col nzSpan="12">
-      <div>
-        <label nz-checkbox (ngModelChange)="checkAllFunc($event)" [(ngModel)]="checkAll"
-          [nzIndeterminate]="checkAll === undefined"><strong>{{"fightline.toolbar.filter.abilityTypes" |
-            translate}}</strong></label>
+<ng-template #panelTemplate>
+  <div #panel class="tp-panel filter noselect" role="dialog" tabindex="-1"
+    [attr.aria-label]="'fightline.toolbar.filter._' | translate">
 
-      </div>
-      <ul nz-menu>
-        <li nz-menu-item *ngFor="let f of filters">
-          <label nz-checkbox (ngModelChange)="updateFilter('ability', f.name, $event)"
-            [(ngModel)]="presenterManager.filter.abilities[f.name]">{{f.desc}}</label>
-        </li>
-      </ul>
-    </div>
-    <div nz-col nzSpan="12" style="padding: 5px;">
-      <div>
-        <div>
-          <strong>{{"fightline.toolbar.filter.bossAttackTags" | translate}}</strong>
+    <header class="tp-summary">
+      <span role="status" [class.tp-soft]="hidden === 0">
+        {{ (hidden === 0 ? "fightline.toolbar.filter.nothingHidden" : "fightline.toolbar.filter.hidden")
+          | translate: { count: hidden } }}
+      </span>
+      <button type="button" class="tp-link" [disabled]="hidden === 0" (click)="showAll()">
+        {{ "fightline.toolbar.filter.showAll" | translate }}
+      </button>
+    </header>
+
+    <div class="filter-grid">
+      <!-- Ability rows -->
+      <section class="tp-cell" aria-labelledby="filter-abilities">
+        <div class="tp-head">
+          <h3 class="tp-title" id="filter-abilities">{{ "fightline.toolbar.filter.abilityTypes" | translate }}</h3>
+          <span class="tp-links">
+            <button type="button" class="tp-link" (click)="setAllTypes(true)">{{ "dialog.settings.all" | translate }}</button>
+            <button type="button" class="tp-link" (click)="setAllTypes(false)">{{ "dialog.settings.none" | translate }}</button>
+          </span>
         </div>
-        <nz-tag *ngFor="let tag of tags" nzMode="checkable" [(nzChecked)]="tag.checked"
-          (nzCheckedChange)="updateFilter('boss')">{{tag.text}}</nz-tag>
-      </div>
-      <div>
-        <div *ngIf="sources && sources.length">
-          <strong>{{"fightline.toolbar.filter.bossAttackSources" | translate}}</strong>
-        </div>
-        <nz-tag *ngFor="let source of sources" nzMode="checkable" [(nzChecked)]="source.checked"
-          (nzCheckedChange)="updateFilter('boss')">{{source.text}}</nz-tag>
-      </div>
-      <div style="margin-top: 8px;">
-        <div>
-          <strong>{{"fightline.toolbar.filter.bossAttackDamageType" | translate}}</strong>
-        </div>
-        <nz-tag nzMode="checkable" [(nzChecked)]="presenterManager.filter.attacks.isMagical"
-          (nzCheckedChange)="updateFilter('boss')">{{"damageType.magical" | translate}}</nz-tag>
-        <nz-tag nzMode="checkable" [(nzChecked)]="presenterManager.filter.attacks.isPhysical"
-          (nzCheckedChange)="updateFilter('boss')">{{"damageType.physical" | translate}}</nz-tag>
-        <nz-tag nzMode="checkable" [(nzChecked)]="presenterManager.filter.attacks.isUnaspected"
-          (nzCheckedChange)="updateFilter('boss')">{{"damageType.unaspected" | translate}}</nz-tag>
-      </div>
-      <div style="margin-top: 8px;">
-        <div>
-          <strong>{{"fightline.toolbar.filter.fflogsAttackSource" | translate}}</strong>
-        </div>
-        <nz-switch [ngModel]="true" nzCheckedChildren="{{'attackSource.cast' | translate}}"
-          nzUnCheckedChildren="{{'attackSource.damage' | translate}}" [(ngModel)]="presenterManager.fflogsSource"
-          (ngModelChange)="fflogsSourceChanged($event)">></nz-switch>
-      </div>
-      <div style="margin-top: 8px;">
-        <div>
-          <strong>{{"fightline.toolbar.filter.fightLevel" | translate}}</strong>
-        </div>
-        <nz-select [(ngModel)]="presenterManager.fightLevel" (ngModelChange)="levelChanged($event)">
-          <nz-option *ngFor="let l of levels" [nzLabel]="''+l" [nzValue]="l"></nz-option>
-        </nz-select>
-      </div>
-      <div style="margin-top: 8px;">
-        <div>
-          <strong>{{"fightline.toolbar.filter.presets" | translate}}</strong>
-        </div>
-        <nz-select nzShowSearch [nzDropdownRender]="renderTemplate" nzAllowClear [(ngModel)]="presenterManager.selectedPreset"
-          [nzOpen]="openedSelect" (ngModelChange)="onPresetChanged($event)"
-          nzPlaceHolder="{{'fightline.toolbar.filter.selectPreset' | translate}}" #presetSelect>
-          <nz-option nzLabel="" nzValue=""></nz-option>
-          <nz-option nzCustomContent *ngFor="let item of presenterManager.presets | keyvalue" [nzLabel]="item.key" [nzValue]="item.key">
-            {{item.key}}
-          </nz-option>
-        </nz-select>
-        <ng-template #renderTemplate>
-          <nz-divider></nz-divider>
-          <div class="container">
-            <input nz-input nzSize="small" required [value]="presenterManager.selectedPreset || ''" type="text"
-              #inputElement />
-            <a nz-button [disabled]="!inputElement.value" class="add-item"
-              (click)="savePreset(inputElement.value);openedSelect = false;">
-              <span *ngIf="!inputElement.value || presenterManager.selectedPreset !== inputElement.value">
-                {{"fightline.toolbar.filter.savePreset" | translate}}
-              </span>
-              <span *ngIf="inputElement.value && presenterManager.selectedPreset === inputElement.value">
-                {{"fightline.toolbar.filter.updatePreset" | translate}}
-              </span>
-            </a>
+
+        <div class="type-groups">
+          <div *ngFor="let g of abilityGroups" class="type-group" role="group" [attr.aria-label]="g.titleKey | translate">
+            <label nz-checkbox class="type-group-title" [ngModel]="groupState(g) === 'all'"
+              [nzIndeterminate]="groupState(g) === 'some'" (ngModelChange)="setGroup(g, $event)">
+              {{ g.titleKey | translate }}
+            </label>
+            <label *ngFor="let o of g.options; trackBy: trackKey" nz-checkbox class="type" [ngModel]="!!abilities[o.key]"
+              (ngModelChange)="setAbilities([o.key], $event)">
+              {{ o.labelKey | translate }}
+            </label>
           </div>
-        </ng-template>
-        <div *ngIf="presenterManager.selectedPreset">
-          <a (click)="attachPreset()">Attach preset to timeline</a>
         </div>
-      </div>
+
+        <button type="button" class="tp-switch-row unused" role="switch" [attr.aria-checked]="!!abilities.unused"
+          (click)="setAbilities(['unused'], !abilities.unused)">
+          <span class="tp-switch-text">
+            <span class="tp-switch-label">{{ "abilityFilter.showUnused" | translate }}</span>
+            <span class="tp-hint">{{ "fightline.toolbar.filter.unusedHint" | translate }}</span>
+          </span>
+          <span class="tp-switch" aria-hidden="true"></span>
+        </button>
+      </section>
+
+      <!-- Boss attacks -->
+      <section class="tp-cell" aria-labelledby="filter-attacks">
+        <div class="tp-head">
+          <h3 class="tp-title" id="filter-attacks">{{ "fightline.toolbar.filter.bossAttacks" | translate }}</h3>
+        </div>
+
+        <div class="field" role="group" aria-labelledby="filter-tags">
+          <div class="field-label" id="filter-tags">{{ "fightline.toolbar.filter.bossAttackTags" | translate }}</div>
+          <div class="chips">
+            <button *ngFor="let c of tagChips; trackBy: trackChip" type="button" class="chip" [class.on]="c.on"
+              [attr.aria-pressed]="c.on" (click)="toggleTag(c.value)">
+              {{ c.value === other ? ("fightline.toolbar.filter.other" | translate) : c.value }}
+            </button>
+          </div>
+        </div>
+
+        <div *ngIf="showSources" class="field" role="group" aria-labelledby="filter-sources">
+          <div class="field-label" id="filter-sources">{{ "fightline.toolbar.filter.bossAttackSources" | translate }}</div>
+          <div class="chips">
+            <button *ngFor="let c of sourceChips; trackBy: trackChip" type="button" class="chip" [class.on]="c.on"
+              [attr.aria-pressed]="c.on" (click)="toggleSource(c.value)">
+              {{ c.value === other ? ("fightline.toolbar.filter.other" | translate) : c.value }}
+            </button>
+          </div>
+        </div>
+
+        <div class="field" role="group" aria-labelledby="filter-damage">
+          <div class="field-label" id="filter-damage">{{ "fightline.toolbar.filter.bossAttackDamageType" | translate }}</div>
+          <div class="chips">
+            <button *ngFor="let d of damageTypes; trackBy: trackKey" type="button" class="chip" [ngClass]="d.key"
+              [class.on]="attacks[d.key]" [attr.aria-pressed]="attacks[d.key]" (click)="toggleDamageType(d.key)">
+              {{ d.labelKey | translate }}
+            </button>
+          </div>
+        </div>
+
+        <div *ngIf="showFflogsSource" class="field">
+          <div class="field-label" id="filter-fflogs">{{ "fightline.toolbar.filter.fflogsAttackSource" | translate }}</div>
+          <div class="tp-seg" role="radiogroup" aria-labelledby="filter-fflogs">
+            <button type="button" role="radio" class="tp-seg-item" [class.on]="fflogsSource === 'cast'"
+              [attr.aria-checked]="fflogsSource === 'cast'" (click)="setFflogsSource('cast')">
+              {{ "attackSource.cast" | translate }}
+            </button>
+            <button type="button" role="radio" class="tp-seg-item" [class.on]="fflogsSource === 'damage'"
+              [attr.aria-checked]="fflogsSource === 'damage'" (click)="setFflogsSource('damage')">
+              {{ "attackSource.damage" | translate }}
+            </button>
+          </div>
+          <p class="tp-hint">{{ "fightline.toolbar.filter.fflogsHint" | translate }}</p>
+        </div>
+      </section>
+
+      <!-- Fight level -->
+      <section class="tp-cell" aria-labelledby="filter-level">
+        <div class="tp-head">
+          <h3 class="tp-title" id="filter-level">{{ "fightline.toolbar.filter.fightLevel" | translate }}</h3>
+        </div>
+        <div class="tp-seg" role="radiogroup" aria-labelledby="filter-level" (keydown)="onLevelKey($event)">
+          <button *ngFor="let l of levels" type="button" role="radio" class="tp-seg-item" [class.on]="l === level"
+            [attr.aria-checked]="l === level" [attr.tabindex]="l === level || levels.indexOf(level) < 0 ? 0 : -1"
+            (click)="setLevel(l)">
+            {{ l }}
+          </button>
+        </div>
+        <p class="tp-hint">{{ "fightline.toolbar.filter.levelHint" | translate }}</p>
+      </section>
+
+      <!-- Presets -->
+      <section class="tp-cell" aria-labelledby="filter-presets">
+        <div class="tp-head">
+          <h3 class="tp-title" id="filter-presets">{{ "fightline.toolbar.filter.presets" | translate }}</h3>
+          <button type="button" class="tp-link" (click)="managePresets()">
+            {{ "fightline.toolbar.filter.managePresets" | translate }}
+          </button>
+        </div>
+
+        <ng-container *ngIf="newName === null; else naming">
+          <div class="preset-line">
+            <nz-select class="preset-select" nzShowSearch nzAllowClear [ngModel]="selected || null"
+              (ngModelChange)="selectPreset($event)" (nzOpenChange)="onPresetListOpen($event)"
+              [nzDisabled]="presets.length === 0"
+              [nzPlaceHolder]="(presets.length ? 'fightline.toolbar.filter.selectPreset' : 'dialog.settings.tabs.presets.empty') | translate"
+              [attr.aria-labelledby]="'filter-presets'">
+              <nz-option *ngFor="let name of presets" [nzLabel]="name" [nzValue]="name"></nz-option>
+            </nz-select>
+            <button #newButton nz-button type="button" (click)="startNaming()">
+              <i nz-icon nzType="plus" aria-hidden="true"></i>{{ "fightline.toolbar.filter.newPreset" | translate }}
+            </button>
+          </div>
+
+          <div *ngIf="selected as name; else presetHint" class="preset-line">
+            <button nz-button nzSize="small" type="button" (click)="updatePreset()" nz-tooltip
+              [nzTooltipTitle]="'fightline.toolbar.filter.updatePresetHint' | translate: { name: name }">
+              <i nz-icon nzType="save" aria-hidden="true"></i>{{ "fightline.toolbar.filter.updatePreset" | translate }}
+            </button>
+            <button nz-button nzSize="small" type="button" (click)="attachPreset()" nz-tooltip
+              [nzTooltipTitle]="'fightline.toolbar.filter.attachPresetHint' | translate">
+              <i nz-icon nzType="paper-clip" aria-hidden="true"></i>{{ "fightline.toolbar.filter.attachPreset" | translate }}
+            </button>
+          </div>
+          <ng-template #presetHint>
+            <p class="tp-hint">{{ "fightline.toolbar.filter.presetsHint" | translate }}</p>
+          </ng-template>
+
+          <p *ngIf="status" class="preset-status" role="status">
+            <i nz-icon nzType="check" class="preset-status-icon" aria-hidden="true"></i>
+            <ng-container [ngSwitch]="status.kind">
+              <ng-container *ngSwitchCase="'saved'">{{ "fightline.toolbar.filter.presetSaved" | translate: { name: status.name } }}</ng-container>
+              <ng-container *ngSwitchCase="'updated'">{{ "fightline.toolbar.filter.presetUpdated" | translate: { name: status.name } }}</ng-container>
+              <ng-container *ngSwitchCase="'attached'">{{ "fightline.toolbar.filter.presetAttached" | translate: { name: status.name } }}</ng-container>
+            </ng-container>
+          </p>
+        </ng-container>
+
+        <ng-template #naming>
+          <div class="preset-line">
+            <input #nameInput nz-input class="preset-select" maxlength="60" [ngModel]="newName"
+              (ngModelChange)="newName = $event" [nzStatus]="newName && nameError === 'taken' ? 'error' : ''"
+              [placeholder]="'fightline.toolbar.filter.presetName' | translate"
+              [attr.aria-label]="'fightline.toolbar.filter.presetName' | translate"
+              [attr.aria-invalid]="!!newName && nameError === 'taken'" aria-describedby="filter-preset-error"
+              (keydown.enter)="saveNew()" (keydown.escape)="$event.stopPropagation(); cancelNaming()" />
+            <button nz-button nzType="primary" type="button" [disabled]="!!nameError" (click)="saveNew()">
+              {{ "fightline.toolbar.filter.savePreset" | translate }}
+            </button>
+            <button nz-button type="button" (click)="cancelNaming()" [attr.aria-label]="'dialog.cancel' | translate">
+              <i nz-icon nzType="close" aria-hidden="true"></i>
+            </button>
+          </div>
+          <p id="filter-preset-error" class="tp-hint" [class.preset-error]="newName && nameError === 'taken'" role="status">
+            {{ (newName && nameError === "taken" ? "dialog.settings.tabs.presets.nameTaken" : "fightline.toolbar.filter.presetsHint") | translate }}
+          </p>
+        </ng-template>
+      </section>
     </div>
   </div>
 </ng-template>

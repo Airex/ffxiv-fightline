@@ -27,8 +27,20 @@
 | **Ctrl** + **←** / **→** | Move the selected items by 10 seconds |
 | **Ctrl+Z** | Undo |
 | **Ctrl+Y** | Redo |
+| **Esc** | Turn off the tool that is on |
 
-The keys do nothing while you type in a text field or while a dialog is open.
+The keys do nothing while you type in a text field or while a dialog is open. While the focus is in a panel of the top bar, such as **Add Job** or **Filter**, only undo and redo work: the other keys are for the panel.
+
+## In the Add Job panel
+
+| Key | Action |
+| --- | --- |
+| **↑** / **↓** / **←** / **→** | Move between the jobs |
+| The start of an abbreviation or a name | Go to that job |
+| **Enter** | Add the job |
+| **Esc** | Close the panel. This closes the menu and the **Filter**, **View** and **Tools** panels too. |
+
+In the menu and in **Tools**, **↑** and **↓** move between the commands, **Home** and **End** go to the first and the last, and **Enter** chooses one.
 
 ## In the boss attack dialog
 

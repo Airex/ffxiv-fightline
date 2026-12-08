@@ -14,7 +14,7 @@ Anyone with a plan's link can change it, and **Undo** takes back only your own c
 
 ### I cannot place an ability where I want.
 
-The ability is still on recast from an earlier use, or it does not exist at the fight's level. Look at the bar of the earlier use, and check **Filter → Fight Level**.
+The ability is still on recast from an earlier use, or it does not exist at the fight's level. Look at the bar of the earlier use, and check **Filter → Fight level**.
 
 ### An ability row is missing.
 

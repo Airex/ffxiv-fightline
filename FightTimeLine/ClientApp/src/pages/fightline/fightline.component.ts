@@ -65,6 +65,8 @@ import {
 import { getTimeGoodAbilityToUse } from "src/core/Defensives/functions";
 import { ChangeBossAttackCommand } from "src/core/commands/ChangeBossAttackCommand";
 import { visibleFrameTemplate } from "src/core/Frame";
+import { SettingsSectionId } from "src/dialogs/settingsDialog/settings.model";
+import { exportFileName, MenuCommand } from "./menu/menu.model";
 
 @Component({
   selector: "fightline",
@@ -165,10 +167,6 @@ export class FightLineComponent implements OnInit, OnDestroy {
       this.planArea.clearSelection();
       this.setSidePanel(event);
     }
-  }
-
-  useTool(t) {
-    this.toolsManager.setActive(t);
   }
 
   onClickEmpty(source: EventSource, event) {
@@ -345,12 +343,19 @@ export class FightLineComponent implements OnInit, OnDestroy {
     setTimeout(() => this.planArea.refresh());
   }
 
-  presetChanged(preset: string): void {
+  presetChanged(preset?: string): void {
+    const path = this.location.path(false).split("?")[0];
+    if (!preset) {
+      // no preset is chosen any more: the plan keeps how it looks
+      this.presenterManager.selectedPreset = undefined;
+      this.presenterManager.save(this.fightId);
+      this.location.replaceState(path);
+      return;
+    }
     this.fightLineController.loadPreset(preset, this.fightId);
-    this.location.replaceState(
-      this.location.path(false).split("?")[0],
-      "preset=" + encodeURIComponent(preset)
-    );
+    this.location.replaceState(path, "preset=" + encodeURIComponent(preset));
+    this.sidepanel.refresh();
+    setTimeout(() => this.planArea.refresh());
   }
 
   openBossAttackAddDialog(
@@ -364,9 +369,34 @@ export class FightLineComponent implements OnInit, OnDestroy {
     );
   }
 
+  /** What the menu of the top bar asks for. */
+  onMenu(command: MenuCommand): void {
+    switch (command.id) {
+      case "new":
+        return this.onNew();
+      case "load":
+        return this.load();
+      case "save":
+        return this.saveFight();
+      case "export":
+        return this.exportData();
+      case "bossTemplates":
+        return this.openBossTemplates();
+      case "tableView":
+        return this.showAsTable();
+      case "openTable":
+        return this.onTable(command.template);
+      case "fflogsImport":
+        return this.importFromFFLogs();
+      case "fflogsBossAttacks":
+        return this.importBossAttacksFromFFLogs();
+    }
+  }
+
   load(): void {
     if (!this.authenticationService.authenticated) {
-      this.notification.showSignInRequired(() => {});
+      // plans are saved to an account: the menu says so, and this is where to sign in
+      this.dialogService.openLogin();
       return;
     }
 
@@ -503,7 +533,8 @@ export class FightLineComponent implements OnInit, OnDestroy {
 
   saveFight(): void {
     if (!this.authenticationService.authenticated) {
-      this.notification.showSignInRequired(() => {});
+      // plans are saved to an account: the menu says so, and this is where to sign in
+      this.dialogService.openLogin();
       return;
     }
 
@@ -552,8 +583,8 @@ export class FightLineComponent implements OnInit, OnDestroy {
     return promise;
   }
 
-  openSettings(): void {
-    this.dialogService.openSettings();
+  openSettings(section?: SettingsSectionId): void {
+    this.dialogService.openSettings(section);
   }
 
   /**
@@ -986,26 +1017,24 @@ export class FightLineComponent implements OnInit, OnDestroy {
     this.fightLineController.attachPreset(data.name, data.preset);
   }
 
-  exportData(format) {
-    const saveData = (() => {
-      const a = document.createElement("a");
-      a.style.display = "none";
-      document.body.appendChild(a);
-      return (data: Blob, fileName: string) => {
-        const url = window.URL.createObjectURL(data);
-        a.href = url;
-        a.download = fileName;
-        a.click();
-        window.URL.revokeObjectURL(url);
-      };
-    })();
-
+  /** Downloads the plan as a JSON file that has the name of the plan. */
+  exportData(): void {
     const serializer = this.fightLineController.createSerializer();
     const exported = serializer.serializeForDownload();
     const blob = new Blob([JSON.stringify(exported, null, 2)], {
       type: "application/json",
     });
-    saveData(blob, "data.json");
+
+    const link = document.createElement("a");
+    const url = window.URL.createObjectURL(blob);
+    link.style.display = "none";
+    link.href = url;
+    link.download = exportFileName(this.fightLineController.data.fight?.name);
+    document.body.appendChild(link);
+    link.click();
+    // the link was left in the page after every export
+    link.remove();
+    window.URL.revokeObjectURL(url);
   }
 
   private subscribeToDispatcher(

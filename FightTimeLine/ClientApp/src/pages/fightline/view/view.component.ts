@@ -1,58 +1,67 @@
-import { Component, EventEmitter, Output } from "@angular/core";
-import { VisStorageService } from "../../../services/VisStorageService";
+import { Component, ElementRef, EventEmitter, HostListener, Output, ViewChild } from "@angular/core";
 import { IView } from "../../../core/Models";
 import { PresenterManager } from "../../../core/PresentationManager";
-import { marker } from '@biesbjerg/ngx-translate-extract-marker';
-import { TranslateService } from "@ngx-translate/core";
+import { VisStorageService } from "../../../services/VisStorageService";
+import { setViewOption, VIEW_GROUPS, ViewOption } from "./view.model";
 
-type NewType = { [name in keyof IView]: [number, string] };
-
+/**
+ * The View button of the plan toolbar and its panel: how the timeline is drawn. Each option says
+ * in a line and a small picture what it draws.
+ */
 @Component({
   selector: "viewMenu",
   templateUrl: "./view.component.html",
-  styleUrls: ["./view.component.css"]
+  styleUrls: ["../toolbar-panel.css", "./view.component.css"]
 })
 export class ViewComponent {
-
   public presenterManager: PresenterManager;
+  readonly groups = VIEW_GROUPS;
+  open = false;
+
   @Output() public changed: EventEmitter<IView> = new EventEmitter();
 
-  options = this.loadView();
-  constructor(
-    private visStorage: VisStorageService,
-    private trans: TranslateService
-  ) {
-    this.trans.onLangChange.subscribe(() => {
-      this.options = this.loadView();
-    });
-    this.presenterManager = this.visStorage.presenter;
+  @ViewChild("trigger", { read: ElementRef }) trigger?: ElementRef<HTMLElement>;
+  @ViewChild("panel") panel?: ElementRef<HTMLElement>;
+
+  constructor(visStorage: VisStorageService) {
+    this.presenterManager = visStorage.presenter;
   }
 
-  loadView() {
-    return Object.entries({
-      showDowntimesInPartyArea: [0, this.trans.instant(marker("view.phasesInPartyArea"))], // Phases in party area
-      buffmap: [1, this.trans.instant(marker("view.damageBuffsHeatmap"))], // Damage Buffs Heatmap
-      ogcdAsPoints: [2, this.trans.instant(marker("view.ogcdAsPoints"))], // OGCD attacks as points
-      verticalBossAttacks: [3, this.trans.instant(marker("view.verticalBossAttacks"))], // Vertical Boss Attacks
-      compactView: [4, this.trans.instant(marker("view.compactView"))],  // Compact View
-      highlightLoaded: [5, this.trans.instant(marker("view.highlightLoaded"))],  // Highlight Loaded
-      showAbilityAvailablity: [6, this.trans.instant(marker("view.abiliesAvailability"))], // Abilities Availability Map
-      colorfulDurations: [7, this.trans.instant(marker("view.colorfullDurations"))], // Colorful Durations
-      statusesAsRows: [8, this.trans.instant(marker("view.statusesAsRows"))] // Colorful Durations
-    } as NewType)
-      .filter(f => f[1][1])
-      .sort((a, b) => a[1][0] - b[1][0])
-      .map(a => ({ name: a[0], desc: a[1][1] }));
-
+  get view(): IView {
+    return this.presenterManager.view;
   }
 
+  onOpenChange(open: boolean): void {
+    if (open) {
+      // keyboard users land in the panel, which is drawn outside the toolbar
+      setTimeout(() => this.panel?.nativeElement.focus());
+    } else if (this.open && this.panel?.nativeElement.contains(document.activeElement)) {
+      // closed with the keyboard: the focus would be lost with the panel. After a click
+      // somewhere else on the page it is where the click put it, and stays there
+      this.trigger?.nativeElement.focus();
+    }
+    this.open = open;
+  }
 
+  close(): void {
+    this.open = false;
+    this.trigger?.nativeElement.focus();
+  }
 
-  updateView(): void {
-    setTimeout(() => {
-      this.changed.emit(this.presenterManager.view);
-    });
+  /** Escape closes the panel. The panel does so itself while the focus is in it: this is for when it is not. */
+  @HostListener("document:keydown.escape")
+  onEscape(): void {
+    if (this.open) {
+      this.close();
+    }
+  }
 
+  toggle(key: keyof IView): void {
+    this.presenterManager.view = setViewOption(this.view, key, !this.view?.[key]);
+    this.changed.emit(this.presenterManager.view);
+  }
+
+  trackOption(_: number, option: ViewOption): string {
+    return option.key;
   }
 }
-

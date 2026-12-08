@@ -40,14 +40,22 @@ export class PresenterManager implements Models.IPresenterData {
     localStorage.setItem("lang", lang);
   }
 
+  /**
+   * Makes the plan look as the preset says. The preset is copied: what is changed on the page
+   * afterwards does not change the preset, until it is saved again.
+   */
   loadTemplate(template: Models.IPresetTemplate, holders: Holders) {
-    this.filter = template.filter;
-    this.view = template.view;
+    const copy = Utils.clone(template);
+    if (copy.filter) {
+      this.filter = copy.filter;
+    }
+    // a preset saved by an older version has no value for the view options added since
+    this.view = { ...Models.defaultView(), ...copy.view };
+    const jobFilters = copy.jobFilters || {};
     this.jobFilters = holders.jobs.getAll().reduce((acc, j) => {
-      acc[j.id] = template.jobFilters[j.job.name] || {}
+      acc[j.id] = jobFilters[j.job.name] || {};
       return acc;
     }, {});
-
   }
 
   reset() {
@@ -57,7 +65,9 @@ export class PresenterManager implements Models.IPresenterData {
     this.filter = Models.defaultFilter();
     this.view = Models.defaultView();
     this.jobFilters = {};
-
+    // the presenter is shared by every plan opened on the page: a preset chosen in one
+    // plan is not the preset of the next
+    this.selectedPreset = undefined;
   }
 
   jobFilter(jobId: string): Models.JobPreset {
@@ -157,7 +167,7 @@ export class PresenterManager implements Models.IPresenterData {
   }
 
   load(id: string): boolean {
-    this.selectedPreset = id;
+    this.selectedPreset = undefined;
     const data = this.storage.getObject<any>("presenter_" + id);
     if (data) {
       if (data.filter) {
@@ -172,7 +182,8 @@ export class PresenterManager implements Models.IPresenterData {
       if (data.fightLevel) {
         this.fightLevel = data.fightLevel;
       }
-      if (data.name) {
+      // older versions kept the id of the plan here when no preset was chosen
+      if (data.name && data.name !== id) {
         this.selectedPreset = data.name;
       }
     }

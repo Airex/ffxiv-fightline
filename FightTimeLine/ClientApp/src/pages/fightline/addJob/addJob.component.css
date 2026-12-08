@@ -1,5 +1,181 @@
-.menu-icon {
-  margin-right: 4px;
-  width: 20px;
-  height: 20px;
+.addjob {
+  width: 820px;
+}
+
+/* ---- The party so far ---- */
+
+.party {
+  font-weight: 400;
+  gap: 10px;
+  justify-content: flex-start;
+  min-height: 46px;
+  padding-bottom: 7px;
+  padding-top: 7px;
+}
+
+.party-label {
+  flex: none;
+  font-weight: 600;
+}
+
+.party-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.party-member {
+  display: flex;
+}
+
+.party-icon {
+  border-radius: 6px;
+  height: 28px;
+  width: 28px;
+}
+
+/* ---- Jobs by role ---- */
+
+.roles {
+  display: grid;
+  gap: 14px 10px;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  padding: 14px 10px 12px;
+}
+
+.role {
+  --role: var(--dps);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.role.tank {
+  --role: var(--tank);
+}
+
+.role.healer {
+  --role: var(--healer);
+}
+
+/* a short bar in the colour of the role, as in the mark of the site */
+.role-title {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+  margin-bottom: 5px;
+  padding: 0 6px;
+}
+
+.role-title::before {
+  background: var(--role);
+  border-radius: 2px;
+  content: "";
+  flex: none;
+  height: 4px;
+  width: 16px;
+}
+
+.job {
+  align-items: center;
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  font: inherit;
+  gap: 9px;
+  padding: 5px 6px;
+  text-align: left;
+  width: 100%;
+}
+
+.job:hover {
+  background: var(--surface-sunk);
+}
+
+.job:active {
+  background: color-mix(in srgb, var(--role) 16%, var(--surface));
+}
+
+.tp-panel .job:focus-visible {
+  outline-color: var(--role);
+}
+
+.job-icon {
+  flex: none;
+  height: 32px;
+  position: relative;
+  width: 32px;
+}
+
+.job-icon img {
+  border-radius: 7px;
+  display: block;
+  height: 100%;
+  width: 100%;
+}
+
+/* how many of the job the plan has */
+.job-count {
+  align-items: center;
+  background: var(--role);
+  border: 2px solid var(--surface);
+  border-radius: 9px;
+  color: #fff;
+  display: flex;
+  font-family: var(--display);
+  font-size: 11px;
+  font-weight: 600;
+  height: 18px;
+  justify-content: center;
+  line-height: 1;
+  min-width: 18px;
+  padding: 0 3px;
+  position: absolute;
+  right: -7px;
+  top: -6px;
+}
+
+.job:hover .job-count {
+  border-color: var(--surface-sunk);
+}
+
+.job-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+  min-width: 0;
+}
+
+.job-abbr {
+  font-family: var(--display);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.job-name {
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
+
+/* only what a click just added moves, not the whole panel each time it opens */
+@media (prefers-reduced-motion: no-preference) {
+  .party-member.new,
+  .job-count.new {
+    animation: addjob-in 0.18s ease-out;
+  }
+}
+
+@keyframes addjob-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
 }

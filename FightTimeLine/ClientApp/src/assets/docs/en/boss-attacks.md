@@ -26,7 +26,7 @@ Click an attack to see:
 
 - its time, type, tags, source and description, with an ✎ button to edit it;
 - **Pinned**: an attack imported from FFLogs comes either from the boss's casts or from the damage your party took, and the Filter shows only one of the two (see [Filter and View options](#view-filter)). A pinned attack is shown whichever one you choose;
-- **Copy**: copies the attack and turns on the *Copy & Paste* tool. Double-click the boss row to paste it at that time.
+- **Copy**: copies the attack and turns on the *Copy & Paste* tool. Double-click the boss row to paste it at that time, then click **Done**.
 - the mitigation for this attack, explained in [Checking mitigation](#mitigation);
 - **Similar**: every attack with the same name. Click a time to jump to it, or **select all** to select every one of them.
 - **FFLogs data**: the real damage each player took, for imported fights.
@@ -46,7 +46,7 @@ To duplicate a whole sequence, select it, click **Copy**, and double-click the b
 Phases mark parts of the fight, such as downtime, intermissions or adds. They show as coloured bands on the boss row.
 
 1. Choose **Tools → Phases**.
-2. Double-click the boss row where the phase starts, then where it ends.
-3. Click **Phases** (the red button) to finish.
+2. Double-click the boss row where the phase starts, then where it ends. The top bar says which of the two it waits for.
+3. Click **Done** in the top bar, or press **Esc**, to finish.
 
 Click a phase to give it a **comment** (its name) and a **colour**, or to **Remove** it. If phases overlap, clicking there lists all of them. Turn on **View → Phases in party area** to see the bands behind your party's rows too.

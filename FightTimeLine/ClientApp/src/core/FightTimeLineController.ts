@@ -140,10 +140,9 @@ export class FightTimeLineController {
     if (template) {
       this.presenterManager.selectedPreset = preset;
       this.presenterManager.loadTemplate(template, this.holders);
-      const items = this.holders.itemUsages.getAll();
-      this.holders.abilities.applyFilter((id) =>
-        items.some((ab) => ab.ability.id === id)
-      );
+      // the whole preset: the ability rows, the boss attacks and every view option
+      this.applyFilter();
+      this.applyView(this.presenterManager.view, true);
       this.holders.abilities.refresh();
       this.holders.jobs.refresh();
       this.holders.itemUsages.refresh();
@@ -786,6 +785,16 @@ export class FightTimeLineController {
     localStorage.setItem("copypaste", JSON.stringify(ba));
   }
 
+  /** How many boss attacks are copied and can be pasted. They are kept in the browser, for every plan. */
+  get copiedAttacks(): number {
+    try {
+      const copied = JSON.parse(localStorage.getItem("copypaste") || "null");
+      return Array.isArray(copied) ? copied.length : 0;
+    } catch {
+      return 0;
+    }
+  }
+
   paste(time: any) {
     const containerString = localStorage.getItem("copypaste");
     if (containerString) {
@@ -1177,7 +1186,10 @@ export class FightTimeLineController {
     // console.log("FTLC ApplyView");
 
     if (!this.viewCopy) {
+      // nothing was drawn for a view yet, as in a new plan: there is nothing to compare
+      // the view with, so every option is drawn
       this.viewCopy = this.presenterManager.view;
+      force = true;
     }
 
     view = view || this.viewCopy;

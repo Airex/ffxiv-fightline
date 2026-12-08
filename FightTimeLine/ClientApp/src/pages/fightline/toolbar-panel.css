@@ -1,0 +1,282 @@
+/* Shared by the Filter and View panels of the plan toolbar. A panel is drawn in an overlay,
+   outside the top bar, so the bar's tokens are set again on the panel itself. */
+
+:host {
+  --accent: #1890ff;
+}
+
+:host-context(body.dark) {
+  --accent: #177ddc;
+}
+
+.tp-panel {
+  --ink: #1b2233;
+  --ink-soft: #5b6578;
+  --surface: #ffffff;
+  --surface-sunk: #f2f4f8;
+  --raised: #ffffff;
+  --line: #e3e7ee;
+  /* the blue of the checkboxes and selects inside */
+  --accent: #1890ff;
+  --tank: #3b63c9;
+  --healer: #36905a;
+  --dps: #c4464a;
+  --display: "Bahnschrift", "DIN Alternate", "DIN Next", "Roboto Condensed", "Arial Narrow", sans-serif;
+
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13.5px;
+  line-height: 1.45;
+  max-height: calc(100vh - 62px);
+  max-width: calc(100vw - 16px);
+  outline: 0;
+  overflow: auto;
+}
+
+::ng-deep body.dark .tp-panel {
+  --ink: #ececec;
+  --ink-soft: #a3a3a3;
+  --surface: #1f1f1f;
+  --surface-sunk: #2b2b2b;
+  --raised: #3d3d3d;
+  --line: #383838;
+  --accent: #177ddc;
+  --tank: #6f8fe6;
+  --healer: #5cbb7a;
+  --dps: #e06a6d;
+}
+
+/* ---- The overlay the panel is drawn in ---- */
+
+::ng-deep .tp-popover.ant-popover {
+  padding-top: 6px;
+}
+
+::ng-deep .tp-popover .ant-popover-arrow {
+  display: none;
+}
+
+::ng-deep .tp-popover .ant-popover-inner {
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+::ng-deep .tp-popover .ant-popover-inner-content {
+  padding: 0;
+}
+
+/* ---- The button in the toolbar ---- */
+
+.tp-count {
+  align-items: center;
+  background: var(--accent);
+  border-radius: 9px;
+  color: #fff;
+  display: inline-flex;
+  font-size: 12px;
+  font-weight: 600;
+  height: 18px;
+  justify-content: center;
+  line-height: 1;
+  margin-left: 7px;
+  min-width: 18px;
+  padding: 0 5px;
+  vertical-align: 1px;
+}
+
+.tp-sr {
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
+/* ---- Parts of a panel ---- */
+
+.tp-summary {
+  align-items: center;
+  background: var(--surface-sunk);
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  font-weight: 600;
+  gap: 12px;
+  justify-content: space-between;
+  padding: 9px 16px;
+}
+
+.tp-soft {
+  color: var(--ink-soft);
+  font-weight: 400;
+}
+
+.tp-cell {
+  min-width: 0;
+  padding: 14px 16px 16px;
+}
+
+.tp-head {
+  align-items: baseline;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.tp-title {
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 16px;
+  font-stretch: 87.5%;
+  font-weight: 600;
+  line-height: 1.25;
+  margin: 0;
+}
+
+.tp-links {
+  display: inline-flex;
+  flex: none;
+  gap: 12px;
+}
+
+.tp-link {
+  background: none;
+  border: 0;
+  color: var(--accent);
+  cursor: pointer;
+  flex: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  padding: 0;
+}
+
+.tp-link:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
+.tp-link:disabled {
+  color: var(--ink-soft);
+  cursor: default;
+  opacity: 0.55;
+}
+
+.tp-hint {
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  line-height: 1.4;
+  margin: 6px 0 0;
+}
+
+/* A whole row that switches one thing on or off */
+.tp-switch-row {
+  align-items: center;
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  font: inherit;
+  gap: 12px;
+  margin: 0 -8px;
+  padding: 6px 8px;
+  text-align: left;
+  width: calc(100% + 16px);
+}
+
+.tp-switch-row:hover {
+  background: var(--surface-sunk);
+}
+
+.tp-switch-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tp-switch-label {
+  font-weight: 500;
+}
+
+.tp-switch-row .tp-hint {
+  margin-top: 1px;
+}
+
+.tp-switch {
+  background: color-mix(in srgb, var(--ink-soft) 42%, transparent);
+  border-radius: 9px;
+  flex: none;
+  height: 18px;
+  position: relative;
+  transition: background-color 0.15s;
+  width: 30px;
+}
+
+.tp-switch::after {
+  background: #fff;
+  border-radius: 50%;
+  content: "";
+  height: 14px;
+  left: 2px;
+  position: absolute;
+  top: 2px;
+  transition: transform 0.15s;
+  width: 14px;
+}
+
+[aria-checked="true"] > .tp-switch {
+  background: var(--accent);
+}
+
+[aria-checked="true"] > .tp-switch::after {
+  transform: translateX(12px);
+}
+
+/* One of a few values */
+.tp-seg {
+  background: var(--surface-sunk);
+  border-radius: 8px;
+  display: inline-flex;
+  gap: 2px;
+  max-width: 100%;
+  padding: 2px;
+}
+
+.tp-seg-item {
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  color: var(--ink-soft);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 500;
+  height: 28px;
+  min-width: 40px;
+  padding: 0 10px;
+}
+
+.tp-seg-item:hover {
+  color: var(--ink);
+}
+
+.tp-seg-item.on {
+  background: var(--raised);
+  box-shadow: 0 0 0 1px var(--line), 0 1px 2px rgba(0, 0, 0, 0.1);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.tp-panel button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tp-switch,
+  .tp-switch::after {
+    transition: none;
+  }
+}
