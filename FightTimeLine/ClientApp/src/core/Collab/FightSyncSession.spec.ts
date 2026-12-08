@@ -493,6 +493,50 @@ describe("FightSyncSession receiving", () => {
     expect(replica.items.filter((it) => it === "a1").length).toBe(1);
   });
 
+  it("keeps the fight as it is while it is held, and catches up when it is let go", async () => {
+    const server = new FakeServer();
+    const a = peer(server, "A");
+    const b = peer(server, "B");
+
+    a.sim.session.hold();
+    b.make("b1");
+    b.make("b2");
+    await quiesce([a.sim, b.sim]);
+    // the connection comes back meanwhile: what was missed is not asked for yet either
+    a.sim.reconnect();
+    await quiesce([a.sim, b.sim]);
+
+    expect(a.replica.items).toEqual([]);
+
+    a.sim.session.release();
+    await quiesce([a.sim, b.sim]);
+
+    expect(a.replica.items).toEqual(["b1", "b2"]);
+    expect(a.replica.changes).toBeGreaterThan(0);
+  });
+
+  it("does not execute what it asked for before it was held", async () => {
+    const server = new FakeServer();
+    const a = peer(server, "A");
+    const b = peer(server, "B");
+
+    a.sim.disconnect();
+    b.make("b1");
+    await quiesce([b.sim]);
+    a.sim.link.connected = true;
+    a.sim.session.resync();
+    a.sim.session.hold();
+    await a.sim.arrive();
+    await a.sim.answer();
+
+    expect(a.replica.items).toEqual([]);
+
+    a.sim.session.release();
+    await quiesce([a.sim, b.sim]);
+
+    expect(a.replica.items).toEqual(["b1"]);
+  });
+
   it("needs a new load of the fight for a command it cannot execute", async () => {
     const server = new FakeServer();
     const a = peer(server, "A");

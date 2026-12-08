@@ -147,6 +147,10 @@ export class FightSyncSession {
   private resyncWhenLive = false;
   private disposed = false;
   private detached = false;
+  /** What the server pushes is kept and not executed: the fight here stays as it is. */
+  private holding = false;
+  /** Asking for what was missed waits for the hold to end. */
+  private resyncOnRelease = false;
   private failure: SyncFailure | null = null;
   private online = true;
 
@@ -259,11 +263,32 @@ export class FightSyncSession {
   /** Commands the server pushed. */
   receive(batch: ISyncBatch): void {
     if (this.disposed || this.detached || this.failure || !batch || !batch.items) { return; }
-    if (!this.live || this.fetching) {
+    if (!this.live || this.fetching || this.holding) {
       this.inbox.push(batch);
       return;
     }
     this.process(batch);
+  }
+
+  /**
+   * Keeps the fight here as it is until `release`: what the server pushes is kept and
+   * executed then. For taking the fight for saving, when the save can be stored as
+   * another fight: what others do meanwhile is stored with this one only.
+   */
+  hold(): void {
+    this.holding = true;
+  }
+
+  /** Executes what was kept since `hold`, and goes on following the fight. */
+  release(): void {
+    if (!this.holding) { return; }
+    this.holding = false;
+    if (this.disposed || this.detached || this.failure || !this.live) { return; }
+    this.drain();
+    if (this.resyncOnRelease) {
+      this.resyncOnRelease = false;
+      this.resync();
+    }
   }
 
   /**
@@ -276,6 +301,10 @@ export class FightSyncSession {
     }
     if (!this.live) {
       this.resyncWhenLive = true;
+      return Promise.resolve();
+    }
+    if (this.holding) {
+      this.resyncOnRelease = true;
       return Promise.resolve();
     }
     if (this.fetching) {
@@ -292,6 +321,12 @@ export class FightSyncSession {
         if (this.disposed || this.detached || this.failure) { return; }
         this.fetchAttempt = 0;
         this.setOnline(true);
+        if (this.holding) {
+          // asked for before the hold: it is asked for again when the hold ends
+          this.fetchAgain = false;
+          this.resyncOnRelease = true;
+          return;
+        }
 
         this.execute((page && page.items) || []);
         if (this.failure) { return; }
@@ -394,7 +429,7 @@ export class FightSyncSession {
   }
 
   private drain(): void {
-    while (this.inbox.length && this.live && !this.fetching && !this.failure) {
+    while (this.inbox.length && this.live && !this.fetching && !this.holding && !this.failure) {
       this.process(this.inbox.shift());
     }
   }

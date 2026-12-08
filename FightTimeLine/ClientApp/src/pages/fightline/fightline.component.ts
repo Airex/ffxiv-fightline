@@ -541,15 +541,25 @@ export class FightLineComponent implements OnInit, OnDestroy {
       return;
     }
 
+    const session = this.sync.session;
     this.dialogService
       .openSaveFight(
         () => this.serializeForSave(),
         // The save tells which commands are in it. For that every change made here
         // needs its place among those of the others, which the server gives.
-        () =>
-          this.sync.session
-            ? this.sync.session.settled(3000)
-            : Promise.resolve(true)
+        async () => {
+          if (!session) {
+            return true;
+          }
+          if (!(await session.settled(3000))) {
+            return false;
+          }
+          // Saved under a new id, the page goes on with the new fight, which has nothing of
+          // what others do from now on: that is stored for this fight only. The page stays
+          // as it is taken for saving until the dialog is closed.
+          session.hold();
+          return true;
+        }
       )
       .then((result) => {
         if (result !== null && result !== undefined) {
@@ -568,7 +578,9 @@ export class FightLineComponent implements OnInit, OnDestroy {
       .catch((reason) => {
         console.log(reason);
         this.notification.showFightNotSaved();
-      });
+      })
+      // still the fight of the page: what others did meanwhile is executed now
+      .finally(() => session?.release());
   }
 
   addJob(jobName: string, actorName?: string): void {
