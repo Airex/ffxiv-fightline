@@ -2,6 +2,7 @@ import { createController, createHolders } from "../tests/testFunctions";
 import { ChangeBossAttackCommand } from "./commands/ChangeBossAttackCommand";
 import { DamageType, IBossAbility, SettingsEnum, defaultFilter, defaultView } from "./Models";
 import { Utils } from "./Utils";
+import { JobStanceMap } from "./Maps/index";
 
 function createFightLine() {
   localStorage.setItem("lang", "en");
@@ -391,6 +392,49 @@ describe("FightTimeLineController view", () => {
     fightLine.controller.applyView(presenter.view);
 
     expect(isVertical(fightLine)).toEqual([false]);
+  });
+});
+
+describe("FightTimeLineController jobs", () => {
+  // Stances come from fights saved and commands stored by older versions only
+  function addStance(fightLine: ReturnType<typeof createFightLine>, job: string, id: string) {
+    const ability = fightLine.holders.abilities.getByParentId(job)[0];
+    fightLine.holders.stances.add(new JobStanceMap(ability.presenter, id, ability, ability.ability, {
+      start: Utils.getDateFromOffset("0:10"),
+      end: Utils.getDateFromOffset("0:40"),
+    }));
+  }
+
+  it("removes the stances of a job that is removed, and puts them back on undo", () => {
+    const fightLine = createFightLine();
+    fightLine.controller.addJob("war", "WAR");
+    fightLine.controller.addJob("whm", "WHM");
+    addStance(fightLine, "war", "s1");
+    addStance(fightLine, "whm", "s2");
+
+    fightLine.controller.removeJob("war");
+
+    expect(fightLine.holders.stances.getAll().map((it) => it.id)).toEqual(["s2"]);
+
+    fightLine.controller.undo();
+
+    expect(fightLine.holders.stances.getAll().map((it) => it.id).sort()).toEqual(["s1", "s2"]);
+    const stance = fightLine.holders.stances.get("s1");
+    expect(stance.ability).toBe(fightLine.holders.abilities.getByParentId("war")[0]);
+    expect(Utils.formatTime(stance.start)).toBe("00:10");
+  });
+
+  it("removes the stances of a job when adding it is undone", () => {
+    const fightLine = createFightLine();
+    fightLine.controller.addJob("whm", "WHM");
+    fightLine.controller.addJob("war", "WAR");
+    addStance(fightLine, "war", "s1");
+    addStance(fightLine, "whm", "s2");
+
+    fightLine.controller.undo();
+
+    expect(fightLine.holders.jobs.get("war")).toBeUndefined();
+    expect(fightLine.holders.stances.getAll().map((it) => it.id)).toEqual(["s2"]);
   });
 });
 
