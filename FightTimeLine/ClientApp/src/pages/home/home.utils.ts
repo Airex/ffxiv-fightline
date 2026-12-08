@@ -48,10 +48,12 @@ export interface RecencyGroup<T> {
   items: T[];
 }
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-function startOfDay(date: Date): number {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+/**
+ * Midnight of the day `days` calendar days before the day of `date`, in local time. Counted
+ * in days, not in 24 hours: where the clocks change a day has 23 or 25 hours.
+ */
+export function startOfDay(date: Date, days = 0): number {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate() - days).getTime();
 }
 
 export function recencyOf(timestamp: Date | string | undefined, now: Date): RecencyKey {
@@ -63,10 +65,10 @@ export function recencyOf(timestamp: Date | string | undefined, now: Date): Rece
   if (time >= today) {
     return "today";
   }
-  if (time >= today - DAY_MS) {
+  if (time >= startOfDay(now, 1)) {
     return "yesterday";
   }
-  if (time >= today - 6 * DAY_MS) {
+  if (time >= startOfDay(now, 6)) {
     return "week";
   }
   return "earlier";
