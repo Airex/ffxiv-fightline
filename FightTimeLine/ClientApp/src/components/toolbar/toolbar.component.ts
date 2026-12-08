@@ -78,7 +78,7 @@ export class ToolbarComponent implements OnInit, OnDestroy {
 
   get lastUpdated(): string {
     return this.lastUpdate
-      ? new Intl.DateTimeFormat(localeFor(this.translate.currentLang), { dateStyle: "medium" }).format(this.lastUpdate)
+      ? new Intl.DateTimeFormat(localeFor(this.translate.getCurrentLang()), { dateStyle: "medium" }).format(this.lastUpdate)
       : "";
   }
 

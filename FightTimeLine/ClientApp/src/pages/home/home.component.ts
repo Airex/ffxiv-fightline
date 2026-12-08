@@ -170,7 +170,7 @@ export class HomeComponent implements OnInit, OnDestroy {
   }
 
   ago(timestamp: Date | string | undefined): string {
-    return relativeTime(timestamp, this.now, this.translate.currentLang);
+    return relativeTime(timestamp, this.now, this.translate.getCurrentLang());
   }
 
   bossIcon(id: number): string {

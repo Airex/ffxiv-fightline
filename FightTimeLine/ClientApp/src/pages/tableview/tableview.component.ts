@@ -14,7 +14,7 @@ import { ActivatedRoute, Router } from "@angular/router";
 import { SettingsService } from "../../services/SettingsService";
 import * as S from "../../services/index";
 import * as M from "../../core/Models";
-import { NgProgressbar } from "ngx-progressbar";
+import { NgProgressRef } from "ngx-progressbar";
 import {
   NzContextMenuService,
   NzDropdownMenuComponent,
@@ -129,7 +129,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
   filterData: { [name: string]: string[] } = {};
 
   @ViewChild("sidepanel", { static: true }) sidepanel: SidepanelComponent;
-  @ViewChild("progressBar", { static: true }) progressBar: NgProgressbar;
+  @ViewChild("progressBar", { static: true, read: NgProgressRef }) progressBar: NgProgressRef;
   @ViewChild("actionMenu", { static: true }) actionMenu: NzDropdownMenuComponent;
   @ViewChildren(PingComponent) pings: QueryList<PingComponent>;
 
