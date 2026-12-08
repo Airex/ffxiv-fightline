@@ -535,5 +535,6 @@
 	"help.section.save-share": "保存・共有・共同編集",
 	"help.section.settings": "設定",
 	"help.section.shortcuts": "マウスとキーボード",
-	"help.section.faq": "よくある質問とトラブルシューティング"
+	"help.section.faq": "よくある質問とトラブルシューティング",
+	"sync.reloadWaits": "最後の変更（{{count}} 件）がまだサーバーに届いていません。届き次第、ページを再読み込みします。"
 }

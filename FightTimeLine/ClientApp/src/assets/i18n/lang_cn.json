@@ -535,5 +535,6 @@
 	"help.section.save-share": "保存、分享与协作",
 	"help.section.settings": "设置",
 	"help.section.shortcuts": "鼠标与键盘",
-	"help.section.faq": "常见问题与故障排除"
+	"help.section.faq": "常见问题与故障排除",
+	"sync.reloadWaits": "您最近的更改（{{count}} 项）尚未到达服务器。更改到达后，页面将重新加载。"
 }

@@ -535,5 +535,6 @@
 	"help.section.save-share": "help.section.save-share",
 	"help.section.settings": "help.section.settings",
 	"help.section.shortcuts": "help.section.shortcuts",
-	"help.section.faq": "help.section.faq"
+	"help.section.faq": "help.section.faq",
+	"sync.reloadWaits": "sync.reloadWaits"
 }

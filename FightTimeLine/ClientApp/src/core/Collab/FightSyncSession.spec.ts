@@ -523,6 +523,33 @@ describe("FightSyncSession receiving", () => {
     expect(stored(server).sort()).toEqual(["a1", "b1"]);
   });
 
+  it("tells that the server has every command made here once it needs a new load", async () => {
+    const server = running();
+    const a = peer(server, "A");
+    const b = peer(server, "B");
+
+    b.make("b1");
+    await b.sim.arrive();
+    const op = a.replica.make("a1");
+    op.rollback = () => {
+      throw new Error("cannot take it back");
+    };
+    a.sim.session.submit(op);
+    await a.sim.arrive();
+    await a.sim.answer();
+    // stored, but after b1, which did not arrive yet
+    expect(a.sim.session.pending).toBe(1);
+
+    await a.sim.push();
+    expect(a.sim.failure).toBe("inconsistent");
+
+    let settledWith: boolean = null;
+    a.sim.session.settled(1000).then((value) => (settledWith = value));
+    await settle();
+    expect(settledWith).toBe(true);
+    expect(a.sim.session.pending).toBe(0);
+  });
+
   it("tells once that commands of others changed the fight", async () => {
     const server = running();
     const a = peer(server, "A");

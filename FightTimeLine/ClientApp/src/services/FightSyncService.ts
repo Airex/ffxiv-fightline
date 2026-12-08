@@ -48,6 +48,8 @@ export class FightSyncService {
   private online = true;
   private hubState: HubState = "off";
   private pendingCount = 0;
+  // the page is about to be loaded again: what is done on it is not kept
+  private stopped = false;
 
   constructor(
     @Inject(fightServiceToken) private fightService: IFightService,
@@ -107,6 +109,7 @@ export class FightSyncService {
     this.current = session;
     this.online = true;
     this.pendingCount = 0;
+    this.stopped = false;
     this.hubState = this.hub.enabled ? "connecting" : "off";
 
     this.hub.join(fight, userName, origin, {
@@ -153,9 +156,50 @@ export class FightSyncService {
 
   /** A change made on this page, for the others that follow the fight. */
   submit(op: ILocalOp): void {
-    if (this.current) {
+    if (this.current && !this.stopped) {
       this.current.submit(op);
     }
+  }
+
+  /**
+   * Loads the page again, for a session that failed (see IFightSyncHandlers.reload).
+   * Nothing done on the page from now on is taken. What was done before is sent first:
+   * until the server has it the page stays as it is, and `waiting` is told how many
+   * changes it still waits for. Changes the server refuses are not waited for.
+   */
+  reloadWhenStored(reason: SyncFailure, reload: () => void, waiting?: (pending: number) => void): void {
+    const session = this.current;
+    this.stopped = true;
+    // a moment for the user to read why
+    const later = () =>
+      setTimeout(() => {
+        if (this.current === session) {
+          reload();
+        }
+      }, 1500);
+    if (!session || reason === "rejected") {
+      later();
+      return;
+    }
+
+    let told = false;
+    const wait = () =>
+      session.settled(3000).then((stored) => {
+        if (this.current !== session) {
+          return;
+        }
+        // what the server refuses is not sent again
+        if (stored || session.failed === "rejected") {
+          later();
+          return;
+        }
+        if (!told) {
+          told = true;
+          waiting?.(session.pending);
+        }
+        wait();
+      });
+    wait();
   }
 
   /**

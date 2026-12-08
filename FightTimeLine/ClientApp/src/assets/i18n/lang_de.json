@@ -535,5 +535,6 @@
 	"help.section.save-share": "Speichern, Teilen und Koop",
 	"help.section.settings": "Einstellungen",
 	"help.section.shortcuts": "Maus und Tastatur",
-	"help.section.faq": "FAQ und Fehlerbehebung"
+	"help.section.faq": "FAQ und Fehlerbehebung",
+	"sync.reloadWaits": "Deine letzten Änderungen ({{count}}) sind noch nicht beim Server angekommen. Die Seite wird neu geladen, sobald sie dort sind."
 }

@@ -67,6 +67,8 @@ import { ChangeBossAttackCommand } from "src/core/commands/ChangeBossAttackComma
 import { visibleFrameTemplate } from "src/core/Frame";
 import { SettingsSectionId } from "src/dialogs/settingsDialog/settings.model";
 import { exportFileName, MenuCommand } from "./menu/menu.model";
+import { TranslateService } from "@ngx-translate/core";
+import { marker } from "@biesbjerg/ngx-translate-extract-marker";
 
 @Component({
   selector: "fightline",
@@ -113,7 +115,8 @@ export class FightLineComponent implements OnInit, OnDestroy {
     private settingsService: SettingsService,
     private storage: LocalStorageService,
     public fightHubService: FightHubService,
-    public sync: FightSyncService
+    public sync: FightSyncService,
+    private translate: TranslateService
   ) {
     this.presenterManager = visStorage.presenter;
 
@@ -969,13 +972,18 @@ export class FightLineComponent implements OnInit, OnDestroy {
         ? "The server does not take changes to this fight. Loading it again."
         : "This page is out of step with the fight. Loading it again."
     );
-    const session = this.sync.session;
+    // nothing done on the page from now on is kept: it is not to be changed any more
+    this.dialogService.executeWithLoading("Loading...", () => {});
     // what was done here goes to the server first
-    const stored =
-      session && reason !== "rejected"
-        ? session.settled(3000)
-        : Promise.resolve(true);
-    stored.then(() => setTimeout(() => window.location.reload(), 1500));
+    this.sync.reloadWhenStored(
+      reason,
+      () => window.location.reload(),
+      (pending) =>
+        this.notification.warn(
+          this.translate.instant(marker("sync.reloadWaits"), { count: pending }),
+          0
+        )
+    );
   }
 
   ping(id: string, owner: boolean): void {

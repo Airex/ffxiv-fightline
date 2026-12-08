@@ -639,15 +639,27 @@ export class FightSyncSession {
   }
 
   private fail(reason: SyncFailure): void {
-    if (this.failure) { return; }
+    if (this.failure) {
+      // the fight is to be loaded again already: it is only told that sending ended
+      if (reason === "rejected" && this.failure !== "rejected") {
+        this.failure = reason;
+        this.clearTimer("sendTimer");
+      }
+      return;
+    }
     this.failure = reason;
     this.inbox = [];
     this.clearTimer("gapTimer");
     this.clearTimer("fetchTimer");
     if (reason === "rejected") {
       this.clearTimer("sendTimer");
+    } else {
+      // The fight is going to be loaded again. For that it only matters that the server
+      // has what was made here: what it stored does not wait for its place any more.
+      this.unconfirmed = this.unconfirmed.filter((it) => it.id === undefined);
     }
     this.listener.failed?.(reason);
+    this.confirmed();
   }
 
   private setOnline(online: boolean): void {

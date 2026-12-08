@@ -535,5 +535,6 @@
 	"help.section.save-share": "Enregistrer, partager et coopérer",
 	"help.section.settings": "Réglages",
 	"help.section.shortcuts": "Souris et clavier",
-	"help.section.faq": "FAQ et dépannage"
+	"help.section.faq": "FAQ et dépannage",
+	"sync.reloadWaits": "Vos dernières modifications ({{count}}) ne sont pas encore parvenues au serveur. La page sera rechargée dès qu'elles y seront."
 }
