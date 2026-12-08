@@ -11,7 +11,7 @@
     ></planMenu>
   </span>
   <span *ngIf="!planArea.compact" style="margin-left: 10px">
-    <nz-button-group>
+    <nz-space-compact>
       <button
         nz-button
         (click)="onUndo()"
@@ -28,7 +28,7 @@
       >
         <i nz-icon nzType="redo"></i>{{ "fightline.toolbar.redo" | translate }}
       </button>
-    </nz-button-group>
+    </nz-space-compact>
   </span>
   <span style="margin-left: 10px">
     <abilityFilter

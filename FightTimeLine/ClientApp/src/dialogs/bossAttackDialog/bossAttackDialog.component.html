@@ -1,5 +1,5 @@
 <div style="min-height: 420px">
-  <nz-tabset [nzSelectedIndex]="1">
+  <nz-tabs [nzSelectedIndex]="1">
     <nz-tab [nzDisabled]="true" [nzTitle]="header">
       <ng-template #header>
         <h3 class="header" nz-typography>
@@ -172,7 +172,7 @@
     >
       <syncDowntime #syncDowntime [data]="data"></syncDowntime>
     </nz-tab>
-  </nz-tabset>
+  </nz-tabs>
   <div *nzModalFooter>
     <button nz-button (click)="dialogRef.destroy()">
       {{ "dialog.cancel" | translate }}

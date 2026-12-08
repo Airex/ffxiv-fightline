@@ -1,4 +1,4 @@
-import { DataItem } from "ngx-vis/ngx-vis";
+import { DataItem } from "ngx-vis";
 import { AbilityUsageMap } from "./Maps/AbilityUsageMap";
 import { AbilityType, DamageType } from "./Models";
 import { BossAttackMap } from "./Maps";

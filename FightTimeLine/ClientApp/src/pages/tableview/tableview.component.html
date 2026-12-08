@@ -15,7 +15,7 @@
       <i nz-icon [nzType]="action.icon"></i
       ><span>{{ action.label | translate }}</span>
     </button>
-    <nz-button-group>
+    <nz-space-compact>
       <button
         nz-button
         (click)="undo()"
@@ -34,7 +34,7 @@
         <i nz-icon nzType="redo"></i
         ><span>{{ "fightline.toolbar.redo" | translate }}</span>
       </button>
-    </nz-button-group>
+    </nz-space-compact>
   </span>
   <span style="display: inline-flex; margin-left: 20px">
     <avatarWithPing
