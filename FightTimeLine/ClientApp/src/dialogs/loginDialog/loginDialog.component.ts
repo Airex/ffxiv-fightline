@@ -1,27 +1,41 @@
-import { Component, Inject, OnInit } from "@angular/core";
+import { AfterViewInit, Component, ElementRef, Inject, OnDestroy, OnInit, ViewChild } from "@angular/core";
 import { UntypedFormBuilder, UntypedFormGroup, Validators } from "@angular/forms";
 import { NzModalRef } from "ng-zorro-antd/modal";
+import { TranslateService } from "@ngx-translate/core";
 import { first } from 'rxjs/operators';
 import { IAuthenticationService } from "../../services/authentication/authentication.service-interface";
 import { authenticationServiceToken } from "../../services/authentication/authentication.service-provider";
 import { ScreenNotificationsService } from "../../services/ScreenNotificationsService";
+import { GoogleIdentityService, googleErrorKey } from "../../services/GoogleIdentityService";
+
+/** How the login dialog closed, for what opens next. */
+export type LoginDialogResult = {
+  signup?: boolean;
+  /** The Google account has no account here: the credential, to make one with a name. */
+  googleCredential?: string;
+};
 
 @Component({
   selector: "loginDialog",
   templateUrl: "./loginDialog.component.html",
   styleUrls: ["./loginDialog.component.css"]
 })
-export class LoginDialogComponent implements OnInit {
+export class LoginDialogComponent implements OnInit, AfterViewInit, OnDestroy {
   loginForm: UntypedFormGroup;
   loading = false;
   submitted = false;
   returnUrl: string;
+  googleAvailable = false;
+
+  @ViewChild("googleButton") googleButton: ElementRef<HTMLElement>;
 
   constructor(
     private formBuilder: UntypedFormBuilder,
     @Inject(authenticationServiceToken) private authenticationService: IAuthenticationService,
     private notification: ScreenNotificationsService,
-    public dialogRef: NzModalRef) {
+    private google: GoogleIdentityService,
+    private translate: TranslateService,
+    public dialogRef: NzModalRef<LoginDialogComponent, LoginDialogResult>) {
   }
 
   get f() { return this.loginForm.controls; }
@@ -34,6 +48,20 @@ export class LoginDialogComponent implements OnInit {
 
     // reset login status
     this.authenticationService.logout();
+  }
+
+  ngAfterViewInit(): void {
+    this.google
+      .renderButton(this.googleButton.nativeElement, this.onGoogleCredential, {
+        text: "signin_with",
+        dark: localStorage.getItem("theme") === "dark",
+        language: this.translate.currentLang,
+      })
+      .then((shown) => this.googleAvailable = shown);
+  }
+
+  ngOnDestroy(): void {
+    this.google.release(this.onGoogleCredential);
   }
 
   onLoginClick() {
@@ -61,6 +89,22 @@ export class LoginDialogComponent implements OnInit {
         });
   }
 
+  /** An arrow function: the same handler is given to Google and released. */
+  readonly onGoogleCredential = (credential: string): void => {
+    this.loading = true;
+    this.authenticationService.loginWithGoogle(credential)
+      .pipe(first())
+      .subscribe({
+        next: (outcome) => {
+          this.dialogRef.destroy(outcome === "registrationRequired" ? { googleCredential: credential } : {});
+        },
+        error: (error) => {
+          this.notification.error(this.translate.instant(googleErrorKey(error)));
+          this.loading = false;
+        }
+      });
+  };
+
   onSignUp() {
     this.dialogRef.destroy({ signup: true });
     return false;
@@ -70,4 +114,3 @@ export class LoginDialogComponent implements OnInit {
     this.dialogRef.destroy();
   }
 }
-

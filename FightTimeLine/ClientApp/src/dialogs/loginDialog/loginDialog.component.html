@@ -26,6 +26,11 @@
         "dialog.login.signUp" | translate
       }}</button>
     </div>
+    <div class="login-dialog__or" [hidden]="!googleAvailable">
+      <span>{{ "dialog.login.or" | translate }}</span>
+    </div>
+    <!-- laid out from the start, empty: Google sizes the button to its width -->
+    <div #googleButton class="login-dialog__google"></div>
     <div *nzModalFooter>
       <button nz-button type="button" (click)="onNoClick()">
         {{ "dialog.cancel" | translate }}

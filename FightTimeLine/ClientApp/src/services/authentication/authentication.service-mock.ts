@@ -1,6 +1,6 @@
 import { Injectable, EventEmitter, Output } from '@angular/core';
 import { Observable, of } from 'rxjs';
-import { IAuthenticationService } from "./authentication.service-interface";
+import { GoogleSignInOutcome, IAuthenticationService } from "./authentication.service-interface";
 
 @Injectable()
 export class AuthenticationMockService implements IAuthenticationService {
@@ -15,6 +15,21 @@ export class AuthenticationMockService implements IAuthenticationService {
     this.authenticatedChanged.emit();
     this.usernameChanged.emit();
     return of(null);
+  }
+
+  // in development every Google account is signed in, as "Google user"
+  loginWithGoogle(credential: string): Observable<GoogleSignInOutcome> {
+    this.login("Google user", null);
+    return of("signedIn");
+  }
+
+  registerWithGoogle(credential: string, username: string): Observable<void> {
+    this.login(username, null);
+    return of(undefined);
+  }
+
+  linkGoogle(credential: string): Observable<void> {
+    return of(undefined);
   }
 
   logout(): Observable<any> {

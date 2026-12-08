@@ -98,6 +98,9 @@
             {{ "component.toolbar.signedInAs" | translate: { name: authenticationService.username } }}
           </li>
           <li nz-menu-divider></li>
+          <li *ngIf="googleAvailable" nz-menu-item (click)="linkGoogle()">
+            <i nz-icon nzType="google"></i>{{ "component.toolbar.linkGoogle" | translate }}
+          </li>
           <li nz-menu-item (click)="logout()">
             <i nz-icon nzType="logout"></i>{{ "component.toolbar.signOut" | translate }}
           </li>

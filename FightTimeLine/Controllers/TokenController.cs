@@ -1,16 +1,11 @@
-using System.Collections.Generic;
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
-using System.Text;
 using System.Threading.Tasks;
+using FightTimeLine.Auth;
 using FightTimeLine.DataLayer;
 using FightTimeLine.DataModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
-using Microsoft.IdentityModel.Tokens;
 
 namespace FightTimeLine.Controllers
 {
@@ -18,13 +13,13 @@ namespace FightTimeLine.Controllers
     public class TokenController : Controller
     {
         private readonly FightTimelineDataContext _dataContext;
-        private readonly IConfiguration _configuration;
+        private readonly TokenIssuer _tokenIssuer;
         private ILogger<TokenController> _logger;
 
-        public TokenController(FightTimelineDataContext dataContext, IConfiguration configuration, ILogger<TokenController> logger)
+        public TokenController(FightTimelineDataContext dataContext, TokenIssuer tokenIssuer, ILogger<TokenController> logger)
         {
             _dataContext = dataContext;
-            _configuration = configuration;
+            _tokenIssuer = tokenIssuer;
             _logger = logger;
         }
 
@@ -33,6 +28,11 @@ namespace FightTimeLine.Controllers
         [Route("[action]")]
         public async Task<IActionResult> CreateToken([FromBody] LoginModel login)
         {
+            // An account made with Google has no password (NULL), and the query below would
+            // match a missing password to it: a password is required.
+            if (string.IsNullOrEmpty(login?.Username) || string.IsNullOrEmpty(login.Password))
+                return Unauthorized();
+
             _logger.LogInformation("Creating token for user {User}", login.Username);
             IActionResult response = Unauthorized();
             var user = await Authenticate(login).ConfigureAwait(false);
@@ -40,12 +40,12 @@ namespace FightTimeLine.Controllers
             if (user != null)
             {
                 _logger.LogInformation("User {User} authenticated", login.Username);
-                var tokenString = BuildToken(user);
+                var tokenString = _tokenIssuer.Issue(user);
                 response = Ok(new { token = tokenString });
             }
             else
             {
-                _logger.LogInformation("User {User} unauthenticated", login.Username);    
+                _logger.LogInformation("User {User} unauthenticated", login.Username);
             }
             return response;
         }
@@ -57,27 +57,8 @@ namespace FightTimeLine.Controllers
             _logger.LogInformation("User {User} found: {Found}", login.Username, found!=null);
             return found;
         }
-
-        private string BuildToken(UserEntity user)
-        {
-            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["Jwt:Key"]));
-            var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
-
-            var claims = new List<Claim>()
-            {
-                new(JwtRegisteredClaimNames.Sub, user.Name),
-            };
-
-            var token = new JwtSecurityToken(_configuration["Jwt:Issuer"],
-                "ffxivclient",
-                expires: null,
-                signingCredentials: creds,
-                claims: claims);
-
-            return new JwtSecurityTokenHandler().WriteToken(token);
-        }
     }
 
 
-   
+
 }

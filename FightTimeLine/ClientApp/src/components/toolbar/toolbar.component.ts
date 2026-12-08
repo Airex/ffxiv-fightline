@@ -1,4 +1,5 @@
-import { Component, Input, Output, EventEmitter, Inject } from "@angular/core";
+import { Component, Input, Output, EventEmitter, Inject, OnInit } from "@angular/core";
+import { GoogleIdentityService } from "../../services/GoogleIdentityService";
 import { Router } from "@angular/router";
 import { DialogService } from "../../services/index";
 import { ScreenNotificationsService } from "../../services/ScreenNotificationsService";
@@ -16,7 +17,10 @@ import { TOOLBAR_LANGUAGES, initialsOf, latestChangeDate } from "./toolbar.utils
   templateUrl: "./toolbar.component.html",
   styleUrls: ["./toolbar.component.css"],
 })
-export class ToolbarComponent {
+export class ToolbarComponent implements OnInit {
+
+  /** True when the site offers Google sign-in: the account menu offers to link a Google account. */
+  googleAvailable = false;
 
   /** True on pages other than home: the brand becomes a compact home link. */
   @Input() showHome: boolean;
@@ -35,8 +39,13 @@ export class ToolbarComponent {
     private changeNotesService: ChangeNotesService,
     private router: Router,
     private visStorage: VisStorageService,
-    private translate: TranslateService
+    private translate: TranslateService,
+    private google: GoogleIdentityService
   ) {
+  }
+
+  ngOnInit(): void {
+    this.google.available().then((available) => this.googleAvailable = available);
   }
 
   get currentLangCode(): string {
@@ -132,6 +141,10 @@ export class ToolbarComponent {
 
   changeTheme() {
     (window as any).changeTheme(this.darkTheme ? "default" : "dark");
+  }
+
+  linkGoogle() {
+    this.dialogService.openGoogleLink();
   }
 
   logout() {
