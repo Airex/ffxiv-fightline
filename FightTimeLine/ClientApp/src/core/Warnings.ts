@@ -52,7 +52,7 @@ export namespace Warnings {
       message: `attack damage is not set`,
       category: "Mitigation",
       type: "warning",
-      icon: "https://xivapi.com/c/BNpcName.png",
+      icon: "/assets/images/enemy.png",
       source: attack.id,
     };
   }
