@@ -62,7 +62,10 @@ export function setTypes(abilities: IAbilityFilter | undefined, keys: readonly A
   return result;
 }
 
-/** The boss attack filter of a plan saved before it had one: everything is shown. */
+/**
+ * The boss attack filter of a plan saved before it had one: everything is shown. A filter saved
+ * without a source for imported attacks gets the one the panel shows, damage.
+ */
 function attacksOf(filter: IFilter | undefined, tags: readonly string[], sources: readonly string[]): IBossAttackFilter {
   return {
     tags: allValues(tags),
@@ -71,7 +74,8 @@ function attacksOf(filter: IFilter | undefined, tags: readonly string[], sources
     isPhysical: true,
     isUnaspected: true,
     keywords: [],
-    ...filter?.attacks
+    ...filter?.attacks,
+    fflogsSource: filter?.attacks?.fflogsSource === "cast" ? "cast" : "damage"
   };
 }
 
