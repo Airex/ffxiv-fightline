@@ -83,3 +83,161 @@ mat-footer-row, mat-row {
   background-color: #fff2f0;
   color: #a8071a;
 }
+
+
+/* the buttons that change the plan, in the top bar */
+.tv-edit-bar {
+  display: inline-flex;
+  gap: 8px;
+  margin-left: 10px;
+}
+
+/* the reset at the top of this file takes the padding of every element of the page
+   away; the controls below need theirs */
+.tv-edit-bar .ant-btn {
+  padding: 4px 15px;
+}
+
+/* the ⋯ of a row and the + of a cell show on the row or cell under the pointer */
+.tv-cell {
+  position: relative;
+}
+
+.tv-row-menu,
+.tv-cell-add {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid #d9d9d9;
+  border-radius: 4px;
+  background: #fff;
+  color: #595959;
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.1s;
+  z-index: 1;
+}
+
+.tv-row-menu {
+  left: 2px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.tv-cell-add {
+  right: 2px;
+  bottom: 2px;
+}
+
+.tv-row:hover .tv-row-menu,
+.tv-cell:hover .tv-cell-add,
+.tv-row-menu:focus-visible,
+.tv-cell-add:focus-visible {
+  opacity: 1;
+}
+
+.tv-row-menu:hover,
+.tv-cell-add:hover {
+  border-color: #1677ff;
+  color: #1677ff;
+}
+
+/* a touch screen has no pointer over a row: the buttons always show */
+@media (hover: none) {
+  .tv-row-menu,
+  .tv-cell-add {
+    opacity: 0.8;
+  }
+}
+
+.tv-row-selected > td {
+  box-shadow: inset 0 1px 0 #1677ff, inset 0 -1px 0 #1677ff;
+}
+
+/* a cell edited in place: a double click opens its text box */
+.tv-editable {
+  cursor: text;
+}
+
+.tv-edit-input {
+  width: 100%;
+  min-width: 64px;
+  padding: 0 6px;
+}
+
+/* below the cell, over the next rows: a narrow column has no room for it */
+.tv-edit-error {
+  position: absolute;
+  left: 0;
+  top: 100%;
+  z-index: 2;
+  padding: 2px 8px;
+  border: 1px solid #ffccc7;
+  border-radius: 4px;
+  background: #fff2f0;
+  color: #a8071a;
+  font-size: 12px;
+  line-height: 18px;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+}
+
+:host-context(body.dark) .tv-edit-error {
+  border-color: #5c2223;
+  background: #2a1215;
+  color: #ffa39e;
+}
+
+:host-context(body.dark) .tv-row-menu,
+:host-context(body.dark) .tv-cell-add {
+  border-color: #434343;
+  background: #1f1f1f;
+  color: #bfbfbf;
+}
+
+/* the menu is drawn in the overlay, outside this component */
+::ng-deep .tv-menu {
+  min-width: 200px;
+  padding: 4px !important;
+}
+
+::ng-deep .tv-menu li.ant-dropdown-menu-item,
+::ng-deep .tv-menu .ant-dropdown-menu-submenu-title {
+  padding: 5px 12px;
+}
+
+/* ng-zorro puts what an item holds in one of these spans: icon, label and key in a row */
+::ng-deep .tv-menu .ant-menu-title-content,
+::ng-deep .tv-menu .ant-dropdown-menu-title-content {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+}
+
+::ng-deep .tv-menu .ant-dropdown-menu-item-group-title {
+  padding: 5px 12px;
+}
+
+::ng-deep .tv-menu .ant-dropdown-menu-item-group-list {
+  margin: 0;
+  padding: 0;
+}
+
+::ng-deep .tv-menu .tv-menu-key {
+  margin-left: auto;
+  padding-left: 24px;
+  color: #8c8c8c;
+  font-size: 12px;
+}
+
+::ng-deep .tv-menu .tv-menu-icon {
+  width: 18px;
+  height: 18px;
+}

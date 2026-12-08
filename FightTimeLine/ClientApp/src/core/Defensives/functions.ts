@@ -361,6 +361,32 @@ export function calculateDefsForAttack(
   };
 }
 
+/**
+ * Whether the ability can be used so that its effect is on at the attack: it is off
+ * recast at some time between the attack less the effect's duration and the attack.
+ * `usageExceptId` is a usage left out, as when it is the one being moved.
+ */
+export function isAbilityAvailableForAttack(
+  holders: Holders,
+  ability: AbilityMap,
+  attack: BossAttackMap,
+  usageExceptId?: string
+): boolean {
+  const availableRanges = getAvailableRangesForAbility(
+    holders,
+    usageExceptId
+  )(ability);
+  if (!availableRanges) return true;
+
+  const duration = calculateDuration(ability.ability);
+  const targetRange = {
+    start: new Date(attack.startAsNumber - duration * 1000),
+    end: new Date(attack.startAsNumber),
+  } as Range;
+
+  return availableRanges.some((r) => !!intersect(r.data as Range, targetRange));
+}
+
 export function calculateAvailDefsForAttack(
   holders: Holders,
   attackId: string,
@@ -379,24 +405,9 @@ export function calculateAvailDefsForAttack(
     return it.isDef;
   });
 
-  const intersected = defAbilities.filter((it) => {
-    const availableRanges = getAvailableRangesForAbility(
-      holders,
-      usageExceptId
-    )(it);
-    if (!availableRanges) return true;
-
-    const duration = calculateDuration(it.ability);
-    const minAttack = new Date(bossAttack.startAsNumber - duration * 1000);
-    const maxAttack = new Date(bossAttack.startAsNumber);
-    const targetRange = { start: minAttack, end: maxAttack } as Range;
-
-    const firstIntersected = availableRanges.find((r) =>
-      intersect(r.data as Range, targetRange)
-    );
-
-    return Boolean(firstIntersected);
-  });
+  const intersected = defAbilities.filter((it) =>
+    isAbilityAvailableForAttack(holders, it, bossAttack, usageExceptId)
+  );
 
   const values = intersected.map((it) => {
     const jobMap = it.job;

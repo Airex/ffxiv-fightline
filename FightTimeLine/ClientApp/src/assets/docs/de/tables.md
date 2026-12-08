@@ -19,12 +19,21 @@ Eine Tabelle zeigt den Plan als Liste der Boss-Angriffe, jeweils mit dem, was de
 
 ## In einer Tabelle bearbeiten
 
-In den Tabellen, die mit **Als Tabelle öffnen** geöffnet wurden, kannst du auch Cooldowns verschieben:
+In den Tabellen, die mit **Als Tabelle öffnen** geöffnet wurden, kannst du den Plan ändern. Jede Änderung landet im Plan und erreicht die anderen. **Rückgängig** und **Wiederherstellen** in der oberen Leiste (oder Ctrl+Z und Ctrl+Y) nehmen zurück, was du getan hast. Auf einem Handy kann die Tabelle nur gelesen werden.
 
-- Ziehe das Symbol einer Fähigkeit aus der Zeile eines Angriffs in die Zeile eines anderen Angriffs, in derselben Job-Spalte. Die Zeilen, in die es passt, werden grün.
-- Wenn du es loslässt, wird die Fähigkeit auf einen passenden Zeitpunkt vor diesem Angriff verschoben.
+**Angriffe**
 
-Alle Änderungen landen im Plan und können dort rückgängig gemacht werden.
+- **Angriff hinzufügen** in der oberen Leiste fügt einen Angriff 10 Sekunden nach dem letzten hinzu, mit demselben Dialog wie im Plan.
+- Zeige auf eine Zeile und klicke auf **⋯** an ihrem Anfang, oder klicke mit der rechten Maustaste auf die Zeile, um ihr Menü zu öffnen: **Angriff bearbeiten…**, **Angriff danach einfügen…**, **Angriff duplizieren**, **Angriff kopieren**, **Nach diesem Angriff einfügen** und **Angriff löschen**. Hier kopierte Angriffe kannst du im Plan einfügen, und umgekehrt.
+- Doppelklicke auf die Zeit oder den Namen eines Angriffs, um sie direkt in der Zelle zu ändern. Enter speichert, Esc bricht ab.
+- Klicke auf einen Angriff, um ihn auszuwählen. Dann löscht ihn **Delete**, **Enter** bearbeitet ihn, **Ctrl+C** kopiert ihn, **Ctrl+V** fügt nach ihm ein und **Ctrl+D** dupliziert ihn.
+
+**Cooldowns**
+
+- Zeige in der Tabelle **Verteidigung** auf die Zelle eines Jobs und klicke auf **+**: Es listet die Defensiv-Cooldowns dieses Jobs auf, die den Angriff abdecken können. Der gewählte wird zu einem passenden Zeitpunkt vor dem Angriff eingesetzt.
+- Klicke mit der rechten Maustaste auf einen Cooldown und wähle **Cooldown entfernen**, oder klicke ihn an und drücke **Delete**.
+- Ziehe das Symbol eines Cooldowns aus der Zeile eines Angriffs in die Zeile eines anderen Angriffs, in derselben Job-Spalte. Die Zeilen, in die es passt, werden grün. Wenn du es loslässt, wird der Cooldown auf einen passenden Zeitpunkt vor diesem Angriff verschoben.
+- In **Mitigation mit Fähigkeiten** setzt oder entfernst du ein Häkchen.
 
 ## Optionen
 

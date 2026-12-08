@@ -19,12 +19,21 @@ Un tableau présente le plan comme une liste d'attaques du boss, avec ce que vot
 
 ## Modifier dans un tableau
 
-Dans les tableaux ouverts avec **Ouvrir en tableau**, vous pouvez aussi déplacer des cooldowns :
+Dans les tableaux ouverts avec **Ouvrir en tableau**, vous pouvez modifier le plan. Chaque modification va dans le plan et parvient aux autres. **Annuler** et **Rétablir** dans la barre du haut (ou Ctrl+Z et Ctrl+Y) reviennent sur ce que vous avez fait. Sur un téléphone, le tableau est en lecture seule.
 
-- Faites glisser l'icône d'une capacité de la ligne d'une attaque vers la ligne d'une autre attaque, dans la colonne du même job. Les lignes où elle peut aller deviennent vertes.
-- Quand vous la déposez, la capacité est déplacée à un bon moment avant cette attaque.
+**Attaques**
 
-Toutes les modifications vont dans le plan et peuvent y être annulées.
+- **Ajouter une attaque** dans la barre du haut ajoute une attaque 10 secondes après la dernière, avec la même boîte de dialogue que sur le plan.
+- Pointez une ligne et cliquez sur **⋯** à son début, ou faites un clic droit sur la ligne, pour ouvrir son menu : **Modifier l'attaque…**, **Insérer une attaque après…**, **Dupliquer l'attaque**, **Copier l'attaque**, **Coller après cette attaque** et **Supprimer l'attaque**. Les attaques copiées ici peuvent être collées sur le plan, et inversement.
+- Double-cliquez sur le temps ou le nom d'une attaque pour le modifier dans sa cellule. Entrée enregistre, Échap annule.
+- Cliquez sur une attaque pour la sélectionner. Ensuite **Delete** la supprime, **Enter** la modifie, **Ctrl+C** la copie, **Ctrl+V** colle après elle et **Ctrl+D** la duplique.
+
+**Cooldowns**
+
+- Dans le tableau **Défense**, pointez la cellule d'un job et cliquez sur **+** : la liste montre les défenses de ce job qui peuvent couvrir l'attaque. Celle que vous choisissez est utilisée à un bon moment avant l'attaque.
+- Faites un clic droit sur un cooldown et choisissez **Retirer la compétence**, ou cliquez dessus et appuyez sur **Delete**.
+- Faites glisser l'icône d'un cooldown de la ligne d'une attaque vers la ligne d'une autre attaque, dans la colonne du même job. Les lignes où il peut aller deviennent vertes. Quand vous le déposez, le cooldown est déplacé à un bon moment avant cette attaque.
+- Dans **Atténuations avec capacités**, cochez ou décochez une case.
 
 ## Options
 

@@ -1,8 +1,8 @@
-import { IExportColumn, IExportCell, ITableOptions } from "src/core/ExportModels";
-import { Holders } from "src/core/Holders";
-import { BossAttackMap } from "src/core/Maps";
-import { BaseColumnTemplate, IColumnTemplate } from "src/core/TableModels";
-import { Utils } from "src/core/Utils";
+import { IExportColumn, IExportCell, ITableOptions } from "../../ExportModels";
+import { Holders } from "../../Holders";
+import { BossAttackMap } from "../../Maps";
+import { BaseColumnTemplate, IColumnTemplate } from "../../TableModels";
+import { Utils } from "../../Utils";
 
 export class TimeColumn extends BaseColumnTemplate implements IColumnTemplate<BossAttackMap> {
   buildHeader(data: Holders): IExportColumn {
@@ -31,21 +31,21 @@ export class TimeColumn extends BaseColumnTemplate implements IColumnTemplate<Bo
   }
 
   buildCell(data: Holders, attack: BossAttackMap): IExportCell {
+    // the downtime the attack is in, looked up once: the page asks for its colour on every redraw
+    const downtime = data.bossDownTime.first((d) =>
+      Utils.inRange(Utils.formatTime(d.start), Utils.formatTime(d.end), attack.offset)
+    );
+    const color = (downtime && downtime.color) || "";
+    const downtimeId = downtime && downtime.id;
+
     return this.text({
       text: attack.offset,
       align: "center",
       ignoreShowText: true,
-      refId: (data.bossDownTime.first(d =>
-        Utils.inRange(Utils.formatTime(d.start), Utils.formatTime(d.end), attack.offset)) || { id: null }).id,
+      refId: (downtime || { id: null }).id,
       disableUnique: true,
-      colorFn: (a) => {
-        const dt = data.bossDownTime.first(d => Utils.inRange(Utils.formatTime(d.start), Utils.formatTime(d.end), a.offset));
-        return dt && dt.color || "";
-      },
-      bgRefIdFn: (a) => {
-        const dt = data.bossDownTime.first(d => Utils.inRange(Utils.formatTime(d.start), Utils.formatTime(d.end), attack.offset));
-        return dt && dt.id;
-      }
+      colorFn: () => color,
+      bgRefIdFn: () => downtimeId,
     });
   }
 

@@ -19,12 +19,21 @@ A table shows the plan as a list of boss attacks with what your party does for e
 
 ## Editing in a table
 
-In the tables opened with **Open as Table**, you can also move cooldowns:
+In the tables opened with **Open as Table**, you can change the plan. Every change goes into the plan and reaches the others. **Undo** and **Redo** in the top bar (or Ctrl+Z and Ctrl+Y) take back what you did. On a phone the table can only be read.
 
-- Drag an ability's icon from one attack's row to another attack's row in the same job's column. The rows where it can go turn green.
-- When you drop it, the ability is moved to a good time before that attack.
+**Attacks**
 
-All changes go into the plan and can be undone there.
+- **Add attack** in the top bar adds an attack 10 seconds after the last one, with the same dialog as on the plan.
+- Point at a row and click **⋯** at its start, or right-click the row, for its menu: **Edit attack…**, **Insert attack after…**, **Duplicate attack**, **Copy attack**, **Paste after this attack** and **Delete attack**. Attacks copied here can be pasted on the plan, and the other way round.
+- Double-click the time or the name of an attack to change it in its cell. Enter saves, Esc cancels.
+- Click an attack to select it. Then **Delete** removes it, **Enter** edits it, **Ctrl+C** copies it, **Ctrl+V** pastes after it and **Ctrl+D** duplicates it.
+
+**Cooldowns**
+
+- In the **Defence** table, point at a job's cell and click **+**: it lists the defensives of that job that can cover the attack. The one you pick is used at a good time before the attack.
+- Right-click a cooldown and choose **Remove cooldown**, or click it and press **Delete**.
+- Drag a cooldown's icon from one attack's row to another attack's row, in the same job's column. The rows where it can go turn green. When you drop it, the cooldown moves to a good time before that attack.
+- In **Mitigations with abilities**, tick or untick a box.
 
 ## Options
 

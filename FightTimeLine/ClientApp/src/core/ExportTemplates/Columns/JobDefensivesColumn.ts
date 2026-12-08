@@ -1,18 +1,35 @@
-import { isLevelInRange } from "src/core/Defensives/functions";
+import { isLevelInRange } from "../../Defensives/functions";
 import {
   IExportCell,
   IExportColumn,
   IExportItem,
   IExportItemCommon,
   ITableOptions,
-} from "src/core/ExportModels";
-import { Holders } from "src/core/Holders";
-import { JobsMapHolder } from "src/core/Holders/JobsMapHolder";
-import { AbilityUsageMap, BossAttackMap, JobMap } from "src/core/Maps";
-import { AbilityType, SettingsEnum } from "src/core/Models";
-import { BaseColumnTemplate, IColumnTemplate } from "src/core/TableModels";
-import { Utils } from "src/core/Utils";
-import { IJobRegistryService } from "src/services/jobregistry.service-interface";
+} from "../../ExportModels";
+import { Holders } from "../../Holders";
+import { JobsMapHolder } from "../../Holders/JobsMapHolder";
+import { AbilityUsageMap, BossAttackMap, JobMap } from "../../Maps";
+import { AbilityType, SettingsEnum } from "../../Models";
+import {
+  BaseColumnTemplate,
+  IColumnTemplate,
+  wholeSecond,
+} from "../../TableModels";
+import { Utils } from "../../Utils";
+import { IJobRegistryService } from "../../../services/jobregistry.service-interface";
+
+type Candidate = {
+  usage: AbilityUsageMap;
+  isDefence: boolean;
+  isHealing: boolean;
+  /** when the effect starts and ends, cut to whole seconds */
+  start: number;
+  end: number;
+  levelValid: boolean;
+  validForColumn: boolean;
+  targetIcon?: string;
+  filterFn?: (a: string[]) => boolean;
+};
 
 export class JobDefensivesColumn
   extends BaseColumnTemplate
@@ -30,7 +47,8 @@ export class JobDefensivesColumn
     super();
   }
   used = new Set<string>();
-  private jobAbilities: AbilityUsageMap[];
+  /** The usages of the job that can show in the column, worked out once for the table. */
+  private candidates: Candidate[];
 
   buildHeader(data: Holders): IExportColumn {
     const filters = !this.afFilter
@@ -56,85 +74,68 @@ export class JobDefensivesColumn
   }
 
   buildCell(data: Holders, attack: BossAttackMap): IExportCell {
-    const jobs = data.jobs;
-
-    if (!this.jobAbilities) {
-      this.jobAbilities = data.itemUsages.filter(
-        (i) => i.ability.job.id === this.job.id
-      );
+    if (!this.candidates) {
+      this.candidates = this.createCandidates(data);
     }
 
-    const items = this.createItems(attack, jobs);
+    const items = this.createItems(attack);
     return this.items(items, { disableUnique: this.coverAll });
   }
 
-  private createItems(attack: BossAttackMap, jobs: JobsMapHolder): IExportItemCommon[] {
-    return this.jobAbilities.reduce((acc, usage) => {
-      const isDefence = this.isDefence(usage.ability.ability.abilityType);
-      const isHealing = this.isHealing(usage.ability.ability.abilityType);
+  /**
+   * What does not depend on the attack: the type, the level and the times of each
+   * usage. Usages that never show in the column are left out.
+   */
+  private createCandidates(data: Holders): Candidate[] {
+    return data.itemUsages
+      .filter((usage) => usage.ability.job.id === this.job.id)
+      .map((usage) => {
+        const type = usage.ability.ability.abilityType;
+        const start = wholeSecond(usage.startAsNumber);
+        return {
+          usage,
+          isDefence: this.isDefence(type),
+          isHealing: this.isHealing(type),
+          start,
+          end: this.endOfMs(start, usage.calculatedDuration),
+          levelValid: isLevelInRange(
+            [
+              usage.ability.ability.levelAcquired,
+              usage.ability.ability.levelRemoved,
+            ],
+            this.level
+          ),
+          validForColumn: this.isValidForColumn(type),
+        } as Candidate;
+      })
+      .filter((c) => c.levelValid && c.validForColumn)
+      .map((c) => ({
+        ...c,
+        targetIcon: this.buildTargetIcon(c.usage, data.jobs),
+        filterFn: this.createItemFilter(c.usage),
+      }));
+  }
 
-      const levelValid = isLevelInRange(
-        [
-          usage.ability.ability.levelAcquired,
-          usage.ability.ability.levelRemoved,
-        ],
-        this.level
-      );
+  private createItems(attack: BossAttackMap): IExportItemCommon[] {
+    const at = wholeSecond(attack.startAsNumber);
+    const [nearFrom, nearTo] = this.healingRange || [-5, 5];
+
+    return this.candidates.reduce((acc, c) => {
+      const usage = c.usage;
       const coverAll = this.coverAll || !this.used.has(usage.id);
-      const sameJob = usage.ability.job.id === this.job.id;
-      const isValidForColumn = this.isValidForColumn(
-        usage.ability.ability.abilityType
-      );
-      const goodForDefence =
-        isDefence &&
-        this.isOffsetInRange(
-          attack.attack.offset,
-          Utils.formatTime(usage.start),
-          this.offsetFromDuration(
-            Utils.formatTime(usage.start),
-            usage.calculatedDuration
-          )
-        );
+      const goodForDefence = c.isDefence && this.inRangeMs(at, c.start, c.end);
       const goodForHealing =
         this.showHealing &&
-        isHealing &&
-        this.isOffsetNear(
-          attack.attack.offset,
-          Utils.formatTime(usage.start),
-          this.healingRange || [-5, 5]
-        );
+        c.isHealing &&
+        c.start - at >= nearFrom * 1000 &&
+        c.start - at <= nearTo * 1000;
 
-      const condition =
-        levelValid &&
-        coverAll &&
-        sameJob &&
-        isValidForColumn &&
-        (goodForDefence || goodForHealing);
-
-      if (!condition || acc.some((a) => a.text === usage.ability.translated)) {
+      if (
+        !coverAll ||
+        !(goodForDefence || goodForHealing) ||
+        acc.some((a) => a.text === usage.ability.translated)
+      ) {
         return acc;
-      }
-
-      const filterFn = (a: string[]) => {
-        if (!this.afFilter) {
-          const solo =
-            (usage.ability.hasValue(AbilityType.SelfDefense) ||
-              usage.ability.hasValue(AbilityType.TargetDefense) ||
-              usage.ability.hasValue(AbilityType.SelfShield)) &&
-            a.indexOf("solo") >= 0;
-          const party =
-            ((usage.ability.ability.abilityType &
-              AbilityType.PartyDefense) ===
-              AbilityType.PartyDefense ||
-              (usage.ability.ability.abilityType &
-                AbilityType.PartyShield) ===
-                AbilityType.PartyShield) &&
-            a.indexOf("party") >= 0;
-
-          return solo || party;
-        } else {
-          return a.indexOf(usage.ability.ability.name) >= 0;
-        }
       }
 
       const result = {
@@ -143,24 +144,44 @@ export class JobDefensivesColumn
         icon: usage.ability.ability.icon,
         refId: usage.id,
         tooltip: usage.ability.translated,
-        color: isHealing ? "green" : undefined,
-        targetIcon: this.buildTargetIcon(usage, jobs),
+        color: c.isHealing ? "green" : undefined,
+        targetIcon: c.targetIcon,
         usageOffset: Utils.offsetDiff(
           Utils.formatTime(usage.start),
           Utils.formatTime(attack.start)
         ),
         clone: this.used.has(usage.id),
-        filterFn,
+        filterFn: c.filterFn,
       } as IExportItemCommon;
 
-      if (!this.used.has(usage.id)) {
-        this.used.add(usage.id);
-      }
-
+      this.used.add(usage.id);
       acc.push(result);
 
       return acc;
     }, [] as IExportItemCommon[]);
+  }
+
+  /** The column filter: by solo or party effect, or by the name of the ability. */
+  private createItemFilter(usage: AbilityUsageMap) {
+    return (a: string[]) => {
+      if (!this.afFilter) {
+        const solo =
+          (usage.ability.hasValue(AbilityType.SelfDefense) ||
+            usage.ability.hasValue(AbilityType.TargetDefense) ||
+            usage.ability.hasValue(AbilityType.SelfShield)) &&
+          a.indexOf("solo") >= 0;
+        const party =
+          ((usage.ability.ability.abilityType & AbilityType.PartyDefense) ===
+            AbilityType.PartyDefense ||
+            (usage.ability.ability.abilityType & AbilityType.PartyShield) ===
+              AbilityType.PartyShield) &&
+          a.indexOf("party") >= 0;
+
+        return solo || party;
+      } else {
+        return a.indexOf(usage.ability.ability.name) >= 0;
+      }
+    };
   }
 
   private isValidForColumn(type: AbilityType) {

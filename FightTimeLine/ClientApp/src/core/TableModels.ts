@@ -14,7 +14,17 @@ import {
 import { Holders } from "./Holders";
 import { AbilityUsageMap, BossAttackMap } from "./Maps";
 import { IAbility, IBossAbility, TimeOffset } from "./Models";
-import { Utils } from "./Utils";
+import { Utils, startOffsetConst } from "./Utils";
+
+/**
+ * A time as the table compares times: cut to the whole second, towards the start of
+ * the fight. It is what formatting a time as "mm:ss" and reading it back gives, done
+ * without the text (fights are shorter than an hour, which "mm:ss" cannot show).
+ */
+export function wholeSecond(time: number | Date): number {
+  const ms = time.valueOf() - startOffsetConst;
+  return startOffsetConst + Math.trunc(ms / 1000) * 1000;
+}
 
 export interface IColumnTemplate<RowData> {
   buildHeader(data: Holders): IExportColumn;
@@ -67,6 +77,16 @@ export abstract class BaseColumnTemplate {
     );
   }
 
+  /** isOffsetInRange on times already cut to whole seconds (see wholeSecond). */
+  protected inRangeMs(point: number, start: number, end: number): boolean {
+    return start <= point && end >= point;
+  }
+
+  /** The end of an effect of `duration` seconds that starts at `start`, cut as isOffsetInRange cuts it. */
+  protected endOfMs(start: number, duration: number): number {
+    return wholeSecond(wholeSecond(start) + duration * 1000);
+  }
+
   protected isOffsetNear(
     offset: TimeOffset,
     start: TimeOffset,
@@ -78,22 +98,22 @@ export abstract class BaseColumnTemplate {
     return value >= min * 1000 && value <= max * 1000;
   }
 
-  protected covered(attack: IBossAbility, usage: AbilityUsageMap) {
-    return this.isOffsetInRange(
-      attack.offset,
-      Utils.formatTime(usage.start),
-      this.offsetFromDuration(
-        Utils.formatTime(usage.start),
-        usage.calculatedDuration
-      )
+  /** Whether the effect of the usage is on at the attack. */
+  protected covered(attack: BossAttackMap, usage: AbilityUsageMap) {
+    const start = wholeSecond(usage.startAsNumber);
+    return this.inRangeMs(
+      wholeSecond(attack.startAsNumber),
+      start,
+      this.endOfMs(start, usage.calculatedDuration)
     );
   }
 
-  protected onCooldown(attack: IBossAbility, usage: AbilityUsageMap) {
-    return this.isOffsetInRange(
-      attack.offset,
-      Utils.formatTime(usage.start),
-      Utils.formatTime(usage.end)
+  /** Whether the ability of the usage is on recast at the attack. */
+  protected onCooldown(attack: BossAttackMap, usage: AbilityUsageMap) {
+    return this.inRangeMs(
+      wholeSecond(attack.startAsNumber),
+      wholeSecond(usage.startAsNumber),
+      wholeSecond(usage.endAsNumber)
     );
   }
 
@@ -102,19 +122,19 @@ export abstract class BaseColumnTemplate {
     attack: BossAttackMap,
     ability: IAbility
   ) {
+    if (!avails) {
+      return true;
+    }
     const duration = calculateDuration(ability);
-    return (
-      !avails ||
-      avails?.some((it) => {
-        return (
-          it.data.available &&
-          this.isOffsetInRange(
-            attack.offset as TimeOffset,
-            Utils.formatTime(it.data.start),
-            Utils.formatTime(new Date(it.data.end.valueOf() + duration * 1000))
-          )
-        );
-      })
+    const point = wholeSecond(attack.startAsNumber);
+    return avails.some(
+      (it) =>
+        it.data.available &&
+        this.inRangeMs(
+          point,
+          wholeSecond(it.data.start),
+          wholeSecond(it.data.end.valueOf() + duration * 1000)
+        )
     );
   }
 

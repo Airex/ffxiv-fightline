@@ -1,20 +1,20 @@
 import { Subject } from "rxjs";
-import { AddAbilityCommand } from "src/core/commands/AddAbilityCommand";
-import { RemoveAbilityCommand } from "src/core/commands/RemoveAbilityCommand";
+import { AddAbilityCommand } from "../../commands/AddAbilityCommand";
+import { RemoveAbilityCommand } from "../../commands/RemoveAbilityCommand";
 import {
   AvailabilityForAbilityResult,
   getTimeGoodAbilityToUse,
-} from "src/core/Defensives/functions";
+} from "../../Defensives/functions";
 import {
   IExportCell,
   IExportColumn,
   ITableOptions,
-} from "src/core/ExportModels";
-import { Holders } from "src/core/Holders";
-import { AbilityUsageMap, BossAttackMap, JobMap } from "src/core/Maps";
-import { IAbility, Role } from "src/core/Models";
-import { BaseColumnTemplate, IColumnTemplate } from "src/core/TableModels";
-import { Command } from "src/core/UndoRedo";
+} from "../../ExportModels";
+import { Holders } from "../../Holders";
+import { AbilityMap, AbilityUsageMap, BossAttackMap, JobMap } from "../../Maps";
+import { IAbility, Role } from "../../Models";
+import { BaseColumnTemplate, IColumnTemplate } from "../../TableModels";
+import { Command } from "../../UndoRedo";
 
 export class CheckBoxColumn
   extends BaseColumnTemplate
@@ -29,11 +29,22 @@ export class CheckBoxColumn
     super();
   }
 
+  // looked up once for the table: the column is made again for every build
+  private abilityMap: AbilityMap;
+  private usages: AbilityUsageMap[];
+
+  private abilityOf(data: Holders): AbilityMap {
+    if (!this.abilityMap) {
+      this.abilityMap = data.abilities.getByParentAndAbility(
+        this.job.id,
+        this.ability.name
+      );
+    }
+    return this.abilityMap;
+  }
+
   buildHeader(data: Holders): IExportColumn {
-    const abilityMap = data.abilities.getByParentAndAbility(
-      this.job.id,
-      this.ability.name
-    );
+    const abilityMap = this.abilityOf(data);
 
     const jobMap = this.job;
     const backgroundColor =
@@ -64,18 +75,19 @@ export class CheckBoxColumn
     attackMap: BossAttackMap,
     _options?: ITableOptions
   ): IExportCell {
-    const attack = attackMap.attack;
-    const ability = data.abilities.getByParentAndAbility(
-      this.job.id,
-      this.ability.name
+    const ability = this.abilityOf(data);
+
+    if (!this.usages) {
+      this.usages = data.itemUsages.getByAbility(ability.id);
+    }
+
+    const attackCovered = this.usages.some((usage) =>
+      this.covered(attackMap, usage)
     );
-
-    const usages = data.itemUsages.getByAbility(ability.id);
-
-    const [attackCovered, onCooldown] = aggregateMany(usages, [
-      or((usage: AbilityUsageMap) => this.covered(attack, usage)),
-      or((usage: AbilityUsageMap) => this.onCooldown(attack, usage)),
-    ]);
+    // only asked when the attack is not covered: a covered attack is green either way
+    const onCooldown =
+      attackCovered ||
+      this.usages.some((usage) => this.onCooldown(attackMap, usage));
 
     // optimization to avoid calculating this every time
     const safeToUse =
@@ -138,18 +150,4 @@ export class CheckBoxColumn
   ): IColumnTemplate<BossAttackMap>[] {
     return undefined;
   }
-}
-
-function aggregateMany<
-  T,
-  TO extends any = any,
-  TA extends ((arg0: TO, arg1: T) => TO)[] = any
->(inputArray: T[], functionsArray: TA): TO[] {
-  return inputArray.reduce((acc, item) => {
-    return functionsArray.map((fn, i) => fn(acc[i], item));
-  }, []);
-}
-
-function or<T, U>(fn: (a: U) => T) {
-  return (acc: T, v: U) => acc || fn(v);
 }

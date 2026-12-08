@@ -22,6 +22,7 @@ import { BossTargetColumn } from "./Columns/BossTargetColumn";
 import { JobDefensivesColumn } from "./Columns/JobDefensivesColumn";
 import { MitigationsCombinedColumn } from "./Columns/MitigationsCombinedColumn";
 import { TimeColumn } from "./Columns/TimeColumn";
+import { addCooldownAction, TableAction } from "../TableActions";
 
 type OptionsType = [
   boolean,
@@ -142,6 +143,11 @@ export class BossAttackDefensiveTemplateV2 extends AttackRowExportTemplate {
 
   get name(): string {
     return "Defensive cooldowns";
+  }
+
+  /** A column per job: its cells add the job's defensives. */
+  public override getActions(): TableAction[] {
+    return [...super.getActions(), addCooldownAction];
   }
 
   getOptions(options: ITableOptions, names: string[]): OptionsType {
