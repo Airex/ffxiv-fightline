@@ -35,7 +35,7 @@ When several people have the same plan open, everyone's changes show up for the 
 
 ## Exporting
 
-**Menu → Export → JSON** downloads the plan as a file (`data.json`), for example to keep a copy or to process it with your own tools.
+**Menu → Export** downloads the plan as a JSON file that has the name of the plan (`plan.json` for a plan without a name), for example to keep a copy or to process it with your own tools.
 
 ## Starting over
 

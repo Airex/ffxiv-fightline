@@ -3,7 +3,12 @@ import { FightTimeLineController } from "./FightTimeLineController";
 import { v4 } from "uuid";
 
 export interface ITool {
-  name;
+  /** The name the tool is turned on by. What the site shows for it is translated from this name. */
+  name: string;
+  /** Where the tool is in what it does. The top bar tells the next step by it. */
+  readonly state?: string;
+  /** How many things the tool has to work with, if it counts any: the copied attacks. */
+  readonly count?: number;
   handleAction(action: Action): boolean;
   activate(): void;
   deactivate(): void;
@@ -22,6 +27,11 @@ export class DowntimeTool implements ITool {
   private isInBossDownTimeMode = false;
 
   name = "Phases";
+
+  /** `start` until the start of a phase is set, then `end` until its end is. */
+  get state(): "start" | "end" {
+    return this.downTimeData.start == null ? "start" : "end";
+  }
 
   registerPoint(date: Date) {
     const id = v4();
@@ -142,6 +152,16 @@ export class CopyPasteTool implements ITool {
 
   name = "Copy & Paste";
 
+  /** How many boss attacks are copied. */
+  get count(): number {
+    return this.fightLineController.copiedAttacks;
+  }
+
+  /** `empty` while there is nothing to paste. */
+  get state(): "empty" | "ready" {
+    return this.count > 0 ? "ready" : "empty";
+  }
+
   handleAction(action: Action): boolean {
     if (action.source === "boss" && action.name === "doubleClickEmpty") {
       this.fightLineController.paste(new Date(action.payload.time));
@@ -172,20 +192,34 @@ export class ToolsManager {
     this.tools.push(tool);
   }
 
-  setActive(name: string) {
-    if (name) {
-      this.activeTool = this.tools.find(t => t.name === name);
-      this.activeTool.activate();
-    } else {
-      if (this.activeTool) {
-        this.activeTool.deactivate();
-      }
-      this.activeTool = null;
+  /** Turns the tool of the name on, and the one that was on off. Without a name no tool is on. */
+  setActive(name: string | null) {
+    const next = name ? this.tools.find(t => t.name === name) || null : null;
+    if (next === this.activeTool) {
+      return;
+    }
+    // the tool that was on puts away what it drew: copying an attack while phases were being
+    // marked used to leave their markers on the timeline, and the next phase started at one
+    if (this.activeTool) {
+      this.activeTool.deactivate();
+    }
+    this.activeTool = next;
+    if (next) {
+      next.activate();
     }
   }
 
   get active(): string {
     return this.activeTool && this.activeTool.name || null;
+  }
+
+  /** The tool that is on, if any. */
+  get current(): ITool | null {
+    return this.activeTool || null;
+  }
+
+  get all(): readonly ITool[] {
+    return this.tools;
   }
 
   get toolNames(): string[] {

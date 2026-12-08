@@ -1,0 +1,122 @@
+/* The tool that is on is drawn in the top bar itself, so its colours are set here as well as on
+   the panel. */
+:host {
+  --tool-ink: #1b2233;
+  --tool-soft: #5b6578;
+  --tool-line: #e3e7ee;
+  --tool-surface: #ffffff;
+  --tank: #3b63c9;
+  --dps: #c4464a;
+
+  /* in the top bar it can shrink, down to what a tool that is on cannot do without */
+  display: block;
+}
+
+:host-context(body.dark) {
+  --tool-ink: #ececec;
+  --tool-soft: #a3a3a3;
+  --tool-line: #383838;
+  --tool-surface: #1f1f1f;
+  --tank: #6f8fe6;
+  --dps: #e06a6d;
+}
+
+.tools {
+  width: 430px;
+}
+
+/* ---- The picture of a tool ---- */
+
+.tool-glyph {
+  flex: none;
+  height: 30px;
+  width: 50px;
+}
+
+.tool-glyph .row {
+  fill: var(--ink-soft, var(--tool-soft));
+  opacity: 0.35;
+}
+
+.tool-glyph .band {
+  fill: var(--tank);
+  opacity: 0.22;
+}
+
+.tool-glyph .mark {
+  fill: var(--tank);
+}
+
+.tool-glyph .attack {
+  fill: var(--dps);
+}
+
+.tool-glyph .copy {
+  opacity: 0.45;
+}
+
+[aria-disabled="true"] > .tool-glyph {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
+/* ---- A tool is on ---- */
+
+/* The picture, the name, what to do next and Done. In a crowded top bar the third column gives
+   way, down to nothing: the name and Done are always whole. */
+.tool-on {
+  align-items: center;
+  background: color-mix(in srgb, var(--accent) 9%, var(--tool-surface));
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--tool-line));
+  border-radius: 8px;
+  color: var(--tool-ink);
+  column-gap: 8px;
+  display: grid;
+  grid-template-columns: auto max-content minmax(0, auto) auto;
+  height: 32px;
+  max-width: 560px;
+  padding: 0 4px 0 6px;
+  white-space: nowrap;
+}
+
+.tool-on .tool-glyph {
+  height: 22px;
+  width: 36px;
+}
+
+.tool-on-name {
+  font-weight: 600;
+}
+
+.tool-on-step {
+  color: var(--tool-soft);
+  font-size: 13px;
+  grid-column: 3;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tool-on-done {
+  background: var(--accent);
+  border: 0;
+  border-radius: 6px;
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  grid-column: 4;
+  height: 24px;
+  padding: 0 10px;
+}
+
+.tool-on-done:hover {
+  background: color-mix(in srgb, var(--accent) 86%, #000);
+}
+
+.tool-on-done:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+

@@ -26,7 +26,7 @@ Klicke auf einen Angriff, um Folgendes zu sehen:
 
 - seine Zeit, Art, Tags, Quelle und Beschreibung, mit einer ✎-Schaltfläche zum Bearbeiten;
 - **Pinned** (angeheftet): Ein aus FFLogs importierter Angriff stammt entweder aus den Casts des Bosses oder aus dem Schaden, den deine Party erlitten hat, und der Filter zeigt nur eins von beiden (siehe [Optionen für Filter und Ansicht](#view-filter)). Ein angehefteter Angriff wird immer angezeigt, egal was du wählst;
-- **Kopieren**: kopiert den Angriff und schaltet das Werkzeug *Copy & Paste* ein. Doppelklicke auf die Boss-Zeile, um ihn zu diesem Zeitpunkt einzufügen.
+- **Kopieren**: kopiert den Angriff und schaltet das Werkzeug *Kopieren & Einfügen* ein. Doppelklicke auf die Boss-Zeile, um ihn zu diesem Zeitpunkt einzufügen, und klicke dann auf **Fertig**.
 - die Mitigation für diesen Angriff, erklärt unter [Mitigation prüfen](#mitigation);
 - **Ähnliche**: jeder Angriff mit demselben Namen. Klicke auf eine Zeit, um dorthin zu springen, oder auf **Alle auswählen**, um alle davon auszuwählen.
 - **FFLogs-Daten**: der tatsächliche Schaden, den jeder Spieler erlitten hat, bei importierten Kämpfen.
@@ -45,8 +45,8 @@ Um eine ganze Abfolge zu duplizieren, wähle sie aus, klicke auf **Kopieren** un
 
 Phasen markieren Teile des Kampfes, etwa Downtime, Zwischenphasen oder Adds. Sie erscheinen als farbige Bänder auf der Boss-Zeile.
 
-1. Wähle **Werkzeuge → Phases**.
-2. Doppelklicke auf die Boss-Zeile, wo die Phase beginnt, und dann, wo sie endet.
-3. Klicke auf **Phases** (die rote Schaltfläche), um abzuschließen.
+1. Wähle **Werkzeuge → Phasen**.
+2. Doppelklicke auf die Boss-Zeile, wo die Phase beginnt, und dann, wo sie endet. Die obere Leiste sagt, worauf von beiden sie wartet.
+3. Klicke in der oberen Leiste auf **Fertig** oder drücke **Esc**, um abzuschließen.
 
 Klicke auf eine Phase, um ihr einen **Kommentar** (ihren Namen) und eine **Farbe** zu geben oder sie mit **Entfernen** zu löschen. Wenn sich Phasen überlappen, listet ein Klick an dieser Stelle alle auf. Schalte **Ansicht → Phasen im Partybereich** ein, um die Bänder auch hinter den Zeilen deiner Party zu sehen.

@@ -26,7 +26,7 @@ Cliquez sur une attaque pour voir :
 
 - son moment, son type, ses étiquettes, sa source et sa description, avec un bouton ✎ pour la modifier ;
 - **Pinned** (épinglée) : une attaque importée depuis FFLogs provient soit des incantations du boss, soit des dégâts subis par votre groupe, et le Filtre n'affiche que l'une des deux (voir [Options Filtre et Affichage](#view-filter)). Une attaque épinglée est affichée quel que soit votre choix ;
-- **Copier** : copie l'attaque et active l'outil *Copy & Paste*. Double-cliquez sur la ligne du boss pour la coller à ce moment.
+- **Copier** : copie l'attaque et active l'outil *Copier-coller*. Double-cliquez sur la ligne du boss pour la coller à ce moment, puis cliquez sur **Terminé**.
 - l'atténuation pour cette attaque, expliquée dans [Vérifier l'atténuation](#mitigation) ;
 - **Similaires** : toutes les attaques qui portent le même nom. Cliquez sur un temps pour y aller, ou sur **Tout sélectionner** pour les sélectionner toutes.
 - **Données FFLogs** : les dégâts réels subis par chaque joueur, pour les combats importés.
@@ -46,7 +46,7 @@ Pour dupliquer toute une séquence, sélectionnez-la, cliquez sur **Copier**, pu
 Les phases marquent des parties du combat, comme les temps morts, les intermissions ou les adds. Elles apparaissent sous forme de bandes colorées sur la ligne du boss.
 
 1. Choisissez **Outils → Phases**.
-2. Double-cliquez sur la ligne du boss là où la phase commence, puis là où elle se termine.
-3. Cliquez sur **Phases** (le bouton rouge) pour terminer.
+2. Double-cliquez sur la ligne du boss là où la phase commence, puis là où elle se termine. La barre du haut indique lequel des deux elle attend.
+3. Cliquez sur **Terminé** dans la barre du haut, ou appuyez sur **Esc**, pour terminer.
 
 Cliquez sur une phase pour lui donner un **Commentaire** (son nom) et une **couleur**, ou pour la **Supprimer**. Si des phases se chevauchent, un clic à cet endroit les liste toutes. Activez **Affichage → Phases dans la zone du groupe** pour voir aussi les bandes derrière les lignes de votre groupe.

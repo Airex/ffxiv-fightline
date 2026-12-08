@@ -26,6 +26,11 @@ export class KeyHandlerDirective implements OnDestroy {
     if (this.isEditable(event.target)) {
       return;
     }
+    // Delete and the arrows also belong to the menu or panel the focus is in (the jobs of
+    // Add Job, the levels of the filter). Undo and redo are for the plan from there too.
+    if (this.isInOverlay(event.target) && !this.isUndoOrRedo(event)) {
+      return;
+    }
     this.code = event.code;
     this.handleKey(event);
   }
@@ -36,6 +41,15 @@ export class KeyHandlerDirective implements OnDestroy {
     }
     return !!target.isContentEditable ||
       ["INPUT", "TEXTAREA", "SELECT"].indexOf(target.tagName) >= 0;
+  }
+
+  /** Menus, popovers and panels are all drawn in the overlay container of the page. */
+  private isInOverlay(target: any): boolean {
+    return !!target && typeof target.closest === "function" && !!target.closest(".cdk-overlay-container");
+  }
+
+  private isUndoOrRedo(event: any): boolean {
+    return !!event.ctrlKey && (event.code === "KeyZ" || event.code === "KeyY");
   }
 
   private handleKey(event: any) {

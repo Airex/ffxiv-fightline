@@ -27,8 +27,20 @@
 | **Ctrl** + **←** / **→** | Déplacer les éléments sélectionnés de 10 secondes |
 | **Ctrl+Z** | Annuler |
 | **Ctrl+Y** | Rétablir |
+| **Esc** | Désactiver l'outil actif |
 
-Les touches ne font rien pendant que vous tapez dans un champ de texte ou quand une fenêtre est ouverte.
+Les touches ne font rien pendant que vous tapez dans un champ de texte ou quand une fenêtre est ouverte. Tant que le focus est dans un panneau de la barre du haut, comme **Ajouter un job** ou **Filtre**, seuls Annuler et Rétablir fonctionnent : les autres touches sont pour le panneau.
+
+## Dans le panneau Ajouter un job
+
+| Touche | Action |
+| --- | --- |
+| **↑** / **↓** / **←** / **→** | Passer d'un job à l'autre |
+| Le début d'une abréviation ou d'un nom | Aller à ce job |
+| **Enter** | Ajouter le job |
+| **Esc** | Fermer le panneau. Cela ferme aussi le menu et les panneaux **Filtre**, **Affichage** et **Outils**. |
+
+Dans le menu et dans **Outils**, **↑** et **↓** passent d'une commande à l'autre, **Home** et **End** vont à la première et à la dernière, et **Enter** en choisit une.
 
 ## Dans la fenêtre d'attaque du boss
 

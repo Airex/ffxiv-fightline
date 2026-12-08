@@ -1,0 +1,70 @@
+/* Shared by the menu and the Tools panel of the plan toolbar: a list of commands, each with an
+   icon, a name and a line on what it does. Used with toolbar-panel.css. */
+
+.tp-commands {
+  padding-bottom: 8px;
+  padding-top: 12px;
+}
+
+.tp-commands + .tp-commands {
+  border-top: 1px solid var(--line);
+}
+
+.tp-commands-title {
+  margin-bottom: 4px;
+}
+
+.tp-command {
+  align-items: flex-start;
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  color: inherit;
+  display: flex;
+  font: inherit;
+  gap: 11px;
+  margin: 0 -8px;
+  padding: 6px 8px;
+  text-align: left;
+  width: calc(100% + 16px);
+}
+
+button.tp-command {
+  cursor: pointer;
+}
+
+button.tp-command:hover:not([aria-disabled="true"]) {
+  background: var(--surface-sunk);
+}
+
+button.tp-command[aria-disabled="true"] {
+  cursor: default;
+}
+
+.tp-command-icon {
+  color: var(--ink-soft);
+  flex: none;
+  font-size: 17px;
+  margin-top: 2px;
+  text-align: center;
+  width: 22px;
+}
+
+.tp-command-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tp-command-label {
+  font-weight: 500;
+}
+
+.tp-command .tp-hint {
+  margin-top: 1px;
+}
+
+[aria-disabled="true"] > .tp-command-text > .tp-command-label {
+  color: var(--ink-soft);
+}

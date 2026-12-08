@@ -1,0 +1,81 @@
+import { Component, ElementRef, EventEmitter, HostListener, Input, Output, ViewChild } from "@angular/core";
+import { moveInList } from "../panel-keys";
+import { MenuCommand, MenuGroup, menuGroups, MenuItem, TableChoice } from "./menu.model";
+
+/**
+ * The menu button of the plan toolbar and its panel: what is done with the plan as a whole.
+ * Every command says in a line what it does. The page does it.
+ */
+@Component({
+  selector: "planMenu",
+  templateUrl: "./menu.component.html",
+  styleUrls: ["../toolbar-panel.css", "../toolbar-commands.css", "./menu.component.css"]
+})
+export class MenuComponent {
+  /** The game has FFLogs reports to import from. */
+  @Input() showImport = false;
+  /** Someone is signed in: plans can be saved to an account and opened from it. */
+  @Input() signedIn = false;
+  @Output() command: EventEmitter<MenuCommand> = new EventEmitter();
+
+  open = false;
+  groups: MenuGroup[] = [];
+
+  @ViewChild("trigger", { read: ElementRef }) trigger?: ElementRef<HTMLElement>;
+  @ViewChild("panel") panel?: ElementRef<HTMLElement>;
+
+  onOpenChange(open: boolean): void {
+    if (open) {
+      this.groups = menuGroups({ showImport: this.showImport, signedIn: this.signedIn });
+      // keyboard users land in the panel, which is drawn outside the toolbar
+      setTimeout(() => this.panel?.nativeElement.focus());
+    } else if (this.open && this.panel?.nativeElement.contains(document.activeElement)) {
+      // closed with the keyboard: the focus would be lost with the panel. After a click
+      // somewhere else on the page it is where the click put it, and stays there
+      this.trigger?.nativeElement.focus();
+    }
+    this.open = open;
+  }
+
+  close(): void {
+    this.open = false;
+    this.trigger?.nativeElement.focus();
+  }
+
+  /** Escape closes the panel. The panel does so itself while the focus is in it: this is for when it is not. */
+  @HostListener("document:keydown.escape")
+  onEscape(): void {
+    if (this.open) {
+      this.close();
+    }
+  }
+
+  /** The arrow keys, Home and End move between the commands, as in a menu. */
+  onKey(event: KeyboardEvent): void {
+    moveInList(this.panel?.nativeElement, event);
+  }
+
+  run(item: MenuItem): void {
+    if (item.id !== "openTable") {
+      this.send({ id: item.id });
+    }
+  }
+
+  openTable(choice: TableChoice): void {
+    this.send({ id: "openTable", template: choice.template });
+  }
+
+  trackGroup(_: number, group: MenuGroup): string {
+    return group.id;
+  }
+
+  trackItem(_: number, item: MenuItem): string {
+    return item.id;
+  }
+
+  // the menu is out of the way before the page opens a dialog or another tab
+  private send(command: MenuCommand): void {
+    this.open = false;
+    this.command.emit(command);
+  }
+}

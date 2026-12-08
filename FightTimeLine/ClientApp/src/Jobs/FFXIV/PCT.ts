@@ -217,8 +217,8 @@ export const PCT: IJobTemplate = withCasterSharedAbilities({
     de: "Piktomant",
     ja: "\u30D4\u30AF\u30C8\u30DE\u30F3\u30B5\u30FC",
     en: "Pictomancer",
-    fr: "pictomancien",
-    cn: "Pictomancer", // todo: translate
+    fr: "Pictomancien",
+    cn: "绘灵法师",
   },
   role: Role.Caster,
   abilities,

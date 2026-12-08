@@ -44,7 +44,7 @@ Le temps est affiché sous la forme `minutes:seconds` (minutes:secondes) depuis 
 
 ## Outils
 
-Le menu **Outils** fait passer la frise dans un mode spécial. Tant qu'un outil est actif, son nom s'affiche sous forme de bouton rouge dans la barre du haut. Cliquez sur ce bouton pour désactiver l'outil.
+Le panneau **Outils** liste les outils et dit à quoi sert chacun. Un outil fait passer la frise dans un mode spécial. Tant qu'un outil est actif, son nom et la prochaine étape s'affichent dans la barre du haut à la place du bouton **Outils**. Cliquez sur **Terminé** ou appuyez sur **Esc** pour désactiver l'outil.
 
 - **Phases.** Double-cliquez sur la ligne du boss une fois là où une phase commence et une fois là où elle se termine. Voir [Attaques du boss et phases](#boss-attacks).
-- **Copy & Paste** (copier-coller). Double-cliquez sur la ligne du boss pour coller à ce moment les attaques du boss copiées.
+- **Copier-coller.** Double-cliquez sur la ligne du boss pour coller à ce moment les attaques du boss copiées. Il peut être activé dès que des attaques du boss sont copiées.

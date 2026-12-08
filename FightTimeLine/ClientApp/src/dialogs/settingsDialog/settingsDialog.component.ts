@@ -1,5 +1,5 @@
-import { Component, Inject } from "@angular/core";
-import { NzModalRef } from "ng-zorro-antd/modal";
+import { Component, Inject, Optional } from "@angular/core";
+import { NZ_MODAL_DATA, NzModalRef } from "ng-zorro-antd/modal";
 import { IPresetStorage } from "../../core/Models";
 import { DispatcherPayloads, DispatcherService } from "../../services/dispatcher.service";
 import { IGameService } from "../../services/game.service-interface";
@@ -16,6 +16,7 @@ import {
   renamedPreset,
   sameSettings,
   SETTINGS_SECTIONS,
+  SettingsDialogData,
   SettingsSection,
   SettingsSectionId
 } from "./settings.model";
@@ -48,10 +49,11 @@ export class SettingsDialogComponent {
     private storage: LocalStorageService,
     private visStorage: VisStorageService,
     @Inject("DispatcherPayloads") private dispatcher: DispatcherService<DispatcherPayloads>,
-    @Inject(gameServiceToken) public gameService: IGameService) {
+    @Inject(gameServiceToken) public gameService: IGameService,
+    @Optional() @Inject(NZ_MODAL_DATA) data?: SettingsDialogData | null) {
 
     this.sections = SETTINGS_SECTIONS.filter(s => s.id !== "fflogs" || gameService.showImport);
-    this.active = this.sections[0];
+    this.active = this.sections.find(s => s.id === data?.section) || this.sections[0];
     this.original = settingsService.load();
     this.draft = cloneSettings(this.original);
     this.presets = presetEdits(storage.getObject<IPresetStorage>(PRESETS_KEY));

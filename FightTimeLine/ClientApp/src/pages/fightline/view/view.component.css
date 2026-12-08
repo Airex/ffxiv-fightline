@@ -1,0 +1,83 @@
+.view {
+  width: 430px;
+}
+
+.view-group {
+  padding-bottom: 8px;
+  padding-top: 12px;
+}
+
+.view-group + .view-group {
+  border-top: 1px solid var(--line);
+}
+
+.view-title {
+  margin-bottom: 4px;
+}
+
+/* ---- The small picture of an option ----
+   Drawn in grey while the option is off and in the colours of the timeline when it is on. */
+
+.glyph {
+  background: var(--surface-sunk);
+  border-radius: 6px;
+  flex: none;
+  height: 36px;
+  padding: 2px 3px;
+  width: 58px;
+}
+
+.tp-switch-row:hover .glyph {
+  background: var(--surface);
+}
+
+.glyph * {
+  fill: var(--ink-soft);
+  opacity: 0.8;
+}
+
+.glyph .r {
+  opacity: 0.38;
+}
+
+.glyph .s {
+  opacity: 0.2;
+}
+
+.glyph .ring,
+.glyph .hatch {
+  fill: none;
+  stroke: var(--ink-soft);
+  stroke-linecap: round;
+  stroke-width: 1.8;
+}
+
+.on .glyph * {
+  opacity: 1;
+}
+
+.on .glyph .r {
+  opacity: 0.34;
+}
+
+.on .glyph .s {
+  opacity: 0.26;
+}
+
+.on .glyph .e { fill: var(--healer); }
+.on .glyph .t { fill: var(--tank); }
+.on .glyph .d { fill: var(--dps); }
+/* the colour the timeline gives what came from an FFLogs import */
+.on .glyph .l { fill: #2fb3b8; }
+
+.on .glyph .ring,
+.on .glyph .hatch {
+  fill: none;
+  stroke: var(--healer);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .glyph * {
+    transition: fill 0.15s, opacity 0.15s, stroke 0.15s;
+  }
+}

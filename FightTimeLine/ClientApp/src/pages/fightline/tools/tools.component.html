@@ -1,0 +1,61 @@
+<ng-container *ngIf="active as tool; else chooseTool">
+  <!-- A tool is on: the timeline is in its mode until Done -->
+  <span #toolOn class="tool-on" role="group" [attr.aria-label]="tool.labelKey | translate">
+    <ng-container *ngTemplateOutlet="glyph; context: { id: tool.id }"></ng-container>
+    <span class="tool-on-name">{{ tool.labelKey | translate }}</span>
+    <!-- told as it changes: where a phase starts, then where it ends -->
+    <span class="tool-on-step" role="status" [attr.title]="tool.stepKey ? (tool.stepKey | translate: { count: tool.count }) : null">
+      <ng-container *ngIf="tool.stepKey">{{ tool.stepKey | translate: { count: tool.count } }}</ng-container>
+    </span>
+    <button type="button" class="tool-on-done" (click)="finish()" nz-tooltip
+      [nzTooltipTitle]="'fightline.toolbar.tools.doneHint' | translate">
+      {{ "fightline.toolbar.tools.done" | translate }}
+    </button>
+  </span>
+</ng-container>
+
+<ng-template #chooseTool>
+  <button #trigger nz-button type="button" nz-popover nzPopoverTrigger="click" nzPopoverPlacement="bottomLeft"
+    nzPopoverOverlayClassName="tp-popover" [nzPopoverContent]="panelTemplate" [nzPopoverVisible]="open"
+    (nzPopoverVisibleChange)="onOpenChange($event)" aria-haspopup="menu" [attr.aria-expanded]="open">
+    <i nz-icon nzType="tool" theme="twotone" aria-hidden="true"></i>{{ "fightline.toolbar.tools" | translate }}
+  </button>
+</ng-template>
+
+<ng-template #panelTemplate>
+  <div #panel class="tp-panel tools noselect" role="menu" tabindex="-1"
+    [attr.aria-label]="'fightline.toolbar.tools' | translate" (keydown)="onKey($event)">
+    <div class="tp-cell tp-commands">
+      <button *ngFor="let t of rows; trackBy: trackRow" type="button" class="tp-command" role="menuitem" data-command
+        [attr.aria-disabled]="t.idle ? 'true' : null" (click)="use(t)">
+        <ng-container *ngTemplateOutlet="glyph; context: { id: t.id }"></ng-container>
+        <span class="tp-command-text">
+          <span class="tp-command-label">{{ t.labelKey | translate }}</span>
+          <span *ngIf="t.hintKey" class="tp-hint">{{ t.hintKey | translate: { count: t.count } }}</span>
+        </span>
+      </button>
+    </div>
+  </div>
+</ng-template>
+
+<!-- what the tool does, as it looks on the boss row -->
+<ng-template #glyph let-id="id">
+  <svg class="tool-glyph" viewBox="0 0 40 24" aria-hidden="true" [ngSwitch]="id">
+    <g *ngSwitchCase="'phases'">
+      <rect class="band" x="10" y="3" width="20" height="18" />
+      <rect class="mark" x="9" y="2" width="2" height="20" rx="1" />
+      <rect class="mark" x="29" y="2" width="2" height="20" rx="1" />
+      <rect class="row" x="3" y="11" width="34" height="2" rx="1" />
+    </g>
+    <g *ngSwitchCase="'copyPaste'">
+      <rect class="row" x="3" y="18.5" width="34" height="2" rx="1" />
+      <rect class="attack" x="6" y="6" width="3.4" height="11" rx="1.7" />
+      <rect class="attack" x="12" y="9" width="3.4" height="8" rx="1.7" />
+      <rect class="attack copy" x="24" y="6" width="3.4" height="11" rx="1.7" />
+      <rect class="attack copy" x="30" y="9" width="3.4" height="8" rx="1.7" />
+    </g>
+    <g *ngSwitchDefault>
+      <rect class="row" x="3" y="11" width="34" height="2" rx="1" />
+    </g>
+  </svg>
+</ng-template>

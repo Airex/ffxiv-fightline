@@ -60,6 +60,41 @@ describe("KeyHandlerDirective", () => {
     expect(commands).toEqual([]);
   });
 
+  describe("with the focus in a menu or a panel", () => {
+    let button: HTMLElement;
+
+    beforeEach(() => {
+      const overlay = document.createElement("div");
+      overlay.className = "cdk-overlay-container";
+      button = document.createElement("button");
+      overlay.appendChild(button);
+      document.body.appendChild(overlay);
+    });
+
+    afterEach(() => {
+      document.querySelector(".cdk-overlay-container")?.remove();
+    });
+
+    // the arrows that move between the jobs of Add Job also moved what was selected on the timeline
+    it("leaves Delete and the arrows to it", () => {
+      directive.onKeyDown(key("ArrowLeft", button));
+      directive.onKeyDown(key("ArrowRight", button));
+      directive.onKeyDown(key("Delete", button));
+      jest.advanceTimersByTime(5000);
+
+      expect(commands).toEqual([]);
+    });
+
+    it("still undoes and redoes", () => {
+      directive.onKeyDown(key("KeyZ", button, { ctrlKey: true }));
+      directive.onKeyUp(key("KeyZ"));
+      directive.onKeyDown(key("KeyY", button, { ctrlKey: true }));
+      directive.onKeyUp(key("KeyY"));
+
+      expect(commands).toEqual(["undo", "redo"]);
+    });
+  });
+
   it("ignores keys while a dialog is open", () => {
     dialogs.isAnyDialogOpened = true;
 
