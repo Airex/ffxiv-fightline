@@ -4,7 +4,7 @@ import { IAbilityFilter, IBossAttackFilter, IPresetStorage, IView } from "../../
 import { IColorsSettings, ISettings } from "../../services/SettingsService";
 
 /** The sections of the settings dialog, in the order of its menu. */
-export type SettingsSectionId = "plan" | "fflogs" | "colors" | "presets" | "teamwork";
+export type SettingsSectionId = "plan" | "fflogs" | "colors" | "presets" | "parties" | "teamwork";
 
 /** What the settings dialog is opened with. */
 export interface SettingsDialogData {
@@ -17,7 +17,7 @@ export interface SettingsSection {
   titleKey: string;
   hintKey: string;
   icon: string;
-  /** The part of the settings the section edits and can restore; presets are kept apart. */
+  /** The part of the settings the section edits and can restore; presets and parties are kept apart. */
   part?: keyof ISettings;
 }
 
@@ -37,6 +37,10 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
   {
     id: "presets", icon: "appstore",
     titleKey: marker("dialog.settings.tabs.presets._"), hintKey: marker("dialog.settings.tabs.presets.hint")
+  },
+  {
+    id: "parties", icon: "contacts",
+    titleKey: marker("dialog.settings.tabs.parties._"), hintKey: marker("dialog.settings.tabs.parties.hint")
   },
   {
     id: "teamwork", icon: "team", part: "teamwork",

@@ -55,7 +55,7 @@ import {
 import { IMoveable } from "./Holders/BaseHolder";
 import * as PresentationManager from "./PresentationManager";
 import { IOverlapCheckData } from "./Maps/BaseMap";
-import { DefaultJobStats, DefaultRoleStats } from "../Jobs/FFXIV/defaults";
+import { defaultStats } from "../Jobs/FFXIV/defaults";
 import { calculateDuration, calculateOffset } from "./Durations/functions";
 
 export class FightTimeLineController {
@@ -239,9 +239,7 @@ export class FightTimeLineController {
     doUpdates: boolean = true
   ): string {
     const rid = id || this.idgen.getNextId(M.EntryType.Job);
-    const jobStats =
-      DefaultJobStats[name] ||
-      DefaultRoleStats[this.gameService.jobRegistry.getJob(name).role];
+    const jobStats = defaultStats(this.gameService.jobRegistry.getJob(name));
     this.commandStorage.execute([
       new AddJobCommand.AddJobCommand(
         rid,
@@ -258,6 +256,32 @@ export class FightTimeLineController {
       this.applyFilter();
     }
     return rid;
+  }
+
+  /**
+   * Adds several jobs as one step to undo, each with a player's name and its stats: a stat it
+   * does not have is its role's. A job the game does not know is left out. Returns the new ids.
+   */
+  addJobs(jobs: readonly { name: string; actorName?: string; stats?: M.IJobStats }[]): string[] {
+    const ids: string[] = [];
+    const commands: Command[] = [];
+    jobs.forEach((j) => {
+      const job = this.gameService.jobRegistry.getJob(j.name);
+      if (!job) {
+        return;
+      }
+      const rid = this.idgen.getNextId(M.EntryType.Job);
+      ids.push(rid);
+      commands.push(
+        new AddJobCommand.AddJobCommand(rid, j.name, j.actorName, this.holders.bossTargets.initialBossTarget, true, undefined, false),
+        new ChangeJobStats.ChangeJobStats(rid, { ...defaultStats(job), ...(j.stats || {}) })
+      );
+    });
+    if (commands.length) {
+      this.commandStorage.execute(commands);
+      this.applyFilter();
+    }
+    return ids;
   }
 
   setJobStats(id: string, data: M.IJobStats) {

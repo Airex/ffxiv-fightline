@@ -31,6 +31,8 @@
       <settingsColorsTab *ngSwitchCase="'colors'" [colors]="draft.colors" [defaults]="defaults.colors">
       </settingsColorsTab>
       <settingsDialogPresetsTab *ngSwitchCase="'presets'" [presets]="presets"></settingsDialogPresetsTab>
+      <settingsDialogPartiesTab *ngSwitchCase="'parties'" [parties]="parties"
+        [jobs]="gameService.jobRegistry.getJobs()" [language]="language"></settingsDialogPartiesTab>
       <settingsDialogTeamworkTab *ngSwitchCase="'teamwork'" [teamwork]="draft.teamwork"></settingsDialogTeamworkTab>
     </ng-container>
   </section>

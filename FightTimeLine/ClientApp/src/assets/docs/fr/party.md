@@ -48,11 +48,22 @@ Cliquez sur le nom d'un job à gauche pour voir :
 
 - **Vue compacte** : dessine toutes ses lignes plus fines.
 - **Supprimer** : supprime le job et tout ce qu'il utilise.
-- **Statistiques** : attribut principal, dégâts de l'arme, ténacité, coup critique, détermination, coup direct et PV. Cliquez sur **Modifier** pour saisir les valeurs de votre propre équipement. Elles servent à estimer la taille des boucliers et des soins, et à savoir combien de dégâts le job peut encaisser. Chaque job démarre avec des statistiques typiques de son rôle.
+- **Statistiques** : PV, attribut principal, dégâts de l'arme, détermination, ténacité (tanks seulement), coup critique et coup direct. Cliquez sur **Modifier** pour saisir les valeurs de votre propre équipement. Les PV indiquent quels coups le job encaisse et dimensionnent les boucliers exprimés en part des PV max. Les autres dimensionnent les soins et les boucliers que lance le job, et la fenêtre montre ce que donnent 100 de puissance. Un point marque une statistique différente de la valeur par défaut du rôle, et **Valeurs du rôle** remet les statistiques typiques. Le coup critique et le coup direct sont conservés avec le plan, mais pas encore utilisés dans les estimations. Chaque job démarre avec des statistiques typiques de son rôle. Un job venu d'un import FFLogs reçoit les PV max de son joueur, tirés du log.
 - **Capacités masquées** : les lignes que vous avez masquées. Cliquez sur l'œil de l'une d'elles pour la réafficher, ou sur **Tout restaurer**.
 - **Filtre** : affiche ou masque des types de capacités pour ce job uniquement. Chaque type a trois choix : **Filtre** suit le [Filtre](#view-filter) principal, **Afficher** et **Masquer** décident pour ce job. Le nombre à côté du titre compte les types que le job décide lui-même ; **Réinitialiser** les rend tous au Filtre principal.
 
 Faites glisser le nom d'un job vers le haut ou vers le bas pour changer l'ordre des jobs. Double-cliquez dessus pour réduire le job.
+
+## Groupes
+
+Enregistrez les joueurs avec qui vous raidez comme groupe, pour les ajouter à un nouveau plan en un clic, avec leurs noms et statistiques.
+
+- **Enregistrer un groupe** : dans **Ajouter un job**, choisissez **Enregistrer comme nouveau groupe**. Chaque job du plan devient un membre, avec le nom de son joueur et ses statistiques. Après un [import FFLogs](#fflogs), les joueurs viennent avec leurs PV du log. **Mettre à jour « nom »** enregistre les statistiques du plan dans les membres du même nom, et ajoute les joueurs qui manquent au groupe.
+- **Ajouter un groupe** : dans **Ajouter un job**, choisissez le groupe et cliquez sur **Ajouter le groupe** pour ajouter tous les membres que le plan n'a pas encore, ou cliquez sur un membre pour n'ajouter que lui. Une coche marque les membres que le plan a.
+- **Gérer les groupes** : **Paramètres → Groupes**, ou **Gérer** dans Ajouter un job. Renommez ou supprimez un groupe, ajoutez des membres avec un nom et un job, et donnez à chaque membre les statistiques de chaque job qu'il joue. Le job principal est celui sous lequel le membre est ajouté. Une statistique vide prend la valeur du rôle, affichée en gris.
+- **Dans la fenêtre des statistiques** : quand le joueur du job est membre d'un groupe, la fenêtre l'indique. **Utiliser ses statistiques** remplit les champs avec celles du membre, et **Enregistrer aussi ces statistiques pour …** tient le membre à jour.
+
+Les groupes sont conservés dans ce navigateur.
 
 ## Les tanks et la cible du boss
 

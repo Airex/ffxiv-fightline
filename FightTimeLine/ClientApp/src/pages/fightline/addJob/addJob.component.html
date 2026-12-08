@@ -27,6 +27,72 @@
       </ng-template>
     </header>
 
+    <!-- Saved parties: a whole party, or one of its members, in one click -->
+    <section class="parties" aria-labelledby="addjob-parties">
+      <div class="parties-head">
+        <h3 class="tp-title" id="addjob-parties">{{ "fightline.toolbar.addjob.party.title" | translate }}</h3>
+        <div *ngIf="parties.parties.length > 1" class="tp-seg party-tabs" role="radiogroup"
+          [attr.aria-label]="'fightline.toolbar.addjob.party.title' | translate">
+          <button *ngFor="let p of parties.parties; trackBy: trackParty" type="button" class="tp-seg-item"
+            role="radio" [class.on]="p === currentParty" [attr.aria-checked]="p === currentParty" (click)="selectParty(p)">
+            {{ p.name }}
+          </button>
+        </div>
+        <span *ngIf="parties.parties.length === 1" class="party-name">{{ currentParty?.name }}</span>
+        <span class="spacer"></span>
+        <div class="tp-links">
+          <button *ngIf="currentParty" type="button" class="tp-link" [disabled]="plan.members.length === 0"
+            [attr.title]="'fightline.toolbar.addjob.party.updateHint' | translate" (click)="updateParty()">
+            {{ "fightline.toolbar.addjob.party.update" | translate: { name: currentParty.name } }}
+          </button>
+          <button type="button" class="tp-link" [disabled]="plan.members.length === 0" (click)="startSaveParty()">
+            {{ "fightline.toolbar.addjob.party.saveNew" | translate }}
+          </button>
+          <button type="button" class="tp-link" (click)="manage()">
+            {{ "fightline.toolbar.addjob.party.manage" | translate }}
+          </button>
+        </div>
+      </div>
+
+      <div *ngIf="newPartyName !== null" class="party-new">
+        <input nz-input nzSize="small" maxlength="60" [(ngModel)]="newPartyName"
+          [attr.aria-label]="'fightline.toolbar.addjob.party.name' | translate"
+          (keydown.enter)="saveParty()" (keydown.escape)="$event.stopPropagation(); cancelSaveParty()" />
+        <button nz-button nzType="primary" nzSize="small" type="button" [disabled]="!newPartyName.trim()"
+          (click)="saveParty()">{{ "dialog.save" | translate }}</button>
+        <button nz-button nzSize="small" type="button" (click)="cancelSaveParty()">{{ "dialog.cancel" | translate }}</button>
+        <span class="tp-hint">{{ "fightline.toolbar.addjob.party.saveHint" | translate: { count: plan.members.length } }}</span>
+      </div>
+
+      <ng-container *ngIf="currentParty; else noParties">
+        <div *ngIf="roster.length > 0; else noMembers" class="roster">
+          <button type="button" class="roster-all" [disabled]="!canAddParty" (click)="addParty()"
+            [attr.title]="'fightline.toolbar.addjob.party.addAllHint' | translate">
+            <i nz-icon nzType="usergroup-add" aria-hidden="true"></i>
+            {{ "fightline.toolbar.addjob.party.addAll" | translate }}
+          </button>
+          <button *ngFor="let t of roster; trackBy: trackRoster" type="button" class="member" [class.in-plan]="t.inPlan"
+            [attr.aria-label]="('fightline.toolbar.addjob.party.addMember' | translate: { name: t.member.name, job: t.job?.fullName || t.member.mainJob })
+              + (t.inPlan ? ', ' + ('fightline.toolbar.addjob.party.inPlan' | translate) : '')"
+            [attr.title]="t.inPlan ? ('fightline.toolbar.addjob.party.inPlan' | translate) : null" (click)="addMember(t)">
+            <img *ngIf="t.job?.icon" class="member-icon" [src]="t.job.icon" alt="" />
+            <span class="member-text">
+              <span class="member-name">{{ t.member.name }}</span>
+              <span class="member-job">{{ t.job?.abbr || t.member.mainJob }}</span>
+            </span>
+            <i *ngIf="t.inPlan" nz-icon nzType="check" class="member-check" aria-hidden="true"></i>
+          </button>
+        </div>
+        <ng-template #noMembers>
+          <p class="tp-hint">{{ "fightline.toolbar.addjob.party.noMembers" | translate }}</p>
+        </ng-template>
+      </ng-container>
+      <ng-template #noParties>
+        <p *ngIf="newPartyName === null" class="tp-hint">{{ "fightline.toolbar.addjob.party.empty" | translate }}</p>
+      </ng-template>
+      <p class="tp-hint party-status" role="status">{{ partyStatus }}</p>
+    </section>
+
     <div class="roles">
       <section *ngFor="let c of columns; trackBy: trackColumn" class="role" [ngClass]="c.color"
         [attr.aria-labelledby]="'addjob-' + c.id">

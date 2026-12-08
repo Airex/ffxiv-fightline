@@ -1,12 +1,13 @@
 import { Component, Inject, Optional } from "@angular/core";
 import { NZ_MODAL_DATA, NzModalRef } from "ng-zorro-antd/modal";
-import { IPresetStorage } from "../../core/Models";
+import { IPresetStorage, SupportedLanguages } from "../../core/Models";
 import { DispatcherPayloads, DispatcherService } from "../../services/dispatcher.service";
 import { IGameService } from "../../services/game.service-interface";
 import { gameServiceToken } from "../../services/game.service-provider";
 import { LocalStorageService } from "../../services/LocalStorageService";
 import { defaultSettings, ISettings, SettingsService } from "../../services/SettingsService";
 import { VisStorageService } from "../../services/VisStorageService";
+import { cloneParties, loadParties, PartyStorage, saveParties, sameParties } from "../../core/Parties";
 import {
   applyPresetEdits,
   cloneSettings,
@@ -25,7 +26,7 @@ const PRESETS_KEY = "presets";
 
 /**
  * The settings of this browser. Every section edits one working copy; Save stores it, along with
- * the renamed and deleted presets, and Cancel forgets it.
+ * the renamed and deleted presets and the parties, and Cancel forgets it.
  */
 @Component({
   selector: "settingsDialog",
@@ -42,6 +43,9 @@ export class SettingsDialogComponent {
   draft: ISettings;
   readonly defaults = defaultSettings();
   presets: PresetEdit[];
+  /** The parties the Parties section edits. */
+  parties: PartyStorage;
+  private readonly originalParties: PartyStorage;
 
   constructor(
     private dialogRef: NzModalRef,
@@ -57,6 +61,13 @@ export class SettingsDialogComponent {
     this.original = settingsService.load();
     this.draft = cloneSettings(this.original);
     this.presets = presetEdits(storage.getObject<IPresetStorage>(PRESETS_KEY));
+    this.originalParties = loadParties(storage);
+    this.parties = cloneParties(this.originalParties);
+  }
+
+  /** The language of the site, for the names of jobs. */
+  get language(): SupportedLanguages | undefined {
+    return this.visStorage.presenter?.language || SupportedLanguages[localStorage.getItem("lang") || "en"];
   }
 
   get dirty(): boolean {
@@ -66,6 +77,9 @@ export class SettingsDialogComponent {
   sectionDirty(section: SettingsSection): boolean {
     if (section.id === "presets") {
       return presetsChanged(this.presets);
+    }
+    if (section.id === "parties") {
+      return !sameParties(this.parties, this.originalParties);
     }
     return !sameSettings(this.draft, this.original, section.part);
   }
@@ -105,6 +119,9 @@ export class SettingsDialogComponent {
     this.settingsService.save(this.draft);
     if (presetsChanged(this.presets)) {
       this.savePresets();
+    }
+    if (!sameParties(this.parties, this.originalParties)) {
+      saveParties(this.storage, this.parties);
     }
     this.dispatcher.dispatch("updateSettings");
     this.dialogRef.destroy();
