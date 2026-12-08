@@ -57,6 +57,7 @@
 	"component.toolbar.account": "アカウント",
 	"component.toolbar.signIn": "サインイン",
 	"component.toolbar.signOut": "サインアウト",
+	"component.toolbar.signInExpired": "ログインの有効期限が切れました。もう一度ログインしてください。",
 	"component.toolbar.linkGoogle": "Googleアカウントを連携",
 	"component.toolbar.whatsNew": "新着情報",
 	"component.toolbar.help": "ヘルプ",

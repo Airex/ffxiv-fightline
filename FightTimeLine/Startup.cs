@@ -1,5 +1,4 @@
 using System;
-using System.Text;
 using FightTimeLine.Auth;
 using FightTimeLine.Contracts;
 using FightTimeLine.DataLayer;
@@ -15,7 +14,6 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Microsoft.IdentityModel.Tokens;
 
 namespace FightTimeLine
 {
@@ -42,17 +40,12 @@ namespace FightTimeLine
                services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                    .AddJwtBearer(options =>
                    {
-                        options.TokenValidationParameters = new TokenValidationParameters()
-                        {
-                             ValidateIssuer = false,
-                             ValidateAudience = false,
-                             ValidateLifetime = false,
-                             ValidateIssuerSigningKey = true,
-                             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(Configuration["Jwt:Key"]!))
-                        };
+                        options.TokenValidationParameters = TokenIssuer.ValidationParameters(Configuration);
                    });
 
-               services.AddSingleton<TokenIssuer>();
+               services.AddSingleton(new TokenIssuer(Configuration));
+               services.AddSingleton<UserPasswords>();
+               services.AddHostedService<LegacyPasswordMigration>();
                // Google sign-in is offered only when Google:ClientId is set
                services.AddSingleton<IGoogleTokenValidator, GoogleTokenValidator>();
 

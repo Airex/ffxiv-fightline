@@ -1,7 +1,8 @@
 import { Injectable } from '@angular/core';
-import { HttpRequest, HttpHandler, HttpEvent, HttpInterceptor } from '@angular/common/http';
-import { Observable } from 'rxjs';
-import { UserStorageService } from 'src/services/UserStorageService';
+import { HttpRequest, HttpHandler, HttpEvent, HttpInterceptor, HttpErrorResponse } from '@angular/common/http';
+import { Observable, throwError } from 'rxjs';
+import { catchError } from 'rxjs/operators';
+import { UserStorageService } from '../services/UserStorageService';
 
 @Injectable()
 export class JwtInterceptor implements HttpInterceptor {
@@ -9,17 +10,21 @@ export class JwtInterceptor implements HttpInterceptor {
 
   intercept(request: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
     // add authorization header with jwt token if available
-    if (request.headers.has("fightService")) {
-      if (this.storage.user) {
-        const currentUser = this.storage.user;
-        request = request.clone({
-          setHeaders: {
-            Authorization: `Bearer ${currentUser.token}`
-          }
-        });
-      }
+    const token = request.headers.has("fightService") ? this.storage.user?.token : undefined;
+    if (token) {
+      request = request.clone({
+        setHeaders: {
+          Authorization: `Bearer ${token}`
+        }
+      });
     }
-    const result = next.handle(request);
-    return result;
+    return next.handle(request).pipe(
+      catchError((error: unknown) => {
+        // the server refused the token: it has expired, or its account is gone
+        if (token && error instanceof HttpErrorResponse && error.status === 401) {
+          this.storage.expire(token);
+        }
+        return throwError(() => error);
+      }));
   }
 }

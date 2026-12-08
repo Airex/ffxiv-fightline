@@ -24,7 +24,13 @@ export class AuthenticationService implements IAuthenticationService {
   constructor(
     private readonly http: HttpClient,
     @Inject("BASE_URL") private basePath: string,
-    private readonly storage: UserStorageService) { }
+    private readonly storage: UserStorageService) {
+    // the token expired: the user is signed out, as by logout()
+    this.storage.expired.subscribe(() => {
+      this.authenticatedChanged.emit();
+      this.usernameChanged.emit();
+    });
+  }
 
   login(username: string, password: string): Observable<any> {
     return this.http.post<any>(this.basePath + 'api/token/createtoken', { username, password })

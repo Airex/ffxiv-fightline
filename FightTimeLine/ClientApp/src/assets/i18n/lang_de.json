@@ -57,6 +57,7 @@
 	"component.toolbar.account": "Konto",
 	"component.toolbar.signIn": "Anmelden",
 	"component.toolbar.signOut": "Abmelden",
+	"component.toolbar.signInExpired": "Deine Anmeldung ist abgelaufen. Bitte melde dich erneut an.",
 	"component.toolbar.linkGoogle": "Google-Konto verknüpfen",
 	"component.toolbar.whatsNew": "Was gibt's Neues?",
 	"component.toolbar.help": "Hilfe",

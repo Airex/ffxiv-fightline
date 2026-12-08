@@ -2,6 +2,7 @@ import { firstValueFrom, Observable, of } from "rxjs";
 import { AuthenticationService } from "./authentication.service";
 import { LocalStorageService } from "../LocalStorageService";
 import { UserStorageService } from "../UserStorageService";
+import { validTokenFor } from "../../testing/tokens";
 
 type Post = { url: string; body: unknown; options?: { headers?: Record<string, string> } };
 
@@ -24,7 +25,7 @@ describe("AuthenticationService with Google", () => {
   beforeEach(() => localStorage.clear());
 
   it("signs in as the account the server names", async () => {
-    const { service, posts, changes } = setup({ token: "jwt", username: "Alice" });
+    const { service, posts, changes } = setup({ token: validTokenFor("Alice"), username: "Alice" });
 
     const outcome = await firstValueFrom(service.loginWithGoogle("credential"));
 
@@ -53,7 +54,7 @@ describe("AuthenticationService with Google", () => {
   });
 
   it("signs in the account it registers", async () => {
-    const { service, posts } = setup({ token: "jwt", username: "Bob" });
+    const { service, posts } = setup({ token: validTokenFor("Bob"), username: "Bob" });
 
     await firstValueFrom(service.registerWithGoogle("credential", "Bob"));
 
@@ -65,7 +66,7 @@ describe("AuthenticationService with Google", () => {
 
   it("links with the token of the account signed in", async () => {
     const { service, storage, posts } = setup(null);
-    storage.set({ username: "Alice", token: "jwt" });
+    storage.set({ username: "Alice", token: validTokenFor("Alice") });
 
     await firstValueFrom(service.linkGoogle("credential"));
 
@@ -74,5 +75,21 @@ describe("AuthenticationService with Google", () => {
     // the JWT interceptor adds the token to requests with this header
     expect(posts[0].options?.headers).toEqual({ fightService: "true" });
     expect(service.username).toBe("Alice");
+  });
+});
+
+describe("AuthenticationService when the token expires", () => {
+  beforeEach(() => localStorage.clear());
+
+  it("tells the page the user is signed out", async () => {
+    const { service, storage, changes } = setup(null);
+    const token = validTokenFor("Alice");
+    storage.set({ username: "Alice", token });
+
+    storage.expire(token);
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(service.authenticated).toBe(false);
+    expect(changes()).toBe(1);
   });
 });

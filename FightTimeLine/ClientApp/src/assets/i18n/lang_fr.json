@@ -57,6 +57,7 @@
 	"component.toolbar.account": "Compte",
 	"component.toolbar.signIn": "Se connecter",
 	"component.toolbar.signOut": "Se déconnecter",
+	"component.toolbar.signInExpired": "Votre session a expiré. Veuillez vous reconnecter.",
 	"component.toolbar.linkGoogle": "Associer un compte Google",
 	"component.toolbar.whatsNew": "Quoi de neuf ?",
 	"component.toolbar.help": "Aide",

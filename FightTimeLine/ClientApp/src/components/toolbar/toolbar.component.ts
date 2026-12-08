@@ -1,5 +1,7 @@
-import { Component, Input, Output, EventEmitter, Inject, OnInit } from "@angular/core";
+import { Component, Input, Output, EventEmitter, Inject, OnDestroy, OnInit } from "@angular/core";
+import { Subscription } from "rxjs";
 import { GoogleIdentityService } from "../../services/GoogleIdentityService";
+import { UserStorageService } from "../../services/UserStorageService";
 import { Router } from "@angular/router";
 import { DialogService } from "../../services/index";
 import { ScreenNotificationsService } from "../../services/ScreenNotificationsService";
@@ -17,7 +19,9 @@ import { TOOLBAR_LANGUAGES, initialsOf, latestChangeDate } from "./toolbar.utils
   templateUrl: "./toolbar.component.html",
   styleUrls: ["./toolbar.component.css"],
 })
-export class ToolbarComponent implements OnInit {
+export class ToolbarComponent implements OnInit, OnDestroy {
+
+  private expiredSubscription?: Subscription;
 
   /** True when the site offers Google sign-in: the account menu offers to link a Google account. */
   googleAvailable = false;
@@ -40,12 +44,20 @@ export class ToolbarComponent implements OnInit {
     private router: Router,
     private visStorage: VisStorageService,
     private translate: TranslateService,
-    private google: GoogleIdentityService
+    private google: GoogleIdentityService,
+    private userStorage: UserStorageService
   ) {
   }
 
   ngOnInit(): void {
     this.google.available().then((available) => this.googleAvailable = available);
+    this.expiredSubscription = this.userStorage.expired.subscribe(() => {
+      this.notification.warn(this.translate.instant("component.toolbar.signInExpired"));
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.expiredSubscription?.unsubscribe();
   }
 
   get currentLangCode(): string {
