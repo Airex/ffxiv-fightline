@@ -43,9 +43,10 @@ export function usernameAvailableValidator(isTaken: (name: string) => Observable
  * name others see on their fights. Google's own name or email are not used for it.
  */
 @Component({
-  selector: "googleRegisterDialog",
-  templateUrl: "./googleRegisterDialog.component.html",
-  styleUrls: ["./googleRegisterDialog.component.css"]
+    selector: "googleRegisterDialog",
+    templateUrl: "./googleRegisterDialog.component.html",
+    styleUrls: ["./googleRegisterDialog.component.css"],
+    standalone: false
 })
 export class GoogleRegisterDialogComponent {
   readonly data: IGoogleRegisterDialogData = inject(NZ_MODAL_DATA);

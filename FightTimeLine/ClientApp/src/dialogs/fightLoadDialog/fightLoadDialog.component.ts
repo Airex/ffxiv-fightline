@@ -15,9 +15,10 @@ import { NzSwitchComponent } from "ng-zorro-antd/switch";
 import { NzModalRef } from "ng-zorro-antd/modal";
 
 @Component({
-  selector: "fightLoadDialog",
-  templateUrl: "./fightLoadDialog.component.html",
-  styleUrls: ["./fightLoadDialog.component.css"],
+    selector: "fightLoadDialog",
+    templateUrl: "./fightLoadDialog.component.html",
+    styleUrls: ["./fightLoadDialog.component.css"],
+    standalone: false
 })
 export class FightLoadDialogComponent implements OnInit {
   constructor(

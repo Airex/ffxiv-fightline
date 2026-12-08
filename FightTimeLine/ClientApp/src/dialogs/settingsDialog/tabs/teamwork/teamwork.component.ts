@@ -4,9 +4,10 @@ import { ITeamworkSettings } from "src/services/SettingsService";
 
 /** The name others see when they work on a plan together with this browser. */
 @Component({
-  selector: "settingsDialogTeamworkTab",
-  templateUrl: "./teamwork.component.html",
-  styleUrls: ["../settings-section.css", "./teamwork.component.css"]
+    selector: "settingsDialogTeamworkTab",
+    templateUrl: "./teamwork.component.html",
+    styleUrls: ["../settings-section.css", "./teamwork.component.css"],
+    standalone: false
 })
 export class SettingsDialogTeamworkTabComponent {
   @Input({ required: true }) teamwork: ITeamworkSettings;

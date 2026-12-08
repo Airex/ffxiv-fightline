@@ -12,9 +12,10 @@ import {
 
 /** The filter and the view that new and imported plans start with. */
 @Component({
-  selector: "settingsMainTab",
-  templateUrl: "./main.component.html",
-  styleUrls: ["../settings-section.css", "./main.component.css"]
+    selector: "settingsMainTab",
+    templateUrl: "./main.component.html",
+    styleUrls: ["../settings-section.css", "./main.component.css"],
+    standalone: false
 })
 export class SettingsDialogMainTabComponent {
   @Input({ required: true }) main: IMainSettings;

@@ -28,9 +28,10 @@ const PRESETS_KEY = "presets";
  * the renamed and deleted presets, and Cancel forgets it.
  */
 @Component({
-  selector: "settingsDialog",
-  templateUrl: "./settingsDialog.component.html",
-  styleUrls: ["./settingsDialog.component.css"]
+    selector: "settingsDialog",
+    templateUrl: "./settingsDialog.component.html",
+    styleUrls: ["./settingsDialog.component.css"],
+    standalone: false
 })
 export class SettingsDialogComponent {
   readonly sections: SettingsSection[];

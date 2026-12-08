@@ -16,9 +16,10 @@ export type LoginDialogResult = {
 };
 
 @Component({
-  selector: "loginDialog",
-  templateUrl: "./loginDialog.component.html",
-  styleUrls: ["./loginDialog.component.css"]
+    selector: "loginDialog",
+    templateUrl: "./loginDialog.component.html",
+    styleUrls: ["./loginDialog.component.css"],
+    standalone: false
 })
 export class LoginDialogComponent implements OnInit, AfterViewInit, OnDestroy {
   loginForm: UntypedFormGroup;

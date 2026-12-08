@@ -7,9 +7,10 @@ import { debounceTime } from "rxjs/operators";
 import { ITableOptions, ITableOptionSettings } from "../../core/ExportModels";
 
 @Component({
-  selector: "tableviewoptions",
-  templateUrl: "./tableviewoptions.component.html",
-  styleUrls: ["./tableviewoptions.component.css"],
+    selector: "tableviewoptions",
+    templateUrl: "./tableviewoptions.component.html",
+    styleUrls: ["./tableviewoptions.component.css"],
+    standalone: false
 })
 export class TableViewOptionsComponent implements OnInit, OnDestroy {
 

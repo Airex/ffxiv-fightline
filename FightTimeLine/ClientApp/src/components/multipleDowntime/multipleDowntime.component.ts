@@ -7,9 +7,10 @@ import { ISidePanelComponent, SIDEPANEL_DATA, SidepanelParams } from "../sidepan
 
 /** The phases at the time clicked, when they overlap there. */
 @Component({
-  selector: "multipleDowntime-area",
-  templateUrl: "./multipleDowntime.component.html",
-  styleUrls: ["./multipleDowntime.component.css"],
+    selector: "multipleDowntime-area",
+    templateUrl: "./multipleDowntime.component.html",
+    styleUrls: ["./multipleDowntime.component.css"],
+    standalone: false
 })
 export class MultipleDownTimeComponent implements OnDestroy, ISidePanelComponent {
   items: BossDownTimeMap[];

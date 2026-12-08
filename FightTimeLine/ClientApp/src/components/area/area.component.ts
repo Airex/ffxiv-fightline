@@ -9,9 +9,10 @@ let next = 0;
  * the language changed, and every part started closed.
  */
 @Component({
-  selector: "sidepanel-area",
-  templateUrl: "./area.component.html",
-  styleUrls: ["./area.component.css"],
+    selector: "sidepanel-area",
+    templateUrl: "./area.component.html",
+    styleUrls: ["./area.component.css"],
+    standalone: false
 })
 export class AreaComponent implements OnInit {
   @Input() header: string;

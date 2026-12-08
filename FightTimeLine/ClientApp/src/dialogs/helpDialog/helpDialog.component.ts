@@ -24,9 +24,10 @@ export interface IHelpDialogData {
 }
 
 @Component({
-  selector: "helpDialog",
-  templateUrl: "./helpDialog.component.html",
-  styleUrls: ["./helpDialog.component.css"]
+    selector: "helpDialog",
+    templateUrl: "./helpDialog.component.html",
+    styleUrls: ["./helpDialog.component.css"],
+    standalone: false
 })
 export class HelpDialogComponent implements OnInit, OnDestroy {
 

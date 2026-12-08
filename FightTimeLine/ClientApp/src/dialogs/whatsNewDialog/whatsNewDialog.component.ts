@@ -5,9 +5,10 @@ import { IChangeNote } from "src/services";
 
 
 @Component({
-  selector: "whatsNewDialog",
-  templateUrl: "./whatsNewDialog.component.html",
-  styleUrls: ["./whatsNewDialog.component.css"]
+    selector: "whatsNewDialog",
+    templateUrl: "./whatsNewDialog.component.html",
+    styleUrls: ["./whatsNewDialog.component.css"],
+    standalone: false
 })
 
 export class WhatsNewDialogComponent implements OnInit {

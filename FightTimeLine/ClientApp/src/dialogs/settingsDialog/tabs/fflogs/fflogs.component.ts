@@ -18,9 +18,10 @@ const CACHES = ["events_cache", "zones_cache", "fights_cache"];
 
 /** How reports are imported from FFLogs, and the character of "Your latest parses". */
 @Component({
-  selector: "settingsDialogFflogsTab",
-  templateUrl: "./fflogs.component.html",
-  styleUrls: ["../settings-section.css", "./fflogs.component.css"],
+    selector: "settingsDialogFflogsTab",
+    templateUrl: "./fflogs.component.html",
+    styleUrls: ["../settings-section.css", "./fflogs.component.css"],
+    standalone: false
 })
 export class SettingsDialogFflogsTabComponent {
   @Input({ required: true }) settings: IFFlogsImportSettings;

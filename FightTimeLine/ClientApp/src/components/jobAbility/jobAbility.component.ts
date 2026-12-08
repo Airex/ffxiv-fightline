@@ -13,9 +13,10 @@ import { descriptionField, descriptionLines } from "../sidepanel/sidepanel.model
 
 /** The row of one ability of a job, chosen by its name on the left. */
 @Component({
-  selector: "job-ability",
-  templateUrl: "./jobAbility.component.html",
-  styleUrls: ["./jobAbility.component.css"],
+    selector: "job-ability",
+    templateUrl: "./jobAbility.component.html",
+    styleUrls: ["./jobAbility.component.css"],
+    standalone: false
 })
 export class JobAbilityComponent implements OnDestroy, ISidePanelComponent {
   description: SafeHtml | undefined;

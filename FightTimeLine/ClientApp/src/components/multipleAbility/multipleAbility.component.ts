@@ -6,9 +6,10 @@ import { ISidePanelComponent, SIDEPANEL_DATA, SidepanelParams } from "../sidepan
 import { formatGap } from "../sidepanel/sidepanel.model";
 
 @Component({
-  selector: "multipleAbility",
-  templateUrl: "./multipleAbility.component.html",
-  styleUrls: ["./multipleAbility.component.css"],
+    selector: "multipleAbility",
+    templateUrl: "./multipleAbility.component.html",
+    styleUrls: ["./multipleAbility.component.css"],
+    standalone: false
 })
 export class MultipleAbilityComponent implements OnDestroy, ISidePanelComponent {
   items: AbilityUsageMap[];

@@ -16,9 +16,10 @@ import { BossAttackAndMitigationAbilities } from "src/core/ExportTemplates/BossA
 
 
 @Component({
-  selector: "tableViewDialog",
-  templateUrl: "./tableViewDialog.component.html",
-  styleUrls: ["./tableViewDialog.component.css"]
+    selector: "tableViewDialog",
+    templateUrl: "./tableViewDialog.component.html",
+    styleUrls: ["./tableViewDialog.component.css"],
+    standalone: false
 })
 export class TableViewDialogComponent {
 

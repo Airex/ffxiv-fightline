@@ -24,9 +24,10 @@ const STATS: readonly (keyof M.IJobStats)[] = [
 ];
 
 @Component({
-  selector: "job-area",
-  templateUrl: "./job.component.html",
-  styleUrls: ["./job.component.css"],
+    selector: "job-area",
+    templateUrl: "./job.component.html",
+    styleUrls: ["./job.component.css"],
+    standalone: false
 })
 export class JobComponent implements OnDestroy, ISidePanelComponent {
   readonly stats = STATS;

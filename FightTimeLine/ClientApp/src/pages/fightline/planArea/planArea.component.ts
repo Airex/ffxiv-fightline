@@ -51,9 +51,10 @@ export interface ICustomTimeActions {
 }
 
 @Component({
-  selector: "planArea",
-  templateUrl: "./planArea.component.html",
-  styleUrls: ["./planArea.component.css"],
+    selector: "planArea",
+    templateUrl: "./planArea.component.html",
+    styleUrls: ["./planArea.component.css"],
+    standalone: false
 })
 export class PlanAreaComponent
   implements OnInit, OnDestroy, ICustomTimeActions

@@ -47,10 +47,11 @@ const VIEWS: Record<SidePanelContent, [Type<unknown>, Type<unknown>?]> = {
  * `sp-`, so they reach them there.
  */
 @Component({
-  selector: "sidepanel",
-  templateUrl: "./sidepanel.component.html",
-  styleUrls: ["./sidepanel.component.css"],
-  encapsulation: ViewEncapsulation.None,
+    selector: "sidepanel",
+    templateUrl: "./sidepanel.component.html",
+    styleUrls: ["./sidepanel.component.css"],
+    encapsulation: ViewEncapsulation.None,
+    standalone: false
 })
 export class SidepanelComponent implements OnDestroy {
   sideNavOpened = false;

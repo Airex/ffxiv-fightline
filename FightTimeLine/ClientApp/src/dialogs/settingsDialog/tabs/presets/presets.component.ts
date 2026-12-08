@@ -6,9 +6,10 @@ import { PresetEdit, presetNameError, PresetNameError } from "../../settings.mod
  * the dialog stores them when the settings are saved.
  */
 @Component({
-  selector: "settingsDialogPresetsTab",
-  templateUrl: "./presets.component.html",
-  styleUrls: ["../settings-section.css", "./presets.component.css"]
+    selector: "settingsDialogPresetsTab",
+    templateUrl: "./presets.component.html",
+    styleUrls: ["../settings-section.css", "./presets.component.css"],
+    standalone: false
 })
 export class SettingsDialogPresetsTabComponent {
   @Input({ required: true }) presets: PresetEdit[];

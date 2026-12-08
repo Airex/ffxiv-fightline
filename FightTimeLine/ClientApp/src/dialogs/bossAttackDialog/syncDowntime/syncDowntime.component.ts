@@ -3,9 +3,10 @@ import { VisStorageService } from "src/services/VisStorageService";
 import * as M from "../../../core/Models";
 
 @Component({
-  selector: "syncDowntime",
-  templateUrl: "./syncDowntime.component.html",
-  styleUrls: ["./syncDowntime.component.css"]
+    selector: "syncDowntime",
+    templateUrl: "./syncDowntime.component.html",
+    styleUrls: ["./syncDowntime.component.css"],
+    standalone: false
 })
 export class SyncDowntimeComponent implements OnInit {
 

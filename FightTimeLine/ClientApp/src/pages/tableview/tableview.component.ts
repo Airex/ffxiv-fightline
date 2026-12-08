@@ -112,9 +112,10 @@ type Editing = {
 };
 
 @Component({
-  selector: "tableview",
-  templateUrl: "./tableview.component.html",
-  styleUrls: ["./tableview.component.css"],
+    selector: "tableview",
+    templateUrl: "./tableview.component.html",
+    styleUrls: ["./tableview.component.css"],
+    standalone: false
 })
 export class TableViewComponent implements OnInit, OnDestroy {
   fightId: string;

@@ -29,9 +29,10 @@ const HERO_CASTS = [11, 24, 46, 54, 73, 90];
 const HERO_MINUTES = 10;
 
 @Component({
-  selector: "home",
-  templateUrl: "./home.component.html",
-  styleUrls: ["./home.component.css"],
+    selector: "home",
+    templateUrl: "./home.component.html",
+    styleUrls: ["./home.component.css"],
+    standalone: false
 })
 export class HomeComponent implements OnInit, OnDestroy {
 

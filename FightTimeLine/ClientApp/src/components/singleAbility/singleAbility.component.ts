@@ -18,9 +18,10 @@ type Use = { id: string; offset: string; icon?: string; target: string; current:
 type Field = M.IAbilitySetting & { label?: string; hint?: string };
 
 @Component({
-  selector: "singleAbility",
-  templateUrl: "./singleAbility.component.html",
-  styleUrls: ["./singleAbility.component.css"],
+    selector: "singleAbility",
+    templateUrl: "./singleAbility.component.html",
+    styleUrls: ["./singleAbility.component.css"],
+    standalone: false
 })
 export class SingleAbilityComponent implements OnDestroy, ISidePanelComponent {
   form: UntypedFormGroup;

@@ -48,9 +48,10 @@ const TIMELINE = "bossTemplatesPreview";
  * a template too.
  */
 @Component({
-  selector: "bossTemplatesDialog",
-  templateUrl: "./bossTemplatesDialog.component.html",
-  styleUrls: ["./bossTemplatesDialog.component.css"],
+    selector: "bossTemplatesDialog",
+    templateUrl: "./bossTemplatesDialog.component.html",
+    styleUrls: ["./bossTemplatesDialog.component.css"],
+    standalone: false
 })
 export class BossTemplatesDialogComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild("timeline", { static: true }) timeline!: ElementRef<HTMLElement>;

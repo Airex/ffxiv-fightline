@@ -10,9 +10,10 @@ type Row = Warning & { what: "attack" | "ability" | undefined; at: number; time?
 
 /** Every warning of the plan; one about an attack or an ability selects it. */
 @Component({
-  selector: "[warnings]",
-  templateUrl: "./warnings.component.html",
-  styleUrls: ["./warnings.component.css"],
+    selector: "[warnings]",
+    templateUrl: "./warnings.component.html",
+    styleUrls: ["./warnings.component.css"],
+    standalone: false
 })
 export class WarningsComponent implements OnDestroy, ISidePanelComponent {
   holders: Holders;

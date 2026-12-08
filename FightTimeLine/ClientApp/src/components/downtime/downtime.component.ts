@@ -7,9 +7,10 @@ import { ISidePanelComponent, SIDEPANEL_DATA, SidepanelParams } from "../sidepan
 import { formatGap, PHASE_COLORS, sameColor } from "../sidepanel/sidepanel.model";
 
 @Component({
-  selector: "downtime-area",
-  templateUrl: "./downtime.component.html",
-  styleUrls: ["./downtime.component.css"],
+    selector: "downtime-area",
+    templateUrl: "./downtime.component.html",
+    styleUrls: ["./downtime.component.css"],
+    standalone: false
 })
 export class DownTimeComponent implements OnDestroy, ISidePanelComponent {
   readonly colors = PHASE_COLORS;

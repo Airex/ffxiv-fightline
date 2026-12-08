@@ -10,9 +10,10 @@ import { NZ_MODAL_DATA, NzModalRef } from "ng-zorro-antd/modal";
 import { VisStorageService } from "src/services/VisStorageService";
 
 @Component({
-  selector: "bossAttackDialog",
-  templateUrl: "./bossAttackDialog.component.html",
-  styleUrls: ["./bossAttackDialog.component.css"]
+    selector: "bossAttackDialog",
+    templateUrl: "./bossAttackDialog.component.html",
+    styleUrls: ["./bossAttackDialog.component.css"],
+    standalone: false
 })
 export class BossAttackDialogComponent implements OnInit {
 

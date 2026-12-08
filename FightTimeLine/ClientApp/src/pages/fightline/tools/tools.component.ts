@@ -8,9 +8,10 @@ import { ActiveTool, activeTool, ToolRow, toolRows } from "./tools.model";
  * its own: while one is on, the button gives way to its name, what to do next, and Done.
  */
 @Component({
-  selector: "toolsMenu",
-  templateUrl: "./tools.component.html",
-  styleUrls: ["../toolbar-panel.css", "../toolbar-commands.css", "./tools.component.css"]
+    selector: "toolsMenu",
+    templateUrl: "./tools.component.html",
+    styleUrls: ["../toolbar-panel.css", "../toolbar-commands.css", "./tools.component.css"],
+    standalone: false
 })
 export class ToolsComponent {
   @Input({ required: true }) manager: ToolsManager;

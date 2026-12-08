@@ -10,22 +10,23 @@ import {
 
 
 @Component({
-  selector: "avatarWithPing",
-  templateUrl: "./ping.component.html",
-  styleUrls: ["./ping.component.css"],
-  animations: [
-    trigger('ping', [
-      state('start', style({})),
-      state('end', style({})),
-      transition('start => end', [
-        animate('0.5s', keyframes([
-          style({ transform: 'rotate(0deg)' }),
-          style({ transform: 'rotate(360deg)' }),
-        ]))
-      ]),
-      transition('end => start', [])
-    ])
-  ]
+    selector: "avatarWithPing",
+    templateUrl: "./ping.component.html",
+    styleUrls: ["./ping.component.css"],
+    animations: [
+        trigger('ping', [
+            state('start', style({})),
+            state('end', style({})),
+            transition('start => end', [
+                animate('0.5s', keyframes([
+                    style({ transform: 'rotate(0deg)' }),
+                    style({ transform: 'rotate(360deg)' }),
+                ]))
+            ]),
+            transition('end => start', [])
+        ])
+    ],
+    standalone: false
 })
 export class PingComponent implements OnInit {
 

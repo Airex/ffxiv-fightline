@@ -6,9 +6,10 @@ import { UserService } from "../../services/UserService";
 
 
 @Component({
-  selector: "registerDialog",
-  templateUrl: "./registerDialog.component.html",
-  styleUrls: ["./registerDialog.component.css"]
+    selector: "registerDialog",
+    templateUrl: "./registerDialog.component.html",
+    styleUrls: ["./registerDialog.component.css"],
+    standalone: false
 })
 export class RegisterDialogComponent {
   constructor(

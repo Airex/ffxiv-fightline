@@ -42,9 +42,10 @@ export interface PresetStatus {
  * shown, the level the fight is planned at, and the presets that keep how a plan looks.
  */
 @Component({
-  selector: "abilityFilter",
-  templateUrl: "./filter.component.html",
-  styleUrls: ["../toolbar-panel.css", "./filter.component.css"]
+    selector: "abilityFilter",
+    templateUrl: "./filter.component.html",
+    styleUrls: ["../toolbar-panel.css", "./filter.component.css"],
+    standalone: false
 })
 export class FilterComponent implements OnInit {
   public presenterManager: PresenterManager;

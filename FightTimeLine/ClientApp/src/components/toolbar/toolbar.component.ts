@@ -15,9 +15,10 @@ import { localeFor } from "../../helpers/locale";
 import { TOOLBAR_LANGUAGES, initialsOf, latestChangeDate } from "./toolbar.utils";
 
 @Component({
-  selector: "toolbar",
-  templateUrl: "./toolbar.component.html",
-  styleUrls: ["./toolbar.component.css"],
+    selector: "toolbar",
+    templateUrl: "./toolbar.component.html",
+    styleUrls: ["./toolbar.component.css"],
+    standalone: false
 })
 export class ToolbarComponent implements OnInit, OnDestroy {
 

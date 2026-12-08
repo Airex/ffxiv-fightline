@@ -4,9 +4,10 @@ import { COLOR_TYPES, LabeledKey } from "../../settings.model";
 
 /** The colours of effect durations, used when View → Colorful Durations is on. */
 @Component({
-  selector: "settingsColorsTab",
-  templateUrl: "./colors.component.html",
-  styleUrls: ["../settings-section.css", "./colors.component.css"]
+    selector: "settingsColorsTab",
+    templateUrl: "./colors.component.html",
+    styleUrls: ["../settings-section.css", "./colors.component.css"],
+    standalone: false
 })
 export class SettingsDialogColorTabComponent {
   @Input({ required: true }) colors: IColorsSettings;

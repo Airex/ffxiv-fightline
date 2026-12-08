@@ -35,9 +35,10 @@ interface ReportInfo {
 }
 
 @Component({
-  selector: "ffLogsImportDialog",
-  templateUrl: "./ffLogsImportDialog.component.html",
-  styleUrls: ["./ffLogsImportDialog.component.css"],
+    selector: "ffLogsImportDialog",
+    templateUrl: "./ffLogsImportDialog.component.html",
+    styleUrls: ["./ffLogsImportDialog.component.css"],
+    standalone: false
 })
 export class FFLogsImportDialogComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild("input") input?: ElementRef<HTMLInputElement>;

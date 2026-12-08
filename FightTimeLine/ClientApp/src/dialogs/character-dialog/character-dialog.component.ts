@@ -10,9 +10,10 @@ import { IGameService } from "src/services/game.service-interface";
 import { gameServiceToken } from "src/services/game.service-provider";
 
 @Component({
-  selector: "app-character-dialog",
-  templateUrl: "./character-dialog.component.html",
-  styleUrls: ["./character-dialog.component.css"],
+    selector: "app-character-dialog",
+    templateUrl: "./character-dialog.component.html",
+    styleUrls: ["./character-dialog.component.css"],
+    standalone: false
 })
 export class CharacterDialogComponent implements OnInit {
   data: IJobStats = inject(NZ_MODAL_DATA);

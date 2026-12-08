@@ -7,9 +7,10 @@ import { MenuCommand, MenuGroup, menuGroups, MenuItem, TableChoice } from "./men
  * Every command says in a line what it does. The page does it.
  */
 @Component({
-  selector: "planMenu",
-  templateUrl: "./menu.component.html",
-  styleUrls: ["../toolbar-panel.css", "../toolbar-commands.css", "./menu.component.css"]
+    selector: "planMenu",
+    templateUrl: "./menu.component.html",
+    styleUrls: ["../toolbar-panel.css", "../toolbar-commands.css", "./menu.component.css"],
+    standalone: false
 })
 export class MenuComponent {
   /** The game has FFLogs reports to import from. */

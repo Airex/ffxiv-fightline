@@ -3,9 +3,10 @@ import { IExportCell, IExportItemCheckbox, IExportItemCommon, isExportItemCheckb
 
 
 @Component({
-  selector: "cell",
-  templateUrl: "./cell.component.html",
-  styleUrls: ["./cell.component.css"],
+    selector: "cell",
+    templateUrl: "./cell.component.html",
+    styleUrls: ["./cell.component.css"],
+    standalone: false
 })
 export class CellComponent {
 

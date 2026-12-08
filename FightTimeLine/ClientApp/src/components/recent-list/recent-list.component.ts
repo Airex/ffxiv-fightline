@@ -2,9 +2,10 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { Router } from '@angular/router';
 
 @Component({
-  selector: 'app-recent-list',
-  templateUrl: './recent-list.component.html',
-  styleUrls: ['./recent-list.component.css']
+    selector: 'app-recent-list',
+    templateUrl: './recent-list.component.html',
+    styleUrls: ['./recent-list.component.css'],
+    standalone: false
 })
 export class RecentListComponent {
 

@@ -3,9 +3,10 @@ import { UntypedFormControl } from "@angular/forms";
 import { NZ_MODAL_DATA, NzModalRef } from "ng-zorro-antd/modal";
 
 @Component({
-  selector: "bossSaveDialog",
-  templateUrl: "./bossSaveDialog.component.html",
-  styleUrls: ["./bossSaveDialog.component.css"]
+    selector: "bossSaveDialog",
+    templateUrl: "./bossSaveDialog.component.html",
+    styleUrls: ["./bossSaveDialog.component.css"],
+    standalone: false
 })
 
 export class BossSaveDialogComponent {

@@ -4,9 +4,10 @@ import { Observable, of } from "rxjs";
 import * as M from "../../../core/Models";
 
 @Component({
-  selector: "syncSettings",
-  templateUrl: "./syncSettings.component.html",
-  styleUrls: ["./syncSettings.component.css"]
+    selector: "syncSettings",
+    templateUrl: "./syncSettings.component.html",
+    styleUrls: ["./syncSettings.component.css"],
+    standalone: false
 })
 
 export class SyncSettingsComponent implements OnInit {

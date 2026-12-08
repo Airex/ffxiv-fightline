@@ -71,9 +71,10 @@ import { TranslateService } from "@ngx-translate/core";
 import { marker } from "@biesbjerg/ngx-translate-extract-marker";
 
 @Component({
-  selector: "fightline",
-  templateUrl: "./fightline.component.html",
-  styleUrls: ["./fightline.component.css"],
+    selector: "fightline",
+    templateUrl: "./fightline.component.html",
+    styleUrls: ["./fightline.component.css"],
+    standalone: false
 })
 export class FightLineComponent implements OnInit, OnDestroy {
   fightId: string;

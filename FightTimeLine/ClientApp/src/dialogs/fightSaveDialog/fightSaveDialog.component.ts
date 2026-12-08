@@ -39,9 +39,10 @@ export function fightForSave(
 }
 
 @Component({
-  selector: "fightSaveDialog",
-  templateUrl: "./fightSaveDialog.component.html",
-  styleUrls: ["./fightSaveDialog.component.css"]
+    selector: "fightSaveDialog",
+    templateUrl: "./fightSaveDialog.component.html",
+    styleUrls: ["./fightSaveDialog.component.css"],
+    standalone: false
 })
 
 export class FightSaveDialogComponent implements OnDestroy {

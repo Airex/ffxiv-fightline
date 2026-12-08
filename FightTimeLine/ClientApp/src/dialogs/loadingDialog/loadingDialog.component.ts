@@ -4,7 +4,8 @@ import { NZ_MODAL_DATA, NzModalRef } from "ng-zorro-antd/modal";
 @Component({
     selector: "loadingDialog",
     templateUrl: "./loadingDialog.component.html",
-    styleUrls: ["./loadingDialog.component.css"]
+    styleUrls: ["./loadingDialog.component.css"],
+    standalone: false
 })
 export class LoadingDialogComponent {
 

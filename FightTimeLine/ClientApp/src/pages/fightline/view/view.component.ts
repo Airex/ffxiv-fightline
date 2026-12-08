@@ -9,9 +9,10 @@ import { setViewOption, VIEW_GROUPS, ViewOption } from "./view.model";
  * in a line and a small picture what it draws.
  */
 @Component({
-  selector: "viewMenu",
-  templateUrl: "./view.component.html",
-  styleUrls: ["../toolbar-panel.css", "./view.component.css"]
+    selector: "viewMenu",
+    templateUrl: "./view.component.html",
+    styleUrls: ["../toolbar-panel.css", "./view.component.css"],
+    standalone: false
 })
 export class ViewComponent {
   public presenterManager: PresenterManager;

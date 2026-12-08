@@ -24,9 +24,10 @@ type JobGroup<T> = { jobId: string; icon: string; name: string; abilities: T[] }
 type UsedDefensive = DefsCalcResultAbility & { time: string; targetIcon?: string };
 
 @Component({
-  selector: "[singleAttack]",
-  templateUrl: "./singleAttack.component.html",
-  styleUrls: ["./singleAttack.component.css"],
+    selector: "[singleAttack]",
+    templateUrl: "./singleAttack.component.html",
+    styleUrls: ["./singleAttack.component.css"],
+    standalone: false
 })
 export class SingleAttackComponent implements OnDestroy, ISidePanelComponent {
   used: JobGroup<UsedDefensive>[] = [];

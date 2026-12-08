@@ -84,7 +84,7 @@ import {
 } from "ng-zorro-antd/i18n";
 import { NzIconModule } from "ng-zorro-antd/icon";
 import { NzInputModule } from "ng-zorro-antd/input";
-import { NzInputNumberModule } from "ng-zorro-antd/input-number";
+import { NzInputNumberLegacyModule } from "ng-zorro-antd/input-number-legacy";
 import { NzLayoutModule } from "ng-zorro-antd/layout";
 import { NzListModule } from "ng-zorro-antd/list";
 import { NzMenuModule } from "ng-zorro-antd/menu";
@@ -151,7 +151,7 @@ const zorroModules = [
   NzI18nModule,
   NzIconModule,
   NzInputModule,
-  NzInputNumberModule,
+  NzInputNumberLegacyModule,
   NzLayoutModule,
   NzListModule,
   NzMenuModule,

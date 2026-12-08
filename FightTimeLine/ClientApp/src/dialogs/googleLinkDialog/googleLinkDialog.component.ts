@@ -12,9 +12,10 @@ import { GoogleIdentityService, googleErrorKey } from "../../services/GoogleIden
  * The password keeps working.
  */
 @Component({
-  selector: "googleLinkDialog",
-  templateUrl: "./googleLinkDialog.component.html",
-  styleUrls: ["./googleLinkDialog.component.css"]
+    selector: "googleLinkDialog",
+    templateUrl: "./googleLinkDialog.component.html",
+    styleUrls: ["./googleLinkDialog.component.css"],
+    standalone: false
 })
 export class GoogleLinkDialogComponent implements AfterViewInit, OnDestroy {
   @ViewChild("googleButton") googleButton: ElementRef<HTMLElement>;
