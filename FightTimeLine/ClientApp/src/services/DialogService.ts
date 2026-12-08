@@ -5,6 +5,8 @@ import * as D from "../dialogs";
 import { IFightSaveDialogData } from "../dialogs/fightSaveDialog/fightSaveDialog.component";
 import { IHelpDialogData } from "../dialogs/helpDialog/helpDialog.component";
 import { LoginDialogResult } from "../dialogs/loginDialog/loginDialog.component";
+import { FFLogsImportData, FFLogsImportResult } from "../dialogs/ffLogsImportDialog/ffLogsImportDialog.component";
+import { BossTemplatesData } from "../dialogs/bossTemplatesDialog/bossTemplatesDialog.component";
 import { IGoogleRegisterDialogData } from "../dialogs/googleRegisterDialog/googleRegisterDialog.component";
 import { ModalOptions, NzModalRef, NzModalService, NzModalState } from "ng-zorro-antd/modal";
 import { IBoss, IBossAbility, IFight, IJobStats } from "../core/Models";
@@ -141,18 +143,16 @@ export class DialogService {
     });
   }
 
-  openImportFromFFLogs(
-    code: string = null,
-    noRedirect?: boolean
-  ): Promise<any> {
-    const dialogRef = this.createDialog({
-      nzTitle: "Import from FFLogs",
-      nzWidth: 700,
+  /**
+   * Resolves to the chosen { reportId, fightId }, or undefined on Cancel.
+   * The caller decides what to do with it: open it as a plan, or take only its boss attacks.
+   */
+  openImportFromFFLogs(code: string = null): Promise<FFLogsImportResult | undefined> {
+    const dialogRef = this.createDialog<D.FFLogsImportDialog, FFLogsImportData, FFLogsImportResult>({
+      nzTitle: this.translate.instant(marker("dialog.fflogsImport.title")),
+      nzWidth: "min(720px, 94vw)",
       nzContent: D.FFLogsImportDialog,
-      nzData: {
-        code,
-        noRedirect,
-      },
+      nzData: { code },
     });
 
     return this.afterClose(dialogRef);
@@ -249,11 +249,15 @@ export class DialogService {
     });
   }
 
+  /**
+   * @param needSave opened from a plan: its boss attacks and phases can be saved as a template
+   * @param boss the template the plan was loaded from or last saved to
+   */
   openBossTemplates(needSave: boolean, boss?: IBoss) {
-    this.createDialog({
+    this.createDialog<D.BossTemplatesDialog, BossTemplatesData>({
       nzContent: D.BossTemplatesDialog,
-      nzTitle: null,
-      nzWidth: "90%",
+      nzTitle: this.translate.instant(marker("dialog.bossTemplates.title")),
+      nzWidth: "min(1100px, 94vw)",
       nzData: {
         needSave,
         boss,

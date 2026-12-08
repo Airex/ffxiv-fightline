@@ -4,11 +4,13 @@ Importez un pull depuis un rapport [FFLogs](https://www.fflogs.com) pour partir 
 
 ## Importer un combat
 
-1. Copiez le lien du rapport depuis FFLogs, par exemple `https://www.fflogs.com/reports/aBcD1234eFgH5678`. Sur la page d'accueil, le code de rapport de 16 caractères seul fonctionne aussi.
+1. Copiez le lien du rapport depuis FFLogs, par exemple `https://www.fflogs.com/reports/aBcD1234eFgH5678`. Le code de rapport de 16 caractères seul fonctionne aussi.
 2. Faites l'une de ces actions :
    - sur la page d'accueil, collez-le dans le champ de recherche et appuyez sur **Enter**, ou collez-le n'importe où sur la page, ou faites-le glisser sur la page ;
    - choisissez **Importer depuis FFLogs** sur la page d'accueil, ou **Menu → FFLogs → Importer** dans un plan, et collez le lien dans la fenêtre.
-3. Choisissez le combat dans la liste. Chaque ligne indique les PV restants du boss, *Kill* ou *Wipe*, et la durée du pull. Désactivez **Kills uniquement** pour lister aussi les wipes.
+3. Choisissez le combat dans la liste. Chaque ligne indique le numéro du pull et sa durée, puis *Kill*, ou *Wipe* avec la phase et les PV restants du boss. La liste montre d'abord les kills : choisissez **Tous les pulls** pour voir aussi les wipes. Les pulls de trash ne sont pas listés.
+
+Si FFLogs traite encore un nouveau rapport, la fenêtre l'indique. Cliquez sur **Réessayer** une minute plus tard.
 
 Si le lien désigne déjà un combat (il se termine par quelque chose comme `#fight=12`), ce combat s'ouvre directement.
 

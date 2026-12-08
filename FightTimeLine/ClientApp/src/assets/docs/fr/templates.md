@@ -6,13 +6,13 @@ Un modèle de boss est une frise préparée d'un combat : les attaques du boss 
 
 Ouvrez **Modèles de boss** sur la page d'accueil, ou **Menu → Modèles de boss** dans un plan.
 
-1. Cherchez le boss, ou parcourez la liste des zones et choisissez une rencontre.
-2. Les modèles de cette rencontre sont listés. Tapez dans **Rechercher un modèle** pour réduire la liste.
-3. Cliquez sur un modèle pour afficher l'aperçu de ses attaques en dessous.
+1. Cherchez le boss ou sa zone, ou ouvrez une zone dans la liste et choisissez un boss. Les zones les plus récentes sont en haut.
+2. Les modèles de ce boss sont listés : d'abord celui qu'utilise votre plan, puis les vôtres, puis les plus récemment mis à jour. Chacun indique qui l'a créé et quand il a été mis à jour. Tapez dans **Rechercher un modèle** pour réduire la liste par nom ou par auteur.
+3. Le premier modèle est affiché en aperçu en dessous : ses attaques et ses phases sur une frise, avec leur nombre et le moment de la dernière attaque. Cliquez sur un autre modèle pour en voir l'aperçu.
 4. Cliquez sur **Charger**.
 
 - Depuis la **page d'accueil**, *Charger* démarre un nouveau plan à partir du modèle.
-- Dans un **plan**, *Charger* **remplace** les attaques du boss et les phases du plan par celles du modèle. Votre groupe et ses cooldowns restent en place. Vous pouvez l'annuler avec **Ctrl+Z**.
+- Dans un **plan**, la fenêtre s'ouvre sur le boss du modèle du plan, mais vous pouvez charger un modèle de n'importe quel boss. *Charger* **remplace** les attaques du boss et les phases du plan par celles du modèle. Votre groupe et ses cooldowns restent en place. Vous pouvez l'annuler avec **Ctrl+Z**.
 
 ## Modèles et imports FFLogs
 
@@ -20,12 +20,12 @@ Si le plan a été [importé depuis FFLogs](#fflogs), charger un modèle récup�
 
 ## Enregistrer un modèle
 
-Ouvrez **Menu → Modèles de boss** dans un plan, choisissez la rencontre, puis :
+Ouvrez **Menu → Modèles de boss** dans un plan. La barre en haut de la fenêtre indique quel modèle le plan utilise et contient les boutons :
 
-- **Enregistrer** enregistre les attaques du boss et les phases actuelles du plan dans le modèle depuis lequel il a été chargé, si ce modèle est le vôtre. Si le plan n'a pas encore de modèle, cela en crée un nouveau.
-- **Enregistrer comme nouveau** crée toujours un nouveau modèle. Son nom vous est demandé.
+- **Enregistrer** enregistre les attaques du boss et les phases actuelles du plan dans le modèle que le plan utilise. Le bouton n'est présent que si ce modèle est le vôtre.
+- **Enregistrer comme nouveau** crée un nouveau modèle pour le boss ouvert dans la fenêtre : choisissez donc d'abord le boss. Le nom du modèle vous est demandé.
 
-Vous devez être connecté pour enregistrer un modèle. Les boutons sont rouges quand vous ne l'êtes pas. Vous pouvez supprimer vos propres modèles avec l'icône de corbeille dans la liste.
+Vous devez être connecté pour enregistrer un modèle ; la barre vous le signale quand vous ne l'êtes pas. Vous pouvez supprimer vos propres modèles avec l'icône de corbeille dans la liste. Un modèle supprimé ne peut pas être récupéré.
 
 ## Faire suivre le log à un modèle
 

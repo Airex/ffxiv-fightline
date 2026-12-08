@@ -110,6 +110,9 @@ export interface IBoss {
 export interface IBossSearchEntry {
   id: string;
   name: string;
+  /** The user name of who made the template. */
+  owner?: string;
+  /** The user who is signed in may delete it: its author, or an administrator. */
   canRemove?: boolean;
   createDate?: Date;
   modifiedDate?: Date;

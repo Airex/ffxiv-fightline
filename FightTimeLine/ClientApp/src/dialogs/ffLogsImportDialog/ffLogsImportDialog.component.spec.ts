@@ -1,0 +1,327 @@
+import { NzModalRef } from "ng-zorro-antd/modal";
+import { of, throwError } from "rxjs";
+import { Fight, Parse, ReportFightsResponse } from "../../core/FFLogs";
+import { IGameService } from "../../services/game.service-interface";
+import { LocalStorageService } from "../../services/LocalStorageService";
+import { SettingsService } from "../../services/SettingsService";
+import { FFLogsImportDialogComponent } from "./ffLogsImportDialog.component";
+
+describe("FFLogsImportDialogComponent", () => {
+  const code = "aBcD1234eFgH5678";
+  const other = "zZzZ9999yYyY8888";
+
+  let settingsService: SettingsService;
+  let dialogRef: { close: jest.Mock; destroy: jest.Mock };
+  let dataService: { getFight: jest.Mock; getParses: jest.Mock };
+
+  const fight = (f: Partial<Fight>): Fight => ({
+    id: 1, boss: 100, name: "Boss", zoneID: 1, zoneName: "Zone", start_time: 0, end_time: 60_000, ...f,
+  });
+  const report = (fights: Fight[]) => ({
+    title: "Raid night", owner: "Owner", start: 0, end: 0, zone: 1, fights, phases: [],
+  } as unknown as ReportFightsResponse);
+
+  const open = (data: { code?: string } = {}) => {
+    const dialog = new FFLogsImportDialogComponent(
+      dialogRef as unknown as NzModalRef,
+      { dataService, jobRegistry: { getJobs: () => [] } } as unknown as IGameService,
+      settingsService,
+      data);
+    dialog.ngOnInit();
+    return dialog;
+  };
+
+  const type = (dialog: FFLogsImportDialogComponent, text: string) => {
+    dialog.text = text;
+    dialog.onTextChange(text);
+  };
+
+  /** Lets the promise callbacks run. */
+  const settle = () => new Promise(resolve => setTimeout(resolve));
+
+  const setCharacter = () => {
+    const settings = settingsService.load();
+    settings.fflogsImport = {
+      ...settings.fflogsImport, characterName: "Some One", characterServer: "Tonberry", characterRegion: "JP",
+    };
+    settingsService.save(settings);
+  };
+
+  beforeEach(() => {
+    localStorage.clear();
+    settingsService = new SettingsService(new LocalStorageService());
+    dialogRef = { close: jest.fn(), destroy: jest.fn() };
+    dataService = {
+      getFight: jest.fn().mockResolvedValue(report([fight({ id: 1, kill: true })])),
+      getParses: jest.fn().mockReturnValue(of([])),
+    };
+    jest.spyOn(console, "error").mockImplementation(() => undefined);
+  });
+
+  afterEach(() => jest.restoreAllMocks());
+
+  describe("latest parses", () => {
+    it("asks for a character when none is set, without calling FFLogs", () => {
+      const dialog = open();
+
+      expect(dialog.view).toBe("parses");
+      expect(dialog.parsesState).toBe("noCharacter");
+      expect(dataService.getParses).not.toHaveBeenCalled();
+    });
+
+    it("lists the character's parses, newest first", () => {
+      setCharacter();
+      dataService.getParses.mockReturnValue(of([
+        { reportID: "r1", fightID: 1, startTime: 1, spec: "White Mage", percentile: 10 },
+        { reportID: "r2", fightID: 2, startTime: 2, spec: "White Mage", percentile: 90 },
+      ] as Parse[]));
+
+      const dialog = open();
+
+      expect(dataService.getParses).toHaveBeenCalledWith("Some One", "Tonberry", "JP");
+      expect(dialog.character).toEqual({ name: "Some One", server: "Tonberry" });
+      expect(dialog.parsesState).toBe("loaded");
+      expect(dialog.parses.map(p => p.reportID)).toEqual(["r2", "r1"]);
+    });
+
+    it("says when the character has no parses, or they cannot be loaded", () => {
+      setCharacter();
+      expect(open().parsesState).toBe("empty");
+
+      dataService.getParses.mockReturnValue(throwError(() => new Error("400")));
+      expect(open().parsesState).toBe("error");
+    });
+
+    it("imports a parse with a click", () => {
+      const dialog = open();
+
+      dialog.selectParse({ reportID: "r2", fightID: 7 } as never);
+
+      expect(dialogRef.close).toHaveBeenCalledWith({ reportId: "r2", fightId: "7" });
+    });
+  });
+
+  describe("a report", () => {
+    it("lists the pulls of a pasted link", async () => {
+      const dialog = open();
+
+      type(dialog, `https://www.fflogs.com/reports/${code}`);
+      expect(dialog.view).toBe("loading");
+      await settle();
+
+      expect(dataService.getFight).toHaveBeenCalledWith(code);
+      expect(dialog.view).toBe("report");
+      expect(dialog.report).toEqual(expect.objectContaining({ code, title: "Raid night", owner: "Owner" }));
+    });
+
+    it("takes a bare report code too", async () => {
+      const dialog = open();
+
+      type(dialog, ` ${code} `);
+      await settle();
+
+      expect(dataService.getFight).toHaveBeenCalledWith(code);
+      expect(dialog.view).toBe("report");
+    });
+
+    it("opens with the report it was given", async () => {
+      const dialog = open({ code });
+      await settle();
+
+      expect(dialog.text).toBe(`https://www.fflogs.com/reports/${code}`);
+      expect(dialog.view).toBe("report");
+    });
+
+    it("lists kills only when there is one, and every pull on request", async () => {
+      dataService.getFight.mockResolvedValue(report([
+        fight({ id: 1, start_time: 1 }), fight({ id: 2, kill: true, start_time: 2 }),
+      ]));
+      const dialog = open({ code });
+      await settle();
+
+      expect(dialog.killsOnly).toBe(true);
+      expect(dialog.killCount).toBe(1);
+      expect(dialog.groups[0].fights.map(f => f.id)).toEqual([2]);
+
+      dialog.setKillsOnly(false);
+
+      expect(dialog.groups[0].fights.map(f => f.id)).toEqual([1, 2]);
+    });
+
+    // the list used to show only zone names for a progression report without a kill
+    it("lists every pull of a report without a kill", async () => {
+      dataService.getFight.mockResolvedValue(report([fight({ id: 1 }), fight({ id: 2, start_time: 5 })]));
+      const dialog = open({ code });
+      await settle();
+
+      expect(dialog.killsOnly).toBe(false);
+      expect(dialog.killsOnlyAvailable).toBe(false);
+      expect(dialog.groups[0].fights.map(f => f.id)).toEqual([1, 2]);
+
+      dialog.setKillsOnly(true);
+      expect(dialog.killsOnly).toBe(false);
+    });
+
+    it("imports the chosen pull", async () => {
+      const dialog = open({ code });
+      await settle();
+
+      dialog.selectFight(dialog.groups[0].fights[0]);
+
+      expect(dialogRef.close).toHaveBeenCalledWith({ reportId: code, fightId: "1" });
+    });
+
+    it("says when the report has only trash pulls", async () => {
+      dataService.getFight.mockResolvedValue(report([fight({ boss: 0 })]));
+      const dialog = open({ code });
+      await settle();
+
+      expect(dialog.view).toBe("noFights");
+    });
+
+    // a processing report used to throw on fights.length and leave the dialog empty
+    it("says when FFLogs is still processing the report, and tries again", async () => {
+      dataService.getFight.mockResolvedValueOnce({ processing: true } as ReportFightsResponse);
+      const dialog = open({ code });
+      await settle();
+      expect(dialog.view).toBe("processing");
+
+      dialog.retry();
+      await settle();
+
+      expect(dataService.getFight).toHaveBeenCalledTimes(2);
+      expect(dialog.view).toBe("report");
+    });
+
+    it("says when the report cannot be loaded, and tries again", async () => {
+      dataService.getFight.mockRejectedValueOnce(new Error("404"));
+      const dialog = open({ code });
+      await settle();
+      expect(dialog.view).toBe("error");
+
+      dialog.retry();
+      await settle();
+
+      expect(dialog.view).toBe("report");
+    });
+
+    it("tries again when the same link is pasted after an error", async () => {
+      dataService.getFight.mockRejectedValueOnce(new Error("404"));
+      const dialog = open({ code });
+      await settle();
+
+      type(dialog, `https://www.fflogs.com/reports/${code}/`);
+      await settle();
+
+      expect(dataService.getFight).toHaveBeenCalledTimes(2);
+      expect(dialog.view).toBe("report");
+    });
+
+    it("does not load the same report again while it is shown", async () => {
+      const dialog = open({ code });
+      await settle();
+
+      type(dialog, code);
+
+      expect(dataService.getFight).toHaveBeenCalledTimes(1);
+    });
+
+    it("shows the latest report pasted, whichever answer comes first", async () => {
+      let answerFirst: (r: ReportFightsResponse) => void = () => undefined;
+      dataService.getFight
+        .mockReturnValueOnce(new Promise(resolve => answerFirst = resolve))
+        .mockResolvedValueOnce(report([fight({ id: 2, kill: true })]));
+      const dialog = open();
+
+      type(dialog, code);
+      type(dialog, other);
+      await settle();
+      answerFirst(report([fight({ id: 1, kill: true })]));
+      await settle();
+
+      expect(dialog.report!.code).toBe(other);
+      expect(dialog.groups[0].fights[0].id).toBe(2);
+    });
+
+    it("goes back to the parses when the text is cleared, ignoring a late answer", async () => {
+      let answer: (r: ReportFightsResponse) => void = () => undefined;
+      dataService.getFight.mockReturnValue(new Promise(resolve => answer = resolve));
+      const dialog = open();
+
+      type(dialog, code);
+      dialog.clearText();
+      answer(report([fight({ kill: true })]));
+      await settle();
+
+      expect(dialog.text).toBe("");
+      expect(dialog.view).toBe("parses");
+      expect(dialog.report).toBeNull();
+    });
+  });
+
+  describe("a link to a fight", () => {
+    // the dialog used to navigate as well as its caller
+    it("is imported at once, leaving the navigation to the caller", () => {
+      const dialog = open();
+
+      type(dialog, `https://www.fflogs.com/reports/${code}#fight=12&type=damage-done`);
+
+      expect(dialogRef.close).toHaveBeenCalledWith({ reportId: code, fightId: "12" });
+      expect(dataService.getFight).not.toHaveBeenCalled();
+    });
+
+    it("imports the last boss pull for fight=last", async () => {
+      dataService.getFight.mockResolvedValue(report([
+        fight({ id: 4, start_time: 1 }), fight({ id: 5, start_time: 2 }), fight({ id: 6, boss: 0, start_time: 3 }),
+      ]));
+      const dialog = open();
+
+      type(dialog, `https://www.fflogs.com/reports/${code}?fight=last`);
+      await settle();
+
+      expect(dialogRef.close).toHaveBeenCalledWith({ reportId: code, fightId: "5" });
+    });
+
+    it("lists the report for fight=last when it has no boss pull", async () => {
+      dataService.getFight.mockResolvedValue(report([fight({ boss: 0 })]));
+      const dialog = open();
+
+      type(dialog, `https://www.fflogs.com/reports/${code}?fight=last`);
+      await settle();
+
+      expect(dialogRef.close).not.toHaveBeenCalled();
+      expect(dialog.view).toBe("noFights");
+    });
+  });
+
+  describe("text that is not a report", () => {
+    it("is flagged only once the user is done typing", () => {
+      const dialog = open();
+
+      type(dialog, "https://www.fflogs.com/reports/abc");
+      expect(dialog.invalid).toBe(false);
+      expect(dialog.view).toBe("parses");
+
+      dialog.checkText();
+      expect(dialog.invalid).toBe(true);
+
+      type(dialog, code);
+      expect(dialog.invalid).toBe(false);
+    });
+
+    it("is not flagged when empty", () => {
+      const dialog = open();
+
+      dialog.checkText();
+
+      expect(dialog.invalid).toBe(false);
+    });
+  });
+
+  it("closes without a result on Cancel", () => {
+    open().cancel();
+
+    expect(dialogRef.destroy).toHaveBeenCalled();
+    expect(dialogRef.close).not.toHaveBeenCalled();
+  });
+});

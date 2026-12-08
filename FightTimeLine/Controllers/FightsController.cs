@@ -122,7 +122,9 @@ namespace FightTimeLine.Controllers
             {
                Identifier = Guid.NewGuid(),
                Name = request.Name,
-               UserName = request.UserName,
+               // The author is whoever is signed in, never a name the client sends: that name
+               // decides who may change and delete the template.
+               UserName = nameClaim,
                IsPrivate = request.IsPrivate,
                Data = request.Data,
                Reference = request.Reference,

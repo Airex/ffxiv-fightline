@@ -4,11 +4,13 @@ Importiere einen Pull aus einem [FFLogs](https://www.fflogs.com)-Bericht, um mit
 
 ## Einen Kampf importieren
 
-1. Kopiere den Link des Berichts aus FFLogs, etwa `https://www.fflogs.com/reports/aBcD1234eFgH5678`. Auf der Startseite funktioniert auch nur der 16-stellige Berichtscode.
+1. Kopiere den Link des Berichts aus FFLogs, etwa `https://www.fflogs.com/reports/aBcD1234eFgH5678`. Auch nur der 16-stellige Berichtscode funktioniert.
 2. Mach eines davon:
    - füge ihn auf der Startseite in das Suchfeld ein und drücke **Enter**, oder füge ihn irgendwo auf der Seite ein, oder ziehe ihn auf die Seite;
    - wähle auf der Startseite **Aus FFLogs importieren** oder in einem Plan **Menü → FFLogs → Importieren** und füge den Link in den Dialog ein.
-3. Wähle den Kampf aus der Liste. Jede Zeile zeigt die verbleibenden HP des Bosses, *Kill* oder *Wipe* und wie lange der Pull gedauert hat. Schalte **Nur Kills** aus, um auch Wipes aufzulisten.
+3. Wähle den Kampf aus der Liste. Jede Zeile zeigt die Nummer des Pulls und wie lange er gedauert hat, dann *Kill* oder *Wipe* mit der Phase und den verbleibenden HP des Bosses. Die Liste zeigt zuerst die Kills: Wähle **Alle Pulls**, um auch die Wipes zu sehen. Trash-Pulls werden nicht aufgelistet.
+
+Wenn FFLogs einen neuen Bericht noch verarbeitet, sagt der Dialog das. Klicke eine Minute später auf **Erneut versuchen**.
 
 Wenn der Link schon einen Kampf nennt (er endet auf etwas wie `#fight=12`), öffnet sich dieser Kampf sofort.
 

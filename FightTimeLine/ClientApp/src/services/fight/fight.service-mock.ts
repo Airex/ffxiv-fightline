@@ -130,6 +130,10 @@ export class FightsMockService implements IFightService {
           ({
             id: (reference * 1000 + Number(x)).toString(),
             name: reference + " name " + x,
+            // every fifth template is made by the user of the authentication mock
+            owner: x % 5 === 1 ? "Dummy" : "Someone",
+            canRemove: x % 5 === 1,
+            modifiedDate: new Date(2026, 0, x),
           } as IBossSearchEntry)
       ),
       concat(),
@@ -143,7 +147,8 @@ export class FightsMockService implements IFightService {
     return of({
       id,
       name: "test boss",
-      ref: 1,
+      // the encounter getBosses lists this id under
+      ref: Math.floor(Number(id) / 1000) || 1,
       isPrivate: false,
       data: JSON.stringify({
         attacks: [
@@ -198,7 +203,9 @@ export class FightsMockService implements IFightService {
             },
           },
         ],
-        downTimes: [],
+        downTimes: [
+          { id: "d1", start: "10:00", end: "12:30", color: "rgba(255, 0, 0, 0.4)", comment: "" },
+        ],
       }),
       userName: "",
     } as IBoss).pipe(delay(1000));
