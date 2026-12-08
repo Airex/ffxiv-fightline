@@ -24,8 +24,8 @@ Les onglets **Synchronisation FFLogs** et **Synchronisation des phases** servent
 
 Cliquez sur une attaque pour voir :
 
-- son moment, son type, ses étiquettes, sa source et sa description, avec un bouton ✎ pour la modifier ;
-- **Pinned** (épinglée) : une attaque importée depuis FFLogs provient soit des incantations du boss, soit des dégâts subis par votre groupe, et le Filtre n'affiche que l'une des deux (voir [Options Filtre et Affichage](#view-filter)). Une attaque épinglée est affichée quel que soit votre choix ;
+- son moment, son type, ses étiquettes, sa source, ses dégâts bruts et sa description, avec un bouton ✎ pour la modifier ;
+- **Épingler** (le bouton en forme d'épingle, uniquement pour les attaques importées) : une attaque importée depuis FFLogs provient soit des incantations du boss, soit des dégâts subis par votre groupe, et le Filtre n'affiche que l'une des deux (voir [Options Filtre et Affichage](#view-filter)). Une attaque épinglée est affichée quel que soit votre choix ;
 - **Copier** : copie l'attaque et active l'outil *Copier-coller*. Double-cliquez sur la ligne du boss pour la coller à ce moment, puis cliquez sur **Terminé**.
 - l'atténuation pour cette attaque, expliquée dans [Vérifier l'atténuation](#mitigation) ;
 - **Similaires** : toutes les attaques qui portent le même nom. Cliquez sur un temps pour y aller, ou sur **Tout sélectionner** pour les sélectionner toutes.
@@ -35,9 +35,10 @@ Cliquez sur une attaque pour voir :
 
 Sélectionnez plusieurs attaques avec **Ctrl**+clic, ou avec *Tout sélectionner* dans *Similaires*. Le panneau latéral affiche alors :
 
-- **Distance** : le temps entre les deux premières attaques sélectionnées. Sélectionnez-en exactement deux pour mesurer l'écart entre elles ;
+- **Distance** : le temps de la première attaque sélectionnée à la dernière. Sélectionnez-en deux pour mesurer l'écart entre elles ;
 - **Copier** et **Supprimer** pour toutes ;
-- **Définir la couleur** pour les colorer toutes d'un coup.
+- **Définir la couleur** : cliquez sur une couleur pour les colorer toutes d'un coup, ou sur le cercle barré pour leur retirer leur couleur ;
+- **Sélection** : les attaques sélectionnées, dans l'ordre chronologique. Cliquez sur l'une d'elles pour ne sélectionner qu'elle.
 
 Pour dupliquer toute une séquence, sélectionnez-la, cliquez sur **Copier**, puis double-cliquez sur la ligne du boss là où la copie doit commencer. Les attaques gardent leur espacement.
 
@@ -49,4 +50,4 @@ Les phases marquent des parties du combat, comme les temps morts, les intermissi
 2. Double-cliquez sur la ligne du boss là où la phase commence, puis là où elle se termine. La barre du haut indique lequel des deux elle attend.
 3. Cliquez sur **Terminé** dans la barre du haut, ou appuyez sur **Esc**, pour terminer.
 
-Cliquez sur une phase pour lui donner un **Commentaire** (son nom) et une **couleur**, ou pour la **Supprimer**. Si des phases se chevauchent, un clic à cet endroit les liste toutes. Activez **Affichage → Phases dans la zone du groupe** pour voir aussi les bandes derrière les lignes de votre groupe.
+Cliquez sur une phase pour lui donner un **Commentaire** (son nom : appuyez sur **Enter** ou cliquez sur **Enregistrer**) et une **couleur**, ou pour la **Supprimer**. **+** après les couleurs permet de choisir n'importe quelle autre couleur. Si des phases se chevauchent, un clic à cet endroit les liste toutes : choisissez-en une. Activez **Affichage → Phases dans la zone du groupe** pour voir aussi les bandes derrière les lignes de votre groupe.

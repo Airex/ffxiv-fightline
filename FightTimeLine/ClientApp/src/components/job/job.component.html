@@ -1,82 +1,98 @@
-<div class="sidepanel-container">
-  <div class="sidepanel-full">
-    <div>
-      <img [src]="it.job.icon" class="icon" />
-      <span class="header abilityName">{{it.translated}}</span>
-    </div>
-    <div>
-      <span class="abilityDescription">{{it.actorName}}</span>
-    </div>
-    <nz-button-group *ngIf="data.mode === 'default'">
-      <!-- <button nz-button (click)="fill(it)">Fill</button> -->
-      <button nz-button nzType="primary" (click)="remove(it)" nzDanger>{{'component.job.remove' | translate}}</button>
-    </nz-button-group>
+<div class="sp-hero">
+  <img [src]="it.job.icon" class="sp-hero-icon" alt="" />
+  <div class="sp-hero-text">
+    <h2 class="sp-title">{{ it.actorName || it.translated }}</h2>
+    <div *ngIf="it.actorName" class="sp-sub">{{ it.translated }}</div>
   </div>
-
-  <div *ngIf="data.mode === 'default'" class="sidepanel-full">
-    <label nz-checkbox [(ngModel)]="compactView" (ngModelChange)="compact()">{{'component.job.compactView' | translate}}</label>
-  </div>
-
-  <sidepanel-area header="{{'component.job.stats' | translate}}" [extra]="statsEditTpl">
-    <div>
-      <table style="width:100%">
-        <tr class="">
-          <td style="text-align: left;">Main attribute</td>
-          <td style="text-align: left;">{{it.stats.attackMagicPotency}}</td>
-        </tr>
-        <tr class="">
-          <td style="text-align: left;">Weapon damage</td>
-          <td style="text-align: left;">{{it.stats.weaponDamage}}</td>
-        </tr>
-        <tr class="">
-          <td style="text-align: left;">Tenacity</td>
-          <td style="text-align: left;">{{it.stats.tenacity}}</td>
-        </tr>
-        <tr class="">
-          <td style="text-align: left;">Critical Hit</td>
-          <td style="text-align: left;">{{it.stats.criticalHit}}</td>
-        </tr>
-        <tr class="">
-          <td style="text-align: left;">Determination</td>
-          <td style="text-align: left;">{{it.stats.determination}}</td>
-        </tr>
-        <tr class="">
-          <td style="text-align: left;">Direct Hit</td>
-          <td style="text-align: left;">{{it.stats.directHit}}</td>
-        </tr>
-        <tr class="">
-          <td style="text-align: left;">HP</td>
-          <td style="text-align: left;">{{it.stats.hp}}</td>
-        </tr>
-      </table>
-    </div>
-  </sidepanel-area>
-  <ng-template #statsEditTpl>
-    <a (click)="$event.stopPropagation();stats()">{{'component.job.edit' | translate}}</a>
-  </ng-template>
-
-  <sidepanel-area header="{{'component.job.hiddenAbilities' | translate}}" [extra]="restoreAllTpl" *ngIf="hiddenAbilities.length>0">
-    <div>
-      <nz-tag *ngFor="let ab of hiddenAbilities" (nzOnClose)="restore(ab)" nzMode="closeable">
-        <span>
-          <img class='abilityIcon' [src]="ab.ability.icon" />
-          <span class='abilityName'>{{ab.translated}}</span>
-        </span>
-      </nz-tag>
-    </div>
-  </sidepanel-area>
-  <ng-template #restoreAllTpl>
-    <a (click)="$event.stopPropagation();restoreAll()">{{'component.job.restoreAll' | translate}}</a>
-  </ng-template>
-
-  <sidepanel-area header="{{'component.job.filter' | translate}}" [extra]="resetAllTpl" *ngIf="data.mode === 'default'">
-    <div *ngFor="let f of filters">
-      <label nz-checkbox (ngModelChange)="updateFilter($event, f.name)" [(ngModel)]="jobFilter[f.name]"
-        [nzIndeterminate]="jobFilter[f.name] === undefined">{{f.desc}}</label>
-      <a (click)="resetJobFilter(f.name)">{{'component.job.reset' | translate}}</a>
-    </div>
-  </sidepanel-area>
-  <ng-template #resetAllTpl>
-    <a (click)="$event.stopPropagation();resetJobFilter()">{{'component.job.reset' | translate}}</a>
-  </ng-template>
 </div>
+
+<ng-container *ngIf="editable">
+  <label class="sp-line">
+    <span>
+      {{ "component.job.compactView" | translate }}
+      <span class="sp-hint block">{{ "component.job.compactHint" | translate }}</span>
+    </span>
+    <nz-switch nzSize="small" [ngModel]="compactView" (ngModelChange)="compact()"></nz-switch>
+  </label>
+  <div class="sp-line">
+    <span class="sp-hint">{{ "component.job.removeHint" | translate }}</span>
+    <button nz-button nzSize="small" nzDanger (click)="remove()">
+      <span nz-icon nzType="delete"></span>{{ "component.job.remove" | translate }}
+    </button>
+  </div>
+</ng-container>
+
+<ng-template #editStatsTpl>
+  <button *ngIf="editable" type="button" class="sp-link" (click)="editStats()">{{ "component.job.edit" | translate }}</button>
+</ng-template>
+
+<sidepanel-area name="job.stats" [header]="'component.job.stats' | translate" [extra]="editStatsTpl">
+  <dl class="stats">
+    <ng-container *ngFor="let s of stats">
+      <dt>{{ "component.job.stat." + s | translate }}</dt>
+      <dd>{{ it.stats[s] ?? "–" }}</dd>
+    </ng-container>
+  </dl>
+</sidepanel-area>
+
+<ng-template #restoreAllTpl>
+  <button *ngIf="editable" type="button" class="sp-link" (click)="restoreAll()">{{ "component.job.restoreAll" | translate }}</button>
+</ng-template>
+
+<sidepanel-area
+  *ngIf="hiddenAbilities.length"
+  name="job.hidden"
+  [header]="'component.job.hiddenAbilities' | translate"
+  [count]="hiddenAbilities.length"
+  [extra]="restoreAllTpl"
+>
+  <ul class="sp-list">
+    <li *ngFor="let ab of hiddenAbilities; trackBy: trackById" class="sp-row">
+      <img class="sp-row-icon" [src]="ab.ability.icon" alt="" />
+      <span class="sp-row-name">{{ ab.translated }}</span>
+      <button
+        *ngIf="editable"
+        type="button"
+        class="sp-icon-btn"
+        nz-tooltip
+        [nzTooltipTitle]="'component.job.restore' | translate"
+        [attr.aria-label]="('component.job.restore' | translate) + ': ' + ab.translated"
+        (click)="restore(ab)"
+      >
+        <span nz-icon nzType="eye"></span>
+      </button>
+    </li>
+  </ul>
+</sidepanel-area>
+
+<ng-template #resetTpl>
+  <button *ngIf="overrides" type="button" class="sp-link" (click)="resetFilter()">{{ "component.job.reset" | translate }}</button>
+</ng-template>
+
+<sidepanel-area
+  *ngIf="editable"
+  name="job.filter"
+  [header]="'component.job.filter' | translate"
+  [count]="overrides || undefined"
+  [extra]="resetTpl"
+>
+  <p class="sp-hint hint">{{ "component.job.filterHint" | translate }}</p>
+  <div *ngFor="let g of groups" class="sp-group">
+    <div class="sp-group-head">{{ g.titleKey | translate }}</div>
+    <div *ngFor="let o of g.options" class="type">
+      <span class="type-name">{{ o.labelKey | translate }}</span>
+      <span class="seg" role="radiogroup" [attr.aria-label]="o.labelKey | translate">
+        <button
+          *ngFor="let s of states"
+          type="button"
+          role="radio"
+          [attr.aria-checked]="state(o.key) === s"
+          [class.on]="state(o.key) === s"
+          (click)="setState(o.key, s)"
+        >
+          {{ "component.job.filterState." + s | translate }}
+        </button>
+      </span>
+    </div>
+  </div>
+</sidepanel-area>

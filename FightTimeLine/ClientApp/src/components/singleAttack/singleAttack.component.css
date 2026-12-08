@@ -1,47 +1,148 @@
-.abilityName {
-  font-size: 20px;
-  font-weight: bold;
+.sp-icon-btn.on {
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
-.jobIcon {
-  width: 24px;
-  height: 24px;
+.description {
+  white-space: pre-line;
 }
 
-.jobName {
+.mit {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+.mit th,
+.mit td {
+  padding: 4px 0;
+  text-align: left;
   vertical-align: middle;
-  margin-left: 3px;
 }
 
-.job {
-  min-width: 150px;
+.mit thead th {
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 600;
 }
 
-.job-container {
+.mit tbody th {
+  font-weight: 400;
+  max-width: 0;
+  width: 100%;
+}
+
+.mit .num {
+  font-variant-numeric: tabular-nums;
+  padding-left: 12px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.who {
+  align-items: center;
   display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;  
-  justify-content: flex-start;
+  gap: 8px;
+  min-width: 0;
 }
 
-.edit {
-  margin-left: 3px;
+.bar {
+  background: var(--surface-sunk);
+  border-radius: 2px;
+  display: block;
+  height: 3px;
+  margin-top: 2px;
+  min-width: 48px;
+  overflow: hidden;
 }
-.abilityNameDef {
-  vertical-align: middle;
-  margin-left: 3px;
+
+.bar > span {
+  background: var(--accent);
+  display: block;
+  height: 100%;
+  max-width: 100%;
+}
+
+.warnings {
+  margin-top: 8px;
+}
+
+.warn-icon {
+  color: var(--warn);
+}
+
+.wrap {
+  flex: 1;
+  min-width: 0;
+}
+
+.jobs {
+  display: grid;
+  gap: 10px 16px;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+}
+
+.jobs .sp-group + .sp-group {
+  margin-top: 0;
+}
+
+.target {
+  align-items: center;
+  color: var(--ink-soft);
+  display: inline-flex;
+  font-size: 11px;
+  gap: 2px;
+}
+
+.target .sp-row-icon {
+  height: 18px;
+  width: 18px;
+}
+
+.plus {
+  color: var(--accent);
+  opacity: 0;
+}
+
+.add:hover .plus,
+.add:focus-visible .plus {
+  opacity: 1;
+}
+
+.hint {
+  margin: 0 0 8px;
+}
+
+.times {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .time {
-  margin-left: 3px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
 }
 
-.similarLink {
-  margin-right: 2px;
-  margin-left: 3px;
-  cursor: pointer;
+.time:hover {
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
-.defenseLink {
-  cursor: pointer;
+.ff {
+  display: grid;
+  gap: 0 12px;
+  grid-template-columns: 1fr auto;
+  margin: 0;
+}
+
+.ff dt {
+  color: var(--ink-soft);
+  font-weight: 400;
+}
+
+.ff dd {
+  font-variant-numeric: tabular-nums;
+  margin: 0;
+  text-align: right;
 }

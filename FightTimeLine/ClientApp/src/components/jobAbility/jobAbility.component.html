@@ -1,22 +1,44 @@
-<div class="sidepanel-container">
-  <div class="sidepanel-full">
-    <img [src]="ability.icon" class="icon" />
-    <span class="abilityName">{{it.translated}}</span>
-    <div class="abilityDescriptionContainer">
-      <span class="abilityDescription" [innerHtml]="description"></span>
+<div class="sp-hero">
+  <img [src]="ability.icon" class="sp-hero-icon" alt="" />
+  <div class="sp-hero-text">
+    <h2 class="sp-title">{{ it.translated }}</h2>
+    <div class="sp-sub">
+      <span class="sp-chip"><img class="chip-icon" [src]="it.job.job.icon" alt="" />{{ it.job.actorName || it.job.translated }}</span>
+      <span *ngIf="ability.cooldown" class="sp-chip" nz-tooltip [nzTooltipTitle]="'component.jobAbility.cooldown' | translate">
+        <span nz-icon nzType="sync"></span>{{ "component.singleAbility.seconds" | translate: { value: ability.cooldown } }}
+      </span>
     </div>
   </div>
-  <div *ngIf="data.mode === 'default'" class="sidepanel-full">
-    <label  nz-checkbox [(ngModel)]="compactView" (ngModelChange)="compact()">{{'component.jobAbility.compactView' | translate}}</label>
-  </div>
-  <!-- <div  *ngIf="data.mode === 'default'">
-      <button nz-button
-              (click)="fill(it)">Fill</button>
-  </div> -->
-  <div *ngIf="data.mode === 'default'" class="sidepanel-full">
-    <nz-button-group >
-      <button nz-button nzType="primary" (click)="hide(it)">{{'component.jobAbility.hide' | translate}}</button>
-      <button nz-button [nzDanger]="true" (click)="clear(it)">{{'component.jobAbility.clear' | translate}}</button>
-    </nz-button-group>
-  </div>
 </div>
+
+<div *ngIf="description" class="sp-desc description" [innerHtml]="description"></div>
+
+<ng-container *ngIf="editable">
+  <label class="sp-line">
+    <span>
+      {{ "component.jobAbility.compactView" | translate }}
+      <span class="sp-hint block">{{ "component.jobAbility.compactHint" | translate }}</span>
+    </span>
+    <nz-switch nzSize="small" [ngModel]="compactView" (ngModelChange)="compact()"></nz-switch>
+  </label>
+
+  <div class="sp-line">
+    <span class="sp-hint">{{ "component.jobAbility.hideHint" | translate }}</span>
+    <button nz-button nzSize="small" (click)="hide()">
+      <span nz-icon nzType="eye-invisible"></span>{{ "component.jobAbility.hide" | translate }}
+    </button>
+  </div>
+
+  <div class="sp-line">
+    <span class="sp-hint">{{ "component.jobAbility.clearHint" | translate: { count: uses.length } }}</span>
+    <button nz-button nzSize="small" nzDanger [disabled]="!uses.length" (click)="clear()">
+      <span nz-icon nzType="delete"></span>{{ "component.jobAbility.clear" | translate }}
+    </button>
+  </div>
+</ng-container>
+
+<sidepanel-area *ngIf="uses.length" name="row.uses" [header]="'component.jobAbility.uses' | translate" [count]="uses.length">
+  <div class="times">
+    <button *ngFor="let u of uses; trackBy: trackById" type="button" class="sp-pill time" (click)="select(u)">{{ u.offset }}</button>
+  </div>
+</sidepanel-area>

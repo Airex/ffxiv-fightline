@@ -28,6 +28,8 @@ Le temps est affiché sous la forme `minutes:seconds` (minutes:secondes) depuis 
 - Maintenez **Ctrl** et cliquez pour sélectionner plusieurs éléments. Quand plusieurs attaques ou capacités sont sélectionnées, le panneau latéral propose des actions pour toutes à la fois.
 - Cliquez sur le nom d'un job ou d'une capacité à gauche pour voir ses options.
 
+Le panneau latéral affiche ce qui est sélectionné. Fermez-le avec **×** ou **Esc**, ou cliquez sur un endroit vide de la frise. Faites glisser son bord gauche pour l'élargir : il garde cette largeur. Cliquez sur le titre d'une partie, comme *Atténuations*, pour la replier ; elle reste repliée pour l'élément suivant.
+
 ## Déplacer et supprimer
 
 - **Faites glisser** un élément sélectionné pour changer son moment. Si plusieurs éléments sont sélectionnés, ils se déplacent ensemble.

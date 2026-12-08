@@ -1,15 +1,10 @@
-import { Component, OnDestroy, Inject } from "@angular/core";
-import * as M from "../../core/Models";
-import * as S from "../../services";
-import { Holders } from "../../core/Holders";
-import { Utils } from "../../core/Utils";
-import { BossDownTimeMap } from "../../core/Maps";
-import { VisStorageService } from "../../services/VisStorageService";
-import { DispatcherPayloads } from "../../services/dispatcher.service";
+import { Component, Inject, OnDestroy } from "@angular/core";
 import { Subscription } from "rxjs";
+import { BossDownTimeMap } from "../../core/Maps/BossDownTimeMap";
+import { Utils } from "../../core/Utils";
+import { DispatcherPayloads, DispatcherService } from "../../services/dispatcher.service";
 import { ISidePanelComponent, SIDEPANEL_DATA, SidepanelParams } from "../sidepanel/ISidePanelComponent";
-
-
+import { formatGap, PHASE_COLORS, sameColor } from "../sidepanel/sidepanel.model";
 
 @Component({
   selector: "downtime-area",
@@ -17,69 +12,81 @@ import { ISidePanelComponent, SIDEPANEL_DATA, SidepanelParams } from "../sidepan
   styleUrls: ["./downtime.component.css"],
 })
 export class DownTimeComponent implements OnDestroy, ISidePanelComponent {
-
-  items: any[];
-  holders: Holders;
+  readonly colors = PHASE_COLORS;
+  items: BossDownTimeMap[];
   color: string;
-  comment: string;
-  initialComment: string;
+  comment = "";
   from: string;
   to: string;
-  showCommentButton = false;
-  sub: Subscription;
+  length: string;
+  /** The comment was changed and not saved: a change of the plan does not put the saved one back over it. */
+  modified = false;
+  customOpen = false;
+  private sub: Subscription;
 
   constructor(
-    @Inject("DispatcherPayloads") private dispatcher: S.DispatcherService<DispatcherPayloads>,
-    visStorage: VisStorageService,
-    @Inject(SIDEPANEL_DATA)
-    public data: SidepanelParams) {
-    this.items = this.data.items;
-    this.holders = visStorage.holders;
-    this.sub = this.data.refresh.subscribe(() => {
-      this.refresh();
-    });
+    @Inject("DispatcherPayloads") private dispatcher: DispatcherService<DispatcherPayloads>,
+    @Inject(SIDEPANEL_DATA) public data: SidepanelParams
+  ) {
+    this.items = this.data.items as BossDownTimeMap[];
+    this.sub = this.data.refresh.subscribe(() => this.refresh());
     this.refresh();
-
   }
 
   get it(): BossDownTimeMap {
     return this.items[0];
   }
 
-  getType(id: number): string {
-    return M.DamageType[id];
+  get editable(): boolean {
+    return this.data.mode === "default";
   }
 
-
-
-  setColor(color) {
-    this.dispatcher.dispatch("downTimeColor", {
-      id: this.it.id,
-      color
-    });
+  get isPreset(): boolean {
+    return !this.color || this.colors.some(c => sameColor(c, this.color));
   }
 
-
-  remove(job: BossDownTimeMap) {
-    this.dispatcher.dispatch("downtimeRemove", job.id);
+  isColor(c: string): boolean {
+    return sameColor(c, this.color);
   }
 
-  setComment() {
-    this.dispatcher.dispatch("downtimeComment", {
-      id: this.it.id,
-      comment: this.comment
-    });
+  setColor(color: string) {
+    this.color = color;
+    this.dispatcher.dispatch("downTimeColor", { id: this.it.id, color });
+  }
+
+  onComment(value: string) {
+    this.comment = value;
+    this.modified = value !== (this.it.comment || "");
+  }
+
+  saveComment() {
+    this.dispatcher.dispatch("downtimeComment", { id: this.it.id, comment: this.comment.trim() });
+    this.modified = false;
+  }
+
+  revertComment() {
+    this.comment = this.it.comment || "";
+    this.modified = false;
+  }
+
+  remove() {
+    this.dispatcher.dispatch("downtimeRemove", this.it.id);
   }
 
   refresh() {
+    if (!this.it) {
+      return;
+    }
     this.color = this.it.color;
     this.from = Utils.formatTime(this.it.start);
     this.to = Utils.formatTime(this.it.end);
-    this.initialComment = this.comment = this.it.comment;
+    this.length = formatGap(this.it.start.valueOf() as number, this.it.end.valueOf() as number);
+    if (!this.modified) {
+      this.comment = this.it.comment || "";
+    }
   }
 
   ngOnDestroy(): void {
     this.sub.unsubscribe();
   }
-
 }

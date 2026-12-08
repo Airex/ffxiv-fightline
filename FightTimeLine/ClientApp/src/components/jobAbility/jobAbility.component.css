@@ -1,35 +1,32 @@
-.abilityName {
-  font-weight: bold;
-  font-size: 20px;
-  vertical-align: bottom;
-  margin-left: 3px;
+.chip-icon {
+  height: 16px;
+  width: 16px;
 }
 
-.icon {
-  width: 36px;
-  height: 36px;
-  border-radius: 5px;
+.description {
+  font-size: 13px;
 }
 
-.abilityDescription {
+label.sp-line {
+  cursor: pointer;
 }
 
-.abilityDescriptionContainer {
-  background-color: #403d3d;
-  border-radius: 8px;
-  margin-top: 3px;
-  padding: 3px;
-  color: white;
+.block {
+  display: block;
 }
 
-.usedTime {
-  margin-right: 2px;
+.times {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
-.usedTarget {
-  margin-left: 3px;
+.time {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
 }
 
-.similarLink {
-  margin-left: 2px;
+.time:hover {
+  border-color: var(--accent);
+  color: var(--accent);
 }

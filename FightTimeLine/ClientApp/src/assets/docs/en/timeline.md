@@ -28,6 +28,8 @@ Time is shown as `minutes:seconds` from the pull. The timeline covers 30 seconds
 - Hold **Ctrl** and click to select several items. With several attacks or abilities selected, the side panel offers actions for all of them at once.
 - Click the name of a job or ability on the left to see its options.
 
+The side panel shows what is selected. Close it with **×** or **Esc**, or click an empty spot of the timeline. Drag its left edge to make it wider: it keeps that width. Click the title of a part, such as *Mitigations*, to fold it away; it stays folded for the next item.
+
 ## Moving and removing
 
 - **Drag** a selected item to change its time. If several are selected, they move together.

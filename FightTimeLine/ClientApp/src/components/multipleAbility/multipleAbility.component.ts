@@ -1,12 +1,9 @@
-import { Component, OnInit, OnDestroy, Inject } from "@angular/core";
-import * as S from "../../services/index";
-import { Holders } from "../../core/Holders";
-import { Utils } from "../../core/Utils";
-import { VisStorageService } from "src/services/VisStorageService";
-import { DispatcherPayloads } from "src/services/dispatcher.service";
+import { Component, Inject, OnDestroy } from "@angular/core";
 import { Subscription } from "rxjs";
+import { AbilityUsageMap } from "../../core/Maps/AbilityUsageMap";
+import { DispatcherPayloads, DispatcherService } from "../../services/dispatcher.service";
 import { ISidePanelComponent, SIDEPANEL_DATA, SidepanelParams } from "../sidepanel/ISidePanelComponent";
-
+import { formatGap } from "../sidepanel/sidepanel.model";
 
 @Component({
   selector: "multipleAbility",
@@ -14,44 +11,44 @@ import { ISidePanelComponent, SIDEPANEL_DATA, SidepanelParams } from "../sidepan
   styleUrls: ["./multipleAbility.component.css"],
 })
 export class MultipleAbilityComponent implements OnDestroy, ISidePanelComponent {
-
+  items: AbilityUsageMap[];
+  sorted: AbilityUsageMap[] = [];
+  span = "";
+  private sub: Subscription;
 
   constructor(
-    private visStorage: VisStorageService,
-    @Inject("DispatcherPayloads") private dispatcher: S.DispatcherService<DispatcherPayloads>,
+    @Inject("DispatcherPayloads") private dispatcher: DispatcherService<DispatcherPayloads>,
     @Inject(SIDEPANEL_DATA) public data: SidepanelParams
   ) {
-    this.items = this.data.items.sort((a: any, b: any) => a.start - b.start);
-    this.holders = this.visStorage.holders;
-    this.sub = this.data.refresh.subscribe(() => {
-      this.refresh();
-    });
+    this.items = this.data.items as AbilityUsageMap[];
+    this.sub = this.data.refresh.subscribe(() => this.refresh());
     this.refresh();
-
   }
 
-  isSameGroup: boolean;
-  holders: Holders;
-  items: any[];
-  sub: Subscription;
+  get editable(): boolean {
+    return this.data.mode === "default";
+  }
 
   refresh() {
-    const distinct = (value, index, self) => {
-      return self.indexOf(value) === index;
-    };
-    this.isSameGroup = this.items.map((value) => value.item.group).filter(distinct).length <= 1;
+    this.sorted = [...this.items].sort((a, b) => a.startAsNumber - b.startAsNumber);
+    const first = this.sorted[0];
+    const last = this.sorted[this.sorted.length - 1];
+    this.span = first && last ? formatGap(first.startAsNumber, last.startAsNumber) : "";
+  }
+
+  select(ab: AbilityUsageMap) {
+    this.dispatcher.dispatch("abilityClick", ab.id);
   }
 
   remove() {
     this.dispatcher.dispatch("abilitiesRemove", this.items.map(p => p.id));
   }
 
-  formatDate(date: Date): string {
-    return Utils.formatTime(date);
+  trackById(_: number, v: { id: string }) {
+    return v.id;
   }
 
   ngOnDestroy(): void {
     this.sub.unsubscribe();
   }
-
 }

@@ -320,14 +320,6 @@ body.dark .downtime .vis-item-content {
   margin-right: 3px;
 }
 
-sidepanel nz-space {
-  width: 98%;
-}
-
-sidepanel nz-space .ant-collapse-content-box {
-  padding: 6px !important;
-}
-
 /* .mat-raised-button { */
 /*   line-height: 30px !important; */
 /*   min-width: 60px !important; */
@@ -724,25 +716,4 @@ planarea .vis-labelset .vis-label .vis-inner.vis-hidden {
 
 .ant-tag.tableview {
   padding: 0 2px !important;
-}
-
-.sidepanel nz-space {
-  width: 100% !important;
-}
-
-.sidepanel-container {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  justify-content: flex-start;
-}
-
-.sidepanel-full {
-  margin: 3px;
-  min-width: 150px;
-  width: 100%;
-}
-
-.sidepanel-full > * {
-  margin-bottom: 2px;
 }

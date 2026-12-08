@@ -24,8 +24,8 @@ Die Reiter **FFLogs-Sync** und **Phasen-Sync** sind für [Boss-Vorlagen](#templa
 
 Klicke auf einen Angriff, um Folgendes zu sehen:
 
-- seine Zeit, Art, Tags, Quelle und Beschreibung, mit einer ✎-Schaltfläche zum Bearbeiten;
-- **Pinned** (angeheftet): Ein aus FFLogs importierter Angriff stammt entweder aus den Casts des Bosses oder aus dem Schaden, den deine Party erlitten hat, und der Filter zeigt nur eins von beiden (siehe [Optionen für Filter und Ansicht](#view-filter)). Ein angehefteter Angriff wird immer angezeigt, egal was du wählst;
+- seine Zeit, Art, Tags, Quelle, rohen Schaden und Beschreibung, mit einer ✎-Schaltfläche zum Bearbeiten;
+- **Anheften** (die Schaltfläche mit der Stecknadel, nur bei importierten Angriffen): Ein aus FFLogs importierter Angriff stammt entweder aus den Casts des Bosses oder aus dem Schaden, den deine Party erlitten hat, und der Filter zeigt nur eins von beiden (siehe [Optionen für Filter und Ansicht](#view-filter)). Ein angehefteter Angriff wird immer angezeigt, egal was du wählst;
 - **Kopieren**: kopiert den Angriff und schaltet das Werkzeug *Kopieren & Einfügen* ein. Doppelklicke auf die Boss-Zeile, um ihn zu diesem Zeitpunkt einzufügen, und klicke dann auf **Fertig**.
 - die Mitigation für diesen Angriff, erklärt unter [Mitigation prüfen](#mitigation);
 - **Ähnliche**: jeder Angriff mit demselben Namen. Klicke auf eine Zeit, um dorthin zu springen, oder auf **Alle auswählen**, um alle davon auszuwählen.
@@ -35,9 +35,10 @@ Klicke auf einen Angriff, um Folgendes zu sehen:
 
 Wähle mehrere Angriffe mit **Ctrl**+Klick aus oder mit *Alle auswählen* unter *Ähnliche*. Die Seitenleiste zeigt dann:
 
-- **Abstand**: die Zeit zwischen den ersten beiden ausgewählten Angriffen. Wähle genau zwei aus, um den Abstand zwischen ihnen zu messen;
+- **Abstand**: die Zeit vom ersten bis zum letzten ausgewählten Angriff. Wähle zwei aus, um den Abstand zwischen ihnen zu messen;
 - **Kopieren** und **Entfernen** für alle;
-- **Farbe festlegen**, um alle auf einmal zu färben.
+- **Farbe festlegen**: Klicke auf eine Farbe, um alle auf einmal zu färben, oder auf den durchgestrichenen Kreis, um ihnen die Farbe zu nehmen;
+- **Auswahl**: die ausgewählten Angriffe in zeitlicher Reihenfolge. Klicke auf einen, um nur ihn auszuwählen.
 
 Um eine ganze Abfolge zu duplizieren, wähle sie aus, klicke auf **Kopieren** und doppelklicke auf die Boss-Zeile, wo die Kopie beginnen soll. Die Angriffe behalten ihre Abstände.
 
@@ -49,4 +50,4 @@ Phasen markieren Teile des Kampfes, etwa Downtime, Zwischenphasen oder Adds. Sie
 2. Doppelklicke auf die Boss-Zeile, wo die Phase beginnt, und dann, wo sie endet. Die obere Leiste sagt, worauf von beiden sie wartet.
 3. Klicke in der oberen Leiste auf **Fertig** oder drücke **Esc**, um abzuschließen.
 
-Klicke auf eine Phase, um ihr einen **Kommentar** (ihren Namen) und eine **Farbe** zu geben oder sie mit **Entfernen** zu löschen. Wenn sich Phasen überlappen, listet ein Klick an dieser Stelle alle auf. Schalte **Ansicht → Phasen im Partybereich** ein, um die Bänder auch hinter den Zeilen deiner Party zu sehen.
+Klicke auf eine Phase, um ihr einen **Kommentar** (ihren Namen: drücke **Enter** oder klicke auf **Speichern**) und eine **Farbe** zu geben oder sie mit **Entfernen** zu löschen. **+** nach den Farben wählt eine beliebige andere Farbe. Wenn sich Phasen überlappen, listet ein Klick an dieser Stelle alle auf: Wähle eine davon. Schalte **Ansicht → Phasen im Partybereich** ein, um die Bänder auch hinter den Zeilen deiner Party zu sehen.

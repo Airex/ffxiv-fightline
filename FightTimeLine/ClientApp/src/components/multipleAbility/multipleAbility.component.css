@@ -1,16 +1,5 @@
-.abilityName {
-  margin-left: 3px;
-  margin-right: 3px;
+.job {
+  height: 18px;
+  opacity: 0.85;
+  width: 18px;
 }
-
-.icon {
-  width: 36px;
-  height: 36px;
-  border-radius: 5px;
-}
-
-.abilityTime {
-  margin-left: 3px;
-}
-
-

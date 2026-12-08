@@ -1,51 +1,52 @@
-.abilityName {
-  font-weight: bold;
-  font-size: 20px;
-  vertical-align: bottom;
-  margin-left: 3px;
+.chip-icon {
+  height: 16px;
+  width: 16px;
 }
 
-.icon {
-  width: 36px;
-  height: 36px;
-  border-radius: 5px;
+.description {
+  font-size: 13px;
 }
 
-.abilityDescription {
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
-.abilityDescriptionContainer {
-  background-color: #403d3d;
-  border-radius: 8px;
-  margin-top: 3px;
-  padding: 3px;
-  color: white;
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
-.usedTime {
-  margin-right: 2px;
+.field.inline {
+  align-items: center;
+  flex-direction: row;
+  justify-content: space-between;
 }
 
-.usedTarget {
-  margin-left: 3px;
+.field-label {
+  align-items: center;
+  color: var(--ink);
+  display: inline-flex;
+  font-weight: 500;
+  gap: 6px;
 }
 
-.similarLink {
-  margin-left: 2px;
+.field-hint {
+  color: var(--ink-soft);
 }
 
-.abilityName {
-  font-size: 20px;
-  font-weight: bold;
+.target {
+  width: 100%;
 }
 
-.jobIcon {
-  width: 24px;
-  height: 24px;
+.option {
+  align-items: center;
+  display: inline-flex;
+  gap: 8px;
 }
 
-.jobName {
-  vertical-align: middle;
-  margin-left: 3px;
+.current {
+  background: var(--accent-soft);
 }
-

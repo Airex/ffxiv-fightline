@@ -26,7 +26,7 @@ The numbers are estimates made from the job stats and the abilities' known value
 
 ## Defensives
 
-The cooldowns that are active during the attack, grouped by job. A **>** with an icon shows who a single-target ability is used on. Click an ability to select it on the timeline.
+The cooldowns that are active during the attack, grouped by job, with the time each is used. An arrow and an icon show who a single-target ability is used on. Click an ability to select it on the timeline.
 
 ## Available defensives
 
@@ -36,7 +36,7 @@ The cooldowns that are **not on recast** at this time and could still be used. C
 
 ## All warnings at once
 
-When the plan has any warning, a red ⚠ button appears at the top right. Click it to list every warning in the fight.
+When the plan has any warning, a red ⚠ button appears at the top right. Click it to list every warning in the fight, in time order. Click a warning about an attack or an ability to select it.
 
 ## Seeing gaps on the timeline
 

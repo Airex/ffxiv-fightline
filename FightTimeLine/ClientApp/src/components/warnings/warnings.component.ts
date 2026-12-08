@@ -1,47 +1,64 @@
-import { Component, OnDestroy, Inject } from "@angular/core";
-import * as S from "../../services/index";
-import { Holders } from "../../core/Holders";
-import { VisStorageService } from "src/services/VisStorageService";
-import { IForSidePanel } from "src/core/Holders/BaseHolder";
-import { DispatcherPayloads } from "src/services/dispatcher.service";
+import { Component, Inject, OnDestroy } from "@angular/core";
 import { Subscription } from "rxjs";
-import {
-  ISidePanelComponent,
-  SIDEPANEL_DATA,
-  SidepanelParams,
-} from "../sidepanel/ISidePanelComponent";
-import { Warning } from "src/core/Defensives/types";
+import { Holders } from "../../core/Holders";
+import { Warning } from "../../core/Defensives/types";
+import { VisStorageService } from "../../services/VisStorageService";
+import { DispatcherPayloads, DispatcherService } from "../../services/dispatcher.service";
+import { ISidePanelComponent, SIDEPANEL_DATA, SidepanelParams } from "../sidepanel/ISidePanelComponent";
 
+type Row = Warning & { what: "attack" | "ability" | undefined; at: number; time?: string; name?: string };
+
+/** Every warning of the plan; one about an attack or an ability selects it. */
 @Component({
   selector: "[warnings]",
   templateUrl: "./warnings.component.html",
   styleUrls: ["./warnings.component.css"],
 })
 export class WarningsComponent implements OnDestroy, ISidePanelComponent {
-  items: IForSidePanel[];
   holders: Holders;
-  sub: Subscription;
-  warnings:Warning[];
+  warnings: Row[] = [];
+  private sub: Subscription;
 
   constructor(
     visStorage: VisStorageService,
     @Inject("DispatcherPayloads")
-    private dispatcher: S.DispatcherService<DispatcherPayloads>,
+    private dispatcher: DispatcherService<DispatcherPayloads>,
     @Inject(SIDEPANEL_DATA) public data: SidepanelParams
   ) {
-    this.items = this.data.items;
     this.holders = visStorage.holders;
-    this.sub = this.data.refresh.subscribe(() => {
-      this.refresh();
-    });
+    this.sub = this.data.refresh.subscribe(() => this.refresh());
     this.refresh();
   }
 
   refresh() {
-    this.warnings = [...this.holders.warnings];
+    this.warnings = (this.holders.warnings || []).map(w => this.row(w)).sort((a, b) => a.at - b.at);
+  }
+
+  open(w: Row) {
+    if (w.what === "attack") {
+      this.dispatcher.dispatch("similarClick", w.source!);
+    } else if (w.what === "ability") {
+      this.dispatcher.dispatch("abilityClick", w.source!);
+    }
+  }
+
+  trackById(_: number, v: { id: string }) {
+    return v.id;
   }
 
   ngOnDestroy(): void {
     this.sub.unsubscribe();
+  }
+
+  private row(w: Warning): Row {
+    const attack = w.source ? this.holders.bossAttacks.get(w.source) : undefined;
+    if (attack) {
+      return { ...w, what: "attack", at: attack.startAsNumber, time: attack.offset, name: attack.attack.name };
+    }
+    const use = w.source ? this.holders.itemUsages.get(w.source) : undefined;
+    if (use) {
+      return { ...w, what: "ability", at: use.startAsNumber, time: use.offset, name: use.ability.translated };
+    }
+    return { ...w, what: undefined, at: Number.MAX_SAFE_INTEGER };
   }
 }

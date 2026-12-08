@@ -1,208 +1,202 @@
-import { Component, OnDestroy, Inject } from "@angular/core";
-import { UntypedFormGroup, UntypedFormControl } from "@angular/forms";
+import { Component, Inject, OnDestroy } from "@angular/core";
+import { UntypedFormControl, UntypedFormGroup } from "@angular/forms";
+import { DomSanitizer, SafeHtml } from "@angular/platform-browser";
+import { TranslateService } from "@ngx-translate/core";
+import { Subscription } from "rxjs";
 import * as M from "../../core/Models";
 import { Utils } from "../../core/Utils";
-import { DomSanitizer } from "@angular/platform-browser";
-import * as S from "../../services/index";
-import { AbilityUsageMap, JobStanceMap } from "../../core/Maps/index";
-import { FFXIVApiService } from "src/services/FFxivApiService";
-import { VisStorageService } from "src/services/VisStorageService";
-import { DispatcherPayloads } from "src/services/dispatcher.service";
-import { Subscription } from "rxjs";
+import { AbilityUsageMap } from "../../core/Maps/AbilityUsageMap";
+import { BossAttackMap } from "../../core/Maps/BossAttackMap";
+import { JobMap } from "../../core/Maps/JobMap";
+import { FFXIVApiService } from "../../services/FFxivApiService";
+import { VisStorageService } from "../../services/VisStorageService";
+import { DispatcherPayloads, DispatcherService } from "../../services/dispatcher.service";
 import { ISidePanelComponent, SIDEPANEL_DATA, SidepanelParams } from "../sidepanel/ISidePanelComponent";
-import { TranslateService } from "@ngx-translate/core";
+import { descriptionField, descriptionLines, settingKeys } from "../sidepanel/sidepanel.model";
+
+type Use = { id: string; offset: string; icon?: string; target: string; current: boolean };
+type Field = M.IAbilitySetting & { label?: string; hint?: string };
 
 @Component({
   selector: "singleAbility",
   templateUrl: "./singleAbility.component.html",
   styleUrls: ["./singleAbility.component.css"],
 })
-export class SingleAbilityComponent implements  OnDestroy, ISidePanelComponent {
-
+export class SingleAbilityComponent implements OnDestroy, ISidePanelComponent {
   form: UntypedFormGroup;
-  description: any;
-  ptyMemUsages: any[];
-  jobs;
+  fields: Field[] = [];
+  description: SafeHtml | undefined;
+  uses: Use[] | undefined;
+  jobs: JobMap[] = [];
+  /** Something was changed and not saved yet: what the plan has is not put back over it. */
   modified = false;
-  covered: any[];
-  coveredOgcds: any[];
-  items: any[];
-  sub: Subscription;
+  covered: BossAttackMap[] = [];
+  coveredOgcds: { jobName: string; jobIcon: string; abilities: AbilityUsageMap[] }[] = [];
+  items: AbilityUsageMap[];
+  private subs = new Subscription();
+  private descriptionFor: string | undefined;
 
   constructor(
-
     private visStorage: VisStorageService,
     private xivapi: FFXIVApiService,
     private sanitizer: DomSanitizer,
-    @Inject("DispatcherPayloads") private dispatcher: S.DispatcherService<DispatcherPayloads>,
+    @Inject("DispatcherPayloads") private dispatcher: DispatcherService<DispatcherPayloads>,
     @Inject(SIDEPANEL_DATA) public data: SidepanelParams,
-    private trans: TranslateService
+    trans: TranslateService
   ) {
+    this.items = this.data.items as AbilityUsageMap[];
 
-    this.trans.onLangChange.subscribe(() => {
-      this.refresh();
-    });
-
-    this.items = this.data.items;
-
-
-
-
-    const groups = {};
-    if (this.it.ability.ability.settings) {
-      for (const d of this.it.ability.ability.settings) {
-        const value = this.it.getSettingData(d.name);
-        groups[d.name] = new UntypedFormControl(value ? value.value : d.default);
-      }
-      this.jobs = this.visStorage.holders.jobs.getAll();
+    this.fields = (this.it.ability.ability.settings || []).map(s => ({ ...s, ...settingKeys(s.name) }));
+    const controls: Record<string, UntypedFormControl> = {};
+    for (const f of this.fields) {
+      controls[f.name] = new UntypedFormControl(this.valueOf(f));
+    }
+    this.form = new UntypedFormGroup(controls);
+    if (!this.editable) {
+      this.form.disable({ emitEvent: false });
     }
 
-    this.form = new UntypedFormGroup(groups);
-
-    this.sub = this.data.refresh.subscribe(() => {
-      this.refresh();
-    });
-
+    this.subs.add(this.form.valueChanges.subscribe(() => (this.modified = true)));
+    this.subs.add(this.data.refresh.subscribe(() => this.refresh()));
+    // it was never let go: every view shown since loaded the description again on a change of language
+    this.subs.add(trans.onLangChange.subscribe(() => this.refresh()));
     this.refresh();
   }
 
-  getTranslationProperty(lang: M.SupportedLanguages) {
-    switch (lang) {
-      case M.SupportedLanguages.en:
-        return "Description_en";
-      case M.SupportedLanguages.de:
-        return "Description_de";
-      case M.SupportedLanguages.fr:
-        return "Description_fr";
-      case M.SupportedLanguages.ja:
-        return "Description_ja";
-      default:
-        return "Description";
-    }
+  get it(): AbilityUsageMap {
+    return this.items[0];
   }
 
-  get it(): AbilityUsageMap {
-    return this.items[0] as AbilityUsageMap;
+  get editable(): boolean {
+    return this.data.mode === "default";
   }
 
   get ability(): M.IAbility {
-    const ability = this.it.ability.isStance
-      ? (this.it as any as JobStanceMap).stanceAbility
-      : this.it.ability.ability;
-    return ability;
+    return this.it.ability.ability;
   }
 
-  similarClick(val: any) {
-    this.dispatcher.dispatch("abilityClick", val.id);
+  get duration(): number {
+    return this.it.calculatedDuration;
   }
 
-  formatTime(time) {
-    return Utils.formatTime(time);
+  select(id: string) {
+    this.dispatcher.dispatch("abilityClick", id);
+  }
+
+  /** A covered attack is an attack: it was selected as if it were an ability. */
+  selectAttack(id: string) {
+    this.dispatcher.dispatch("similarClick", id);
   }
 
   saveSettings() {
-
-    const settings = new Array<M.ISettingData>();
-
-    const controls = this.form.controls;
-    for (const d in controls) {
-      if (controls.hasOwnProperty(d)) {
-        const control = controls[d];
-        settings.push({ name: d, value: control.value });
-      }
-    }
-
-    this.dispatcher.dispatch("abilitySaveSettings", {
-      id: this.it.id,
-      settings
-    });
-
+    const settings: M.ISettingData[] = Object.keys(this.form.controls).map(name => ({
+      name,
+      value: this.form.controls[name].value,
+    }));
+    this.dispatcher.dispatch("abilitySaveSettings", { id: this.it.id, settings });
     this.modified = false;
   }
 
-  refresh() {
+  revert() {
+    this.modified = false;
+    this.fillForm();
+  }
 
-    if (this.ability.xivDbId) {
-      this.xivapi.loadDescription(this.ability.xivDbType, this.ability.xivDbId).subscribe(a => {
-        if (!a) { return; }
-        const propName = this.getTranslationProperty(this.visStorage.presenter.language);
-        const description = a[propName];
-        if (description) {
-          const trimmed = description.replace(new RegExp("\\n+", "g"), "<br />").replace(new RegExp("(<br />)+", "g"), "<br/>");
-          this.description = this.sanitizer.bypassSecurityTrustHtml(Utils.sanitizeDescription(trimmed));
-        } else {
-          this.description = "";
-        }
-      });
+  trackById(_: number, v: { id: string }) {
+    return v.id;
+  }
+
+  refresh() {
+    if (!this.it) {
+      return;
+    }
+    this.loadDescription();
+    this.jobs = this.visStorage.holders.jobs.getAll();
+    if (!this.modified) {
+      // a change anywhere in the plan put back what the plan has over what was being typed
+      this.fillForm();
     }
 
     const ab = this.it.ability;
-    const setting = !ab.isStance && this.it.getSetting(M.SettingsEnum.Target);
-    if (setting) {
-      this.ptyMemUsages = this.visStorage.holders.itemUsages
-        .getByAbility(this.it.ability.id)
-        .sort((a, b) => a.startAsNumber - b.startAsNumber)
-        .map(abc => {
-          const s = abc.getSettingData(setting.name);
-          const jobMap = s?.value && this.visStorage.holders.jobs.get(s.value) || abc.ability.job;
-          const actor = jobMap?.actorName;
-          return {
-            id: abc.id,
-            offset: Utils.formatTime(abc.start),
-            icon: jobMap?.job?.icon,
-            target: actor
-          };
-        });
-    }
+    const target = !ab.isStance && this.it.getSetting(M.SettingsEnum.Target);
+    this.uses = target
+      ? this.visStorage.holders.itemUsages
+          .getByAbility(ab.id)
+          .sort((a, b) => a.startAsNumber - b.startAsNumber)
+          .map(use => {
+            const s = use.getSettingData(target.name);
+            const jobMap = (s?.value && this.visStorage.holders.jobs.get(s.value)) || use.ability.job;
+            return {
+              id: use.id,
+              offset: use.offset,
+              icon: jobMap?.job?.icon,
+              target: jobMap?.actorName || jobMap?.translated || "",
+              current: use.id === this.it.id,
+            };
+          })
+      : undefined;
 
-    if (this.it.ability.ability.settings) {
-      for (const d of this.it.ability.ability.settings) {
-        const value = this.it.getSettingData(d.name);
-        this.form.controls[d.name].setValue(value ? value.value : d.default);
-      }
-      this.jobs = this.visStorage.holders.jobs.getAll();
-      this.modified = false;
-    }
-
-    if (this.it.ability.isDef || this.it.ability.isHeal) {
+    if (ab.isDef || ab.isHeal) {
+      const from = this.it.startAsNumber;
+      const to = from + this.it.calculatedDuration * 1000;
+      const source = this.visStorage.presenter.filter?.attacks?.fflogsSource;
       this.covered = this.visStorage.holders.bossAttacks
-        .filter((it) => {
-          return it.isForFfLogs(this.visStorage.presenter.filter.attacks.fflogsSource) && it.start >= this.it.start && it.start <= new Date(this.it.startAsNumber + this.it.calculatedDuration * 1000);
-        }).sort((a, b) => a.startAsNumber - b.startAsNumber);
+        .filter(a => a.isForFfLogs(source) && a.startAsNumber >= from && a.startAsNumber <= to)
+        .sort((a, b) => a.startAsNumber - b.startAsNumber);
+    } else {
+      this.covered = [];
     }
 
-    if (this.it.ability.isSelfDamage || this.it.ability.isPartyDamage) {
-      const jobs = this.it.ability.isSelfDamage
-        ? [this.it.ability.job]
-        : this.visStorage.holders.jobs.getAll();
-
-      this.coveredOgcds = jobs.reduce((oacc, j) => {
+    this.coveredOgcds = [];
+    if (ab.isSelfDamage || ab.isPartyDamage) {
+      const jobs = ab.isSelfDamage ? [ab.job] : this.visStorage.holders.jobs.getAll();
+      for (const j of jobs) {
         const list = this.visStorage.holders.abilities
           .getByParentId(j.id)
-          .filter(abc => abc.isOgcd)
-          .reduce((acc, abc) => {
-            const cov = this.visStorage.holders.itemUsages
-              .getByAbility(abc.id)
-              .filter(abcd => this.it.checkCoversDate(abcd.start));
-            return acc.concat(cov);
-          }, []);
-
+          .filter(a => a.isOgcd)
+          .flatMap(a => this.visStorage.holders.itemUsages.getByAbility(a.id).filter(u => this.it.checkCoversDate(u.start)));
         if (list.length > 0) {
-          oacc.push({
-            jobName: j.job.name,
+          this.coveredOgcds.push({
+            jobName: j.actorName || j.translated,
             jobIcon: j.job.icon,
-            abilities: list.sort((a, b) => a.startAsNumber - b.startAsNumber)
+            abilities: list.sort((a, b) => a.startAsNumber - b.startAsNumber),
           });
         }
-        return oacc;
-      }, []);
+      }
     }
   }
 
-
-
   ngOnDestroy(): void {
-    this.sub.unsubscribe();
+    this.subs.unsubscribe();
   }
 
+  private valueOf(setting: M.IAbilitySetting) {
+    const value = this.it.getSettingData(setting.name);
+    return value ? value.value : setting.default;
+  }
+
+  private fillForm() {
+    for (const f of this.fields) {
+      this.form.controls[f.name]?.setValue(this.valueOf(f), { emitEvent: false });
+    }
+  }
+
+  /** Loads the description once for each language, not on every change of the plan. */
+  private loadDescription() {
+    const ability = this.ability;
+    const field = descriptionField(this.visStorage.presenter.language);
+    const key = `${ability.xivDbType}|${ability.xivDbId}|${field}`;
+    if (!ability.xivDbId || key === this.descriptionFor) {
+      return;
+    }
+    this.descriptionFor = key;
+    this.subs.add(
+      this.xivapi.loadDescription(ability.xivDbType, ability.xivDbId).subscribe(a => {
+        const text = a?.[field] || a?.Description;
+        this.description = text
+          ? this.sanitizer.bypassSecurityTrustHtml(Utils.sanitizeDescription(descriptionLines(text)))
+          : undefined;
+      })
+    );
+  }
 }

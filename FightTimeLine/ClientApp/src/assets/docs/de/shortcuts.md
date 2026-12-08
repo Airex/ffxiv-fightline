@@ -18,7 +18,7 @@
 | Doppelklick auf den Namen eines Jobs | Den Job zusammen- oder aufklappen |
 | Doppelklick auf den Namen einer Fähigkeit | Kompakte Ansicht für diese Zeile |
 | Den Namen eines Jobs oder einer Fähigkeit ziehen | Die Reihenfolge der Zeilen ändern |
-| Den linken Rand der Seitenleiste ziehen | Die Seitenleiste breiter oder schmaler machen |
+| Den linken Rand der Seitenleiste ziehen | Die Seitenleiste breiter oder schmaler machen. Sie behält diese Breite. |
 
 | Taste | Aktion |
 | --- | --- |
@@ -27,7 +27,7 @@
 | **Ctrl** + **←** / **→** | Die ausgewählten Elemente um 10 Sekunden verschieben |
 | **Ctrl+Z** | Rückgängig |
 | **Ctrl+Y** | Wiederherstellen |
-| **Esc** | Das aktive Werkzeug ausschalten |
+| **Esc** | Das aktive Werkzeug ausschalten. In der Seitenleiste: sie schließen. |
 
 Die Tasten tun nichts, während du in ein Textfeld tippst oder ein Dialog geöffnet ist. Solange der Fokus in einem Panel der oberen Leiste ist, etwa **Job hinzufügen** oder **Filter**, funktionieren nur Rückgängig und Wiederherstellen: Die anderen Tasten gehören dem Panel.
 
