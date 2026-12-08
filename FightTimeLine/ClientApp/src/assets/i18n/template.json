@@ -231,6 +231,7 @@
 	"dialog.fightLoad.showDraft": "dialog.fightLoad.showDraft",
 	"dialog.fightLoad.doNotShowDraft": "dialog.fightLoad.doNotShowDraft",
 	"dialog.fightSave.fightName": "dialog.fightSave.fightName",
+	"dialog.fightSave.notYours": "dialog.fightSave.notYours",
 	"dialog.login.userName": "dialog.login.userName",
 	"dialog.login.password": "dialog.login.password",
 	"dialog.login.doNotHaveAccount": "dialog.login.doNotHaveAccount",

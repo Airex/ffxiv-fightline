@@ -231,6 +231,7 @@
 	"dialog.fightLoad.showDraft": "Entwürfe anzeigen",
 	"dialog.fightLoad.doNotShowDraft": "Entwürfe ausblenden",
 	"dialog.fightSave.fightName": "Kampfname",
+	"dialog.fightSave.notYours": "Dieser Kampf gehört einem anderen Benutzer. Mit „Als neu speichern“ behältst du eine eigene Kopie.",
 	"dialog.login.userName": "Benutzername",
 	"dialog.login.password": "Passwort",
 	"dialog.login.doNotHaveAccount": "Noch kein Konto?",

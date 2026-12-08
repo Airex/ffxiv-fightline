@@ -231,6 +231,7 @@
 	"dialog.fightLoad.showDraft": "Afficher les brouillons",
 	"dialog.fightLoad.doNotShowDraft": "Masquer les brouillons",
 	"dialog.fightSave.fightName": "Nom du combat",
+	"dialog.fightSave.notYours": "Ce combat appartient à un autre utilisateur. Utilisez « Enregistrer comme nouveau » pour en garder votre propre copie.",
 	"dialog.login.userName": "Nom d'utilisateur",
 	"dialog.login.password": "Mot de passe",
 	"dialog.login.doNotHaveAccount": "Vous n'avez pas de compte ?",

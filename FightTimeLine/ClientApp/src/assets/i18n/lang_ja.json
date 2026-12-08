@@ -231,6 +231,7 @@
 	"dialog.fightLoad.showDraft": "下書きを表示",
 	"dialog.fightLoad.doNotShowDraft": "下書きを表示しない",
 	"dialog.fightSave.fightName": "戦闘名",
+	"dialog.fightSave.notYours": "この戦闘は別のユーザーのものです。「新規として保存」で自分用のコピーを保存できます。",
 	"dialog.login.userName": "ユーザー名",
 	"dialog.login.password": "パスワード",
 	"dialog.login.doNotHaveAccount": "アカウントをお持ちでないですか？",
