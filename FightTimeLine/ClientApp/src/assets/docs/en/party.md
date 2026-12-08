@@ -2,7 +2,11 @@
 
 ## Adding jobs
 
-Click **Add Job** and pick a job. The jobs are grouped by role. You can add the same job more than once. Every job gets a group of rows, one per ability it has at the fight's level. Use **Filter → Fight Level** to plan for older content; the jobs then get only the abilities and traits of that level.
+Click **Add Job** and pick a job. The jobs are listed by role (Tank, Healer, Melee, Ranged and Caster), each with its abbreviation and its name. The panel stays open, so you can add the whole party in one go. Its top shows the jobs the plan has, and a number on a job says how many of it there are. You can add the same job more than once. Press **Esc** or click outside the panel to close it.
+
+With the panel open you can also use the keyboard: the arrow keys move between the jobs, typing the start of an abbreviation or a name (`whm`, `pal`) goes to its job, and **Enter** adds it. **Ctrl+Z** takes the last job back.
+
+Every job gets a group of rows, one per ability it has at the fight's level. Use **Filter → Fight level** to plan for older content; the jobs then get only the abilities and traits of that level.
 
 ## Using an ability
 

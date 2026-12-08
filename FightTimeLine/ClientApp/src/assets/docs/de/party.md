@@ -2,7 +2,11 @@
 
 ## Jobs hinzufügen
 
-Klicke auf **Job hinzufügen** und wähle einen Job. Die Jobs sind nach Rolle gruppiert. Du kannst denselben Job mehrmals hinzufügen. Jeder Job bekommt eine Gruppe von Zeilen, eine pro Fähigkeit, die er auf der Stufe des Kampfes hat. Mit **Filter → Kampfstufe** planst du ältere Inhalte; die Jobs bekommen dann nur die Fähigkeiten und Eigenschaften dieser Stufe.
+Klicke auf **Job hinzufügen** und wähle einen Job. Die Jobs sind nach Rolle aufgeführt (Tank, Heiler, Nahkampf, Fernkampf und Magie), jeder mit seiner Abkürzung und seinem Namen. Das Panel bleibt geöffnet, sodass du die ganze Party in einem Zug hinzufügen kannst. Oben zeigt es die Jobs, die der Plan hat, und eine Zahl an einem Job sagt, wie oft er im Plan ist. Du kannst denselben Job mehrmals hinzufügen. Drücke **Esc** oder klicke außerhalb des Panels, um es zu schließen.
+
+Bei geöffnetem Panel kannst du auch die Tastatur nutzen: Die Pfeiltasten wechseln zwischen den Jobs, mit dem Anfang einer Abkürzung oder eines Namens (`wma`, `pal`) springst du zu dem Job, und **Enter** fügt ihn hinzu. **Ctrl+Z** nimmt den letzten Job zurück.
+
+Jeder Job bekommt eine Gruppe von Zeilen, eine pro Fähigkeit, die er auf der Stufe des Kampfes hat. Mit **Filter → Kampfstufe** planst du ältere Inhalte; die Jobs bekommen dann nur die Fähigkeiten und Eigenschaften dieser Stufe.
 
 ## Eine Fähigkeit einsetzen
 

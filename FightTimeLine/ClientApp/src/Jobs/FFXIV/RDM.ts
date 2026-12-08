@@ -188,7 +188,7 @@ export const RDM: IJobTemplate = withCasterSharedAbilities({
     de: "Rotmagier",
     ja: "\u8D64\u9B54\u9053\u58EB",
     en: "Red Mage",
-    fr: "mage rouge",
+    fr: "Mage Rouge",
     cn: "赤魔法师",
   },
   role: Role.Caster,

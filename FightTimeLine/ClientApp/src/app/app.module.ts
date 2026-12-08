@@ -122,7 +122,6 @@ import { SettingsDialogFflogsTabComponent } from "../dialogs/settingsDialog/tabs
 import { SettingsDialogTeamworkTabComponent } from "../dialogs/settingsDialog/tabs/teamwork/teamwork.component";
 import { SettingsDialogPresetsTabComponent } from "../dialogs/settingsDialog/tabs/presets/presets.component";
 import { AddJobComponent } from "../pages/fightline/addJob/addJob.component";
-import { JobRolePipe } from "../helpers/JobRolePipe";
 import { TableViewOptionsComponent } from "../components/tableviewoptions/tableviewoptions.component";
 import { RecentListComponent } from "../components/recent-list/recent-list.component";
 
@@ -221,7 +220,6 @@ export function HttpLoaderFactory(http: HttpClient): TranslateHttpLoader {
     HomeComponent,
     JobAbilityComponent,
     JobComponent,
-    JobRolePipe,
     KeyHandlerDirective,
     MultipleAbilityComponent,
     MultipleAttackComponent,

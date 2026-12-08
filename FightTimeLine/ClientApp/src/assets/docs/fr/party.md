@@ -2,7 +2,11 @@
 
 ## Ajouter des jobs
 
-Cliquez sur **Ajouter un job** et choisissez un job. Les jobs sont regroupés par rôle. Vous pouvez ajouter le même job plusieurs fois. Chaque job reçoit un groupe de lignes, une par capacité dont il dispose au niveau du combat. Utilisez **Filtre → Niveau du combat** pour planifier du contenu plus ancien ; les jobs n'ont alors que les capacités et les traits de ce niveau.
+Cliquez sur **Ajouter un job** et choisissez un job. Les jobs sont listés par rôle (Tank, Soigneur, Mêlée, Distance et Magie), chacun avec son abréviation et son nom. Le panneau reste ouvert : vous pouvez ajouter tout le groupe d'un coup. Le haut du panneau montre les jobs du plan, et un nombre sur un job indique combien de fois il y figure. Vous pouvez ajouter le même job plusieurs fois. Appuyez sur **Esc** ou cliquez en dehors du panneau pour le fermer.
+
+Quand le panneau est ouvert, vous pouvez aussi utiliser le clavier : les flèches passent d'un job à l'autre, taper le début d'une abréviation ou d'un nom (`mbl`, `pal`) mène à son job, et **Enter** l'ajoute. **Ctrl+Z** retire le dernier job.
+
+Chaque job reçoit un groupe de lignes, une par capacité dont il dispose au niveau du combat. Utilisez **Filtre → Niveau du combat** pour planifier du contenu plus ancien ; les jobs n'ont alors que les capacités et les traits de ce niveau.
 
 ## Utiliser une capacité
 
