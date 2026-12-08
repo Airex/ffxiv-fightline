@@ -1,14 +1,26 @@
-<form [formGroup]="colorsForm"
-      nz-form>
-  <nz-form-item *ngFor="let c of colors"
-                style="margin-bottom: 0">
-    <nz-form-label [nzSpan]="6"
-                   [nzFor]="c.name">{{colorDisplayNames[c.name]}}</nz-form-label>
-    <nz-form-control [nzSpan]="14">
-      <input [name]="c.name"
-             style="height: 24px;cursor: pointer"
-             [(colorPicker)]="c.color"
-             [style.background]="c.color" />
-    </nz-form-control>
-  </nz-form-item>
-</form>
+<ul class="colors">
+  <li *ngFor="let t of types; trackBy: trackKey" class="color">
+    <button type="button" class="swatch" [class.empty]="!colors[t.key]" [style.background]="colors[t.key] || null"
+      [colorPicker]="colors[t.key] || ''" (colorPickerChange)="colors[t.key] = $event" [cpPresetColors]="presetColors" cpPosition="bottom" cpOutputFormat="hex"
+      cpAlphaChannel="disabled"
+      [attr.aria-label]="(t.labelKey | translate) + ': ' + (colors[t.key] || ('dialog.settings.tabs.colors.none' | translate))">
+    </button>
+    <span class="color-name">{{ t.labelKey | translate }}</span>
+    <span class="preview" aria-hidden="true">
+      <span class="preview-bar" [style.background]="colors[t.key] || null"></span>
+    </span>
+    <span class="color-value">{{ colors[t.key] || ("dialog.settings.tabs.colors.none" | translate) }}</span>
+    <span class="color-actions">
+      <button nz-button nzType="text" nzSize="small" type="button" [disabled]="!colors[t.key]" (click)="clear(t.key)"
+        nz-tooltip [nzTooltipTitle]="'dialog.settings.tabs.colors.clear' | translate"
+        [attr.aria-label]="('dialog.settings.tabs.colors.clear' | translate) + ': ' + (t.labelKey | translate)">
+        <i nz-icon nzType="stop"></i>
+      </button>
+      <button nz-button nzType="text" nzSize="small" type="button" [disabled]="isDefault(t.key)" (click)="reset(t.key)"
+        nz-tooltip [nzTooltipTitle]="'dialog.settings.tabs.colors.reset' | translate"
+        [attr.aria-label]="('dialog.settings.tabs.colors.reset' | translate) + ': ' + (t.labelKey | translate)">
+        <i nz-icon nzType="undo"></i>
+      </button>
+    </span>
+  </li>
+</ul>

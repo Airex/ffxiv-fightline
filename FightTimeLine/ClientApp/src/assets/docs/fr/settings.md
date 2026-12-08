@@ -1,17 +1,19 @@
 # Réglages
 
-Ouvrez les réglages avec le bouton ⚙ en haut à droite. Cliquez sur **Enregistrer** pour garder vos modifications. Les réglages sont conservés dans ce navigateur.
+Ouvrez les réglages avec le bouton ⚙ en haut à droite et choisissez une section à gauche. Un point signale les sections que vous avez modifiées. Cliquez sur **Enregistrer** pour garder vos modifications, ou sur **Annuler** pour les abandonner. Les réglages sont conservés dans ce navigateur.
 
-| Onglet | Ce que vous pouvez régler |
+**Valeurs par défaut**, en haut d'une section, remet cette section comme dans un nouveau navigateur.
+
+| Section | Ce que vous pouvez régler |
 | --- | --- |
-| **Général** | **Filtres par défaut** et **Affichage par défaut** : le [filtre et l'affichage](#view-filter) avec lesquels démarre chaque plan que vous ouvrez ou importez. **Vider les caches** oublie les données FFLogs conservées dans ce navigateur. Utilisez-le si un rapport affiche des données anciennes ou fausses. |
-| **FFLogs** | **Source des attaques du boss** (*Incantation* ou *Dégâts*), **Ordre après import** (faites glisser les jobs dans l'ordre), votre **Personnage** et son serveur pour *Vos derniers logs*, et **Traduire**. Voir [Importer depuis FFLogs](#fflogs). |
-| **Préréglages** | Les [préréglages](#view-filter) enregistrés dans ce navigateur. Supprimez ceux dont vous n'avez plus besoin. |
-| **Travail en équipe** | **Nom affiché** : le nom que les autres voient quand vous travaillez ensemble sur un plan. Voir [Enregistrer, partager et coopérer](#save-share). |
-| **Couleurs** | Les couleurs des types d'effet (boucliers, atténuation, buffs de dégâts, soins…) utilisées par **Affichage → Durées colorées**. |
+| **Nouveaux plans** | Le [filtre et l'affichage](#view-filter) avec lesquels démarrent les plans nouveaux ou importés : les types de capacités (groupés, avec **Tout** et **Aucun**), les types de dégâts des attaques du boss et les options d'affichage. Les plans déjà ouverts gardent les leurs. |
+| **Import FFLogs** | **Source des attaques du boss** (*Incantation* ou *Dégâts*), l'**Ordre après import** des rôles (faites-les glisser ou utilisez les flèches), votre **Personnage** et son serveur pour *Vos derniers logs*, et **Traduire**. **Vider les caches** oublie les données FFLogs conservées dans ce navigateur. Utilisez-le si un rapport affiche des données anciennes ou fausses. Voir [Importer depuis FFLogs](#fflogs). |
+| **Couleurs** | Les couleurs des types d'effet (boucliers, atténuation, buffs de dégâts, soins…) utilisées par **Affichage → Durées colorées**. Chacune peut n'avoir aucune couleur, ou revenir à sa couleur par défaut. |
+| **Préréglages** | Les [préréglages](#view-filter) enregistrés dans ce navigateur. Renommez-les ou supprimez-les ; les modifications s'appliquent à l'enregistrement, et d'ici là **Restaurer** fait revenir un préréglage supprimé. |
+| **Travail en équipe** | **Nom affiché** : le nom que les autres voient quand vous travaillez ensemble sur un plan. S'il est vide, le nom de votre compte est utilisé. Voir [Enregistrer, partager et coopérer](#save-share). |
 
 ## Dans la barre du haut
 
 - ☀ / ☾ bascule entre le thème clair et le thème sombre.
 - Le bouton de langue fait passer l'application en anglais, en allemand, en français, en japonais ou en chinois. Les noms des capacités suivent aussi la langue.
-- **?** ouvre cette aide, **Quoi de neuf ?** liste les dernières modifications, et **Signaler un problème ou une idée sur GitHub** ouvre la page des tickets (issues) du projet.
+- **?** ouvre cette aide, **Quoi de neuf ?** liste les dernières modifications, et **Signaler un problème ou une idée sur GitHub** ouvre la page des tickets (issues) du projet.

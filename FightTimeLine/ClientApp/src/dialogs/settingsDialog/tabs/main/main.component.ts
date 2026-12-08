@@ -1,66 +1,54 @@
-import { Component, ViewChild, Inject, OnInit } from "@angular/core";
-import { UntypedFormBuilder, UntypedFormGroup } from "@angular/forms"
-import { IGameService } from "src/services/game.service-interface";
-import { gameServiceToken } from "src/services/game.service-provider";
-import { ScreenNotificationsService } from "src/services/ScreenNotificationsService";
-import { ISettings, SettingsService } from "src/services/SettingsService";
-import { SettingsFilterComponent } from "../../filter/settingsFilter.component";
-import { SettingsViewComponent } from "../../view/settingsView.component";
-import { ISettingTab } from "../tabs";
+import { Component, Input } from "@angular/core";
+import { IAbilityFilter, IBossAttackFilter, IView } from "src/core/Models";
+import { IMainSettings } from "src/services/SettingsService";
+import {
+  ABILITY_FILTER_GROUPS,
+  AbilityFilterGroup,
+  checkState,
+  DAMAGE_TYPES,
+  LabeledKey,
+  VIEW_OPTIONS
+} from "../../settings.model";
 
-
+/** The filter and the view that new and imported plans start with. */
 @Component({
   selector: "settingsMainTab",
   templateUrl: "./main.component.html",
-  styleUrls: ["./main.component.css"]
+  styleUrls: ["../settings-section.css", "./main.component.css"]
 })
+export class SettingsDialogMainTabComponent {
+  @Input({ required: true }) main: IMainSettings;
 
-export class SettingsDialogMainTabComponent implements OnInit, ISettingTab {
+  readonly abilityGroups = ABILITY_FILTER_GROUPS;
+  readonly damageTypes = DAMAGE_TYPES;
+  readonly viewOptions = VIEW_OPTIONS;
 
-  mainForm: UntypedFormGroup;
-
-  @ViewChild("filter", { static: true })
-  filter: SettingsFilterComponent;
-  @ViewChild("view", { static: true })
-  view: SettingsViewComponent;
-
-  colors: any[];
-
-  constructor(
-    private formBuilder: UntypedFormBuilder,
-    private settingsService: SettingsService,
-    @Inject(gameServiceToken) public gameService: IGameService,
-    private notifications: ScreenNotificationsService) {
+  // the settings service fills these from the defaults, so they are always there
+  get abilities(): IAbilityFilter {
+    return this.main.defaultFilter!.abilities;
   }
 
-  ngOnInit() {
-    const settings = this.settingsService.load();
-
-    this.filter.set(settings.main.defaultFilter);
-    this.view.set(settings.main.defaultView);
-    this.colors = Object.keys(settings.colors).map(it => {
-      return {
-        name: it,
-        color: settings.colors[it]
-      };
-    });
-
-    this.mainForm = this.formBuilder.group({}, {});
+  get attacks(): IBossAttackFilter {
+    return this.main.defaultFilter!.attacks!;
   }
 
-  get mf() { return this.mainForm.controls; }
-
-  updateResult(settings: ISettings): void {
-
-    settings.main.defaultView = this.view.get();
-    settings.main.defaultFilter = this.filter.get();
+  get view(): IView {
+    return this.main.defaultView!;
   }
 
+  groupState(group: AbilityFilterGroup): "all" | "none" | "some" {
+    return checkState(group.options.map(o => this.abilities[o.key]));
+  }
 
-  onClearCachesClick(): void {
-    localStorage.removeItem("events_cache");
-    localStorage.removeItem("zones_cache");
-    localStorage.removeItem("fights_cache");
-    this.notifications.info("Caches have been cleared.");
+  setGroup(group: AbilityFilterGroup, value: boolean): void {
+    group.options.forEach(o => this.abilities[o.key] = value);
+  }
+
+  setAllAbilities(value: boolean): void {
+    this.abilityGroups.forEach(g => this.setGroup(g, value));
+  }
+
+  trackKey(_: number, item: LabeledKey<string>): string {
+    return item.key;
   }
 }

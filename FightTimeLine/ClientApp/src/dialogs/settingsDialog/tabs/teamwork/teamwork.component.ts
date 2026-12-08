@@ -1,40 +1,25 @@
-import { Component, OnInit } from "@angular/core";
-import { UntypedFormBuilder, UntypedFormGroup, UntypedFormControl } from "@angular/forms"
-import { ISettings, SettingsService } from "src/services/SettingsService";
-import { ISettingTab } from "../tabs";
+import { Component, Inject, Input } from "@angular/core";
+import { authenticationServiceToken, IAuthenticationService } from "src/services";
+import { ITeamworkSettings } from "src/services/SettingsService";
 
-
+/** The name others see when they work on a plan together with this browser. */
 @Component({
   selector: "settingsDialogTeamworkTab",
   templateUrl: "./teamwork.component.html",
-  styleUrls: ["./teamwork.component.css"]
+  styleUrls: ["../settings-section.css", "./teamwork.component.css"]
 })
+export class SettingsDialogTeamworkTabComponent {
+  @Input({ required: true }) teamwork: ITeamworkSettings;
 
-export class SettingsDialogTeamworkTabComponent implements OnInit, ISettingTab {
-
-
-  teamworkForm: UntypedFormGroup;
-
-  constructor(
-    private formBuilder: UntypedFormBuilder,
-    private settingsService: SettingsService
-  ) {
-
+  constructor(@Inject(authenticationServiceToken) private authenticationService: IAuthenticationService) {
   }
 
-  ngOnInit() {
-    const settings = this.settingsService.load();
-
-    this.teamworkForm = this.formBuilder.group({
-      displayName: new UntypedFormControl(settings.teamwork.displayName || "")
-    }, {});
+  /** The name used while the display name is empty, as fightline.component chooses it. */
+  get fallbackName(): string {
+    return this.authenticationService.username || "Anonymous";
   }
 
-  get tf() { return this.teamworkForm.controls; }
-
-  updateResult(settings: ISettings): void {
-    settings.teamwork.displayName = this.tf.displayName.value;
+  trimName(): void {
+    this.teamwork.displayName = (this.teamwork.displayName || "").trim();
   }
-
-
 }

@@ -1,48 +1,55 @@
-import { Component } from "@angular/core";
-import { IPresetStorage, IPresetTemplate } from "src/core/Models";
-import { LocalStorageService } from "src/services";
-import { ISettings } from "src/services/SettingsService";
-import { VisStorageService } from "src/services/VisStorageService";
-import { ISettingTab } from "../tabs";
+import { Component, ElementRef, Input, QueryList, ViewChildren } from "@angular/core";
+import { PresetEdit, presetNameError, PresetNameError } from "../../settings.model";
 
-
+/**
+ * The presets saved in this browser. Renaming and deleting change the edits the dialog holds;
+ * the dialog stores them when the settings are saved.
+ */
 @Component({
   selector: "settingsDialogPresetsTab",
   templateUrl: "./presets.component.html",
-  styleUrls: ["./presets.component.css"]
+  styleUrls: ["../settings-section.css", "./presets.component.css"]
 })
+export class SettingsDialogPresetsTabComponent {
+  @Input({ required: true }) presets: PresetEdit[];
 
-export class SettingsDialogPresetsTabComponent implements ISettingTab {
+  @ViewChildren("nameInput") nameInputs: QueryList<ElementRef<HTMLInputElement>>;
 
-  constructor(private storage: LocalStorageService, private visStorage: VisStorageService) {
+  /** The preset being renamed, by its stored name, and the name typed so far. */
+  editing: string | null = null;
+  editName = "";
 
+  get error(): PresetNameError {
+    return this.editing === null ? null : presetNameError(this.editName, this.editing, this.presets);
   }
 
-  presets = Object.entries(this.storage.getObject<IPresetStorage>("presets") || {});
+  startRename(preset: PresetEdit): void {
+    this.editing = preset.original;
+    this.editName = preset.name;
+    // the input appears with the next change detection
+    setTimeout(() => this.nameInputs.first?.nativeElement.select());
+  }
 
-  removevisiblechanged(el: HTMLElement, visible: any) { // todo: check passed value
-    el.className = el.className.replace("forcevisible", "");
-    if (visible) {
-      el.className += " forcevisible";
+  confirmRename(preset: PresetEdit): void {
+    if (this.error) {
+      return;
+    }
+    preset.name = this.editName.trim();
+    this.editing = null;
+  }
+
+  cancelRename(): void {
+    this.editing = null;
+  }
+
+  toggleRemoved(preset: PresetEdit): void {
+    preset.removed = !preset.removed;
+    if (this.editing === preset.original) {
+      this.editing = null;
     }
   }
 
-  remove(v) {
-
-    const p = this.storage.getObject<IPresetStorage>("presets") || {};
-    delete p[v[0]];
-    this.storage.setObject("presets", p);
-    this.visStorage.presenter.presets = p;
-    this.visStorage.presenter.selectedPreset =
-      this.visStorage.presenter.selectedPreset in this.visStorage.presenter.presets
-        ? this.visStorage.presenter.selectedPreset
-        : undefined;
-
-    this.presets = Object.entries(p);
-
-  }
-
-  updateResult(settings: ISettings): void {
-
+  trackPreset(_: number, preset: PresetEdit): string {
+    return preset.original;
   }
 }

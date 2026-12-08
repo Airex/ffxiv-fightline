@@ -1,14 +1,16 @@
 # Einstellungen
 
-Öffne die Einstellungen mit der ⚙-Schaltfläche oben rechts. Klicke auf **Speichern**, um deine Änderungen zu behalten. Einstellungen werden in diesem Browser gespeichert.
+Öffne die Einstellungen mit der ⚙-Schaltfläche oben rechts und wähle links einen Bereich. Ein Punkt markiert die Bereiche, die du geändert hast. Klicke auf **Speichern**, um deine Änderungen zu behalten, oder auf **Abbrechen**, um sie zu verwerfen. Einstellungen werden in diesem Browser gespeichert.
 
-| Reiter | Was du festlegen kannst |
+**Standard wiederherstellen** oben in einem Bereich setzt diesen Bereich so zurück, wie er in einem neuen Browser ist.
+
+| Bereich | Was du festlegen kannst |
 | --- | --- |
-| **Allgemein** | **Standardfilter** und **Standardansicht**: der [Filter und die Ansicht](#view-filter), mit denen jeder Plan startet, den du öffnest oder importierst. **Caches löschen** vergisst die FFLogs-Daten, die in diesem Browser gespeichert sind. Nutze es, wenn ein Bericht alte oder falsche Daten zeigt. |
-| **FFLogs** | **Boss-Angriffsquelle** (*Cast* oder *Schaden*), **Sortierreihenfolge nach dem Import** (ziehe die Jobs in die gewünschte Reihenfolge), dein **Charakter** und Server für *Deine neuesten Parses* sowie **Übersetzen**. Siehe [Import aus FFLogs](#fflogs). |
-| **Voreinstellungen** | Die in diesem Browser gespeicherten [Voreinstellungen](#view-filter). Lösche die, die du nicht mehr brauchst. |
-| **Teamarbeit** | **Anzeigename**: der Name, den andere sehen, wenn ihr gemeinsam an einem Plan arbeitet. Siehe [Speichern, Teilen und Koop](#save-share). |
-| **Farben** | Die Farben der Effekttypen (Schilde, Mitigation, Schadens-Buffs, Heilung …), die von **Ansicht → Farbige Wirkdauern** verwendet werden. |
+| **Plan-Standards** | Der [Filter und die Ansicht](#view-filter), mit denen neue und importierte Pläne starten: die Fähigkeitstypen (gruppiert, mit **Alle** und **Keine**), die Schadensarten der Boss-Angriffe und die Ansichtsoptionen. Bereits geöffnete Pläne behalten ihre eigenen. |
+| **FFLogs-Import** | **Boss-Angriffsquelle** (*Cast* oder *Schaden*), die **Sortierreihenfolge nach dem Import** der Rollen (ziehe sie oder nutze die Pfeile), dein **Charakter** mit Server für *Deine neuesten Parses* sowie **Übersetzen**. **Caches löschen** vergisst die FFLogs-Daten, die in diesem Browser gespeichert sind. Nutze es, wenn ein Bericht alte oder falsche Daten zeigt. Siehe [Import aus FFLogs](#fflogs). |
+| **Farben** | Die Farben der Effekttypen (Schilde, Mitigation, Schadens-Buffs, Heilung …), die von **Ansicht → Farbige Wirkdauern** verwendet werden. Jede kann auch keine Farbe haben oder auf ihren Standard zurückgesetzt werden. |
+| **Voreinstellungen** | Die in diesem Browser gespeicherten [Voreinstellungen](#view-filter). Benenne sie um oder lösche sie; die Änderungen werden beim Speichern übernommen, und bis dahin holt **Rückgängig** eine gelöschte zurück. |
+| **Teamarbeit** | **Anzeigename**: der Name, den andere sehen, wenn ihr gemeinsam an einem Plan arbeitet. Bleibt er leer, wird dein Kontoname verwendet. Siehe [Speichern, Teilen und Koop](#save-share). |
 
 ## In der oberen Leiste
 

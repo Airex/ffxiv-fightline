@@ -1,0 +1,71 @@
+/* Shared by every section of the settings dialog. Neutral greys with transparency suit both themes. */
+
+.group {
+  margin-bottom: 22px;
+}
+
+.group:last-child {
+  margin-bottom: 0;
+}
+
+.group-header {
+  align-items: baseline;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.group-title {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.hint {
+  font-size: 12px;
+  margin: 2px 0 0;
+  opacity: 0.65;
+}
+
+.field + .field {
+  margin-top: 12px;
+}
+
+.field-label {
+  display: block;
+  font-weight: 500;
+  margin-bottom: 4px;
+}
+
+.columns {
+  display: grid;
+  gap: 4px 16px;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+}
+
+.card {
+  border: 1px solid rgba(128, 128, 128, 0.25);
+  border-radius: 6px;
+  padding: 10px 12px;
+}
+
+.links {
+  display: inline-flex;
+  flex: none;
+  gap: 4px;
+}
+
+.links button {
+  padding: 0 4px;
+}
+
+.option {
+  padding: 3px 0;
+}
+
+.error {
+  color: #ff4d4f;
+  font-size: 12px;
+  margin-top: 4px;
+}
