@@ -63,13 +63,13 @@ import { NzCarouselModule } from "ng-zorro-antd/carousel";
 import { NzCascaderModule } from "ng-zorro-antd/cascader";
 import { NzCheckboxModule } from "ng-zorro-antd/checkbox";
 import { NzCollapseModule } from "ng-zorro-antd/collapse";
-import { NzNoAnimationModule } from "ng-zorro-antd/core/no-animation";
+import { NzNoAnimationModule } from "ng-zorro-antd/core/animation";
 import { NzTransButtonModule } from "ng-zorro-antd/core/trans-button";
 import { NzWaveModule } from "ng-zorro-antd/core/wave";
 import { NzDatePickerModule } from "ng-zorro-antd/date-picker";
 import { NzDividerModule } from "ng-zorro-antd/divider";
 import { NzDrawerModule } from "ng-zorro-antd/drawer";
-import { NzDropDownModule } from "ng-zorro-antd/dropdown";
+import { NzDropdownModule } from "ng-zorro-antd/dropdown";
 import { NzEmptyModule } from "ng-zorro-antd/empty";
 import { NzFormModule } from "ng-zorro-antd/form";
 import { NzGridModule } from "ng-zorro-antd/grid";
@@ -84,7 +84,7 @@ import {
 } from "ng-zorro-antd/i18n";
 import { NzIconModule } from "ng-zorro-antd/icon";
 import { NzInputModule } from "ng-zorro-antd/input";
-import { NzInputNumberLegacyModule } from "ng-zorro-antd/input-number-legacy";
+import { NzInputNumberModule } from "ng-zorro-antd/input-number";
 import { NzLayoutModule } from "ng-zorro-antd/layout";
 import { NzListModule } from "ng-zorro-antd/list";
 import { NzMenuModule } from "ng-zorro-antd/menu";
@@ -142,14 +142,14 @@ const zorroModules = [
   NzDatePickerModule,
   NzDividerModule,
   NzDrawerModule,
-  NzDropDownModule,
+  NzDropdownModule,
   NzEmptyModule,
   NzFormModule,
   NzGridModule,
   NzI18nModule,
   NzIconModule,
   NzInputModule,
-  NzInputNumberLegacyModule,
+  NzInputNumberModule,
   NzLayoutModule,
   NzListModule,
   NzMenuModule,

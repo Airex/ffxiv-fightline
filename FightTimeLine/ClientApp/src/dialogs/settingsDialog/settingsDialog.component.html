@@ -1,15 +1,19 @@
 <div class="settings">
   <nav class="settings-nav" role="tablist" aria-orientation="vertical"
     [attr.aria-label]="'dialog.settings.sections' | translate" (keydown)="onMenuKey($event)">
-    <button *ngFor="let s of sections" type="button" role="tab" class="settings-nav-item"
-      [class.active]="s === active" [attr.aria-selected]="s === active" [attr.tabindex]="s === active ? 0 : -1"
-      [attr.data-section]="s.id" aria-controls="settings-panel" (click)="select(s.id)">
-      <i nz-icon [nzType]="s.icon" aria-hidden="true"></i>
-      <span class="settings-nav-title">{{ s.titleKey | translate }}</span>
-      <span *ngIf="sectionDirty(s)" class="settings-nav-dot" [attr.title]="'dialog.settings.changed' | translate">
-        <span class="sr-only">{{ "dialog.settings.changed" | translate }}</span>
-      </span>
-    </button>
+    @for (s of sections; track s) {
+      <button type="button" role="tab" class="settings-nav-item"
+        [class.active]="s === active" [attr.aria-selected]="s === active" [attr.tabindex]="s === active ? 0 : -1"
+        [attr.data-section]="s.id" aria-controls="settings-panel" (click)="select(s.id)">
+        <i nz-icon [nzType]="s.icon" aria-hidden="true"></i>
+        <span class="settings-nav-title">{{ s.titleKey | translate }}</span>
+        @if (sectionDirty(s)) {
+          <span class="settings-nav-dot" [attr.title]="'dialog.settings.changed' | translate">
+            <span class="sr-only">{{ "dialog.settings.changed" | translate }}</span>
+          </span>
+        }
+      </button>
+    }
   </nav>
 
   <section id="settings-panel" class="settings-panel" role="tabpanel" customScroll>
@@ -18,27 +22,41 @@
         <h3 class="settings-panel-title">{{ active.titleKey | translate }}</h3>
         <p class="settings-hint">{{ active.hintKey | translate }}</p>
       </div>
-      <button *ngIf="active.part" nz-button nzType="link" nzSize="small" type="button" [disabled]="!canRestore"
-        nz-popconfirm [nzPopconfirmTitle]="'dialog.settings.restoreDefaultsConfirm' | translate"
-        nzPopconfirmPlacement="bottomRight" (nzOnConfirm)="restoreDefaults()">
-        <i nz-icon nzType="undo" aria-hidden="true"></i>{{ "dialog.settings.restoreDefaults" | translate }}
-      </button>
+      @if (active.part) {
+        <button nz-button nzType="link" nzSize="small" type="button" [disabled]="!canRestore"
+          nz-popconfirm [nzPopconfirmTitle]="'dialog.settings.restoreDefaultsConfirm' | translate"
+          nzPopconfirmPlacement="bottomRight" (nzOnConfirm)="restoreDefaults()">
+          <i nz-icon nzType="undo" aria-hidden="true"></i>{{ "dialog.settings.restoreDefaults" | translate }}
+        </button>
+      }
     </header>
 
-    <ng-container [ngSwitch]="active.id">
-      <settingsMainTab *ngSwitchCase="'plan'" [main]="draft.main"></settingsMainTab>
-      <settingsDialogFflogsTab *ngSwitchCase="'fflogs'" [settings]="draft.fflogsImport"></settingsDialogFflogsTab>
-      <settingsColorsTab *ngSwitchCase="'colors'" [colors]="draft.colors" [defaults]="defaults.colors">
-      </settingsColorsTab>
-      <settingsDialogPresetsTab *ngSwitchCase="'presets'" [presets]="presets"></settingsDialogPresetsTab>
-      <settingsDialogTeamworkTab *ngSwitchCase="'teamwork'" [teamwork]="draft.teamwork"></settingsDialogTeamworkTab>
-    </ng-container>
+    @switch (active.id) {
+      @case ('plan') {
+        <settingsMainTab [main]="draft.main"></settingsMainTab>
+      }
+      @case ('fflogs') {
+        <settingsDialogFflogsTab [settings]="draft.fflogsImport"></settingsDialogFflogsTab>
+      }
+      @case ('colors') {
+        <settingsColorsTab [colors]="draft.colors" [defaults]="defaults.colors">
+        </settingsColorsTab>
+      }
+      @case ('presets') {
+        <settingsDialogPresetsTab [presets]="presets"></settingsDialogPresetsTab>
+      }
+      @case ('teamwork') {
+        <settingsDialogTeamworkTab [teamwork]="draft.teamwork"></settingsDialogTeamworkTab>
+      }
+    }
   </section>
 
   <div *nzModalFooter class="settings-footer">
-    <span *ngIf="dirty" class="settings-unsaved" role="status">
-      <span class="settings-nav-dot" aria-hidden="true"></span>{{ "dialog.settings.unsaved" | translate }}
-    </span>
+    @if (dirty) {
+      <span class="settings-unsaved" role="status">
+        <span class="settings-nav-dot" aria-hidden="true"></span>{{ "dialog.settings.unsaved" | translate }}
+      </span>
+    }
     <button nz-button type="button" nz-popconfirm [nzCondition]="!dirty"
       [nzPopconfirmTitle]="'dialog.settings.discardConfirm' | translate"
       [nzOkText]="'dialog.settings.discard' | translate" [nzOkDanger]="true" nzPopconfirmPlacement="topRight"

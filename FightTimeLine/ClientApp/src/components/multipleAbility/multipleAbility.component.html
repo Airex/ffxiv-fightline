@@ -8,21 +8,25 @@
   </div>
 </div>
 
-<div *ngIf="editable" class="sp-actions">
-  <button nz-button nzSize="small" nzDanger (click)="remove()">
-    <span nz-icon nzType="delete"></span>{{ "component.multipleAbility.remove" | translate }}
-  </button>
-</div>
+@if (editable) {
+  <div class="sp-actions">
+    <button nz-button nzSize="small" nzDanger (click)="remove()">
+      <span nz-icon nzType="delete"></span>{{ "component.multipleAbility.remove" | translate }}
+    </button>
+  </div>
+}
 
 <sidepanel-area name="abilities.selection" [header]="'component.multipleAbility.selection' | translate" [count]="items.length">
   <ul class="sp-list">
-    <li *ngFor="let ab of sorted; trackBy: trackById">
-      <button type="button" class="sp-row-btn" (click)="select(ab)">
-        <span class="sp-row-time">{{ ab.offset }}</span>
-        <img class="sp-row-icon" [src]="ab.ability.ability.icon" alt="" />
-        <span class="sp-row-name">{{ ab.ability.translated }}</span>
-        <img class="sp-row-icon job" [src]="ab.ability.job.job.icon" [alt]="ab.ability.job.translated" />
-      </button>
-    </li>
+    @for (ab of sorted; track trackById($index, ab)) {
+      <li>
+        <button type="button" class="sp-row-btn" (click)="select(ab)">
+          <span class="sp-row-time">{{ ab.offset }}</span>
+          <img class="sp-row-icon" [src]="ab.ability.ability.icon" alt="" />
+          <span class="sp-row-name">{{ ab.ability.translated }}</span>
+          <img class="sp-row-icon job" [src]="ab.ability.job.job.icon" [alt]="ab.ability.job.translated" />
+        </button>
+      </li>
+    }
   </ul>
 </sidepanel-area>

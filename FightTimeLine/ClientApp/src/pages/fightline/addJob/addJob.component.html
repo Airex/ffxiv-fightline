@@ -6,50 +6,58 @@
 </button>
 
 <ng-template #panelTemplate>
-  <div #panel class="tp-panel addjob noselect" role="dialog" tabindex="-1"
-    [attr.aria-label]="'fightline.toolbar.addjob' | translate" (keydown)="onKey($event)"
-    *ngIf="{ members: party, counts: counts } as plan">
-
-    <!-- The party as it is: the panel covers the names of its rows on the timeline -->
-    <header class="tp-summary party">
-      <ng-container *ngIf="plan.members.length > 0; else noJobs">
-        <span class="party-label" id="addjob-party">
-          {{ "fightline.toolbar.addjob.inPlan" | translate: { count: plan.members.length } }}
-        </span>
-        <ul class="party-list" aria-labelledby="addjob-party">
-          <li *ngFor="let m of plan.members; trackBy: trackMember" class="party-member" [class.new]="m.id === lastId">
-            <img class="party-icon" [src]="m.icon" [alt]="m.fullName" [title]="m.fullName" />
-          </li>
-        </ul>
-      </ng-container>
-      <ng-template #noJobs>
-        <span class="tp-soft">{{ "fightline.toolbar.addjob.empty" | translate }}</span>
-      </ng-template>
-    </header>
-
-    <div class="roles">
-      <section *ngFor="let c of columns; trackBy: trackColumn" class="role" [ngClass]="c.color"
-        [attr.aria-labelledby]="'addjob-' + c.id">
-        <h3 class="tp-title role-title" [id]="'addjob-' + c.id">{{ c.labelKey | translate }}</h3>
-        <button *ngFor="let j of c.jobs; trackBy: trackJob" type="button" class="job" [attr.data-job]="j.name"
+  @if ({ members: party, counts: counts }; as plan) {
+    <div #panel class="tp-panel addjob noselect" role="dialog" tabindex="-1"
+      [attr.aria-label]="'fightline.toolbar.addjob' | translate" (keydown)="onKey($event)"
+      >
+      <!-- The party as it is: the panel covers the names of its rows on the timeline -->
+      <header class="tp-summary party">
+        @if (plan.members.length > 0) {
+          <span class="party-label" id="addjob-party">
+            {{ "fightline.toolbar.addjob.inPlan" | translate: { count: plan.members.length } }}
+          </span>
+          <ul class="party-list" aria-labelledby="addjob-party">
+            @for (m of plan.members; track trackMember($index, m)) {
+              <li class="party-member" [class.new]="m.id === lastId">
+                <img class="party-icon" [src]="m.icon" [alt]="m.fullName" [title]="m.fullName" />
+              </li>
+            }
+          </ul>
+        } @else {
+          <span class="tp-soft">{{ "fightline.toolbar.addjob.empty" | translate }}</span>
+        }
+      </header>
+      <div class="roles">
+        @for (c of columns; track trackColumn($index, c)) {
+          <section class="role" [ngClass]="c.color"
+            [attr.aria-labelledby]="'addjob-' + c.id">
+            <h3 class="tp-title role-title" [id]="'addjob-' + c.id">{{ c.labelKey | translate }}</h3>
+            @for (j of c.jobs; track trackJob($index, j)) {
+              <button type="button" class="job" [attr.data-job]="j.name"
           [attr.aria-label]="('fightline.toolbar.addjob.add' | translate: { job: j.fullName })
             + (plan.counts[j.name] ? ', ' + ('fightline.toolbar.addjob.count' | translate: { count: plan.counts[j.name] }) : '')"
-          (click)="add(j)">
-          <span class="job-icon">
-            <img [src]="j.icon" alt="" />
-            <span *ngIf="plan.counts[j.name] as n" class="job-count" [class.new]="lastAdded?.name === j.name"
-              aria-hidden="true" [attr.title]="'fightline.toolbar.addjob.count' | translate: { count: n }">{{ n }}</span>
-          </span>
-          <span class="job-text">
-            <span class="job-abbr">{{ j.abbr }}</span>
-            <span class="job-name">{{ j.fullName }}</span>
-          </span>
-        </button>
-      </section>
+                (click)="add(j)">
+                <span class="job-icon">
+                  <img [src]="j.icon" alt="" />
+                  @if (plan.counts[j.name]; as n) {
+                    <span class="job-count" [class.new]="lastAdded?.name === j.name"
+                    aria-hidden="true" [attr.title]="'fightline.toolbar.addjob.count' | translate: { count: n }">{{ n }}</span>
+                  }
+                </span>
+                <span class="job-text">
+                  <span class="job-abbr">{{ j.abbr }}</span>
+                  <span class="job-name">{{ j.fullName }}</span>
+                </span>
+              </button>
+            }
+          </section>
+        }
+      </div>
+      <p class="tp-sr" role="status">
+        @if (lastAdded) {
+          {{ "fightline.toolbar.addjob.added" | translate: { job: lastAdded.fullName } }}
+        }
+      </p>
     </div>
-
-    <p class="tp-sr" role="status">
-      <ng-container *ngIf="lastAdded">{{ "fightline.toolbar.addjob.added" | translate: { job: lastAdded.fullName } }}</ng-container>
-    </p>
-  </div>
+  }
 </ng-template>

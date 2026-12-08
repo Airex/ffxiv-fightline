@@ -1,31 +1,33 @@
 <div #timeline style="height: 560px; overflow: auto; padding: 4px" customScroll>
   <nz-timeline>
-    <nz-timeline-item
-      *ngFor="let change of data | slice:0:take; index as i"
-      [nzColor]="i === 0 ? 'green' : 'blue'"
-    >
-      <div>
-        <b>{{ change.date | date : "mediumDate" }}</b>
-      </div>
-      <!-- <ul *ngFor="let item of change.items" [ngStyle]="{'margin-bottom': '4px'}">
+    @for (change of data | slice:0:take; track change; let i = $index) {
+      <nz-timeline-item
+        [nzColor]="i === 0 ? 'green' : 'blue'"
+        >
+        <div>
+          <b>{{ change.date | date : "mediumDate" }}</b>
+        </div>
+        <!-- <ul *ngFor="let item of change.items" [ngStyle]="{'margin-bottom': '4px'}">
         <li innerHtml="{{item}}"></li>
       </ul> -->
       <markdown [src]="'./assets/changelog/' + change.key + '.md'"> </markdown>
     </nz-timeline-item>
-  </nz-timeline>
-  <div>
+  }
+</nz-timeline>
+<div>
+  @if (this.take < this.data?.length) {
     <button
       nz-button
       nzType="link"
       (click)="more()"
-      *ngIf="this.take < this.data?.length"
-    >
+      >
       {{ "dialog.showMore" | translate }}
     </button>
-  </div>
-  <div *nzModalFooter>
-    <button nz-button nzType="primary" (click)="this.dialogRef.destroy()">
-      {{ "dialog.close" | translate }}
-    </button>
-  </div>
+  }
+</div>
+<div *nzModalFooter>
+  <button nz-button nzType="primary" (click)="this.dialogRef.destroy()">
+    {{ "dialog.close" | translate }}
+  </button>
+</div>
 </div>

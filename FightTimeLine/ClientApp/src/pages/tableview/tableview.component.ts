@@ -689,10 +689,6 @@ export class TableViewComponent implements OnInit, OnDestroy {
     return row.id;
   }
 
-  trackByIndex(index: number): number {
-    return index;
-  }
-
   // ---------------------------------------------------------------------------
   // selection
 

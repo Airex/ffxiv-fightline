@@ -20,7 +20,10 @@ export class SyncSettingsComponent implements OnInit {
   expression: string;
 
   formatterPercent = (value: number) => `${value || 0} %`;
-  parserPercent = (value: string) => value.replace(' %', '');
+  parserPercent = (value: string): number => {
+    const text = value.replace('%', '').trim();
+    return text.length ? +text : NaN;
+  };
 
   get selected(): NzTreeNodeOptions {
     const s = this.tree.getSelectedNodeList();

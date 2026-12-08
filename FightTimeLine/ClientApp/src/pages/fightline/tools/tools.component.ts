@@ -92,7 +92,7 @@ export class ToolsComponent {
    * goes to the Tools button that takes its place.
    */
   @HostListener("document:keydown.escape", ["$event"])
-  onEscape(event: KeyboardEvent): void {
+  onEscape(event: Event): void {
     if (this.open) {
       this.close();
       return;

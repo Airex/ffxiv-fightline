@@ -12,15 +12,19 @@
   </div>
 
   <div class="ability-groups" role="group" aria-labelledby="settings-abilities">
-    <div *ngFor="let g of abilityGroups" class="card">
-      <label nz-checkbox class="ability-group-title" [ngModel]="groupState(g) === 'all'"
-        [nzIndeterminate]="groupState(g) === 'some'" (ngModelChange)="setGroup(g, $event)">
-        {{ g.titleKey | translate }}
-      </label>
-      <div *ngFor="let o of g.options; trackBy: trackKey" class="option">
-        <label nz-checkbox [(ngModel)]="abilities[o.key]">{{ o.labelKey | translate }}</label>
+    @for (g of abilityGroups; track g) {
+      <div class="card">
+        <label nz-checkbox class="ability-group-title" [ngModel]="groupState(g) === 'all'"
+          [nzIndeterminate]="groupState(g) === 'some'" (ngModelChange)="setGroup(g, $event)">
+          {{ g.titleKey | translate }}
+        </label>
+        @for (o of g.options; track trackKey($index, o)) {
+          <div class="option">
+            <label nz-checkbox [(ngModel)]="abilities[o.key]">{{ o.labelKey | translate }}</label>
+          </div>
+        }
       </div>
-    </div>
+    }
   </div>
 </section>
 
@@ -29,9 +33,11 @@
     <h4 class="group-title" id="settings-damage-types">{{ "settings.filter.header.bossAttackTypes" | translate }}</h4>
   </div>
   <div class="inline-options" role="group" aria-labelledby="settings-damage-types">
-    <label *ngFor="let d of damageTypes; trackBy: trackKey" nz-checkbox [(ngModel)]="attacks[d.key]">
-      {{ d.labelKey | translate }}
-    </label>
+    @for (d of damageTypes; track trackKey($index, d)) {
+      <label nz-checkbox [(ngModel)]="attacks[d.key]">
+        {{ d.labelKey | translate }}
+      </label>
+    }
   </div>
 </section>
 
@@ -40,8 +46,10 @@
     <h4 class="group-title" id="settings-view">{{ "dialog.settings.tabs.main.defaultView" | translate }}</h4>
   </div>
   <div class="columns" role="group" aria-labelledby="settings-view">
-    <div *ngFor="let v of viewOptions; trackBy: trackKey" class="option">
-      <label nz-checkbox [(ngModel)]="view[v.key]">{{ v.labelKey | translate }}</label>
-    </div>
+    @for (v of viewOptions; track trackKey($index, v)) {
+      <div class="option">
+        <label nz-checkbox [(ngModel)]="view[v.key]">{{ v.labelKey | translate }}</label>
+      </div>
+    }
   </div>
 </section>

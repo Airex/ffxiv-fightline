@@ -4,97 +4,132 @@
     <h2 class="sp-title">{{ it.ability.translated }}</h2>
     <div class="sp-sub">
       <span class="sp-time"><span nz-icon nzType="clock-circle"></span>{{ it.offset }}</span>
-      <span *ngIf="duration" class="sp-chip" nz-tooltip [nzTooltipTitle]="'component.singleAbility.duration' | translate">
-        <span nz-icon nzType="hourglass"></span>{{ "component.singleAbility.seconds" | translate: { value: duration } }}
-      </span>
+      @if (duration) {
+        <span class="sp-chip" nz-tooltip [nzTooltipTitle]="'component.singleAbility.duration' | translate">
+          <span nz-icon nzType="hourglass"></span>{{ "component.singleAbility.seconds" | translate: { value: duration } }}
+        </span>
+      }
       <span class="sp-chip"><img class="chip-icon" [src]="it.ability.job.job.icon" alt="" />{{ it.ability.job.actorName || it.ability.job.translated }}</span>
     </div>
   </div>
 </div>
 
-<div *ngIf="description" class="sp-desc description" [innerHtml]="description"></div>
+@if (description) {
+  <div class="sp-desc description" [innerHtml]="description"></div>
+}
 
-<sidepanel-area *ngIf="fields.length" name="ability.settings" [header]="'component.singleAbility.settings' | translate">
-  <form [formGroup]="form" class="settings" (ngSubmit)="saveSettings()">
-    <div *ngFor="let f of fields" class="field" [class.inline]="f.type === 'boolean'">
-      <label class="field-label" [for]="'sp-setting-' + f.name">
-        {{ f.label ? (f.label | translate) : f.displayName }}
-        <span
-          *ngIf="f.hint || f.description"
-          nz-icon
-          nzType="info-circle"
-          class="field-hint"
-          nz-tooltip
-          [nzTooltipTitle]="f.hint ? (f.hint | translate) : f.description"
-        ></span>
-      </label>
-      <ng-container [ngSwitch]="f.type">
-        <textarea
-          *ngSwitchCase="'text'"
-          nz-input
-          [id]="'sp-setting-' + f.name"
-          [formControlName]="f.name"
-          [nzAutosize]="{ minRows: 2, maxRows: 8 }"
-          [placeholder]="'component.singleAbility.notePlaceholder' | translate"
-        ></textarea>
-        <nz-switch *ngSwitchCase="'boolean'" [nzId]="'sp-setting-' + f.name" [formControlName]="f.name" nzSize="small"></nz-switch>
-        <nz-input-number *ngSwitchCase="'number'" [nzId]="'sp-setting-' + f.name" [formControlName]="f.name" [nzStep]="1" nzSize="small"></nz-input-number>
-        <nz-select
-          *ngSwitchCase="'partyMember'"
-          [nzId]="'sp-setting-' + f.name"
-          [formControlName]="f.name"
-          class="target"
-          [nzPlaceHolder]="'component.singleAbility.nobody' | translate"
-        >
-          <nz-option nzValue="" [nzLabel]="'component.singleAbility.nobody' | translate"></nz-option>
-          <nz-option *ngFor="let j of jobs" nzCustomContent [nzValue]="j.id" [nzLabel]="j.actorName || j.translated">
-            <span class="option"><img class="sp-row-icon" [src]="j.job.icon" alt="" />{{ j.actorName || j.translated }}</span>
-          </nz-option>
-        </nz-select>
-      </ng-container>
-    </div>
-    <div *ngIf="modified && editable" class="sp-savebar">
-      <span class="sp-hint">{{ "component.singleAbility.unsaved" | translate }}</span>
-      <button nz-button nzSize="small" type="button" (click)="revert()">{{ "component.singleAbility.cancel" | translate }}</button>
-      <button nz-button nzSize="small" nzType="primary" type="submit">{{ "component.singleAbility.save" | translate }}</button>
-    </div>
-  </form>
-</sidepanel-area>
+@if (fields.length) {
+  <sidepanel-area name="ability.settings" [header]="'component.singleAbility.settings' | translate">
+    <form [formGroup]="form" class="settings" (ngSubmit)="saveSettings()">
+      @for (f of fields; track f) {
+        <div class="field" [class.inline]="f.type === 'boolean'">
+          <label class="field-label" [for]="'sp-setting-' + f.name">
+            {{ f.label ? (f.label | translate) : f.displayName }}
+            @if (f.hint || f.description) {
+              <span
+                nz-icon
+                nzType="info-circle"
+                class="field-hint"
+                nz-tooltip
+                [nzTooltipTitle]="f.hint ? (f.hint | translate) : f.description"
+              ></span>
+            }
+          </label>
+          @switch (f.type) {
+            @case ('text') {
+              <textarea
+                nz-input
+                [id]="'sp-setting-' + f.name"
+                [formControlName]="f.name"
+                [nzAutosize]="{ minRows: 2, maxRows: 8 }"
+                [placeholder]="'component.singleAbility.notePlaceholder' | translate"
+              ></textarea>
+            }
+            @case ('boolean') {
+              <nz-switch [nzId]="'sp-setting-' + f.name" [formControlName]="f.name" nzSize="small"></nz-switch>
+            }
+            @case ('number') {
+              <nz-input-number [nzId]="'sp-setting-' + f.name" [formControlName]="f.name" [nzStep]="1" nzSize="small"></nz-input-number>
+            }
+            @case ('partyMember') {
+              <nz-select
+                [nzId]="'sp-setting-' + f.name"
+                [formControlName]="f.name"
+                class="target"
+                [nzPlaceHolder]="'component.singleAbility.nobody' | translate"
+                >
+                <nz-option nzValue="" [nzLabel]="'component.singleAbility.nobody' | translate"></nz-option>
+                @for (j of jobs; track j) {
+                  <nz-option nzCustomContent [nzValue]="j.id" [nzLabel]="j.actorName || j.translated">
+                    <span class="option"><img class="sp-row-icon" [src]="j.job.icon" alt="" />{{ j.actorName || j.translated }}</span>
+                  </nz-option>
+                }
+              </nz-select>
+            }
+          }
+        </div>
+      }
+      @if (modified && editable) {
+        <div class="sp-savebar">
+          <span class="sp-hint">{{ "component.singleAbility.unsaved" | translate }}</span>
+          <button nz-button nzSize="small" type="button" (click)="revert()">{{ "component.singleAbility.cancel" | translate }}</button>
+          <button nz-button nzSize="small" nzType="primary" type="submit">{{ "component.singleAbility.save" | translate }}</button>
+        </div>
+      }
+    </form>
+  </sidepanel-area>
+}
 
-<sidepanel-area *ngIf="uses?.length" name="ability.uses" [header]="'component.singleAbility.usedOn' | translate" [count]="uses.length">
-  <ul class="sp-list">
-    <li *ngFor="let u of uses; trackBy: trackById">
-      <button type="button" class="sp-row-btn" [class.current]="u.current" [attr.aria-current]="u.current || null" (click)="select(u.id)">
-        <span class="sp-row-time">{{ u.offset }}</span>
-        <img *ngIf="u.icon" class="sp-row-icon" [src]="u.icon" alt="" />
-        <span class="sp-row-name">{{ u.target }}</span>
-      </button>
-    </li>
-  </ul>
-</sidepanel-area>
-
-<sidepanel-area *ngIf="covered.length" name="ability.covered" [header]="'component.singleAbility.covered' | translate" [count]="covered.length">
-  <ul class="sp-list">
-    <li *ngFor="let a of covered; trackBy: trackById">
-      <button type="button" class="sp-row-btn" (click)="selectAttack(a.id)">
-        <span class="sp-row-time">{{ a.offset }}</span>
-        <span class="sp-row-name">{{ a.attack.name }}</span>
-      </button>
-    </li>
-  </ul>
-</sidepanel-area>
-
-<sidepanel-area *ngIf="coveredOgcds.length" name="ability.ogcds" [header]="'component.singleAbility.coveredOgcds' | translate">
-  <div *ngFor="let j of coveredOgcds" class="sp-group">
-    <div class="sp-group-head"><img [src]="j.jobIcon" alt="" />{{ j.jobName }}</div>
+@if (uses?.length) {
+  <sidepanel-area name="ability.uses" [header]="'component.singleAbility.usedOn' | translate" [count]="uses.length">
     <ul class="sp-list">
-      <li *ngFor="let ab of j.abilities; trackBy: trackById">
-        <button type="button" class="sp-row-btn" (click)="select(ab.id)">
-          <span class="sp-row-time">{{ ab.offset }}</span>
-          <img class="sp-row-icon" [src]="ab.ability.ability.icon" alt="" />
-          <span class="sp-row-name">{{ ab.ability.translated }}</span>
-        </button>
-      </li>
+      @for (u of uses; track trackById($index, u)) {
+        <li>
+          <button type="button" class="sp-row-btn" [class.current]="u.current" [attr.aria-current]="u.current || null" (click)="select(u.id)">
+            <span class="sp-row-time">{{ u.offset }}</span>
+            @if (u.icon) {
+              <img class="sp-row-icon" [src]="u.icon" alt="" />
+            }
+            <span class="sp-row-name">{{ u.target }}</span>
+          </button>
+        </li>
+      }
     </ul>
-  </div>
-</sidepanel-area>
+  </sidepanel-area>
+}
+
+@if (covered.length) {
+  <sidepanel-area name="ability.covered" [header]="'component.singleAbility.covered' | translate" [count]="covered.length">
+    <ul class="sp-list">
+      @for (a of covered; track trackById($index, a)) {
+        <li>
+          <button type="button" class="sp-row-btn" (click)="selectAttack(a.id)">
+            <span class="sp-row-time">{{ a.offset }}</span>
+            <span class="sp-row-name">{{ a.attack.name }}</span>
+          </button>
+        </li>
+      }
+    </ul>
+  </sidepanel-area>
+}
+
+@if (coveredOgcds.length) {
+  <sidepanel-area name="ability.ogcds" [header]="'component.singleAbility.coveredOgcds' | translate">
+    @for (j of coveredOgcds; track j) {
+      <div class="sp-group">
+        <div class="sp-group-head"><img [src]="j.jobIcon" alt="" />{{ j.jobName }}</div>
+        <ul class="sp-list">
+          @for (ab of j.abilities; track trackById($index, ab)) {
+            <li>
+              <button type="button" class="sp-row-btn" (click)="select(ab.id)">
+                <span class="sp-row-time">{{ ab.offset }}</span>
+                <img class="sp-row-icon" [src]="ab.ability.ability.icon" alt="" />
+                <span class="sp-row-name">{{ ab.ability.translated }}</span>
+              </button>
+            </li>
+          }
+        </ul>
+      </div>
+    }
+  </sidepanel-area>
+}

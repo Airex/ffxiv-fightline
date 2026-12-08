@@ -6,259 +6,285 @@
     ></tableviewoptions>
   </span>
   <!-- what the table lets change; left out on a phone, where the table is read -->
-  <span *ngIf="actions.length" class="tv-edit-bar">
-    <button
-      *ngFor="let action of tableActions"
-      nz-button
-      (click)="runTableAction(action)"
-    >
-      <i nz-icon [nzType]="action.icon"></i
-      ><span>{{ action.label | translate }}</span>
-    </button>
-    <nz-space-compact>
-      <button
-        nz-button
-        (click)="undo()"
-        [disabled]="!canUndo"
-        [attr.title]="'Ctrl+Z'"
-      >
-        <i nz-icon nzType="undo"></i
-        ><span>{{ "fightline.toolbar.undo" | translate }}</span>
-      </button>
-      <button
-        nz-button
-        (click)="redo()"
-        [disabled]="!canRedo"
-        [attr.title]="'Ctrl+Y'"
-      >
-        <i nz-icon nzType="redo"></i
-        ><span>{{ "fightline.toolbar.redo" | translate }}</span>
-      </button>
-    </nz-space-compact>
-  </span>
-  <span style="display: inline-flex; margin-left: 20px">
-    <avatarWithPing
-      *ngFor="let user of fightHubService.users"
-      [owner]="false"
-      textSizeRatio="3"
-      [name]="user.name"
-      [id]="user.origin || user.id"
-      [ngStyle]="{ 'margin-right': '2px' }"
-    ></avatarWithPing>
-    <span
-      class="sync-status"
-      *ngIf="sync.state !== 'ok'"
-      [class.offline]="sync.state === 'offline'"
+  @if (actions.length) {
+    <span class="tv-edit-bar">
+      @for (action of tableActions; track action) {
+        <button
+          nz-button
+          (click)="runTableAction(action)"
+          >
+          <i nz-icon [nzType]="action.icon"></i
+            ><span>{{ action.label | translate }}</span>
+          </button>
+        }
+        <nz-space-compact>
+          <button
+            nz-button
+            (click)="undo()"
+            [disabled]="!canUndo"
+            [attr.title]="'Ctrl+Z'"
+            >
+            <i nz-icon nzType="undo"></i
+              ><span>{{ "fightline.toolbar.undo" | translate }}</span>
+            </button>
+            <button
+              nz-button
+              (click)="redo()"
+              [disabled]="!canRedo"
+              [attr.title]="'Ctrl+Y'"
+              >
+              <i nz-icon nzType="redo"></i
+                ><span>{{ "fightline.toolbar.redo" | translate }}</span>
+              </button>
+            </nz-space-compact>
+          </span>
+        }
+        <span style="display: inline-flex; margin-left: 20px">
+          @for (user of fightHubService.users; track user) {
+            <avatarWithPing
+              [owner]="false"
+              textSizeRatio="3"
+              [name]="user.name"
+              [id]="user.origin || user.id"
+              [ngStyle]="{ 'margin-right': '2px' }"
+            ></avatarWithPing>
+          }
+          @if (sync.state !== 'ok') {
+            <span
+              class="sync-status"
+              [class.offline]="sync.state === 'offline'"
       [attr.title]="
         sync.state === 'offline'
           ? 'The server cannot be reached. Your changes are kept and are sent when it can be.'
           : 'The connection to the others is being made again. Their changes arrive when it is back.'
       "
-      >{{ sync.state === "offline" ? "Offline" : "Reconnecting"
-      }}<ng-container *ngIf="sync.pending">
-        &middot; {{ sync.pending }} unsent</ng-container
-      ></span
-    >
-  </span>
-</toolbar>
-<div class="content noselect" (click)="select(null, $event)">
-  <nz-table
-    #table
-    [nzData]="filtered"
-    [nzBordered]="true"
-    [nzShowPagination]="false"
-    [nzPageSize]="pagesize"
-    [ngStyle]="{ width: '99.0%' }"
-    [nzScroll]="{ y: tableHeight }"
-    nzSize="small"
-  >
-    <thead>
-      <tr *ngFor="let h of set.headers">
-        <th
-          *ngFor="let column of h; trackBy: trackByName"
-          [nzAlign]="column.align || 'center'"
-          [nzFilterMultiple]="true"
-          [nzFilters]="column.listOfFilter"
-          [nzWidth]="column.width"
-          [ngStyle]="{ cursor: column.cursor }"
-          [colSpan]="column.colSpan"
-          [style.background-color]="column.backgroundColor"
-          [rowSpan]="column.rowSpan"
-          (click)="select(column.refId, $event)"
-          (nzFilterChange)="filterChange($event, column.name)"
-        >
-          <img
-            *ngIf="column.icon"
-            class="abilityIcon"
-            style="margin-right: 2px; margin-top: -3px"
-            [style.width]="(column.iconSize || 24) + 'px'"
-            [style.height]="(column.iconSize || 24) + 'px'"
-            [src]="column.icon"
-          />
-          <span *ngIf="!column.icon || (column.icon && showText)">{{
-            column.text
-          }}</span>
-        </th>
-      </tr>
-    </thead>
-    <tbody cdkDropListGroup>
-      <tr
-        *ngFor="let row of filtered; trackBy: trackByRow"
-        class="tv-row"
-        [class.tv-row-selected]="isRowSelected(row)"
-      >
-        <td
-          *ngFor="let c of row.cells; let i = index; let first = first; trackBy: trackByIndex"
-          class="tv-cell"
-          [class.tv-editable]="!!c.editor && !!actions.length"
-          cdkDropList
-          [cdkDropListEnterPredicate]="canDrop"
-          [cdkDropListSortingDisabled]="true"
-          [cdkDropListData]="{ row, col: c.column }"
-          [nzAlign]="c.cell.align || 'left'"
+              >{{ sync.state === "offline" ? "Offline" : "Reconnecting"
+              }}@if (sync.pending) {
+              &middot; {{ sync.pending }} unsent
+              }</span
+              >
+            }
+          </span>
+        </toolbar>
+        <div class="content noselect" (click)="select(null, $event)">
+          <nz-table
+            #table
+            [nzData]="filtered"
+            [nzBordered]="true"
+            [nzShowPagination]="false"
+            [nzPageSize]="pagesize"
+            [ngStyle]="{ width: '99.0%' }"
+            [nzScroll]="{ y: tableHeight }"
+            nzSize="small"
+            >
+            <thead>
+              @for (h of set.headers; track h) {
+                <tr>
+                  @for (column of h; track trackByName($index, column)) {
+                    <th
+                      [nzAlign]="column.align || 'center'"
+                      [nzFilterMultiple]="true"
+                      [nzFilters]="column.listOfFilter"
+                      [nzWidth]="column.width"
+                      [ngStyle]="{ cursor: column.cursor }"
+                      [colSpan]="column.colSpan"
+                      [style.background-color]="column.backgroundColor"
+                      [rowSpan]="column.rowSpan"
+                      (click)="select(column.refId, $event)"
+                      (nzFilterChange)="filterChange($event, column.name)"
+                      >
+                      @if (column.icon) {
+                        <img
+                          class="abilityIcon"
+                          style="margin-right: 2px; margin-top: -3px"
+                          [style.width]="(column.iconSize || 24) + 'px'"
+                          [style.height]="(column.iconSize || 24) + 'px'"
+                          [src]="column.icon"
+                          />
+                      }
+                      @if (!column.icon || (column.icon && showText)) {
+                        <span>{{
+                          column.text
+                        }}</span>
+                      }
+                    </th>
+                  }
+                </tr>
+              }
+            </thead>
+            <tbody cdkDropListGroup>
+              @for (row of filtered; track trackByRow($index, row)) {
+                <tr
+                  class="tv-row"
+                  [class.tv-row-selected]="isRowSelected(row)"
+                  >
+                  @for (c of row.cells; track $index; let i = $index; let first = $first) {
+                    <td
+                      class="tv-cell"
+                      [class.tv-editable]="!!c.editor && !!actions.length"
+                      cdkDropList
+                      [cdkDropListEnterPredicate]="canDrop"
+                      [cdkDropListSortingDisabled]="true"
+                      [cdkDropListData]="{ row, col: c.column }"
+                      [nzAlign]="c.cell.align || 'left'"
           [style.background-color]="
             isAvailableToDrop(row, c.column) ? '#1eff0024' : c.bg
           "
-          (click)="selectInCell(c.bgRefId, row, c, $event)"
-          (dblclick)="startEdit(row, c, $event)"
-          (contextmenu)="openMenu($event, row, c, ['item', 'cell', 'row'])"
-          (cdkDropListDropped)="onDrop($event)"
-        >
-          <button
-            *ngIf="first && row.attack && actions.length && editing?.rowId !== row.id"
-            type="button"
-            class="tv-row-menu"
-            [attr.aria-label]="'tableview.actions.rowMenu' | translate"
-            [attr.title]="'tableview.actions.rowMenu' | translate"
-            (click)="openMenu($event, row, null, ['row'])"
-          >
-            <i nz-icon nzType="more"></i>
-          </button>
-          <ng-container *ngIf="isEditing(row, c); else showCell">
-            <input
-              #editInput
-              nz-input
-              nzSize="small"
-              class="tv-edit-input"
-              [nzStatus]="editing.error ? 'error' : ''"
-              [(ngModel)]="editing.text"
-              [attr.title]="(editing.error || editing.editor.hint) | translate"
-              (keydown)="onEditKey($event)"
-              (blur)="commitEdit(true)"
-              (click)="$event.stopPropagation()"
-              (dblclick)="$event.stopPropagation()"
-            />
-            <div *ngIf="editing.error" class="tv-edit-error">
-              {{ editing.error | translate }}
-            </div>
-          </ng-container>
-          <ng-template #showCell>
-            <cell
-              [input]="c.cell"
-              [showText]="showText"
-              [showIcon]="showIcon"
-              [showOffset]="showOffset"
-              [showTarget]="showTarget"
-              [iconSize]="iconSize"
-              [selectedId]="selectedId"
-              [editable]="editable"
-              (selected)="selectInCell($event, row, c)"
-              (dragStarted)="dragStarted($event)"
-            ></cell>
-          </ng-template>
-          <button
-            *ngIf="c.addable"
-            type="button"
-            class="tv-cell-add"
-            [attr.aria-label]="'tableview.actions.addCooldown' | translate"
-            [attr.title]="'tableview.actions.addCooldown' | translate"
-            (click)="openMenu($event, row, c, ['cell'])"
-          >
-            <i nz-icon nzType="plus"></i>
-          </button>
-        </td>
-      </tr>
-    </tbody>
-  </nz-table>
-</div>
+                      (click)="selectInCell(c.bgRefId, row, c, $event)"
+                      (dblclick)="startEdit(row, c, $event)"
+                      (contextmenu)="openMenu($event, row, c, ['item', 'cell', 'row'])"
+                      (cdkDropListDropped)="onDrop($event)"
+                      >
+                      @if (first && row.attack && actions.length && editing?.rowId !== row.id) {
+                        <button
+                          type="button"
+                          class="tv-row-menu"
+                          [attr.aria-label]="'tableview.actions.rowMenu' | translate"
+                          [attr.title]="'tableview.actions.rowMenu' | translate"
+                          (click)="openMenu($event, row, null, ['row'])"
+                          >
+                          <i nz-icon nzType="more"></i>
+                        </button>
+                      }
+                      @if (isEditing(row, c)) {
+                        <input
+                          #editInput
+                          nz-input
+                          nzSize="small"
+                          class="tv-edit-input"
+                          [nzStatus]="editing.error ? 'error' : ''"
+                          [(ngModel)]="editing.text"
+                          [attr.title]="(editing.error || editing.editor.hint) | translate"
+                          (keydown)="onEditKey($event)"
+                          (blur)="commitEdit(true)"
+                          (click)="$event.stopPropagation()"
+                          (dblclick)="$event.stopPropagation()"
+                          />
+                        @if (editing.error) {
+                          <div class="tv-edit-error">
+                            {{ editing.error | translate }}
+                          </div>
+                        }
+                      } @else {
+                        <cell
+                          [input]="c.cell"
+                          [showText]="showText"
+                          [showIcon]="showIcon"
+                          [showOffset]="showOffset"
+                          [showTarget]="showTarget"
+                          [iconSize]="iconSize"
+                          [selectedId]="selectedId"
+                          [editable]="editable"
+                          (selected)="selectInCell($event, row, c)"
+                          (dragStarted)="dragStarted($event)"
+                        ></cell>
+                      }
+                      @if (c.addable) {
+                        <button
+                          type="button"
+                          class="tv-cell-add"
+                          [attr.aria-label]="'tableview.actions.addCooldown' | translate"
+                          [attr.title]="'tableview.actions.addCooldown' | translate"
+                          (click)="openMenu($event, row, c, ['cell'])"
+                          >
+                          <i nz-icon nzType="plus"></i>
+                        </button>
+                      }
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </nz-table>
+        </div>
 
-<nz-dropdown-menu #actionMenu="nzDropdownMenu">
-  <ul nz-menu class="tv-menu">
-    <ng-container *ngFor="let group of menu.groups; let last = last">
-      <ng-container *ngFor="let entry of group">
-        <!-- an action with choices: listed straight away from the + of a cell, else a submenu.
-             The choices are written out in both: menu items must be declared in the menu. -->
-        <ng-container *ngIf="entry.choices; else plainAction">
-          <ng-container *ngIf="menu.flat; else choicesSubmenu">
-            <li nz-menu-group [nzTitle]="entry.action.label | translate">
-              <ul>
-                <li
-                  *ngFor="let choice of entry.choices"
-                  nz-menu-item
-                  (click)="runAction(entry.action, choice)"
-                >
-                  <img
-                    *ngIf="choice.icon"
-                    class="abilityIcon tv-menu-icon"
-                    [src]="choice.icon"
-                  />{{ choice.text }}
-                </li>
-                <li *ngIf="!entry.choices.length" nz-menu-item nzDisabled>
-                  {{ entry.action.emptyLabel | translate }}
-                </li>
+        <nz-dropdown-menu #actionMenu="nzDropdownMenu">
+          <ul nz-menu class="tv-menu">
+            @for (group of menu.groups; track group; let last = $last) {
+              @for (entry of group; track entry) {
+                <!-- an action with choices: listed straight away from the + of a cell, else a submenu.
+                The choices are written out in both: menu items must be declared in the menu. -->
+                @if (entry.choices) {
+                  @if (menu.flat) {
+                    <li nz-menu-group [nzTitle]="entry.action.label | translate">
+                      <ul>
+                        @for (choice of entry.choices; track choice) {
+                          <li
+                            nz-menu-item
+                            (click)="runAction(entry.action, choice)"
+                            >
+                            @if (choice.icon) {
+                              <img
+                                class="abilityIcon tv-menu-icon"
+                                [src]="choice.icon"
+                                />
+                              }{{ choice.text }}
+                            </li>
+                          }
+                          @if (!entry.choices.length) {
+                            <li nz-menu-item nzDisabled>
+                              {{ entry.action.emptyLabel | translate }}
+                            </li>
+                          }
+                        </ul>
+                      </li>
+                    } @else {
+                      <li nz-submenu [nzTitle]="choiceTitle">
+                        <ng-template #choiceTitle>
+                          <i nz-icon [nzType]="entry.action.icon"></i>
+                          {{ entry.action.label | translate }}
+                        </ng-template>
+                        <ul>
+                          @for (choice of entry.choices; track choice) {
+                            <li
+                              nz-menu-item
+                              (click)="runAction(entry.action, choice)"
+                              >
+                              @if (choice.icon) {
+                                <img
+                                  class="abilityIcon tv-menu-icon"
+                                  [src]="choice.icon"
+                                  />
+                                }{{ choice.text }}
+                              </li>
+                            }
+                            @if (!entry.choices.length) {
+                              <li nz-menu-item nzDisabled>
+                                {{ entry.action.emptyLabel | translate }}
+                              </li>
+                            }
+                          </ul>
+                        </li>
+                      }
+                    } @else {
+                      <li
+                        nz-menu-item
+                        [nzDisabled]="!entry.enabled"
+                        [nzDanger]="!!entry.action.danger"
+                        (click)="entry.enabled && runAction(entry.action)"
+                        >
+                        <i nz-icon [nzType]="entry.action.icon"></i>
+                        <span>{{ entry.action.label | translate }}</span>
+                        @if (entry.action.keys?.length) {
+                          <span class="tv-menu-key">{{
+                            entry.action.keys[0]
+                          }}</span>
+                        }
+                      </li>
+                    }
+                  }
+                  @if (!last) {
+                    <li nz-menu-divider></li>
+                  }
+                }
               </ul>
-            </li>
-          </ng-container>
-          <ng-template #choicesSubmenu>
-            <li nz-submenu [nzTitle]="choiceTitle">
-              <ng-template #choiceTitle>
-                <i nz-icon [nzType]="entry.action.icon"></i>
-                {{ entry.action.label | translate }}
-              </ng-template>
-              <ul>
-                <li
-                  *ngFor="let choice of entry.choices"
-                  nz-menu-item
-                  (click)="runAction(entry.action, choice)"
-                >
-                  <img
-                    *ngIf="choice.icon"
-                    class="abilityIcon tv-menu-icon"
-                    [src]="choice.icon"
-                  />{{ choice.text }}
-                </li>
-                <li *ngIf="!entry.choices.length" nz-menu-item nzDisabled>
-                  {{ entry.action.emptyLabel | translate }}
-                </li>
-              </ul>
-            </li>
-          </ng-template>
-        </ng-container>
-        <ng-template #plainAction>
-          <li
-            nz-menu-item
-            [nzDisabled]="!entry.enabled"
-            [nzDanger]="!!entry.action.danger"
-            (click)="entry.enabled && runAction(entry.action)"
-          >
-            <i nz-icon [nzType]="entry.action.icon"></i>
-            <span>{{ entry.action.label | translate }}</span>
-            <span *ngIf="entry.action.keys?.length" class="tv-menu-key">{{
-              entry.action.keys[0]
-            }}</span>
-          </li>
-        </ng-template>
-      </ng-container>
-      <li nz-menu-divider *ngIf="!last"></li>
-    </ng-container>
-  </ul>
-</nz-dropdown-menu>
+            </nz-dropdown-menu>
 
 
-<sidepanel #sidepanel mode="table"></sidepanel>
-<ng-progress
-  #progressBar
-  [speed]="500"
-  [trickleSpeed]="30000"
-  [spinner]="false"
-></ng-progress>
+            <sidepanel #sidepanel mode="table"></sidepanel>
+            <ng-progress
+              #progressBar
+              [speed]="500"
+              [trickleSpeed]="30000"
+              [spinner]="false"
+            ></ng-progress>

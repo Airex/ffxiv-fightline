@@ -2,11 +2,13 @@
   <img [src]="it.job.icon" class="sp-hero-icon" alt="" />
   <div class="sp-hero-text">
     <h2 class="sp-title">{{ it.actorName || it.translated }}</h2>
-    <div *ngIf="it.actorName" class="sp-sub">{{ it.translated }}</div>
+    @if (it.actorName) {
+      <div class="sp-sub">{{ it.translated }}</div>
+    }
   </div>
 </div>
 
-<ng-container *ngIf="editable">
+@if (editable) {
   <label class="sp-line">
     <span>
       {{ "component.job.compactView" | translate }}
@@ -20,79 +22,95 @@
       <span nz-icon nzType="delete"></span>{{ "component.job.remove" | translate }}
     </button>
   </div>
-</ng-container>
+}
 
 <ng-template #editStatsTpl>
-  <button *ngIf="editable" type="button" class="sp-link" (click)="editStats()">{{ "component.job.edit" | translate }}</button>
+  @if (editable) {
+    <button type="button" class="sp-link" (click)="editStats()">{{ "component.job.edit" | translate }}</button>
+  }
 </ng-template>
 
 <sidepanel-area name="job.stats" [header]="'component.job.stats' | translate" [extra]="editStatsTpl">
   <dl class="stats">
-    <ng-container *ngFor="let s of stats">
+    @for (s of stats; track s) {
       <dt>{{ "component.job.stat." + s | translate }}</dt>
       <dd>{{ it.stats[s] ?? "–" }}</dd>
-    </ng-container>
+    }
   </dl>
 </sidepanel-area>
 
 <ng-template #restoreAllTpl>
-  <button *ngIf="editable" type="button" class="sp-link" (click)="restoreAll()">{{ "component.job.restoreAll" | translate }}</button>
+  @if (editable) {
+    <button type="button" class="sp-link" (click)="restoreAll()">{{ "component.job.restoreAll" | translate }}</button>
+  }
 </ng-template>
 
-<sidepanel-area
-  *ngIf="hiddenAbilities.length"
-  name="job.hidden"
-  [header]="'component.job.hiddenAbilities' | translate"
-  [count]="hiddenAbilities.length"
-  [extra]="restoreAllTpl"
->
-  <ul class="sp-list">
-    <li *ngFor="let ab of hiddenAbilities; trackBy: trackById" class="sp-row">
-      <img class="sp-row-icon" [src]="ab.ability.icon" alt="" />
-      <span class="sp-row-name">{{ ab.translated }}</span>
-      <button
-        *ngIf="editable"
-        type="button"
-        class="sp-icon-btn"
-        nz-tooltip
-        [nzTooltipTitle]="'component.job.restore' | translate"
-        [attr.aria-label]="('component.job.restore' | translate) + ': ' + ab.translated"
-        (click)="restore(ab)"
-      >
-        <span nz-icon nzType="eye"></span>
-      </button>
-    </li>
-  </ul>
-</sidepanel-area>
+@if (hiddenAbilities.length) {
+  <sidepanel-area
+    name="job.hidden"
+    [header]="'component.job.hiddenAbilities' | translate"
+    [count]="hiddenAbilities.length"
+    [extra]="restoreAllTpl"
+    >
+    <ul class="sp-list">
+      @for (ab of hiddenAbilities; track trackById($index, ab)) {
+        <li class="sp-row">
+          <img class="sp-row-icon" [src]="ab.ability.icon" alt="" />
+          <span class="sp-row-name">{{ ab.translated }}</span>
+          @if (editable) {
+            <button
+              type="button"
+              class="sp-icon-btn"
+              nz-tooltip
+              [nzTooltipTitle]="'component.job.restore' | translate"
+              [attr.aria-label]="('component.job.restore' | translate) + ': ' + ab.translated"
+              (click)="restore(ab)"
+              >
+              <span nz-icon nzType="eye"></span>
+            </button>
+          }
+        </li>
+      }
+    </ul>
+  </sidepanel-area>
+}
 
 <ng-template #resetTpl>
-  <button *ngIf="overrides" type="button" class="sp-link" (click)="resetFilter()">{{ "component.job.reset" | translate }}</button>
+  @if (overrides) {
+    <button type="button" class="sp-link" (click)="resetFilter()">{{ "component.job.reset" | translate }}</button>
+  }
 </ng-template>
 
-<sidepanel-area
-  *ngIf="editable"
-  name="job.filter"
-  [header]="'component.job.filter' | translate"
-  [count]="overrides || undefined"
-  [extra]="resetTpl"
->
-  <p class="sp-hint hint">{{ "component.job.filterHint" | translate }}</p>
-  <div *ngFor="let g of groups" class="sp-group">
-    <div class="sp-group-head">{{ g.titleKey | translate }}</div>
-    <div *ngFor="let o of g.options" class="type">
-      <span class="type-name">{{ o.labelKey | translate }}</span>
-      <span class="seg" role="radiogroup" [attr.aria-label]="o.labelKey | translate">
-        <button
-          *ngFor="let s of states"
-          type="button"
-          role="radio"
-          [attr.aria-checked]="state(o.key) === s"
-          [class.on]="state(o.key) === s"
-          (click)="setState(o.key, s)"
-        >
-          {{ "component.job.filterState." + s | translate }}
-        </button>
-      </span>
-    </div>
-  </div>
-</sidepanel-area>
+@if (editable) {
+  <sidepanel-area
+    name="job.filter"
+    [header]="'component.job.filter' | translate"
+    [count]="overrides || undefined"
+    [extra]="resetTpl"
+    >
+    <p class="sp-hint hint">{{ "component.job.filterHint" | translate }}</p>
+    @for (g of groups; track g) {
+      <div class="sp-group">
+        <div class="sp-group-head">{{ g.titleKey | translate }}</div>
+        @for (o of g.options; track o) {
+          <div class="type">
+            <span class="type-name">{{ o.labelKey | translate }}</span>
+            <span class="seg" role="radiogroup" [attr.aria-label]="o.labelKey | translate">
+              @for (s of states; track s) {
+                <button
+                  type="button"
+                  role="radio"
+                  [attr.aria-checked]="state(o.key) === s"
+                  [class.on]="state(o.key) === s"
+                  (click)="setState(o.key, s)"
+                  >
+                  {{ "component.job.filterState." + s | translate }}
+                </button>
+              }
+            </span>
+          </div>
+        }
+      </div>
+    }
+  </sidepanel-area>
+}
