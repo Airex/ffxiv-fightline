@@ -1,0 +1,44 @@
+# Vérifier l'atténuation
+
+Cliquez sur une attaque du boss pour voir dans le panneau latéral à quel point votre groupe est couvert contre elle.
+
+## Atténuations
+
+Un tableau avec une ligne par joueur touché par l'attaque :
+
+- **Atténuation** : la réduction totale des dégâts apportée par tous les effets actifs quand l'attaque tombe ;
+- **Bouclier** : les boucliers sur ce joueur, en part de ses PV ;
+- **Hausse PV** : les PV max supplémentaires apportés par des effets, s'il y en a.
+
+Qui est touché dépend des étiquettes de l'attaque. **Tank Buster** touche la cible actuelle du boss, **Share Damage** touche les tanks, et **AoE** touche tout le monde. Voir [Attaques du boss et phases](#boss-attacks).
+
+Sous le tableau, **Warnings** (avertissements) liste les problèmes de cette attaque :
+
+| Avertissement | Signification |
+| --- | --- |
+| *attack damage is not set* | Saisissez les **Dégâts bruts** de l'attaque pour obtenir les vérifications de PV. |
+| *hp is not set* | Le joueur n'a pas de PV dans ses statistiques. Voir [Jobs et capacités](#party). |
+| *Death. Overkill: …* | Avec cette atténuation et ces boucliers, le joueur ne survit pas. Les nombres indiquent de combien. |
+| *Duplicate mitigation* | Le même effet est utilisé deux fois sur la même cible et ne se cumule pas. |
+| *Cant use on self* | La capacité ne peut être utilisée que sur quelqu'un d'autre, mais sa cible est le joueur qui l'utilise. |
+
+Les nombres sont des estimations calculées à partir des statistiques des jobs et des valeurs connues des capacités. Vérifiez-les sur un vrai pull avant de vous y fier.
+
+## Défenses actives
+
+Les cooldowns actifs pendant l'attaque, regroupés par job. Un **>** suivi d'une icône indique sur qui une capacité monocible est utilisée. Cliquez sur une capacité pour la sélectionner sur la frise.
+
+## Défenses disponibles
+
+Les cooldowns qui **ne sont pas en recharge** à ce moment et qui pourraient encore être utilisés. Cliquez sur l'un d'eux pour le placer à un bon moment avant l'attaque.
+
+**Solo** et **Groupe** au-dessus de chaque liste affichent les capacités monocibles et les capacités de groupe. Désactivez l'un ou l'autre pour raccourcir la liste.
+
+## Tous les avertissements d'un coup
+
+Quand le plan contient au moins un avertissement, un bouton rouge ⚠ apparaît en haut à droite. Cliquez dessus pour lister tous les avertissements du combat.
+
+## Voir les trous sur la frise
+
+- **Affichage → Carte de disponibilité des capacités** marque, sur chaque ligne de capacité, les moments où la capacité est prête à être utilisée.
+- **Affichage → Carte thermique des buffs de dégâts** colore le fond là où les buffs de dégâts du groupe se chevauchent.

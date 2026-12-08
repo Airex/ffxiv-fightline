@@ -1,10 +1,32 @@
-import { Component, OnInit, OnDestroy, Inject } from "@angular/core";
+import { Component, OnInit, OnDestroy, Inject, HostListener, ViewChild, ElementRef, HostBinding } from "@angular/core";
 import { Router } from "@angular/router";
+import { TranslateService } from "@ngx-translate/core";
+import { Subscription } from "rxjs";
 import * as S from "../../services/index";
+import * as M from "../../core/Models";
 import * as Gameserviceprovider from "../../services/game.service-provider";
 import * as Gameserviceinterface from "../../services/game.service-interface";
 import { DispatcherPayloads } from "../../services/dispatcher.service";
+import { IFightService } from "../../services/fight/fight.service-interface";
+import { fightServiceToken } from "../../services/fight/fight.service-provider";
+import { ActivitySource, IRecentActivity } from "../../services/RecentActivitiesService";
+import {
+  FFLogsReference, RecencyGroup, groupByRecency, matchesQuery, parseFFLogsInput, relativeTime, timeOf,
+} from "./home.utils";
 
+type Activity = Partial<IRecentActivity>;
+type Tab = "device" | "account";
+
+interface Lane { role: "tank" | "healer" | "dps"; bars: { start: number; length: number }[] }
+
+/** Decorative fight drawn in the hero: 10 minutes, positions in percent of the ruler. */
+const HERO_LANES: Lane[] = [
+  { role: "tank", bars: [{ start: 3, length: 7 }, { start: 21, length: 5 }, { start: 44, length: 9 }, { start: 71, length: 6 }, { start: 88, length: 8 }] },
+  { role: "healer", bars: [{ start: 9, length: 10 }, { start: 33, length: 6 }, { start: 52, length: 12 }, { start: 79, length: 7 }] },
+  { role: "dps", bars: [{ start: 0, length: 4 }, { start: 15, length: 8 }, { start: 39, length: 5 }, { start: 61, length: 9 }, { start: 92, length: 5 }] },
+];
+const HERO_CASTS = [11, 24, 46, 54, 73, 90];
+const HERO_MINUTES = 10;
 
 @Component({
   selector: "home",
@@ -13,84 +35,342 @@ import { DispatcherPayloads } from "../../services/dispatcher.service";
 })
 export class HomeComponent implements OnInit, OnDestroy {
 
-  public container = { pinned: [], nonpinned: [] };
-  private subs = [];
+  @ViewChild("search", { static: true }) searchInput: ElementRef<HTMLInputElement>;
+  @HostBinding("class.dragging") dragging = false;
 
-  public fflogsExtraPath = "";
+  readonly lanes = HERO_LANES;
+  readonly casts = HERO_CASTS;
+  readonly ticks = Array.from({ length: HERO_MINUTES + 1 }, (_, i) => ({ at: (i / HERO_MINUTES) * 100, label: `${i}:00` }));
+  readonly tableViews = [
+    { name: "defence", label: "tables.defensive" },
+    { name: "descriptive", label: "tables.timeline" },
+    { name: "mitigations", label: "tables.mitigations" },
+    { name: "mitWithAbilities", label: "tables.mitWithAbilities" },
+  ];
+  readonly ActivitySource = ActivitySource;
+
+  query = "";
+  reference: FFLogsReference | null = null;
+  tab: Tab = "device";
+
+  pinned: Activity[] = [];
+  groups: RecencyGroup<Activity>[] = [];
+  hasActivities = false;
+
+  saved: M.IFight[] | null = null;
+  savedLoading = false;
+  savedError = false;
+
+  playhead: number | null = null;
+  fflogsExtraPath = "";
+
+  private activities: Activity[] = [];
+  private now = new Date();
+  private subs: Subscription[] = [];
 
   public constructor(
     @Inject(S.authenticationServiceToken) public authenticationService: S.IAuthenticationService,
     @Inject("DispatcherPayloads") private dispatcher: S.DispatcherService<DispatcherPayloads>,
     @Inject(Gameserviceprovider.gameServiceToken) public gameService: Gameserviceinterface.IGameService,
+    @Inject(fightServiceToken) private fightService: IFightService,
     private notification: S.ScreenNotificationsService,
     private dialogService: S.DialogService,
     private router: Router,
     private recentService: S.RecentActivityService,
     private settingsService: S.SettingsService,
+    private translate: TranslateService,
   ) {
     this.subs.push(
       this.dispatcher.on("bossTemplatesLoad").subscribe(value => {
         value.close();
         this.router.navigateByUrl("/boss/" + value.boss.id);
+      }),
+      this.authenticationService.authenticatedChanged.subscribe(() => {
+        this.saved = null;
+        if (this.tab === "account" && this.authenticationService.authenticated) {
+          this.loadSaved();
+        }
       }));
   }
 
-  pinChanged(id) {
-    const activityStorage = this.recentService.load();
-    const found = activityStorage.activities.find(t => t.id.toLowerCase() === id.toLowerCase());
-    if (found) {
-      found.pinned = !found.pinned;
-      this.recentService.save(activityStorage);
-      this.reload(activityStorage);
-    }
-  }
-
-  delete(id) {
-    const activityStorage = this.recentService.load();
-    const found = activityStorage.activities.find(t => t.id.toLowerCase() === id.toLowerCase());
-    if (found) {
-      activityStorage.activities = activityStorage.activities.filter(t => t.id !== id);
-      this.recentService.save(activityStorage);
-      this.reload(activityStorage);
-    }
-  }
-
-  reload(activityStorage) {
-    this.container.pinned = activityStorage.activities
-      .filter(ac => ac.pinned)
-      .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
-    this.container.nonpinned = activityStorage.activities
-      .filter(ac => !ac.pinned)
-      .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
-  }
-
   ngOnInit(): void {
-    const activityStorage = this.recentService.load();
-    this.reload(activityStorage);
+    this.reload();
     const settings = this.settingsService.load();
-    if (settings.fflogsImport.characterRegion &&
-      settings.fflogsImport.characterName &&
-      settings.fflogsImport.characterServer) {
-      this.fflogsExtraPath = `character/${settings.fflogsImport.characterRegion}/${settings.fflogsImport.characterServer}/${encodeURIComponent(settings.fflogsImport.characterName)}`;
+    const fflogs = settings.fflogsImport;
+    if (fflogs && fflogs.characterRegion && fflogs.characterName && fflogs.characterServer) {
+      this.fflogsExtraPath = `character/${fflogs.characterRegion}/${fflogs.characterServer}/${encodeURIComponent(fflogs.characterName)}`;
     }
-
-  }
-
-  bossTemplates() {
-    this.dialogService.openBossTemplates(false);
   }
 
   ngOnDestroy(): void {
-    this.subs.forEach(e => e.unsubscribe());
+    this.subs.forEach(s => s.unsubscribe());
   }
 
+  // ---- recent activity ----------------------------------------------------
+
+  private reload(): void {
+    this.activities = this.recentService.load().activities;
+    this.hasActivities = this.activities.length > 0;
+    this.now = new Date();
+    this.applyFilter();
+  }
+
+  private applyFilter(): void {
+    const q = this.reference ? "" : this.query;
+    const visible = this.activities.filter(a => matchesQuery(a.name, q));
+    this.pinned = visible.filter(a => a.pinned).sort((a, b) => timeOf(b.timestamp) - timeOf(a.timestamp));
+    this.groups = groupByRecency(visible.filter(a => !a.pinned), this.now);
+  }
+
+  get visibleSaved(): M.IFight[] {
+    return (this.saved || []).filter(f => matchesQuery(f.name, this.reference ? "" : this.query));
+  }
+
+  get hasVisibleItems(): boolean {
+    return this.tab === "device"
+      ? this.pinned.length > 0 || this.groups.length > 0
+      : this.visibleSaved.length > 0;
+  }
+
+  /** The plan Enter opens when the query is a search, not an FFLogs link. */
+  get firstMatch(): { name: string; url: string } | null {
+    if (!this.query.trim() || this.reference) {
+      return null;
+    }
+    if (this.tab === "account") {
+      const fight = this.visibleSaved[0];
+      return fight ? { name: fight.name, url: "/" + fight.id.toLowerCase() } : null;
+    }
+    const activity = this.pinned[0] || (this.groups[0] && this.groups[0].items[0]);
+    return activity ? { name: activity.name, url: activity.url } : null;
+  }
+
+  togglePin(item: Activity): void {
+    this.updateStorage(storage => {
+      const found = storage.activities.find(t => t.id.toLowerCase() === item.id.toLowerCase());
+      if (found) {
+        found.pinned = !found.pinned;
+      }
+    });
+  }
+
+  remove(item: Activity): void {
+    this.updateStorage(storage => {
+      storage.activities = storage.activities.filter(t => t.id !== item.id);
+    });
+  }
+
+  private updateStorage(change: (storage: ReturnType<S.RecentActivityService["load"]>) => void): void {
+    const storage = this.recentService.load();
+    change(storage);
+    this.recentService.save(storage);
+    this.reload();
+  }
+
+  ago(timestamp: Date | string | undefined): string {
+    return relativeTime(timestamp, this.now, this.translate.currentLang);
+  }
+
+  bossIcon(id: number): string {
+    return "https://assets.rpglogs.com/img/ff/bosses/" + id + "-icon.jpg";
+  }
+
+  monogram(name: string): string {
+    const words = (name || "?").trim().split(/\s+/).filter(Boolean);
+    return ((words[0] || "?")[0] + (words.length > 1 ? words[1][0] : "")).toUpperCase();
+  }
+
+  /** Keeps a row's actions visible while its table menu or remove confirmation is open. */
+  menuFor: string | null = null;
+
+  setMenuFor(item: Activity, open: boolean): void {
+    if (open) {
+      this.menuFor = item.id;
+    } else if (this.menuFor === item.id) {
+      this.menuFor = null;
+    }
+  }
+
+  openTable(item: Activity, view: string): void {
+    window.open("/table/" + item.id + "/" + view, "_blank", "noopener");
+  }
+
+  trackById(_: number, item: { id?: string }): string {
+    return item.id;
+  }
+
+  // ---- saved to account ---------------------------------------------------
+
+  selectTab(tab: Tab): void {
+    this.tab = tab;
+    if (tab === "account" && this.authenticationService.authenticated && this.saved === null && !this.savedLoading) {
+      this.loadSaved();
+    }
+  }
+
+  loadSaved(): void {
+    this.savedLoading = true;
+    this.savedError = false;
+    this.fightService.getFightsForUser().subscribe({
+      next: fights => {
+        this.saved = [...(fights || [])].sort((a, b) =>
+          timeOf(b.dateModified || b.dateCreated) - timeOf(a.dateModified || a.dateCreated));
+        this.savedLoading = false;
+      },
+      error: () => {
+        this.savedError = true;
+        this.savedLoading = false;
+      },
+    });
+  }
+
+  signIn(): void {
+    this.dialogService.openLogin();
+  }
+
+  // ---- command bar --------------------------------------------------------
+
+  onQueryChange(value: string): void {
+    this.query = value;
+    this.reference = this.gameService.showImport ? parseFFLogsInput(value) : null;
+    this.applyFilter();
+  }
+
+  submit(): void {
+    if (this.reference) {
+      this.openReference(this.reference);
+      return;
+    }
+    const match = this.firstMatch;
+    if (match) {
+      this.router.navigateByUrl(match.url);
+    }
+  }
+
+  clearQuery(): void {
+    this.onQueryChange("");
+  }
+
+  private openReference(reference: FFLogsReference): void {
+    if (reference.fight && reference.fight !== "last") {
+      this.router.navigateByUrl("fflogs/" + reference.code + "/" + reference.fight);
+    } else {
+      this.importFromFFLogs(reference.code);
+    }
+  }
+
+  // ---- page-wide paste, drop and shortcuts --------------------------------
+
+  @HostListener("document:paste", ["$event"])
+  onPaste(event: ClipboardEvent): void {
+    if (isTypingTarget(event.target) || this.dialogService.isAnyDialogOpened || !this.gameService.showImport) {
+      return;
+    }
+    const text = event.clipboardData ? event.clipboardData.getData("text") : "";
+    const reference = parseFFLogsInput(text);
+    if (reference) {
+      event.preventDefault();
+      this.onQueryChange(text.trim());
+      this.openReference(reference);
+    }
+  }
+
+  @HostListener("dragover", ["$event"])
+  onDragOver(event: DragEvent): void {
+    if (!this.gameService.showImport || !event.dataTransfer) {
+      return;
+    }
+    const types = Array.from(event.dataTransfer.types || []);
+    if (types.includes("text/uri-list") || types.includes("text/plain")) {
+      event.preventDefault();
+      event.dataTransfer.dropEffect = "copy";
+      this.dragging = true;
+    }
+  }
+
+  @HostListener("dragleave", ["$event"])
+  onDragLeave(event: DragEvent): void {
+    if (!event.relatedTarget || !(event.currentTarget as Node).contains(event.relatedTarget as Node)) {
+      this.dragging = false;
+    }
+  }
+
+  @HostListener("drop", ["$event"])
+  onDrop(event: DragEvent): void {
+    this.dragging = false;
+    if (!event.dataTransfer) {
+      return;
+    }
+    const text = event.dataTransfer.getData("text/uri-list") || event.dataTransfer.getData("text/plain");
+    const reference = parseFFLogsInput(text);
+    if (reference) {
+      event.preventDefault();
+      this.onQueryChange(text.trim());
+      this.openReference(reference);
+    }
+  }
+
+  @HostListener("document:keydown", ["$event"])
+  onKeydown(event: KeyboardEvent): void {
+    if (event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) {
+      return;
+    }
+    if (event.target === this.searchInput.nativeElement && event.key === "Escape") {
+      this.clearQuery();
+      this.searchInput.nativeElement.blur();
+      return;
+    }
+    if (isTypingTarget(event.target) || this.dialogService.isAnyDialogOpened) {
+      return;
+    }
+    const actions: Record<string, () => void> = {
+      "/": () => this.searchInput.nativeElement.focus(),
+      "n": () => this.new(),
+      "t": () => this.bossTemplates(),
+      "o": () => this.load(),
+      "?": () => this.showHelp(),
+    };
+    if (this.gameService.showImport) {
+      actions["i"] = () => this.importFromFFLogs();
+    }
+    const action = actions[event.key.toLowerCase()];
+    if (action) {
+      event.preventDefault();
+      action();
+    }
+  }
+
+  // ---- hero ---------------------------------------------------------------
+
+  onHeroMove(event: MouseEvent, ruler: HTMLElement): void {
+    const box = ruler.getBoundingClientRect();
+    const ratio = (event.clientX - box.left) / box.width;
+    this.playhead = ratio >= 0 && ratio <= 1 ? ratio * 100 : null;
+  }
+
+  get playheadLabel(): string {
+    if (this.playhead === null) {
+      return "";
+    }
+    const total = Math.round((this.playhead / 100) * HERO_MINUTES * 60);
+    return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+  }
+
+  // ---- actions ------------------------------------------------------------
+
+  new(): void {
+    this.router.navigateByUrl("/new");
+  }
+
+  bossTemplates(): void {
+    this.dialogService.openBossTemplates(false);
+  }
 
   load(): void {
     if (!this.authenticationService.authenticated) {
-      this.notification.showSignInRequired(null);
+      this.notification.showSignInRequired(() => this.signIn());
       return;
     }
-
     this.dialogService.openLoad();
   }
 
@@ -102,12 +382,15 @@ export class HomeComponent implements OnInit, OnDestroy {
       });
   }
 
-  new() {
-    this.router.navigateByUrl("/new");
-  }
-
   showHelp(): Promise<void> {
     return this.dialogService.openHelp();
   }
+}
 
+function isTypingTarget(target: EventTarget | null): boolean {
+  const el = target as HTMLElement | null;
+  if (!el || !el.tagName) {
+    return false;
+  }
+  return el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName);
 }

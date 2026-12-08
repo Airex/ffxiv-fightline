@@ -263,3 +263,6 @@ __pycache__/
 deployment
 GoFightTimeLineBackstage
 /F.Backstage/
+
+# code-modernization workspace: legacy/<system> is a junction to the real source, never a copy
+/legacy/

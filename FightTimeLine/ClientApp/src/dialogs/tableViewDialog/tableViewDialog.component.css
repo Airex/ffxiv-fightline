@@ -17,5 +17,9 @@
     padding: 0 5px;
 }
 
+.table-view-dialog__content {
+    height: 650px;
+}
+
 
 

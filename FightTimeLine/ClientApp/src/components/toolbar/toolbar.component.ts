@@ -1,13 +1,15 @@
-import { Component, OnInit, OnDestroy, Input, Output, EventEmitter, Inject, AfterViewInit } from "@angular/core";
+import { Component, Input, Output, EventEmitter, Inject } from "@angular/core";
 import { Router } from "@angular/router";
 import { DialogService } from "../../services/index";
 import { ScreenNotificationsService } from "../../services/ScreenNotificationsService";
 import { IAuthenticationService, authenticationServiceToken, ChangeNotesService } from "../../services/index";
 import * as Gameserviceprovider from "../../services/game.service-provider";
 import * as Gameserviceinterface from "../../services/game.service-interface";
-import * as _ from "lodash";
 import { VisStorageService } from "src/services/VisStorageService";
 import { TranslateService } from "@ngx-translate/core";
+import changeNotes from "../../changeNotes";
+import { localeFor } from "../../helpers/locale";
+import { TOOLBAR_LANGUAGES, initialsOf, latestChangeDate } from "./toolbar.utils";
 
 @Component({
   selector: "toolbar",
@@ -16,12 +18,14 @@ import { TranslateService } from "@ngx-translate/core";
 })
 export class ToolbarComponent {
 
+  /** True on pages other than home: the brand becomes a compact home link. */
   @Input() showHome: boolean;
   @Input() showRefresh: boolean;
   @Output() refresh: EventEmitter<void> = new EventEmitter<void>();
   @Output() langChanged: EventEmitter<void> = new EventEmitter<void>();
 
-  container = { data: [] };
+  readonly languages = TOOLBAR_LANGUAGES;
+  private readonly lastUpdate = latestChangeDate(changeNotes);
 
   public constructor(
     private dialogService: DialogService,
@@ -33,11 +37,26 @@ export class ToolbarComponent {
     private visStorage: VisStorageService,
     private translate: TranslateService
   ) {
-
   }
 
-  get currentLang() {
-    return (this.visStorage.presenter.language || "en").toLocaleUpperCase();
+  get currentLangCode(): string {
+    const lang = (this.visStorage.presenter.language || "en").toLowerCase();
+    return lang === "jp" ? "ja" : lang;
+  }
+
+  get currentLang(): string {
+    const found = this.languages.find(l => l.code === this.currentLangCode);
+    return found ? found.short : this.currentLangCode.toUpperCase();
+  }
+
+  get initials(): string {
+    return initialsOf(this.authenticationService.username);
+  }
+
+  get lastUpdated(): string {
+    return this.lastUpdate
+      ? new Intl.DateTimeFormat(localeFor(this.translate.currentLang), { dateStyle: "medium" }).format(this.lastUpdate)
+      : "";
   }
 
   setLang(lang: string) {
@@ -72,7 +91,6 @@ export class ToolbarComponent {
     this.dialogService.openSettings();
   }
 
-
   showWhatsNewInt() {
     this.changeNotesService.load(true)
       .then(value => {
@@ -81,16 +99,15 @@ export class ToolbarComponent {
   }
 
   gotoDiscord() {
-    window.open("https://discord.gg/xRppKj4", "_blank");
+    window.open("https://discord.gg/xRppKj4", "_blank", "noopener");
   }
 
   gotoGithub() {
-    window.open("https://github.com/Airex/ffxiv-fightline/issues", "_blank");
+    window.open("https://github.com/Airex/ffxiv-fightline/issues", "_blank", "noopener");
   }
 
-
   privacy() {
-    window.open("/privacy", "_blank");
+    window.open("/privacy", "_blank", "noopener");
   }
 
   showHelp(): Promise<void> {
@@ -117,10 +134,10 @@ export class ToolbarComponent {
     (window as any).changeTheme(this.darkTheme ? "default" : "dark");
   }
 
-
   logout() {
     this.authenticationService.logout();
   }
+
   get darkTheme() {
     return localStorage.getItem("theme") === "dark";
   }

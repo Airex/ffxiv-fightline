@@ -591,6 +591,7 @@ export enum SettingsEnum {
   Note = "note",
   Activation = "activation",
   ImprovisationStacks = "improvisationStacks",
+  Critical = "critical",
 }
 
 export type SettingsType = { [T in SettingsEnum]: IAbilitySetting };
@@ -644,4 +645,11 @@ export const settings: SettingsType = {
     type: "number",
     default: 0,
   },
+  critical: {
+    name: "critical",
+    displayName: "Critical",
+    description: "Determines if ability is critical",
+    type: "boolean",
+    default: false,
+  }
 } as const;

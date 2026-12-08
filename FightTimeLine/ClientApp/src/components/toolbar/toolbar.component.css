@@ -1,47 +1,291 @@
-/* Keep the nav menu independent of scrolling and on top of other items */
-.fightline-root {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    z-index: 1;
+/* Same tokens as the home page: neutral surfaces, role colours as the only accents. */
+:host {
+  --ink: #1b2233;
+  --ink-soft: #5b6578;
+  --surface: #ffffff;
+  --surface-sunk: #f2f4f8;
+  --line: #e3e7ee;
+  --primary: #1f6fd1;
+  --tank: #3b63c9;
+  --healer: #36905a;
+  --dps: #c4464a;
+  --display: "Bahnschrift", "DIN Alternate", "DIN Next", "Roboto Condensed", "Arial Narrow", sans-serif;
+
+  display: block;
+  position: relative;
+  z-index: 2;
 }
 
-.menu-icon {
-    /* margin-right: 4px; */
-    width: 20px;
-    height: 20px;
+:host-context(body.dark) {
+  --ink: #ececec;
+  --ink-soft: #a3a3a3;
+  --surface: #1f1f1f;
+  --surface-sunk: #333333;
+  --line: #383838;
+  --primary: #4a90e8;
+  --tank: #6f8fe6;
+  --healer: #5cbb7a;
+  --dps: #e06a6d;
 }
 
-.example-container {
-    min-width: 100% !important;
-    width: 100% !important;
-    min-height: 100% !important;
-    height: 100% !important;
+/* Fixed height: the fight editor and table view size themselves below it. */
+.bar {
+  height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px 0 14px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
 }
-.home-column {
-  width: 100%;
+
+/* ---- Brand ------------------------------------------------------------ */
+
+.brand {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  height: 32px;
+  padding: 0 6px;
+  border-radius: 8px;
+  color: var(--ink);
+}
+
+.brand-link:hover {
+  background: var(--surface-sunk);
+  color: var(--ink);
+}
+
+.mark {
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+
+.mark-tank { fill: var(--tank); }
+.mark-healer { fill: var(--healer); }
+.mark-dps { fill: var(--dps); }
+
+.wordmark {
+  font-family: var(--display);
+  font-stretch: 87.5%;
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  white-space: nowrap;
+}
+
+.sep {
+  flex: none;
+  width: 1px;
+  height: 22px;
+  background: var(--line);
+}
+
+/* ---- Page tools ------------------------------------------------------- */
+
+.content {
+  flex: 1;
+  min-width: 0;
   height: 100%;
-  min-width: 100%;
-  min-height: 100%;
-  text-align: left;
-  padding-left: 15px;
+  display: flex;
+  align-items: center;
+  /* a crowded editor toolbar scrolls sideways instead of breaking the fixed height */
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
 }
 
-.action-button {
-  width: 95%;
-  height: 80px;
-  /* margin-top: 20px; */
-  text-align: left;
-  /* padding-left: 26px; */
-  font-size: 20px;
-  vertical-align: top;
+.content::-webkit-scrollbar {
+  display: none;
 }
 
-.toolbar {        
-  box-shadow: 0px 6px 12px -9px grey;
+.content > ::ng-deep * {
+  flex: none;
 }
 
-:host-context(body.dark) .toolbar {
-  box-shadow: 0px 6px 12px -9px rgb(0,0,0);
+/* ---- Utilities -------------------------------------------------------- */
+
+.utilities {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.icon-btn {
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 17px;
+  cursor: pointer;
+  transition: background-color 0.12s, color 0.12s;
+}
+
+.icon-btn:hover,
+.icon-btn.ant-dropdown-open {
+  background: var(--surface-sunk);
+  color: var(--ink);
+}
+
+.glyph {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.lang-btn {
+  width: auto;
+  min-width: 34px;
+  padding: 0 7px;
+  font-family: var(--display);
+  font-size: 13px;
+  font-weight: 600;
+  /* Bahnschrift capitals sit high in the line box */
+  padding-top: 2px;
+}
+
+.utilities > .sep {
+  margin: 0 6px;
+}
+
+.account {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 8px 0 4px;
+  border: 0;
+  border-radius: 17px;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.account:hover,
+.account.ant-dropdown-open {
+  background: var(--surface-sunk);
+}
+
+.avatar {
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  font-family: var(--display);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--tank);
+  background: color-mix(in srgb, var(--tank) 15%, var(--surface));
+}
+
+.account-name {
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13.5px;
+}
+
+.caret {
+  font-size: 10px;
+  color: var(--ink-soft);
+}
+
+.signin {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13.5px;
+  cursor: pointer;
+  transition: border-color 0.12s, color 0.12s;
+}
+
+.signin:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.brand-link:focus-visible,
+.icon-btn:focus-visible,
+.account:focus-visible,
+.signin:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+/* ---- Menus (rendered in an overlay, outside this component) ----------- */
+
+::ng-deep .toolbar-menu {
+  min-width: 200px;
+}
+
+/* ng-zorro wraps each item's content in .ant-menu-title-content */
+::ng-deep .toolbar-menu .ant-menu-title-content {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+::ng-deep .toolbar-menu .menu-text {
+  display: flex;
+  flex-direction: column;
+}
+
+::ng-deep .toolbar-menu .menu-sub {
+  font-size: 12px;
+  opacity: 0.65;
+}
+
+::ng-deep .toolbar-menu .lang-short {
+  width: 22px;
+  font-family: "Bahnschrift", "DIN Alternate", "Roboto Condensed", sans-serif;
+  font-weight: 600;
+  opacity: 0.6;
+}
+
+::ng-deep .toolbar-menu .menu-identity.ant-dropdown-menu-item-disabled {
+  cursor: default;
+}
+
+/* ---- Small screens ---------------------------------------------------- */
+
+@media (max-width: 1100px) {
+  .account-name { display: none; }
+}
+
+@media (max-width: 600px) {
+  .bar { padding: 0 6px 0 8px; gap: 4px; }
+  .wordmark { font-size: 17px; }
+  .utilities > .sep { display: none; }
+  .signin { padding: 0 9px; }
+}
+
+@media (max-width: 460px) {
+  .signin-text { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .icon-btn, .signin { transition: none; }
 }

@@ -1,0 +1,52 @@
+# Boss-Angriffe und Phasen
+
+## Einen Angriff hinzufügen und bearbeiten
+
+Doppelklicke auf eine leere Stelle der Boss-Zeile, um einen Angriff hinzuzufügen, oder doppelklicke auf einen vorhandenen Angriff, um ihn zu bearbeiten. Der Reiter **Allgemein** des Dialogs enthält:
+
+| Feld | Bedeutung |
+| --- | --- |
+| **Angriffsname** | Wird auf der Zeitleiste angezeigt. Angriffe mit demselben Namen werden unter *Ähnliche* aufgelistet. |
+| **Schadensart** | *Physisch*, *Magisch* oder *Elementlos*. Mitigation, die nur gegen eine Art wirkt, wird nur für diese Art angerechnet. |
+| **Zeit** | `mm:ss` ab dem Pull. Drehe das Mausrad über dem Feld, um sie um 1 Sekunde zu ändern. Halte **Shift** gedrückt, um sie um 10 Sekunden zu ändern, oder **Ctrl**, um sie um 1 Minute zu ändern. |
+| **Farbe** | Färbt den Angriff auf der Zeitleiste und in Tabellen. |
+| **Tags** | Begriffe, nach denen du filtern kannst. Gib beliebige Tags ein. Drei Tags bestimmen außerdem, **wen der Angriff trifft**, wenn die Mitigation berechnet wird: **Tank Buster** trifft das aktuelle Ziel des Bosses, **Share Damage** trifft die Tanks und **AoE** trifft alle. |
+| **Angriffsquelle** | Welcher Gegner ihn einsetzt, bei Kämpfen mit mehreren Gegnern. |
+| **Roher Schaden** | Schaden vor Mitigation. Nötig für Todeswarnungen und HP-Werte. |
+| **Beschreibung** | Notizen für deine Party, angezeigt in der Seitenleiste und in Tabellen. |
+
+- **OK** speichert diesen Angriff.
+- **OK für alle** speichert die Änderungen für **jeden Angriff mit demselben Namen**. Das ist praktisch, um Schaden oder Tags einer Mechanik festzulegen, die sich wiederholt.
+
+Die Reiter **FFLogs-Sync** und **Phasen-Sync** sind für [Boss-Vorlagen](#templates) gedacht und werden dort erklärt.
+
+## Der Angriff in der Seitenleiste
+
+Klicke auf einen Angriff, um Folgendes zu sehen:
+
+- seine Zeit, Art, Tags, Quelle und Beschreibung, mit einer ✎-Schaltfläche zum Bearbeiten;
+- **Pinned** (angeheftet): Ein aus FFLogs importierter Angriff stammt entweder aus den Casts des Bosses oder aus dem Schaden, den deine Party erlitten hat, und der Filter zeigt nur eins von beiden (siehe [Optionen für Filter und Ansicht](#view-filter)). Ein angehefteter Angriff wird immer angezeigt, egal was du wählst;
+- **Kopieren**: kopiert den Angriff und schaltet das Werkzeug *Copy & Paste* ein. Doppelklicke auf die Boss-Zeile, um ihn zu diesem Zeitpunkt einzufügen.
+- die Mitigation für diesen Angriff, erklärt unter [Mitigation prüfen](#mitigation);
+- **Ähnliche**: jeder Angriff mit demselben Namen. Klicke auf eine Zeit, um dorthin zu springen, oder auf **Alle auswählen**, um alle davon auszuwählen.
+- **FFLogs-Daten**: der tatsächliche Schaden, den jeder Spieler erlitten hat, bei importierten Kämpfen.
+
+## Mehrere Angriffe gleichzeitig
+
+Wähle mehrere Angriffe mit **Ctrl**+Klick aus oder mit *Alle auswählen* unter *Ähnliche*. Die Seitenleiste zeigt dann:
+
+- **Abstand**: die Zeit zwischen den ersten beiden ausgewählten Angriffen. Wähle genau zwei aus, um den Abstand zwischen ihnen zu messen;
+- **Kopieren** und **Entfernen** für alle;
+- **Farbe festlegen**, um alle auf einmal zu färben.
+
+Um eine ganze Abfolge zu duplizieren, wähle sie aus, klicke auf **Kopieren** und doppelklicke auf die Boss-Zeile, wo die Kopie beginnen soll. Die Angriffe behalten ihre Abstände.
+
+## Phasen
+
+Phasen markieren Teile des Kampfes, etwa Downtime, Zwischenphasen oder Adds. Sie erscheinen als farbige Bänder auf der Boss-Zeile.
+
+1. Wähle **Werkzeuge → Phases**.
+2. Doppelklicke auf die Boss-Zeile, wo die Phase beginnt, und dann, wo sie endet.
+3. Klicke auf **Phases** (die rote Schaltfläche), um abzuschließen.
+
+Klicke auf eine Phase, um ihr einen **Kommentar** (ihren Namen) und eine **Farbe** zu geben oder sie mit **Entfernen** zu löschen. Wenn sich Phasen überlappen, listet ein Klick an dieser Stelle alle auf. Schalte **Ansicht → Phasen im Partybereich** ein, um die Bänder auch hinter den Zeilen deiner Party zu sehen.

@@ -1,2 +1,185 @@
+/* Colours are neutral greys with transparency so the dialog reads in the light and the dark theme. */
 
+.help {
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr);
+  gap: 16px;
+  height: min(70vh, 680px);
+  min-height: 420px;
+}
 
+.help-nav {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-right: 1px solid rgba(128, 128, 128, 0.25);
+  padding-right: 12px;
+}
+
+.help-search {
+  margin-bottom: 8px;
+}
+
+.help-clear {
+  cursor: pointer;
+  opacity: 0.5;
+}
+
+.help-clear:hover {
+  opacity: 0.8;
+}
+
+.help-topics {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.help-group + .help-group {
+  margin-top: 10px;
+}
+
+.help-group-title {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  opacity: 0.55;
+  padding: 4px 10px;
+  text-transform: uppercase;
+}
+
+.help-topic {
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  color: inherit;
+  cursor: pointer;
+  display: block;
+  font: inherit;
+  padding: 5px 10px;
+  text-align: left;
+  width: 100%;
+}
+
+.help-topic:hover {
+  background: rgba(128, 128, 128, 0.12);
+}
+
+.help-topic:focus-visible {
+  outline: 2px solid #1890ff;
+  outline-offset: -2px;
+}
+
+.help-topic.active {
+  background: rgba(24, 144, 255, 0.15);
+  color: #1890ff;
+  font-weight: 600;
+}
+
+.help-empty {
+  opacity: 0.6;
+  padding: 8px 10px;
+}
+
+.help-content {
+  min-height: 0;
+  overflow: auto;
+  padding: 0 8px 8px 4px;
+}
+
+.help-pager {
+  align-items: center;
+  border-top: 1px solid rgba(128, 128, 128, 0.25);
+  display: flex;
+  gap: 8px;
+  margin-top: 24px;
+  padding-top: 12px;
+}
+
+.help-pager-gap {
+  flex: 1;
+}
+
+.help-pager .anticon-right {
+  margin-left: 8px;
+}
+
+/* the rendered markdown */
+
+.help-content ::ng-deep h1 {
+  font-size: 22px;
+  margin: 0 0 12px;
+}
+
+.help-content ::ng-deep h2 {
+  font-size: 17px;
+  margin: 22px 0 8px;
+}
+
+.help-content ::ng-deep h3 {
+  font-size: 15px;
+  margin: 18px 0 6px;
+}
+
+.help-content ::ng-deep p,
+.help-content ::ng-deep ul,
+.help-content ::ng-deep ol {
+  line-height: 1.6;
+  margin: 0 0 10px;
+}
+
+.help-content ::ng-deep li + li {
+  margin-top: 3px;
+}
+
+.help-content ::ng-deep table {
+  border-collapse: collapse;
+  margin: 0 0 14px;
+  width: 100%;
+}
+
+.help-content ::ng-deep th,
+.help-content ::ng-deep td {
+  border: 1px solid rgba(128, 128, 128, 0.3);
+  padding: 6px 10px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.help-content ::ng-deep th {
+  background: rgba(128, 128, 128, 0.1);
+  font-weight: 600;
+}
+
+.help-content ::ng-deep code {
+  background: rgba(128, 128, 128, 0.15);
+  border-radius: 3px;
+  font-size: 0.9em;
+  padding: 1px 5px;
+}
+
+.help-content ::ng-deep blockquote {
+  background: rgba(24, 144, 255, 0.08);
+  border-left: 3px solid #1890ff;
+  border-radius: 0 4px 4px 0;
+  margin: 0 0 12px;
+  padding: 8px 12px;
+}
+
+.help-content ::ng-deep blockquote p:last-child {
+  margin-bottom: 0;
+}
+
+@media (max-width: 720px) {
+  .help {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .help-nav {
+    border-bottom: 1px solid rgba(128, 128, 128, 0.25);
+    border-right: 0;
+    max-height: 30vh;
+    padding: 0 0 8px;
+  }
+}

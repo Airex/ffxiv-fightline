@@ -1,4 +1,4 @@
-<div mat-dialog-content style="height: 70px;">
+<div class="boss-save-dialog__content">
   <form nz-form>
     <nz-form-item>
       <nz-form-control nzHasFeedback="submitted" [nzValidateStatus]="submitted && fightNameControl.errors && fightNameControl.errors.required?'error':'success'" nzErrorTip="You must enter a value">
@@ -8,6 +8,6 @@
   </form>
 </div>
 <div *nzModalFooter>
-  <button nz-button (click)="onNoClick()">{{'dialog.cancel' | translate}}</button>
-  <button nz-button nzType="primary"  (click)="onSaveClick()" cdkFocusInitial>{{'dialog.save' | translate}}</button>
+  <button nz-button type="button" (click)="onNoClick()">{{'dialog.cancel' | translate}}</button>
+  <button nz-button nzType="primary" type="button" (click)="onSaveClick()" cdkFocusInitial>{{'dialog.save' | translate}}</button>
 </div>

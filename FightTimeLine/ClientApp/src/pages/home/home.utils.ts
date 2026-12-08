@@ -1,0 +1,107 @@
+import { IRecentActivity } from "../../services/RecentActivitiesService";
+import { localeFor } from "../../helpers/locale";
+
+export interface FFLogsReference {
+  code: string;
+  /** A fight id from the link, or null when the link names only the report. */
+  fight: string | null;
+}
+
+const REPORT_IN_URL = /reports\/([a-zA-Z0-9]{16})(?![a-zA-Z0-9])/i;
+const FIGHT_IN_URL = /[#?&]fight=([^&#\s]+)/i;
+const BARE_CODE = /^[a-zA-Z0-9]{16}$/;
+
+/**
+ * Reads an FFLogs report reference from pasted text: a report URL (with or
+ * without a fight) or a bare 16-character report code. Returns null for
+ * anything else, so the text can be used as a search query instead.
+ */
+export function parseFFLogsInput(text: string | null | undefined): FFLogsReference | null {
+  const value = (text || "").trim();
+  if (!value) {
+    return null;
+  }
+
+  if (BARE_CODE.test(value)) {
+    return { code: value, fight: null };
+  }
+
+  const report = REPORT_IN_URL.exec(value);
+  if (!report) {
+    return null;
+  }
+
+  const fight = FIGHT_IN_URL.exec(value);
+  return { code: report[1], fight: fight ? decodeURIComponent(fight[1]) : null };
+}
+
+export type RecencyKey = "today" | "yesterday" | "week" | "earlier";
+
+export interface RecencyGroup<T> {
+  key: RecencyKey;
+  items: T[];
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function startOfDay(date: Date): number {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+}
+
+export function recencyOf(timestamp: Date | string | undefined, now: Date): RecencyKey {
+  const time = timestamp ? new Date(timestamp).getTime() : NaN;
+  if (isNaN(time)) {
+    return "earlier";
+  }
+  const today = startOfDay(now);
+  if (time >= today) {
+    return "today";
+  }
+  if (time >= today - DAY_MS) {
+    return "yesterday";
+  }
+  if (time >= today - 6 * DAY_MS) {
+    return "week";
+  }
+  return "earlier";
+}
+
+/** Groups activities newest first into today / yesterday / last 7 days / earlier; empty groups are left out. */
+export function groupByRecency<T extends Partial<IRecentActivity>>(items: T[], now: Date): RecencyGroup<T>[] {
+  const order: RecencyKey[] = ["today", "yesterday", "week", "earlier"];
+  const sorted = [...items].sort((a, b) => timeOf(b.timestamp) - timeOf(a.timestamp));
+  return order
+    .map(key => ({ key, items: sorted.filter(item => recencyOf(item.timestamp, now) === key) }))
+    .filter(group => group.items.length > 0);
+}
+
+export function timeOf(timestamp: Date | string | undefined): number {
+  const time = timestamp ? new Date(timestamp).getTime() : NaN;
+  return isNaN(time) ? 0 : time;
+}
+
+export function matchesQuery(name: string | undefined, query: string): boolean {
+  const q = query.trim().toLocaleLowerCase();
+  return !q || (name || "").toLocaleLowerCase().includes(q);
+}
+
+/** "3 hours ago", "yesterday", "2 weeks ago" in the given UI language. */
+export function relativeTime(timestamp: Date | string | undefined, now: Date, lang: string): string {
+  const time = timeOf(timestamp);
+  if (!time) {
+    return "";
+  }
+  const seconds = Math.round((time - now.getTime()) / 1000);
+  const steps: [Intl.RelativeTimeFormatUnit, number][] = [
+    ["second", 60], ["minute", 60], ["hour", 24], ["day", 7], ["week", 4.35], ["month", 12], ["year", Infinity],
+  ];
+  const format = new Intl.RelativeTimeFormat(localeFor(lang), { numeric: "auto" });
+  let value = seconds;
+  for (const [unit, size] of steps) {
+    if (Math.abs(value) < size) {
+      return format.format(Math.round(value), unit);
+    }
+    value /= size;
+  }
+  return "";
+}
