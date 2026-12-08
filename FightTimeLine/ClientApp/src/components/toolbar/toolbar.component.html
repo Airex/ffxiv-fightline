@@ -24,7 +24,7 @@
     <ng-content select="[pre-right]"></ng-content>
     <ng-content select="[right]"></ng-content>
 
-    <button type="button" class="icon-btn" nz-dropdown [nzDropdownMenu]="helpMenu" nzTrigger="click"
+    <button type="button" class="icon-btn wide-only" nz-dropdown [nzDropdownMenu]="helpMenu" nzTrigger="click"
       nzPlacement="bottomRight" nz-tooltip [nzTooltipTitle]="'component.toolbar.helpMenu' | translate"
       [attr.aria-label]="'component.toolbar.helpMenu' | translate">
       <i nz-icon nzType="question-circle" aria-hidden="true"></i>
@@ -50,7 +50,7 @@
       </ul>
     </nz-dropdown-menu>
 
-    <button type="button" class="icon-btn" (click)="changeTheme()" [attr.aria-pressed]="darkTheme"
+    <button type="button" class="icon-btn wide-only" (click)="changeTheme()" [attr.aria-pressed]="darkTheme"
       nz-tooltip [nzTooltipTitle]="(darkTheme ? 'component.toolbar.lightTheme' : 'component.toolbar.darkTheme') | translate"
       [attr.aria-label]="(darkTheme ? 'component.toolbar.lightTheme' : 'component.toolbar.darkTheme') | translate">
       <!-- shows the theme you switch to -->
@@ -63,7 +63,7 @@
       </svg>
     </button>
 
-    <button type="button" class="icon-btn lang-btn" nz-dropdown [nzDropdownMenu]="langMenu" nzTrigger="click"
+    <button type="button" class="icon-btn lang-btn wide-only" nz-dropdown [nzDropdownMenu]="langMenu" nzTrigger="click"
       nzPlacement="bottomRight" nz-tooltip [nzTooltipTitle]="'component.toolbar.language' | translate"
       [attr.aria-label]="('component.toolbar.language' | translate) + ': ' + currentLang">
       {{ currentLang }}
@@ -77,11 +77,47 @@
       </ul>
     </nz-dropdown-menu>
 
-    <button type="button" class="icon-btn" (click)="openSettings()"
+    <button type="button" class="icon-btn wide-only" (click)="openSettings()"
       nz-tooltip [nzTooltipTitle]="'component.toolbar.settings-tooltip' | translate"
       [attr.aria-label]="'component.toolbar.settings-tooltip' | translate">
       <i nz-icon nzType="setting" aria-hidden="true"></i>
     </button>
+
+    <!-- On a narrow screen the four buttons above share one menu -->
+    <button type="button" class="icon-btn narrow-only" nz-dropdown [nzDropdownMenu]="moreMenu" nzTrigger="click"
+      nzPlacement="bottomRight" [attr.aria-label]="'component.toolbar.more' | translate">
+      <i nz-icon nzType="more" aria-hidden="true"></i>
+    </button>
+    <nz-dropdown-menu #moreMenu="nzDropdownMenu">
+      <ul nz-menu class="noselect toolbar-menu">
+        <li nz-menu-item (click)="showHelp()">
+          <i nz-icon nzType="read"></i>{{ "component.toolbar.help" | translate }}
+        </li>
+        <li nz-menu-item (click)="showWhatsNewInt()">
+          <i nz-icon nzType="gift"></i>{{ "component.toolbar.whatsNew" | translate }}
+        </li>
+        <li nz-menu-item (click)="gotoGithub()">
+          <i nz-icon nzType="github"></i>{{ "component.toolbar.feedback" | translate }}
+        </li>
+        <li nz-menu-divider></li>
+        <li nz-menu-item (click)="changeTheme()">
+          <i nz-icon [nzType]="darkTheme ? 'sun' : 'moon'"></i>
+          {{ (darkTheme ? "component.toolbar.lightTheme" : "component.toolbar.darkTheme") | translate }}
+        </li>
+        <li nz-menu-item (click)="openSettings()">
+          <i nz-icon nzType="setting"></i>{{ "component.toolbar.settings-tooltip" | translate }}
+        </li>
+        <li nz-menu-divider></li>
+        <li nz-menu-group [nzTitle]="'component.toolbar.language' | translate">
+          <ul>
+            <li *ngFor="let lang of languages" nz-menu-item [nzSelected]="lang.code === currentLangCode"
+              (click)="setLang(lang.code)" [attr.lang]="lang.code === 'cn' ? 'zh' : lang.code">
+              <span class="lang-short">{{ lang.short }}</span>{{ lang.name }}
+            </li>
+          </ul>
+        </li>
+      </ul>
+    </nz-dropdown-menu>
 
     <span class="sep" aria-hidden="true"></span>
 
