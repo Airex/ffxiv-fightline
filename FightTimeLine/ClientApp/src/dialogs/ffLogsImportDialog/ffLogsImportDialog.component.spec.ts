@@ -1,4 +1,4 @@
-import { ElementRef } from "@angular/core";
+import { ChangeDetectorRef, ElementRef } from "@angular/core";
 import { NzModalRef } from "ng-zorro-antd/modal";
 import { of, throwError } from "rxjs";
 import { Fight, Parse, ReportFightsResponse } from "../../core/FFLogs";
@@ -14,6 +14,7 @@ describe("FFLogsImportDialogComponent", () => {
   let settingsService: SettingsService;
   let dialogRef: { close: jest.Mock; destroy: jest.Mock };
   let dataService: { getFight: jest.Mock; getParses: jest.Mock };
+  let cdr: { markForCheck: jest.Mock };
 
   const fight = (f: Partial<Fight>): Fight => ({
     id: 1, boss: 100, name: "Boss", zoneID: 1, zoneName: "Zone", start_time: 0, end_time: 60_000, ...f,
@@ -27,6 +28,7 @@ describe("FFLogsImportDialogComponent", () => {
       dialogRef as unknown as NzModalRef,
       { dataService, jobRegistry: { getJobs: () => [] } } as unknown as IGameService,
       settingsService,
+      cdr as unknown as ChangeDetectorRef,
       data);
     dialog.ngOnInit();
     return dialog;
@@ -52,6 +54,7 @@ describe("FFLogsImportDialogComponent", () => {
     localStorage.clear();
     settingsService = new SettingsService(new LocalStorageService());
     dialogRef = { close: jest.fn(), destroy: jest.fn() };
+    cdr = { markForCheck: jest.fn() };
     dataService = {
       getFight: jest.fn().mockResolvedValue(report([fight({ id: 1, kill: true })])),
       getParses: jest.fn().mockReturnValue(of([])),
@@ -60,6 +63,37 @@ describe("FFLogsImportDialogComponent", () => {
   });
 
   afterEach(() => jest.restoreAllMocks());
+
+  // The ng-zorro modal container is OnPush: without this the spinner stays until the next click.
+  describe("redrawing when FFLogs answers", () => {
+    it("marks the view when the parses arrive or fail", () => {
+      setCharacter();
+      open();
+      expect(cdr.markForCheck).toHaveBeenCalledTimes(1);
+
+      cdr.markForCheck.mockClear();
+      dataService.getParses.mockReturnValue(throwError(() => new Error("down")));
+      open();
+      expect(cdr.markForCheck).toHaveBeenCalledTimes(1);
+    });
+
+    it("marks the view when the report arrives, is processing or fails", async () => {
+      for (const answer of [
+        Promise.resolve(report([fight({ id: 1, kill: true })])),
+        Promise.resolve({ processing: true } as unknown as ReportFightsResponse),
+        Promise.reject(new Error("down")),
+      ]) {
+        cdr.markForCheck.mockClear();
+        dataService.getFight.mockReturnValue(answer);
+        const dialog = open();
+        type(dialog, code);
+        expect(cdr.markForCheck).not.toHaveBeenCalled();
+
+        await settle();
+        expect(cdr.markForCheck).toHaveBeenCalled();
+      }
+    });
+  });
 
   describe("latest parses", () => {
     it("asks for a character when none is set, without calling FFLogs", () => {
