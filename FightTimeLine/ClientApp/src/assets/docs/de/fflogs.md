@@ -1,0 +1,41 @@
+# Import aus FFLogs
+
+Importiere einen Pull aus einem [FFLogs](https://www.fflogs.com)-Bericht, um mit dem zu beginnen, was wirklich passiert ist: die Angriffe des Bosses mit ihren echten Zeitpunkten, die Jobs deiner Party und jede Fähigkeit, die jeder Spieler eingesetzt hat.
+
+## Einen Kampf importieren
+
+1. Kopiere den Link des Berichts aus FFLogs, etwa `https://www.fflogs.com/reports/aBcD1234eFgH5678`. Auf der Startseite funktioniert auch nur der 16-stellige Berichtscode.
+2. Mach eines davon:
+   - füge ihn auf der Startseite in das Suchfeld ein und drücke **Enter**, oder füge ihn irgendwo auf der Seite ein, oder ziehe ihn auf die Seite;
+   - wähle auf der Startseite **Aus FFLogs importieren** oder in einem Plan **Menü → FFLogs → Importieren** und füge den Link in den Dialog ein.
+3. Wähle den Kampf aus der Liste. Jede Zeile zeigt die verbleibenden HP des Bosses, *Kill* oder *Wipe* und wie lange der Pull gedauert hat. Schalte **Nur Kills** aus, um auch Wipes aufzulisten.
+
+Wenn der Link schon einen Kampf nennt (er endet auf etwas wie `#fight=12`), öffnet sich dieser Kampf sofort.
+
+Der Import öffnet sich als **neuer Plan** mit eigenem Link. Der Bericht wird nicht verändert.
+
+## Deine neuesten Parses
+
+Trage den Namen und Server deines Charakters unter **Einstellungen → FFLogs** ein. Der Import-Dialog listet dann deine zuletzt geloggten Kämpfe, und du kannst einen mit einem Klick importieren, ohne den Link zu suchen.
+
+## Nur die Angriffe des Bosses ersetzen
+
+**Menü → FFLogs → Boss-Angriffe importieren** übernimmt die Angriffe aus einem anderen Bericht und **ersetzt** die Boss-Angriffe im aktuellen Plan. Deine Party und ihre Cooldowns bleiben. So holst du einen saubereren Pull herein oder einen Pull desselben Kampfes von einer anderen Gruppe.
+
+## Nach dem Import
+
+- Importierte Angriffe können nach den Casts des Bosses oder nach dem Schaden, den deine Party erlitten hat, getimt werden. Wechsle zwischen beiden unter **Filter → FFLogs-Angriffsquelle**. Siehe [Optionen für Filter und Ansicht](#view-filter).
+- Klicke auf einen Angriff, um unter **FFLogs-Daten** den Schaden zu sehen, den jeder Spieler wirklich erlitten hat.
+- **Ansicht → Geladene hervorheben** markiert die Fähigkeitseinsätze, die aus dem Log stammen, damit du sie von denen unterscheiden kannst, die du hinzufügst.
+- Du kannst alles bearbeiten, wie in jedem anderen Plan.
+
+## Import-Einstellungen
+
+Unter **Einstellungen → FFLogs** kannst du festlegen:
+
+- **Boss-Angriffsquelle**: ob neue Importe die Angriffe anfangs nach *Cast* oder nach *Schaden* zeigen;
+- **Sortierreihenfolge nach dem Import**: Ziehe die Jobs in die Reihenfolge, die sie in importierten Plänen haben sollen;
+- **Charakter** und Server, für *Deine neuesten Parses*;
+- **Übersetzen**: fordert bei FFLogs englische Fähigkeitsnamen an. Schalte es ein, wenn der Log mit einem Spielclient in einer anderen Sprache aufgezeichnet wurde.
+
+Wenn ein Bericht nicht lädt, siehe [FAQ und Fehlerbehebung](#faq).

@@ -1,0 +1,54 @@
+# Jobs et capacités
+
+## Ajouter des jobs
+
+Cliquez sur **Ajouter un job** et choisissez un job. Les jobs sont regroupés par rôle. Vous pouvez ajouter le même job plusieurs fois. Chaque job reçoit un groupe de lignes, une par capacité dont il dispose au niveau du combat. Utilisez **Filtre → Niveau du combat** pour planifier du contenu plus ancien ; les jobs n'ont alors que les capacités et les traits de ce niveau.
+
+## Utiliser une capacité
+
+Double-cliquez sur la ligne de la capacité au moment où vous voulez l'utiliser. La barre montre :
+
+- **l'effet** : la partie colorée au début, aussi longue que dure le statut. S'il y a plusieurs statuts, ils sont dessinés les uns par-dessus les autres. Activez **Affichage → Statuts en lignes** pour les dessiner plutôt les uns sous les autres, et **Affichage → Durées colorées** pour les colorer selon leur type.
+- **la recharge** : le reste de la barre. Vous ne pouvez pas placer de nouveau la capacité tant qu'elle est en recharge. Les capacités à charges sont gérées pour vous.
+
+Une barre qui a une note porte un petit repère : vous voyez d'un coup d'œil où une note a été laissée.
+
+## La capacité dans le panneau latéral
+
+Cliquez sur une capacité placée pour voir :
+
+- son moment et la description de la capacité dans le jeu ;
+- **Utilisé sur** : pour les capacités lancées sur une seule personne, chaque utilisation de la capacité et sa cible. Cliquez sur un temps pour y aller ;
+- **Attaques couvertes** : les attaques du boss qui tombent pendant que son effet est actif ;
+- **oGCD couverts** : pour les buffs de dégâts, les oGCD que votre groupe utilise pendant le buff ;
+- **Réglages** pour cette utilisation précise. Modifiez-les, puis cliquez sur **Enregistrer** :
+  - **Target** (cible) : la personne sur qui la capacité est utilisée, par exemple la cible d'une atténuation ou d'un bouclier monocible ;
+  - **Note** : texte libre pour votre groupe, affiché dans le panneau latéral et dans les [tableaux](#tables) ;
+  - **Activated in** (activé dans) : un délai en secondes avant que le statut commence ;
+  - **Shield?** (bouclier ?), **Critical** (critique), **Changes target** (change la cible) et d'autres interrupteurs, pour les capacités dont l'effet en dépend.
+
+Les réglages affichés dépendent de la capacité.
+
+## La ligne de capacité
+
+Cliquez sur le nom d'une capacité à gauche pour voir sa description et :
+
+- **Vue compacte** : dessine la ligne plus fine. Double-cliquer sur le nom fait la même chose.
+- **Masquer** : masque la ligne. Vous pouvez la restaurer depuis le panneau du job.
+- **Effacer** : supprime toutes les utilisations de cette capacité.
+
+## Le job
+
+Cliquez sur le nom d'un job à gauche pour voir :
+
+- **Supprimer** : supprime le job et tout ce qu'il utilise.
+- **Vue compacte** : dessine toutes ses lignes plus fines.
+- **Statistiques** : attribut principal, dégâts de l'arme, ténacité, coup critique, détermination, coup direct et PV. Cliquez sur **Modifier** pour saisir les valeurs de votre propre équipement. Elles servent à estimer la taille des boucliers et des soins, et à savoir combien de dégâts le job peut encaisser. Chaque job démarre avec des statistiques typiques de son rôle.
+- **Capacités masquées** : les lignes que vous avez masquées. Cliquez sur × sur l'une d'elles pour la réafficher, ou sur **Tout restaurer**.
+- **Filtre** : affiche ou masque des types de capacités pour ce job uniquement. Une case ni cochée ni décochée suit le [Filtre](#view-filter) principal. Cliquez sur **Réinitialiser** pour revenir à ce comportement.
+
+Faites glisser le nom d'un job vers le haut ou vers le bas pour changer l'ordre des jobs. Double-cliquez dessus pour réduire le job.
+
+## Les tanks et la cible du boss
+
+La cible du boss compte pour les tankbusters et les atténuations réservées aux tanks. Double-cliquez sur la ligne vide d'un tank pour en faire la première cible du boss. Placez *Provocation* sur l'autre tank pour changer la cible à partir de ce moment. Pour qu'une Provocation ne change pas la cible, désactivez son réglage **Changes target**.

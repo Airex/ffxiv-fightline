@@ -216,10 +216,6 @@ app,
   flex-direction: column;
 }
 
-.mat-dialog-content {
-  max-height: 74vh !important;
-}
-
 .progress-fl {
   /* width: 60%; */
   height: 100%;
@@ -701,16 +697,6 @@ planarea .vis-labelset .vis-label .vis-inner.vis-hidden {
 
 .avatar-container {
   font: 10px/30px Helvetica, Arial, sans-serif !important;
-}
-
-.vertical-center-modal {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.vertical-center-modal .ant-modal {
-  top: 0;
 }
 
 .ant-drawer-content {

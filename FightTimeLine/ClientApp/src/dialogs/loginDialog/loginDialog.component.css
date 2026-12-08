@@ -1,0 +1,13 @@
+.login-dialog {
+	min-height: 215px;
+}
+
+.login-dialog__signup {
+	align-items: center;
+	display: flex;
+	gap: 4px;
+}
+
+.login-dialog__signup button {
+	padding: 0;
+}

@@ -1,29 +1,59 @@
-<div style="min-height: 560px; height: 560px; overflow: hidden">
-  <nz-layout>
-    <nz-sider style="overflow: auto; height: 100vh" customScroll>
-      <ul nz-menu [nzMode]="'inline'">
-        <li nz-menu-item [nzSelected]="true" (click)="showSection('basics')">
-          Basics
-        </li>
-        <!-- <li nz-menu-item (click)="showSection('Main menu')"> Main menu </li>
-        <li nz-menu-item (click)="showSection('Keyboard')"> Keyboard </li>
-        <li nz-menu-item (click)="showSection('Tools')"> Tools </li>
-        <li nz-menu-item (click)="showSection('View')"> View </li>
-        <li nz-menu-item (click)="showSection('Context menus')"> Context menus </li> -->
-      </ul>
-    </nz-sider>
-    <nz-layout style="height: 560px">
-      <nz-content
-        style="margin: 24px 2px 2px 10px; overflow: auto"
-        customScroll
-      >
-        <markdown [src]="'assets/docs/'+section+'.md'"></markdown>
-      </nz-content>
-    </nz-layout>
-  </nz-layout>
+<div class="help">
+  <nav class="help-nav" [attr.aria-label]="'help.topics' | translate">
+    <nz-input-group [nzPrefix]="searchIcon" [nzSuffix]="query ? clearIcon : undefined" class="help-search">
+      <input
+        nz-input
+        type="search"
+        [placeholder]="'help.search' | translate"
+        [attr.aria-label]="'help.search' | translate"
+        [ngModel]="query"
+        (ngModelChange)="search($event)"
+        (keydown.escape)="onSearchEscape($event)"
+      />
+    </nz-input-group>
+    <ng-template #searchIcon><i nz-icon nzType="search" aria-hidden="true"></i></ng-template>
+    <ng-template #clearIcon>
+      <i nz-icon nzType="close-circle" nzTheme="fill" class="help-clear" role="button"
+        [attr.aria-label]="'help.clearSearch' | translate" (click)="clearSearch()"></i>
+    </ng-template>
+
+    <div class="help-topics" customScroll>
+      <div *ngFor="let g of groups" class="help-group">
+        <div class="help-group-title">{{ g.group | translate }}</div>
+        <button
+          *ngFor="let s of g.sections"
+          type="button"
+          class="help-topic"
+          [class.active]="s.id === section"
+          [attr.aria-current]="s.id === section ? 'page' : null"
+          (click)="showSection(s.id)"
+        >
+          {{ s.titleKey | translate }}
+        </button>
+      </div>
+      <div *ngIf="matches === 0" class="help-empty">
+        {{ "help.noResults" | translate: { query: query } }}
+      </div>
+    </div>
+  </nav>
+
+  <article #content class="help-content" customScroll (click)="onContentClick($event)">
+    <markdown [src]="url" (error)="onMarkdownError()"></markdown>
+
+    <div class="help-pager">
+      <button *ngIf="previous" nz-button type="button" (click)="showSection(previous.id)">
+        <i nz-icon nzType="left"></i>{{ previous.titleKey | translate }}
+      </button>
+      <span class="help-pager-gap"></span>
+      <button *ngIf="next" nz-button nzType="primary" type="button" (click)="showSection(next.id)">
+        {{ next.titleKey | translate }}<i nz-icon nzType="right"></i>
+      </button>
+    </div>
+  </article>
+
   <div *nzModalFooter>
-    <button nz-button nzType="primary" (click)="this.dialogRef.destroy()">
-      {{ "dialog.cancel" | translate }}
+    <button nz-button nzType="primary" (click)="dialogRef.destroy()">
+      {{ "dialog.close" | translate }}
     </button>
   </div>
 </div>

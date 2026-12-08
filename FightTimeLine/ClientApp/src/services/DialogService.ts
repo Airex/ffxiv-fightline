@@ -1,11 +1,14 @@
 import { Injectable } from "@angular/core";
 import { LocalStorageService } from "./LocalStorageService";
-import { Observable } from "rxjs";
+import { firstValueFrom } from "rxjs";
 import * as D from "../dialogs";
 import { IFightSaveDialogData } from "../dialogs/fightSaveDialog/fightSaveDialog.component";
-import { NzModalService, NzModalState } from "ng-zorro-antd/modal";
+import { IHelpDialogData } from "../dialogs/helpDialog/helpDialog.component";
+import { ModalOptions, NzModalRef, NzModalService, NzModalState } from "ng-zorro-antd/modal";
 import { IBoss, IBossAbility, IFight, IJobStats } from "../core/Models";
 import { PresenterManager } from "../core/PresentationManager";
+import { TranslateService } from "@ngx-translate/core";
+import { marker } from "@biesbjerg/ngx-translate-extract-marker";
 
 @Injectable({
   providedIn: "root",
@@ -13,7 +16,8 @@ import { PresenterManager } from "../core/PresentationManager";
 export class DialogService {
   constructor(
     private dialogs: NzModalService,
-    private storage: LocalStorageService
+    private storage: LocalStorageService,
+    private translate: TranslateService
   ) {}
 
   public get isAnyDialogOpened(): boolean {
@@ -22,20 +26,28 @@ export class DialogService {
     );
   }
 
-  dialog: any;
+  private createDialog<TContent = unknown, TData = unknown, TResult = unknown>(
+    options: ModalOptions<TContent, TData, TResult>
+  ): NzModalRef<TContent, TResult> {
+    return this.dialogs.create<TContent, TData, TResult>({
+      nzCentered: true,
+      nzClosable: false,
+      nzKeyboard: false,
+      nzMaskClosable: false,
+      ...options,
+    });
+  }
+
+  private afterClose<TContent, TResult>(dialogRef: NzModalRef<TContent, TResult>): Promise<TResult> {
+    return firstValueFrom(dialogRef.afterClose);
+  }
 
   openLogin() {
-    const dialogRef = this.dialogs.create({
-      nzWrapClassName: "vertical-center-modal",
+    const dialogRef = this.createDialog<unknown, unknown, { signup?: boolean }>({
       nzContent: D.LoginDialog,
       nzTitle: "Login",
       nzWidth: 265,
-      nzClosable: false,
-      nzKeyboard: false,
-      nzOkDisabled: true,
-      nzCancelDisabled: true,
       nzFooter: null,
-      nzMaskClosable: false,
     });
     dialogRef.afterClose.subscribe((result) => {
       if (result && result.signup) {
@@ -48,18 +60,13 @@ export class DialogService {
   }
 
   openRegister(): Promise<any> {
-    const dialogRef = this.dialogs.create({
-      nzWrapClassName: "vertical-center-modal",
+    const dialogRef = this.createDialog({
       nzTitle: "Register",
       nzContent: D.RegisterDialog,
       nzWidth: 355,
-      nzClosable: false,
-      nzKeyboard: false,
-      nzOkDisabled: true,
-      nzCancelDisabled: true,
-      nzMaskClosable: false,
+      nzFooter: null,
     });
-    return this.toPromise(dialogRef.afterClose);
+    return this.afterClose(dialogRef);
   }
 
   openBossAttackAddDialog(
@@ -67,12 +74,9 @@ export class DialogService {
     presenter: PresenterManager,
     callBack: (b: any) => void
   ): void {
-    const dialogRef = this.dialogs.create({
-      nzWrapClassName: "vertical-center-modal",
+    const dialogRef = this.createDialog({
       nzTitle: null,
       nzWidth: 700,
-      nzClosable: false,
-      nzMaskClosable: false,
       nzContent: D.BossAttackDialog,
       nzData: bossAbility
     });
@@ -86,12 +90,9 @@ export class DialogService {
     jobStats: IJobStats,
     callBack: (b: { data: IJobStats }) => void
   ): void {
-    const dialogRef = this.dialogs.create({
-      nzWrapClassName: "vertical-center-modal",
+    const dialogRef = this.createDialog<unknown, IJobStats, { data: IJobStats }>({
       nzTitle: null,
       nzWidth: 450,
-      nzClosable: false,
-      nzMaskClosable: false,
       nzContent: D.CharacterDialogComponent,
       nzData: jobStats,
     });
@@ -102,17 +103,11 @@ export class DialogService {
   }
 
   openLoad(): void {
-    this.dialogs.create({
-      nzWrapClassName: "vertical-center-modal",
+    this.createDialog({
       nzTitle: "Load",
       nzContent: D.FightLoadDialog,
       nzWidth: 700,
-      nzClosable: false,
-      nzKeyboard: false,
-      nzOkDisabled: true,
-      nzCancelDisabled: true,
       nzFooter: null,
-      nzMaskClosable: false,
     });
   }
 
@@ -120,11 +115,9 @@ export class DialogService {
     code: string = null,
     noRedirect?: boolean
   ): Promise<any> {
-    const dialogRef = this.dialogs.create({
-      nzWrapClassName: "vertical-center-modal",
+    const dialogRef = this.createDialog({
       nzTitle: "Import from FFLogs",
       nzWidth: 700,
-      nzClosable: false,
       nzContent: D.FFLogsImportDialog,
       nzData: {
         code,
@@ -132,23 +125,18 @@ export class DialogService {
       },
     });
 
-    return this.toPromise(dialogRef.afterClose);
+    return this.afterClose(dialogRef);
   }
 
   openSaveBoss(name: string): Promise<any> {
-    const dialogRef = this.dialogs.create({
+    const dialogRef = this.createDialog({
       nzTitle: "Save",
       nzContent: D.BossSaveDialog,
       nzWidth: 700,
-      nzClosable: false,
-      nzKeyboard: false,
-      nzOkDisabled: true,
-      nzCancelDisabled: true,
       nzFooter: null,
-      nzMaskClosable: false,
       nzData: name,
     });
-    return this.toPromise(dialogRef.afterClose);
+    return this.afterClose(dialogRef);
   }
 
   /**
@@ -166,45 +154,26 @@ export class DialogService {
         return dataFn();
       },
     };
-    const dialogref = this.dialogs.create({
-      nzWrapClassName: "vertical-center-modal",
+    const dialogRef = this.createDialog<unknown, IFightSaveDialogData, IFight>({
       nzTitle: "Save",
       nzContent: D.FightSaveDialog,
       nzWidth: 700,
-      nzClosable: false,
-      nzKeyboard: false,
-      nzOkDisabled: true,
-      nzCancelDisabled: true,
       nzFooter: null,
-      nzMaskClosable: false,
       nzData: data,
     });
-    return this.toPromise(dialogref.afterClose);
+    return this.afterClose(dialogRef);
   }
 
-  private toPromise<T>(obs: Observable<T>): Promise<T> {
-    return new Promise((resolve, reject) => {
-      obs.subscribe(
-        (data) => {
-          resolve(data);
-        },
-        (error) => {
-          reject(error);
-        }
-      );
-    });
-  }
-
-  openHelp(): Promise<void> {
+  /** Opens the help, at the given section of HELP_SECTIONS if there is one. */
+  openHelp(section?: string): Promise<void> {
     const promise = new Promise<void>((resolve) => {
-      const dialogRef = this.dialogs.create({
-        nzWrapClassName: "vertical-center-modal",
-        nzTitle: "Help",
+      const dialogRef = this.createDialog<unknown, IHelpDialogData>({
+        nzTitle: this.translate.instant(marker("help.title")),
         nzContent: D.HelpDialog,
-        nzWidth: "80%",
-        nzClosable: false,
-        nzKeyboard: false,
-        nzMaskClosable: false,
+        nzWidth: "min(1100px, 92vw)",
+        nzClosable: true,
+        nzKeyboard: true,
+        nzData: { section },
       });
       dialogRef.afterClose.subscribe(() => {
         this.storage.setString("help_shown", "yes");
@@ -216,30 +185,22 @@ export class DialogService {
   }
 
   openSettings(): void {
-    this.dialogs.create({
-      nzWrapClassName: "vertical-center-modal",
+    this.createDialog({
       nzTitle: null,
       nzClassName: "settingsWindow",
       nzContent: D.SettingsDialog,
       nzWidth: "900px",
-      nzClosable: false,
     });
   }
 
   executeWithLoading(text: string, action: (ref: { close(): void }) => void) {
     let loadingDialogRef: any;
     setTimeout(() => {
-      loadingDialogRef = this.dialogs.create({
-        nzWrapClassName: "vertical-center-modal",
+      loadingDialogRef = this.createDialog({
         nzContent: D.LoadingDialog,
         nzTitle: null,
         nzWidth: 150,
-        nzClosable: false,
-        nzKeyboard: false,
-        nzOkDisabled: true,
-        nzCancelDisabled: true,
         nzFooter: null,
-        nzMaskClosable: false,
         nzData: text,
       });
 
@@ -250,29 +211,19 @@ export class DialogService {
   }
 
   openTable() {
-    this.dialogs.create({
-      nzWrapClassName: "vertical-center-modal",
+    this.createDialog({
       nzContent: D.TableViewDialog,
       nzTitle: null,
       nzWidth: "99%",
-      nzClosable: false,
-      nzKeyboard: false,
-      nzOkDisabled: true,
-      nzMaskClosable: false,
       nzData: {},
     });
   }
 
   openBossTemplates(needSave: boolean, boss?: IBoss) {
-    this.dialogs.create({
-      nzWrapClassName: "vertical-center-modal",
+    this.createDialog({
       nzContent: D.BossTemplatesDialog,
       nzTitle: null,
       nzWidth: "90%",
-      nzClosable: false,
-      nzKeyboard: false,
-      nzOkDisabled: true,
-      nzMaskClosable: false,
       nzData: {
         needSave,
         boss,
@@ -282,17 +233,12 @@ export class DialogService {
 
   openWhatsNew(change?: any, notes?: any): Promise<any> {
     const changes = change || notes;
-    const ref = this.dialogs.create({
-      nzWrapClassName: "vertical-center-modal",
+    const ref = this.createDialog({
       nzContent: D.WhatsNewDialog,
       nzTitle: "What's new",
       nzWidth: "90%",
-      nzClosable: false,
-      nzKeyboard: false,
-      nzOkDisabled: true,
-      nzMaskClosable: false,
       nzData: changes,
     });
-    return this.toPromise(ref.afterClose);
+    return this.afterClose(ref);
   }
 }

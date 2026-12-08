@@ -1,0 +1,52 @@
+# Boss attacks and phases
+
+## Adding and editing an attack
+
+Double-click an empty spot of the boss row to add an attack, or double-click an existing attack to edit it. The **Main** tab of the dialog has:
+
+| Field | Meaning |
+| --- | --- |
+| **Attack name** | Shown on the timeline. Attacks with the same name are listed as *Similar*. |
+| **Damage type** | *Physical*, *Magical* or *Unaspected*. Mitigation that works only on one type is counted only for that type. |
+| **Time** | `mm:ss` from the pull. Scroll the mouse wheel over the field to change it by 1 second. Hold **Shift** to change it by 10 seconds, or **Ctrl** to change it by 1 minute. |
+| **Color** | Colours the attack on the timeline and in tables. |
+| **Tags** | Labels you can filter by. Type any tag you like. Three tags also decide **who the attack hits** when mitigation is calculated: **Tank Buster** hits the boss's current target, **Share Damage** hits the tanks, and **AoE** hits everyone. |
+| **Attack source** | Which enemy uses it, for fights with several enemies. |
+| **Raw damage** | Damage before mitigation. Needed for death warnings and HP numbers. |
+| **Description** | Notes for your party, shown in the side panel and in tables. |
+
+- **Ok** saves this attack.
+- **Ok For All** saves the changes to **every attack with the same name**. This is handy to set the damage or tags of a mechanic that repeats.
+
+The **FFLogs sync** and **Phases sync** tabs are for [boss templates](#templates) and are explained there.
+
+## The attack in the side panel
+
+Click an attack to see:
+
+- its time, type, tags, source and description, with an ✎ button to edit it;
+- **Pinned**: an attack imported from FFLogs comes either from the boss's casts or from the damage your party took, and the Filter shows only one of the two (see [Filter and View options](#view-filter)). A pinned attack is shown whichever one you choose;
+- **Copy**: copies the attack and turns on the *Copy & Paste* tool. Double-click the boss row to paste it at that time.
+- the mitigation for this attack, explained in [Checking mitigation](#mitigation);
+- **Similar**: every attack with the same name. Click a time to jump to it, or **select all** to select every one of them.
+- **FFLogs data**: the real damage each player took, for imported fights.
+
+## Several attacks at once
+
+Select several attacks with **Ctrl**+click, or with *select all* in *Similar*. The side panel then shows:
+
+- **Distance**: the time between the first two selected attacks. Select exactly two to measure the gap between them;
+- **Copy** and **Remove** for all of them;
+- **Set Color** to colour all of them at once.
+
+To duplicate a whole sequence, select it, click **Copy**, and double-click the boss row where the copy should start. The attacks keep their spacing.
+
+## Phases
+
+Phases mark parts of the fight, such as downtime, intermissions or adds. They show as coloured bands on the boss row.
+
+1. Choose **Tools → Phases**.
+2. Double-click the boss row where the phase starts, then where it ends.
+3. Click **Phases** (the red button) to finish.
+
+Click a phase to give it a **comment** (its name) and a **colour**, or to **Remove** it. If phases overlap, clicking there lists all of them. Turn on **View → Phases in party area** to see the bands behind your party's rows too.

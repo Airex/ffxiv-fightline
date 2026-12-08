@@ -22,18 +22,6 @@ export class LoginDialogComponent implements OnInit {
     @Inject(authenticationServiceToken) private authenticationService: IAuthenticationService,
     private notification: ScreenNotificationsService,
     public dialogRef: NzModalRef) {
-
-    this.dialogRef.getConfig().nzFooter = [
-      {
-        label: "Cancel",
-        type: "primary",
-        onClick: () => this.dialogRef.destroy()
-      },
-      {
-        label: "Login",
-        onClick: () => this.onLoginClick()
-      }
-    ];
   }
 
   get f() { return this.loginForm.controls; }
