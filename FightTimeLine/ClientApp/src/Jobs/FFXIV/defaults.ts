@@ -1,4 +1,4 @@
-import { IJobStats, Role } from "../../core/Models";
+import { IJob, IJobStats, Role } from "../../core/Models";
 
 export const DefaultRoleStats: Record<Role, IJobStats> = {
   [Role.Tank]: {
@@ -47,4 +47,12 @@ export const DefaultRoleStats: Record<Role, IJobStats> = {
 
 export const DefaultJobStats : Record<string, IJobStats> = {
 
+}
+
+/**
+ * The stats a new job of the plan starts with: its own if it has them, else its role's.
+ * A copy, so a change to the stats of one job leaves the others alone.
+ */
+export function defaultStats(job: Pick<IJob, "name" | "role">): IJobStats {
+  return { ...(DefaultJobStats[job.name] || DefaultRoleStats[job.role]) };
 }

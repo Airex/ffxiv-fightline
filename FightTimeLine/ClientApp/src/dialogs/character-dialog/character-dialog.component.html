@@ -1,83 +1,105 @@
-<div style="min-height: 300px">
-  <form nz-form [formGroup]="editForm" (ngSubmit)="submitForm()">
-    <nz-form-item>
-      <nz-form-label [nzSpan]="12" nzFor="attackMagicPotency"
-        >Attack potency</nz-form-label
-      >
-      <nz-form-control [nzSpan]="12">
-        <nz-input-number
-          [nzMin]="0"
-          formControlName="attackMagicPotency"
-        ></nz-input-number>
-      </nz-form-control>
-    </nz-form-item>
-    <nz-form-item>
-      <nz-form-label [nzSpan]="12" nzFor="weaponDamage"
-        >Weapon Damage</nz-form-label
-      >
-      <nz-form-control [nzSpan]="12">
-        <nz-input-number
-          [nzMin]="0"
-          formControlName="weaponDamage"
-        ></nz-input-number>
-      </nz-form-control>
-    </nz-form-item>
-    <nz-form-item>
-      <nz-form-label [nzSpan]="12" nzFor="tenacity">Tenacity</nz-form-label>
-      <nz-form-control [nzSpan]="12">
-        <nz-input-number
-          [nzMin]="0"
-          formControlName="tenacity"
-        ></nz-input-number>
-      </nz-form-control>
-    </nz-form-item>
-    <nz-form-item>
-      <nz-form-label [nzSpan]="12" nzFor="criticalHit"
-        >Critical Hit</nz-form-label
-      >
-      <nz-form-control [nzSpan]="12">
-        <nz-input-number
-          [nzMin]="0"
-          formControlName="criticalHit"
-        ></nz-input-number>
-      </nz-form-control>
-    </nz-form-item>
-    <nz-form-item>
-      <nz-form-label [nzSpan]="12" nzFor="determination"
-        >Determination</nz-form-label
-      >
-      <nz-form-control [nzSpan]="12">
-        <nz-input-number
-          [nzMin]="0"
-          formControlName="determination"
-        ></nz-input-number>
-      </nz-form-control>
-    </nz-form-item>
-    <nz-form-item>
-      <nz-form-label [nzSpan]="12" nzFor="directHit"
-        >Direct Hit Rate</nz-form-label
-      >
-      <nz-form-control [nzSpan]="12">
-        <nz-input-number
-          [nzMin]="0"
-          formControlName="directHit"
-        ></nz-input-number>
-      </nz-form-control>
-    </nz-form-item>
-    <nz-form-item>
-      <nz-form-label [nzSpan]="12" nzFor="hp">HP</nz-form-label>
-      <nz-form-control [nzSpan]="12">
-        <nz-input-number [nzMin]="0" formControlName="hp"></nz-input-number>
-      </nz-form-control>
-    </nz-form-item>
-  </form>
+<div class="character" (keydown.enter)="onEnter($event)">
+  <header class="hero">
+    @if (data.job.icon) {
+      <img class="hero-icon" [src]="data.job.icon" alt="" />
+    }
+    <div class="hero-text">
+      <h3 class="hero-title">{{ data.job.title }}</h3>
+      <p class="hero-sub">
+        @if (data.job.subtitle) {
+          <span>{{ data.job.subtitle }} · </span>
+        }
+        <span>{{ "dialog.character.subtitle" | translate: { level: data.level } }}</span>
+      </p>
+    </div>
+  </header>
 
-  <div *nzModalFooter>
-    <button nz-button (click)="dialogRef.destroy()">
-      {{ "dialog.cancel" | translate }}
+  @if (memberGroups.length > 0) {
+    <div class="member">
+      <label class="member-label" for="character-member">{{ "dialog.character.party.label" | translate }}</label>
+      <div class="member-row">
+        <nz-select nzId="character-member" class="member-select" nzShowSearch nzAllowClear
+          [nzPlaceHolder]="'dialog.character.party.placeholder' | translate" [ngModel]="member"
+          (ngModelChange)="selectMember($event)">
+          @for (g of memberGroups; track g.party) {
+            <nz-option-group [nzLabel]="g.party">
+              @for (m of g.members; track trackMember($index, m)) {
+                <nz-option nzCustomContent [nzValue]="m.ref.partyId + '/' + m.ref.memberId" [nzLabel]="m.name">
+                  <span class="member-option">
+                    <span>{{ m.name }}</span>
+                    @if (m.stats?.hp) {
+                      <span class="member-hp">{{ m.stats.hp | number }} HP</span>
+                    }
+                  </span>
+                </nz-option>
+              }
+            </nz-option-group>
+          }
+        </nz-select>
+        <button nz-button type="button" [disabled]="!selectedMember?.stats" (click)="fillFromMember()"
+          [attr.title]="'dialog.character.party.fillHint' | translate">
+          <i nz-icon nzType="download" aria-hidden="true"></i><span>{{ "dialog.character.party.fill" | translate }}</span>
+        </button>
+      </div>
+      @if (selectedMember && !selectedMember.stats) {
+        <p class="member-hint">
+          {{ "dialog.character.party.noStats" | translate: { name: selectedMember.name } }}
+        </p>
+      }
+      @if (selectedMember) {
+        <label nz-checkbox class="member-save" [(ngModel)]="saveToMember">
+          {{ "dialog.character.party.saveTo" | translate: { name: selectedMember.name } }}
+        </label>
+      }
+    </div>
+  }
+
+  @for (g of groups; track g.id) {
+    <fieldset class="group">
+      <legend class="group-title">{{ "dialog.character.group." + g.id | translate }}</legend>
+      <p class="group-hint">{{ "dialog.character.hint." + g.id | translate }}</p>
+
+      @for (f of g.fields; track trackKey($index, f)) {
+        <div class="stat">
+          <label class="stat-label" [for]="'stat-' + f.key">
+            {{ "component.job.stat." + f.key | translate }}
+            @if (differs(f.key)) {
+              <span class="changed"
+                [attr.title]="'dialog.character.changed' | translate: { value: data.defaults[f.key] | number }"
+                [attr.aria-label]="'dialog.character.changed' | translate: { value: data.defaults[f.key] | number }"></span>
+            }
+          </label>
+          <nz-input-number class="stat-input" [nzId]="'stat-' + f.key" [nzMin]="0" [nzMax]="f.max" [nzStep]="1"
+            [nzPrecision]="0" [nzPlaceHolder]="'dialog.character.notSet' | translate" [(ngModel)]="values[f.key]"
+            [ngModelOptions]="{ standalone: true }"></nz-input-number>
+        </div>
+      }
+
+      @if (g.id === 'survival' && hpMissing) {
+        <p class="warning" role="status">
+          <i nz-icon nzType="warning" aria-hidden="true"></i>
+          {{ "dialog.character.hpMissing" | translate }}
+        </p>
+      }
+    </fieldset>
+  }
+
+  <p class="estimate" aria-live="polite">
+    <i nz-icon nzType="heart" aria-hidden="true"></i>
+    @if (estimate !== null) {
+      <span>{{ "dialog.character.estimate" | translate: { value: (estimate | number) } }}</span>
+    } @else {
+      <span>{{ "dialog.character.noEstimate" | translate }}</span>
+    }
+  </p>
+
+  <div *nzModalFooter class="footer">
+    <button nz-button type="button" nzType="link" class="defaults" [disabled]="atDefaults"
+      [attr.title]="'dialog.character.defaultsHint' | translate" (click)="resetToDefaults()">
+      <i nz-icon nzType="undo" aria-hidden="true"></i><span>{{ "dialog.character.defaults" | translate }}</span>
     </button>
-    <button nz-button nzType="primary" (click)="onSaveClick()">
-      {{ "dialog.ok" | translate }}
-    </button>
+    <span class="spacer"></span>
+    <button nz-button type="button" (click)="cancel()">{{ "dialog.cancel" | translate }}</button>
+    <button nz-button type="button" nzType="primary" (click)="save()">{{ "dialog.save" | translate }}</button>
   </div>
 </div>

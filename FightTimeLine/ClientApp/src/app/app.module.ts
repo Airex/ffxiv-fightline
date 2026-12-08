@@ -120,14 +120,15 @@ import { SettingsDialogColorTabComponent } from "../dialogs/settingsDialog/tabs/
 import { SettingsDialogFflogsTabComponent } from "../dialogs/settingsDialog/tabs/fflogs/fflogs.component";
 import { SettingsDialogTeamworkTabComponent } from "../dialogs/settingsDialog/tabs/teamwork/teamwork.component";
 import { SettingsDialogPresetsTabComponent } from "../dialogs/settingsDialog/tabs/presets/presets.component";
+import { SettingsDialogPartiesTabComponent } from "../dialogs/settingsDialog/tabs/parties/parties.component";
 import { AddJobComponent } from "../pages/fightline/addJob/addJob.component";
 import { MenuComponent } from "../pages/fightline/menu/menu.component";
 import { ToolsComponent } from "../pages/fightline/tools/tools.component";
 import { TableViewOptionsComponent } from "../components/tableviewoptions/tableviewoptions.component";
 import { RecentListComponent } from "../components/recent-list/recent-list.component";
 
-import { TranslateLoader, TranslateModule } from "@ngx-translate/core";
-import { TranslateHttpLoader } from "@ngx-translate/http-loader";
+import { TranslatePipe, provideTranslateService } from "@ngx-translate/core";
+import { provideTranslateHttpLoader } from "@ngx-translate/http-loader";
 import { MarkdownModule, provideMarkdown } from "ngx-markdown";
 import { provideNzDateFnsAdapter } from 'ng-zorro-antd/core/time';
 
@@ -202,10 +203,6 @@ export function getBaseUrl() {
   return environment.baseUrl;
 }
 
-export function HttpLoaderFactory(http: HttpClient): TranslateHttpLoader {
-  return new TranslateHttpLoader(http, "assets/i18n/lang_");
-}
-
 @NgModule({
   declarations: [
     //    BossTemplateComponent,
@@ -236,6 +233,7 @@ export function HttpLoaderFactory(http: HttpClient): TranslateHttpLoader {
     SettingsDialogFflogsTabComponent,
     SettingsDialogMainTabComponent,
     SettingsDialogPresetsTabComponent,
+    SettingsDialogPartiesTabComponent,
     SettingsDialogTeamworkTabComponent,
     SidepanelComponent,
     SingleAbilityComponent,
@@ -269,13 +267,7 @@ export function HttpLoaderFactory(http: HttpClient): TranslateHttpLoader {
     TextFieldModule,
     ReactiveFormsModule,
     VisModule,
-    TranslateModule.forRoot({
-      loader: {
-        provide: TranslateLoader,
-        useFactory: HttpLoaderFactory,
-        deps: [HttpClient],
-      },
-    }),
+    TranslatePipe,
     ...zorroModules,
   ],
   providers: [
@@ -306,6 +298,9 @@ export function HttpLoaderFactory(http: HttpClient): TranslateHttpLoader {
     ...Services.ServicesModuleComponents,
     VisStorageService,
     provideHttpClient(withXhr(), withInterceptorsFromDi()),
+    provideTranslateService({
+      loader: provideTranslateHttpLoader({ prefix: "assets/i18n/lang_", suffix: ".json" }),
+    }),
     provideMarkdown({ loader: HttpClient }),
     provideNzDateFnsAdapter(),
   ],

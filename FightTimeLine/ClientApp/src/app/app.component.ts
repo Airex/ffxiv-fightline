@@ -23,7 +23,7 @@ export class AppComponent implements OnInit {
     private dialogService: DialogService,
     private translate: TranslateService
   ) {
-    this.translate.setDefaultLang("en");
+    this.translate.setFallbackLang("en");
     this.translate.use((localStorage.getItem("lang") || "en").replace("jp", "ja"));
   }
 

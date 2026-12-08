@@ -48,11 +48,22 @@ Click the name of a job on the left to see:
 
 - **Compact view**: draws all its rows thinner.
 - **Remove**: removes the job and everything it uses.
-- **Stats**: main attribute, weapon damage, tenacity, critical hit, determination, direct hit and HP. Click **Edit** to enter your own gear's numbers. They are used to estimate shield and heal sizes and to tell how much damage the job survives. Each job starts with typical stats for its role.
+- **Stats**: HP, main attribute, weapon damage, determination, tenacity (tanks only), critical hit and direct hit. Click **Edit** to enter your own gear's numbers. HP tells which hits the job survives and sizes shields given as a share of max HP. The others size the heals and shields the job casts, and the dialog shows what 100 potency of them comes to. A dot marks a stat that is not the role's default, and **Role defaults** puts the typical stats back. Critical hit and direct hit are kept with the plan but not used in the estimates yet. Each job starts with typical stats for its role. A job from an FFLogs import gets its player's own max HP from the log.
 - **Hidden abilities**: the rows you hid. Click the eye of one to show it again, or **Restore all**.
 - **Filter**: shows or hides ability types for this job only. Each type has three choices: **Filter** follows the main [Filter](#view-filter), **Show** and **Hide** decide for this job. The number next to the title counts the types the job decides; **Reset** gives them all back to the main Filter.
 
 Drag a job's name up or down to change the order of the jobs. Double-click it to collapse the job.
+
+## Parties
+
+Save the players you raid with as a party, to add them to a new plan in one click with their names and stats.
+
+- **Save a party**: in **Add Job**, choose **Save as new party**. Every job of the plan becomes a member, with its player's name and its stats. After an [FFLogs import](#fflogs) the players come with their HP from the log. **Update "name"** saves the plan's stats to the members with the same names, and adds the players the party lacks.
+- **Add a party**: in **Add Job**, pick the party and click **Add party** to add every member the plan does not have yet, or click one member to add only them. A tick marks the members the plan has.
+- **Manage parties**: **Settings → Parties**, or **Manage** in Add Job. Rename or delete a party, add members with a name and a job, and give each member the stats of every job they play. The main job is the one the member is added as. An empty stat takes the role's value, shown in grey.
+- **In the stats dialog**: when the job's player is a member of a party, the dialog shows them. **Use their stats** fills the fields from the member, and **Save these stats to … as well** keeps the member up to date.
+
+Parties are kept in this browser.
 
 ## Tanks and the boss's target
 

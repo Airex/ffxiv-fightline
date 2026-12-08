@@ -48,11 +48,22 @@ Klicke links auf den Namen eines Jobs, um Folgendes zu sehen:
 
 - **Kompakte Ansicht**: zeichnet alle seine Zeilen schmaler.
 - **Entfernen**: entfernt den Job und alles, was er einsetzt.
-- **Werte**: Main attribute (Hauptattribut), Weapon damage (Waffenschaden), Tenacity (Unbeugsamkeit), Critical Hit (Kritischer Treffer), Determination (Entschlossenheit), Direct Hit (Direkter Treffer) und HP. Klicke auf **Bearbeiten**, um die Werte deiner eigenen Ausrüstung einzugeben. Sie werden verwendet, um die Größe von Schilden und Heilungen zu schätzen und um zu bestimmen, wie viel Schaden der Job übersteht. Jeder Job beginnt mit typischen Werten für seine Rolle.
+- **Werte**: HP, Main attribute (Hauptattribut), Weapon damage (Waffenschaden), Determination (Entschlossenheit), Tenacity (Unbeugsamkeit, nur Tanks), Critical Hit (Kritischer Treffer) und Direct Hit (Direkter Treffer). Klicke auf **Bearbeiten**, um die Werte deiner eigenen Ausrüstung einzugeben. Die HP bestimmen, welche Treffer der Job übersteht, und bemessen Schilde, die ein Anteil der maximalen HP sind. Die übrigen Werte bemessen die Heilungen und Schilde, die der Job wirkt, und der Dialog zeigt, was 100 Potenz davon ergeben. Ein Punkt markiert einen Wert, der nicht der Standardwert der Rolle ist, und **Standardwerte der Rolle** setzt die typischen Werte zurück. Critical Hit und Direct Hit werden mit dem Plan gespeichert, aber von den Schätzungen noch nicht genutzt. Jeder Job beginnt mit typischen Werten für seine Rolle. Ein Job aus einem FFLogs-Import bekommt die maximalen HP seines Spielers aus dem Log.
 - **Ausgeblendete Fähigkeiten**: die Zeilen, die du ausgeblendet hast. Klicke bei einer auf das Auge, um sie wieder anzuzeigen, oder auf **Alle wiederherstellen**.
 - **Filter**: blendet Fähigkeitstypen nur für diesen Job ein oder aus. Jeder Typ hat drei Möglichkeiten: **Filter** folgt dem Haupt-[Filter](#view-filter), **Zeigen** und **Ausblenden** entscheiden für diesen Job. Die Zahl neben dem Titel zählt die Typen, über die der Job selbst entscheidet; **Zurücksetzen** gibt sie alle an den Haupt-Filter zurück.
 
 Ziehe den Namen eines Jobs nach oben oder unten, um die Reihenfolge der Jobs zu ändern. Doppelklicke darauf, um den Job zusammenzuklappen.
+
+## Partys
+
+Speichere die Spieler, mit denen du raidest, als Party, um sie mit einem Klick samt Namen und Werten zu einem neuen Plan hinzuzufügen.
+
+- **Party speichern**: Wähle unter **Job hinzufügen** **Als neue Party speichern**. Jeder Job des Plans wird ein Mitglied, mit dem Namen seines Spielers und seinen Werten. Nach einem [FFLogs-Import](#fflogs) kommen die Spieler mit ihren HP aus dem Log. **„Name“ aktualisieren** speichert die Werte des Plans bei den Mitgliedern mit demselben Namen und fügt die Spieler hinzu, die der Party fehlen.
+- **Party hinzufügen**: Wähle unter **Job hinzufügen** die Party und klicke auf **Party hinzufügen**, um alle Mitglieder hinzuzufügen, die der Plan noch nicht hat, oder klicke auf ein Mitglied, um nur dieses hinzuzufügen. Ein Haken markiert die Mitglieder, die der Plan hat.
+- **Partys verwalten**: **Einstellungen → Partys** oder **Verwalten** unter Job hinzufügen. Benenne eine Party um oder lösche sie, füge Mitglieder mit Namen und Job hinzu und gib jedem Mitglied die Werte jedes Jobs, den es spielt. Der Hauptjob ist der, als der das Mitglied hinzugefügt wird. Ein leerer Wert nimmt den grau angezeigten Wert der Rolle.
+- **Im Werte-Dialog**: Ist der Spieler des Jobs Mitglied einer Party, zeigt der Dialog es an. **Werte übernehmen** füllt die Felder mit den Werten des Mitglieds, und **Diese Werte auch bei … speichern** hält das Mitglied aktuell.
+
+Partys werden in diesem Browser gespeichert.
 
 ## Tanks und das Ziel des Bosses
 

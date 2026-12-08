@@ -1,0 +1,191 @@
+/* Neutral greys with transparency, as in the other dialogs, so the dialog reads in the light and the dark theme. */
+
+.character {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.hero {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+}
+
+.hero-icon {
+  flex: none;
+  height: 40px;
+  width: 40px;
+}
+
+.hero-text {
+  min-width: 0;
+}
+
+.hero-title {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.hero-sub {
+  font-size: 12px;
+  margin: 2px 0 0;
+  opacity: 0.65;
+}
+
+.group {
+  border: 0;
+  border-top: 1px solid rgba(128, 128, 128, 0.25);
+  margin: 0;
+  min-width: 0;
+  padding: 10px 0 0;
+}
+
+.group-title {
+  border: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  margin: 0;
+  opacity: 0.65;
+  padding: 0;
+  text-transform: uppercase;
+  width: auto;
+}
+
+.group-hint {
+  font-size: 12px;
+  margin: 2px 0 8px;
+  opacity: 0.65;
+}
+
+.stat {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  padding: 3px 0;
+}
+
+.stat-label {
+  align-items: center;
+  display: inline-flex;
+  gap: 6px;
+}
+
+/* A stat that is not the role's default. */
+.changed {
+  background: #1890ff;
+  border-radius: 50%;
+  display: inline-block;
+  height: 6px;
+  width: 6px;
+}
+
+.stat-input {
+  flex: none;
+  width: 140px;
+}
+
+.warning {
+  align-items: baseline;
+  color: #d48806;
+  display: flex;
+  font-size: 12px;
+  gap: 6px;
+  margin: 6px 0 0;
+}
+
+.estimate {
+  align-items: baseline;
+  background: rgba(128, 128, 128, 0.1);
+  border-radius: 6px;
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 10px;
+}
+
+.estimate i {
+  color: #4ac312;
+}
+
+.footer {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+}
+
+.footer .spacer {
+  flex: 1;
+}
+
+/* the footer gives every button a left margin of its own */
+.footer .ant-btn + .ant-btn {
+  margin-left: 0;
+}
+
+.defaults {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.defaults i {
+  margin-right: 6px;
+}
+
+@media (max-width: 420px) {
+  .stat-input {
+    width: 112px;
+  }
+}
+
+/* ---- The party member the job is ---- */
+
+.member {
+  background: rgba(128, 128, 128, 0.08);
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px 10px;
+}
+
+.member-label {
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.75;
+}
+
+.member-row {
+  display: flex;
+  gap: 8px;
+}
+
+.member-select {
+  flex: 1;
+  min-width: 0;
+}
+
+.member-row i {
+  margin-right: 6px;
+}
+
+.member-option {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+}
+
+.member-hp {
+  font-size: 12px;
+  opacity: 0.6;
+}
+
+.member-hint {
+  font-size: 12px;
+  margin: 0;
+  opacity: 0.65;
+}

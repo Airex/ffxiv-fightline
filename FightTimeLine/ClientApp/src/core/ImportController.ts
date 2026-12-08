@@ -11,6 +11,13 @@ import * as Jobregistryserviceinterface from "../services/jobregistry.service-in
 import * as Parser from "./Parser";
 import { Holders } from "./Holders";
 import { RemoveBossAttackCommand } from "./commands/RemoveBossAttackCommand";
+import { ChangeJobStats } from "./commands/ChangeJobStats";
+import { defaultStats } from "../Jobs/FFXIV/defaults";
+
+/** HP the log gives that can be a player's: a broken or differently scaled value is left out. */
+export function isPlausibleHp(hp: number | undefined): hp is number {
+  return typeof hp === "number" && Number.isFinite(hp) && hp >= 1000 && hp <= 9999999;
+}
 
 export class ImportController {
 
@@ -36,10 +43,22 @@ export class ImportController {
 
       const defaultOrder = ["Tank", "Heal", "DD"];
       const sortOrder = settings.fflogsImport.sortOrderAfterImport;
+      const logHp = parser.playerMaxHp();
 
       parser.players.sort((a, b) => sortOrder.indexOf(defaultOrder[a.role]) - sortOrder.indexOf(defaultOrder[b.role])).forEach(it => {
         it.rid = this.idgen.getNextId(Models.EntryType.Job);
         commands.push(this.addJob(it.rid, it.job, it.actorName, null, false, false));
+        // as a job added by hand: without stats every shield was 0 and no HP was set.
+        // The HP is the player's own from the log when it has one
+        const job = this.jobRegistry.getJob(it.job);
+        if (job) {
+          const stats = defaultStats(job);
+          const hp = logHp.get(it.id);
+          if (isPlausibleHp(hp)) {
+            stats.hp = hp;
+          }
+          commands.push(new ChangeJobStats(it.rid, stats));
+        }
       });
 
       const context: FFLogsCollectors.ICollectorContext = {

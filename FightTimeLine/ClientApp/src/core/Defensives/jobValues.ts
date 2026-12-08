@@ -1,15 +1,17 @@
-import { JobMap } from "../Maps/JobMap";
-import { Role } from "../Models";
+import { IJob, IJobStats, Role } from "../Models";
 
-export function isCaster(job: JobMap) {
+/** A job of the plan as these functions read it: a JobMap, or only its job. */
+export type JobLike = { job: Pick<IJob, "name" | "role"> };
+
+export function isCaster(job: JobLike) {
   return job.job.role === Role.Caster || job.job.role === Role.Healer;
 }
 
-export function isTank(job: JobMap) {
+export function isTank(job: JobLike) {
   return job.job.role === Role.Tank;
 }
 
-export function traitModifiers(job: JobMap, level: number) {
+export function traitModifiers(job: JobLike, level: number) {
   // maim and mend trait
   if (isCaster(job)) {
     if (level >= 40) return 1.3;
@@ -19,7 +21,7 @@ export function traitModifiers(job: JobMap, level: number) {
   return 1;
 }
 
-export function attackModifier(job: JobMap) {
+export function attackModifier(job: JobLike) {
   switch (job.job.name) {
     case "GLA":
       return 95;
@@ -181,3 +183,36 @@ export const levelModifiers = {
   90: { Main: 390, Sub: 400, Div: 1900 },
   100: { Main: 440, Sub: 430, Div: 2780 },
 } as const;
+
+/**
+ * What 100 potency of healing or shield from the job comes to, before any buff, with the
+ * formula of the game as the plan uses it. The tank bonus of tenacity counts for tanks only,
+ * and the Maim and Mend trait for healers and casters. NaN when a stat it needs is not set.
+ */
+export function baseHeal(job: JobLike, stats: IJobStats, level: number): number {
+  const lvlModifier = levelModifiers[level] || levelModifiers[100]; // lets assume 100 if not found
+
+  const detVal =
+    Math.floor(
+      (140 * (stats.determination - lvlModifier.Main)) / lvlModifier.Div
+    ) / 10000;
+  const tenVal = isTank(job)
+    ? Math.floor(
+        (100 * (stats.tenacity - lvlModifier.Sub)) / lvlModifier.Div
+      ) / 10000
+    : 0;
+
+  const ap = stats.attackMagicPotency;
+  const weaponDamage =
+    Math.floor(
+      (lvlModifier.Main * attackModifier(job)) / 1000.0 + stats.weaponDamage
+    ) / 100.0;
+  const healPot =
+    Math.floor((569.0 * (ap - lvlModifier.Main)) / 1522.0 + 100) / 100.0;
+  return Math.floor(
+    Math.floor(
+      Math.floor(Math.floor(100 * healPot * weaponDamage) * (1 + detVal)) *
+        (1 + tenVal)
+    ) * (isCaster(job) ? traitModifiers(job, level) : 1)
+  );
+}

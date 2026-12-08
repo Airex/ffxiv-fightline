@@ -18,8 +18,12 @@ import {
 import * as _ from "lodash";
 import { FightTimeLineController } from "../../core/FightTimeLineController";
 import * as M from "../../core/Models";
+import { baseHeal } from "../../core/Defensives/jobValues";
+import { defaultStats } from "../../Jobs/FFXIV/defaults";
+import { JobToAdd, loadParties, saveParties, setMemberJob, updateMember } from "../../core/Parties";
+import { partyChoices } from "../../dialogs/character-dialog/character.model";
 import * as FF from "../../core/FFLogs";
-import { NgProgressbar } from "ngx-progressbar";
+import { NgProgressRef } from "ngx-progressbar";
 import { process } from "../../core/BossAttackProcessors";
 import { SidepanelComponent } from "../../components/sidepanel/sidepanel.component";
 import {
@@ -84,8 +88,8 @@ export class FightLineComponent implements OnInit, OnDestroy {
 
   @ViewChild("sidepanel", { static: true })
   sidepanel: SidepanelComponent;
-  @ViewChild("progressBar", { static: true })
-  progressBar: NgProgressbar;
+  @ViewChild("progressBar", { static: true, read: NgProgressRef })
+  progressBar: NgProgressRef;
   @ViewChild("planArea", { static: true })
   planArea: PlanAreaComponent;
   @ViewChildren(PingComponent) pings: QueryList<PingComponent>;
@@ -588,6 +592,11 @@ export class FightLineComponent implements OnInit, OnDestroy {
 
   addJob(jobName: string, actorName?: string): void {
     this.fightLineController.addJob(null, jobName, actorName, null, false);
+  }
+
+  /** Adds members of a saved party, with their names and stats, as one step to undo. */
+  addPartyMembers(jobs: JobToAdd[]): void {
+    this.fightLineController.addJobs(jobs);
   }
 
   showHelp(): Promise<void> {
@@ -1162,11 +1171,34 @@ export class FightLineComponent implements OnInit, OnDestroy {
       if (!job) {
         return;
       }
-      this.dialogService.openCharacterDialog({ ...job.stats }, (value) => {
-        if (value) {
-          this.fightLineController.setJobStats(id, value.data);
-        }
-      });
+      const level = this.visStorage.holders.level || 100;
+      this.dialogService
+        .openCharacterDialog({
+          stats: { ...job.stats },
+          defaults: defaultStats(job.job),
+          job: {
+            icon: job.job.icon,
+            title: job.actorName || job.fullName,
+            subtitle: job.actorName ? job.fullName : undefined,
+            role: job.job.role,
+          },
+          level,
+          estimate: (stats) => baseHeal(job, stats, level),
+          party: partyChoices(loadParties(this.storage), job.job.name, job.actorName),
+        })
+        .then((result) => {
+          if (!result) {
+            return;
+          }
+          if (result.changed) {
+            this.fightLineController.setJobStats(id, result.stats);
+          }
+          if (result.saveTo) {
+            const parties = updateMember(loadParties(this.storage), result.saveTo, (m) =>
+              setMemberJob(m, job.job.name, result.stats, "manual"));
+            saveParties(this.storage, parties);
+          }
+        });
     });
 
     dispatcher.on("toggleAttackPin").subscribe((value) => {

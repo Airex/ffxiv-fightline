@@ -37,6 +37,15 @@ export class JobMap extends BaseMap<string, DataGroup, IJobMapData> implements I
     return this.data.stats;
   }
 
+  /**
+   * Puts these stats in place of the job's. applyData merges, so it could not take a stat
+   * away: a stat emptied in the dialog came back, and undo kept the stats a change had added.
+   */
+  replaceStats(stats: IJobStats): void {
+    this.data.stats = { ...stats };
+    this.applyData();
+  }
+
   get collapsed(): boolean {
     return this.presenter.jobFilter(this.id).isCollapsed || false;
   }
@@ -80,6 +89,12 @@ export class JobMap extends BaseMap<string, DataGroup, IJobMapData> implements I
   public get translated() {
     // a translation can be missing or empty for a language
     return this.job.translation?.[this.presenter.language] || this.job.name;
+  }
+
+  /** The job's full name in the plan's language, as the Add Job panel shows it. */
+  public get fullName(): string {
+    const language = this.presenter.language;
+    return (language && this.job.fullNameTranslation?.[language]) || this.job.fullName || this.translated;
   }
 
   createJob(job: IJob, id: string, data: IJobMapData): DataGroup {
