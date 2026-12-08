@@ -1,0 +1,10 @@
+.google-link-dialog__button {
+	display: flex;
+	justify-content: center;
+	min-height: 44px;
+	width: 100%;
+}
+
+.google-link-dialog__unavailable {
+	margin: 8px 0 0;
+}

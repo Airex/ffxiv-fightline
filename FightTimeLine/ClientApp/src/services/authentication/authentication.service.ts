@@ -2,8 +2,15 @@ import { Injectable, EventEmitter, Output, Inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { map } from 'rxjs/operators';
 import { Observable, of, } from 'rxjs';
-import { IAuthenticationService } from "./authentication.service-interface";
+import { GoogleSignInOutcome, IAuthenticationService } from "./authentication.service-interface";
 import { User, UserStorageService } from '../UserStorageService';
+
+/** What the server answers a sign-in with Google. */
+type GoogleSignInResponse = {
+  registrationRequired?: boolean;
+  token?: string;
+  username?: string;
+};
 
 @Injectable()
 export class AuthenticationService implements IAuthenticationService {
@@ -24,14 +31,32 @@ export class AuthenticationService implements IAuthenticationService {
       .pipe(map((res: any) => {
         // login successful if there's a jwt token in the response
         if (res && res.token) {
-          // store username and jwt token in local storage to keep user logged in between page refreshes
-          this.storage.set({ username, token: res.token });
-          this.authenticatedChanged.emit();
-          this.usernameChanged.emit();
+          this.signedIn(username, res.token);
         } else {
           return this.logout();
         }
       }));
+  }
+
+  loginWithGoogle(credential: string): Observable<GoogleSignInOutcome> {
+    return this.http.post<GoogleSignInResponse>(this.basePath + 'api/google/signin', { credential })
+      .pipe(map((res) => {
+        if (res?.registrationRequired) {
+          return "registrationRequired";
+        }
+        this.signedInFrom(res);
+        return "signedIn";
+      }));
+  }
+
+  registerWithGoogle(credential: string, username: string): Observable<void> {
+    return this.http.post<GoogleSignInResponse>(this.basePath + 'api/google/register', { credential, username })
+      .pipe(map((res) => this.signedInFrom(res)));
+  }
+
+  linkGoogle(credential: string): Observable<void> {
+    // the "fightService" header has the token of this site sent: the account to link to
+    return this.http.post<void>(this.basePath + 'api/google/link', { credential }, { headers: { fightService: "true" } });
   }
 
   logout(): Observable<any> {
@@ -48,5 +73,20 @@ export class AuthenticationService implements IAuthenticationService {
 
   get username(): string {
     return this.user?.username || undefined;
+  }
+
+  private signedInFrom(res: GoogleSignInResponse | null): void {
+    if (!res?.token || !res.username) {
+      throw new Error("The server did not sign in");
+    }
+    // the server says the name: a Google credential does not carry it
+    this.signedIn(res.username, res.token);
+  }
+
+  private signedIn(username: string, token: string): void {
+    // store username and jwt token in local storage to keep user logged in between page refreshes
+    this.storage.set({ username, token });
+    this.authenticatedChanged.emit();
+    this.usernameChanged.emit();
   }
 }

@@ -17,9 +17,11 @@ import { FFXIVApiService } from "./FFxivApiService";
 import { VisStorageService } from "./VisStorageService";
 import { UserStorageService } from "./UserStorageService";
 import { SessionStorageService } from "./SessionStorageService";
+import { GoogleIdentityService } from "./GoogleIdentityService";
 
 export {
   IAuthenticationService,
+  GoogleIdentityService,
   DialogService,
   IFightService,
   RecentActivityService,
@@ -58,6 +60,7 @@ export const ServicesModuleComponents =
     fightServiceProvider,
     Gameserviceprovider.gameServiceProvider,
     UserStorageService,
+    GoogleIdentityService,
     VisStorageService,
     FFXIVApiService
   ];

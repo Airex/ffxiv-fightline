@@ -1,5 +1,6 @@
 using System;
 using System.Text;
+using FightTimeLine.Auth;
 using FightTimeLine.Contracts;
 using FightTimeLine.DataLayer;
 using FightTimeLine.Hubs;
@@ -50,6 +51,10 @@ namespace FightTimeLine
                              IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(Configuration["Jwt:Key"]!))
                         };
                    });
+
+               services.AddSingleton<TokenIssuer>();
+               // Google sign-in is offered only when Google:ClientId is set
+               services.AddSingleton<IGoogleTokenValidator, GoogleTokenValidator>();
 
                // SignalR keeps connections and groups in the memory of the process: so do these
                services.AddSingleton<IHubUsersStorage, InMemoryHubUsersStorage>();
