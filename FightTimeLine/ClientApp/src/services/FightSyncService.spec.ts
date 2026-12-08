@@ -253,6 +253,46 @@ describe("FightSyncService", () => {
     expect(service.pending).toBe(0);
   });
 
+  it("follows a fight once it is loaded", () => {
+    const session = service.open("f1", "Ann", handlers());
+    const order: string[] = [];
+
+    const loaded = service.startLoaded(session, 100, () => {
+      order.push(session.started ? "loaded after start" : "loaded");
+    });
+
+    expect(loaded).toBe(true);
+    expect(order).toEqual(["loaded"]);
+    expect(session.started).toBe(true);
+    expect(session.watermark).toBe(100);
+  });
+
+  it("does not follow a fight that could not be loaded", async () => {
+    const session = service.open("f1", "Ann", handlers());
+    const left = hub.left;
+    const old = hub.handlers;
+
+    const loaded = service.startLoaded(session, 100, () => {
+      throw new Error("cannot load");
+    });
+
+    expect(loaded).toBe(false);
+    expect(session.started).toBe(false);
+    expect(service.session).toBeNull();
+    expect(hub.left).toBeGreaterThan(left);
+
+    // what is done on the page does not reach the others
+    service.submit(op("1"));
+    old.onCommands?.({
+      fight: "f1",
+      prev: 100,
+      items: [{ id: 101, data: JSON.stringify({ name: "push", params: { v: "x" }, o: "other", n: 1 }) }],
+    });
+    await settle();
+    expect(fights.sent).toEqual([]);
+    expect(applied).toEqual([]);
+  });
+
   it("lets the page load the fight again by itself a few times only", () => {
     expect([service.mayReload(), service.mayReload(), service.mayReload()]).toEqual([true, true, true]);
     expect(service.mayReload()).toBe(false);

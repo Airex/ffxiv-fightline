@@ -722,33 +722,40 @@ export class FightLineComponent implements OnInit, OnDestroy {
 
             stored.subscribe({
               next: (page) => {
-                try {
-                  // jobs get the abilities and traits of a level when
-                  // they are added: set the level of the fight first
-                  this.visStorage.holders.level =
-                    this.presenterManager.fightLevel;
-                  this.gameService.jobRegistry.setLevel(
-                    this.presenterManager.fightLevel
-                  );
-                  this.fightLineController.loadFight(
-                    fight,
-                    loadedData,
-                    session.prepareReplay(
-                      (page && page.items) || [],
-                      (loadedData && loadedData.own) || undefined
-                    )
-                  );
-                  if (preset) {
-                    console.log("loading preset");
-                    this.fightLineController.loadPreset(preset);
+                const loaded = this.sync.startLoaded(
+                  session,
+                  Math.max((page && page.lastId) || 0, seq || 0),
+                  () => {
+                    // jobs get the abilities and traits of a level when
+                    // they are added: set the level of the fight first
+                    this.visStorage.holders.level =
+                      this.presenterManager.fightLevel;
+                    this.gameService.jobRegistry.setLevel(
+                      this.presenterManager.fightLevel
+                    );
+                    this.fightLineController.loadFight(
+                      fight,
+                      loadedData,
+                      session.prepareReplay(
+                        (page && page.items) || [],
+                        (loadedData && loadedData.own) || undefined
+                      )
+                    );
+                    if (preset) {
+                      console.log("loading preset");
+                      this.fightLineController.loadPreset(preset);
+                    }
                   }
-                } catch (error) {
-                  console.error(error);
+                );
+                if (!loaded) {
+                  // not followed: what is done on the page would change the fight of the others
                   this.notification.error(
                     "We are unable to load this fight. Dev team is already informed about this case"
                   );
+                  this.planArea.refresh();
+                  ref.close();
+                  return;
                 }
-                session.start(Math.max((page && page.lastId) || 0, seq || 0));
                 // after the fight is loaded: the window ends at its last boss attack
                 this.planArea.setInitialWindow(
                   this.fightLineController.getLatestBossAttackTime(),

@@ -130,6 +130,27 @@ export class FightSyncService {
     return session;
   }
 
+  /**
+   * Loads the fight of a session `open` gave and starts following it. When loading fails
+   * the fight is not followed: the page does not have the fight the others have, and what
+   * is done on it would change theirs.
+   * @param watermark every command of the fight with an id up to this one is in what `load` loads
+   * @returns false when loading failed
+   */
+  startLoaded(session: FightSyncSession, watermark: number, load: () => void): boolean {
+    try {
+      load();
+    } catch (error) {
+      console.error(error);
+      if (this.current === session) {
+        this.close();
+      }
+      return false;
+    }
+    session.start(watermark);
+    return true;
+  }
+
   /** A change made on this page, for the others that follow the fight. */
   submit(op: ILocalOp): void {
     if (this.current) {
