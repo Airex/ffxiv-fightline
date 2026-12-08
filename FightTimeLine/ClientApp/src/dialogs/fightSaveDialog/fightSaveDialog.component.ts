@@ -1,10 +1,11 @@
-import { Component, inject, Inject, Input, OnInit } from "@angular/core";
+import { Component, inject, Inject, Input, OnDestroy, OnInit } from "@angular/core";
 import { UntypedFormBuilder, UntypedFormControl } from "@angular/forms";
 import { IFight } from "../../core/Models";
 import { IFightService } from "../../services/fight/fight.service-interface";
 import { ScreenNotificationsService } from "../../services/ScreenNotificationsService";
 import { fightServiceToken } from "../../services/fight/fight.service-provider";
 import { NZ_MODAL_DATA, NzModalRef } from "ng-zorro-antd/modal";
+import { Subscription } from "rxjs";
 
 export interface IFightSaveDialogData {
   /** The fight as it was when the dialog was opened: its id and name are shown. */
@@ -22,7 +23,7 @@ export interface IFightSaveDialogData {
   styleUrls: ["./fightSaveDialog.component.css"]
 })
 
-export class FightSaveDialogComponent {
+export class FightSaveDialogComponent implements OnDestroy {
 
   constructor(
     private formBuilder: UntypedFormBuilder,
@@ -38,6 +39,9 @@ export class FightSaveDialogComponent {
   data: IFight = this.input.fight;
   submitted = false;
   private saving = false;
+  // cancelled or closed: a save that is still taking the fight is not sent
+  private closed = false;
+  private request: Subscription = null;
 
   onSaveClick(): void {
     this.save(false);
@@ -61,12 +65,15 @@ export class FightSaveDialogComponent {
 
     try {
       const current = await this.input.current();
+      if (this.closed) {
+        return;
+      }
       const fight: IFight = {
         ...current,
         id: asNew ? "" : this.data.id,
         name: this.data.name,
       };
-      this.service
+      this.request = this.service
         .saveFight(fight)
         .subscribe({
           next: (data) => {
@@ -93,7 +100,14 @@ export class FightSaveDialogComponent {
   }
 
   onNoClick(): void {
+    this.closed = true;
     this.dialogRef.destroy();
+  }
+
+  ngOnDestroy(): void {
+    this.closed = true;
+    this.request?.unsubscribe();
+    this.request = null;
   }
 
 }
