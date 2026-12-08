@@ -2,6 +2,7 @@
   <nav class="help-nav" [attr.aria-label]="'help.topics' | translate">
     <nz-input-group [nzPrefix]="searchIcon" [nzSuffix]="query ? clearIcon : undefined" class="help-search">
       <input
+        #searchInput
         nz-input
         type="search"
         [placeholder]="'help.search' | translate"
@@ -13,8 +14,11 @@
     </nz-input-group>
     <ng-template #searchIcon><i nz-icon nzType="search" aria-hidden="true"></i></ng-template>
     <ng-template #clearIcon>
-      <i nz-icon nzType="close-circle" nzTheme="fill" class="help-clear" role="button"
-        [attr.aria-label]="'help.clearSearch' | translate" (click)="clearSearch()"></i>
+      <!-- the button goes with the text: the focus goes back to the field -->
+      <button type="button" class="help-clear" [attr.aria-label]="'help.clearSearch' | translate"
+        [attr.title]="'help.clearSearch' | translate" (click)="clearSearch(); searchInput.focus()">
+        <i nz-icon nzType="close-circle" nzTheme="fill" aria-hidden="true"></i>
+      </button>
     </ng-template>
 
     <div class="help-topics" customScroll>

@@ -31,7 +31,8 @@ namespace FightTimeLine.Tests
                };
           }
 
-          private static BossData Template(string id = "", string userName = null, string data = "{}")
+          private static BossData Template(string id = "", string userName = null, string data = "{}",
+               bool isPrivate = false)
           {
                return new BossData
                {
@@ -39,6 +40,7 @@ namespace FightTimeLine.Tests
                     Name = "Template",
                     UserName = userName,
                     Data = data,
+                    IsPrivate = isPrivate,
                     Reference = 93,
                     Game = "ffxiv"
                };
@@ -101,7 +103,8 @@ namespace FightTimeLine.Tests
 
                var result = await Controller(fixture, "Bob").SaveBoss(Template(id, userName: "Alice", data: "changed"));
 
-               Assert.IsType<UnauthorizedResult>(result);
+               // 403, not 401: a 401 signs the page out, and Bob's token is good
+               Assert.IsType<ForbidResult>(result);
                Assert.Equal("{}", Stored(fixture).Data);
           }
 
@@ -115,6 +118,40 @@ namespace FightTimeLine.Tests
                Assert.IsType<UnauthorizedResult>(result);
                using var context = fixture.NewContext();
                Assert.Empty(context.Bosses);
+          }
+
+          [Fact]
+          public async Task Its_author_opens_a_private_template()
+          {
+               var fixture = new LogFixture();
+               var id = await SaveAsync(fixture, "Alice", Template(isPrivate: true));
+
+               var result = await Controller(fixture, "Alice").Boss(id);
+
+               Assert.IsType<BossData>(Assert.IsType<JsonResult>(result).Value);
+          }
+
+          [Fact]
+          public async Task Another_user_does_not_open_a_private_template()
+          {
+               var fixture = new LogFixture();
+               var id = await SaveAsync(fixture, "Alice", Template(isPrivate: true));
+
+               var result = await Controller(fixture, "Bob").Boss(id);
+
+               // 403, not 401: a 401 signs the page out, and Bob's token is good
+               Assert.IsType<ForbidResult>(result);
+          }
+
+          [Fact]
+          public async Task A_visitor_is_asked_to_sign_in_for_a_private_template()
+          {
+               var fixture = new LogFixture();
+               var id = await SaveAsync(fixture, "Alice", Template(isPrivate: true));
+
+               var result = await Controller(fixture, null).Boss(id);
+
+               Assert.IsType<UnauthorizedResult>(result);
           }
 
           [Fact]

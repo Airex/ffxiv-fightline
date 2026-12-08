@@ -231,6 +231,8 @@
 	"dialog.fightLoad.showDraft": "Show draft",
 	"dialog.fightLoad.doNotShowDraft": "Do not show draft",
 	"dialog.fightSave.fightName": "Fight name",
+	"dialog.fightSave.notYours": "This fight belongs to another user. Use \"Save as New\" to keep a copy of your own.",
+	"dialog.fightSave.notStored": "Your last changes have not reached the server yet, so the plan is not saved. Try again in a moment.",
 	"dialog.login.userName": "Username",
 	"dialog.login.password": "Password",
 	"dialog.login.doNotHaveAccount": "Do not have an account?",
@@ -534,5 +536,6 @@
 	"help.section.save-share": "Saving, sharing and co-op",
 	"help.section.settings": "Settings",
 	"help.section.shortcuts": "Mouse and keyboard",
-	"help.section.faq": "FAQ and troubleshooting"
+	"help.section.faq": "FAQ and troubleshooting",
+	"sync.reloadWaits": "Your last changes ({{count}}) have not reached the server yet. The page is loaded again as soon as they have."
 }

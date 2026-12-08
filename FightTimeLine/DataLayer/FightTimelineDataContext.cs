@@ -48,12 +48,29 @@ namespace FightTimeLine.DataLayer
      // A unique index lets any number of rows have no Google account (NULL).
      // PasswordHash, the same way,
      //   ALTER TABLE Users ADD COLUMN PasswordHash varchar(255) NULL;
+     // and the unique index of Name, which needs a column of a set length. Names used twice,
+     // or too long, have to be found and dealt with first: these two have to return nothing,
+     //   SELECT Name, COUNT(*) FROM Users GROUP BY Name HAVING COUNT(*) > 1;
+     //   SELECT Id, Name FROM Users WHERE CHAR_LENGTH(Name) > 255;
+     // then
+     //   ALTER TABLE Users MODIFY Name varchar(255) NULL;
+     //   CREATE UNIQUE INDEX IX_Users_Name ON Users (Name);
+     // MySQL compares names as the collation of the column does (in most, "Alice" is "alice"),
+     // in the index as in the query that finds names used twice.
      [Table("Users")]
      [Index(nameof(GoogleSubject), IsUnique = true)]
+     [Index(nameof(Name), IsUnique = true)]
      public class UserEntity
      {
+          public const int MaxNameLength = 255;
+
           [Key]
           public int Id { get; set; }
+          /// <summary>
+          /// Unique: the account is found by its name, at login and from the token. Registering
+          /// checks it first; the index refuses a name registered at the same time.
+          /// </summary>
+          [MaxLength(MaxNameLength)]
           public string Name { get; set; }
           /// <summary>
           /// The password as it was kept before passwords were hashed, in plain text. It is
@@ -72,8 +89,11 @@ namespace FightTimeLine.DataLayer
           /// <summary>
           /// The "sub" of the Google account linked to this one: the only thing kept from Google.
           /// It is stable for the account, unlike its email address.
+          /// A concurrency token: linking saves it only while it is still the one read, so that
+          /// two Google accounts linked at the same time do not both succeed, the later one kept.
           /// </summary>
           [MaxLength(255)]
+          [ConcurrencyCheck]
           public string GoogleSubject { get; set; }
      }
 
@@ -82,8 +102,14 @@ namespace FightTimeLine.DataLayer
      //   CREATE INDEX IX_Commands_Fight_Id ON Commands (Fight, Id);
      // and, for the fights themselves,
      //   CREATE INDEX IX_Fights_Identifier ON Fights (Identifier);
+     // Origin and Number, and their index, the same way,
+     //   ALTER TABLE Commands ADD COLUMN Origin varchar(64) NULL, ADD COLUMN Number int NULL;
+     //   CREATE UNIQUE INDEX IX_Commands_Fight_Origin_Number ON Commands (Fight, Origin, Number);
+     // Commands stored before, and those of clients that send no editing session, have NULL
+     // there: a unique index lets any number of rows have NULL.
      [Table("Commands")]
      [Index(nameof(Fight), nameof(Id))]
+     [Index(nameof(Fight), nameof(Origin), nameof(Number), IsUnique = true)]
      public class CommandEntity
      {
           [Key]
@@ -92,6 +118,14 @@ namespace FightTimeLine.DataLayer
           public string UserName { get; set; }
           public DateTimeOffset DateCreated { get; set; }
           public string Body { get; set; }
+          /// <summary>
+          /// The editing session that made the command. With <see cref="Number"/> it tells a
+          /// batch sent again from one sent for the first time, also after a restart.
+          /// </summary>
+          [MaxLength(64)]
+          public string Origin { get; set; }
+          /// <summary>Number of the command among those of its editing session.</summary>
+          public int? Number { get; set; }
      }
 
      [Table("Sessions")]

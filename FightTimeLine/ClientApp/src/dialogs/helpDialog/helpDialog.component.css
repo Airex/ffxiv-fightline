@@ -21,11 +21,17 @@
 }
 
 .help-clear {
+  background: none;
+  border: 0;
+  color: inherit;
   cursor: pointer;
+  line-height: 1;
   opacity: 0.5;
+  padding: 0;
 }
 
-.help-clear:hover {
+.help-clear:hover,
+.help-clear:focus-visible {
   opacity: 0.8;
 }
 

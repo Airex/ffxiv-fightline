@@ -1,5 +1,6 @@
 import { FFLogsService } from "./FFLogs-data.service";
 import { LocalStorageService } from "./LocalStorageService";
+import { SettingsService } from "./SettingsService";
 
 describe("FFLogsService.getCached", () => {
   const cacheKey = "test_cache";
@@ -122,5 +123,28 @@ describe("FFLogsService.getCached", () => {
 
     expect(await service.getCached(cacheKey, "a", 10, 10, load(huge))).toBe(huge);
     expect(stored()).toEqual([]);
+  });
+});
+
+describe("FFLogsService.getEvents", () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  // older versions cached boss-only and untranslated events under the bare code and
+  // instance too, so such an entry may hold other events than a full translated import needs
+  it("does not take the events older versions cached under the bare report and fight", async () => {
+    localStorage.setItem(
+      "events_cache",
+      JSON.stringify([{ key: "abc1", data: [{ type: "boss only" }], timestamp: new Date().toJSON() }])
+    );
+    const settings = { load: () => ({ fflogsImport: { translate: true } }) } as unknown as SettingsService;
+    const service = new FFLogsService(null, null, "", "", settings, new LocalStorageService());
+    // a report without the fight: nothing is loaded from FFLogs
+    jest.spyOn(service, "getFight").mockResolvedValue({ fights: [], friendlies: [], friendlyPets: [] } as any);
+
+    const parser = await service.getEvents("abc", 1, {}, () => {});
+
+    expect(parser.events).toBeNull();
   });
 });

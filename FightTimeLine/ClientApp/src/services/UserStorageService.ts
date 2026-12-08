@@ -44,7 +44,8 @@ export class UserStorageService {
     if (!this._user) {
       this.remember(this.storage.getObject<User>("currentUser"));
     }
-    if (this._user && (this._expiresAt === null || this._expiresAt <= this.now())) {
+    // a loop: the user another tab signed in meanwhile, taken instead, may have expired too
+    while (this._user && (this._expiresAt === null || this._expiresAt <= this.now())) {
       this.expire(this._user.token);
     }
     return this._user;
@@ -69,10 +70,17 @@ export class UserStorageService {
 
   /**
    * Signs the user out when the token is still the one kept: a request refused with an old
-   * token does not sign out a user who has signed in again meanwhile.
+   * token does not sign out a user who has signed in again meanwhile, in this tab or in
+   * another one (the tabs share the user kept, each has its own copy of it).
    */
   expire(token: string) {
     if (!this._user || this._user.token !== token) {
+      return;
+    }
+    const stored = this.storage.getObject<User>("currentUser");
+    if (stored?.token && stored.token !== token) {
+      // another tab signed in since this one read the user: that user is taken, not removed
+      this.remember(stored);
       return;
     }
     this.clear();

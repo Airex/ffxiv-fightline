@@ -28,6 +28,7 @@ import * as AddBossAttackCommand from "./commands/AddBossAttackCommand";
 import * as RemoveJobCommand from "./commands/RemoveJobCommand";
 import * as AddJobCommand from "./commands/AddJobCommand";
 import * as CombinedCommand from "./commands/CombinedCommand";
+import { SetBossCommand } from "./commands/SetBossCommand";
 import { IdGenerator } from "./Generators";
 import * as ImportController from "./ImportController";
 import * as M from "./Models";
@@ -106,6 +107,8 @@ export class FightTimeLineController {
       highlightLoaded: () => this.presenterManager.view.highlightLoaded,
       addTags: (t: string[]) => this.presenterManager.addTags(t),
       addSources: (s: string) => this.presenterManager.addSource(s),
+      boss: () => this.data.boss || null,
+      setBoss: (boss: M.IBoss | null) => { this.data.boss = boss || undefined; },
     }, (data: ICommandData) =>
       this.commandFactory.createFromData(data, this.presenterManager.view)
     );
@@ -155,13 +158,16 @@ export class FightTimeLineController {
   }
 
   loadBoss(boss: M.IBoss): void {
-    this.data.boss = boss;
-
     const loadData: SerializeController.IBossSerializeData = JSON.parse(
       boss.data
     );
+    // a template saved without attacks or without phases has none of them; it is read
+    // before anything is changed, so a template that cannot be read changes nothing
+    const attacks = Array.isArray(loadData?.attacks) ? loadData.attacks : [];
+    const downTimes = Array.isArray(loadData?.downTimes) ? loadData.downTimes : [];
 
-    const commands: Command[] = [];
+    // which template the plan has is undone with its attacks
+    const commands: Command[] = [new SetBossCommand(boss)];
 
     this.holders.bossAttacks.getAll().forEach((it) => {
       commands.push(
@@ -174,7 +180,7 @@ export class FightTimeLineController {
 
     commands.push(
       new AddBatchAttacksCommand.AddBatchAttacksCommand(
-        loadData.attacks.map(
+        attacks.map(
           (it) =>
             new AddBossAttackCommand.AddBossAttackCommand(
               it.id || this.idgen.getNextId(M.EntryType.BossAttack),
@@ -185,7 +191,7 @@ export class FightTimeLineController {
     );
 
     let index = 1;
-    for (const d of loadData.downTimes) {
+    for (const d of downTimes) {
       const nextId = d.id || this.idgen.getNextId(M.EntryType.BossDownTime);
       commands.push(
         new AddDowntimeCommand.AddDowntimeCommand(

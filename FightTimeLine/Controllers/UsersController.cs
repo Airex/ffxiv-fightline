@@ -41,7 +41,8 @@ namespace FightTimeLine.Controllers
       [CaptchaValidate]
       public async Task<IActionResult> CreateUser([FromBody] RegisterUserModel model)
       {
-         if (string.IsNullOrWhiteSpace(model?.Username) || string.IsNullOrEmpty(model.Password))
+         if (string.IsNullOrWhiteSpace(model?.Username) || string.IsNullOrEmpty(model.Password) ||
+             model.Username.Length > UserEntity.MaxNameLength)
             return BadRequest();
 
          _logger.LogInformation("Creating user for {User}", model.Username);
@@ -54,7 +55,19 @@ namespace FightTimeLine.Controllers
          var userEntity = new UserEntity { Name = model.Username };
          userEntity.PasswordHash = _passwords.Hash(userEntity, model.Password);
          await _dataContext.Users.AddAsync(userEntity);
-         var inserted = await _dataContext.SaveChangesAsync();
+         int inserted;
+         try
+         {
+            inserted = await _dataContext.SaveChangesAsync();
+         }
+         catch (DbUpdateException)
+         {
+            // the unique index of Name: the same name registered at the same time
+            if (!await _dataContext.Users.AsNoTracking().AnyAsync(entity => entity.Name == model.Username))
+               throw;
+            _logger.LogInformation("Duplicate user found for user {User}", model.Username);
+            return BadRequest();
+         }
          
          _logger.LogInformation("User {User} created with status: {Status}", model.Username, inserted > 0);
 

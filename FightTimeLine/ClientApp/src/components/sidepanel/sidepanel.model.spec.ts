@@ -1,6 +1,7 @@
 import { IAbilityFilter } from "../../core/Models";
 import {
   clampWidth,
+  descriptionLines,
   formatGap,
   jobFilterOverrides,
   jobFilterState,
@@ -21,6 +22,17 @@ const memory = (values: Record<string, string> = {}) => ({
 });
 
 describe("side panel model", () => {
+  describe("descriptionLines", () => {
+    it("turns runs of line breaks of text into one break", () => {
+      expect(descriptionLines("Reduces\n\ndamage\nby 20%")).toBe("Reduces<br/>damage<br/>by 20%");
+    });
+
+    it("turns runs of breaks of HTML into one break and keeps the colours", () => {
+      expect(descriptionLines('Increases mind.<br><br><span style="color:red;">Duration:</span> 30s<br />x'))
+        .toBe('Increases mind.<br/><span style="color:red;">Duration:</span> 30s<br/>x');
+    });
+  });
+
   describe("selectionKey", () => {
     it("is the same whatever order the items come in", () => {
       expect(selectionKey([{ id: "b" }, { id: "a" }])).toBe(selectionKey([{ id: "a" }, { id: "b" }]));

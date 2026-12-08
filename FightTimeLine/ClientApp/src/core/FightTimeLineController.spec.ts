@@ -1,7 +1,8 @@
 import { createController, createHolders } from "../tests/testFunctions";
 import { ChangeBossAttackCommand } from "./commands/ChangeBossAttackCommand";
-import { DamageType, IBossAbility, SettingsEnum, defaultFilter, defaultView } from "./Models";
+import { DamageType, IBoss, IBossAbility, SettingsEnum, defaultFilter, defaultView } from "./Models";
 import { Utils } from "./Utils";
+import { JobStanceMap } from "./Maps/index";
 
 function createFightLine() {
   localStorage.setItem("lang", "en");
@@ -288,6 +289,55 @@ describe("FightTimeLineController downtimes", () => {
   });
 });
 
+describe("FightTimeLineController boss templates", () => {
+  const template = (id: string, data: object): IBoss =>
+    ({ id, name: "Template " + id, userName: "", isPrivate: false, ref: 1, game: "ffxiv", data: JSON.stringify(data) });
+  const attackEntry = (name: string, offset: string) =>
+    ({ ability: { name, offset, type: DamageType.Magical } as IBossAbility });
+
+  it("loads a template saved without phases or without attacks", () => {
+    const fightLine = createFightLine();
+
+    fightLine.controller.loadBoss(template("a", { attacks: [attackEntry("Raidwide", "0:10")] }));
+    expect(fightLine.holders.bossAttacks.getAll().map((a) => a.attack.name)).toEqual(["Raidwide"]);
+    expect(fightLine.holders.bossDownTime.getAll()).toEqual([]);
+
+    fightLine.controller.loadBoss(template("b", { downTimes: [{ start: "1:00", end: "1:30", color: "#ff0000", comment: "" }] }));
+    expect(fightLine.holders.bossAttacks.getAll()).toEqual([]);
+    expect(fightLine.holders.bossDownTime.getAll().length).toBe(1);
+    expect(fightLine.controller.data.boss.id).toBe("b");
+  });
+
+  // saving the template after the undo wrote the old attacks over the template that was loaded
+  it("undoes the template together with its attacks, and redoes both", () => {
+    const fightLine = createFightLine();
+    fightLine.controller.loadBoss(template("a", { attacks: [attackEntry("Raidwide", "0:10")] }));
+    fightLine.controller.loadBoss(template("b", { attacks: [attackEntry("Buster", "0:20")] }));
+
+    fightLine.controller.undo();
+
+    expect(fightLine.controller.data.boss.id).toBe("a");
+    const saved = fightLine.controller.createSerializer().serializeBoss();
+    expect(saved.id).toBe("a");
+    expect(JSON.parse(saved.data).attacks.map((a: any) => a.ability.name)).toEqual(["Raidwide"]);
+
+    fightLine.controller.redo();
+
+    expect(fightLine.controller.data.boss.id).toBe("b");
+    expect(fightLine.holders.bossAttacks.getAll().map((a) => a.attack.name)).toEqual(["Buster"]);
+  });
+
+  it("keeps the template of the plan when the one to load cannot be read", () => {
+    const fightLine = createFightLine();
+    fightLine.controller.loadBoss(template("a", { attacks: [attackEntry("Raidwide", "0:10")] }));
+
+    expect(() => fightLine.controller.loadBoss({ ...template("b", {}), data: "not a template" })).toThrow();
+
+    expect(fightLine.controller.data.boss.id).toBe("a");
+    expect(fightLine.holders.bossAttacks.getAll().length).toBe(1);
+  });
+});
+
 describe("FightTimeLineController undo stack", () => {
   it("does not add an undo step when there is nothing to delete", () => {
     const fightLine = createFightLine();
@@ -391,6 +441,49 @@ describe("FightTimeLineController view", () => {
     fightLine.controller.applyView(presenter.view);
 
     expect(isVertical(fightLine)).toEqual([false]);
+  });
+});
+
+describe("FightTimeLineController jobs", () => {
+  // Stances come from fights saved and commands stored by older versions only
+  function addStance(fightLine: ReturnType<typeof createFightLine>, job: string, id: string) {
+    const ability = fightLine.holders.abilities.getByParentId(job)[0];
+    fightLine.holders.stances.add(new JobStanceMap(ability.presenter, id, ability, ability.ability, {
+      start: Utils.getDateFromOffset("0:10"),
+      end: Utils.getDateFromOffset("0:40"),
+    }));
+  }
+
+  it("removes the stances of a job that is removed, and puts them back on undo", () => {
+    const fightLine = createFightLine();
+    fightLine.controller.addJob("war", "WAR");
+    fightLine.controller.addJob("whm", "WHM");
+    addStance(fightLine, "war", "s1");
+    addStance(fightLine, "whm", "s2");
+
+    fightLine.controller.removeJob("war");
+
+    expect(fightLine.holders.stances.getAll().map((it) => it.id)).toEqual(["s2"]);
+
+    fightLine.controller.undo();
+
+    expect(fightLine.holders.stances.getAll().map((it) => it.id).sort()).toEqual(["s1", "s2"]);
+    const stance = fightLine.holders.stances.get("s1");
+    expect(stance.ability).toBe(fightLine.holders.abilities.getByParentId("war")[0]);
+    expect(Utils.formatTime(stance.start)).toBe("00:10");
+  });
+
+  it("removes the stances of a job when adding it is undone", () => {
+    const fightLine = createFightLine();
+    fightLine.controller.addJob("whm", "WHM");
+    fightLine.controller.addJob("war", "WAR");
+    addStance(fightLine, "war", "s1");
+    addStance(fightLine, "whm", "s2");
+
+    fightLine.controller.undo();
+
+    expect(fightLine.holders.jobs.get("war")).toBeUndefined();
+    expect(fightLine.holders.stances.getAll().map((it) => it.id)).toEqual(["s2"]);
   });
 });
 

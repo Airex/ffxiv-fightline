@@ -126,9 +126,9 @@ export const descriptionField = (language: string | undefined): string => {
   }
 };
 
-/** Line breaks of a description as single breaks of HTML. */
+/** Line breaks of a description, as text or as HTML, as single breaks of HTML. */
 export const descriptionLines = (text: string): string =>
-  text.replace(/\n+/g, "<br/>").replace(/(<br\/>)+/g, "<br/>");
+  text.replace(/\n+/g, "<br/>").replace(/(<br\s*\/?>\s*)+/gi, "<br/>");
 
 const KNOWN_SETTINGS = ["target", "changesTarget", "improvisationStacks", "healShield", "note", "activation", "critical"];
 

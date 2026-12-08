@@ -115,6 +115,9 @@ export class SerializeController {
     if (position && typeof position.seq === "number") {
       fightData.seq = position.seq;
       fightData.own = position.own;
+      if (position.sessions) {
+        fightData.sessions = position.sessions;
+      }
     }
     return {
       id: this.data.fight && this.data.fight.id || "",
@@ -289,12 +292,16 @@ export interface IFightSerializeData {
   // The editing session that saved and the number of its last command then: its commands
   // up to that one are in the saved data, also those the server stored later.
   own?: { o: string; n: number };
+  // By editing session, the number of its last command that is in the saved data: a command
+  // the server stored again after the save is not executed again. Older versions do not have it.
+  sessions?: { [origin: string]: number };
 }
 
 /** Where a fight is among its commands as it is saved. See IFightSerializeData. */
 export interface ISavePosition {
   seq: number;
   own?: { o: string; n: number };
+  sessions?: { [origin: string]: number };
 }
 
 export interface IBossSerializeData {

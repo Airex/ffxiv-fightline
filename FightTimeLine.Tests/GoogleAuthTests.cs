@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IdentityModel.Tokens.Jwt;
 using System.Linq;
 using System.Security.Claims;
+using System.Threading;
 using System.Threading.Tasks;
 using FightTimeLine.Auth;
 using FightTimeLine.Contracts;
@@ -12,6 +13,7 @@ using FightTimeLine.DataModels;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
@@ -24,18 +26,54 @@ namespace FightTimeLine.Tests
           public Dictionary<string, string> Subjects { get; } = new Dictionary<string, string>();
           public string ClientId { get; set; } = "client-id.apps.googleusercontent.com";
 
-          public Task<string> ValidateAsync(string credential)
+          /// <summary>Runs while the next credential is checked: another request made meanwhile.</summary>
+          public Func<Task> WhileNextChecked { get; set; }
+
+          public async Task<string> ValidateAsync(string credential)
           {
-               return Task.FromResult(credential != null && Subjects.TryGetValue(credential, out var subject) ? subject : null);
+               var meanwhile = WhileNextChecked;
+               WhileNextChecked = null;
+               if (meanwhile != null)
+                    await meanwhile();
+               return credential != null && Subjects.TryGetValue(credential, out var subject) ? subject : null;
+          }
+     }
+
+     /// <summary>
+     /// Plays another request saving at the same time as the next save: it runs first, and the
+     /// database then refuses the save, as a unique index does. The store in memory has no
+     /// unique indexes of its own.
+     /// </summary>
+     public sealed class ConcurrentSaveInterceptor : SaveChangesInterceptor
+     {
+          public Func<Task> BeforeNextSave { get; set; }
+
+          public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData,
+               InterceptionResult<int> result, CancellationToken cancellationToken = default)
+          {
+               var other = BeforeNextSave;
+               if (other == null)
+                    return result;
+               BeforeNextSave = null;
+               await other();
+               throw new DbUpdateException("Duplicate entry for a unique index");
           }
      }
 
      public sealed class AuthFixture
      {
-          private readonly DbContextOptions<FightTimelineDataContext> _options =
-               new DbContextOptionsBuilder<FightTimelineDataContext>()
+          private readonly DbContextOptions<FightTimelineDataContext> _options;
+
+          public AuthFixture()
+          {
+               _options = new DbContextOptionsBuilder<FightTimelineDataContext>()
                     .UseInMemoryDatabase(Guid.NewGuid().ToString("N"))
+                    .AddInterceptors(Concurrent)
                     .Options;
+          }
+
+          /// <summary>Another request that saves at the same time as the next save.</summary>
+          public ConcurrentSaveInterceptor Concurrent { get; } = new ConcurrentSaveInterceptor();
 
           public FakeGoogleTokenValidator Google { get; } = new FakeGoogleTokenValidator();
 
@@ -268,6 +306,45 @@ namespace FightTimeLine.Tests
           }
 
           [Fact]
+          public async Task A_name_registered_at_the_same_time_is_not_taken_again()
+          {
+               var fixture = new AuthFixture();
+               fixture.Google.Subjects["credential"] = "google-1";
+               fixture.Concurrent.BeforeNextSave = () => fixture.AddUserAsync("Bob", googleSubject: "google-2");
+
+               var result = await fixture.GoogleController()
+                    .Register(new GoogleRegisterModel { Credential = "credential", Username = "Bob" });
+
+               Assert.Equal(GoogleError.UsernameTaken, ErrorOf(Assert.IsType<ConflictObjectResult>(result)));
+               Assert.Equal("google-2", Assert.Single(fixture.Users()).GoogleSubject);
+          }
+
+          [Fact]
+          public async Task A_Google_account_registered_at_the_same_time_registers_once()
+          {
+               var fixture = new AuthFixture();
+               fixture.Google.Subjects["credential"] = "google-1";
+               fixture.Concurrent.BeforeNextSave = () => fixture.AddUserAsync("Alice", googleSubject: "google-1");
+
+               var result = await fixture.GoogleController()
+                    .Register(new GoogleRegisterModel { Credential = "credential", Username = "Bob" });
+
+               Assert.Equal(GoogleError.AlreadyRegistered, ErrorOf(Assert.IsType<ConflictObjectResult>(result)));
+               Assert.Equal("Alice", Assert.Single(fixture.Users()).Name);
+          }
+
+          [Fact]
+          public async Task A_save_refused_for_another_reason_is_not_taken_for_a_name_in_use()
+          {
+               var fixture = new AuthFixture();
+               fixture.Google.Subjects["credential"] = "google-1";
+               fixture.Concurrent.BeforeNextSave = () => Task.CompletedTask;
+
+               await Assert.ThrowsAsync<DbUpdateException>(() => fixture.GoogleController()
+                    .Register(new GoogleRegisterModel { Credential = "credential", Username = "Bob" }));
+          }
+
+          [Fact]
           public async Task Linking_lets_an_account_with_a_password_sign_in_with_Google()
           {
                var fixture = new AuthFixture();
@@ -325,6 +402,44 @@ namespace FightTimeLine.Tests
                     .Link(new GoogleCredentialModel { Credential = "other" });
 
                Assert.Equal(GoogleError.AccountHasOtherGoogle, ErrorOf(Assert.IsType<ConflictObjectResult>(result)));
+               Assert.Equal("google-1", Assert.Single(fixture.Users()).GoogleSubject);
+          }
+
+          [Fact]
+          public async Task Of_two_Google_accounts_linked_at_the_same_time_the_first_saved_is_kept()
+          {
+               var fixture = new AuthFixture();
+               await fixture.AddUserAsync("Alice", password: "secret");
+               fixture.Google.Subjects["first"] = "google-1";
+               fixture.Google.Subjects["second"] = "google-2";
+               IActionResult second = null;
+               // the second request reads the account, and saves, while the first checks its credential
+               fixture.Google.WhileNextChecked = async () => second = await fixture.GoogleController(signedInAs: "Alice")
+                    .Link(new GoogleCredentialModel { Credential = "second" });
+
+               var first = await fixture.GoogleController(signedInAs: "Alice")
+                    .Link(new GoogleCredentialModel { Credential = "first" });
+
+               Assert.IsType<NoContentResult>(second);
+               Assert.Equal(GoogleError.AccountHasOtherGoogle, ErrorOf(Assert.IsType<ConflictObjectResult>(first)));
+               Assert.Equal("google-2", Assert.Single(fixture.Users()).GoogleSubject);
+          }
+
+          [Fact]
+          public async Task The_same_Google_account_linked_twice_at_the_same_time_links()
+          {
+               var fixture = new AuthFixture();
+               await fixture.AddUserAsync("Alice", password: "secret");
+               fixture.Google.Subjects["credential"] = "google-1";
+               IActionResult second = null;
+               fixture.Google.WhileNextChecked = async () => second = await fixture.GoogleController(signedInAs: "Alice")
+                    .Link(new GoogleCredentialModel { Credential = "credential" });
+
+               var first = await fixture.GoogleController(signedInAs: "Alice")
+                    .Link(new GoogleCredentialModel { Credential = "credential" });
+
+               Assert.IsType<NoContentResult>(second);
+               Assert.IsType<NoContentResult>(first);
                Assert.Equal("google-1", Assert.Single(fixture.Users()).GoogleSubject);
           }
 
