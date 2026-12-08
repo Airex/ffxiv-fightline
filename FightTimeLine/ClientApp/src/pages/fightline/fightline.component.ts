@@ -388,7 +388,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
 
   importBossAttacksFromFFLogs(code: string = null): void {
     this.dialogService
-      .openImportFromFFLogs(code || this.fflogsCode, true)
+      .openImportFromFFLogs(code || this.fflogsCode)
       .then((result) => {
         if (!result) {
           return;

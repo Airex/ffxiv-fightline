@@ -51,6 +51,20 @@ describe("FFLogsService.getCached", () => {
     expect(calls).toBe(1);
   });
 
+  // a report FFLogs is still processing must not be kept: Try again has to ask FFLogs again
+  it("does not cache an item the caller does not want kept", async () => {
+    const keep = (data: { processing?: boolean }) => !data.processing;
+
+    const first = await service.getCached(cacheKey, "report", 10, 10, load({ processing: true }), keep);
+    const second = await service.getCached(cacheKey, "report", 10, 10, load({ fights: [] }), keep);
+    const third = await service.getCached(cacheKey, "report", 10, 10, load({ processing: true }), keep);
+
+    expect(first).toEqual({ processing: true });
+    expect(second).toEqual({ fights: [] });
+    expect(third).toEqual({ fights: [] });
+    expect(calls).toBe(2);
+  });
+
   it("keeps the other items that are still fresh", async () => {
     await service.getCached(cacheKey, "a", 10, 10, load());
     await service.getCached(cacheKey, "b", 10, 10, load());

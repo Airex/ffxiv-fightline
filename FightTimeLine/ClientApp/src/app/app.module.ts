@@ -42,10 +42,8 @@ import { MultipleDownTimeComponent } from "../components/multipleDowntime/multip
 import { AreaComponent } from "../components/area/area.component";
 import { BrowserAnimationsModule } from "@angular/platform-browser/animations";
 import { OffsetWheelDirective } from "../helpers/OffsetWheelDirective";
-import { FFLogsMatcherDirective } from "../helpers/FFLogsMatchDirective";
 import { CustomScrollDirective } from "../helpers/customScroll.directive";
 import { KeyHandlerDirective } from "../helpers/keyHandler.directive";
-import { KillsOnlyPipe } from "../helpers/KillsPipe";
 import { NoDraftsPipe } from "../helpers/NoDraftsPipe";
 import { PingComponent } from "../components/ping/ping.component";
 import * as Sentry from "@sentry/browser";
@@ -217,7 +215,6 @@ export function HttpLoaderFactory(http: HttpClient): TranslateHttpLoader {
     CellComponent,
     CustomScrollDirective,
     DownTimeComponent,
-    FFLogsMatcherDirective,
     FightLineComponent,
     FilterComponent,
     FilterComponent,
@@ -226,7 +223,6 @@ export function HttpLoaderFactory(http: HttpClient): TranslateHttpLoader {
     JobComponent,
     JobRolePipe,
     KeyHandlerDirective,
-    KillsOnlyPipe,
     MultipleAbilityComponent,
     MultipleAttackComponent,
     MultipleDownTimeComponent,

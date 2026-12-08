@@ -32,7 +32,7 @@ The numbers are estimates. Compare them with a real pull from FFLogs.
 ### The FFLogs import fails or shows old data.
 
 - Check that the link opens on FFLogs and that you can see the fight there.
-- Clear the stored FFLogs data with **Settings → Main → Clear Caches** and try again.
+- Clear the stored FFLogs data with **Settings → FFLogs import → Clear Caches** and try again.
 - Some very new fights may not be fully supported yet. Report them on GitHub (see below).
 
 ### The timeline looks out of place after a change.

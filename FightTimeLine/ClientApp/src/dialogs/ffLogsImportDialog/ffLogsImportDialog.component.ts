@@ -1,237 +1,262 @@
-import { Component, inject, Inject, Input, OnInit } from "@angular/core";
-import { Router } from "@angular/router";
-import { RecentActivityService } from "../../services/RecentActivitiesService";
-import { SettingsService } from "../../services/SettingsService";
-import { Utils } from "../../core/Utils";
-import { Fight, Parse, ReportFightsResponse, Zone } from "../../core/FFLogs";
-import { gameServiceToken } from "../../services/game.service-provider";
-import { IGameService } from "../../services/game.service-interface";
+import { AfterViewInit, Component, ElementRef, Inject, OnDestroy, OnInit, Optional, ViewChild } from "@angular/core";
 import { NZ_MODAL_DATA, NzModalRef } from "ng-zorro-antd/modal";
+import { Subscription } from "rxjs";
+import { ReportFightsResponse } from "../../core/FFLogs";
+import { parseFFLogsInput } from "../../pages/home/home.utils";
+import { IGameService } from "../../services/game.service-interface";
+import { gameServiceToken } from "../../services/game.service-provider";
+import { SettingsService } from "../../services/SettingsService";
+import {
+  bossIconUrl, FightGroup, FightRow, formatDuration, formatPercent, groupByZone, lastBossFight,
+  ParseRow, reportUrl, toFightRows, toParseRows,
+} from "./ffLogsImport.model";
+
+export interface FFLogsImportData {
+  /** The report to list, such as the one the current plan was imported from. */
+  code?: string;
+}
+
+export interface FFLogsImportResult {
+  reportId: string;
+  fightId: string;
+}
+
+/** What the body of the dialog shows. */
+export type ImportView = "parses" | "loading" | "report" | "noFights" | "processing" | "error";
+
+export type ParsesState = "noCharacter" | "loading" | "loaded" | "empty" | "error";
+
+interface ReportInfo {
+  code: string;
+  title: string;
+  owner: string;
+  start: number;
+  url: string;
+}
 
 @Component({
   selector: "ffLogsImportDialog",
   templateUrl: "./ffLogsImportDialog.component.html",
   styleUrls: ["./ffLogsImportDialog.component.css"],
 })
-export class FFLogsImportDialogComponent implements OnInit {
+export class FFLogsImportDialogComponent implements OnInit, AfterViewInit, OnDestroy {
+  @ViewChild("input") input?: ElementRef<HTMLInputElement>;
+  @ViewChild("body") body?: ElementRef<HTMLElement>;
+
+  text = "";
+  /** Shown once the user is done typing (Enter or leaving the field) and the text is not a report. */
+  invalid = false;
+  view: ImportView = "parses";
+
+  report: ReportInfo | null = null;
+  fights: FightRow[] = [];
+  groups: FightGroup[] = [];
+  killsOnly = true;
+  killCount = 0;
+
+  parsesState: ParsesState = "noCharacter";
+  parses: ParseRow[] = [];
+  character: { name: string; server: string } | null = null;
+
+  readonly formatDuration = formatDuration;
+  readonly formatPercent = formatPercent;
+  readonly bossIconUrl = bossIconUrl;
+
+  /** The report being shown or loaded. */
+  private code: string | null = null;
+  /** Answers to an older request are dropped: the user may have pasted another link meanwhile. */
+  private request = 0;
+  private parsesSubscription?: Subscription;
+
   constructor(
-    public dialogRef: NzModalRef,
-    @Inject(gameServiceToken)
-    public service: IGameService,
-    public recentService: RecentActivityService,
-    public settingsService: SettingsService,
-    private router: Router
+    private dialogRef: NzModalRef<FFLogsImportDialogComponent, FFLogsImportResult>,
+    @Inject(gameServiceToken) private service: IGameService,
+    private settingsService: SettingsService,
+    @Optional() @Inject(NZ_MODAL_DATA) private data: FFLogsImportData | null,
   ) {}
 
-  reportValue: string;
-  haveFFlogsChar: boolean;
-  zones: { key: string; value: Fight[] }[] = [];
-  parsesList: Parse[] = [];
-  data = inject(NZ_MODAL_DATA);
-  code: string = this.data?.code;
-  noRedirect?: boolean = this.data?.noRedirect;
-  searchAreaDisplay = "none";
-  listAreaDisplay = "none";
-  dialogContentHeight = "60px";
-  prevSearch: string = null;
-  killsOnly = true;
-  loadingParses = false;
-  matchValue =
-    "reports\\/([a-zA-Z0-9]{16})\\/?(?:(?:(?:#|[?]).*fight=([^&]*))|$)";
-
   ngOnInit(): void {
-    const importSettings = this.settingsService.load().fflogsImport;
-    this.haveFFlogsChar = !!(
-      importSettings &&
-      importSettings.characterName &&
-      importSettings.characterRegion &&
-      importSettings.characterServer);
+    this.loadParses();
+    if (this.data?.code) {
+      this.text = reportUrl(this.data.code);
+      this.onTextChange(this.text);
+    }
+  }
 
-    if (this.haveFFlogsChar) {
-      this.showSearchArea();
+  ngAfterViewInit(): void {
+    // after the modal's own focus handling
+    setTimeout(() => this.input?.nativeElement.focus());
+  }
+
+  ngOnDestroy(): void {
+    this.request++;
+    this.parsesSubscription?.unsubscribe();
+  }
+
+  get killsOnlyAvailable(): boolean {
+    return this.killCount > 0;
+  }
+
+  onTextChange(text: string): void {
+    this.invalid = false;
+    const reference = parseFFLogsInput(text);
+    if (!reference) {
+      // empty or not a report (yet): show the parses again
+      this.request++;
+      this.code = null;
+      this.report = null;
+      this.view = "parses";
+      return;
     }
 
+    if (reference.fight && reference.fight !== "last") {
+      this.close({ reportId: reference.code, fightId: reference.fight });
+      return;
+    }
+
+    if (reference.code === this.code && !reference.fight && this.view !== "error" && this.view !== "processing") {
+      return;
+    }
+    this.loadReport(reference.code, reference.fight === "last");
+  }
+
+  /** Enter or leaving the field: say so if the text is not a report. */
+  checkText(): void {
+    this.invalid = !!this.text.trim() && !parseFFLogsInput(this.text);
+  }
+
+  clearText(): void {
+    this.text = "";
+    this.onTextChange("");
+    this.input?.nativeElement.focus();
+  }
+
+  retry(): void {
     if (this.code) {
-      this.reportValue = "https://www.fflogs.com/reports/" + this.code;
+      this.loadReport(this.code, false);
     }
-    this.onSearch(this.reportValue);
   }
 
-  round(v) {
-    return Math.round(v);
+  setKillsOnly(killsOnly: boolean): void {
+    this.killsOnly = killsOnly && this.killsOnlyAvailable;
+    this.groups = groupByZone(this.fights, this.killsOnly);
   }
 
-  loadByFight(code: string, fight: string) {
-    if (fight !== "last") {
-      this.dialogRef.afterClose.subscribe(() => {
-        if (!this.noRedirect) {
-          this.router.navigateByUrl("fflogs/" + this.code + "/" + fight);
-        }
-      });
-      this.dialogRef.close({
-        reportId: this.code,
-        fightId: fight,
-      });
+  selectFight(fight: FightRow): void {
+    this.close({ reportId: this.code!, fightId: String(fight.id) });
+  }
+
+  selectParse(parse: ParseRow): void {
+    this.close({ reportId: parse.reportID, fightId: String(parse.fightID) });
+  }
+
+  cancel(): void {
+    this.dialogRef.destroy();
+  }
+
+  /** Boss icons come from FFLogs and some are missing: hide a broken one. */
+  hideImage(event: Event): void {
+    (event.target as HTMLElement).style.visibility = "hidden";
+  }
+
+  /** Arrow keys move between the rows of the list; Down from the field enters it. */
+  onListKey(event: KeyboardEvent): void {
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") {
       return;
+    }
+    const rows = Array.from(this.body?.nativeElement.querySelectorAll<HTMLElement>(".row") || []);
+    if (!rows.length) {
+      return;
+    }
+    const current = rows.indexOf(document.activeElement as HTMLElement);
+    let next: number;
+    if (current < 0) {
+      if (event.key === "ArrowUp") {
+        return;
+      }
+      next = 0;
     } else {
-      this.service.dataService
-        .getFight(code)
-        .then((it: ReportFightsResponse) => {
-          const id = it.fights[it.fights.length - 1].id;
-          this.onClick("" + id);
-          return;
-        });
+      next = current + (event.key === "ArrowDown" ? 1 : -1);
+    }
+    event.preventDefault();
+    if (next < 0) {
+      this.input?.nativeElement.focus();
+    } else if (next < rows.length) {
+      rows[next].focus();
     }
   }
 
-  searchByCode(code: string) {
-    this.loadingParses = true;
-    this.service.dataService
-      .getFight(code)
-      .then((it: ReportFightsResponse) => {
-        if (it.fights.length === 0) {
+  private loadReport(code: string, openLast: boolean): void {
+    const request = ++this.request;
+    this.code = code;
+    this.report = null;
+    this.view = "loading";
+
+    this.service.dataService.getFight(code)
+      .then((response: ReportFightsResponse) => {
+        if (request !== this.request) {
           return;
         }
-        const groupBy =
-          (key: string) =>
-          <T>(array: T[]) =>
-            array.reduce((objectsByKeyValue, obj) => {
-              const value = obj[key];
-              objectsByKeyValue[value] = (
-                objectsByKeyValue[value] || []
-              ).concat(obj);
-              return objectsByKeyValue;
-            }, {} as Record<string, T[]>);
+        if (!response || response.processing || !response.fights) {
+          this.view = "processing";
+          return;
+        }
 
-        const zones = groupBy("zoneName")(it.fights);
-        this.zones = Object.keys(zones).map((value) => ({
-          key: value,
-          value: zones[value],
-        }));
-        this.showListArea();
-      })
-      .finally(() => {
-        this.loadingParses = false;
-      });
-  }
-
-  loadParses() {
-    const settings = this.settingsService.load();
-    const importSettings = settings.fflogsImport;
-    if (this.haveFFlogsChar) {
-      this.loadingParses = true;
-      this.service.dataService
-        .getParses(
-          importSettings.characterName,
-          importSettings.characterServer,
-          importSettings.characterRegion
-        )
-        .subscribe(
-          (parses) => {
-            if (parses && parses.length > 0) {
-              this.parsesList = parses.sort(
-                (a, b) => b.startTime - a.startTime
-              );
-              this.showSearchArea();
-            }
-          },
-          (error) => {
-            console.error(error);
-            this.hideExtraAreas();
-          },
-          () => {
-            this.loadingParses = false;
+        this.fights = toFightRows(response.fights, response.phases);
+        if (openLast) {
+          const last = lastBossFight(this.fights);
+          if (last !== null) {
+            this.close({ reportId: code, fightId: String(last) });
+            return;
           }
-        );
-    }
+        }
+
+        this.report = {
+          code,
+          title: response.title,
+          owner: response.owner,
+          start: response.start,
+          url: reportUrl(code),
+        };
+        this.killCount = this.fights.filter(f => f.kill).length;
+        // a progression report may have no kill yet: list its wipes then
+        this.setKillsOnly(true);
+        this.view = this.fights.length ? "report" : "noFights";
+      })
+      .catch((error) => {
+        if (request !== this.request) {
+          return;
+        }
+        console.error(error);
+        this.view = "error";
+      });
   }
 
-  onSearch(data: string): void {
-    if (this.prevSearch === data) {
+  private loadParses(): void {
+    const fflogs = this.settingsService.load().fflogsImport;
+    if (!fflogs || !fflogs.characterName || !fflogs.characterServer || !fflogs.characterRegion) {
+      this.parsesState = "noCharacter";
       return;
     }
-    if (data === "") {
-      this.code = "";
-      this.hideExtraAreas();
-    }
-    this.prevSearch = data;
-    const r = new RegExp(this.matchValue, "igm");
-    const [_, code, fight] = r.exec(data) || [];
-    if (code) {
-      this.code = code;
-      if (fight) {
-        this.loadByFight(code, fight);
-      } else {
-        this.searchByCode(code);
-      }
-    } else {
-      if (!data) {
-        this.loadParses();
-      } else {
-        this.hideExtraAreas();
-      }
-    }
+
+    this.character = { name: fflogs.characterName, server: fflogs.characterServer };
+    this.parsesState = "loading";
+    this.parsesSubscription = this.service.dataService
+      .getParses(fflogs.characterName, fflogs.characterServer, fflogs.characterRegion)
+      .subscribe({
+        next: (parses) => {
+          this.parses = toParseRows(parses, this.service.jobRegistry.getJobs());
+          this.parsesState = this.parses.length ? "loaded" : "empty";
+        },
+        error: (error) => {
+          console.error(error);
+          this.parsesState = "error";
+        },
+      });
   }
 
-  private hideExtraAreas() {
-    this.dialogContentHeight = "60px";
-    this.searchAreaDisplay = "none";
-    this.listAreaDisplay = "none";
-  }
-
-  private showSearchArea() {
-    this.dialogContentHeight = "360px";
-    this.searchAreaDisplay = "none";
-    this.listAreaDisplay = "block";
-  }
-
-  private showListArea() {
-    this.dialogContentHeight = "360px";
-    this.searchAreaDisplay = "block";
-    this.listAreaDisplay = "none";
-  }
-
-  onClick(id: string) {
-    this.dialogRef.afterClose.subscribe(() => {
-      if (!this.noRedirect) {
-        this.router.navigateByUrl("fflogs/" + this.code + "/" + id);
-      }
-    });
-    this.dialogRef.close({
-      reportId: this.code,
-      fightId: id,
-    });
-  }
-
-  onMatch(data: string) {
-    this.onSearch(data);
-  }
-
-  getIcon(spec) {
-    return this.service.jobRegistry.getJobs().find((j) => j.fullName === spec)
-      .icon;
-  }
-
-  getBossIcon(id) {
-    return "https://assets.rpglogs.com/img/ff/bosses/" + id + "-icon.jpg";
-  }
-
-  formatTime(start: number, end: number): string {
-    const diff = end - start;
-    const date = new Date(
-      (new Date(2000, 1, 1, 0, 0, 0).valueOf() as number) + diff
-    );
-    return Utils.formatTime(date);
-  }
-
-  onParseClick(item: any) {
-    this.dialogRef.close({
-      reportId: item.reportID,
-      fightId: item.fightID,
-    });
-  }
-
-  onNoClick(): void {
-    this.dialogRef.close();
+  private close(result: FFLogsImportResult): void {
+    this.request++;
+    this.dialogRef.close(result);
   }
 }

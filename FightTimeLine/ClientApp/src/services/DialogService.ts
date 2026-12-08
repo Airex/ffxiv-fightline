@@ -5,6 +5,7 @@ import * as D from "../dialogs";
 import { IFightSaveDialogData } from "../dialogs/fightSaveDialog/fightSaveDialog.component";
 import { IHelpDialogData } from "../dialogs/helpDialog/helpDialog.component";
 import { LoginDialogResult } from "../dialogs/loginDialog/loginDialog.component";
+import { FFLogsImportData, FFLogsImportResult } from "../dialogs/ffLogsImportDialog/ffLogsImportDialog.component";
 import { IGoogleRegisterDialogData } from "../dialogs/googleRegisterDialog/googleRegisterDialog.component";
 import { ModalOptions, NzModalRef, NzModalService, NzModalState } from "ng-zorro-antd/modal";
 import { IBoss, IBossAbility, IFight, IJobStats } from "../core/Models";
@@ -141,18 +142,16 @@ export class DialogService {
     });
   }
 
-  openImportFromFFLogs(
-    code: string = null,
-    noRedirect?: boolean
-  ): Promise<any> {
-    const dialogRef = this.createDialog({
-      nzTitle: "Import from FFLogs",
-      nzWidth: 700,
+  /**
+   * Resolves to the chosen { reportId, fightId }, or undefined on Cancel.
+   * The caller decides what to do with it: open it as a plan, or take only its boss attacks.
+   */
+  openImportFromFFLogs(code: string = null): Promise<FFLogsImportResult | undefined> {
+    const dialogRef = this.createDialog<D.FFLogsImportDialog, FFLogsImportData, FFLogsImportResult>({
+      nzTitle: this.translate.instant(marker("dialog.fflogsImport.title")),
+      nzWidth: "min(720px, 94vw)",
       nzContent: D.FFLogsImportDialog,
-      nzData: {
-        code,
-        noRedirect,
-      },
+      nzData: { code },
     });
 
     return this.afterClose(dialogRef);

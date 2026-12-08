@@ -30,15 +30,21 @@ export class FFLogsService implements IDataService {
     itemKey: string,
     maxItems: number,
     cacheDays: number,
-    action: () => Promise<T>
+    action: () => Promise<T>,
+    /** Whether a freshly loaded value may be cached; one that is not is loaded again next time. */
+    keep: (data: T) => boolean = () => true
   ): Promise<T> {
     let cache = this.storage.getObject<ICacheItem<T>[]>(cacheKey) || [];
 
     const maxAge = 1000 * 60 * 60 * 24 * cacheDays;
 
-    const item = cache.find(
+    const cached = cache.find(
       (it) => it.key === itemKey && cacheItemAge(it) < maxAge
-    ) || { key: itemKey, timestamp: Date.now(), data: await action() };
+    );
+    const item = cached || { key: itemKey, timestamp: Date.now(), data: await action() };
+    if (!cached && !keep(item.data)) {
+      return item.data;
+    }
 
     item.timestamp = Date.now();
 
@@ -72,7 +78,9 @@ export class FFLogsService implements IDataService {
           code
         )}?translate=true&api_key=${this.apiKey}`;
         return await this.httpClient.get<ReportFightsResponse>(url).toPromise();
-      }
+      },
+      // FFLogs answers without fights while it is still processing a new report: ask again next time
+      (report) => !!report && !report.processing && !!report.fights
     );
   }
 
