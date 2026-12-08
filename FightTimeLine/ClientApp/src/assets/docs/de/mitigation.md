@@ -26,7 +26,7 @@ Die Zahlen sind Schätzungen aus den Job-Werten und den bekannten Werten der Fä
 
 ## Defensiv-Cooldowns
 
-Die Cooldowns, die während des Angriffs aktiv sind, nach Job gruppiert. Ein **>** mit einem Symbol zeigt, auf wen eine Einzelziel-Fähigkeit eingesetzt wird. Klicke auf eine Fähigkeit, um sie auf der Zeitleiste auszuwählen.
+Die Cooldowns, die während des Angriffs aktiv sind, nach Job gruppiert, mit dem Zeitpunkt jedes Einsatzes. Ein Pfeil und ein Symbol zeigen, auf wen eine Einzelziel-Fähigkeit eingesetzt wird. Klicke auf eine Fähigkeit, um sie auf der Zeitleiste auszuwählen.
 
 ## Verfügbare Defensiv-Cooldowns
 
@@ -36,7 +36,7 @@ Die Cooldowns, die zu diesem Zeitpunkt **nicht im Recast** sind und noch eingese
 
 ## Alle Warnungen auf einmal
 
-Wenn der Plan eine Warnung enthält, erscheint oben rechts eine rote ⚠-Schaltfläche. Klicke darauf, um jede Warnung im Kampf aufzulisten.
+Wenn der Plan eine Warnung enthält, erscheint oben rechts eine rote ⚠-Schaltfläche. Klicke darauf, um jede Warnung im Kampf in zeitlicher Reihenfolge aufzulisten. Klicke auf eine Warnung zu einem Angriff oder einer Fähigkeit, um das betroffene Element auszuwählen.
 
 ## Lücken auf der Zeitleiste erkennen
 

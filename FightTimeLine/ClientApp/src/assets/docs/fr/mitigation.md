@@ -26,7 +26,7 @@ Les nombres sont des estimations calculées à partir des statistiques des jobs 
 
 ## Défenses actives
 
-Les cooldowns actifs pendant l'attaque, regroupés par job. Un **>** suivi d'une icône indique sur qui une capacité monocible est utilisée. Cliquez sur une capacité pour la sélectionner sur la frise.
+Les cooldowns actifs pendant l'attaque, regroupés par job, avec le moment où chacun est utilisé. Une flèche et une icône indiquent sur qui une capacité monocible est utilisée. Cliquez sur une capacité pour la sélectionner sur la frise.
 
 ## Défenses disponibles
 
@@ -36,7 +36,7 @@ Les cooldowns qui **ne sont pas en recharge** à ce moment et qui pourraient enc
 
 ## Tous les avertissements d'un coup
 
-Quand le plan contient au moins un avertissement, un bouton rouge ⚠ apparaît en haut à droite. Cliquez dessus pour lister tous les avertissements du combat.
+Quand le plan contient au moins un avertissement, un bouton rouge ⚠ apparaît en haut à droite. Cliquez dessus pour lister tous les avertissements du combat, dans l'ordre chronologique. Cliquez sur un avertissement qui concerne une attaque ou une capacité pour la sélectionner.
 
 ## Voir les trous sur la frise
 

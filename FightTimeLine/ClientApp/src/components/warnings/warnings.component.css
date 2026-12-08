@@ -1,4 +1,35 @@
-.jobIcon {
-  width: 24px;
-  height: 24px;
+.list {
+  padding: 12px 16px 14px;
+}
+
+.warning {
+  align-items: flex-start;
+}
+
+.warning:disabled {
+  cursor: default;
+}
+
+.warning:disabled:hover {
+  background: none;
+}
+
+.icon {
+  color: var(--warn);
+  margin-top: 4px;
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.name {
+  font-weight: 600;
+}
+
+.message {
+  color: var(--ink-soft);
 }

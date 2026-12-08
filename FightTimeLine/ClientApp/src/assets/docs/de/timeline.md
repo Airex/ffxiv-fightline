@@ -28,6 +28,8 @@ Die Zeit wird als `minutes:seconds` (Minuten:Sekunden) ab dem Pull angezeigt. Di
 - Halte **Ctrl** gedrückt und klicke, um mehrere Elemente auszuwählen. Sind mehrere Angriffe oder Fähigkeiten ausgewählt, bietet die Seitenleiste Aktionen für alle gleichzeitig.
 - Klicke links auf den Namen eines Jobs oder einer Fähigkeit, um die zugehörigen Optionen zu sehen.
 
+Die Seitenleiste zeigt, was ausgewählt ist. Schließe sie mit **×** oder **Esc**, oder klicke auf eine leere Stelle der Zeitleiste. Ziehe ihren linken Rand, um sie breiter zu machen: Sie behält diese Breite. Klicke auf den Titel eines Abschnitts, etwa *Mitigation*, um ihn einzuklappen; er bleibt auch beim nächsten Element eingeklappt.
+
 ## Verschieben und entfernen
 
 - **Ziehe** ein ausgewähltes Element, um seinen Zeitpunkt zu ändern. Sind mehrere ausgewählt, bewegen sie sich gemeinsam.

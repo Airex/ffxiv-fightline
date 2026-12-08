@@ -1,22 +1,28 @@
-<div class="sidepanel-container">
-  <div class="sidepanel-full">
-    <div>{{'component.multipleAbility.header' | translate}}</div>
-    <div *ngIf="data.mode === 'default'">
-      <nz-button-group>
-        <button nz-button nzType="primary" (click)="remove()" nzDanger>{{'component.multipleAbility.remove' | translate}}</button>
-      </nz-button-group>
+<div class="sp-hero">
+  <div class="sp-hero-text">
+    <h2 class="sp-title">{{ "component.multipleAbility.header" | translate: { count: items.length } }}</h2>
+    <div class="sp-sub">
+      <span class="sp-time"><span nz-icon nzType="clock-circle"></span>{{ sorted[0]?.offset }} – {{ sorted[sorted.length - 1]?.offset }}</span>
+      <span class="sp-chip"><span nz-icon nzType="column-width"></span>{{ span }}</span>
     </div>
   </div>
-  <sidepanel-area header="{{'component.multipleAbility.selection' | translate}}">
-    <div>
-      <nz-tag *ngFor="let ab of items" nzMode="default">
-        <span>
-          <img class='abilityIcon' [src]="ab.ability.ability.icon" />
-          <span class='abilityName'>{{ab.ability.translated}}</span>
-          <i nz-icon nzType="clock-circle" theme="outline"></i>
-          <span class='abilityTime'>{{formatDate(ab.start)}}</span>
-        </span>
-      </nz-tag>
-    </div>
-  </sidepanel-area>
 </div>
+
+<div *ngIf="editable" class="sp-actions">
+  <button nz-button nzSize="small" nzDanger (click)="remove()">
+    <span nz-icon nzType="delete"></span>{{ "component.multipleAbility.remove" | translate }}
+  </button>
+</div>
+
+<sidepanel-area name="abilities.selection" [header]="'component.multipleAbility.selection' | translate" [count]="items.length">
+  <ul class="sp-list">
+    <li *ngFor="let ab of sorted; trackBy: trackById">
+      <button type="button" class="sp-row-btn" (click)="select(ab)">
+        <span class="sp-row-time">{{ ab.offset }}</span>
+        <img class="sp-row-icon" [src]="ab.ability.ability.icon" alt="" />
+        <span class="sp-row-name">{{ ab.ability.translated }}</span>
+        <img class="sp-row-icon job" [src]="ab.ability.job.job.icon" [alt]="ab.ability.job.translated" />
+      </button>
+    </li>
+  </ul>
+</sidepanel-area>

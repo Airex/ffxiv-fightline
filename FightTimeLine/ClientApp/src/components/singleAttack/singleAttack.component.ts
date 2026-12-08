@@ -1,23 +1,27 @@
-import { Component, OnDestroy, Inject } from "@angular/core";
+import { Component, Inject, OnDestroy } from "@angular/core";
+import { Subscription } from "rxjs";
 import * as M from "../../core/Models";
-import * as S from "../../services/index";
 import { Holders } from "../../core/Holders";
-import { BossAttackMap } from "../../core/Maps/index";
+import { BossAttackMap } from "../../core/Maps/BossAttackMap";
+import { Utils } from "../../core/Utils";
 import {
   calculateAvailDefsForAttack,
   calculateDefsForAttack,
   calculateMitigationForAttack,
-} from "src/core/Defensives/functions";
-import { VisStorageService } from "src/services/VisStorageService";
-import { IForSidePanel } from "src/core/Holders/BaseHolder";
-import { DispatcherPayloads } from "src/services/dispatcher.service";
-import { Subscription } from "rxjs";
+} from "../../core/Defensives/functions";
 import {
-  ISidePanelComponent,
-  SIDEPANEL_DATA,
-  SidepanelParams,
-} from "../sidepanel/ISidePanelComponent";
-import { DefsCalcResult, MitigationsResult, DefsCalcResultAbility, MitigationForAttack } from "src/core/Defensives/types";
+  DefsCalcResult,
+  DefsCalcResultAbility,
+  MitigationForAttack,
+  Warning,
+} from "../../core/Defensives/types";
+import { VisStorageService } from "../../services/VisStorageService";
+import { DispatcherPayloads, DispatcherService } from "../../services/dispatcher.service";
+import { ISidePanelComponent, SIDEPANEL_DATA, SidepanelParams } from "../sidepanel/ISidePanelComponent";
+import { percent } from "../sidepanel/sidepanel.model";
+
+type JobGroup<T> = { jobId: string; icon: string; name: string; abilities: T[] };
+type UsedDefensive = DefsCalcResultAbility & { time: string; targetIcon?: string };
 
 @Component({
   selector: "[singleAttack]",
@@ -25,73 +29,80 @@ import { DefsCalcResult, MitigationsResult, DefsCalcResultAbility, MitigationFor
   styleUrls: ["./singleAttack.component.css"],
 })
 export class SingleAttackComponent implements OnDestroy, ISidePanelComponent {
-  defs: DefsCalcResult = null;
-  availDefs: DefsCalcResult = null;
-  similar: BossAttackMap[] = null;
-  defStats: MitigationsResult = null;
-  ff: {
-    icon: string;
-    name: string;
-    data: { name: string; value: string }[];
-  }[] = [];
+  used: JobGroup<UsedDefensive>[] = [];
+  available: JobGroup<DefsCalcResultAbility>[] = [];
+  similar: BossAttackMap[] = [];
+  mitigations: MitigationForAttack[] = [];
+  warnings: Warning[] = [];
+  hasHpIncrease = false;
+  ff: { icon: string; name: string; data: { name: string; value: string }[] }[] = [];
 
-  items: IForSidePanel[];
+  items: BossAttackMap[];
   holders: Holders;
   defSolo = true;
   defParty = true;
   defSoloAv = true;
   defPartyAv = true;
-  sub: Subscription;
+  readonly percent = percent;
+  private sub: Subscription;
 
   constructor(
     private visStorage: VisStorageService,
     @Inject("DispatcherPayloads")
-    private dispatcher: S.DispatcherService<DispatcherPayloads>,
+    private dispatcher: DispatcherService<DispatcherPayloads>,
     @Inject(SIDEPANEL_DATA) public data: SidepanelParams
   ) {
-    this.items = this.data.items;
+    this.items = this.data.items as BossAttackMap[];
     this.holders = visStorage.holders;
-    this.sub = this.data.refresh.subscribe(() => {
-      this.refresh();
-    });
+    this.sub = this.data.refresh.subscribe(() => this.refresh());
     this.refresh();
   }
 
   get it(): BossAttackMap {
-    return this.items[0] as BossAttackMap;
+    return this.items[0];
   }
 
-  getType(id: number): string {
-    return M.DamageType[id];
+  get editable(): boolean {
+    return this.data.mode === "default";
   }
 
-  getTypeColor(id: number): string {
-    const type = id as M.DamageType;
-    switch (type) {
+  /** Pinning matters only for an attack imported from FFLogs: see the Filter. */
+  get canPin(): boolean {
+    return this.editable && (this.it.fromFFLogs || this.it.pinned);
+  }
+
+  get typeKey(): string {
+    switch (this.it.attack.type) {
       case M.DamageType.Physical:
-        return "red";
+        return "damageType.physical";
       case M.DamageType.Magical:
-        return "blue";
+        return "damageType.magical";
+      default:
+        return "damageType.unaspected";
     }
-    return "default";
   }
 
-  copy(value: BossAttackMap) {
-    this.dispatcher.dispatch("attackCopy", [value.id]);
+  get typeClass(): string {
+    switch (this.it.attack.type) {
+      case M.DamageType.Physical:
+        return "sp-chip-physical";
+      case M.DamageType.Magical:
+        return "sp-chip-magical";
+      default:
+        return "";
+    }
   }
 
-  calculateDefs(): DefsCalcResult {
-    const newLocal = calculateDefsForAttack(this.holders, this.it.id);
-    return newLocal;
+  copy() {
+    this.dispatcher.dispatch("attackCopy", [this.it.id]);
   }
 
-  calculateAvailDefs(): DefsCalcResult {
-    const abilities = calculateAvailDefsForAttack(this.holders, this.it.id);
-    return abilities;
+  edit() {
+    this.dispatcher.dispatch("attackEdit", this.it.id);
   }
 
-  edit(it) {
-    this.dispatcher.dispatch("attackEdit", it.id);
+  togglePin() {
+    this.dispatcher.dispatch("toggleAttackPin", this.it.id);
   }
 
   similarClick(attack: BossAttackMap) {
@@ -99,90 +110,89 @@ export class SingleAttackComponent implements OnDestroy, ISidePanelComponent {
   }
 
   similarAllClick() {
-    this.dispatcher.dispatch(
-      "similarAllClick",
-      this.similar.map((it) => it.id).concat([this.it.id])
-    );
+    this.dispatcher.dispatch("similarAllClick", this.similar.map(it => it.id).concat([this.it.id]));
   }
 
-  defenseClick(val: any) {
+  defenseClick(val: DefsCalcResultAbility) {
     this.dispatcher.dispatch("abilityClick", val.id);
   }
 
   availDefenseClick(val: DefsCalcResultAbility) {
-    const abilityMap = this.holders.abilities.getByParentAndAbility(
-      val.jobId,
-      val.ability.name
-    );
-    this.dispatcher.dispatch("availAbilityClick", {
-      abilityMap,
-      attackId: this.it.id,
-    });
+    const abilityMap = this.holders.abilities.getByParentAndAbility(val.jobId, val.ability.name);
+    this.dispatcher.dispatch("availAbilityClick", { abilityMap, attackId: this.it.id });
   }
 
-  pinnedChanged(val: boolean) {
-    this.dispatcher.dispatch("toggleAttackPin", this.it.id);
+  trackById(_: number, v: { id: string }) {
+    return v.id;
   }
 
-  getTargetIcon(ab): string {
-    const us = this.holders.itemUsages.get(ab.id);
-    const target = us?.getSettingData(M.SettingsEnum.Target);
-    if (target) {
-      const jobMap = this.holders.jobs.get(target.value);
-      return jobMap?.job?.icon;
-    }
-    return null;
-  }
-
-  avAbilitiVisible(item: DefsCalcResultAbility[]) {
-    return item.filter((i) => {
-      if (i.ability.levelAcquired > this.visStorage.presenter.fightLevel) {
-        return false;
-      }
-
-      if (i.ability.levelRemoved <= this.visStorage.presenter.fightLevel) {
-        return false;
-      }
-      return true;
-    });
-  }
-
-  hasHpIncrease(m:MitigationForAttack[]) {
-    return m.some(it => (it.hpIncrease || 0) > 0);
+  trackByJob(_: number, v: { jobId: string }) {
+    return v.jobId;
   }
 
   refresh() {
-    this.defs = this.calculateDefs();
-    this.availDefs = this.calculateAvailDefs();
-    this.similar = this.holders.bossAttacks
-      .filter(
-        (it) =>
-          it.isForFfLogs(
-            this.visStorage.presenter.filter.attacks.fflogsSource
-          ) &&
-          it.attack.name === this.it.attack.name &&
-          it.id !== this.it.id
-      )
-      .sort((a, b) => a.startAsNumber - b.startAsNumber);
-    this.defStats = calculateMitigationForAttack(
-      this.holders,
-      this.defs
-    );
-    this.ff = Object.keys(this.it.attack.fflogsData || {}).map((k) => ({
-      icon: this.holders.jobs.get(k)?.job?.icon || "",
-      name:
-        this.holders.jobs.get(k)?.actorName ||
-        this.holders.jobs.get(k)?.translated,
-      data: Object.keys(this.it.attack.fflogsData[k])
-        .filter((t) => this.it.attack.fflogsData[k][t])
-        .map((t) => ({
-          name: t,
-          value: this.it.attack.fflogsData[k][t],
-        })),
+    if (!this.it) {
+      return;
+    }
+    const defs = calculateDefsForAttack(this.holders, this.it.id);
+    const level = this.visStorage.presenter.fightLevel;
+
+    this.used = this.groups(defs, ab => ({
+      ...ab,
+      time: ab.start ? Utils.formatTime(ab.start) : "",
+      targetIcon: this.targetIcon(ab),
     }));
+    // what the jobs cannot have at the level of the fight is left out
+    this.available = this.groups(calculateAvailDefsForAttack(this.holders, this.it.id), ab => ab)
+      .map(g => ({
+        ...g,
+        abilities: g.abilities.filter(a => !(a.ability.levelAcquired > level) && !(a.ability.levelRemoved <= level)),
+      }))
+      .filter(g => g.abilities.length > 0);
+
+    const stats = calculateMitigationForAttack(this.holders, defs);
+    this.mitigations = stats.mitigations;
+    this.warnings = stats.warnings || [];
+    this.hasHpIncrease = this.mitigations.some(m => (m.hpIncrease || 0) > 0);
+
+    const source = this.visStorage.presenter.filter?.attacks?.fflogsSource;
+    this.similar = this.holders.bossAttacks
+      .filter(it => it.isForFfLogs(source) && it.attack.name === this.it.attack.name && it.id !== this.it.id)
+      .sort((a, b) => a.startAsNumber - b.startAsNumber);
+
+    const fflogs = this.it.attack.fflogsData || {};
+    this.ff = Object.keys(fflogs).map(k => {
+      const job = this.holders.jobs.get(k);
+      return {
+        icon: job?.job?.icon || "",
+        name: job?.actorName || job?.translated || k,
+        data: Object.keys(fflogs[k])
+          .filter(t => fflogs[k][t])
+          .map(t => ({ name: t, value: fflogs[k][t] })),
+      };
+    });
   }
 
   ngOnDestroy(): void {
     this.sub.unsubscribe();
+  }
+
+  private groups<T>(result: DefsCalcResult, map: (ab: DefsCalcResultAbility) => T): JobGroup<T>[] {
+    return result.defs
+      .filter(d => d.abilities.length > 0)
+      .map(d => {
+        const job = this.holders.jobs.get(d.jobId);
+        return {
+          jobId: d.jobId,
+          icon: d.job.icon,
+          name: job?.actorName || job?.translated || d.job.name,
+          abilities: d.abilities.map(map),
+        };
+      });
+  }
+
+  private targetIcon(ab: DefsCalcResultAbility): string | undefined {
+    const target = this.holders.itemUsages.get(ab.id)?.getSettingData(M.SettingsEnum.Target);
+    return target?.value ? this.holders.jobs.get(target.value)?.job?.icon : undefined;
   }
 }

@@ -1,71 +1,51 @@
-import { Component, OnInit, OnDestroy, Inject } from "@angular/core";
-import * as M from "../../core/Models";
-import * as S from "../../services";
-import { Holders } from "../../core/Holders";
-import { Utils } from "../../core/Utils";
-import { BossDownTimeMap } from "../../core/Maps";
-import { VisStorageService } from "src/services/VisStorageService";
-import { DispatcherPayloads } from "src/services/dispatcher.service";
+import { Component, Inject, OnDestroy } from "@angular/core";
 import { Subscription } from "rxjs";
+import { BossDownTimeMap } from "../../core/Maps/BossDownTimeMap";
+import { Utils } from "../../core/Utils";
+import { DispatcherPayloads, DispatcherService } from "../../services/dispatcher.service";
 import { ISidePanelComponent, SIDEPANEL_DATA, SidepanelParams } from "../sidepanel/ISidePanelComponent";
 
-
-
+/** The phases at the time clicked, when they overlap there. */
 @Component({
   selector: "multipleDowntime-area",
   templateUrl: "./multipleDowntime.component.html",
   styleUrls: ["./multipleDowntime.component.css"],
 })
 export class MultipleDownTimeComponent implements OnDestroy, ISidePanelComponent {
-
-  items: any[];
-  holders: Holders;
-  sub: Subscription;
+  items: BossDownTimeMap[];
+  rows: { id: string; comment: string; color: string; from: string; to: string }[] = [];
+  private sub: Subscription;
 
   constructor(
-    private visStorage: VisStorageService,
-    @Inject("DispatcherPayloads") private dispatcher: S.DispatcherService<DispatcherPayloads>,
-    @Inject(SIDEPANEL_DATA)
-    public data: SidepanelParams) {
-    this.items = this.data.items;
-    this.holders = this.visStorage.holders;
-
-    this.sub = this.data.refresh.subscribe(() => {
-      this.refresh();
-    });
-
+    @Inject("DispatcherPayloads") private dispatcher: DispatcherService<DispatcherPayloads>,
+    @Inject(SIDEPANEL_DATA) public data: SidepanelParams
+  ) {
+    this.items = this.data.items as BossDownTimeMap[];
+    this.sub = this.data.refresh.subscribe(() => this.refresh());
     this.refresh();
-
   }
-
-  get its(): BossDownTimeMap[] {
-    return this.items;
-  }
-
-  getType(id: number): string {
-    return M.DamageType[id];
-  }
-
-  formatDate(date: Date) {
-    return Utils.formatTime(date);
-  }
-
 
   refresh() {
-    // this.color = this.it.color;
-    // this.from = Utils.formatTime(this.it.start);
-    // this.to = Utils.formatTime(this.it.end);
-    // this.initialComment = this.comment = this.it.comment;
+    this.rows = [...this.items]
+      .sort((a, b) => (a.start.valueOf() as number) - (b.start.valueOf() as number))
+      .map(d => ({
+        id: d.id,
+        comment: d.comment,
+        color: d.color,
+        from: Utils.formatTime(d.start),
+        to: Utils.formatTime(d.end),
+      }));
   }
 
-  onSelectClick(item: BossDownTimeMap) {
-    this.dispatcher.dispatch("selectDowntimes", item.id);
+  select(id: string) {
+    this.dispatcher.dispatch("selectDowntimes", id);
   }
 
-
+  trackById(_: number, v: { id: string }) {
+    return v.id;
+  }
 
   ngOnDestroy(): void {
     this.sub.unsubscribe();
   }
-
 }

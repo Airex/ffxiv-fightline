@@ -1,283 +1,181 @@
-<div class="sidepanel-container">
-  <div class="sidepanel-full">
-    <div>
-      <span class="abilityName">{{ it.attack.name }}</span>
-      <a *ngIf="data.mode === 'default'" class="edit" (click)="edit(it)">
-        <i nz-icon nzType="edit" nzTheme="twotone"></i
-      ></a>
+<div class="sp-hero">
+  <div class="sp-hero-text">
+    <h2 class="sp-title">{{ it.attack.name }}</h2>
+    <div class="sp-sub">
+      <span class="sp-time"><span nz-icon nzType="clock-circle"></span>{{ it.offset }}</span>
+      <span class="sp-chip" [ngClass]="typeClass">{{ typeKey | translate }}</span>
+      <span *ngIf="it.attack.source" class="sp-chip sp-chip-source">{{ it.attack.source }}</span>
+      <span *ngFor="let t of it.attack.tags" class="sp-chip">{{ t }}</span>
+      <span *ngIf="it.damageValue" class="sp-chip">{{ "component.singleAttack.rawDamage" | translate: { value: it.damageValue } }}</span>
     </div>
-    <div>
-      <i nz-icon nzType="clock-circle" theme="twotone"></i
-      ><span class="time">{{ it.attack.offset }}</span>
-      <nz-switch
-        [ngModel]="true"
-        nzSize="small"
-        [ngStyle]="{ marginLeft: '5px' }"
-        nzCheckedChildren="Pinned"
-        nzUnCheckedChildren=""
-        [ngModel]="it.pinned"
-        (ngModelChange)="pinnedChanged($event)"
-        >></nz-switch
-      >
-    </div>
-    <div>
-      <nz-tag *ngIf="!!it.attack.source" nzColor="warning">{{
-        it.attack.source
-      }}</nz-tag>
-      <nz-tag [nzColor]="getTypeColor(it.attack.type)">{{
-        getType(it.attack.type)
-      }}</nz-tag>
-      <nz-tag *ngFor="let t of it.attack.tags" nzColor="green">{{ t }}</nz-tag>
-    </div>
-    <span
-      *ngIf="
-        it.attack.description && it.attack.description.indexOf('\n') === -1
-      "
-      style="white-space: pre-line"
-      class="description"
-      >{{ it.attack.description }}</span
-    >
   </div>
-
-  <sidepanel-area
-    header="{{ 'component.singleAttack.description' | translate }}"
-    *ngIf="it.attack.description && it.attack.description.indexOf('\n') >= 0"
+  <button
+    *ngIf="canPin"
+    type="button"
+    class="sp-icon-btn"
+    [class.on]="it.pinned"
+    [attr.aria-pressed]="it.pinned"
+    nz-tooltip
+    [nzTooltipTitle]="(it.pinned ? 'component.singleAttack.unpin' : 'component.singleAttack.pin') | translate"
+    [attr.aria-label]="'component.singleAttack.pinned' | translate"
+    (click)="togglePin()"
   >
-    <span style="white-space: pre-line" class="description">{{
-      it.attack.description
-    }}</span>
-  </sidepanel-area>
-
-  <div class="sidepanel-full" *ngIf="data.mode === 'default'">
-    <button
-      nz-button
-      nzType="primary"
-      #copyButton
-      (click)="copy(it); copyButton.nzType = null"
-    >
-      {{ "component.singleAttack.copy" | translate }}
-    </button>
-  </div>
-
-  <sidepanel-area
-    header="{{ 'component.singleAttack.mitigations' | translate }}"
-    *ngIf="true"
+    <span nz-icon nzType="pushpin"></span>
+  </button>
+  <button
+    *ngIf="editable"
+    type="button"
+    class="sp-icon-btn"
+    nz-tooltip
+    [nzTooltipTitle]="'component.singleAttack.edit' | translate"
+    [attr.aria-label]="'component.singleAttack.edit' | translate"
+    (click)="edit()"
   >
-    <div>
-      <table style="width: 100%">
-        <tr>
-          <th></th>
-          <th style="text-align: left">
-            {{ "component.singleAttack.mitigation" | translate }}
-          </th>
-          <th style="text-align: left">
-            {{ "component.singleAttack.shield" | translate }}
-          </th>
-          <th style="text-align: left" *ngIf="hasHpIncrease(defStats.mitigations)">
-            {{ "component.singleAttack.hpIncrease" | translate }}
-          </th>
-        </tr>
-        <tr *ngFor="let d of defStats.mitigations" class="">
-          <td>
-            <img *ngIf="d.icon" class="abilityIcon" [src]="d.icon" />
-            <span class="abilityNameDef" style="vertical-align: middle"
-              >{{ d.name }}:
+    <span nz-icon nzType="edit"></span>
+  </button>
+</div>
+
+<p *ngIf="it.attack.description" class="sp-desc description">{{ it.attack.description }}</p>
+
+<div *ngIf="editable" class="sp-actions">
+  <button nz-button nzSize="small" (click)="copy()">
+    <span nz-icon nzType="copy"></span>{{ "component.singleAttack.copy" | translate }}
+  </button>
+</div>
+
+<sidepanel-area name="attack.mitigations" [header]="'component.singleAttack.mitigations' | translate">
+  <p *ngIf="!mitigations.length" class="sp-empty">{{ "component.singleAttack.noMitigations" | translate }}</p>
+  <table *ngIf="mitigations.length" class="mit">
+    <thead>
+      <tr>
+        <th scope="col">{{ "component.singleAttack.player" | translate }}</th>
+        <th scope="col" class="num">{{ "component.singleAttack.mitigation" | translate }}</th>
+        <th scope="col" class="num">{{ "component.singleAttack.shield" | translate }}</th>
+        <th scope="col" class="num" *ngIf="hasHpIncrease">{{ "component.singleAttack.hpIncrease" | translate }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let d of mitigations; trackBy: trackById">
+        <th scope="row">
+          <span class="who">
+            <img *ngIf="d.icon" class="sp-row-icon" [src]="d.icon" alt="" />
+            <span class="sp-row-name">{{ d.name }}</span>
+          </span>
+        </th>
+        <td class="num">
+          {{ percent(d.mitigation) }}
+          <span class="bar" aria-hidden="true"><span [style.width.%]="d.mitigation * 100"></span></span>
+        </td>
+        <td class="num">{{ percent(d.shield) }}</td>
+        <td class="num" *ngIf="hasHpIncrease">{{ percent(d.hpIncrease) }}</td>
+      </tr>
+    </tbody>
+  </table>
+  <ul *ngIf="warnings.length" class="sp-list warnings" [attr.aria-label]="'component.singleAttack.warnings' | translate">
+    <li *ngFor="let w of warnings; trackBy: trackById" class="sp-row">
+      <span nz-icon nzType="warning" class="warn-icon"></span>
+      <img *ngIf="w.icon" class="sp-row-icon" [src]="w.icon" alt="" />
+      <span class="wrap">{{ w.message }}</span>
+    </li>
+  </ul>
+</sidepanel-area>
+
+<ng-template #usedFilter>
+  <button type="button" class="sp-pill" [attr.aria-pressed]="defSolo" (click)="defSolo = !defSolo">
+    {{ "component.singleAttack.solo" | translate }}
+  </button>
+  <button type="button" class="sp-pill" [attr.aria-pressed]="defParty" (click)="defParty = !defParty">
+    {{ "component.singleAttack.party" | translate }}
+  </button>
+</ng-template>
+
+<sidepanel-area
+  *ngIf="used.length"
+  name="attack.defensives"
+  [header]="'component.singleAttack.defensives' | translate"
+  [extra]="usedFilter"
+>
+  <div class="jobs">
+    <div *ngFor="let g of used; trackBy: trackByJob" class="sp-group">
+      <div class="sp-group-head"><img [src]="g.icon" alt="" />{{ g.name }}</div>
+      <ul class="sp-list">
+        <li *ngFor="let ab of g.abilities | soloparty: [defSolo, defParty]; trackBy: trackById">
+          <button type="button" class="sp-row-btn" (click)="defenseClick(ab)">
+            <img class="sp-row-icon" [src]="ab.ability.icon" alt="" />
+            <span class="sp-row-name">{{ ab.ability.name }}</span>
+            <span *ngIf="ab.targetIcon" class="target" [attr.aria-label]="'component.singleAttack.on' | translate">
+              <span nz-icon nzType="arrow-right"></span><img class="sp-row-icon" [src]="ab.targetIcon" alt="" />
             </span>
-          </td>
-          <td style="text-align: left">
-            {{ (d.mitigation * 100).toFixed() }}%
-          </td>
-          <td style="text-align: left">{{ (d.shield * 100).toFixed() }}%</td>
-          <td style="text-align: left" *ngIf="hasHpIncrease(defStats.mitigations)">{{ (d.hpIncrease * 100).toFixed() }}%</td>
-        </tr>
-        <tr *ngIf="defStats.warnings?.length">
-          <td colspan="3">
-            <div style="margin-top: 3px">Warnings:</div>
-            <div *ngFor="let w of defStats.warnings">
-              <img *ngIf="w.icon" class="abilityIcon" [src]="w.icon" />
-              {{ w.message }}
-            </div>
-          </td>
-        </tr>
-      </table>
-    </div>
-  </sidepanel-area>
-
-  <sidepanel-area
-    header="{{ 'component.singleAttack.defensives' | translate }}"
-    [extra]="typeSelectorTpl"
-    *ngIf="defs.defs.length > 0"
-  >
-    <div class="job-container">
-      <div class="job" *ngFor="let d of defs.defs">
-        <div class="jobHead">
-          <img class="jobIcon" [src]="d.job.icon" /><span class="jobName">{{
-            d.job.name
-          }}</span>
-        </div>
-        <ul style="padding-left: 10px">
-          <li
-            style="list-style-type: none"
-            *ngFor="let ab of d.abilities | soloparty : [defSolo, defParty]"
-          >
-            <img class="abilityIcon" [src]="ab.ability.icon" />
-            <a class="defenseLink" (click)="defenseClick(ab)">
-              <span class="abilityNameDef">{{ ab.ability.name }}</span>
-            </a>
-            <span
-              *ngIf="getTargetIcon(ab)"
-              style="margin-left: 2px; vertical-align: middle"
-            >
-              <span style="margin-left: 2px">&gt;</span>
-              <img
-                class="abilityIcon"
-                style="margin-left: 2px; margin-top: -3px"
-                [src]="getTargetIcon(ab)"
-              />
-            </span>
-          </li>
-        </ul>
-      </div>
-    </div>
-  </sidepanel-area>
-  <ng-template #typeSelectorTpl>
-    <button
-      nz-button
-      [nzType]="defSolo ? 'primary' : null"
-      (click)="
-        $event.stopPropagation(); $event.preventDefault(); defSolo = !defSolo
-      "
-      [nzSize]="'small'"
-    >
-      {{ "component.singleAttack.solo" | translate }}
-    </button>
-    <button
-      nz-button
-      [nzType]="defParty ? 'primary' : null"
-      (click)="
-        $event.stopPropagation(); $event.preventDefault(); defParty = !defParty
-      "
-      [nzSize]="'small'"
-    >
-      {{ "component.singleAttack.party" | translate }}
-    </button>
-  </ng-template>
-
-  <sidepanel-area
-    header="{{ 'component.singleAttack.availableDefensives' | translate }}"
-    [extra]="typeSelectorAvTpl"
-    *ngIf="availDefs.defs.length > 0"
-  >
-    <div class="job-container">
-      <div class="job" *ngFor="let d of availDefs.defs">
-        <div class="jobHead">
-          <img class="jobIcon" [src]="d.job.icon" /><span class="jobName">{{
-            d.job.name
-          }}</span>
-        </div>
-        <ul style="padding-left: 10px">
-          <li
-            style="list-style-type: none"
-            *ngFor="
-              let it of avAbilitiVisible(d.abilities)
-                | soloparty : [defSoloAv, defPartyAv]
-            "
-          >
-            <img class="abilityIcon" [src]="it.ability.icon" /><a
-              class="defenseLink"
-              (click)="availDefenseClick(it)"
-            >
-              <span class="abilityNameDef">{{ it.ability.name }}</span></a
-            >
-          </li>
-        </ul>
-      </div>
-    </div>
-  </sidepanel-area>
-  <ng-template #typeSelectorAvTpl>
-    <button
-      nz-button
-      [nzType]="defSoloAv ? 'primary' : null"
-      (click)="
-        $event.stopPropagation();
-        $event.preventDefault();
-        defSoloAv = !defSoloAv
-      "
-      [nzSize]="'small'"
-    >
-      {{ "component.singleAttack.solo" | translate }}
-    </button>
-    <button
-      nz-button
-      [nzType]="defPartyAv ? 'primary' : null"
-      (click)="
-        $event.stopPropagation();
-        $event.preventDefault();
-        defPartyAv = !defPartyAv
-      "
-      [nzSize]="'small'"
-    >
-      {{ "component.singleAttack.party" | translate }}
-    </button>
-  </ng-template>
-
-  <sidepanel-area
-    header="{{ 'component.singleAttack.similar' | translate }}"
-    [extra]="similarSelectAll"
-    *ngIf="similar.length > 0"
-  >
-    <div class="similar">
-      <ul style="padding-left: 10px; display: block">
-        <li
-          style="list-style-type: none; display: contents"
-          *ngFor="let it of similar"
-          class="similar-item"
-        >
-          <div>
-            <i nz-icon nzType="clock-circle" theme="outline"></i
-            ><a
-              class="similarLink"
-              (click)="
-                $event.stopPropagation();
-                $event.preventDefault();
-                similarClick(it)
-              "
-              ><span class="">{{ it.attack.offset }}</span></a
-            >
-          </div>
+            <span class="sp-row-time">{{ ab.time }}</span>
+          </button>
         </li>
       </ul>
     </div>
-  </sidepanel-area>
-  <ng-template #similarSelectAll>
-    <a
-      *ngIf="data.mode === 'default'"
-      class="similarLink"
-      (click)="similarAllClick()"
-      ><span class="">{{
-        "component.singleAttack.selectAll" | translate
-      }}</span></a
-    >
-  </ng-template>
+  </div>
+</sidepanel-area>
 
-  <sidepanel-area
-    header="{{ 'component.singleAttack.fflogsData' | translate }}"
-    *ngIf="ff && ff.length"
-  >
-    <div class="job-container">
-      <div class="job" *ngFor="let d of ff">
-        <div class="jobHead">
-          <img class="jobIcon" [src]="d.icon" /><span class="jobName">{{
-            d.name
-          }}</span>
-        </div>
-        <ul style="padding-left: 10px">
-          <li style="list-style-type: none" *ngFor="let it of d.data">
-            <span class="abilityNameDef">{{ it.name }}:</span>
-            <span class="abilityNameDef">&nbsp;{{ it.value }}</span>
-          </li>
-        </ul>
-      </div>
+<ng-template #availableFilter>
+  <button type="button" class="sp-pill" [attr.aria-pressed]="defSoloAv" (click)="defSoloAv = !defSoloAv">
+    {{ "component.singleAttack.solo" | translate }}
+  </button>
+  <button type="button" class="sp-pill" [attr.aria-pressed]="defPartyAv" (click)="defPartyAv = !defPartyAv">
+    {{ "component.singleAttack.party" | translate }}
+  </button>
+</ng-template>
+
+<sidepanel-area
+  *ngIf="available.length"
+  name="attack.available"
+  [header]="'component.singleAttack.availableDefensives' | translate"
+  [extra]="availableFilter"
+>
+  <p class="sp-hint hint">{{ "component.singleAttack.availableHint" | translate }}</p>
+  <div class="jobs">
+    <div *ngFor="let g of available; trackBy: trackByJob" class="sp-group">
+      <div class="sp-group-head"><img [src]="g.icon" alt="" />{{ g.name }}</div>
+      <ul class="sp-list">
+        <li *ngFor="let ab of g.abilities | soloparty: [defSoloAv, defPartyAv]; trackBy: trackById">
+          <button type="button" class="sp-row-btn add" (click)="availDefenseClick(ab)">
+            <img class="sp-row-icon" [src]="ab.ability.icon" alt="" />
+            <span class="sp-row-name">{{ ab.ability.name }}</span>
+            <span nz-icon nzType="plus" class="plus"></span>
+          </button>
+        </li>
+      </ul>
     </div>
-  </sidepanel-area>
-</div>
+  </div>
+</sidepanel-area>
+
+<ng-template #selectAll>
+  <button *ngIf="editable" type="button" class="sp-link" (click)="similarAllClick()">
+    {{ "component.singleAttack.selectAll" | translate }}
+  </button>
+</ng-template>
+
+<sidepanel-area
+  *ngIf="similar.length"
+  name="attack.similar"
+  [header]="'component.singleAttack.similar' | translate"
+  [count]="similar.length"
+  [extra]="selectAll"
+>
+  <div class="times">
+    <button *ngFor="let s of similar; trackBy: trackById" type="button" class="sp-pill time" (click)="similarClick(s)">
+      {{ s.offset }}
+    </button>
+  </div>
+</sidepanel-area>
+
+<sidepanel-area *ngIf="ff.length" name="attack.fflogs" [header]="'component.singleAttack.fflogsData' | translate">
+  <div class="jobs">
+    <div *ngFor="let d of ff" class="sp-group">
+      <div class="sp-group-head"><img *ngIf="d.icon" [src]="d.icon" alt="" />{{ d.name }}</div>
+      <dl class="ff">
+        <ng-container *ngFor="let v of d.data">
+          <dt>{{ v.name }}</dt>
+          <dd>{{ v.value }}</dd>
+        </ng-container>
+      </dl>
+    </div>
+  </div>
+</sidepanel-area>
