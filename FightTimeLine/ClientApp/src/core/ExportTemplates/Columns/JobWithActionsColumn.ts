@@ -2,19 +2,19 @@ import {
   IExportCell,
   IExportColumn,
   ITableOptions,
-} from "src/core/ExportModels";
-import { Holders } from "src/core/Holders";
-import { BossAttackMap } from "src/core/Maps";
-import { PresenterManager } from "src/core/PresentationManager";
-import { BaseColumnTemplate, IColumnTemplate } from "src/core/TableModels";
+} from "../../ExportModels";
+import { Holders } from "../../Holders";
+import { BossAttackMap } from "../../Maps";
+import { PresenterManager } from "../../PresentationManager";
+import { BaseColumnTemplate, IColumnTemplate } from "../../TableModels";
 import { CheckBoxColumn } from "./CheckBoxColumn";
-import { IAbility, Role } from "src/core/Models";
+import { IAbility, Role } from "../../Models";
 import {
   abilityLevelValid,
   getAvailableRangesForAbility,
-} from "src/core/Defensives/functions";
+} from "../../Defensives/functions";
 import { Subject } from "rxjs";
-import { Command } from "src/core/UndoRedo";
+import { Command } from "../../UndoRedo";
 
 export class JobWithActionsColumn
   extends BaseColumnTemplate
