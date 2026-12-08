@@ -37,6 +37,34 @@ describe("FFLogsService.getCached", () => {
     expect(calls).toBe(2);
   });
 
+  // reading an item used to restamp it, so an item read often enough never expired:
+  // a report being logged live kept its old fight list
+  it("expires an item by when it was loaded, however often it is read", async () => {
+    const minute = 60 * 1000;
+    const start = Date.now();
+    const now = jest.spyOn(Date, "now");
+    const fiveMinutes = 5 / (24 * 60);
+
+    now.mockReturnValue(start);
+    await service.getCached(cacheKey, "report", 10, fiveMinutes, load("first"));
+    now.mockReturnValue(start + 4 * minute);
+    expect(await service.getCached(cacheKey, "report", 10, fiveMinutes, load("second"))).toBe("first");
+    now.mockReturnValue(start + 6 * minute);
+    expect(await service.getCached(cacheKey, "report", 10, fiveMinutes, load("third"))).toBe("third");
+
+    expect(calls).toBe(2);
+    now.mockRestore();
+  });
+
+  it("drops the least recently read item first when the cache is full", async () => {
+    await service.getCached(cacheKey, "a", 2, 10, load());
+    await service.getCached(cacheKey, "b", 2, 10, load());
+    await service.getCached(cacheKey, "a", 2, 10, load());
+    await service.getCached(cacheKey, "c", 2, 10, load());
+
+    expect(stored().map((i) => i.key)).toEqual(["a", "c"]);
+  });
+
   it("understands the date strings written by older versions", async () => {
     localStorage.setItem(
       cacheKey,

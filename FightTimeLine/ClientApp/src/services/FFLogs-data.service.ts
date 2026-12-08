@@ -46,8 +46,9 @@ export class FFLogsService implements IDataService {
       return item.data;
     }
 
-    item.timestamp = Date.now();
-
+    // The timestamp stays the time the item was loaded: restamping it on every read kept
+    // an often-read item forever. Moving it to the end keeps the eviction below
+    // least-recently-used.
     cache = cache.filter(
       (it) => it.key !== itemKey && cacheItemAge(it) < maxAge
     );
