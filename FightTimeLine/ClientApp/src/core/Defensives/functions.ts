@@ -41,7 +41,7 @@ export const getAvailabilitiesForAbility =
       const deps = it.ability.overlapStrategy.getDependencies();
       return processStandardAbility(holders)(it, deps, usageExceptId);
     } else {
-      return processChargesAbility(holders)(it);
+      return processChargesAbility(holders)(it, usageExceptId);
     }
   };
 
@@ -49,54 +49,150 @@ export const getAvailabilitiesForAbility =
  * Ranges in which the ability can be used; undefined when it can be used at any time.
  * getAvailabilitiesForAbility reports those ranges for a plain cooldown, but for an
  * ability with charges it reports the opposite: the ranges in which no charge is left.
+ * For an ability with charges a time is in a range only when one more use there
+ * leaves every use already placed with its charge.
  */
 export const getAvailableRangesForAbility =
   (holders: Holders, usageExceptId: string | undefined = undefined) =>
   (it: AbilityMap): AvailabilityForAbilityResult => {
+    // for an ability with charges this also marks the uses left without a charge
     const ranges = getAvailabilitiesForAbility(holders, usageExceptId)(it);
     if (!ranges || !it.ability.charges) {
       return ranges;
     }
 
-    const unavailable = ranges
-      .filter((r) => !r.data.available)
-      .sort((a, b) => a.data.start.valueOf() - b.data.start.valueOf());
-    if (unavailable.length === 0) {
+    const times = holders.itemUsages
+      .getByAbility(it.id)
+      .filter((u) => u.id !== usageExceptId)
+      .map((u) => u.startAsNumber)
+      .sort((a, b) => a - b);
+    if (times.length === 0) {
       return undefined;
     }
 
-    const available: { it: AbilityMap; data: IAbilityAvailabilityMapData }[] =
-      [];
-    const addAvailable = (start: number, end: number) => {
-      if (end > start) {
-        available.push({
-          it,
-          data: {
-            start: new Date(start),
-            end: new Date(end),
-            available: true,
-          } as IAbilityAvailabilityMapData,
-        });
-      }
-    };
-
     // same window the plain cooldown ranges cover: prepull to the 30 minute mark
-    let from = it.ability.requiresBossTarget
+    const from = it.ability.requiresBossTarget
       ? startOffsetConst
       : startOffsetConst - 30 * 1000;
-    unavailable.forEach((r) => {
-      addAvailable(from, r.data.start.valueOf());
-      from = Math.max(from, r.data.end.valueOf());
-    });
-    addAvailable(from, startOffsetConst + 30 * 60 * 1000);
+    const to = startOffsetConst + 30 * 60 * 1000;
+    const available = getInsertableRanges(it.ability.charges, times, from, to);
+    if (
+      available.length === 1 &&
+      available[0].start.valueOf() === from &&
+      available[0].end.valueOf() === to
+    ) {
+      return undefined;
+    }
 
-    return available;
+    return available.map((r) => ({
+      it,
+      data: {
+        start: r.start,
+        end: r.end,
+        available: true,
+      } as IAbilityAvailabilityMapData,
+    }));
   };
 
-export const processChargesAbility = (holders: Holders) => (it: AbilityMap) => {
+/**
+ * Ranges within [from, to] in which one more use keeps every use with a charge,
+ * as processChargesAbility counts them. Charges come back one at a time: a charge
+ * starts to come back when the one spent before it is back, or when it is spent
+ * if none is on the way. So a use has a charge when the charge spent `count` uses
+ * before it is back, and one more use only puts off the charges spent after it.
+ */
+function getInsertableRanges(
+  charges: { count: number; initialCount?: number; cooldown: number },
+  times: number[],
+  from: number,
+  to: number
+): Range[] {
+  const count = charges.count;
+  const cooldown = charges.cooldown * 1000;
+  // the charges missing at the start come back one after another from the first use
+  const missing = count - (charges.initialCount || count);
+
+  // the uses that get a charge, and when the charge each of them spends is back;
+  // the missing charges are spent along with the first use
+  const uses: number[] = [];
+  const back: number[] = [];
+  const spend = (at: number) => {
+    const prev = back.length ? back[back.length - 1] : -Infinity;
+    uses.push(at);
+    back.push(Math.max(at, prev) + cooldown);
+  };
+  times.forEach((at, i) => {
+    if (i === 0) {
+      for (let m = 0; m < missing; m++) spend(at);
+    }
+    // "<=": a charge that comes back at this very moment can be used
+    if (uses.length < count || back[uses.length - count] <= at) {
+      spend(at);
+    }
+  });
+
+  // one more use at t after the first p uses (and before the others); it comes
+  // with `added` spends: the use itself and, if it is the first one, the missing charges
+  const insertAt = (
+    after: number[],
+    backs: number[],
+    p: number,
+    added: number
+  ): Range | undefined => {
+    let lo = Math.max(from, p > 0 ? after[p - 1] : -Infinity);
+    let hi = Math.min(to, p < after.length ? after[p] : Infinity);
+
+    // its own charge: the one spent `count` spends before it has to be back
+    const own = p + added - 1 - count;
+    if (own >= p) return undefined;
+    if (own >= 0) lo = Math.max(lo, backs[own]);
+
+    // the charges of the added spends are back at max(t, prevBack) + cooldown,
+    // + 2 * cooldown, ...; the ones after them are put off up to that
+    const prevBack = p > 0 ? backs[p - 1] : -Infinity;
+    const chain: number[] = []; // when they are back counting the uses after t alone
+    for (let j = p; j < after.length; j++) {
+      chain[j] = Math.max(j > p ? chain[j - 1] : -Infinity, after[j]) + cooldown;
+      // the spend, counting the added ones, whose charge this use takes
+      const k = j + added - count;
+      if (k < 0) continue;
+      if (k < p) {
+        if (backs[k] > after[j]) return undefined;
+        continue;
+      }
+      const putOff = (k - p + 1) * cooldown;
+      if (prevBack + putOff > after[j]) return undefined;
+      if (k >= p + added && chain[k - added] > after[j]) return undefined;
+      hi = Math.min(hi, after[j] - putOff);
+    }
+
+    return lo <= hi ? { start: new Date(lo), end: new Date(hi) } : undefined;
+  };
+
+  const ranges: Range[] = [];
+  const add = (r: Range | undefined) => {
+    if (!r) return;
+    const last = ranges[ranges.length - 1];
+    if (last && r.start <= last.end) {
+      last.end = new Date(Math.max(last.end.valueOf(), r.end.valueOf()));
+    } else {
+      ranges.push(r);
+    }
+  };
+  // before the first use the missing charges go with the added use
+  add(insertAt(uses.slice(missing), [], 0, missing + 1));
+  for (let p = missing + 1; p <= uses.length; p++) {
+    add(insertAt(uses, back, p, 1));
+  }
+  return ranges;
+}
+
+export const processChargesAbility = (holders: Holders) => (it: AbilityMap, usageExceptId?: string) => {
   const usages = [
     // ...this.getDependencies(deps, it.job),
-    ...holders.itemUsages.getByAbility(it.id),
+    ...holders.itemUsages
+      .getByAbility(it.id)
+      .filter((f) => f.id !== usageExceptId),
   ].sort((a, b) => a.startAsNumber - b.startAsNumber);
 
   const maxCharges = it.ability.charges.count;

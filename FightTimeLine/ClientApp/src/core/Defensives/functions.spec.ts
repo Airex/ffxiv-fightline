@@ -10,6 +10,7 @@ import {
 } from "../../tests/testFunctions";
 import { DamageType, IBossAbility } from "../Models";
 import { Utils } from "../Utils";
+import { AbilityMap } from "../Maps";
 import {
   calculateAvailDefsForAttack,
   getAvailabilitiesForAbility,
@@ -230,12 +231,12 @@ describe("isLevelInRange", () => {
 });
 
 describe("availability of abilities with charges", () => {
-  function createFightLine() {
+  function createFightLine(job = "DRK", name = "Oblation") {
     localStorage.setItem("lang", "en");
     const holders = createHolders();
     const controller = createController(holders);
-    controller.addJob("DRK", "DRK");
-    const oblation = holders.abilities.getByParentAndAbility("DRK", "Oblation");
+    controller.addJob(job, job);
+    const oblation = holders.abilities.getByParentAndAbility(job, name);
     const use = (seconds: number) =>
       controller.addClassAbility(
         "",
@@ -251,8 +252,8 @@ describe("availability of abilities with charges", () => {
       } as IBossAbility);
       return holders.bossAttacks.getByName("attack" + seconds)[0];
     };
-    const listedFor = (attackId: string) =>
-      calculateAvailDefsForAttack(holders, attackId).defs.some((d) =>
+    const listedFor = (attackId: string, movedId?: string) =>
+      calculateAvailDefsForAttack(holders, attackId, movedId).defs.some((d) =>
         d.abilities.some((a) => a.ability.name === "Oblation")
       );
     return { holders, oblation, use, addAttack, listedFor };
@@ -295,10 +296,90 @@ describe("availability of abilities with charges", () => {
 
     const ranges = getAvailableRangesForAbility(fightLine.holders)(fightLine.oblation);
     expect(ranges.every((r) => r.data.available)).toBe(true);
+    // a use before 0:30 has to give its charge back by 0:40
     expect(ranges.map((r) => [Utils.formatTime(r.data.start), Utils.formatTime(r.data.end)])).toEqual([
-      [Utils.formatTime(Utils.getDateFromOffset(-30)), "00:40"],
+      [Utils.formatTime(Utils.getDateFromOffset(-30)), Utils.formatTime(Utils.getDateFromOffset(40 - recharge))],
       [Utils.formatTime(Utils.getDateFromOffset(30 + recharge)), "30:00"],
     ]);
+  });
+
+  it("does not offer a time where one more use leaves a later use without a charge", () => {
+    const fightLine = createFightLine();
+    const recharge = fightLine.oblation.ability.charges.cooldown;
+    fightLine.use(100);
+    fightLine.use(105);
+
+    // a use at 0:50 would still be recharging at 1:45: no charge for the use there
+    const ranges = getAvailableRangesForAbility(fightLine.holders)(fightLine.oblation);
+    expect(ranges.map((r) => [Utils.formatTime(r.data.start), Utils.formatTime(r.data.end)])).toEqual([
+      [Utils.formatTime(Utils.getDateFromOffset(-30)), Utils.formatTime(Utils.getDateFromOffset(105 - recharge))],
+      [Utils.formatTime(Utils.getDateFromOffset(100 + recharge)), "30:00"],
+    ]);
+  });
+
+  // checks the ranges against placing one more use and counting the charges again
+  function expectOfferedWhereChargesLast(job: string, name: string, uses: number[], from: number, until: number) {
+    const withoutCharge = (seconds: number[]) => {
+      const check = createFightLine(job, name);
+      seconds.forEach(check.use);
+      expect(check.holders.itemUsages.getAll().length).toBe(seconds.length);
+      getAvailabilitiesForAbility(check.holders)(check.oblation);
+      return check.holders.itemUsages
+        .getAll()
+        .filter((u) => (u as any).data.warning)
+        .map((u) => u.offset)
+        .sort()
+        .join();
+    };
+    const fightLine = createFightLine(job, name);
+    uses.forEach(fightLine.use);
+    const ranges = getAvailableRangesForAbility(fightLine.holders)(fightLine.oblation);
+    const offered = (seconds: number) => {
+      const at = Utils.getDateFromOffset(seconds);
+      return ranges.some((r) => r.data.start <= at && r.data.end >= at);
+    };
+    const before = withoutCharge(uses);
+    // the same uses are without a charge, not just as many
+    const keepsCharges = (seconds: number) => withoutCharge([...uses, seconds]) === before;
+
+    for (let seconds = from; seconds <= until; seconds += 1) {
+      expect([seconds, offered(seconds)]).toEqual([seconds, keepsCharges(seconds)]);
+    }
+  }
+
+  it("offers every time that keeps all uses with a charge, and no other", () => {
+    // the use at 3:50 has no charge to begin with
+    expectOfferedWhereChargesLast("DRK", "Oblation", [0, 50, 75, 130, 200, 230, 245], -30, 400);
+  });
+
+  it("offers every time that keeps all uses with a charge for three charges", () => {
+    expectOfferedWhereChargesLast("MCH", "Gauss Round", [0, 5, 10, 35, 50, 62, 70, 100, 130, 131, 132], 0, 250);
+  });
+
+  it("offers every time that keeps all uses with a charge when not all of them are ready at the start", () => {
+    const ability = Object.getOwnPropertyDescriptor(AbilityMap.prototype, "ability").get;
+    const spy = jest.spyOn(AbilityMap.prototype, "ability", "get").mockImplementation(function (this: AbilityMap) {
+      const value = ability.call(this);
+      return value.name === "Oblation" ? { ...value, charges: { count: 2, initialCount: 1, cooldown: 60 } } : value;
+    });
+    try {
+      expectOfferedWhereChargesLast("DRK", "Oblation", [40, 70, 160, 170], -30, 300);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("lets a use move into the time its own charge was missing from", () => {
+    const fightLine = createFightLine();
+    fightLine.use(30);
+    fightLine.use(40);
+    const attack = fightLine.addAttack(60);
+    const moved = fightLine.holders.itemUsages
+      .getByAbility(fightLine.oblation.id)
+      .find((u) => u.startAsNumber === Utils.getDateFromOffset(40).valueOf());
+
+    expect(fightLine.listedFor(attack.id)).toBe(false);
+    expect(fightLine.listedFor(attack.id, moved.id)).toBe(true);
   });
 
   it("gives back a charge to a usage placed exactly when it returns", () => {
