@@ -4,11 +4,13 @@ Import a pull from an [FFLogs](https://www.fflogs.com) report to start from what
 
 ## Import a fight
 
-1. Copy the report's link from FFLogs, such as `https://www.fflogs.com/reports/aBcD1234eFgH5678`. On the home page the 16-character report code alone works too.
+1. Copy the report's link from FFLogs, such as `https://www.fflogs.com/reports/aBcD1234eFgH5678`. The 16-character report code alone works too.
 2. Do one of these:
    - on the home page, paste it into the search box and press **Enter**, or paste it anywhere on the page, or drag it onto the page;
    - choose **Import from FFLogs** on the home page, or **Menu → FFLogs → Import** in a plan, and paste the link into the dialog.
-3. Pick the fight from the list. Each line shows the boss's remaining HP, *Kill* or *Wipe*, and how long the pull lasted. Switch **Kills only** off to list wipes too.
+3. Pick the fight from the list. Each line shows the pull number and how long it lasted, then *Kill*, or *Wipe* with the phase and the boss's remaining HP. The list starts with the kills: choose **All pulls** to see the wipes too. Trash pulls are not listed.
+
+If FFLogs is still processing a new report, the dialog says so. Click **Try again** a minute later.
 
 If the link already names a fight (it ends in something like `#fight=12`), that fight opens straight away.
 

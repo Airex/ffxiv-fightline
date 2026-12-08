@@ -1,31 +1,247 @@
-.importDialogList {
-    height: 290px;
-    overflow: auto;
-    scroll-behavior: auto;
+/* Neutral greys with transparency, as in the settings dialog, so the dialog reads in the light and the dark theme. */
+
+.import {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
-.fflogsitem {
+.hint {
+  font-size: 12px;
+  margin: 6px 0 0;
+  opacity: 0.65;
+}
+
+.hint.invalid {
+  color: #ff4d4f;
+  opacity: 1;
+}
+
+.clear {
+  background: none;
+  border: 0;
+  color: inherit;
   cursor: pointer;
-  padding-right: 3px;
+  line-height: 1;
+  opacity: 0.45;
+  padding: 2px;
 }
 
-:host-context(body.dark) .fflogsitem:hover {
-  background-color: #646464;
+.clear:hover,
+.clear:focus-visible {
+  opacity: 0.85;
 }
 
-  .fflogsitem:hover {
-    background-color: #e6f7ff;
-  }
+/* A fixed height keeps the dialog from jumping between its states. */
+.body {
+  border-top: 1px solid rgba(128, 128, 128, 0.25);
+  height: min(56vh, 420px);
+  min-height: 240px;
+  overflow: auto;
+  padding: 12px 4px 4px 0;
+}
 
-.job-icon {
-  width: 28px;
-  height: 28px;
+.list-header {
+  align-items: flex-start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.report-heading {
+  min-width: 0;
+}
+
+.list-title {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.list-sub {
+  font-size: 12px;
+  margin: 2px 0 0;
+  opacity: 0.65;
+}
+
+.list-sub a {
+  white-space: nowrap;
+}
+
+.zone + .zone {
+  margin-top: 12px;
+}
+
+.zone-title {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  margin: 8px 0 4px;
+  opacity: 0.65;
+  text-transform: uppercase;
+}
+
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.row {
+  align-items: center;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  font: inherit;
+  gap: 12px;
+  padding: 6px 8px;
+  text-align: left;
+  width: 100%;
+}
+
+.row:hover {
+  background: rgba(128, 128, 128, 0.12);
+}
+
+.row:focus-visible {
+  background: rgba(24, 144, 255, 0.12);
+  outline: 2px solid #1890ff;
+  outline-offset: -2px;
 }
 
 .boss-icon {
-  width: 48px;
-  height: 48px;
+  border-radius: 4px;
+  flex: none;
+  height: 40px;
+  width: 40px;
 }
 
+.boss-icon.small {
+  height: 32px;
+  width: 32px;
+}
 
+.job-icon {
+  height: 18px;
+  width: 18px;
+}
 
+.row-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.row-title {
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row-sub {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 12px;
+  gap: 4px;
+  opacity: 0.65;
+}
+
+.outcome {
+  align-items: center;
+  border-radius: 10px;
+  display: inline-flex;
+  flex: none;
+  font-size: 12px;
+  gap: 4px;
+  padding: 1px 8px;
+  white-space: nowrap;
+}
+
+.outcome.kill {
+  background: rgba(82, 196, 26, 0.15);
+  color: #389e0d;
+  font-weight: 600;
+}
+
+.outcome.wipe {
+  background: rgba(128, 128, 128, 0.12);
+}
+
+.hp {
+  align-items: center;
+  display: inline-flex;
+  gap: 6px;
+}
+
+.hp-bar {
+  background: rgba(128, 128, 128, 0.25);
+  border-radius: 2px;
+  display: inline-block;
+  height: 4px;
+  overflow: hidden;
+  width: 40px;
+}
+
+.hp-bar > span {
+  background: #ff4d4f;
+  display: block;
+  height: 100%;
+}
+
+.percentile {
+  flex: none;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  min-width: 2.5ch;
+  text-align: right;
+}
+
+/* FFLogs' percentile colours, darkened where the original is too light on white. */
+.tier-grey { color: #8c8c8c; }
+.tier-green { color: #389e0d; }
+.tier-blue { color: #0958d9; }
+.tier-purple { color: #9254de; }
+.tier-orange { color: #d46b08; }
+.tier-pink { color: #c41d7f; }
+.tier-gold { color: #b08900; }
+
+:host-context(body.dark) .outcome.kill { color: #73d13d; }
+:host-context(body.dark) .tier-grey { color: #9d9d9d; }
+:host-context(body.dark) .tier-green { color: #1eff00; }
+:host-context(body.dark) .tier-blue { color: #3b8cff; }
+:host-context(body.dark) .tier-purple { color: #a335ee; }
+:host-context(body.dark) .tier-orange { color: #ff8000; }
+:host-context(body.dark) .tier-pink { color: #e268a8; }
+:host-context(body.dark) .tier-gold { color: #e5cc80; }
+
+.state {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  justify-content: center;
+  min-height: 180px;
+  padding: 16px;
+  text-align: center;
+}
+
+.state-icon {
+  font-size: 28px;
+  opacity: 0.45;
+}
+
+.state-text {
+  margin: 0;
+  max-width: 420px;
+  opacity: 0.75;
+}

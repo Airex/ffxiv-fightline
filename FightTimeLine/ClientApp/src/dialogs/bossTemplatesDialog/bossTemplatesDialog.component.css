@@ -1,64 +1,464 @@
-.zones-list mat-pseudo-checkbox {
-    display: none;
+/* Neutral greys with transparency, as in the settings dialog, so the dialog reads in the light and the dark theme. */
+
+.templates {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
-mat-sidenav-container {
-    height: 100%;
+/* ---- the plan the dialog was opened from ---- */
+
+.plan {
+  align-items: center;
+  background: rgba(128, 128, 128, 0.1);
+  border-radius: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 8px 12px;
 }
 
-.boss-templates-dialog__content {
-  height: 600px;
-  min-height: 600px;
-  overflow: hidden;
+.plan-icon {
+  flex: none;
+  opacity: 0.55;
 }
 
-.loadList {
-  min-height: 100%;
+.plan-text {
+  flex: 1;
+  margin: 0;
+  min-width: 200px;
+  overflow-wrap: anywhere;
 }
 
-.loadList .ant-list-item:hover {
-  background-color: #e6f7ff;
+.plan-hint {
+  opacity: 0.65;
 }
 
-:host-context(body.dark) .loadList .ant-list-item:hover {
-  background-color: #646464;
+.plan-actions {
+  display: flex;
+  flex: none;
+  gap: 8px;
 }
 
-:host-context(body.dark) .loadList .ant-list-item.selected {
-  background-color: #111b26;
+/* ---- zones and bosses ---- */
+
+.columns {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: 270px minmax(0, 1fr);
+  height: min(66vh, 640px);
+  min-height: 440px;
 }
 
-.loadList .ant-list-item {
+.nav {
+  border-right: 1px solid rgba(128, 128, 128, 0.25);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  padding-right: 12px;
+}
+
+.nav-list {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.nav-empty {
+  margin: 0;
+  opacity: 0.6;
+  overflow-wrap: anywhere;
+  padding: 8px 10px;
+}
+
+.zone-toggle,
+.boss {
+  align-items: center;
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  color: inherit;
   cursor: pointer;
-  padding-left: 5px;
+  display: flex;
+  font: inherit;
+  gap: 8px;
+  text-align: left;
+  width: 100%;
+}
+
+.zone-toggle {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  opacity: 0.75;
+  padding: 6px 8px;
+}
+
+.zone-chevron {
+  flex: none;
+  font-size: 10px;
+}
+
+.bosses {
+  list-style: none;
+  margin: 0 0 6px;
+  padding: 0;
+}
+
+.boss {
+  padding: 4px 8px 4px 26px;
+}
+
+.zone-toggle:hover,
+.boss:hover {
+  background: rgba(128, 128, 128, 0.12);
+}
+
+.zone-toggle:hover {
+  opacity: 1;
+}
+
+.zone-toggle:focus-visible,
+.boss:focus-visible,
+.row-select:focus-visible,
+.row-delete:focus-visible,
+.clear:focus-visible {
+  outline: 2px solid #1890ff;
+  outline-offset: -2px;
+}
+
+.boss.active {
+  background: rgba(24, 144, 255, 0.15);
+  color: #1890ff;
+  font-weight: 600;
+}
+
+.zone-name,
+.boss-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .boss-icon {
-  width: 28px;
-  height: 28px;
+  border-radius: 4px;
+  flex: none;
+  height: 24px;
+  width: 24px;
 }
 
+.boss-icon.large {
+  height: 40px;
+  width: 40px;
+}
 
-
-.loadList .ant-list-item.selected  {
-  background-color: #e6f7ff;
+.clear {
+  background: none;
+  border: 0;
+  color: inherit;
   cursor: pointer;
+  line-height: 1;
+  opacity: 0.45;
+  padding: 2px;
 }
 
-  .loadList .ant-list-item.selected span.selected {
-    font-weight: bold !important;
+.clear:hover,
+.clear:focus-visible {
+  opacity: 0.85;
+}
+
+/* ---- the templates of a boss ---- */
+
+.main {
+  min-height: 0;
+  min-width: 0;
+  position: relative;
+}
+
+/* fills .main, whose height comes from the grid */
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  inset: 0;
+  position: absolute;
+}
+
+/* Kept in the layout, so the timeline has a size before there is something to show in it. */
+.concealed {
+  visibility: hidden;
+}
+
+/* the timeline makes itself visible with a style of its own */
+.concealed ::ng-deep .vis-timeline {
+  visibility: hidden !important;
+}
+
+.main-header {
+  align-items: center;
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  min-height: 40px;
+}
+
+.heading {
+  flex: 1;
+  min-width: 160px;
+}
+
+.title {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.sub {
+  font-size: 12px;
+  margin: 2px 0 0;
+  min-height: 1.5em;
+  opacity: 0.65;
+}
+
+.template-search {
+  flex: none;
+  width: 220px;
+}
+
+.list {
+  border: 1px solid rgba(128, 128, 128, 0.25);
+  border-radius: 6px;
+  flex: 1 1 0;
+  min-height: 96px;
+  overflow: auto;
+  padding: 4px;
+}
+
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.template {
+  align-items: stretch;
+  border-radius: 6px;
+  display: flex;
+}
+
+.template + .template {
+  margin-top: 2px;
+}
+
+.template:hover {
+  background: rgba(128, 128, 128, 0.12);
+}
+
+.template.selected {
+  background: rgba(24, 144, 255, 0.15);
+}
+
+.row-select {
+  align-items: center;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  flex: 1;
+  font: inherit;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px 10px;
+  text-align: left;
+}
+
+.row-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.row-title {
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.template.selected .row-title {
+  font-weight: 600;
+}
+
+.row-sub {
+  font-size: 12px;
+  opacity: 0.65;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tag {
+  background: rgba(128, 128, 128, 0.15);
+  border-radius: 10px;
+  flex: none;
+  font-size: 12px;
+  padding: 1px 8px;
+  white-space: nowrap;
+}
+
+.tag.in-plan {
+  background: rgba(24, 144, 255, 0.18);
+  color: #1890ff;
+  font-weight: 600;
+}
+
+.row-delete {
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  color: inherit;
+  cursor: pointer;
+  flex: none;
+  opacity: 0.55;
+  padding: 0 12px;
+}
+
+.row-delete:hover:not(:disabled),
+.row-delete:focus-visible {
+  color: #ff4d4f;
+  opacity: 1;
+}
+
+.row-delete:disabled {
+  cursor: default;
+}
+
+/* ---- the preview of the selected template ---- */
+
+.preview {
+  display: flex;
+  flex: 0 0 44%;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 190px;
+}
+
+.preview-header {
+  align-items: baseline;
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  justify-content: space-between;
+}
+
+.preview-title {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.preview-summary {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  margin: 0;
+  opacity: 0.65;
+}
+
+.preview-body {
+  border: 1px solid rgba(128, 128, 128, 0.25);
+  border-radius: 6px;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  position: relative;
+}
+
+.boss-timeline {
+  height: 100%;
+  width: 100%;
+}
+
+/* the frame is drawn by the box around it */
+.boss-timeline ::ng-deep .vis-timeline {
+  border: 0;
+}
+
+/* The panel for the names of groups, which a plan keeps wide for its jobs. The preview has no groups. */
+.boss-timeline ::ng-deep .vis-panel.vis-left {
+  display: none;
+}
+
+/* ---- states: loading, nothing found, failed ---- */
+
+.state {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  justify-content: center;
+  min-height: 88px;
+  padding: 12px;
+  text-align: center;
+}
+
+.state.cover {
+  inset: 0;
+  position: absolute;
+}
+
+.state-icon {
+  font-size: 28px;
+  opacity: 0.45;
+}
+
+.state-text {
+  margin: 0;
+  max-width: 420px;
+  opacity: 0.75;
+}
+
+/* ---- footer ---- */
+
+.templates-footer {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.footer-note {
+  align-items: center;
+  display: inline-flex;
+  font-size: 12px;
+  gap: 6px;
+  margin-right: auto;
+  opacity: 0.7;
+  text-align: left;
+}
+
+@media (max-width: 720px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    height: min(78vh, 720px);
   }
 
+  .nav {
+    border-bottom: 1px solid rgba(128, 128, 128, 0.25);
+    border-right: 0;
+    max-height: 28vh;
+    padding: 0 0 8px;
+  }
 
-.action-icon {
-  visibility: hidden;
-  margin: 0 2px 0 2px;
-}
-
-nz-list-item:hover .action-icon {
-  visibility: visible;
-}
-
-.action-icon:hover {
-  transform: scale(1.4)
+  .template-search {
+    width: 100%;
+  }
 }

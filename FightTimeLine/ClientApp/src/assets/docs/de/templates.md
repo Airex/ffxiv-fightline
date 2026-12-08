@@ -6,13 +6,13 @@ Eine Boss-Vorlage ist eine vorbereitete Zeitleiste eines Kampfes: die Angriffe d
 
 Öffne **Boss-Vorlagen** auf der Startseite oder **Menü → Boss-Vorlagen** in einem Plan.
 
-1. Suche nach dem Boss, oder blättere durch die Liste der Gebiete und wähle eine Begegnung.
-2. Die Vorlagen für diese Begegnung werden aufgelistet. Tippe in **Vorlage suchen**, um die Liste einzugrenzen.
-3. Klicke auf eine Vorlage, um darunter eine Vorschau ihrer Angriffe zu sehen.
+1. Suche nach dem Boss oder seinem Gebiet, oder öffne ein Gebiet in der Liste und wähle einen Boss. Die neuesten Gebiete stehen oben.
+2. Die Vorlagen für diesen Boss werden aufgelistet: zuerst die, die dein Plan verwendet, dann deine eigenen, dann die zuletzt aktualisierten. Bei jeder steht, wer sie erstellt hat und wann sie zuletzt aktualisiert wurde. Tippe in **Vorlage suchen**, um die Liste nach Name oder Ersteller einzugrenzen.
+3. Die erste Vorlage wird darunter als Vorschau gezeigt: ihre Angriffe und Phasen auf einer Zeitleiste, mit ihrer Anzahl und dem Zeitpunkt des letzten Angriffs. Klicke auf eine andere Vorlage, um deren Vorschau zu sehen.
 4. Klicke auf **Laden**.
 
 - Auf der **Startseite** beginnt *Laden* einen neuen Plan mit der Vorlage.
-- In einem **Plan** **ersetzt** *Laden* die Boss-Angriffe und Phasen des Plans durch die der Vorlage. Deine Party und ihre Cooldowns bleiben. Du kannst das mit **Ctrl+Z** rückgängig machen.
+- In einem **Plan** öffnet sich der Dialog beim Boss der Vorlage des Plans, du kannst aber eine Vorlage für jeden Boss laden. *Laden* **ersetzt** die Boss-Angriffe und Phasen des Plans durch die der Vorlage. Deine Party und ihre Cooldowns bleiben. Du kannst das mit **Ctrl+Z** rückgängig machen.
 
 ## Vorlagen und FFLogs-Importe
 
@@ -20,12 +20,12 @@ Wenn der Plan [aus FFLogs importiert](#fflogs) wurde, holt das Laden einer Vorla
 
 ## Eine Vorlage speichern
 
-Öffne in einem Plan **Menü → Boss-Vorlagen**, wähle die Begegnung und dann:
+Öffne in einem Plan **Menü → Boss-Vorlagen**. Die Leiste oben im Dialog zeigt, welche Vorlage der Plan verwendet, und enthält die Schaltflächen:
 
-- **Speichern** speichert die aktuellen Boss-Angriffe und Phasen des Plans in der Vorlage, aus der er geladen wurde, sofern diese Vorlage dir gehört. Hat der Plan noch keine Vorlage, wird eine neue erstellt.
-- **Als neu speichern** erstellt immer eine neue Vorlage. Du wirst nach ihrem Namen gefragt.
+- **Speichern** speichert die aktuellen Boss-Angriffe und Phasen des Plans in der Vorlage, die der Plan verwendet. Die Schaltfläche gibt es nur, wenn diese Vorlage dir gehört.
+- **Als neu speichern** erstellt eine neue Vorlage für den Boss, der im Dialog geöffnet ist. Wähle also zuerst den Boss. Du wirst nach dem Namen der Vorlage gefragt.
 
-Du musst angemeldet sein, um eine Vorlage zu speichern. Die Schaltflächen sind rot, wenn du es nicht bist. Deine eigenen Vorlagen kannst du mit dem Papierkorb-Symbol in der Liste löschen.
+Du musst angemeldet sein, um eine Vorlage zu speichern. Die Leiste weist darauf hin, wenn du es nicht bist. Deine eigenen Vorlagen kannst du mit dem Papierkorb-Symbol in der Liste löschen. Eine gelöschte Vorlage lässt sich nicht wiederherstellen.
 
 ## Eine Vorlage dem Log folgen lassen
 

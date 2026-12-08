@@ -32,7 +32,7 @@ Les valeurs sont des estimations. Comparez-les avec un vrai pull sur FFLogs.
 ### L'import FFLogs échoue ou affiche des données anciennes.
 
 - Vérifiez que le lien s'ouvre sur FFLogs et que vous pouvez y voir le combat.
-- Effacez les données FFLogs conservées avec **Réglages → Général → Vider les caches** et réessayez.
+- Effacez les données FFLogs conservées avec **Réglages → Import FFLogs → Vider les caches** et réessayez.
 - Certains combats très récents ne sont peut-être pas encore entièrement pris en charge. Signalez-les sur GitHub (voir ci-dessous).
 
 ### La frise s'affiche mal après une modification.

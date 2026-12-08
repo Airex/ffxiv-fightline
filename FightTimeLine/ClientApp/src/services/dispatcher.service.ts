@@ -41,6 +41,8 @@ export type DispatcherPayloads = {
   bossTemplatesLoad: DialogClose & {
     boss: IBoss;
     encounter: number;
+    /** The template was not loaded: the dialog stays open and can load again. */
+    failed?: () => void;
   };
   removeJob: string;
   toggleAttackPin: string;
