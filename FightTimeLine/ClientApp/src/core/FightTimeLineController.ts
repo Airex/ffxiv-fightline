@@ -28,6 +28,7 @@ import * as AddBossAttackCommand from "./commands/AddBossAttackCommand";
 import * as RemoveJobCommand from "./commands/RemoveJobCommand";
 import * as AddJobCommand from "./commands/AddJobCommand";
 import * as CombinedCommand from "./commands/CombinedCommand";
+import { SetBossCommand } from "./commands/SetBossCommand";
 import { IdGenerator } from "./Generators";
 import * as ImportController from "./ImportController";
 import * as M from "./Models";
@@ -106,6 +107,8 @@ export class FightTimeLineController {
       highlightLoaded: () => this.presenterManager.view.highlightLoaded,
       addTags: (t: string[]) => this.presenterManager.addTags(t),
       addSources: (s: string) => this.presenterManager.addSource(s),
+      boss: () => this.data.boss || null,
+      setBoss: (boss: M.IBoss | null) => { this.data.boss = boss || undefined; },
     }, (data: ICommandData) =>
       this.commandFactory.createFromData(data, this.presenterManager.view)
     );
@@ -163,9 +166,8 @@ export class FightTimeLineController {
     const attacks = Array.isArray(loadData?.attacks) ? loadData.attacks : [];
     const downTimes = Array.isArray(loadData?.downTimes) ? loadData.downTimes : [];
 
-    this.data.boss = boss;
-
-    const commands: Command[] = [];
+    // which template the plan has is undone with its attacks
+    const commands: Command[] = [new SetBossCommand(boss)];
 
     this.holders.bossAttacks.getAll().forEach((it) => {
       commands.push(

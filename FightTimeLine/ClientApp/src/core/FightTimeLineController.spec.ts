@@ -307,6 +307,25 @@ describe("FightTimeLineController boss templates", () => {
     expect(fightLine.controller.data.boss.id).toBe("b");
   });
 
+  // saving the template after the undo wrote the old attacks over the template that was loaded
+  it("undoes the template together with its attacks, and redoes both", () => {
+    const fightLine = createFightLine();
+    fightLine.controller.loadBoss(template("a", { attacks: [attackEntry("Raidwide", "0:10")] }));
+    fightLine.controller.loadBoss(template("b", { attacks: [attackEntry("Buster", "0:20")] }));
+
+    fightLine.controller.undo();
+
+    expect(fightLine.controller.data.boss.id).toBe("a");
+    const saved = fightLine.controller.createSerializer().serializeBoss();
+    expect(saved.id).toBe("a");
+    expect(JSON.parse(saved.data).attacks.map((a: any) => a.ability.name)).toEqual(["Raidwide"]);
+
+    fightLine.controller.redo();
+
+    expect(fightLine.controller.data.boss.id).toBe("b");
+    expect(fightLine.holders.bossAttacks.getAll().map((a) => a.attack.name)).toEqual(["Buster"]);
+  });
+
   it("keeps the template of the plan when the one to load cannot be read", () => {
     const fightLine = createFightLine();
     fightLine.controller.loadBoss(template("a", { attacks: [attackEntry("Raidwide", "0:10")] }));

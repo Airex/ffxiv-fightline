@@ -1,6 +1,6 @@
 import { EventEmitter } from "@angular/core";
 import { IdGenerator } from "./Generators";
-import { IAbility, IPresenterData } from "./Models";
+import { IAbility, IBoss, IPresenterData } from "./Models";
 import * as Jobregistryserviceinterface from "../services/jobregistry.service-interface";
 import * as Holders from "./Holders";
 import * as Index from "./Maps/index";
@@ -19,6 +19,9 @@ export interface ICommandExecutionContext {
   highlightLoaded: () => boolean;
   addTags: (t: string[]) => void;
   addSources: (s: string) => void;
+  /** The boss template the plan was loaded from, if any. */
+  boss: () => IBoss | null;
+  setBoss: (boss: IBoss | null) => void;
 }
 
 export interface IUpdateOptions {
@@ -146,7 +149,7 @@ export class UndoRedoController {
 
     const context = this.getContext();
     const fire = this.fireExecuted;
-    const before = fire ? captureSyncState(context.holders) : null;
+    const before = fire ? captureSyncState(context.holders, context.boss()) : null;
 
     let reversed = true;
     try {
@@ -164,7 +167,7 @@ export class UndoRedoController {
     if (!fire) { return; }
 
     this.fire(() => {
-      const after = captureSyncState(context.holders);
+      const after = captureSyncState(context.holders, context.boss());
       const forward = diffSyncState(before, after);
       if (!forward.length) { return null; }
       const backward = diffSyncState(after, before);
