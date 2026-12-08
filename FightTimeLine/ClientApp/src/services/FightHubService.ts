@@ -51,6 +51,10 @@ export class FightHubService {
   private generation = 0;
   private timers: any[] = [];
   private leaving = new Map<string, any>();
+  // "join" calls on their way, and who came and went meanwhile: the server reads the list
+  // it answers with after it starts telling, so these go on top of that list
+  private joining = 0;
+  private presence: Array<() => void> = [];
   private currentState: HubState = "off";
   private handlers: IHubHandlers = {};
 
@@ -106,23 +110,30 @@ export class FightHubService {
       if (current()) { this.handlers.onLegacyCommand?.(data); }
     });
     connection.on("connected", (data: M.IHubUser) => {
-      if (current()) { this.userConnected(data); }
+      if (current()) { this.onPresence(() => this.userConnected(data)); }
     });
     connection.on("disconnected", (data: M.IHubUser) => {
-      if (current()) { this.userDisconnected(data); }
+      if (current()) { this.onPresence(() => this.userDisconnected(data)); }
     });
 
     const enter = (attempt: number) => {
+      this.joining++;
       connection
         .invoke<M.IHubUser[]>("join", fight, username, origin)
         .then((users) => {
           if (!current()) { return; }
+          this.joining--;
           this.setUsers(users || []);
+          this.applyPresence();
           this.setState("connected");
           this.handlers.onJoined?.();
         })
         .catch((error) => {
           if (!current()) { return; }
+          this.joining--;
+          if (!this.joining) {
+            this.applyPresence();
+          }
           console.error(error);
           // connected but the fight is not followed: nothing would arrive
           this.later(() => {
@@ -174,6 +185,8 @@ export class FightHubService {
     this.timers = [];
     this.leaving.forEach((timer) => clearTimeout(timer));
     this.leaving.clear();
+    this.joining = 0;
+    this.presence = [];
     this.handlers = {};
     this.connectedUsers = [];
     this.currentState = "off";
@@ -205,6 +218,20 @@ export class FightHubService {
   /** A user is the same one after a reconnect by its editing session, when it tells one. */
   private keyOf(user: M.IHubUser): string {
     return user.origin || user.id;
+  }
+
+  private onPresence(apply: () => void): void {
+    if (this.joining) {
+      this.presence.push(apply);
+    } else {
+      apply();
+    }
+  }
+
+  private applyPresence(): void {
+    const presence = this.presence;
+    this.presence = [];
+    presence.forEach((apply) => apply());
   }
 
   private setUsers(users: M.IHubUser[]): void {

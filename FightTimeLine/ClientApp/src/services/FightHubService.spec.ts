@@ -8,6 +8,8 @@ class FakeConnection {
   static failStarts = 0;
   /** How many of the next "join" calls fail. */
   static failJoins = 0;
+  /** "join" calls are answered when the test says so (see finishJoin). */
+  static holdJoins = false;
   private static nextId = 1;
 
   state = "Disconnected";
@@ -17,6 +19,7 @@ class FakeConnection {
   /** The others the server answers "join" with. */
   others: M.IHubUser[] = [];
   retryPolicy: { nextRetryDelayInMilliseconds: (context: any) => number | null };
+  private heldJoin: () => void = null;
 
   private events: { [name: string]: (data: any) => void } = {};
   private reconnecting: () => void = () => {};
@@ -55,6 +58,10 @@ class FakeConnection {
       FakeConnection.failJoins--;
       return Promise.reject(new Error("timeout"));
     }
+    if (FakeConnection.holdJoins) {
+      // the server reads the list when it answers
+      return new Promise((resolve) => (this.heldJoin = () => resolve(this.others)));
+    }
     return Promise.resolve(this.others);
   }
 
@@ -67,6 +74,12 @@ class FakeConnection {
   }
 
   // What the server and the network do
+
+  finishJoin() {
+    const answer = this.heldJoin;
+    this.heldJoin = null;
+    answer();
+  }
 
   emit(name: string, data: any) {
     this.events[name]?.(data);
@@ -154,6 +167,7 @@ describe("FightHubService", () => {
     FakeConnection.all = [];
     FakeConnection.failStarts = 0;
     FakeConnection.failJoins = 0;
+    FakeConnection.holdJoins = false;
     service = new FightHubService("http://server/");
     joined = 0;
     states = [];
@@ -288,6 +302,39 @@ describe("FightHubService", () => {
     expect(service.users.map((it) => it.id)).toEqual(["b1", "c1"]);
     expect(connectedUsers).toEqual(["c1"]);
     expect(disconnectedUsers).toEqual([]);
+  });
+
+  it("keeps who came and went while following the fight was on its way", async () => {
+    FakeConnection.holdJoins = true;
+    join();
+    await settle();
+
+    // the server added this client to the fight before it read who else follows it
+    connection().emit("connected", user("d1", "sd"));
+    connection().emit("disconnected", user("c1"));
+    connection().others = [user("b1", "sb"), user("c1")];
+    connection().finishJoin();
+    await settle();
+
+    expect(service.users.map((it) => it.id)).toEqual(["b1", "d1"]);
+    expect(connectedUsers).toEqual(["d1"]);
+    expect(disconnectedUsers).toEqual(["c1"]);
+  });
+
+  it("keeps who came while following the fight again failed", async () => {
+    join();
+    connection().others = [user("b1", "sb")];
+    await settle();
+
+    FakeConnection.failJoins = 1;
+    FakeConnection.holdJoins = true;
+    connection().drop();
+    connection().comeBack();
+    connection().emit("connected", user("d1", "sd"));
+    await settle();
+
+    expect(service.users.map((it) => it.id)).toEqual(["b1", "d1"]);
+    expect(connectedUsers).toEqual(["d1"]);
   });
 
   it("keeps a user that reconnects, without telling", async () => {
