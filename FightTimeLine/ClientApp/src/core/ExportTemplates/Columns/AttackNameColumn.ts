@@ -2,11 +2,11 @@ import {
   IExportColumn,
   ITableOptions,
   IExportCell,
-} from "src/core/ExportModels";
-import { Holders } from "src/core/Holders";
-import { BossAttackMap } from "src/core/Maps";
-import { PresenterManager } from "src/core/PresentationManager";
-import { BaseColumnTemplate, IColumnTemplate } from "src/core/TableModels";
+} from "../../ExportModels";
+import { Holders } from "../../Holders";
+import { BossAttackMap } from "../../Maps";
+import { PresenterManager } from "../../PresentationManager";
+import { BaseColumnTemplate, IColumnTemplate } from "../../TableModels";
 
 export class AttackNameColumn
   extends BaseColumnTemplate
@@ -114,9 +114,13 @@ export class AttackDamageColumn
     options?: ITableOptions
   ): IExportCell {
     const color = "";
+    // an attack without damage set shows nothing, not "NaN" or "0"
+    const damage = attackMap.attack.rawDamage;
+    const hasDamage =
+      damage !== undefined && damage !== null && Number.isFinite(Number(damage));
 
     return this.text({
-      text: Number(attackMap.attack.rawDamage).toFixed?.() || "",
+      text: hasDamage ? Number(damage).toFixed() : "",
       ignoreShowText: true,
       color,
       fullWidth: true,

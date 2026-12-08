@@ -85,8 +85,10 @@ namespace FightTimeLine.Controllers
 
          var name = CurrentUserName;
 
+         // 401 asks a visitor to sign in; 403 tells a user signed in that the template is not theirs.
+         // A 401 would sign that user out: the page takes it for a token the server refused.
          if (data.IsPrivate && data.UserName != name)
-            return Unauthorized();
+            return name == null ? Unauthorized() : Forbid();
 
          return Json(new BossData()
          {
@@ -111,8 +113,9 @@ namespace FightTimeLine.Controllers
             .ConfigureAwait(false);
          if (boss != null)
          {
+            // not 401: the user is signed in, the template is not theirs
             if (boss.UserName != nameClaim)
-               return Unauthorized();
+               return Forbid();
             boss.Data = request.Data;
             boss.IsPrivate = request.IsPrivate;
          }
@@ -257,7 +260,8 @@ namespace FightTimeLine.Controllers
          {
             if (fight.UserName.Trim() != nameClaim &&
                 !string.Equals(fight.UserName, "anonymous", StringComparison.OrdinalIgnoreCase))
-               return Unauthorized();
+               // not 401: the user is signed in, the fight is not theirs
+               return Forbid();
 
             fight.Name = request.Name;
             fight.Data = request.Data;
@@ -373,15 +377,23 @@ namespace FightTimeLine.Controllers
          if (!await _commandLog.FightExistsAsync(fight, cancellationToken).ConfigureAwait(false))
             return NotFound();
 
-         var result = await _commandLog.AppendAsync(new AppendRequest
+         AppendResult result;
+         try
          {
-            Fight = fight,
-            UserName = CurrentUserName,
-            Origin = string.IsNullOrWhiteSpace(data.Origin) ? null : data.Origin,
-            First = data.First,
-            Connection = string.IsNullOrWhiteSpace(data.Connection) ? null : data.Connection,
-            Commands = data.Commands
-         }, cancellationToken).ConfigureAwait(false);
+            result = await _commandLog.AppendAsync(new AppendRequest
+            {
+               Fight = fight,
+               UserName = CurrentUserName,
+               Origin = string.IsNullOrWhiteSpace(data.Origin) ? null : data.Origin,
+               First = data.First,
+               Connection = string.IsNullOrWhiteSpace(data.Connection) ? null : data.Connection,
+               Commands = data.Commands
+            }, cancellationToken).ConfigureAwait(false);
+         }
+         catch (CommandsConflictException exception)
+         {
+            return Conflict(exception.Message);
+         }
 
          return Json(new CommandsReceipt { Prev = result.Prev, Ids = result.Ids });
       }

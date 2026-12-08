@@ -253,6 +253,149 @@ describe("FightSyncService", () => {
     expect(service.pending).toBe(0);
   });
 
+  it("follows a fight once it is loaded", () => {
+    const session = service.open("f1", "Ann", handlers());
+    const order: string[] = [];
+
+    const loaded = service.startLoaded(session, 100, () => {
+      order.push(session.started ? "loaded after start" : "loaded");
+    });
+
+    expect(loaded).toBe(true);
+    expect(order).toEqual(["loaded"]);
+    expect(session.started).toBe(true);
+    expect(session.watermark).toBe(100);
+  });
+
+  it("does not follow a fight that could not be loaded", async () => {
+    const session = service.open("f1", "Ann", handlers());
+    const left = hub.left;
+    const old = hub.handlers;
+
+    const loaded = service.startLoaded(session, 100, () => {
+      throw new Error("cannot load");
+    });
+
+    expect(loaded).toBe(false);
+    expect(session.started).toBe(false);
+    expect(service.session).toBeNull();
+    expect(hub.left).toBeGreaterThan(left);
+
+    // what is done on the page does not reach the others
+    service.submit(op("1"));
+    old.onCommands?.({
+      fight: "f1",
+      prev: 100,
+      items: [{ id: 101, data: JSON.stringify({ name: "push", params: { v: "x" }, o: "other", n: 1 }) }],
+    });
+    await settle();
+    expect(fights.sent).toEqual([]);
+    expect(applied).toEqual([]);
+  });
+
+  describe("loading the page again", () => {
+    let reload: jest.Mock;
+    let waiting: jest.Mock;
+
+    /** Time passes, and what is due in it runs. */
+    const pass = async (ms: number) => {
+      for (let i = 0; i < ms / 500; i++) {
+        jest.advanceTimersByTime(500);
+        await settle();
+      }
+    };
+
+    const sentValues = () =>
+      fights.sent.flatMap((it) => it.commands.map((json) => JSON.parse(json).params.v));
+
+    beforeEach(() => {
+      reload = jest.fn();
+      waiting = jest.fn();
+    });
+
+    it("waits until the server has what was done on the page", async () => {
+      service.open("f1", "Ann", handlers()).start(100);
+      fights.error = new HttpErrorResponse({ status: 0 });
+      service.submit(op("1"));
+      await settle();
+
+      service.reloadWhenStored("unsupported", reload, waiting);
+      await pass(10000);
+
+      expect(reload).not.toHaveBeenCalled();
+      expect(waiting).toHaveBeenCalledTimes(1);
+      expect(waiting).toHaveBeenCalledWith(1);
+
+      fights.error = null;
+      await pass(60000);
+
+      expect(reload).toHaveBeenCalledTimes(1);
+      expect(sentValues()).toContain("1");
+    });
+
+    it("takes nothing done on the page once it is to be loaded again", async () => {
+      service.open("f1", "Ann", handlers()).start(100);
+
+      service.reloadWhenStored("inconsistent", reload, waiting);
+      service.submit(op("2"));
+      await pass(5000);
+
+      expect(fights.sent).toEqual([]);
+      expect(reload).toHaveBeenCalledTimes(1);
+      expect(waiting).not.toHaveBeenCalled();
+    });
+
+    it("does not wait for changes the server refuses", async () => {
+      service.open("f1", "Ann", handlers()).start(100);
+      fights.error = new HttpErrorResponse({ status: 0 });
+      service.submit(op("1"));
+      await settle();
+
+      service.reloadWhenStored("rejected", reload, waiting);
+      await pass(2000);
+
+      expect(reload).toHaveBeenCalledTimes(1);
+    });
+
+    it("stops waiting when the server refuses the changes it waits for", async () => {
+      service.open("f1", "Ann", handlers()).start(100);
+      fights.error = new HttpErrorResponse({ status: 0 });
+      service.submit(op("1"));
+      await settle();
+
+      service.reloadWhenStored("unsupported", reload, waiting);
+      fights.error = new HttpErrorResponse({ status: 400 });
+      await pass(60000);
+
+      expect(reload).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not load the page again after the fight was left", async () => {
+      service.open("f1", "Ann", handlers()).start(100);
+      fights.error = new HttpErrorResponse({ status: 0 });
+      service.submit(op("1"));
+      await settle();
+
+      service.reloadWhenStored("unsupported", reload, waiting);
+      service.close();
+      fights.error = null;
+      await pass(60000);
+
+      expect(reload).not.toHaveBeenCalled();
+    });
+
+    it("takes what is done on the page of the next fight", async () => {
+      service.open("f1", "Ann", handlers()).start(100);
+      service.reloadWhenStored("unsupported", reload, waiting);
+
+      service.open("f2", "Ann", handlers()).start(100);
+      service.submit(op("3"));
+      await settle();
+
+      expect(sentValues()).toEqual(["3"]);
+    });
+  });
+
   it("lets the page load the fight again by itself a few times only", () => {
     expect([service.mayReload(), service.mayReload(), service.mayReload()]).toEqual([true, true, true]);
     expect(service.mayReload()).toBe(false);

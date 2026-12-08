@@ -209,6 +209,56 @@ namespace FightTimeLine.Tests
                Assert.IsType<BadRequestResult>(result);
                Assert.Empty(fixture.Users());
           }
+
+          [Fact]
+          public async Task A_name_in_use_is_not_registered_again()
+          {
+               var fixture = new AuthFixture();
+               await fixture.AddUserAsync("Alice", password: "secret");
+
+               var result = await fixture.UsersController().CreateUser(new RegisterUserModel { Username = "Alice", Password = "other" });
+
+               Assert.IsType<BadRequestResult>(result);
+               Assert.Single(fixture.Users());
+          }
+
+          [Fact]
+          public async Task A_name_registered_at_the_same_time_is_not_registered_again()
+          {
+               var fixture = new AuthFixture();
+               fixture.Concurrent.BeforeNextSave = () => fixture.AddUserAsync("Alice", password: "secret");
+
+               var result = await fixture.UsersController().CreateUser(new RegisterUserModel { Username = "Alice", Password = "other" });
+
+               Assert.IsType<BadRequestResult>(result);
+               Assert.Equal("secret", Assert.Single(fixture.Users()).Password);
+          }
+
+          [Fact]
+          public async Task A_name_longer_than_the_column_is_refused()
+          {
+               var fixture = new AuthFixture();
+
+               var result = await fixture.UsersController().CreateUser(new RegisterUserModel
+               {
+                    Username = new string('a', UserEntity.MaxNameLength + 1), Password = "secret"
+               });
+
+               Assert.IsType<BadRequestResult>(result);
+               Assert.Empty(fixture.Users());
+          }
+
+          [Fact]
+          public void Names_are_unique_in_the_database()
+          {
+               using var context = new AuthFixture().NewContext();
+               var users = context.Model.FindEntityType(typeof(UserEntity));
+
+               var index = Assert.Single(users.GetIndexes(), it => it.Properties.Single().Name == nameof(UserEntity.Name));
+               Assert.True(index.IsUnique);
+               // MySQL indexes a column of a set length only
+               Assert.Equal(UserEntity.MaxNameLength, users.FindProperty(nameof(UserEntity.Name)).GetMaxLength());
+          }
      }
 
      public class LegacyPasswordMigrationTests

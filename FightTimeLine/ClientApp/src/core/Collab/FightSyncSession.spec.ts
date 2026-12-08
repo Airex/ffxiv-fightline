@@ -493,6 +493,101 @@ describe("FightSyncSession receiving", () => {
     expect(replica.items.filter((it) => it === "a1").length).toBe(1);
   });
 
+  it("keeps the fight as it is while it is held, and catches up when it is let go", async () => {
+    const server = new FakeServer();
+    const a = peer(server, "A");
+    const b = peer(server, "B");
+
+    a.sim.session.hold();
+    b.make("b1");
+    b.make("b2");
+    await quiesce([a.sim, b.sim]);
+    // the connection comes back meanwhile: what was missed is not asked for yet either
+    a.sim.reconnect();
+    await quiesce([a.sim, b.sim]);
+
+    expect(a.replica.items).toEqual([]);
+
+    a.sim.session.release();
+    await quiesce([a.sim, b.sim]);
+
+    expect(a.replica.items).toEqual(["b1", "b2"]);
+    expect(a.replica.changes).toBeGreaterThan(0);
+  });
+
+  it("does not execute what it asked for before it was held", async () => {
+    const server = new FakeServer();
+    const a = peer(server, "A");
+    const b = peer(server, "B");
+
+    a.sim.disconnect();
+    b.make("b1");
+    await quiesce([b.sim]);
+    a.sim.link.connected = true;
+    a.sim.session.resync();
+    a.sim.session.hold();
+    await a.sim.arrive();
+    await a.sim.answer();
+
+    expect(a.replica.items).toEqual([]);
+
+    a.sim.session.release();
+    await quiesce([a.sim, b.sim]);
+
+    expect(a.replica.items).toEqual(["b1"]);
+  });
+
+  it("leaves out a command of another client a saved fight has in it that the server stored again", async () => {
+    const server = new FakeServer();
+    const a = peer(server, "A");
+    const b = peer(server, "B");
+
+    a.make("a1");
+    await a.sim.arrive();
+    await a.sim.loseAnswer();
+    a.sim.disconnect();
+    await quiesce([b.sim]);
+    // B saves with a1 in it
+    const saved = {
+      items: [...b.replica.items],
+      seq: b.sim.session.watermark,
+      own: { o: b.sim.session.origin, n: b.sim.session.lastOwn },
+      sessions: b.sim.session.included,
+    };
+    expect(saved.items).toEqual(["a1"]);
+    // the server restarts and stores a1 again when A sends it again
+    server.forget();
+    a.sim.connect();
+    await quiesce([a.sim, b.sim]);
+    expect(stored(server)).toEqual(["a1", "a1"]);
+
+    const replica = new ListReplica();
+    replica.items = [...saved.items];
+    const c = new SimPeer(server, fight, "C", replica);
+    const page = server.page(fight, saved.seq);
+    c.session.prepareReplay(page.items, saved.own, saved.sessions).forEach((data) => replica.applyRemote(data));
+
+    expect(replica.items).toEqual(["a1"]);
+  });
+
+  it("tells the last command of the sessions it saw last, and its own", async () => {
+    const server = new FakeServer();
+    const a = peer(server, "A");
+    const records = Array.from({ length: 70 }, (_, i) => ({
+      id: i + 1,
+      data: JSON.stringify({ name: "push", params: { v: "x" }, o: "s" + i, n: i + 1 }),
+    }));
+    a.sim.session.prepareReplay(records, undefined, { s0: 5 });
+    a.make("1");
+
+    const included = a.sim.session.included;
+
+    expect(Object.keys(included).length).toBe(65);
+    expect(included["s69"]).toBe(70);
+    expect(included["s0"]).toBeUndefined();
+    expect(included["A"]).toBe(1);
+  });
+
   it("needs a new load of the fight for a command it cannot execute", async () => {
     const server = new FakeServer();
     const a = peer(server, "A");
@@ -521,6 +616,33 @@ describe("FightSyncSession receiving", () => {
     expect(a.sim.failure).toBe("inconsistent");
     // its command still reaches the server
     expect(stored(server).sort()).toEqual(["a1", "b1"]);
+  });
+
+  it("tells that the server has every command made here once it needs a new load", async () => {
+    const server = running();
+    const a = peer(server, "A");
+    const b = peer(server, "B");
+
+    b.make("b1");
+    await b.sim.arrive();
+    const op = a.replica.make("a1");
+    op.rollback = () => {
+      throw new Error("cannot take it back");
+    };
+    a.sim.session.submit(op);
+    await a.sim.arrive();
+    await a.sim.answer();
+    // stored, but after b1, which did not arrive yet
+    expect(a.sim.session.pending).toBe(1);
+
+    await a.sim.push();
+    expect(a.sim.failure).toBe("inconsistent");
+
+    let settledWith: boolean = null;
+    a.sim.session.settled(1000).then((value) => (settledWith = value));
+    await settle();
+    expect(settledWith).toBe(true);
+    expect(a.sim.session.pending).toBe(0);
   });
 
   it("tells once that commands of others changed the fight", async () => {

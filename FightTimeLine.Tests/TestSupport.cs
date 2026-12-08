@@ -117,7 +117,7 @@ namespace FightTimeLine.Tests
      {
           private readonly DbContextOptions<FightTimelineDataContext> _options;
 
-          public FightSequencer Sequencer { get; } = new FightSequencer();
+          public FightSequencer Sequencer { get; private set; } = new FightSequencer();
           public RecordingHubContext Hub { get; } = new RecordingHubContext();
           public InMemoryHubUsersStorage Users { get; } = new InMemoryHubUsersStorage();
 
@@ -131,6 +131,9 @@ namespace FightTimeLine.Tests
           }
 
           public FightTimelineDataContext NewContext() => new FightTimelineDataContext(_options);
+
+          /// <summary>What a restart, or another instance, knows: the database and nothing else.</summary>
+          public void Restart() => Sequencer = new FightSequencer();
 
           /// <summary>A log as one request gets it: with a database context of its own.</summary>
           public FightCommandLog NewLog(FightTimelineDataContext context = null)

@@ -104,6 +104,9 @@ interface IOwn {
   prev?: number | null;
 }
 
+/** How many editing sessions a save tells the last command of, besides its own. */
+const maxIncluded = 64;
+
 const defaultTimers: ISyncTimers = {
   set: (callback, ms) => setTimeout(callback, ms),
   clear: (handle) => clearTimeout(handle),
@@ -139,7 +142,10 @@ export class FightSyncSession {
   private unconfirmed: IOwn[] = [];
   private lastN = 0;
   private confirmedN = 0;
-  /** The last command number seen of each other session: a command stored twice is executed once. */
+  /**
+   * The last command number seen of each other session: a command stored twice is executed once.
+   * The one seen last comes last.
+   */
   private seen = new Map<string, number>();
 
   private live = false;
@@ -147,6 +153,10 @@ export class FightSyncSession {
   private resyncWhenLive = false;
   private disposed = false;
   private detached = false;
+  /** What the server pushes is kept and not executed: the fight here stays as it is. */
+  private holding = false;
+  /** Asking for what was missed waits for the hold to end. */
+  private resyncOnRelease = false;
   private failure: SyncFailure | null = null;
   private online = true;
 
@@ -209,13 +219,37 @@ export class FightSyncSession {
   }
 
   /**
+   * For a save: by editing session, the number of its last command that is executed here,
+   * for those seen last. A command the server stored again later is left out when the
+   * save is loaded (see prepareReplay).
+   */
+  get included(): { [origin: string]: number } {
+    const result: { [origin: string]: number } = {};
+    Array.from(this.seen.entries())
+      .slice(-maxIncluded)
+      .forEach(([origin, n]) => (result[origin] = n));
+    if (this.lastN) {
+      result[this.origin] = this.lastN;
+    }
+    return result;
+  }
+
+  /**
    * The commands to execute on top of a saved fight, from those the server stored after it.
    * Leaves out a command that is stored twice and those the saved fight has in it already.
-   * @param included the session that saved the fight and the number of its last command then
+   * @param own the session that saved the fight and the number of its last command then
+   * @param sessions what `included` gave for the save; fights saved by older versions do not have it
    */
-  prepareReplay(records: ISyncRecord[], included?: { o: string; n: number }): ICommandData[] {
-    if (included && included.o) {
-      this.seen.set(included.o, included.n);
+  prepareReplay(
+    records: ISyncRecord[],
+    own?: { o: string; n: number },
+    sessions?: { [origin: string]: number }
+  ): ICommandData[] {
+    if (sessions && typeof sessions === "object") {
+      Object.keys(sessions).forEach((origin) => this.see(origin, sessions[origin]));
+    }
+    if (own && own.o) {
+      this.see(own.o, own.n);
     }
     const result: ICommandData[] = [];
     for (const record of records) {
@@ -259,11 +293,32 @@ export class FightSyncSession {
   /** Commands the server pushed. */
   receive(batch: ISyncBatch): void {
     if (this.disposed || this.detached || this.failure || !batch || !batch.items) { return; }
-    if (!this.live || this.fetching) {
+    if (!this.live || this.fetching || this.holding) {
       this.inbox.push(batch);
       return;
     }
     this.process(batch);
+  }
+
+  /**
+   * Keeps the fight here as it is until `release`: what the server pushes is kept and
+   * executed then. For taking the fight for saving, when the save can be stored as
+   * another fight: what others do meanwhile is stored with this one only.
+   */
+  hold(): void {
+    this.holding = true;
+  }
+
+  /** Executes what was kept since `hold`, and goes on following the fight. */
+  release(): void {
+    if (!this.holding) { return; }
+    this.holding = false;
+    if (this.disposed || this.detached || this.failure || !this.live) { return; }
+    this.drain();
+    if (this.resyncOnRelease) {
+      this.resyncOnRelease = false;
+      this.resync();
+    }
   }
 
   /**
@@ -276,6 +331,10 @@ export class FightSyncSession {
     }
     if (!this.live) {
       this.resyncWhenLive = true;
+      return Promise.resolve();
+    }
+    if (this.holding) {
+      this.resyncOnRelease = true;
       return Promise.resolve();
     }
     if (this.fetching) {
@@ -292,6 +351,12 @@ export class FightSyncSession {
         if (this.disposed || this.detached || this.failure) { return; }
         this.fetchAttempt = 0;
         this.setOnline(true);
+        if (this.holding) {
+          // asked for before the hold: it is asked for again when the hold ends
+          this.fetchAgain = false;
+          this.resyncOnRelease = true;
+          return;
+        }
 
         this.execute((page && page.items) || []);
         if (this.failure) { return; }
@@ -394,7 +459,7 @@ export class FightSyncSession {
   }
 
   private drain(): void {
-    while (this.inbox.length && this.live && !this.fetching && !this.failure) {
+    while (this.inbox.length && this.live && !this.fetching && !this.holding && !this.failure) {
       this.process(this.inbox.shift());
     }
   }
@@ -488,8 +553,18 @@ export class FightSyncSession {
     if (last !== undefined && data.n <= last) {
       return true;
     }
-    this.seen.set(data.o, data.n);
+    this.see(data.o, data.n);
     return false;
+  }
+
+  /** The commands of a session up to number `n` are executed here. */
+  private see(origin: string, n: number): void {
+    if (!origin || typeof n !== "number") {
+      return;
+    }
+    const last = this.seen.get(origin);
+    this.seen.delete(origin);
+    this.seen.set(origin, last !== undefined && last > n ? last : n);
   }
 
   /** Own commands the server stored right after what is executed here are placed. */
@@ -639,15 +714,27 @@ export class FightSyncSession {
   }
 
   private fail(reason: SyncFailure): void {
-    if (this.failure) { return; }
+    if (this.failure) {
+      // the fight is to be loaded again already: it is only told that sending ended
+      if (reason === "rejected" && this.failure !== "rejected") {
+        this.failure = reason;
+        this.clearTimer("sendTimer");
+      }
+      return;
+    }
     this.failure = reason;
     this.inbox = [];
     this.clearTimer("gapTimer");
     this.clearTimer("fetchTimer");
     if (reason === "rejected") {
       this.clearTimer("sendTimer");
+    } else {
+      // The fight is going to be loaded again. For that it only matters that the server
+      // has what was made here: what it stored does not wait for its place any more.
+      this.unconfirmed = this.unconfirmed.filter((it) => it.id === undefined);
     }
     this.listener.failed?.(reason);
+    this.confirmed();
   }
 
   private setOnline(online: boolean): void {

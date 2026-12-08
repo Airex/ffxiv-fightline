@@ -231,6 +231,8 @@
 	"dialog.fightLoad.showDraft": "Entwürfe anzeigen",
 	"dialog.fightLoad.doNotShowDraft": "Entwürfe ausblenden",
 	"dialog.fightSave.fightName": "Kampfname",
+	"dialog.fightSave.notYours": "Dieser Kampf gehört einem anderen Benutzer. Mit „Als neu speichern“ behältst du eine eigene Kopie.",
+	"dialog.fightSave.notStored": "Deine letzten Änderungen sind noch nicht beim Server angekommen, daher wurde der Plan nicht gespeichert. Versuche es gleich noch einmal.",
 	"dialog.login.userName": "Benutzername",
 	"dialog.login.password": "Passwort",
 	"dialog.login.doNotHaveAccount": "Noch kein Konto?",
@@ -534,5 +536,6 @@
 	"help.section.save-share": "Speichern, Teilen und Koop",
 	"help.section.settings": "Einstellungen",
 	"help.section.shortcuts": "Maus und Tastatur",
-	"help.section.faq": "FAQ und Fehlerbehebung"
+	"help.section.faq": "FAQ und Fehlerbehebung",
+	"sync.reloadWaits": "Deine letzten Änderungen ({{count}}) sind noch nicht beim Server angekommen. Die Seite wird neu geladen, sobald sie dort sind."
 }

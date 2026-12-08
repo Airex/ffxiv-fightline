@@ -2,7 +2,7 @@ import { Injectable } from "@angular/core";
 import { LocalStorageService } from "./LocalStorageService";
 import { firstValueFrom } from "rxjs";
 import * as D from "../dialogs";
-import { IFightSaveDialogData } from "../dialogs/fightSaveDialog/fightSaveDialog.component";
+import { IFightSaveDialogData, fightForSave } from "../dialogs/fightSaveDialog/fightSaveDialog.component";
 import { IHelpDialogData } from "../dialogs/helpDialog/helpDialog.component";
 import { LoginDialogResult } from "../dialogs/loginDialog/loginDialog.component";
 import { FFLogsImportData, FFLogsImportResult } from "../dialogs/ffLogsImportDialog/ffLogsImportDialog.component";
@@ -173,17 +173,13 @@ export class DialogService {
   /**
    * @param dataFn the fight as it is when it is called. It is called for showing the dialog
    * and again for saving: others can change the fight while the dialog is open.
-   * @param beforeSave what to wait for before the fight is taken for saving
+   * @param beforeSave what to wait for before the fight is taken for saving. False when it
+   * did not happen: the fight is not saved then.
    */
-  openSaveFight(dataFn: () => IFight, beforeSave?: () => Promise<any>): Promise<IFight> {
+  openSaveFight(dataFn: () => IFight, beforeSave?: () => Promise<boolean>): Promise<IFight> {
     const data: IFightSaveDialogData = {
       fight: dataFn(),
-      current: async () => {
-        if (beforeSave) {
-          await beforeSave();
-        }
-        return dataFn();
-      },
+      current: fightForSave(dataFn, beforeSave),
     };
     const dialogRef = this.createDialog<unknown, IFightSaveDialogData, IFight>({
       nzTitle: "Save",

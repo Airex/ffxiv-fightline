@@ -34,6 +34,12 @@ export class AddJobCommand extends Command {
 
   reverse(context: ICommandExecutionContext): void {
     const abilities = context.holders.abilities.getByParentId(this.id);
+    // stances of the job, from commands stored by older versions
+    const abilityIds = new Set(abilities.map((it) => it.id));
+    const stances = context.holders.stances.filter((it) => abilityIds.has(it.ability.id));
+    if (stances.length) {
+      context.holders.stances.remove(stances.map((it) => it.id));
+    }
     for (const sg of abilities) {
       // Another client can have used abilities of the job since it was added.
       // Without their rows they would stay in the fight, shown nowhere.

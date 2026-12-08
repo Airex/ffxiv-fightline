@@ -92,6 +92,71 @@ namespace FightTimeLine.Tests
           }
 
           [Fact]
+          public async Task A_batch_sent_again_after_a_restart_is_not_stored_again()
+          {
+               var fixture = new LogFixture();
+               var fight = Guid.NewGuid();
+               await fixture.AppendAsync(fight, "x", 1, "zero");
+               var first = await fixture.AppendAsync(fight, "a", 1, "one", "two");
+
+               fixture.Restart();
+               var again = await fixture.AppendAsync(fight, "a", 1, "one", "two");
+
+               Assert.Equal(first.Ids, again.Ids);
+               Assert.Equal(first.Prev, again.Prev);
+               Assert.Equal(1, again.First);
+               Assert.Equal(new[] { "zero", "one", "two" }, fixture.Stored(fight));
+               // the clients were told the first time
+               Assert.Equal(2, fixture.Hub.Commands(fight).Count());
+          }
+
+          [Fact]
+          public async Task A_batch_sent_again_after_many_other_sessions_is_not_stored_again()
+          {
+               var fixture = new LogFixture();
+               var fight = Guid.NewGuid();
+               var first = await fixture.AppendAsync(fight, "a", 1, "one");
+               for (var i = 0; i < 100; i++)
+               {
+                    await fixture.AppendAsync(fight, "other" + i, 1, "other");
+               }
+
+               var again = await fixture.AppendAsync(fight, "a", 1, "one");
+
+               Assert.Equal(first.Ids, again.Ids);
+               Assert.Equal(101, fixture.Stored(fight).Length);
+          }
+
+          [Fact]
+          public async Task Commands_are_stored_with_their_session_and_number()
+          {
+               var fixture = new LogFixture();
+               var fight = Guid.NewGuid();
+
+               await fixture.AppendAsync(fight, "a", 4, "four", "five");
+               await fixture.AppendAsync(fight, null, 0, "no session");
+
+               using var context = fixture.NewContext();
+               var stored = context.Commands.Where(it => it.Fight == fight).OrderBy(it => it.Id)
+                    .Select(it => new { it.Origin, it.Number }).ToArray();
+               Assert.Equal(new[] { "a", "a", null }, stored.Select(it => it.Origin));
+               Assert.Equal(new int?[] { 4, 5, null }, stored.Select(it => it.Number));
+          }
+
+          [Fact]
+          public async Task A_batch_that_is_partly_stored_is_refused()
+          {
+               var fixture = new LogFixture();
+               var fight = Guid.NewGuid();
+               await fixture.AppendAsync(fight, "a", 1, "one");
+               fixture.Restart();
+
+               await Assert.ThrowsAsync<CommandsConflictException>(() => fixture.AppendAsync(fight, "a", 1, "one", "two"));
+
+               Assert.Equal(new[] { "one" }, fixture.Stored(fight));
+          }
+
+          [Fact]
           public async Task The_next_batch_of_a_session_is_stored()
           {
                var fixture = new LogFixture();

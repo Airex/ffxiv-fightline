@@ -1,5 +1,5 @@
 import { ActivitySource, IRecentActivity } from "../../services/RecentActivitiesService";
-import { groupByRecency, matchesQuery, parseFFLogsInput, recencyOf, relativeTime } from "./home.utils";
+import { groupByRecency, matchesQuery, parseFFLogsInput, recencyOf, relativeTime, startOfDay } from "./home.utils";
 
 describe("parseFFLogsInput", () => {
   const code = "aBcD1234eFgH5678";
@@ -40,6 +40,20 @@ describe("parseFFLogsInput", () => {
   });
 });
 
+describe("parseFFLogsInput with a fight that is not valid URL encoding", () => {
+  const code = "aBcD1234eFgH5678";
+
+  it("reads no report instead of throwing", () => {
+    expect(() => parseFFLogsInput(`https://www.fflogs.com/reports/${code}#fight=%`)).not.toThrow();
+    expect(parseFFLogsInput(`https://www.fflogs.com/reports/${code}#fight=%`)).toBeNull();
+    expect(parseFFLogsInput(`https://www.fflogs.com/reports/${code}?fight=%E0%A4%A`)).toBeNull();
+  });
+
+  it("still decodes a fight that is", () => {
+    expect(parseFFLogsInput(`https://www.fflogs.com/reports/${code}#fight=%6C%61st`)).toEqual({ code, fight: "last" });
+  });
+});
+
 describe("recencyOf", () => {
   const now = new Date(2026, 11, 8, 15, 0, 0); // 8 Dec 2026, 15:00 local
 
@@ -49,6 +63,38 @@ describe("recencyOf", () => {
     expect(recencyOf(new Date(2026, 11, 7, 0, 0), now)).toBe("yesterday");
     expect(recencyOf(new Date(2026, 11, 2, 0, 0), now)).toBe("week");
     expect(recencyOf(new Date(2026, 11, 1, 23, 59), now)).toBe("earlier");
+  });
+
+  it("counts back in calendar days, across months and years", () => {
+    expect(startOfDay(new Date(2026, 2, 1, 15), 1)).toBe(new Date(2026, 1, 28).getTime());
+    expect(startOfDay(new Date(2027, 0, 3, 15), 6)).toBe(new Date(2026, 11, 28).getTime());
+  });
+
+  // The time zone of the test run cannot be set from a spec: this runs where the local zone
+  // changes its clocks, and is skipped where it does not (UTC).
+  const changeDay = (() => {
+    for (let day = 1; day <= 366; day++) {
+      const start = new Date(2026, 0, day);
+      const next = new Date(2026, 0, day + 1);
+      if (next.getTime() - start.getTime() !== 24 * 60 * 60 * 1000) {
+        return start;
+      }
+    }
+    return null;
+  })();
+  (changeDay ? it : it.skip)("finds yesterday and the last 7 days where the clocks change", () => {
+    const y = changeDay!.getFullYear();
+    const m = changeDay!.getMonth();
+    const d = changeDay!.getDate();
+    // the day the clocks changed is yesterday
+    const now = new Date(y, m, d + 1, 12);
+
+    expect(recencyOf(new Date(y, m, d, 0, 30), now)).toBe("yesterday");
+    expect(recencyOf(new Date(y, m, d - 1, 23, 30), now)).toBe("week");
+    // and six days later it is the first of the last 7 days
+    const later = new Date(y, m, d + 6, 12);
+    expect(recencyOf(new Date(y, m, d, 0, 30), later)).toBe("week");
+    expect(recencyOf(new Date(y, m, d - 1, 23, 30), later)).toBe("earlier");
   });
 
   it("accepts ISO strings as stored in local storage", () => {

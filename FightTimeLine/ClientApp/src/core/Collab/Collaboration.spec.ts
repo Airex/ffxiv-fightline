@@ -1,7 +1,7 @@
 import { createController, createHolders } from "../../tests/testFunctions";
 import { FakeServer, SimPeer, quiesce, random, settle } from "../../tests/collabSim";
 import { ChangeBossAttackCommand } from "../commands/ChangeBossAttackCommand";
-import { DamageType, IBossAbility } from "../Models";
+import { DamageType, IBoss, IBossAbility } from "../Models";
 import { ILocalOp } from "../UndoRedo";
 import { Utils } from "../Utils";
 import { ISyncState, captureSyncState } from "./SyncState";
@@ -278,6 +278,30 @@ describe("Clients that follow one fight", () => {
 });
 
 describe("Undo with others in the fight", () => {
+  it("takes back the boss template that was loaded, with its attacks, for everyone", async () => {
+    const template = (id: string, attack: string): IBoss => ({
+      id, name: "Template " + id, userName: "", isPrivate: false, ref: 1, game: "ffxiv",
+      data: JSON.stringify({ attacks: [{ ability: { name: attack, offset: "0:10", type: DamageType.Magical } }], downTimes: [] }),
+    });
+    const server = new FakeServer();
+    const a = new FightClient(server, "A").follow().load();
+    const b = new FightClient(server, "B").follow().load();
+    a.controller.loadBoss(template("t1", "Raidwide"));
+    await together(a, b);
+    a.controller.loadBoss(template("t2", "Buster"));
+    await together(a, b);
+    expect(b.controller.data.boss.id).toBe("t2");
+
+    a.controller.undo();
+    await together(a, b);
+
+    for (const client of [a, b, new FightClient(server, "loader").load()]) {
+      expect(client.controller.data.boss.id).toBe("t1");
+      expect(client.holders.bossAttacks.getAll().map((it) => it.attack.name)).toEqual(["Raidwide"]);
+    }
+    expect(loaded(server)).toBe(a.state());
+  });
+
   it("takes back the own change, not the last one of somebody else", async () => {
     const server = new FakeServer();
     const a = new FightClient(server, "A").follow().load();

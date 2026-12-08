@@ -90,10 +90,11 @@ export class ScreenNotificationsService {
     );
   }
 
-  warn(text: string) {
+  /** @param duration how long it is shown, in ms; 0 keeps it until the page is left */
+  warn(text: string, duration = 2000) {
     this.message.warning(text,
       {
-        nzDuration: 2000
+        nzDuration: duration
       }
     );
   }

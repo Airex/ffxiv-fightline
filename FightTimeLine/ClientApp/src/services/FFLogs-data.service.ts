@@ -116,9 +116,11 @@ export class FFLogsService implements IDataService {
     const f = await this.getFight(code);
     const parser = new Parser(instance, f);
 
-    // boss-only and translated requests return different events for the same fight
+    // boss-only and translated requests return different events for the same fight;
+    // older versions kept any of them under the bare code and instance, so those
+    // entries are not read: the "v2:" prefix leaves them to expire
     const eventsKey =
-      code + instance + (options?.bossAttacksOnly ? ":boss" : "") + (translate ? "" : ":raw");
+      `v2:${code}:${instance}` + (options?.bossAttacksOnly ? ":boss" : "") + (translate ? "" : ":raw");
 
     const resp = await this.getCached<BaseEventFields[]>(
       "events_cache",
