@@ -26,7 +26,7 @@ Saisissez le nom et le serveur de votre personnage dans **Réglages → FFLogs**
 
 ## Après l'import
 
-- Les attaques importées peuvent être placées d'après les incantations du boss ou d'après les dégâts subis par votre groupe. Basculez entre les deux dans **Filtre → Source des attaques FFLogs**. Voir [Options Filtre et Affichage](#view-filter).
+- Les attaques importées peuvent être placées d'après les incantations du boss ou d'après les dégâts subis par votre groupe. Basculez entre les deux dans **Filtre → Moment des attaques FFLogs**. Voir [Options Filtre et Affichage](#view-filter).
 - Cliquez sur une attaque pour voir les dégâts réellement subis par chaque joueur, sous **Données FFLogs**.
 - **Affichage → Surligner les imports** marque les utilisations de capacités issues du log, pour les distinguer de celles que vous ajoutez.
 - Vous pouvez tout modifier, comme dans n'importe quel autre plan.

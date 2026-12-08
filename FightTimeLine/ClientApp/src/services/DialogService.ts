@@ -7,6 +7,7 @@ import { IHelpDialogData } from "../dialogs/helpDialog/helpDialog.component";
 import { LoginDialogResult } from "../dialogs/loginDialog/loginDialog.component";
 import { FFLogsImportData, FFLogsImportResult } from "../dialogs/ffLogsImportDialog/ffLogsImportDialog.component";
 import { BossTemplatesData } from "../dialogs/bossTemplatesDialog/bossTemplatesDialog.component";
+import { SettingsDialogData, SettingsSectionId } from "../dialogs/settingsDialog/settings.model";
 import { IGoogleRegisterDialogData } from "../dialogs/googleRegisterDialog/googleRegisterDialog.component";
 import { ModalOptions, NzModalRef, NzModalService, NzModalState } from "ng-zorro-antd/modal";
 import { IBoss, IBossAbility, IFight, IJobStats } from "../core/Models";
@@ -214,12 +215,14 @@ export class DialogService {
     return promise;
   }
 
-  openSettings(): void {
-    this.createDialog({
+  /** Opens the settings, at the given section if there is one. */
+  openSettings(section?: SettingsSectionId): void {
+    this.createDialog<unknown, SettingsDialogData>({
       nzTitle: this.translate.instant(marker("dialog.settings.header")),
       nzClassName: "settingsWindow",
       nzContent: D.SettingsDialog,
       nzWidth: "min(960px, 94vw)",
+      nzData: { section },
     });
   }
 

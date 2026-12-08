@@ -65,6 +65,7 @@ import {
 import { getTimeGoodAbilityToUse } from "src/core/Defensives/functions";
 import { ChangeBossAttackCommand } from "src/core/commands/ChangeBossAttackCommand";
 import { visibleFrameTemplate } from "src/core/Frame";
+import { SettingsSectionId } from "src/dialogs/settingsDialog/settings.model";
 
 @Component({
   selector: "fightline",
@@ -345,12 +346,19 @@ export class FightLineComponent implements OnInit, OnDestroy {
     setTimeout(() => this.planArea.refresh());
   }
 
-  presetChanged(preset: string): void {
+  presetChanged(preset?: string): void {
+    const path = this.location.path(false).split("?")[0];
+    if (!preset) {
+      // no preset is chosen any more: the plan keeps how it looks
+      this.presenterManager.selectedPreset = undefined;
+      this.presenterManager.save(this.fightId);
+      this.location.replaceState(path);
+      return;
+    }
     this.fightLineController.loadPreset(preset, this.fightId);
-    this.location.replaceState(
-      this.location.path(false).split("?")[0],
-      "preset=" + encodeURIComponent(preset)
-    );
+    this.location.replaceState(path, "preset=" + encodeURIComponent(preset));
+    this.sidepanel.refresh();
+    setTimeout(() => this.planArea.refresh());
   }
 
   openBossAttackAddDialog(
@@ -552,8 +560,8 @@ export class FightLineComponent implements OnInit, OnDestroy {
     return promise;
   }
 
-  openSettings(): void {
-    this.dialogService.openSettings();
+  openSettings(section?: SettingsSectionId): void {
+    this.dialogService.openSettings(section);
   }
 
   /**

@@ -324,6 +324,74 @@ describe("FightTimeLineController presets", () => {
 
     expect(() => fightLine.controller.loadPreset("mine")).not.toThrow();
   });
+
+  const isVertical = (fightLine: ReturnType<typeof createFightLine>) =>
+    fightLine.holders.bossAttacks.getAll().map((a) => ((a as any).item.className || "").split(" ").includes("vertical"));
+
+  // a preset used to bring only its ability rows: its boss attacks and view came with the next change
+  it("applies the boss attack filter and the view of a preset", () => {
+    const fightLine = createFightLine();
+    addAttack(fightLine, { name: "Raidwide", tags: ["AoE"] });
+    addAttack(fightLine, { name: "Buster", tags: ["Tank Buster"] });
+    const presenter = (fightLine.controller as any).presenterManager;
+    const filter = defaultFilter();
+    filter.attacks.tags = ["Tank Buster", "Other"];
+    presenter.presets = {
+      busters: { filter, view: { ...defaultView(), verticalBossAttacks: true }, jobFilters: {} },
+    };
+
+    fightLine.controller.loadPreset("busters");
+
+    expect(fightLine.holders.bossAttacks.getAll().map((a) => [a.attack.name, a.visible]))
+      .toEqual([["Raidwide", false], ["Buster", true]]);
+    expect(isVertical(fightLine)).toEqual([true, true]);
+    expect(presenter.selectedPreset).toBe("busters");
+  });
+
+  it("leaves the preset as it was saved when the plan is changed after it is loaded", () => {
+    const fightLine = createFightLine();
+    const presenter = (fightLine.controller as any).presenterManager;
+    presenter.presets = {
+      mine: { filter: defaultFilter(), view: defaultView(), jobFilters: {} },
+    };
+    fightLine.controller.loadPreset("mine");
+
+    presenter.filter.abilities.enmity = false;
+    presenter.filter.attacks.tags.length = 0;
+    presenter.view.compactView = true;
+
+    expect(presenter.presets.mine).toEqual({ filter: defaultFilter(), view: defaultView(), jobFilters: {} });
+  });
+});
+
+describe("FightTimeLineController view", () => {
+  const isVertical = (fightLine: ReturnType<typeof createFightLine>) =>
+    fightLine.holders.bossAttacks.getAll().map((a) => ((a as any).item.className || "").split(" ").includes("vertical"));
+
+  // a new plan has drawn no view yet: the first change was compared with itself and not drawn
+  it("draws the first change of a view option on a new plan", () => {
+    const fightLine = createFightLine();
+    addAttack(fightLine, { name: "Raidwide" });
+    const presenter = (fightLine.controller as any).presenterManager;
+
+    presenter.view = { ...presenter.view, verticalBossAttacks: true };
+    fightLine.controller.applyView(presenter.view);
+
+    expect(isVertical(fightLine)).toEqual([true]);
+  });
+
+  it("draws the changes that follow", () => {
+    const fightLine = createFightLine();
+    addAttack(fightLine, { name: "Raidwide" });
+    const presenter = (fightLine.controller as any).presenterManager;
+    presenter.view = { ...presenter.view, verticalBossAttacks: true };
+    fightLine.controller.applyView(presenter.view);
+
+    presenter.view = { ...presenter.view, verticalBossAttacks: false };
+    fightLine.controller.applyView(presenter.view);
+
+    expect(isVertical(fightLine)).toEqual([false]);
+  });
 });
 
 describe("Holders.clear", () => {

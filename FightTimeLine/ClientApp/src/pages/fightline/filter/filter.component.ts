@@ -1,154 +1,336 @@
-import { Component, EventEmitter, OnInit, Input, Output } from "@angular/core";
-import { IAbilityFilter, IPresetTemplate } from "../../../core/Models";
-import { LocalStorageService } from "../../../services";
-import { VisStorageService } from "../../../services/VisStorageService";
+import { Component, ElementRef, EventEmitter, HostListener, Input, OnInit, Output, ViewChild } from "@angular/core";
+import { IAbilityFilter, IBossAttackFilter, IPresetStorage, IPresetTemplate } from "../../../core/Models";
 import { PresenterManager } from "../../../core/PresentationManager";
-import { marker } from '@biesbjerg/ngx-translate-extract-marker';
-import { TranslateService } from "@ngx-translate/core";
+import {
+  AbilityFilterGroup,
+  DAMAGE_TYPES,
+  DamageTypeKey,
+  LabeledKey,
+  PresetNameError
+} from "../../../dialogs/settingsDialog/settings.model";
+import { LocalStorageService } from "../../../services/LocalStorageService";
+import { VisStorageService } from "../../../services/VisStorageService";
+import {
+  ABILITY_TYPE_GROUPS,
+  ABILITY_TYPE_KEYS,
+  Chip,
+  chips,
+  FIGHT_LEVELS,
+  groupState,
+  hiddenCount,
+  newPresetNameError,
+  OTHER,
+  presetNames,
+  selectedPreset,
+  setTypes,
+  showAll,
+  sourcesMatter,
+  toggleValue,
+  withAttacks
+} from "./filter.model";
 
-type NewType = { [name in keyof IAbilityFilter]: [number, string] };
+const PRESETS_KEY = "presets";
 
+/** What the plan last did with a preset, told below the preset actions. */
+export interface PresetStatus {
+  kind: "saved" | "updated" | "attached";
+  name: string;
+}
+
+/**
+ * The Filter button of the plan toolbar and its panel: which ability rows and boss attacks are
+ * shown, the level the fight is planned at, and the presets that keep how a plan looks.
+ */
 @Component({
   selector: "abilityFilter",
   templateUrl: "./filter.component.html",
-  styleUrls: ["./filter.component.css"]
+  styleUrls: ["../toolbar-panel.css", "./filter.component.css"]
 })
 export class FilterComponent implements OnInit {
   public presenterManager: PresenterManager;
-  tags: { text: string, checked: boolean }[];
-  sources: { text: string, checked: boolean }[];
-  checkAll = true;
-  levels = [50, 60, 70, 80, 90, 100];
-  filters = this.loadFilters();
-  openedSelect = false;
 
-  @Output() public filterChanged: EventEmitter<string> = new EventEmitter();
+  readonly abilityGroups = ABILITY_TYPE_GROUPS;
+  readonly damageTypes = DAMAGE_TYPES;
+  readonly levels = FIGHT_LEVELS;
+  readonly other = OTHER;
+
+  open = false;
+  /** The name typed for a new preset, while one is being named. */
+  newName: string | null = null;
+  status: PresetStatus | null = null;
+
+  /** `ability`, `boss` or `level`: what the page has to draw again. Nothing stands for all of it. */
+  @Output() public filterChanged: EventEmitter<string | undefined> = new EventEmitter();
   @Output() public attachPresetEvent: EventEmitter<{ name: string, preset: IPresetTemplate }> = new EventEmitter();
-  @Output() public presetChanged: EventEmitter<string> = new EventEmitter();
+  /** The preset to apply. Without a name, no preset is chosen any more. */
+  @Output() public presetChanged: EventEmitter<string | undefined> = new EventEmitter();
+  /** Presets are renamed and deleted in the settings: the page is asked to open them there. */
+  @Output() public managePresetsEvent: EventEmitter<void> = new EventEmitter();
+  /** The plan was opened from an FFLogs report. */
   @Input() public fromFFlogs = false;
   @Input() public fightId: string;
 
+  @ViewChild("trigger", { read: ElementRef }) trigger?: ElementRef<HTMLElement>;
+  @ViewChild("panel") panel?: ElementRef<HTMLElement>;
+  @ViewChild("nameInput") nameInput?: ElementRef<HTMLInputElement>;
+  @ViewChild("newButton", { read: ElementRef }) newButton?: ElementRef<HTMLElement>;
+
+  /** The list of presets is open: Escape closes the list, not the panel. */
+  private presetListOpen = false;
+
   constructor(
     private visStorage: VisStorageService,
-    private storage: LocalStorageService,
-    private trans: TranslateService
+    private storage: LocalStorageService
   ) {
-    this.trans.onLangChange.subscribe(value => {
-      this.filters = this.loadFilters();
-    });
     this.presenterManager = this.visStorage.presenter;
-    this.updateCheckAll();
-  }
-
-  loadFilters() {
-    return Object.entries({
-      selfDefence: [0, this.trans.instant(marker("abilityFilter.selfDefence"))],
-      partyDefence: [1, this.trans.instant(marker("abilityFilter.partyDefence"))],
-      selfDamageBuff: [2, this.trans.instant(marker("abilityFilter.selfDamageBuff"))],
-      partyDamageBuff: [3, this.trans.instant(marker("abilityFilter.partyDamageBuff"))],
-      damage: [4, this.trans.instant(marker("abilityFilter.ogcdDamage"))],
-      healing: [5, this.trans.instant(marker("abilityFilter.healing"))],
-      partyHealing: [6, this.trans.instant(marker("abilityFilter.partyHealing"))],
-      healingBuff: [7, this.trans.instant(marker("abilityFilter.healingBuff"))],
-      partyHealingBuff: [8, this.trans.instant(marker("abilityFilter.partyHealingBuff"))],
-      utility: [9, this.trans.instant(marker("abilityFilter.utility"))],
-      enmity: [10, this.trans.instant(marker("abilityFilter.enmity"))],
-      unused: [11, this.trans.instant(marker("abilityFilter.showUnused"))],
-      pet: [12, null],
-    } as NewType)
-      .filter(f => f[1][1])
-      .sort((a, b) => a[1][0] - b[1][0])
-      .map(a => ({ name: a[0], desc: a[1][1] }));
   }
 
   ngOnInit(): void {
-    // todo: fix this initilization
-    this.presenterManager.presets = this.storage.getObject("presets") || {};
-    if (Array.isArray(this.presenterManager.presets)) {
-      // lets fixup old format
-      this.presenterManager.presets = {};
+    const stored = this.storage.getObject<IPresetStorage>(PRESETS_KEY);
+    // older versions kept the presets as a list
+    this.presenterManager.presets = stored && !Array.isArray(stored) ? stored : {};
+  }
+
+  get abilities(): IAbilityFilter {
+    return this.presenterManager.filter?.abilities || {};
+  }
+
+  get attacks(): IBossAttackFilter {
+    return withAttacks(this.presenterManager.filter, this.presenterManager.tags, this.presenterManager.sources).attacks!;
+  }
+
+  get tagChips(): Chip[] {
+    return chips(this.presenterManager.tags, this.attacks.tags);
+  }
+
+  get sourceChips(): Chip[] {
+    return chips(this.presenterManager.sources, this.attacks.sources);
+  }
+
+  get showSources(): boolean {
+    return sourcesMatter(this.sourceChips);
+  }
+
+  /** How many things the filter switches off. The button shows it, so a filtered plan is not taken for a whole one. */
+  get hidden(): number {
+    return hiddenCount(this.presenterManager.filter, this.presenterManager.tags, this.presenterManager.sources);
+  }
+
+  /** Where the times of imported attacks come from matters only for a plan that has such attacks. */
+  get showFflogsSource(): boolean {
+    return this.fromFFlogs
+      || this.visStorage.holders.bossAttacks.getAll().some(a => a.attack.fflogsAttackSource !== undefined);
+  }
+
+  get fflogsSource(): "cast" | "damage" {
+    return this.attacks.fflogsSource === "cast" ? "cast" : "damage";
+  }
+
+  get level(): number {
+    return this.presenterManager.fightLevel;
+  }
+
+  get presets(): string[] {
+    return presetNames(this.presenterManager.presets);
+  }
+
+  get selected(): string | undefined {
+    return selectedPreset(this.presenterManager.selectedPreset, this.presenterManager.presets);
+  }
+
+  get nameError(): PresetNameError {
+    return newPresetNameError(this.newName || "", this.presenterManager.presets);
+  }
+
+  onOpenChange(open: boolean): void {
+    if (open) {
+      this.newName = null;
+      this.status = null;
+      // keyboard users land in the panel, which is drawn outside the toolbar
+      setTimeout(() => this.panel?.nativeElement.focus());
+    } else if (this.open && this.panel?.nativeElement.contains(document.activeElement)) {
+      // closed with the keyboard: the focus would be lost with the panel. After a click
+      // somewhere else on the page it is where the click put it, and stays there
+      this.trigger?.nativeElement.focus();
+    }
+    this.open = open;
+  }
+
+  close(): void {
+    this.open = false;
+    this.trigger?.nativeElement.focus();
+  }
+
+  /**
+   * Escape closes the panel. The panel does so itself while the focus is in it: this is for
+   * when the focus is not, as after the name box of a new preset is gone.
+   */
+  @HostListener("document:keydown.escape")
+  onEscape(): void {
+    if (this.open && !this.presetListOpen) {
+      this.close();
     }
   }
 
-
-  change() {
-    this.tags = this.presenterManager.activeTags;
-    this.sources = this.presenterManager.activeSources;
-    this.updateCheckAll();
-    this.presenterManager.fightLevel = this.presenterManager.fightLevel;
-    this.presenterManager.fflogsSource = this.presenterManager.filter.attacks?.fflogsSource === "cast";
-  }
-
-  checkAllFunc(value: boolean) {
-    Object.keys(this.presenterManager.filter.abilities).forEach(key => {
-      this.presenterManager.filter.abilities[key] = value;
-    });
-    setTimeout(() => {
-      this.filterChanged.emit('ability');
-    });
-  }
-
-  updateCheckAll() {
-    this.checkAll = undefined;
-    if (Object.values(this.presenterManager.filter.abilities).every(e => e)) {
-      this.checkAll = true;
-    }
-    if (Object.values(this.presenterManager.filter.abilities).every(e => !e)) {
-      this.checkAll = false;
+  onPresetListOpen(open: boolean): void {
+    if (open) {
+      this.presetListOpen = true;
+    } else {
+      // the key that closes the list is still on its way to the page
+      setTimeout(() => this.presetListOpen = false);
     }
   }
 
-  attachPreset() {
-    this.attachPresetEvent.emit({
-      name: this.presenterManager.selectedPreset,
-      preset: this.presenterManager.generatePresetTemplate(this.visStorage.holders)
-    });
+  groupState(group: AbilityFilterGroup): "all" | "none" | "some" {
+    return groupState(this.abilities, group);
   }
 
-  updateFilter(source: string, name?: string, value?: boolean): void {
+  setGroup(group: AbilityFilterGroup, value: boolean): void {
+    this.setAbilities(group.options.map(o => o.key), value);
+  }
 
-    if (source === 'ability' && name) {
-      this.presenterManager.filter.abilities[name] = value;
+  setAllTypes(value: boolean): void {
+    this.setAbilities(ABILITY_TYPE_KEYS, value);
+  }
+
+  setAbilities(keys: readonly (keyof IAbilityFilter)[], value: boolean): void {
+    const filter = this.presenterManager.filter;
+    this.presenterManager.filter = { ...filter, abilities: setTypes(filter?.abilities, keys, value) };
+    this.emit("ability");
+  }
+
+  toggleTag(value: string): void {
+    this.setAttacks({ tags: toggleValue(this.presenterManager.tags, this.attacks.tags, value) });
+  }
+
+  toggleSource(value: string): void {
+    this.setAttacks({ sources: toggleValue(this.presenterManager.sources, this.attacks.sources, value) });
+  }
+
+  toggleDamageType(key: DamageTypeKey): void {
+    this.setAttacks({ [key]: !this.attacks[key] });
+  }
+
+  setFflogsSource(value: "cast" | "damage"): void {
+    if (value === this.fflogsSource) {
+      return;
     }
-
-    this.updateCheckAll();
-
-    this.presenterManager.filter.attacks.tags = this.tags.filter(t => t.checked).map(t => t.text);
-    this.presenterManager.filter.attacks.sources = this.sources.filter(t => t.checked).map(t => t.text);
-    setTimeout(() => {
-      this.filterChanged.emit(source);
-    });
-
+    this.setAttacks({ fflogsSource: value });
+    this.presenterManager.fflogsSource = value === "cast";
   }
 
-  savePreset(value: string) {
-    const presetName = value?.trim();
-    if (presetName) {
-      const template = this.presenterManager.generatePresetTemplate(this.visStorage.holders);
-      this.presenterManager.presets[presetName] = template;
-      this.storage.setObject("presets", this.presenterManager.presets);
-      this.presenterManager.selectedPreset = presetName;
+  setLevel(level: number): void {
+    if (level === this.level) {
+      return;
+    }
+    this.presenterManager.setFightLevel(level);
+    this.emit("level");
+  }
+
+  /** Moves the level with the arrow keys, as in a group of radio buttons. */
+  onLevelKey(event: KeyboardEvent): void {
+    const step = event.key === "ArrowRight" || event.key === "ArrowDown" ? 1
+      : event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 0;
+    const index = this.levels.indexOf(this.level);
+    const next = this.levels[index + step];
+    if (!step || next === undefined) {
+      return;
+    }
+    event.preventDefault();
+    this.setLevel(next);
+    const group = event.currentTarget as HTMLElement;
+    setTimeout(() => group.querySelector<HTMLElement>("[aria-checked='true']")?.focus());
+  }
+
+  showAll(): void {
+    this.presenterManager.filter =
+      showAll(this.presenterManager.filter, this.presenterManager.tags, this.presenterManager.sources);
+    this.emit();
+  }
+
+  // ---- presets ----
+
+  selectPreset(name: string | null): void {
+    this.status = null;
+    this.presetChanged.emit(name || undefined);
+  }
+
+  startNaming(): void {
+    this.newName = "";
+    this.status = null;
+    setTimeout(() => this.nameInput?.nativeElement.focus());
+  }
+
+  cancelNaming(): void {
+    this.newName = null;
+    this.focusNewButton();
+  }
+
+  /** Keeps how the plan looks now as a new preset and chooses it. */
+  saveNew(): void {
+    if (this.newName === null || this.nameError) {
+      return;
+    }
+    const name = this.newName.trim();
+    this.store(name);
+    this.newName = null;
+    this.status = { kind: "saved", name };
+    this.focusNewButton();
+  }
+
+  /** Makes the chosen preset keep how the plan looks now. */
+  updatePreset(): void {
+    const name = this.selected;
+    if (name) {
+      this.store(name);
+      this.status = { kind: "updated", name };
     }
   }
 
-  fflogsSourceChanged(value: boolean) {
-    this.presenterManager.setFflogsSource(value ? "cast" : "damage");
-    setTimeout(() => {
-      this.filterChanged.emit();
-    });
-  }
-
-  levelChanged(l: number) {
-    this.presenterManager.setFightLevel(l);
-    setTimeout(() => {
-      this.filterChanged.emit("level");
-    });
-  }
-
-  onPresetChanged(ev: string) {
-    if (ev) {
-      this.presetChanged.emit(ev);
+  attachPreset(): void {
+    const name = this.selected;
+    if (name) {
+      this.attachPresetEvent.emit({ name, preset: this.presenterManager.generatePresetTemplate(this.visStorage.holders) });
+      this.status = { kind: "attached", name };
     }
+  }
+
+  managePresets(): void {
+    this.open = false;
+    this.managePresetsEvent.emit();
+  }
+
+  trackKey(_: number, item: LabeledKey<string>): string {
+    return item.key;
+  }
+
+  trackChip(_: number, chip: Chip): string {
+    return chip.value;
+  }
+
+  // the name box is gone: the focus goes back to where naming started
+  private focusNewButton(): void {
+    setTimeout(() => this.newButton?.nativeElement.focus());
+  }
+
+  private store(name: string): void {
+    const presenter = this.presenterManager;
+    presenter.presets = { ...presenter.presets, [name]: presenter.generatePresetTemplate(this.visStorage.holders) };
+    this.storage.setObject(PRESETS_KEY, presenter.presets);
+    presenter.selectedPreset = name;
+    if (this.fightId) {
+      presenter.save(this.fightId);
+    }
+  }
+
+  private setAttacks(change: Partial<IBossAttackFilter>): void {
+    const presenter = this.presenterManager;
+    const filter = withAttacks(presenter.filter, presenter.tags, presenter.sources);
+    presenter.filter = { ...filter, attacks: { ...filter.attacks!, ...change } };
+    this.emit("boss");
+  }
+
+  private emit(source?: string): void {
+    this.filterChanged.emit(source);
   }
 }
-

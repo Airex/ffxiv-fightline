@@ -140,10 +140,9 @@ export class FightTimeLineController {
     if (template) {
       this.presenterManager.selectedPreset = preset;
       this.presenterManager.loadTemplate(template, this.holders);
-      const items = this.holders.itemUsages.getAll();
-      this.holders.abilities.applyFilter((id) =>
-        items.some((ab) => ab.ability.id === id)
-      );
+      // the whole preset: the ability rows, the boss attacks and every view option
+      this.applyFilter();
+      this.applyView(this.presenterManager.view, true);
       this.holders.abilities.refresh();
       this.holders.jobs.refresh();
       this.holders.itemUsages.refresh();
@@ -1177,7 +1176,10 @@ export class FightTimeLineController {
     // console.log("FTLC ApplyView");
 
     if (!this.viewCopy) {
+      // nothing was drawn for a view yet, as in a new plan: there is nothing to compare
+      // the view with, so every option is drawn
       this.viewCopy = this.presenterManager.view;
+      force = true;
     }
 
     view = view || this.viewCopy;

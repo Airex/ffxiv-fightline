@@ -26,7 +26,7 @@ Enter your character's name and server under **Settings → FFLogs**. The import
 
 ## After the import
 
-- Imported attacks can be timed by the boss's casts or by the damage your party took. Switch between them in **Filter → FFLogs Attack Source**. See [Filter and View options](#view-filter).
+- Imported attacks can be timed by the boss's casts or by the damage your party took. Switch between them in **Filter → Attack times from FFLogs**. See [Filter and View options](#view-filter).
 - Click an attack to see the damage each player really took, under **FFLogs data**.
 - **View → Highlight Loaded** marks the ability uses that came from the log, so you can tell them from the ones you add.
 - You can edit everything, like any other plan.

@@ -5,6 +5,7 @@ import { IGameService } from "../../services/game.service-interface";
 import { LocalStorageService } from "../../services/LocalStorageService";
 import { SettingsService } from "../../services/SettingsService";
 import { VisStorageService } from "../../services/VisStorageService";
+import { SettingsDialogData } from "./settings.model";
 import { SettingsDialogComponent } from "./settingsDialog.component";
 
 describe("SettingsDialogComponent", () => {
@@ -16,13 +17,14 @@ describe("SettingsDialogComponent", () => {
 
   const preset = () => ({ filter: { abilities: {} }, view: defaultView(), jobFilters: {} });
 
-  const open = (showImport = true) => new SettingsDialogComponent(
+  const open = (showImport = true, data?: SettingsDialogData) => new SettingsDialogComponent(
     dialogRef as unknown as NzModalRef,
     settingsService,
     storage,
     { presenter } as unknown as VisStorageService,
     dispatcher as unknown as DispatcherService<DispatcherPayloads>,
-    { showImport } as IGameService);
+    { showImport } as IGameService,
+    data);
 
   beforeEach(() => {
     localStorage.clear();
@@ -38,6 +40,15 @@ describe("SettingsDialogComponent", () => {
 
     expect(dialog.active.id).toBe("plan");
     expect(dialog.dirty).toBe(false);
+  });
+
+  // the Filter panel of a plan opens the settings at the presets
+  it("starts on the section it is opened with", () => {
+    expect(open(true, { section: "presets" }).active.id).toBe("presets");
+  });
+
+  it("starts on the first section when the one asked for is not there", () => {
+    expect(open(false, { section: "fflogs" }).active.id).toBe("plan");
   });
 
   // the FFLogs tab used to be left out without its settings, and saving then failed
