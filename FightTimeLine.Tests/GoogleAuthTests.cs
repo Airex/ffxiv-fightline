@@ -53,14 +53,31 @@ namespace FightTimeLine.Tests
 
           public TokenIssuer Issuer { get; } = new TokenIssuer(Configuration());
 
+          public UserPasswords Passwords { get; } = new UserPasswords();
+
+          public DbContextOptions<FightTimelineDataContext> Options => _options;
+
           public FightTimelineDataContext NewContext() => new FightTimelineDataContext(_options);
 
+          /// <param name="password">Kept in plain text, as before passwords were hashed.</param>
           public async Task AddUserAsync(string name, string password = null, string googleSubject = null)
           {
                await using var context = NewContext();
                context.Users.Add(new UserEntity { Name = name, Password = password, GoogleSubject = googleSubject });
                await context.SaveChangesAsync();
           }
+
+          /// <param name="passwordHash">The hash kept; made from the password when not given.</param>
+          public async Task AddUserWithHashAsync(string name, string password, string passwordHash = null)
+          {
+               await using var context = NewContext();
+               var user = new UserEntity { Name = name };
+               user.PasswordHash = passwordHash ?? Passwords.Hash(user, password);
+               context.Users.Add(user);
+               await context.SaveChangesAsync();
+          }
+
+          public UserEntity User(string name) => Users().Single(user => user.Name == name);
 
           public UserEntity[] Users()
           {
@@ -84,7 +101,15 @@ namespace FightTimeLine.Tests
 
           public TokenController TokenController()
           {
-               return new TokenController(NewContext(), Issuer, NullLogger<TokenController>.Instance)
+               return new TokenController(NewContext(), Issuer, Passwords, NullLogger<TokenController>.Instance)
+               {
+                    ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+               };
+          }
+
+          public UsersController UsersController()
+          {
+               return new UsersController(NewContext(), Passwords, NullLogger<UsersController>.Instance)
                {
                     ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
                };

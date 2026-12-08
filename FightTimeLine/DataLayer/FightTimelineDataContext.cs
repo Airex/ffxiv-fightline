@@ -46,6 +46,8 @@ namespace FightTimeLine.DataLayer
      //   ALTER TABLE Users ADD COLUMN GoogleSubject varchar(255) NULL;
      //   CREATE UNIQUE INDEX IX_Users_GoogleSubject ON Users (GoogleSubject);
      // A unique index lets any number of rows have no Google account (NULL).
+     // PasswordHash, the same way,
+     //   ALTER TABLE Users ADD COLUMN PasswordHash varchar(255) NULL;
      [Table("Users")]
      [Index(nameof(GoogleSubject), IsUnique = true)]
      public class UserEntity
@@ -53,8 +55,18 @@ namespace FightTimeLine.DataLayer
           [Key]
           public int Id { get; set; }
           public string Name { get; set; }
-          /// <summary>Null for an account made with Google: such an account cannot log in with a password.</summary>
+          /// <summary>
+          /// The password as it was kept before passwords were hashed, in plain text. It is
+          /// replaced by <see cref="PasswordHash"/> at the next login or by
+          /// LegacyPasswordMigration, and is null after that. New accounts never have it.
+          /// </summary>
           public string Password { get; set; }
+          /// <summary>
+          /// The password, hashed with PBKDF2 (see UserPasswords). Null for an account made with
+          /// Google that has no password, and for an account not migrated yet.
+          /// </summary>
+          [MaxLength(255)]
+          public string PasswordHash { get; set; }
           [DefaultValue(false)]
           public bool IsAdmin { get; set; }
           /// <summary>
