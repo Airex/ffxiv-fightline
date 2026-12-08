@@ -151,4 +151,51 @@ namespace FightTimeLine.DataModels
           public string Username { get; set; }
           public string Password { get; set; }
      }
+
+     /// <summary>The ID token that Sign in with Google gave the page.</summary>
+     public class GoogleCredentialModel
+     {
+          [JsonProperty("credential")]
+          public string Credential { get; set; }
+     }
+
+     public class GoogleRegisterModel
+     {
+          [JsonProperty("credential")]
+          public string Credential { get; set; }
+          [JsonProperty("username")]
+          public string Username { get; set; }
+     }
+
+     public class GoogleConfig
+     {
+          /// <summary>Null when Google sign-in is not configured: the page then does not offer it.</summary>
+          [JsonProperty("clientId")]
+          public string ClientId { get; set; }
+     }
+
+     public class GoogleSignInResult
+     {
+          /// <summary>True when no account is linked to the Google account yet: the user chooses a name.</summary>
+          [JsonProperty("registrationRequired")]
+          public bool RegistrationRequired { get; set; }
+          [JsonProperty("token")]
+          public string Token { get; set; }
+          [JsonProperty("username")]
+          public string Username { get; set; }
+     }
+
+     /// <summary>Why a Google request was refused, for the page to say.</summary>
+     public class GoogleError
+     {
+          public const string InvalidCredential = "invalidCredential";
+          public const string InvalidUsername = "invalidUsername";
+          public const string UsernameTaken = "usernameTaken";
+          public const string AlreadyRegistered = "alreadyRegistered";
+          public const string LinkedToOtherAccount = "linkedToOtherAccount";
+          public const string AccountHasOtherGoogle = "accountHasOtherGoogle";
+
+          [JsonProperty("error")]
+          public string Error { get; set; }
+     }
 }

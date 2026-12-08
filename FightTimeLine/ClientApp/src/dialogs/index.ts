@@ -7,6 +7,8 @@ import { HelpDialogComponent } from "./helpDialog/helpDialog.component"
 import { LoadingDialogComponent } from "./loadingDialog/loadingDialog.component"
 import { LoginDialogComponent } from "./loginDialog/loginDialog.component"
 import { RegisterDialogComponent } from "./registerDialog/registerDialog.component"
+import { GoogleRegisterDialogComponent } from "./googleRegisterDialog/googleRegisterDialog.component"
+import { GoogleLinkDialogComponent } from "./googleLinkDialog/googleLinkDialog.component"
 import { SettingsDialogComponent } from "./settingsDialog/settingsDialog.component"
 import { TableViewDialogComponent } from "./tableViewDialog/tableViewDialog.component"
 import { WhatsNewDialogComponent } from "./whatsNewDialog/whatsNewDialog.component"
@@ -23,6 +25,8 @@ export {
   LoadingDialogComponent as LoadingDialog,
   LoginDialogComponent as LoginDialog,
   RegisterDialogComponent as RegisterDialog,
+  GoogleRegisterDialogComponent as GoogleRegisterDialog,
+  GoogleLinkDialogComponent as GoogleLinkDialog,
   CharacterDialogComponent,
   SettingsDialogComponent as SettingsDialog,
   TableViewDialogComponent as TableViewDialog,
@@ -43,6 +47,8 @@ export const DialogsModuleComponents =
     LoginDialogComponent,
     CharacterDialogComponent,
     RegisterDialogComponent,
+    GoogleRegisterDialogComponent,
+    GoogleLinkDialogComponent,
     TableViewDialogComponent,
     BossTemplatesDialogComponent,
     WhatsNewDialogComponent

@@ -1,0 +1,13 @@
+<div class="google-link-dialog">
+  <p>{{ "dialog.googleLink.intro" | translate: { name: authenticationService.username } }}</p>
+  <nz-spin [nzSpinning]="loading">
+    <!-- laid out from the start, empty: Google sizes the button to its width -->
+    <div #googleButton class="google-link-dialog__button"></div>
+  </nz-spin>
+  <p *ngIf="unavailable" class="google-link-dialog__unavailable">{{ "google.unavailable" | translate }}</p>
+  <div *nzModalFooter>
+    <button nz-button type="button" (click)="onCancel()">
+      {{ "dialog.cancel" | translate }}
+    </button>
+  </div>
+</div>

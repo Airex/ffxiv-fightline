@@ -4,6 +4,8 @@ import { firstValueFrom } from "rxjs";
 import * as D from "../dialogs";
 import { IFightSaveDialogData } from "../dialogs/fightSaveDialog/fightSaveDialog.component";
 import { IHelpDialogData } from "../dialogs/helpDialog/helpDialog.component";
+import { LoginDialogResult } from "../dialogs/loginDialog/loginDialog.component";
+import { IGoogleRegisterDialogData } from "../dialogs/googleRegisterDialog/googleRegisterDialog.component";
 import { ModalOptions, NzModalRef, NzModalService, NzModalState } from "ng-zorro-antd/modal";
 import { IBoss, IBossAbility, IFight, IJobStats } from "../core/Models";
 import { PresenterManager } from "../core/PresentationManager";
@@ -43,7 +45,7 @@ export class DialogService {
   }
 
   openLogin() {
-    const dialogRef = this.createDialog<unknown, unknown, { signup?: boolean }>({
+    const dialogRef = this.createDialog<unknown, unknown, LoginDialogResult>({
       nzContent: D.LoginDialog,
       nzTitle: "Login",
       nzWidth: 265,
@@ -56,7 +58,35 @@ export class DialogService {
         });
         return;
       }
+      if (result && result.googleCredential) {
+        setTimeout(() => {
+          this.openGoogleRegister(result.googleCredential);
+        });
+      }
     });
+  }
+
+  /** A Google account with no account here yet: the user chooses a name. */
+  openGoogleRegister(credential: string): Promise<boolean | undefined> {
+    const dialogRef = this.createDialog<unknown, IGoogleRegisterDialogData, boolean>({
+      nzTitle: this.translate.instant(marker("dialog.googleRegister.title")),
+      nzContent: D.GoogleRegisterDialog,
+      nzData: { credential },
+      nzWidth: 355,
+      nzFooter: null,
+    });
+    return this.afterClose(dialogRef);
+  }
+
+  /** Links a Google account to the account signed in. */
+  openGoogleLink(): Promise<boolean | undefined> {
+    const dialogRef = this.createDialog<unknown, unknown, boolean>({
+      nzTitle: this.translate.instant(marker("dialog.googleLink.title")),
+      nzContent: D.GoogleLinkDialog,
+      nzWidth: 355,
+      nzFooter: null,
+    });
+    return this.afterClose(dialogRef);
   }
 
   openRegister(): Promise<any> {

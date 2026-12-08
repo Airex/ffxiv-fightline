@@ -41,15 +41,28 @@ namespace FightTimeLine.DataLayer
           public DateTimeOffset? ModifiedDate { get; set; }
      }
 
+     // GoogleSubject and its index are created with a new database only (there are no
+     // migrations): on a database that exists they are created by hand,
+     //   ALTER TABLE Users ADD COLUMN GoogleSubject varchar(255) NULL;
+     //   CREATE UNIQUE INDEX IX_Users_GoogleSubject ON Users (GoogleSubject);
+     // A unique index lets any number of rows have no Google account (NULL).
      [Table("Users")]
+     [Index(nameof(GoogleSubject), IsUnique = true)]
      public class UserEntity
      {
           [Key]
           public int Id { get; set; }
           public string Name { get; set; }
+          /// <summary>Null for an account made with Google: such an account cannot log in with a password.</summary>
           public string Password { get; set; }
           [DefaultValue(false)]
           public bool IsAdmin { get; set; }
+          /// <summary>
+          /// The "sub" of the Google account linked to this one: the only thing kept from Google.
+          /// It is stable for the account, unlike its email address.
+          /// </summary>
+          [MaxLength(255)]
+          public string GoogleSubject { get; set; }
      }
 
      // The commands of a fight are read by fight and id. The index is created with a new
