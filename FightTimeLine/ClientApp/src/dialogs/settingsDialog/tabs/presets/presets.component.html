@@ -1,25 +1,62 @@
-<div style="height: 360px;overflow: auto" customScroll>
-  <nz-list #fights [nzDataSource]="presets" [nzRenderItem]="item" nzSize="small"
-    [ngClass]="{loadList:true}">
-    <ng-template #item let-item>
-      <nz-list-item [nzActions]="[removeAction]">
-        <nz-list-item-meta [nzTitle]="nzTitle" [nzDescription]="nzDescription">
-          <ng-template #nzTitle>
-            {{ item[0] }}
-          </ng-template>
-          <ng-template #nzDescription>
+<nz-empty *ngIf="presets.length === 0" class="empty" [nzNotFoundContent]="emptyContent"></nz-empty>
+<ng-template #emptyContent>
+  <div class="empty-title">{{ "dialog.settings.tabs.presets.empty" | translate }}</div>
+  <div class="hint">{{ "dialog.settings.tabs.presets.emptyHint" | translate }}</div>
+</ng-template>
 
-          </ng-template>
-        </nz-list-item-meta>
-        <ng-template #removeAction>
-          <span class="actions" #actionItem>
-            <a nz-popconfirm nzPopconfirmTitle="{{'dialog.settings.presets.youSureDeletePreset' | translate}}"
-              (nzPopconfirmVisibleChange)="removevisiblechanged(actionItem, $event)" (nzOnConfirm)="remove(item)">
-              <i nz-icon nzType="delete" class="action-icon" nzTheme="twotone"></i>
-            </a>
+<ul *ngIf="presets.length > 0" class="presets">
+  <li *ngFor="let p of presets; trackBy: trackPreset" class="preset" [class.removed]="p.removed">
+    <ng-container *ngIf="editing !== p.original; else renameTemplate">
+      <i nz-icon nzType="appstore" class="preset-icon" aria-hidden="true"></i>
+      <div class="preset-text">
+        <div class="preset-name">
+          {{ p.name }}
+          <span *ngIf="p.name !== p.original && !p.removed" class="preset-was">
+            ({{ "dialog.settings.tabs.presets.was" | translate: { name: p.original } }})
           </span>
-        </ng-template>
-      </nz-list-item>
+        </div>
+        <div class="hint">
+          <ng-container *ngIf="!p.removed">{{ "dialog.settings.tabs.presets.jobs" | translate: { count: p.jobs } }}</ng-container>
+          <ng-container *ngIf="p.removed">{{ "dialog.settings.tabs.presets.willBeDeleted" | translate }}</ng-container>
+        </div>
+      </div>
+      <ng-container *ngIf="!p.removed">
+        <button nz-button nzType="text" nzSize="small" type="button" (click)="startRename(p)"
+          nz-tooltip [nzTooltipTitle]="'dialog.settings.tabs.presets.rename' | translate"
+          [attr.aria-label]="('dialog.settings.tabs.presets.rename' | translate) + ': ' + p.name">
+          <i nz-icon nzType="edit"></i>
+        </button>
+        <button nz-button nzType="text" nzSize="small" nzDanger type="button" (click)="toggleRemoved(p)"
+          nz-tooltip [nzTooltipTitle]="'dialog.settings.tabs.presets.delete' | translate"
+          [attr.aria-label]="('dialog.settings.tabs.presets.delete' | translate) + ': ' + p.name">
+          <i nz-icon nzType="delete"></i>
+        </button>
+      </ng-container>
+      <button *ngIf="p.removed" nz-button nzSize="small" type="button" (click)="toggleRemoved(p)">
+        <i nz-icon nzType="undo" aria-hidden="true"></i>{{ "dialog.settings.tabs.presets.undo" | translate }}
+      </button>
+    </ng-container>
+
+    <ng-template #renameTemplate>
+      <i nz-icon nzType="appstore" class="preset-icon" aria-hidden="true"></i>
+      <div class="preset-text">
+        <input #nameInput nz-input nzSize="small" maxlength="60" [(ngModel)]="editName"
+          [nzStatus]="error ? 'error' : ''" [attr.aria-label]="'dialog.settings.tabs.presets.rename' | translate"
+          [attr.aria-invalid]="!!error" aria-describedby="settings-preset-error"
+          (keydown.enter)="confirmRename(p)" (keydown.escape)="$event.stopPropagation(); cancelRename()" />
+        <div id="settings-preset-error" class="error" role="alert">
+          <ng-container *ngIf="error === 'required'">{{ "dialog.settings.tabs.presets.nameRequired" | translate }}</ng-container>
+          <ng-container *ngIf="error === 'taken'">{{ "dialog.settings.tabs.presets.nameTaken" | translate }}</ng-container>
+        </div>
+      </div>
+      <button nz-button nzType="primary" nzSize="small" type="button" [disabled]="!!error" (click)="confirmRename(p)"
+        [attr.aria-label]="'dialog.ok' | translate">
+        <i nz-icon nzType="check"></i>
+      </button>
+      <button nz-button nzSize="small" type="button" (click)="cancelRename()"
+        [attr.aria-label]="'dialog.cancel' | translate">
+        <i nz-icon nzType="close"></i>
+      </button>
     </ng-template>
-  </nz-list>
-</div>
+  </li>
+</ul>

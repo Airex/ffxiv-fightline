@@ -1,52 +1,95 @@
-<form [formGroup]="fflogsForm" class="settings-tab">
-  <div class="settings-container">
-    <div class="settings-title">
-      {{'dialog.settings.tabs.fflogs.bossAttackSource' | translate}}:
-    </div>
-    <div class="settings-body">
-      <nz-radio-group class="example-radio-group" formControlName="bossAttacksSource">
-        <label nz-radio class="example-radio-button" nzValue="cast">{{'attackSource.cast' | translate}}</label>
-        <label nz-radio class="example-radio-button" nzValue="damage">{{'attackSource.damage' | translate}}</label>
-      </nz-radio-group>
-    </div>
-    <div class="settings-title">
-      {{'dialog.settings.tabs.fflogs.sortOrderAfterImport' | translate}}
-    </div>
-    <div class="settings-body">
-      <div class="example-list" cdkDropList (cdkDropListDropped)="drop($event)">
-        <div class="example-box" cdkDrag *ngFor="let movie of container.classes">
-          <div class="example-custom-placeholder" *cdkDragPlaceholder></div>
-          <img [src]="movie.icon" style="margin-right: 10px" /> {{movie.name}}
-        </div>
-      </div>
+<section class="group">
+  <div class="group-header">
+    <div>
+      <h4 class="group-title" id="settings-source">{{ "dialog.settings.tabs.fflogs.bossAttackSource" | translate }}</h4>
+      <p class="hint">{{ "dialog.settings.tabs.fflogs.sourceHint" | translate }}</p>
     </div>
   </div>
-  <div class="settings-container">
-    <div class="settings-title">
-      {{'dialog.settings.tabs.fflogs.character' | translate}}:
-    </div>
-    <div class="settings-body">
-      <nz-form-item>
-        <input nz-input formControlName="characterName" placeholder="{{'dialog.settings.tabs.fflogs.yourCharacterName' | translate}}" />
-      </nz-form-item>
-      <nz-form-item>
-        <nz-select style="width: 235px" nzShowSearch nzAllowClear formControlName="characterServer"
-          nzPlaceHolder="{{'dialog.settings.tabs.fflogs.selectServer' | translate}}">
-          <nz-option-group *ngFor="let dc of datacenters | keyvalue" [nzLabel]="dc.key">
-            <nz-option *ngFor="let s of dc.value" [nzLabel]="s.server" [nzValue]="s.server+'|'+s.region"></nz-option>
-          </nz-option-group>
-        </nz-select>
-      </nz-form-item>
+  <nz-radio-group class="sources" [(ngModel)]="settings.bossAttacksSource" aria-labelledby="settings-source">
+    <label *ngFor="let s of sources" nz-radio class="card source" [class.selected]="settings.bossAttacksSource === s.value"
+      [nzValue]="s.value">
+      <span class="source-label">{{ s.labelKey | translate }}</span>
+      <span class="hint">{{ s.hintKey | translate }}</span>
+    </label>
+  </nz-radio-group>
+</section>
+
+<section class="group">
+  <div class="group-header">
+    <div>
+      <h4 class="group-title" id="settings-order">{{ "dialog.settings.tabs.fflogs.sortOrderAfterImport" | translate }}</h4>
+      <p class="hint">{{ "dialog.settings.tabs.fflogs.sortOrderHint" | translate }}</p>
     </div>
   </div>
-  <div class="settings-container">
-    <div class="settings-title">
-      {{'dialog.settings.tabs.fflogs.import' | translate}}:
-    </div>
-    <div class="settings-body">
-      <nz-form-item>
-        <label nz-checkbox formControlName="translate">{{'dialog.settings.tabs.fflogs.translate' | translate}}</label>
-      </nz-form-item>
+  <ol class="roles card" cdkDropList (cdkDropListDropped)="drop($event)" aria-labelledby="settings-order">
+    <li *ngFor="let r of roles; let i = index; let first = first; let last = last" class="role" cdkDrag
+      cdkDragLockAxis="y">
+      <div class="role-placeholder" *cdkDragPlaceholder></div>
+      <i nz-icon nzType="holder" class="role-handle" cdkDragHandle aria-hidden="true"></i>
+      <span class="role-index">{{ i + 1 }}</span>
+      <img [src]="r.icon" alt="" class="role-icon" />
+      <span class="role-name">{{ r.labelKey | translate }}</span>
+      <button nz-button nzType="text" nzSize="small" type="button" [disabled]="first" (click)="moveRole(i, i - 1)"
+        [attr.aria-label]="('dialog.settings.tabs.fflogs.moveUp' | translate) + ': ' + (r.labelKey | translate)"
+        nz-tooltip [nzTooltipTitle]="'dialog.settings.tabs.fflogs.moveUp' | translate">
+        <i nz-icon nzType="arrow-up"></i>
+      </button>
+      <button nz-button nzType="text" nzSize="small" type="button" [disabled]="last" (click)="moveRole(i, i + 1)"
+        [attr.aria-label]="('dialog.settings.tabs.fflogs.moveDown' | translate) + ': ' + (r.labelKey | translate)"
+        nz-tooltip [nzTooltipTitle]="'dialog.settings.tabs.fflogs.moveDown' | translate">
+        <i nz-icon nzType="arrow-down"></i>
+      </button>
+    </li>
+  </ol>
+</section>
+
+<section class="group">
+  <div class="group-header">
+    <div>
+      <h4 class="group-title">{{ "dialog.settings.tabs.fflogs.character" | translate }}</h4>
+      <p class="hint">{{ "dialog.settings.tabs.fflogs.characterHint" | translate }}</p>
     </div>
   </div>
-</form>
+  <div class="character">
+    <div class="field">
+      <label class="field-label" for="settings-character-name">{{ "dialog.settings.tabs.fflogs.characterName" | translate }}</label>
+      <input nz-input id="settings-character-name" autocomplete="off" maxlength="40" [(ngModel)]="settings.characterName"
+        (blur)="trimName()" [placeholder]="'dialog.settings.tabs.fflogs.yourCharacterName' | translate" />
+    </div>
+    <div class="field">
+      <label class="field-label" for="settings-character-server">{{ "dialog.settings.tabs.fflogs.server" | translate }}</label>
+      <nz-select nzId="settings-character-server" class="server" nzShowSearch nzAllowClear [(ngModel)]="server"
+        [nzPlaceHolder]="'dialog.settings.tabs.fflogs.selectServer' | translate">
+        <nz-option-group *ngFor="let dc of dataCenters" [nzLabel]="dc.name + ' (' + dc.region + ')'">
+          <nz-option *ngFor="let s of dc.servers" [nzLabel]="s.server" [nzValue]="s.value"></nz-option>
+        </nz-option-group>
+      </nz-select>
+    </div>
+  </div>
+  <div *ngIf="characterIncomplete" class="hint warning" role="status">
+    <i nz-icon nzType="info-circle" aria-hidden="true"></i>
+    {{ "dialog.settings.tabs.fflogs.characterIncomplete" | translate }}
+  </div>
+</section>
+
+<section class="group">
+  <div class="group-header">
+    <h4 class="group-title">{{ "dialog.settings.tabs.fflogs.import" | translate }}</h4>
+  </div>
+  <label nz-checkbox [(ngModel)]="settings.translate">{{ "dialog.settings.tabs.fflogs.translate" | translate }}</label>
+  <p class="hint checkbox-hint">{{ "dialog.settings.tabs.fflogs.translateHint" | translate }}</p>
+</section>
+
+<section class="group">
+  <div class="group-header">
+    <div>
+      <h4 class="group-title">{{ "dialog.settings.tabs.fflogs.caches" | translate }}</h4>
+      <p class="hint">{{ "dialog.settings.tabs.fflogs.cachesHint" | translate }}</p>
+    </div>
+    <button nz-button nzDanger type="button" nz-popconfirm
+      [nzPopconfirmTitle]="'dialog.settings.tabs.fflogs.clearCachesConfirm' | translate" [nzOkDanger]="true"
+      nzPopconfirmPlacement="topRight" (nzOnConfirm)="clearCaches()">
+      <i nz-icon nzType="delete" aria-hidden="true"></i>{{ "dialog.settings.tabs.fflogs.clearCaches" | translate }}
+    </button>
+  </div>
+</section>

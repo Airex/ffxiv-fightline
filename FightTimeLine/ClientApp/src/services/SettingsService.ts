@@ -2,9 +2,9 @@ import { Injectable } from "@angular/core";
 import { IView, IFilter, DefaultTags, AbilityType } from "../core/Models";
 import { LocalStorageService } from "./LocalStorageService";
 
-@Injectable()
-export class SettingsService {
-  private defaults: ISettings = {
+/** The settings a browser starts with. A new object every call, so a caller may change it. */
+export function defaultSettings(): ISettings {
+  return {
     fflogsImport: {
       bossAttacksSource: FFLogsImportBossAttacksSource.Cast,
       sortOrderAfterImport: ["Tank", "Heal", "DD"],
@@ -52,7 +52,7 @@ export class SettingsService {
     },
     tableview: {},
     teamwork: {
-      displayName: null
+      displayName: ""
     },
     colors: {
       SelfShield: "#ff9900",
@@ -64,16 +64,44 @@ export class SettingsService {
       SelfDamageBuff: "#e74b81",
       SelfDefense: "#4083f2",
       TargetDefense: "#4083f2",
+      // empty: the bar has the usual colour, as before these could be set
+      PartyHealing: "",
+      PartyHealingBuff: "",
+      Damage: "",
+      Enmity: "",
       Utility: ""
     }
   };
+}
+
+const isPlainObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+/**
+ * Lays the stored settings over the defaults, object by object, so a setting added after the
+ * browser last saved still gets its default. Arrays and values are taken whole from the stored
+ * settings; `undefined` and `null` there leave the default.
+ */
+export function mergeSettings<T>(defaults: T, stored: unknown): T {
+  if (!isPlainObject(defaults) || !isPlainObject(stored)) {
+    return stored === undefined || stored === null ? defaults : (stored as T);
+  }
+  const result: Record<string, unknown> = { ...defaults };
+  for (const key of Object.keys(stored)) {
+    result[key] = key in defaults ? mergeSettings(defaults[key], stored[key]) : stored[key];
+  }
+  return result as T;
+}
+
+@Injectable()
+export class SettingsService {
   private storageKey = "settings";
 
   constructor(private storage: LocalStorageService) {}
 
   public load(): ISettings {
-    const cacheString = this.storage.getObject<ISettings>(this.storageKey);
-    return { ...this.defaults, ...cacheString } as ISettings;
+    const stored = this.storage.getObject<ISettings>(this.storageKey);
+    return mergeSettings(defaultSettings(), stored);
   }
 
   public save(settings: ISettings): void {
@@ -99,14 +127,14 @@ export interface IMainSettings {
   defaultFilter?: IFilter;
 }
 
+// kept so settings saved by older versions still load; nothing is set here any more
 export interface ITableViewSettings {
 
 }
 
-
-
+// -readonly: a mapped type over the enum object would keep its read-only members
 export type IColorsSettings = {
-  [t in keyof typeof AbilityType]?: string;
+  -readonly [t in keyof typeof AbilityType]?: string;
 };
 
 export interface ITeamworkSettings {
@@ -116,8 +144,8 @@ export interface ITeamworkSettings {
 export interface IFFlogsImportSettings {
   bossAttacksSource?: FFLogsImportBossAttacksSource;
   sortOrderAfterImport?: string[];
-  characterName;
-  characterServer;
-  characterRegion;
+  characterName: string;
+  characterServer: string;
+  characterRegion: string;
   translate?: boolean;
 }

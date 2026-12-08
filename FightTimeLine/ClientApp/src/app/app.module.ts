@@ -21,8 +21,6 @@ import { SidepanelComponent } from "../components/sidepanel/sidepanel.component"
 import { PlanAreaComponent } from "../pages/fightline/planArea/planArea.component";
 import { FilterComponent } from "../pages/fightline/filter/filter.component";
 import { ViewComponent } from "../pages/fightline/view/view.component";
-import { SettingsFilterComponent } from "../dialogs/settingsDialog/filter/settingsFilter.component";
-import { SettingsViewComponent } from "../dialogs/settingsDialog/view/settingsView.component";
 import { ToolbarComponent } from "../components/toolbar/toolbar.component";
 import { SyncSettingsComponent } from "../dialogs/bossAttackDialog/syncSettings/syncSettings.component";
 import { SyncDowntimeComponent } from "../dialogs/bossAttackDialog/syncDowntime/syncDowntime.component";
@@ -123,7 +121,6 @@ import { VisStorageService } from "../services/VisStorageService";
 import { SettingsDialogMainTabComponent } from "../dialogs/settingsDialog/tabs/main/main.component";
 import { SettingsDialogColorTabComponent } from "../dialogs/settingsDialog/tabs/colors/colors.component";
 import { SettingsDialogFflogsTabComponent } from "../dialogs/settingsDialog/tabs/fflogs/fflogs.component";
-import { SettingsDialogTableviewTabComponent } from "../dialogs/settingsDialog/tabs/tableview/tableview.component";
 import { SettingsDialogTeamworkTabComponent } from "../dialogs/settingsDialog/tabs/teamwork/teamwork.component";
 import { SettingsDialogPresetsTabComponent } from "../dialogs/settingsDialog/tabs/presets/presets.component";
 import { AddJobComponent } from "../pages/fightline/addJob/addJob.component";
@@ -242,10 +239,7 @@ export function HttpLoaderFactory(http: HttpClient): TranslateHttpLoader {
     SettingsDialogFflogsTabComponent,
     SettingsDialogMainTabComponent,
     SettingsDialogPresetsTabComponent,
-    SettingsDialogTableviewTabComponent,
     SettingsDialogTeamworkTabComponent,
-    SettingsFilterComponent,
-    SettingsViewComponent,
     SidepanelComponent,
     SingleAbilityComponent,
     SingleAttackComponent,

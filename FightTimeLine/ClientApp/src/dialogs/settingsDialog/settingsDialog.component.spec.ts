@@ -1,0 +1,149 @@
+import { NzModalRef } from "ng-zorro-antd/modal";
+import { defaultView, IPresetStorage } from "../../core/Models";
+import { DispatcherPayloads, DispatcherService } from "../../services/dispatcher.service";
+import { IGameService } from "../../services/game.service-interface";
+import { LocalStorageService } from "../../services/LocalStorageService";
+import { SettingsService } from "../../services/SettingsService";
+import { VisStorageService } from "../../services/VisStorageService";
+import { SettingsDialogComponent } from "./settingsDialog.component";
+
+describe("SettingsDialogComponent", () => {
+  let storage: LocalStorageService;
+  let settingsService: SettingsService;
+  let dialogRef: { destroy: jest.Mock };
+  let dispatcher: { dispatch: jest.Mock };
+  let presenter: { presets: IPresetStorage; selectedPreset?: string };
+
+  const preset = () => ({ filter: { abilities: {} }, view: defaultView(), jobFilters: {} });
+
+  const open = (showImport = true) => new SettingsDialogComponent(
+    dialogRef as unknown as NzModalRef,
+    settingsService,
+    storage,
+    { presenter } as unknown as VisStorageService,
+    dispatcher as unknown as DispatcherService<DispatcherPayloads>,
+    { showImport } as IGameService);
+
+  beforeEach(() => {
+    localStorage.clear();
+    storage = new LocalStorageService();
+    settingsService = new SettingsService(storage);
+    dialogRef = { destroy: jest.fn() };
+    dispatcher = { dispatch: jest.fn() };
+    presenter = { presets: {} };
+  });
+
+  it("starts unchanged, on the plan defaults", () => {
+    const dialog = open();
+
+    expect(dialog.active.id).toBe("plan");
+    expect(dialog.dirty).toBe(false);
+  });
+
+  // the FFLogs tab used to be left out without its settings, and saving then failed
+  it("leaves FFLogs out for a game without import, and still saves", () => {
+    const dialog = open(false);
+    dialog.draft.teamwork!.displayName = "Me";
+
+    dialog.save();
+
+    expect(dialog.sections.map(s => s.id)).not.toContain("fflogs");
+    expect(settingsService.load().teamwork!.displayName).toBe("Me");
+  });
+
+  it("marks the section with changes", () => {
+    const dialog = open();
+    dialog.draft.colors!.Healing = "#000000";
+
+    expect(dialog.dirty).toBe(true);
+    expect(dialog.sections.filter(s => dialog.sectionDirty(s)).map(s => s.id)).toEqual(["colors"]);
+  });
+
+  it("saves the changes, tells the app and closes", () => {
+    const dialog = open();
+    dialog.draft.main!.defaultView!.compactView = true;
+    dialog.draft.fflogsImport!.sortOrderAfterImport = ["DD", "Heal", "Tank"];
+
+    dialog.save();
+
+    const saved = settingsService.load();
+    expect(saved.main!.defaultView!.compactView).toBe(true);
+    expect(saved.fflogsImport!.sortOrderAfterImport).toEqual(["DD", "Heal", "Tank"]);
+    expect(dispatcher.dispatch).toHaveBeenCalledWith("updateSettings");
+    expect(dialogRef.destroy).toHaveBeenCalled();
+  });
+
+  it("forgets the changes on cancel", () => {
+    const dialog = open();
+    dialog.draft.teamwork!.displayName = "Me";
+
+    dialog.cancel();
+
+    expect(settingsService.load().teamwork!.displayName).toBe("");
+    expect(dialogRef.destroy).toHaveBeenCalled();
+  });
+
+  it("restores the defaults of the active section only", () => {
+    const saved = settingsService.load();
+    saved.colors!.Healing = "#000000";
+    saved.teamwork!.displayName = "Me";
+    settingsService.save(saved);
+    const dialog = open();
+    dialog.select("colors");
+
+    expect(dialog.canRestore).toBe(true);
+    dialog.restoreDefaults();
+
+    expect(dialog.draft.colors!.Healing).toBe("#4ac312");
+    expect(dialog.draft.teamwork!.displayName).toBe("Me");
+    expect(dialog.canRestore).toBe(false);
+  });
+
+  it("does not restore presets", () => {
+    const dialog = open();
+    dialog.select("presets");
+
+    expect(dialog.active.part).toBeUndefined();
+    expect(dialog.canRestore).toBe(false);
+  });
+
+  // presets used to be deleted at once, even when the dialog was then cancelled
+  it("keeps a deleted preset on cancel", () => {
+    storage.setObject("presets", { Tanks: preset() });
+    const dialog = open();
+    dialog.presets[0].removed = true;
+
+    dialog.cancel();
+
+    expect(Object.keys(storage.getObject<IPresetStorage>("presets"))).toEqual(["Tanks"]);
+  });
+
+  it("stores renamed and deleted presets on save, and updates the open plan", () => {
+    storage.setObject("presets", { Tanks: preset(), All: preset() });
+    presenter.selectedPreset = "All";
+    const dialog = open();
+    dialog.presets.find(p => p.original === "All")!.name = "Everyone";
+    dialog.presets.find(p => p.original === "Tanks")!.removed = true;
+
+    expect(dialog.dirty).toBe(true);
+    dialog.save();
+
+    expect(Object.keys(storage.getObject<IPresetStorage>("presets"))).toEqual(["Everyone"]);
+    expect(Object.keys(presenter.presets)).toEqual(["Everyone"]);
+    expect(presenter.selectedPreset).toBe("Everyone");
+  });
+
+  it("moves through the menu with the arrow keys", () => {
+    const dialog = open();
+    const event = {
+      key: "ArrowUp",
+      preventDefault: jest.fn(),
+      currentTarget: { querySelector: () => null }
+    } as unknown as KeyboardEvent;
+
+    dialog.onMenuKey(event);
+
+    expect(dialog.active.id).toBe("teamwork");
+    expect(event.preventDefault).toHaveBeenCalled();
+  });
+});

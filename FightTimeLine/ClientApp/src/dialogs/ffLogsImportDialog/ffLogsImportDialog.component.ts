@@ -41,11 +41,11 @@ export class FFLogsImportDialogComponent implements OnInit {
 
   ngOnInit(): void {
     const importSettings = this.settingsService.load().fflogsImport;
-    this.haveFFlogsChar =
+    this.haveFFlogsChar = !!(
       importSettings &&
       importSettings.characterName &&
       importSettings.characterRegion &&
-      importSettings.characterServer;
+      importSettings.characterServer);
 
     if (this.haveFFlogsChar) {
       this.showSearchArea();
