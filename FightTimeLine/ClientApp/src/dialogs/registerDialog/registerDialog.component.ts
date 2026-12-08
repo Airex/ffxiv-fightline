@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy } from "@angular/core";
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component } from "@angular/core";
 import { UntypedFormBuilder, UntypedFormGroup, Validators, UntypedFormControl } from "@angular/forms";
 import { NzModalRef } from "ng-zorro-antd/modal";
 import { first } from 'rxjs/operators';
@@ -16,7 +16,10 @@ export class RegisterDialogComponent {
   constructor(
     private fb: UntypedFormBuilder,
     public dialogRef: NzModalRef,
-    private userService: UserService) {
+    private userService: UserService,
+    // The modal container of ng-zorro 22 is OnPush: what changes after an answer arrives
+    // is drawn only once this view is marked.
+    private cdr: ChangeDetectorRef) {
     this.buildForm();
   }
 
@@ -54,12 +57,14 @@ export class RegisterDialogComponent {
       setTimeout(() => {
         this.userService.isUserNameRegistered(control.value).subscribe((val) => {
           this.checkingUser = false;
+          this.cdr.markForCheck();
           if (val) {
             resolve({ isUserNameUnique: !val });
           }
           else { resolve(null); }
         }, () => {
           this.checkingUser = false;
+          this.cdr.markForCheck();
           resolve({ isUserNameUnique: true });
         });
       });
@@ -103,6 +108,7 @@ export class RegisterDialogComponent {
         },
         error => {
           this.loading = false;
+          this.cdr.markForCheck();
         });
   }
   onNoClick() {

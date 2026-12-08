@@ -1,4 +1,6 @@
-import { AfterViewInit, Component, ElementRef, Inject, OnDestroy, OnInit, Optional, ViewChild, ChangeDetectionStrategy } from "@angular/core";
+import {
+  AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, Inject, OnDestroy, OnInit, Optional, ViewChild,
+} from "@angular/core";
 import { marker } from "@biesbjerg/ngx-translate-extract-marker";
 import { TranslateService } from "@ngx-translate/core";
 import moment from "moment";
@@ -140,6 +142,9 @@ export class BossTemplatesDialogComponent implements OnInit, AfterViewInit, OnDe
     @Inject(authenticationServiceToken) private authService: IAuthenticationService,
     private notification: ScreenNotificationsService,
     private translate: TranslateService,
+    // The modal container of ng-zorro 22 is OnPush: an answer that arrives later is drawn only
+    // once this view is marked, or the dialog keeps showing what it showed before.
+    private cdr: ChangeDetectorRef,
     @Optional() @Inject(NZ_MODAL_DATA) data: BossTemplatesData | null,
   ) {
     this.inPlan = !!data?.needSave;
@@ -245,10 +250,12 @@ export class BossTemplatesDialogComponent implements OnInit, AfterViewInit, OnDe
           this.opened.add(this.allZones[0].id);
         }
         this.applyBossQuery();
+        this.cdr.markForCheck();
       },
       error: (error) => {
         console.error(error);
         this.zonesState = "error";
+        this.cdr.markForCheck();
       },
     });
   }
@@ -325,10 +332,12 @@ export class BossTemplatesDialogComponent implements OnInit, AfterViewInit, OnDe
         if (this.allTemplates.length) {
           this.select(this.allTemplates[0]);
         }
+        this.cdr.markForCheck();
       },
       error: (error) => {
         console.error(error);
         this.listState = "error";
+        this.cdr.markForCheck();
       },
     });
   }
@@ -373,10 +382,12 @@ export class BossTemplatesDialogComponent implements OnInit, AfterViewInit, OnDe
           this.items.clear();
           this.previewState = "error";
         }
+        this.cdr.markForCheck();
       },
       error: (error) => {
         console.error(error);
         this.previewState = "error";
+        this.cdr.markForCheck();
       },
     });
   }
@@ -399,10 +410,12 @@ export class BossTemplatesDialogComponent implements OnInit, AfterViewInit, OnDe
           this.planTemplate = null;
         }
         this.notification.success(this.translate.instant(marker("dialog.bossTemplates.deleted")));
+        this.cdr.markForCheck();
       },
       error: (error) => {
         console.error(error);
         this.removing = null;
+        this.cdr.markForCheck();
         this.notification.error(this.translate.instant(marker("dialog.bossTemplates.deleteError")));
       },
     });
@@ -425,7 +438,10 @@ export class BossTemplatesDialogComponent implements OnInit, AfterViewInit, OnDe
       boss: { ...this.boss! },
       encounter: this.encounter ? this.encounter.id : 0,
       close: () => this.dialogRef.destroy(),
-      failed: () => (this.loading = false),
+      failed: () => {
+        this.loading = false;
+        this.cdr.markForCheck();
+      },
     });
   }
 
