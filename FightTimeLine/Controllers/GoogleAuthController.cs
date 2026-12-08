@@ -142,13 +142,27 @@ namespace FightTimeLine.Controllers
                if (user.GoogleSubject != null)
                     return Conflict(new GoogleError { Error = GoogleError.AccountHasOtherGoogle });
 
-               if (await _dataContext.Users.AnyAsync(entity => entity.GoogleSubject == subject).ConfigureAwait(false))
+               // another account: this one may have been linked to it meanwhile, which is not a conflict
+               if (await _dataContext.Users.AnyAsync(entity => entity.GoogleSubject == subject && entity.Id != user.Id)
+                        .ConfigureAwait(false))
                     return Conflict(new GoogleError { Error = GoogleError.LinkedToOtherAccount });
 
                user.GoogleSubject = subject;
                try
                {
+                    // saved only while the account still has no Google account (a concurrency token)
                     await _dataContext.SaveChangesAsync().ConfigureAwait(false);
+               }
+               catch (DbUpdateConcurrencyException)
+               {
+                    // a Google account was linked to this account at the same time
+                    var linked = await _dataContext.Users.AsNoTracking()
+                         .Where(entity => entity.Id == user.Id)
+                         .Select(entity => entity.GoogleSubject)
+                         .FirstOrDefaultAsync().ConfigureAwait(false);
+                    if (linked == subject)
+                         return NoContent();
+                    return Conflict(new GoogleError { Error = GoogleError.AccountHasOtherGoogle });
                }
                catch (DbUpdateException)
                {

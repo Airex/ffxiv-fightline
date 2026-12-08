@@ -26,9 +26,16 @@ namespace FightTimeLine.Tests
           public Dictionary<string, string> Subjects { get; } = new Dictionary<string, string>();
           public string ClientId { get; set; } = "client-id.apps.googleusercontent.com";
 
-          public Task<string> ValidateAsync(string credential)
+          /// <summary>Runs while the next credential is checked: another request made meanwhile.</summary>
+          public Func<Task> WhileNextChecked { get; set; }
+
+          public async Task<string> ValidateAsync(string credential)
           {
-               return Task.FromResult(credential != null && Subjects.TryGetValue(credential, out var subject) ? subject : null);
+               var meanwhile = WhileNextChecked;
+               WhileNextChecked = null;
+               if (meanwhile != null)
+                    await meanwhile();
+               return credential != null && Subjects.TryGetValue(credential, out var subject) ? subject : null;
           }
      }
 
@@ -395,6 +402,44 @@ namespace FightTimeLine.Tests
                     .Link(new GoogleCredentialModel { Credential = "other" });
 
                Assert.Equal(GoogleError.AccountHasOtherGoogle, ErrorOf(Assert.IsType<ConflictObjectResult>(result)));
+               Assert.Equal("google-1", Assert.Single(fixture.Users()).GoogleSubject);
+          }
+
+          [Fact]
+          public async Task Of_two_Google_accounts_linked_at_the_same_time_the_first_saved_is_kept()
+          {
+               var fixture = new AuthFixture();
+               await fixture.AddUserAsync("Alice", password: "secret");
+               fixture.Google.Subjects["first"] = "google-1";
+               fixture.Google.Subjects["second"] = "google-2";
+               IActionResult second = null;
+               // the second request reads the account, and saves, while the first checks its credential
+               fixture.Google.WhileNextChecked = async () => second = await fixture.GoogleController(signedInAs: "Alice")
+                    .Link(new GoogleCredentialModel { Credential = "second" });
+
+               var first = await fixture.GoogleController(signedInAs: "Alice")
+                    .Link(new GoogleCredentialModel { Credential = "first" });
+
+               Assert.IsType<NoContentResult>(second);
+               Assert.Equal(GoogleError.AccountHasOtherGoogle, ErrorOf(Assert.IsType<ConflictObjectResult>(first)));
+               Assert.Equal("google-2", Assert.Single(fixture.Users()).GoogleSubject);
+          }
+
+          [Fact]
+          public async Task The_same_Google_account_linked_twice_at_the_same_time_links()
+          {
+               var fixture = new AuthFixture();
+               await fixture.AddUserAsync("Alice", password: "secret");
+               fixture.Google.Subjects["credential"] = "google-1";
+               IActionResult second = null;
+               fixture.Google.WhileNextChecked = async () => second = await fixture.GoogleController(signedInAs: "Alice")
+                    .Link(new GoogleCredentialModel { Credential = "credential" });
+
+               var first = await fixture.GoogleController(signedInAs: "Alice")
+                    .Link(new GoogleCredentialModel { Credential = "credential" });
+
+               Assert.IsType<NoContentResult>(second);
+               Assert.IsType<NoContentResult>(first);
                Assert.Equal("google-1", Assert.Single(fixture.Users()).GoogleSubject);
           }
 

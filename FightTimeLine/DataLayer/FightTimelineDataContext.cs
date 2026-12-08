@@ -89,8 +89,11 @@ namespace FightTimeLine.DataLayer
           /// <summary>
           /// The "sub" of the Google account linked to this one: the only thing kept from Google.
           /// It is stable for the account, unlike its email address.
+          /// A concurrency token: linking saves it only while it is still the one read, so that
+          /// two Google accounts linked at the same time do not both succeed, the later one kept.
           /// </summary>
           [MaxLength(255)]
+          [ConcurrencyCheck]
           public string GoogleSubject { get; set; }
      }
 
