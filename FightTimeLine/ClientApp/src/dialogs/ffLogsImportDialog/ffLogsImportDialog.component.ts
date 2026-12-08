@@ -1,4 +1,6 @@
-import { AfterViewInit, Component, ElementRef, Inject, OnDestroy, OnInit, Optional, ViewChild, ChangeDetectionStrategy } from "@angular/core";
+import {
+  AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, Inject, OnDestroy, OnInit, Optional, ViewChild,
+} from "@angular/core";
 import { NZ_MODAL_DATA, NzModalRef } from "ng-zorro-antd/modal";
 import { Subscription } from "rxjs";
 import { ReportFightsResponse } from "../../core/FFLogs";
@@ -76,6 +78,9 @@ export class FFLogsImportDialogComponent implements OnInit, AfterViewInit, OnDes
     private dialogRef: NzModalRef<FFLogsImportDialogComponent, FFLogsImportResult>,
     @Inject(gameServiceToken) private service: IGameService,
     private settingsService: SettingsService,
+    // The modal container of ng-zorro 22 is OnPush: an answer that arrives later is drawn only
+    // once this view is marked, or the spinner stays until the next click in the dialog.
+    private cdr: ChangeDetectorRef,
     @Optional() @Inject(NZ_MODAL_DATA) private data: FFLogsImportData | null,
   ) {}
 
@@ -208,6 +213,7 @@ export class FFLogsImportDialogComponent implements OnInit, AfterViewInit, OnDes
         if (request !== this.request) {
           return;
         }
+        this.cdr.markForCheck();
         if (!response || response.processing || !response.fights) {
           this.view = "processing";
           return;
@@ -241,6 +247,7 @@ export class FFLogsImportDialogComponent implements OnInit, AfterViewInit, OnDes
         }
         console.error(error);
         this.view = "error";
+        this.cdr.markForCheck();
       });
   }
 
@@ -259,10 +266,12 @@ export class FFLogsImportDialogComponent implements OnInit, AfterViewInit, OnDes
         next: (parses) => {
           this.parses = toParseRows(parses, this.service.jobRegistry.getJobs());
           this.parsesState = this.parses.length ? "loaded" : "empty";
+          this.cdr.markForCheck();
         },
         error: (error) => {
           console.error(error);
           this.parsesState = "error";
+          this.cdr.markForCheck();
         },
       });
   }

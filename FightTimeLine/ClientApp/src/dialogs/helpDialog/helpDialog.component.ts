@@ -1,4 +1,6 @@
-import { Component, ElementRef, Inject, OnDestroy, OnInit, Optional, ViewChild, ChangeDetectionStrategy } from "@angular/core";
+import {
+  ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, Inject, OnDestroy, OnInit, Optional, ViewChild,
+} from "@angular/core";
 import { HttpClient } from "@angular/common/http";
 import { TranslateService } from "@ngx-translate/core";
 import { NZ_MODAL_DATA, NzModalRef } from "ng-zorro-antd/modal";
@@ -50,6 +52,9 @@ export class HelpDialogComponent implements OnInit, OnDestroy {
     public dialogRef: NzModalRef,
     private http: HttpClient,
     private translate: TranslateService,
+    // The modal container of ng-zorro 22 is OnPush: what changes after an answer arrives
+    // is drawn only once this view is marked.
+    private cdr: ChangeDetectorRef,
     @Optional() @Inject(NZ_MODAL_DATA) data: IHelpDialogData | null
   ) {
     this.section = findHelpSection(data && data.section) ? data.section : DEFAULT_HELP_SECTION;
@@ -63,6 +68,7 @@ export class HelpDialogComponent implements OnInit, OnDestroy {
       this.language = helpLanguage(this.translate.getCurrentLang());
       this.shownLanguage = this.language;
       this.loadTexts();
+      this.cdr.markForCheck();
     }));
   }
 
@@ -90,6 +96,7 @@ export class HelpDialogComponent implements OnInit, OnDestroy {
   onMarkdownError(): void {
     if (this.shownLanguage !== HELP_LANGUAGES[0]) {
       this.shownLanguage = HELP_LANGUAGES[0];
+      this.cdr.markForCheck();
     }
   }
 
@@ -166,6 +173,7 @@ export class HelpDialogComponent implements OnInit, OnDestroy {
       }
       this.texts = Object.fromEntries(entries);
       this.search(this.query);
+      this.cdr.markForCheck();
     }));
   }
 }
