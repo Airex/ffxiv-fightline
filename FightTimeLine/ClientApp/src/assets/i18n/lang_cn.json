@@ -231,6 +231,7 @@
 	"dialog.fightLoad.showDraft": "显示草稿",
 	"dialog.fightLoad.doNotShowDraft": "不显示草稿",
 	"dialog.fightSave.fightName": "战斗名称",
+	"dialog.fightSave.notStored": "您最近的更改尚未到达服务器，因此计划未保存。请稍后再试。",
 	"dialog.login.userName": "用户名",
 	"dialog.login.password": "密码",
 	"dialog.login.doNotHaveAccount": "没有账号？",

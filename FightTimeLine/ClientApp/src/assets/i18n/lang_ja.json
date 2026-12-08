@@ -231,6 +231,7 @@
 	"dialog.fightLoad.showDraft": "下書きを表示",
 	"dialog.fightLoad.doNotShowDraft": "下書きを表示しない",
 	"dialog.fightSave.fightName": "戦闘名",
+	"dialog.fightSave.notStored": "最後の変更がまだサーバーに届いていないため、プランは保存されていません。少し待ってからもう一度お試しください。",
 	"dialog.login.userName": "ユーザー名",
 	"dialog.login.password": "パスワード",
 	"dialog.login.doNotHaveAccount": "アカウントをお持ちでないですか？",

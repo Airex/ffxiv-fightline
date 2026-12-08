@@ -231,6 +231,7 @@
 	"dialog.fightLoad.showDraft": "Afficher les brouillons",
 	"dialog.fightLoad.doNotShowDraft": "Masquer les brouillons",
 	"dialog.fightSave.fightName": "Nom du combat",
+	"dialog.fightSave.notStored": "Vos dernières modifications ne sont pas encore parvenues au serveur : le plan n'a pas été enregistré. Réessayez dans un instant.",
 	"dialog.login.userName": "Nom d'utilisateur",
 	"dialog.login.password": "Mot de passe",
 	"dialog.login.doNotHaveAccount": "Vous n'avez pas de compte ?",

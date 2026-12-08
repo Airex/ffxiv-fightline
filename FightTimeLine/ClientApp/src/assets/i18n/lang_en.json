@@ -231,6 +231,7 @@
 	"dialog.fightLoad.showDraft": "Show draft",
 	"dialog.fightLoad.doNotShowDraft": "Do not show draft",
 	"dialog.fightSave.fightName": "Fight name",
+	"dialog.fightSave.notStored": "Your last changes have not reached the server yet, so the plan is not saved. Try again in a moment.",
 	"dialog.login.userName": "Username",
 	"dialog.login.password": "Password",
 	"dialog.login.doNotHaveAccount": "Do not have an account?",

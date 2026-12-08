@@ -3,7 +3,7 @@ import { UntypedFormBuilder } from "@angular/forms";
 import { NZ_MODAL_DATA, NzModalRef } from "ng-zorro-antd/modal";
 import { Subject } from "rxjs";
 import { IFight } from "../../core/Models";
-import { FightSaveDialogComponent, IFightSaveDialogData } from "./fightSaveDialog.component";
+import { FightSaveDialogComponent, IFightSaveDialogData, fightForSave } from "./fightSaveDialog.component";
 
 describe("FightSaveDialogComponent", () => {
   let dialogRef: { close: jest.Mock; destroy: jest.Mock };
@@ -11,7 +11,7 @@ describe("FightSaveDialogComponent", () => {
   let saved: IFight[];
   let answer: Subject<IFight>;
   let service: { saveFight: jest.Mock };
-  let current: { resolve: (fight: IFight) => void };
+  let current: { resolve: (fight: IFight | null) => void };
 
   const fight = { id: "f1", name: "Plan", data: "{}" } as IFight;
 
@@ -19,7 +19,7 @@ describe("FightSaveDialogComponent", () => {
   const open = () => {
     const data: IFightSaveDialogData = {
       fight,
-      current: () => new Promise<IFight>((resolve) => (current = { resolve })),
+      current: () => new Promise<IFight | null>((resolve) => (current = { resolve })),
     };
     const injector = Injector.create({ providers: [{ provide: NZ_MODAL_DATA, useValue: data }] });
     return runInInjectionContext(injector, () =>
@@ -27,7 +27,8 @@ describe("FightSaveDialogComponent", () => {
         new UntypedFormBuilder(),
         notification as any,
         dialogRef as unknown as NzModalRef,
-        service as any
+        service as any,
+        { instant: (key: string) => key } as any
       )
     );
   };
@@ -57,6 +58,25 @@ describe("FightSaveDialogComponent", () => {
 
     expect(saved).toEqual([{ ...fight, data: "now" }]);
     expect(dialogRef.close).toHaveBeenCalledWith({ ...fight, id: "f1" });
+  });
+
+  it("does not save while changes made on the page are not stored, and says so", async () => {
+    const dialog = open();
+
+    dialog.onSaveClick();
+    current.resolve(null);
+    await settle();
+
+    expect(service.saveFight).not.toHaveBeenCalled();
+    expect(notification.error).toHaveBeenCalledWith("dialog.fightSave.notStored");
+    expect(dialogRef.close).not.toHaveBeenCalled();
+
+    // it can be saved again a moment later
+    dialog.onSaveClick();
+    current.resolve(fight);
+    await settle();
+
+    expect(saved).toEqual([fight]);
   });
 
   it("does not save when it is cancelled while the fight is taken for saving", async () => {
@@ -96,5 +116,35 @@ describe("FightSaveDialogComponent", () => {
     expect(answer.observed).toBe(false);
     answer.next(fight);
     expect(dialogRef.close).not.toHaveBeenCalled();
+  });
+});
+
+describe("fightForSave", () => {
+  it("takes the fight once what it waits for is done", async () => {
+    const order: string[] = [];
+    const take = fightForSave(
+      () => {
+        order.push("taken");
+        return { id: "f1" } as IFight;
+      },
+      async () => {
+        order.push("waited");
+        return true;
+      }
+    );
+
+    expect(await take()).toEqual({ id: "f1" });
+    expect(order).toEqual(["waited", "taken"]);
+  });
+
+  it("does not take the fight when what it waits for did not happen in time", async () => {
+    const dataFn = jest.fn(() => ({ id: "f1" }) as IFight);
+
+    expect(await fightForSave(dataFn, async () => false)()).toBeNull();
+    expect(dataFn).not.toHaveBeenCalled();
+  });
+
+  it("takes the fight at once when there is nothing to wait for", async () => {
+    expect(await fightForSave(() => ({ id: "f1" }) as IFight)()).toEqual({ id: "f1" });
   });
 });
