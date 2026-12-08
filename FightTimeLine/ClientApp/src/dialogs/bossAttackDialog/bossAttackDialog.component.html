@@ -154,7 +154,7 @@
               nz-input
               placeholder="{{ 'dialog.bossAttack.description' | translate }}"
               formControlName="description"
-              [nzAutosize]="{ minRows: 2, maxRows: 4 }"
+              cdkTextareaAutosize cdkAutosizeMinRows="2" cdkAutosizeMaxRows="4"
             ></textarea>
           </nz-form-control>
         </nz-form-item>

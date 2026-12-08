@@ -5,11 +5,13 @@ import {
   HttpClient,
   provideHttpClient,
   withInterceptorsFromDi,
+  withXhr
 } from "@angular/common/http";
 import { CommonModule } from "@angular/common";
 import { FormsModule, ReactiveFormsModule } from "@angular/forms";
 import { DragDropModule } from "@angular/cdk/drag-drop";
 import { PortalModule } from "@angular/cdk/portal";
+import { TextFieldModule } from "@angular/cdk/text-field";
 import { VisModule } from "ngx-vis";
 import { AppRoutingModule } from "./app-routing.module";
 import { AppComponent } from "./app.component";
@@ -49,7 +51,7 @@ import { PingComponent } from "../components/ping/ping.component";
 import * as Sentry from "@sentry/browser";
 import { AngularSplitModule } from "angular-split";
 import { environment } from "../environments/environment";
-import { ColorPickerModule } from "ngx-color-picker";
+import { ColorPickerDirective } from "ngx-color-picker";
 
 import { NzAlertModule } from "ng-zorro-antd/alert";
 
@@ -126,7 +128,9 @@ import { RecentListComponent } from "../components/recent-list/recent-list.compo
 
 import { TranslateLoader, TranslateModule } from "@ngx-translate/core";
 import { TranslateHttpLoader } from "@ngx-translate/http-loader";
-import { MarkdownModule, MARKED_OPTIONS, provideMarkdown } from "ngx-markdown";
+import { MarkdownModule, provideMarkdown } from "ngx-markdown";
+import { provideNzDateFnsAdapter } from 'ng-zorro-antd/core/time';
+
 
 const zorroModules = [
   NzAlertModule,
@@ -255,13 +259,14 @@ export function HttpLoaderFactory(http: HttpClient): TranslateHttpLoader {
     BrowserAnimationsModule,
     BrowserModule,
     ClipboardModule,
-    ColorPickerModule,
+    ColorPickerDirective,
     CommonModule,
     DragDropModule,
     FormsModule,
     NgProgressbar,
     NgxCaptchaModule,
     PortalModule,
+    TextFieldModule,
     ReactiveFormsModule,
     VisModule,
     TranslateModule.forRoot({
@@ -300,16 +305,9 @@ export function HttpLoaderFactory(http: HttpClient): TranslateHttpLoader {
     },
     ...Services.ServicesModuleComponents,
     VisStorageService,
-    provideHttpClient(withInterceptorsFromDi()),
-    provideMarkdown({
-      loader: HttpClient,
-      markedOptions: {
-        provide: MARKED_OPTIONS,
-        useValue: {
-          baseUrl: "/assets/images/changelog/",
-        },
-      },
-    }),
+    provideHttpClient(withXhr(), withInterceptorsFromDi()),
+    provideMarkdown({ loader: HttpClient }),
+    provideNzDateFnsAdapter(),
   ],
 })
 export class AppModule {}

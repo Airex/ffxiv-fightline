@@ -1,4 +1,4 @@
-import { Component, Inject } from "@angular/core";
+import { Component, Inject, ChangeDetectionStrategy } from "@angular/core";
 import { BossAttackDefensiveTemplateV2 } from "../../core/ExportTemplates/BossAttackDefensiveTemplate";
 import { TableViewTemplate } from "../../core/BaseExportTemplate";
 import { NzModalRef } from "ng-zorro-antd/modal";
@@ -19,6 +19,7 @@ import { BossAttackAndMitigationAbilities } from "src/core/ExportTemplates/BossA
     selector: "tableViewDialog",
     templateUrl: "./tableViewDialog.component.html",
     styleUrls: ["./tableViewDialog.component.css"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class TableViewDialogComponent {

@@ -1,4 +1,4 @@
-import { Component, Input } from "@angular/core";
+import { Component, Input, ChangeDetectionStrategy } from "@angular/core";
 import { IColorsSettings } from "src/services/SettingsService";
 import { COLOR_TYPES, LabeledKey } from "../../settings.model";
 
@@ -7,6 +7,7 @@ import { COLOR_TYPES, LabeledKey } from "../../settings.model";
     selector: "settingsColorsTab",
     templateUrl: "./colors.component.html",
     styleUrls: ["../settings-section.css", "./colors.component.css"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SettingsDialogColorTabComponent {

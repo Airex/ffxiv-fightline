@@ -41,7 +41,7 @@
                 nz-input
                 [id]="'sp-setting-' + f.name"
                 [formControlName]="f.name"
-                [nzAutosize]="{ minRows: 2, maxRows: 8 }"
+                cdkTextareaAutosize cdkAutosizeMinRows="2" cdkAutosizeMaxRows="8"
                 [placeholder]="'component.singleAbility.notePlaceholder' | translate"
               ></textarea>
             }

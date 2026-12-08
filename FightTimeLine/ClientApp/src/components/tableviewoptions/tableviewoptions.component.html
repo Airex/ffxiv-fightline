@@ -29,15 +29,15 @@
                     @case (0) {
                       <div>
                         <nz-switch [nzDisabled]="false" [nzSize]="'small'" [formControlName]="setting.name"
-                          [nzCheckedChildren]="setting.options?.true"
-                          [nzUnCheckedChildren]="setting.options?.false"
+                          [nzCheckedChildren]="$safeNavigationMigration(setting.options?.true)"
+                          [nzUnCheckedChildren]="$safeNavigationMigration(setting.options?.false)"
                           style="margin-left: 15px" [id]="setting.name" (ngModelChange)="change(setting.name, $event)">
                         </nz-switch>
                       </div>
                     }
                     @case (1) {
                       <div>
-                        <nz-slider [nzMin]="setting.options?.min" [nzMax]="setting.options?.max" [nzStep]="setting.options?.step"
+                        <nz-slider [nzMin]="$safeNavigationMigration(setting.options?.min)" [nzMax]="$safeNavigationMigration(setting.options?.max)" [nzStep]="$safeNavigationMigration(setting.options?.step)"
                           [formControlName]="setting.name" (ngModelChange)="change(setting.name, $event)" [id]="setting.name">
                         </nz-slider>
                       </div>
@@ -55,7 +55,7 @@
                     }
                     @case (3) {
                       <div>
-                        <nz-slider [nzMin]="setting.options?.min" [nzMax]="setting.options?.max" nzRange
+                        <nz-slider [nzMin]="$safeNavigationMigration(setting.options?.min)" [nzMax]="$safeNavigationMigration(setting.options?.max)" nzRange
                           [nzMarks]="setting.options.marks" [formControlName]="setting.name"
                           (ngModelChange)="change(setting.name, $event)" [id]="setting.name">
                         </nz-slider>

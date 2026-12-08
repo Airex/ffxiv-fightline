@@ -134,31 +134,29 @@
               </nz-form-item>
               <nz-form-item>
                 <nz-form-control nzSpan="12">
-                  <nz-input-group [nzAddOnBefore]="addOnBeforeTemplate">
-                    <ng-template #addOnBeforeTemplate>
-                      <nz-select
-                        name="countComparer"
-                        #typeControl
-                        style="width: 100px"
-                        [(ngModel)]="selected.origin.data.payload.countComparer"
-                        nzPlaceHolder="Choose"
-                      >
-                        <nz-option nzValue="l" nzLabel="<"></nz-option>
-                        <nz-option nzValue="le" nzLabel="<="></nz-option>
-                        <nz-option nzValue="g" nzLabel=">"></nz-option>
-                        <nz-option nzValue="ge" nzLabel=">="></nz-option>
-                        <nz-option nzValue="e" nzLabel="=="></nz-option>
-                        <nz-option nzValue="ne" nzLabel="<>"></nz-option>
-                      </nz-select>
-                    </ng-template>
-                    <nz-input-number
-                      name="hp"
-                      [nzMin]="0"
-                      [nzMax]="1000"
-                      [nzStep]="1"
-                      [(ngModel)]="selected.origin.data.payload.count"
-                    ></nz-input-number>
-                  </nz-input-group>
+                  <nz-input-number
+                    name="hp"
+                    [nzMin]="0"
+                    [nzMax]="1000"
+                    [nzStep]="1"
+                    [(ngModel)]="selected.origin.data.payload.count"
+                  >
+                    <nz-select
+                      nzInputAddonBefore
+                      name="countComparer"
+                      #typeControl
+                      style="width: 100px"
+                      [(ngModel)]="selected.origin.data.payload.countComparer"
+                      nzPlaceHolder="Choose"
+                    >
+                      <nz-option nzValue="l" nzLabel="<"></nz-option>
+                      <nz-option nzValue="le" nzLabel="<="></nz-option>
+                      <nz-option nzValue="g" nzLabel=">"></nz-option>
+                      <nz-option nzValue="ge" nzLabel=">="></nz-option>
+                      <nz-option nzValue="e" nzLabel="=="></nz-option>
+                      <nz-option nzValue="ne" nzLabel="<>"></nz-option>
+                    </nz-select>
+                  </nz-input-number>
                 </nz-form-control>
               </nz-form-item>
             </div>
@@ -190,65 +188,62 @@
             <div *ngSwitchCase="'time'">
               <nz-form-item>
                 <nz-form-control [nzSpan]="12">
-                  <nz-input-group [nzAddOnBefore]="addOnBeforeTemplate">
-                    <ng-template #addOnBeforeTemplate>
-                      <nz-select
-                        name="offsetComparer"
-                        #typeControl
-                        style="width: 100px"
-                        [(ngModel)]="
-                          selected.origin.data.payload.offsetComparer
-                        "
-                        nzPlaceHolder="Choose"
-                      >
-                        <nz-option nzValue="l" nzLabel="<"></nz-option>
-                        <nz-option nzValue="le" nzLabel="<="></nz-option>
-                        <nz-option nzValue="g" nzLabel=">"></nz-option>
-                        <nz-option nzValue="ge" nzLabel=">="></nz-option>
-                        <nz-option nzValue="e" nzLabel="=="></nz-option>
-                        <nz-option nzValue="ne" nzLabel="<>"></nz-option>
-                      </nz-select>
-                    </ng-template>
+                  <nz-input-wrapper>
+                    <nz-select
+                      nzInputAddonBefore
+                      name="offsetComparer"
+                      #typeControl
+                      style="width: 100px"
+                      [(ngModel)]="
+                        selected.origin.data.payload.offsetComparer
+                      "
+                      nzPlaceHolder="Choose"
+                    >
+                      <nz-option nzValue="l" nzLabel="<"></nz-option>
+                      <nz-option nzValue="le" nzLabel="<="></nz-option>
+                      <nz-option nzValue="g" nzLabel=">"></nz-option>
+                      <nz-option nzValue="ge" nzLabel=">="></nz-option>
+                      <nz-option nzValue="e" nzLabel="=="></nz-option>
+                      <nz-option nzValue="ne" nzLabel="<>"></nz-option>
+                    </nz-select>
                     <input
                       nz-input
                       wheelOn
                       name="offset"
                       [(ngModel)]="selected.origin.data.payload.offset"
                     />
-                  </nz-input-group>
+                  </nz-input-wrapper>
                 </nz-form-control>
               </nz-form-item>
             </div>
             <div *ngSwitchCase="'hp'">
               <nz-form-item>
                 <nz-form-control nzSpan="12">
-                  <nz-input-group [nzAddOnBefore]="addOnBeforeTemplate">
-                    <ng-template #addOnBeforeTemplate>
-                      <nz-select
-                        name="hpComparer"
-                        #typeControl
-                        style="width: 100px"
-                        [(ngModel)]="selected.origin.data.payload.hpComparer"
-                        nzPlaceHolder="Choose"
-                      >
-                        <nz-option nzValue="l" nzLabel="<"></nz-option>
-                        <nz-option nzValue="le" nzLabel="<="></nz-option>
-                        <nz-option nzValue="g" nzLabel=">"></nz-option>
-                        <nz-option nzValue="ge" nzLabel=">="></nz-option>
-                        <nz-option nzValue="e" nzLabel="=="></nz-option>
-                        <nz-option nzValue="ne" nzLabel="<>"></nz-option>
-                      </nz-select>
-                    </ng-template>
-                    <nz-input-number
-                      name="hp"
-                      [nzMin]="0"
-                      [nzMax]="100"
-                      [nzStep]="1"
-                      [nzFormatter]="formatterPercent"
-                      [nzParser]="parserPercent"
-                      [(ngModel)]="selected.origin.data.payload.hp"
-                    ></nz-input-number>
-                  </nz-input-group>
+                  <nz-input-number
+                    name="hp"
+                    [nzMin]="0"
+                    [nzMax]="100"
+                    [nzStep]="1"
+                    [nzFormatter]="formatterPercent"
+                    [nzParser]="parserPercent"
+                    [(ngModel)]="selected.origin.data.payload.hp"
+                  >
+                    <nz-select
+                      nzInputAddonBefore
+                      name="hpComparer"
+                      #typeControl
+                      style="width: 100px"
+                      [(ngModel)]="selected.origin.data.payload.hpComparer"
+                      nzPlaceHolder="Choose"
+                    >
+                      <nz-option nzValue="l" nzLabel="<"></nz-option>
+                      <nz-option nzValue="le" nzLabel="<="></nz-option>
+                      <nz-option nzValue="g" nzLabel=">"></nz-option>
+                      <nz-option nzValue="ge" nzLabel=">="></nz-option>
+                      <nz-option nzValue="e" nzLabel="=="></nz-option>
+                      <nz-option nzValue="ne" nzLabel="<>"></nz-option>
+                    </nz-select>
+                  </nz-input-number>
                 </nz-form-control>
               </nz-form-item>
             </div>

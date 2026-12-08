@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, ElementRef, Inject, OnDestroy, ViewChild } from "@angular/core";
+import { AfterViewInit, Component, ElementRef, Inject, OnDestroy, ViewChild, ChangeDetectionStrategy } from "@angular/core";
 import { NzModalRef } from "ng-zorro-antd/modal";
 import { TranslateService } from "@ngx-translate/core";
 import { first } from "rxjs/operators";
@@ -15,6 +15,7 @@ import { GoogleIdentityService, googleErrorKey } from "../../services/GoogleIden
     selector: "googleLinkDialog",
     templateUrl: "./googleLinkDialog.component.html",
     styleUrls: ["./googleLinkDialog.component.css"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class GoogleLinkDialogComponent implements AfterViewInit, OnDestroy {

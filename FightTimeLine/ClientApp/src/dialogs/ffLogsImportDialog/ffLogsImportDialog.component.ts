@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, ElementRef, Inject, OnDestroy, OnInit, Optional, ViewChild } from "@angular/core";
+import { AfterViewInit, Component, ElementRef, Inject, OnDestroy, OnInit, Optional, ViewChild, ChangeDetectionStrategy } from "@angular/core";
 import { NZ_MODAL_DATA, NzModalRef } from "ng-zorro-antd/modal";
 import { Subscription } from "rxjs";
 import { ReportFightsResponse } from "../../core/FFLogs";
@@ -38,6 +38,7 @@ interface ReportInfo {
     selector: "ffLogsImportDialog",
     templateUrl: "./ffLogsImportDialog.component.html",
     styleUrls: ["./ffLogsImportDialog.component.css"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class FFLogsImportDialogComponent implements OnInit, AfterViewInit, OnDestroy {

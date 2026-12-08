@@ -99,7 +99,7 @@
     <button nz-button nzDanger type="button" nz-popconfirm
       [nzPopconfirmTitle]="'dialog.settings.tabs.fflogs.clearCachesConfirm' | translate" [nzOkDanger]="true"
       nzPopconfirmPlacement="topRight" (nzOnConfirm)="clearCaches()">
-      <i nz-icon nzType="delete" aria-hidden="true"></i>{{ "dialog.settings.tabs.fflogs.clearCaches" | translate }}
+      <i nz-icon nzType="delete" aria-hidden="true"></i><span>{{ "dialog.settings.tabs.fflogs.clearCaches" | translate }}</span>
     </button>
   </div>
 </section>

@@ -1,4 +1,4 @@
-import { Component, ElementRef, HostListener, Input, ViewChild } from "@angular/core";
+import { Component, ElementRef, HostListener, Input, ViewChild, ChangeDetectionStrategy } from "@angular/core";
 import { ToolsManager } from "../../../core/ToolsManager";
 import { moveInList } from "../panel-keys";
 import { ActiveTool, activeTool, ToolRow, toolRows } from "./tools.model";
@@ -11,6 +11,7 @@ import { ActiveTool, activeTool, ToolRow, toolRows } from "./tools.model";
     selector: "toolsMenu",
     templateUrl: "./tools.component.html",
     styleUrls: ["../toolbar-panel.css", "../toolbar-commands.css", "./tools.component.css"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ToolsComponent {

@@ -8,6 +8,7 @@ import {
   QueryList,
   ViewChildren,
   ElementRef,
+  ChangeDetectionStrategy
 } from "@angular/core";
 import { ActivatedRoute, Router } from "@angular/router";
 import { SettingsService } from "../../services/SettingsService";
@@ -115,6 +116,7 @@ type Editing = {
     selector: "tableview",
     templateUrl: "./tableview.component.html",
     styleUrls: ["./tableview.component.css"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class TableViewComponent implements OnInit, OnDestroy {

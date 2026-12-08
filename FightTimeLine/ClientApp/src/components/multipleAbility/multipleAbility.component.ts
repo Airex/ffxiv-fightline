@@ -1,4 +1,4 @@
-import { Component, Inject, OnDestroy } from "@angular/core";
+import { Component, Inject, OnDestroy, ChangeDetectionStrategy } from "@angular/core";
 import { Subscription } from "rxjs";
 import { AbilityUsageMap } from "../../core/Maps/AbilityUsageMap";
 import { DispatcherPayloads, DispatcherService } from "../../services/dispatcher.service";
@@ -9,6 +9,7 @@ import { formatGap } from "../sidepanel/sidepanel.model";
     selector: "multipleAbility",
     templateUrl: "./multipleAbility.component.html",
     styleUrls: ["./multipleAbility.component.css"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class MultipleAbilityComponent implements OnDestroy, ISidePanelComponent {

@@ -1,21 +1,22 @@
 <div class="import" (keydown)="onListKey($event)">
   <div class="field">
-    <nz-input-group nzSize="large" [nzPrefix]="linkIcon" [nzSuffix]="clearButton" [nzStatus]="invalid ? 'error' : ''">
-      <input #input nz-input type="text" name="report" autocomplete="off" spellcheck="false" [(ngModel)]="text"
+    <nz-input-wrapper>
+      <i nzInputPrefix nz-icon nzType="link" aria-hidden="true"></i>
+      <input #input nz-input nzSize="large" [nzStatus]="invalid ? 'error' : ''" type="text" name="report"
+        autocomplete="off" spellcheck="false" [(ngModel)]="text"
         (ngModelChange)="onTextChange($event)" (blur)="checkText()" (keydown.enter)="checkText()"
         [placeholder]="'dialog.fflogsImport.placeholder' | translate"
         [attr.aria-label]="'dialog.fflogsImport.placeholder' | translate" [attr.aria-invalid]="invalid"
         aria-describedby="fflogs-import-hint" />
-    </nz-input-group>
-    <ng-template #linkIcon><i nz-icon nzType="link" aria-hidden="true"></i></ng-template>
-    <ng-template #clearButton>
-      @if (text) {
-        <button type="button" class="clear" [attr.aria-label]="'dialog.fflogsImport.clear' | translate"
-          [attr.title]="'dialog.fflogsImport.clear' | translate" (click)="clearText()">
-          <i nz-icon nzType="close-circle" nzTheme="fill" aria-hidden="true"></i>
-        </button>
-      }
-    </ng-template>
+      <span nzInputSuffix>
+        @if (text) {
+          <button type="button" class="clear" [attr.aria-label]="'dialog.fflogsImport.clear' | translate"
+            [attr.title]="'dialog.fflogsImport.clear' | translate" (click)="clearText()">
+            <i nz-icon nzType="close-circle" nzTheme="fill" aria-hidden="true"></i>
+          </button>
+        }
+      </span>
+    </nz-input-wrapper>
     <p id="fflogs-import-hint" class="hint" [class.invalid]="invalid" [attr.role]="invalid ? 'alert' : null">
       {{ (invalid ? "dialog.fflogsImport.notAReport" : "dialog.fflogsImport.inputHint") | translate }}
     </p>

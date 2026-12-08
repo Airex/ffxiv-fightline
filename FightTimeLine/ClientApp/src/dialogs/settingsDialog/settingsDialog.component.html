@@ -26,7 +26,7 @@
         <button nz-button nzType="link" nzSize="small" type="button" [disabled]="!canRestore"
           nz-popconfirm [nzPopconfirmTitle]="'dialog.settings.restoreDefaultsConfirm' | translate"
           nzPopconfirmPlacement="bottomRight" (nzOnConfirm)="restoreDefaults()">
-          <i nz-icon nzType="undo" aria-hidden="true"></i>{{ "dialog.settings.restoreDefaults" | translate }}
+          <i nz-icon nzType="undo" aria-hidden="true"></i><span>{{ "dialog.settings.restoreDefaults" | translate }}</span>
         </button>
       }
     </header>

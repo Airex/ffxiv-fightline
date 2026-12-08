@@ -1,4 +1,4 @@
-import { Component, Inject, OnDestroy } from "@angular/core";
+import { Component, Inject, OnDestroy, ChangeDetectionStrategy } from "@angular/core";
 import { Subscription } from "rxjs";
 import { BossDownTimeMap } from "../../core/Maps/BossDownTimeMap";
 import { Utils } from "../../core/Utils";
@@ -10,6 +10,7 @@ import { ISidePanelComponent, SIDEPANEL_DATA, SidepanelParams } from "../sidepan
     selector: "multipleDowntime-area",
     templateUrl: "./multipleDowntime.component.html",
     styleUrls: ["./multipleDowntime.component.css"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class MultipleDownTimeComponent implements OnDestroy, ISidePanelComponent {

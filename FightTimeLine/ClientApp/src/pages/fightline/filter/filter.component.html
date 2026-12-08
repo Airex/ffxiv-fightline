@@ -163,18 +163,18 @@
               }
             </nz-select>
             <button #newButton nz-button type="button" (click)="startNaming()">
-              <i nz-icon nzType="plus" aria-hidden="true"></i>{{ "fightline.toolbar.filter.newPreset" | translate }}
+              <i nz-icon nzType="plus" aria-hidden="true"></i><span>{{ "fightline.toolbar.filter.newPreset" | translate }}</span>
             </button>
           </div>
           @if (selected; as name) {
             <div class="preset-line">
               <button nz-button nzSize="small" type="button" (click)="updatePreset()" nz-tooltip
                 [nzTooltipTitle]="'fightline.toolbar.filter.updatePresetHint' | translate: { name: name }">
-                <i nz-icon nzType="save" aria-hidden="true"></i>{{ "fightline.toolbar.filter.updatePreset" | translate }}
+                <i nz-icon nzType="save" aria-hidden="true"></i><span>{{ "fightline.toolbar.filter.updatePreset" | translate }}</span>
               </button>
               <button nz-button nzSize="small" type="button" (click)="attachPreset()" nz-tooltip
                 [nzTooltipTitle]="'fightline.toolbar.filter.attachPresetHint' | translate">
-                <i nz-icon nzType="paper-clip" aria-hidden="true"></i>{{ "fightline.toolbar.filter.attachPreset" | translate }}
+                <i nz-icon nzType="paper-clip" aria-hidden="true"></i><span>{{ "fightline.toolbar.filter.attachPreset" | translate }}</span>
               </button>
             </div>
           } @else {

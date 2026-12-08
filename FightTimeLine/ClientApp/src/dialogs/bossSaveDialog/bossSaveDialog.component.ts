@@ -1,4 +1,4 @@
-import { Component, inject, Input } from "@angular/core";
+import { Component, inject, Input, ChangeDetectionStrategy } from "@angular/core";
 import { UntypedFormControl } from "@angular/forms";
 import { NZ_MODAL_DATA, NzModalRef } from "ng-zorro-antd/modal";
 
@@ -6,6 +6,7 @@ import { NZ_MODAL_DATA, NzModalRef } from "ng-zorro-antd/modal";
     selector: "bossSaveDialog",
     templateUrl: "./bossSaveDialog.component.html",
     styleUrls: ["./bossSaveDialog.component.css"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

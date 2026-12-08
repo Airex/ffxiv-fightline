@@ -1,4 +1,4 @@
-import { Component } from "@angular/core";
+import { Component, ChangeDetectionStrategy } from "@angular/core";
 import { UntypedFormBuilder, UntypedFormGroup, Validators, UntypedFormControl } from "@angular/forms";
 import { NzModalRef } from "ng-zorro-antd/modal";
 import { first } from 'rxjs/operators';
@@ -9,6 +9,7 @@ import { UserService } from "../../services/UserService";
     selector: "registerDialog",
     templateUrl: "./registerDialog.component.html",
     styleUrls: ["./registerDialog.component.css"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class RegisterDialogComponent {

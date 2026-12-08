@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, TemplateRef } from "@angular/core";
+import { Component, Input, OnInit, TemplateRef, ChangeDetectionStrategy } from "@angular/core";
 import { keepSectionOpen, sectionOpen } from "../sidepanel/sidepanel.model";
 
 let next = 0;
@@ -12,6 +12,7 @@ let next = 0;
     selector: "sidepanel-area",
     templateUrl: "./area.component.html",
     styleUrls: ["./area.component.css"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AreaComponent implements OnInit {

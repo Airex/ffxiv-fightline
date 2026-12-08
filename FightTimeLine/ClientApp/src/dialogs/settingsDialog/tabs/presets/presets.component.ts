@@ -1,4 +1,4 @@
-import { Component, ElementRef, Input, QueryList, ViewChildren } from "@angular/core";
+import { Component, ElementRef, Input, QueryList, ViewChildren, ChangeDetectionStrategy } from "@angular/core";
 import { PresetEdit, presetNameError, PresetNameError } from "../../settings.model";
 
 /**
@@ -9,6 +9,7 @@ import { PresetEdit, presetNameError, PresetNameError } from "../../settings.mod
     selector: "settingsDialogPresetsTab",
     templateUrl: "./presets.component.html",
     styleUrls: ["../settings-section.css", "./presets.component.css"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SettingsDialogPresetsTabComponent {

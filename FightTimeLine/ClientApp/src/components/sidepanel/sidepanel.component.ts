@@ -8,6 +8,7 @@ import {
   Output,
   Type,
   ViewEncapsulation,
+  ChangeDetectionStrategy
 } from "@angular/core";
 import { ComponentPortal, Portal } from "@angular/cdk/portal";
 import { NzResizeEvent } from "ng-zorro-antd/resizable";
@@ -51,6 +52,7 @@ const VIEWS: Record<SidePanelContent, [Type<unknown>, Type<unknown>?]> = {
     templateUrl: "./sidepanel.component.html",
     styleUrls: ["./sidepanel.component.css"],
     encapsulation: ViewEncapsulation.None,
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SidepanelComponent implements OnDestroy {

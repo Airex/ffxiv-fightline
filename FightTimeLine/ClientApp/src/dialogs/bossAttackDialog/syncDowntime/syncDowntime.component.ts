@@ -1,4 +1,4 @@
-import { Component, Input, OnInit } from "@angular/core";
+import { Component, Input, OnInit, ChangeDetectionStrategy } from "@angular/core";
 import { VisStorageService } from "src/services/VisStorageService";
 import * as M from "../../../core/Models";
 
@@ -6,6 +6,7 @@ import * as M from "../../../core/Models";
     selector: "syncDowntime",
     templateUrl: "./syncDowntime.component.html",
     styleUrls: ["./syncDowntime.component.css"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SyncDowntimeComponent implements OnInit {

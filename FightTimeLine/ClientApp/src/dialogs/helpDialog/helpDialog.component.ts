@@ -1,4 +1,4 @@
-import { Component, ElementRef, Inject, OnDestroy, OnInit, Optional, ViewChild } from "@angular/core";
+import { Component, ElementRef, Inject, OnDestroy, OnInit, Optional, ViewChild, ChangeDetectionStrategy } from "@angular/core";
 import { HttpClient } from "@angular/common/http";
 import { TranslateService } from "@ngx-translate/core";
 import { NZ_MODAL_DATA, NzModalRef } from "ng-zorro-antd/modal";
@@ -27,6 +27,7 @@ export interface IHelpDialogData {
     selector: "helpDialog",
     templateUrl: "./helpDialog.component.html",
     styleUrls: ["./helpDialog.component.css"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class HelpDialogComponent implements OnInit, OnDestroy {

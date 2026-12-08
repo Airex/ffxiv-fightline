@@ -1,4 +1,4 @@
-import { Component, Inject, Input } from "@angular/core";
+import { Component, Inject, Input, ChangeDetectionStrategy } from "@angular/core";
 import { authenticationServiceToken, IAuthenticationService } from "src/services";
 import { ITeamworkSettings } from "src/services/SettingsService";
 
@@ -7,6 +7,7 @@ import { ITeamworkSettings } from "src/services/SettingsService";
     selector: "settingsDialogTeamworkTab",
     templateUrl: "./teamwork.component.html",
     styleUrls: ["../settings-section.css", "./teamwork.component.css"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SettingsDialogTeamworkTabComponent {

@@ -13,10 +13,10 @@
 @if (editable) {
   <div class="sp-actions">
     <button nz-button nzSize="small" (click)="copy()">
-      <span nz-icon nzType="copy"></span>{{ "component.multipleAttack.copy" | translate }}
+      <span nz-icon nzType="copy"></span><span>{{ "component.multipleAttack.copy" | translate }}</span>
     </button>
     <button nz-button nzSize="small" nzDanger (click)="remove()">
-      <span nz-icon nzType="delete"></span>{{ "component.multipleAttack.remove" | translate }}
+      <span nz-icon nzType="delete"></span><span>{{ "component.multipleAttack.remove" | translate }}</span>
     </button>
   </div>
 }

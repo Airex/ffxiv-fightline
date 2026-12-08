@@ -5,6 +5,7 @@ import {
   NgZone,
   EventEmitter,
   Output,
+  ChangeDetectionStrategy
 } from "@angular/core";
 import { VisTimelineService, TimelineOptions, DataItem } from "ngx-vis";
 import { ITimelineContainer } from "../../../core/Holders/BaseHolder";
@@ -54,6 +55,7 @@ export interface ICustomTimeActions {
     selector: "planArea",
     templateUrl: "./planArea.component.html",
     styleUrls: ["./planArea.component.css"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class PlanAreaComponent

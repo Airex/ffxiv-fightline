@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter, Inject, OnDestroy, OnInit } from "@angular/core";
+import { Component, Input, Output, EventEmitter, Inject, OnDestroy, OnInit, ChangeDetectionStrategy } from "@angular/core";
 import { Subscription } from "rxjs";
 import { GoogleIdentityService } from "../../services/GoogleIdentityService";
 import { UserStorageService } from "../../services/UserStorageService";
@@ -18,6 +18,7 @@ import { TOOLBAR_LANGUAGES, initialsOf, latestChangeDate } from "./toolbar.utils
     selector: "toolbar",
     templateUrl: "./toolbar.component.html",
     styleUrls: ["./toolbar.component.css"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class ToolbarComponent implements OnInit, OnDestroy {

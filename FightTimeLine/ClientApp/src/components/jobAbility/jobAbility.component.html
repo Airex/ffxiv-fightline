@@ -28,13 +28,13 @@
   <div class="sp-line">
     <span class="sp-hint">{{ "component.jobAbility.hideHint" | translate }}</span>
     <button nz-button nzSize="small" (click)="hide()">
-      <span nz-icon nzType="eye-invisible"></span>{{ "component.jobAbility.hide" | translate }}
+      <span nz-icon nzType="eye-invisible"></span><span>{{ "component.jobAbility.hide" | translate }}</span>
     </button>
   </div>
   <div class="sp-line">
     <span class="sp-hint">{{ "component.jobAbility.clearHint" | translate: { count: uses.length } }}</span>
     <button nz-button nzSize="small" nzDanger [disabled]="!uses.length" (click)="clear()">
-      <span nz-icon nzType="delete"></span>{{ "component.jobAbility.clear" | translate }}
+      <span nz-icon nzType="delete"></span><span>{{ "component.jobAbility.clear" | translate }}</span>
     </button>
   </div>
 }

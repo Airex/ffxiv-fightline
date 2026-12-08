@@ -1,4 +1,4 @@
-import { Component, inject, Inject, Input, OnDestroy, OnInit } from "@angular/core";
+import { Component, inject, Inject, Input, OnDestroy, OnInit, ChangeDetectionStrategy } from "@angular/core";
 import { UntypedFormBuilder, UntypedFormControl } from "@angular/forms";
 import { marker } from "@biesbjerg/ngx-translate-extract-marker";
 import { TranslateService } from "@ngx-translate/core";
@@ -42,6 +42,7 @@ export function fightForSave(
     selector: "fightSaveDialog",
     templateUrl: "./fightSaveDialog.component.html",
     styleUrls: ["./fightSaveDialog.component.css"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

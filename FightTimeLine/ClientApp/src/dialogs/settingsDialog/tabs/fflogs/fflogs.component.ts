@@ -1,5 +1,5 @@
 import { CdkDragDrop } from "@angular/cdk/drag-drop";
-import { Component, Input } from "@angular/core";
+import { Component, Input, ChangeDetectionStrategy } from "@angular/core";
 import { TranslateService } from "@ngx-translate/core";
 import { marker } from "@biesbjerg/ngx-translate-extract-marker";
 import { ScreenNotificationsService } from "src/services/ScreenNotificationsService";
@@ -21,6 +21,7 @@ const CACHES = ["events_cache", "zones_cache", "fights_cache"];
     selector: "settingsDialogFflogsTab",
     templateUrl: "./fflogs.component.html",
     styleUrls: ["../settings-section.css", "./fflogs.component.css"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class SettingsDialogFflogsTabComponent {

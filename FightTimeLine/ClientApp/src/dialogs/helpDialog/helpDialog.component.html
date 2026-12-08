@@ -1,6 +1,7 @@
 <div class="help">
   <nav class="help-nav" [attr.aria-label]="'help.topics' | translate">
-    <nz-input-group [nzPrefix]="searchIcon" [nzSuffix]="query ? clearIcon : undefined" class="help-search">
+    <nz-input-wrapper class="help-search">
+      <i nzInputPrefix nz-icon nzType="search" aria-hidden="true"></i>
       <input
         #searchInput
         nz-input
@@ -11,15 +12,14 @@
         (ngModelChange)="search($event)"
         (keydown.escape)="onSearchEscape($event)"
         />
-    </nz-input-group>
-    <ng-template #searchIcon><i nz-icon nzType="search" aria-hidden="true"></i></ng-template>
-    <ng-template #clearIcon>
-      <!-- the button goes with the text: the focus goes back to the field -->
-      <button type="button" class="help-clear" [attr.aria-label]="'help.clearSearch' | translate"
-        [attr.title]="'help.clearSearch' | translate" (click)="clearSearch(); searchInput.focus()">
-        <i nz-icon nzType="close-circle" nzTheme="fill" aria-hidden="true"></i>
-      </button>
-    </ng-template>
+      @if (query) {
+        <!-- the button goes with the text: the focus goes back to the field -->
+        <button nzInputSuffix type="button" class="help-clear" [attr.aria-label]="'help.clearSearch' | translate"
+          [attr.title]="'help.clearSearch' | translate" (click)="clearSearch(); searchInput.focus()">
+          <i nz-icon nzType="close-circle" nzTheme="fill" aria-hidden="true"></i>
+        </button>
+      }
+    </nz-input-wrapper>
 
     <div class="help-topics" customScroll>
       @for (g of groups; track g) {
@@ -52,13 +52,13 @@
     <div class="help-pager">
       @if (previous) {
         <button nz-button type="button" (click)="showSection(previous.id)">
-          <i nz-icon nzType="left"></i>{{ previous.titleKey | translate }}
+          <i nz-icon nzType="left"></i><span>{{ previous.titleKey | translate }}</span>
         </button>
       }
       <span class="help-pager-gap"></span>
       @if (next) {
         <button nz-button nzType="primary" type="button" (click)="showSection(next.id)">
-          {{ next.titleKey | translate }}<i nz-icon nzType="right"></i>
+          <span>{{ next.titleKey | translate }}</span><i nz-icon nzType="right"></i>
         </button>
       }
     </div>

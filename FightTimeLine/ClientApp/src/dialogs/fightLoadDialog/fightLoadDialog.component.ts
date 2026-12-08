@@ -5,6 +5,7 @@ import {
   TemplateRef,
   Input,
   OnInit,
+  ChangeDetectionStrategy
 } from "@angular/core";
 import { Router } from "@angular/router";
 import { IFightService } from "../../services/fight/fight.service-interface";
@@ -18,6 +19,7 @@ import { NzModalRef } from "ng-zorro-antd/modal";
     selector: "fightLoadDialog",
     templateUrl: "./fightLoadDialog.component.html",
     styleUrls: ["./fightLoadDialog.component.css"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class FightLoadDialogComponent implements OnInit {

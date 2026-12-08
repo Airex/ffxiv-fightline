@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, ViewChild } from "@angular/core";
+import { Component, Input, OnInit, ViewChild, ChangeDetectionStrategy } from "@angular/core";
 import { NzFormatBeforeDropEvent, NzFormatEmitEvent, NzTreeComponent, NzTreeNodeOptions } from "ng-zorro-antd/tree";
 import { Observable, of } from "rxjs";
 import * as M from "../../../core/Models";
@@ -7,6 +7,7 @@ import * as M from "../../../core/Models";
     selector: "syncSettings",
     templateUrl: "./syncSettings.component.html",
     styleUrls: ["./syncSettings.component.css"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 

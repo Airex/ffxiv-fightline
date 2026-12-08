@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { ChangeNotesService } from 'src/services/changeNotes.service';
 import { DialogService } from 'src/services/DialogService';
 import { LocalStorageService } from 'src/services/LocalStorageService';
@@ -9,6 +9,7 @@ import {TranslateService} from '@ngx-translate/core';
     selector: 'app-root',
     templateUrl: './app.component.html',
     styleUrls: ['./app.component.css'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AppComponent implements OnInit {

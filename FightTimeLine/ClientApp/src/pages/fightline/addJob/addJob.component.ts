@@ -1,4 +1,4 @@
-import { Component, ElementRef, EventEmitter, HostListener, Inject, Output, ViewChild } from "@angular/core";
+import { Component, ElementRef, EventEmitter, HostListener, Inject, Output, ViewChild, ChangeDetectionStrategy } from "@angular/core";
 import { IGameService } from "../../../services/game.service-interface";
 import { gameServiceToken } from "../../../services/game.service-provider";
 import { VisStorageService } from "../../../services/VisStorageService";
@@ -21,6 +21,7 @@ const TYPING_PAUSE = 800;
     selector: "addJob",
     templateUrl: "./addJob.component.html",
     styleUrls: ["../toolbar-panel.css", "./addJob.component.css"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class AddJobComponent {

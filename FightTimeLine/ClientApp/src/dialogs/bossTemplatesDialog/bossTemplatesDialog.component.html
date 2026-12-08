@@ -52,21 +52,22 @@
 
   <div class="columns">
     <nav class="nav" [attr.aria-label]="'dialog.bossTemplates.bosses' | translate" (keydown)="onListKey($event)">
-      <nz-input-group [nzPrefix]="searchIcon" [nzSuffix]="clearBoss">
+      <nz-input-wrapper>
+        <i nzInputPrefix nz-icon nzType="search" aria-hidden="true"></i>
         <input #bossSearch nz-input type="text" name="boss" autocomplete="off" spellcheck="false" data-nav
           [ngModel]="bossQuery" (ngModelChange)="onBossQuery($event)"
           (keydown.escape)="onBossEscape($event)"
           [placeholder]="'dialog.bossTemplates.bossSearch' | translate"
           [attr.aria-label]="'dialog.bossTemplates.bossSearch' | translate" />
-      </nz-input-group>
-      <ng-template #clearBoss>
-        @if (bossQuery) {
-          <button type="button" class="clear" [attr.aria-label]="'dialog.bossTemplates.clear' | translate"
-            [attr.title]="'dialog.bossTemplates.clear' | translate" (click)="clearBossQuery()">
-            <i nz-icon nzType="close-circle" nzTheme="fill" aria-hidden="true"></i>
-          </button>
-        }
-      </ng-template>
+        <span nzInputSuffix>
+          @if (bossQuery) {
+            <button type="button" class="clear" [attr.aria-label]="'dialog.bossTemplates.clear' | translate"
+              [attr.title]="'dialog.bossTemplates.clear' | translate" (click)="clearBossQuery()">
+              <i nz-icon nzType="close-circle" nzTheme="fill" aria-hidden="true"></i>
+            </button>
+          }
+        </span>
+      </nz-input-wrapper>
 
       <div class="nav-list" customScroll [attr.aria-busy]="zonesState === 'loading'">
         @if (zonesState === 'loading') {
@@ -147,24 +148,24 @@
             </p>
           </div>
           @if (templateCount > 1 || templateQuery) {
-            <nz-input-group class="template-search" [nzPrefix]="searchIcon"
-              [nzSuffix]="clearTemplate">
+            <nz-input-wrapper class="template-search">
+              <i nzInputPrefix nz-icon nzType="search" aria-hidden="true"></i>
               <input nz-input type="text" name="template" autocomplete="off" spellcheck="false" data-nav
                 [ngModel]="templateQuery" (ngModelChange)="onTemplateQuery($event)"
                 (keydown.escape)="onTemplateEscape($event)"
                 [placeholder]="'dialog.bossTemplates.searchTemplate' | translate"
                 [attr.aria-label]="'dialog.bossTemplates.searchTemplate' | translate" />
-            </nz-input-group>
+              <span nzInputSuffix>
+                @if (templateQuery) {
+                  <button type="button" class="clear"
+                    [attr.aria-label]="'dialog.bossTemplates.clear' | translate"
+                    [attr.title]="'dialog.bossTemplates.clear' | translate" (click)="onTemplateQuery('')">
+                    <i nz-icon nzType="close-circle" nzTheme="fill" aria-hidden="true"></i>
+                  </button>
+                }
+              </span>
+            </nz-input-wrapper>
           }
-          <ng-template #clearTemplate>
-            @if (templateQuery) {
-              <button type="button" class="clear"
-                [attr.aria-label]="'dialog.bossTemplates.clear' | translate"
-                [attr.title]="'dialog.bossTemplates.clear' | translate" (click)="onTemplateQuery('')">
-                <i nz-icon nzType="close-circle" nzTheme="fill" aria-hidden="true"></i>
-              </button>
-            }
-          </ng-template>
         </header>
 
         <div class="list" customScroll aria-live="polite" [attr.aria-busy]="listState === 'loading'">
@@ -292,8 +293,6 @@
       </div>
     </section>
   </div>
-
-  <ng-template #searchIcon><i nz-icon nzType="search" aria-hidden="true"></i></ng-template>
 
   <div *nzModalFooter class="templates-footer">
     @if (inPlan) {

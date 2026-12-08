@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter } from "@angular/core";
+import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy } from "@angular/core";
 import { IExportCell, IExportItemCheckbox, IExportItemCommon, isExportItemCheckbox, isExportItemCommon } from "../../../core/ExportModels";
 
 
@@ -6,6 +6,7 @@ import { IExportCell, IExportItemCheckbox, IExportItemCommon, isExportItemCheckb
     selector: "cell",
     templateUrl: "./cell.component.html",
     styleUrls: ["./cell.component.css"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class CellComponent {

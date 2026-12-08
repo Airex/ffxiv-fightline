@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, ElementRef, Inject, OnDestroy, OnInit, ViewChild } from "@angular/core";
+import { AfterViewInit, Component, ElementRef, Inject, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy } from "@angular/core";
 import { UntypedFormBuilder, UntypedFormGroup, Validators } from "@angular/forms";
 import { NzModalRef } from "ng-zorro-antd/modal";
 import { TranslateService } from "@ngx-translate/core";
@@ -19,6 +19,7 @@ export type LoginDialogResult = {
     selector: "loginDialog",
     templateUrl: "./loginDialog.component.html",
     styleUrls: ["./loginDialog.component.css"],
+    changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
 export class LoginDialogComponent implements OnInit, AfterViewInit, OnDestroy {
