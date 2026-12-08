@@ -8,8 +8,6 @@ import { ScreenNotificationsService } from "../../services/ScreenNotificationsSe
 import { fightServiceToken } from "../../services/fight/fight.service-provider";
 import { NZ_MODAL_DATA, NzModalRef } from "ng-zorro-antd/modal";
 import { Subscription } from "rxjs";
-import { TranslateService } from "@ngx-translate/core";
-import { marker } from "@biesbjerg/ngx-translate-extract-marker";
 
 export interface IFightSaveDialogData {
   /** The fight as it was when the dialog was opened: its id and name are shown. */
