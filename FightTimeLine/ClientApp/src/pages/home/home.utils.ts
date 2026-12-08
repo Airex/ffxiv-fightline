@@ -14,7 +14,8 @@ const BARE_CODE = /^[a-zA-Z0-9]{16}$/;
 /**
  * Reads an FFLogs report reference from pasted text: a report URL (with or
  * without a fight) or a bare 16-character report code. Returns null for
- * anything else, so the text can be used as a search query instead.
+ * anything else, so the text can be used as a search query instead; also for
+ * a link whose fight is not valid URL encoding (`#fight=%`).
  */
 export function parseFFLogsInput(text: string | null | undefined): FFLogsReference | null {
   const value = (text || "").trim();
@@ -32,7 +33,12 @@ export function parseFFLogsInput(text: string | null | undefined): FFLogsReferen
   }
 
   const fight = FIGHT_IN_URL.exec(value);
-  return { code: report[1], fight: fight ? decodeURIComponent(fight[1]) : null };
+  try {
+    return { code: report[1], fight: fight ? decodeURIComponent(fight[1]) : null };
+  } catch {
+    // a URIError: the callers ask on every keystroke and must not throw
+    return null;
+  }
 }
 
 export type RecencyKey = "today" | "yesterday" | "week" | "earlier";

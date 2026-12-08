@@ -40,6 +40,20 @@ describe("parseFFLogsInput", () => {
   });
 });
 
+describe("parseFFLogsInput with a fight that is not valid URL encoding", () => {
+  const code = "aBcD1234eFgH5678";
+
+  it("reads no report instead of throwing", () => {
+    expect(() => parseFFLogsInput(`https://www.fflogs.com/reports/${code}#fight=%`)).not.toThrow();
+    expect(parseFFLogsInput(`https://www.fflogs.com/reports/${code}#fight=%`)).toBeNull();
+    expect(parseFFLogsInput(`https://www.fflogs.com/reports/${code}?fight=%E0%A4%A`)).toBeNull();
+  });
+
+  it("still decodes a fight that is", () => {
+    expect(parseFFLogsInput(`https://www.fflogs.com/reports/${code}#fight=%6C%61st`)).toEqual({ code, fight: "last" });
+  });
+});
+
 describe("recencyOf", () => {
   const now = new Date(2026, 11, 8, 15, 0, 0); // 8 Dec 2026, 15:00 local
 
