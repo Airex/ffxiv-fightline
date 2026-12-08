@@ -1,13 +1,15 @@
-import { Component, ViewChild, ElementRef, Input, OnInit, inject } from "@angular/core";
+import { Component, ViewChild, ElementRef, Input, OnInit, inject, ChangeDetectionStrategy } from "@angular/core";
 import { NZ_MODAL_DATA, NzModalRef } from "ng-zorro-antd/modal";
 import { MarkdownService } from "ngx-markdown";
 import { IChangeNote } from "src/services";
 
 
 @Component({
-  selector: "whatsNewDialog",
-  templateUrl: "./whatsNewDialog.component.html",
-  styleUrls: ["./whatsNewDialog.component.css"]
+    selector: "whatsNewDialog",
+    templateUrl: "./whatsNewDialog.component.html",
+    styleUrls: ["./whatsNewDialog.component.css"],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 
 export class WhatsNewDialogComponent implements OnInit {

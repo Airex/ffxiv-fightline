@@ -1,4 +1,4 @@
-import { Component, Inject } from "@angular/core";
+import { ChangeDetectionStrategy, Component, Inject } from "@angular/core";
 import { NZ_MODAL_DATA, NzModalRef } from "ng-zorro-antd/modal";
 import { IJobStats } from "../../core/Models";
 import {
@@ -24,9 +24,11 @@ import {
  * so an unchanged Save adds no undo step.
  */
 @Component({
-  selector: "app-character-dialog",
-  templateUrl: "./character-dialog.component.html",
-  styleUrls: ["./character-dialog.component.css"],
+    selector: "app-character-dialog",
+    templateUrl: "./character-dialog.component.html",
+    styleUrls: ["./character-dialog.component.css"],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class CharacterDialogComponent {
   readonly groups: StatGroup[];

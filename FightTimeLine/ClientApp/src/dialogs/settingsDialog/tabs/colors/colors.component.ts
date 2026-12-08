@@ -1,12 +1,14 @@
-import { Component, Input } from "@angular/core";
+import { Component, Input, ChangeDetectionStrategy } from "@angular/core";
 import { IColorsSettings } from "src/services/SettingsService";
 import { COLOR_TYPES, LabeledKey } from "../../settings.model";
 
 /** The colours of effect durations, used when View → Colorful Durations is on. */
 @Component({
-  selector: "settingsColorsTab",
-  templateUrl: "./colors.component.html",
-  styleUrls: ["../settings-section.css", "./colors.component.css"]
+    selector: "settingsColorsTab",
+    templateUrl: "./colors.component.html",
+    styleUrls: ["../settings-section.css", "./colors.component.css"],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class SettingsDialogColorTabComponent {
   @Input({ required: true }) colors: IColorsSettings;

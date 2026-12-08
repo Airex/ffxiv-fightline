@@ -1,4 +1,4 @@
-import { Component, Inject, OnDestroy } from "@angular/core";
+import { Component, Inject, OnDestroy, ChangeDetectionStrategy } from "@angular/core";
 import { Subscription } from "rxjs";
 import * as M from "../../core/Models";
 import { BossAttackMap } from "../../core/Maps/BossAttackMap";
@@ -7,9 +7,11 @@ import { ISidePanelComponent, SIDEPANEL_DATA, SidepanelParams } from "../sidepan
 import { ATTACK_COLORS, formatGap, sharedColor } from "../sidepanel/sidepanel.model";
 
 @Component({
-  selector: "multipleAttack",
-  templateUrl: "./multipleAttack.component.html",
-  styleUrls: ["./multipleAttack.component.css"],
+    selector: "multipleAttack",
+    templateUrl: "./multipleAttack.component.html",
+    styleUrls: ["./multipleAttack.component.css"],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class MultipleAttackComponent implements OnDestroy, ISidePanelComponent {
   readonly colors = ATTACK_COLORS;

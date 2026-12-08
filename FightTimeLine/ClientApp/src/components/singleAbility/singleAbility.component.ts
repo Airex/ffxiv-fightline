@@ -1,4 +1,4 @@
-import { Component, Inject, OnDestroy } from "@angular/core";
+import { Component, Inject, OnDestroy, ChangeDetectionStrategy } from "@angular/core";
 import { UntypedFormControl, UntypedFormGroup } from "@angular/forms";
 import { DomSanitizer, SafeHtml } from "@angular/platform-browser";
 import { TranslateService } from "@ngx-translate/core";
@@ -18,9 +18,11 @@ type Use = { id: string; offset: string; icon?: string; target: string; current:
 type Field = M.IAbilitySetting & { label?: string; hint?: string };
 
 @Component({
-  selector: "singleAbility",
-  templateUrl: "./singleAbility.component.html",
-  styleUrls: ["./singleAbility.component.css"],
+    selector: "singleAbility",
+    templateUrl: "./singleAbility.component.html",
+    styleUrls: ["./singleAbility.component.css"],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class SingleAbilityComponent implements OnDestroy, ISidePanelComponent {
   form: UntypedFormGroup;

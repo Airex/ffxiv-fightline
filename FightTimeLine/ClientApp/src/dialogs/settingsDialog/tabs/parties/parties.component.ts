@@ -1,4 +1,4 @@
-import { Component, ElementRef, Input, OnInit } from "@angular/core";
+import { Component, ElementRef, Input, OnInit, ChangeDetectionStrategy } from "@angular/core";
 import { TranslateService } from "@ngx-translate/core";
 import { marker } from "@biesbjerg/ngx-translate-extract-marker";
 import { IJob, IJobStats, SupportedLanguages } from "../../../../core/Models";
@@ -32,6 +32,8 @@ export interface JobOption {
   selector: "settingsDialogPartiesTab",
   templateUrl: "./parties.component.html",
   styleUrls: ["../settings-section.css", "./parties.component.css"],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  standalone: false,
 })
 export class SettingsDialogPartiesTabComponent implements OnInit {
   @Input({ required: true }) parties: PartyStorage;

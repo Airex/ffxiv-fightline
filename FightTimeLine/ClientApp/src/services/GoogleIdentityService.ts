@@ -1,5 +1,5 @@
-import { Inject, Injectable, NgZone } from "@angular/core";
-import { DOCUMENT } from "@angular/common";
+import { Inject, Injectable, NgZone, DOCUMENT } from "@angular/core";
+
 import { HttpClient, HttpErrorResponse } from "@angular/common/http";
 import { firstValueFrom } from "rxjs";
 

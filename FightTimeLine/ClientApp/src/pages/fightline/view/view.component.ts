@@ -1,4 +1,4 @@
-import { Component, ElementRef, EventEmitter, HostListener, Output, ViewChild } from "@angular/core";
+import { Component, ElementRef, EventEmitter, HostListener, Output, ViewChild, ChangeDetectionStrategy } from "@angular/core";
 import { IView } from "../../../core/Models";
 import { PresenterManager } from "../../../core/PresentationManager";
 import { VisStorageService } from "../../../services/VisStorageService";
@@ -9,9 +9,11 @@ import { setViewOption, VIEW_GROUPS, ViewOption } from "./view.model";
  * in a line and a small picture what it draws.
  */
 @Component({
-  selector: "viewMenu",
-  templateUrl: "./view.component.html",
-  styleUrls: ["../toolbar-panel.css", "./view.component.css"]
+    selector: "viewMenu",
+    templateUrl: "./view.component.html",
+    styleUrls: ["../toolbar-panel.css", "./view.component.css"],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class ViewComponent {
   public presenterManager: PresenterManager;

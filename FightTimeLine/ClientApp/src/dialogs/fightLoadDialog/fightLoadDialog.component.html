@@ -1,98 +1,106 @@
 <nz-spin nzTip="{{ 'system.loading' | translate }}" [nzSpinning]="loading">
   <div style="height: 360px">
-    <div *ngIf="!loading && container.fights && container.fights.length > 0">
-      <div style="height: 360px; overflow: auto" customScroll>
-        <nz-list
-          #fights
-          [nzDataSource]="container.fights"
-          [nzRenderItem]="item"
-          nzSize="small"
-          [ngClass]="{ loadList: true }"
-        >
-          <ng-template #item let-item>
-            <nz-list-item [nzActions]="[removeAction]">
-              <nz-list-item-meta
-                [nzTitle]="nzTitle"
-                [nzDescription]="nzDescription"
-                (click)="select(item)"
-              >
-                <ng-template #nzTitle>
-                  <span *ngIf="item.isDraft">{{
-                    "dialog.fightLoad.draft" | translate
-                  }}</span>
-                  {{ item.name }}
-                </ng-template>
-                <ng-template #nzDescription>
-                  <span *ngIf="!!item.dateCreated"
-                    >{{ "dialog.fightLoad.created" | translate }}:
-                    {{ item.dateCreated | date : "medium" }}</span
+    @if (!loading && container.fights && container.fights.length > 0) {
+      <div>
+        <div style="height: 360px; overflow: auto" customScroll>
+          <nz-list
+            #fights
+            [nzDataSource]="container.fights"
+            [nzRenderItem]="item"
+            nzSize="small"
+            [ngClass]="{ loadList: true }"
+            >
+            <ng-template #item let-item>
+              <nz-list-item [nzActions]="[removeAction]">
+                <nz-list-item-meta
+                  [nzTitle]="nzTitle"
+                  [nzDescription]="nzDescription"
+                  (click)="select(item)"
                   >
-                  <span
-                    *ngIf="
-                      !!item.dateModified &&
-                      (item.dateCreated | date : 'medium') !==
+                  <ng-template #nzTitle>
+                    @if (item.isDraft) {
+                      <span>{{
+                        "dialog.fightLoad.draft" | translate
+                      }}</span>
+                    }
+                    {{ item.name }}
+                  </ng-template>
+                  <ng-template #nzDescription>
+                    @if (!!item.dateCreated) {
+                      <span
+                        >{{ "dialog.fightLoad.created" | translate }}:
+                        {{ item.dateCreated | date : "medium" }}</span
+                        >
+                      }
+                      @if (
+                        !!item.dateModified &&
+                        (item.dateCreated | date : 'medium') !==
                         (item.dateModified | date : 'medium')
-                    "
-                  >
-                    &nbsp;&nbsp;&nbsp;&nbsp;{{
-                      "dialog.fightLoad.lastUpdate" | translate
-                    }}: {{ item.dateModified | date : "medium" }}
-                  </span>
-                </ng-template>
-              </nz-list-item-meta>
-              <ng-template #removeAction>
-                <span class="actions" #actionItem>
-                  <a
-                    nz-popconfirm
+                        ) {
+                        <span
+                          >
+                          &nbsp;&nbsp;&nbsp;&nbsp;{{
+                          "dialog.fightLoad.lastUpdate" | translate
+                          }}: {{ item.dateModified | date : "medium" }}
+                        </span>
+                      }
+                    </ng-template>
+                  </nz-list-item-meta>
+                  <ng-template #removeAction>
+                    <span class="actions" #actionItem>
+                      <a
+                        nz-popconfirm
                     nzPopconfirmTitle="{{
                       'dialog.fightLoad.youSureDeleteFight' | translate
                     }}"
                     (nzPopconfirmVisibleChange)="
                       removevisiblechanged(actionItem, $event)
                     "
-                    (nzOnConfirm)="remove(item)"
-                  >
-                    <i
-                      nz-icon
-                      nzType="delete"
-                      class="action-icon"
-                      nzTheme="twotone"
-                    ></i>
-                  </a>
-                </span>
+                        (nzOnConfirm)="remove(item)"
+                        >
+                        <i
+                          nz-icon
+                          nzType="delete"
+                          class="action-icon"
+                          nzTheme="twotone"
+                        ></i>
+                      </a>
+                    </span>
+                  </ng-template>
+                </nz-list-item>
               </ng-template>
-            </nz-list-item>
-          </ng-template>
-        </nz-list>
-      </div>
+            </nz-list>
+          </div>
+        </div>
+      }
+      @if (!loading && (!container.fights || container.fights.length === 0)) {
+        <div
+          >
+          <nz-empty></nz-empty>
+        </div>
+      }
     </div>
-    <div
-      *ngIf="!loading && (!container.fights || container.fights.length === 0)"
-    >
-      <nz-empty></nz-empty>
+    <div *nzModalFooter>
+      <button nz-button nzType="primary" (click)="onNoClick()" cdkFocusInitial>
+        {{ "dialog.cancel" | translate }}
+      </button>
     </div>
-  </div>
-  <div *nzModalFooter>
-    <button nz-button nzType="primary" (click)="onNoClick()" cdkFocusInitial>
-      {{ "dialog.cancel" | translate }}
-    </button>
-  </div>
-</nz-spin>
+  </nz-spin>
 
-<ng-template #headerTemplate>
-  <div style="display: flex !important">
-    <div class="ant-modal-title">
-      <div class="ng-star-inserted">
-        {{ "dialog.fightLoad.header" | translate }}
+  <ng-template #headerTemplate>
+    <div style="display: flex !important">
+      <div class="ant-modal-title">
+        <div class="ng-star-inserted">
+          {{ "dialog.fightLoad.header" | translate }}
+        </div>
       </div>
+      <span class="example-spacer"></span>
+      <nz-switch
+        name="asdf"
+        nzCheckedChildren="{{ 'dialog.fightLoad.showDraft' | translate }}"
+        nzUnCheckedChildren="{{ 'dialog.fightLoad.doNotShowDraft' | translate }}"
+        [ngModel]="false"
+        #showDrafts
+      ></nz-switch>
     </div>
-    <span class="example-spacer"></span>
-    <nz-switch
-      name="asdf"
-      nzCheckedChildren="{{ 'dialog.fightLoad.showDraft' | translate }}"
-      nzUnCheckedChildren="{{ 'dialog.fightLoad.doNotShowDraft' | translate }}"
-      [ngModel]="false"
-      #showDrafts
-    ></nz-switch>
-  </div>
-</ng-template>
+  </ng-template>

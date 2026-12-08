@@ -1,4 +1,4 @@
-import { Component, ElementRef, EventEmitter, HostListener, Inject, Output, ViewChild } from "@angular/core";
+import { Component, ElementRef, EventEmitter, HostListener, Inject, Output, ViewChild, ChangeDetectionStrategy } from "@angular/core";
 import { TranslateService } from "@ngx-translate/core";
 import { marker } from "@biesbjerg/ngx-translate-extract-marker";
 import { IGameService } from "../../../services/game.service-interface";
@@ -43,9 +43,11 @@ const TYPING_PAUSE = 800;
  * from. The panel stays open, so a whole party is added in one go, and shows what the plan has.
  */
 @Component({
-  selector: "addJob",
-  templateUrl: "./addJob.component.html",
-  styleUrls: ["../toolbar-panel.css", "./addJob.component.css"],
+    selector: "addJob",
+    templateUrl: "./addJob.component.html",
+    styleUrls: ["../toolbar-panel.css", "./addJob.component.css"],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class AddJobComponent {
   public presenterManager: PresenterManager;

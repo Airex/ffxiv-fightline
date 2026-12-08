@@ -14,7 +14,7 @@ import {
   ISettingData,
   TimeOffset,
 } from "../core/Models";
-import { DataGroup, DataItem } from "ngx-vis/ngx-vis";
+import { DataGroup, DataItem } from "ngx-vis";
 import { DataSet } from "vis-data";
 import { IdGenerator } from "../core/Generators";
 import { FFXIVGameService } from "../services/game-ffxiv.service";

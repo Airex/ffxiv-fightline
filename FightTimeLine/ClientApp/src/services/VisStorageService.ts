@@ -4,7 +4,7 @@ import { Holders } from "../core/Holders";
 import { ITimelineContainer } from "../core/Holders/BaseHolder";
 import { PresenterManager } from "../core/PresentationManager";
 import { LocalStorageService } from "./LocalStorageService";
-import { DataGroup, DataItem } from "ngx-vis/ngx-vis";
+import { DataGroup, DataItem } from "ngx-vis";
 import { DataSet } from "vis-data";
 
 @Injectable()

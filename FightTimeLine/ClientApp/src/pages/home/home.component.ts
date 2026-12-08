@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, Inject, HostListener, ViewChild, ElementRef, HostBinding } from "@angular/core";
+import { Component, OnInit, OnDestroy, Inject, HostListener, ViewChild, ElementRef, HostBinding, ChangeDetectionStrategy } from "@angular/core";
 import { Router } from "@angular/router";
 import { TranslateService } from "@ngx-translate/core";
 import { Subscription } from "rxjs";
@@ -29,9 +29,11 @@ const HERO_CASTS = [11, 24, 46, 54, 73, 90];
 const HERO_MINUTES = 10;
 
 @Component({
-  selector: "home",
-  templateUrl: "./home.component.html",
-  styleUrls: ["./home.component.css"],
+    selector: "home",
+    templateUrl: "./home.component.html",
+    styleUrls: ["./home.component.css"],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    standalone: false
 })
 export class HomeComponent implements OnInit, OnDestroy {
 

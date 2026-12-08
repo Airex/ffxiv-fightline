@@ -9,7 +9,7 @@
   </div>
 </div>
 
-<ng-container *ngIf="editable; else readOnly">
+@if (editable) {
   <div class="block">
     <label class="label" for="sp-phase-comment">{{ "component.downtime.comment" | translate }}</label>
     <input
@@ -20,26 +20,28 @@
       [placeholder]="'component.downtime.leaveCommentHere' | translate"
       (keydown.enter)="modified && saveComment()"
       (keydown.escape)="modified && revertComment()"
-    />
-    <div *ngIf="modified" class="sp-savebar">
-      <span class="sp-hint">{{ "component.singleAbility.unsaved" | translate }}</span>
-      <button nz-button nzSize="small" type="button" (click)="revertComment()">{{ "component.singleAbility.cancel" | translate }}</button>
-      <button nz-button nzSize="small" nzType="primary" type="button" (click)="saveComment()">{{ "component.singleAbility.save" | translate }}</button>
-    </div>
+      />
+    @if (modified) {
+      <div class="sp-savebar">
+        <span class="sp-hint">{{ "component.singleAbility.unsaved" | translate }}</span>
+        <button nz-button nzSize="small" type="button" (click)="revertComment()">{{ "component.singleAbility.cancel" | translate }}</button>
+        <button nz-button nzSize="small" nzType="primary" type="button" (click)="saveComment()">{{ "component.singleAbility.save" | translate }}</button>
+      </div>
+    }
   </div>
-
   <div class="block">
     <span class="label" id="sp-phase-color">{{ "component.downtime.color" | translate }}</span>
     <div class="swatches" role="group" aria-labelledby="sp-phase-color">
-      <button
-        *ngFor="let c of colors"
-        type="button"
-        class="swatch"
-        [style.background]="c"
-        [attr.aria-pressed]="isColor(c)"
-        [attr.aria-label]="c"
-        (click)="setColor(c)"
-      ></button>
+      @for (c of colors; track c) {
+        <button
+          type="button"
+          class="swatch"
+          [style.background]="c"
+          [attr.aria-pressed]="isColor(c)"
+          [attr.aria-label]="c"
+          (click)="setColor(c)"
+        ></button>
+      }
       <button
         type="button"
         class="swatch custom"
@@ -50,30 +52,34 @@
         [nzTooltipTitle]="'component.downtime.customColor' | translate"
         [attr.aria-label]="'component.downtime.customColor' | translate"
         (click)="customOpen = !customOpen"
-      >
-        <span *ngIf="isPreset" nz-icon nzType="plus"></span>
+        >
+        @if (isPreset) {
+          <span nz-icon nzType="plus"></span>
+        }
       </button>
     </div>
-    <div *ngIf="customOpen" class="picker">
-      <span
-        [colorPicker]="color || 'rgba(213, 221, 246, 0.4)'"
-        cpDialogDisplay="inline"
-        cpOutputFormat="rgba"
-        [cpOKButton]="true"
-        [cpOKButtonText]="'component.downtime.apply' | translate"
-        (colorPickerSelect)="setColor($event); customOpen = false"
-      ></span>
-    </div>
+    @if (customOpen) {
+      <div class="picker">
+        <span
+          [colorPicker]="color || 'rgba(213, 221, 246, 0.4)'"
+          cpDialogDisplay="inline"
+          cpOutputFormat="rgba"
+          [cpOKButton]="true"
+          [cpOKButtonText]="'component.downtime.apply' | translate"
+          (colorPickerSelect)="setColor($event); customOpen = false"
+        ></span>
+      </div>
+    }
   </div>
-
   <div class="sp-line">
     <span class="sp-hint">{{ "component.downtime.removeHint" | translate }}</span>
     <button nz-button nzSize="small" nzDanger (click)="remove()">
-      <span nz-icon nzType="delete"></span>{{ "component.downtime.remove" | translate }}
+      <span nz-icon nzType="delete"></span><span>{{ "component.downtime.remove" | translate }}</span>
     </button>
   </div>
-</ng-container>
+} @else {
+  @if (it.comment) {
+    <p class="sp-desc">{{ it.comment }}</p>
+  }
+}
 
-<ng-template #readOnly>
-  <p *ngIf="it.comment" class="sp-desc">{{ it.comment }}</p>
-</ng-template>

@@ -1,24 +1,29 @@
 <div class="party-bar">
-  <div *ngIf="parties.parties.length > 0" class="party-tabs" role="tablist"
-    [attr.aria-label]="'dialog.settings.tabs.parties._' | translate">
-    <button *ngFor="let p of parties.parties; trackBy: trackId" type="button" role="tab" class="party-tab"
-      [class.on]="p === party" [attr.aria-selected]="p === party" (click)="select(p)">
-      {{ p.name }}
-      <span class="count">{{ p.members.length }}</span>
-    </button>
-  </div>
+  @if (parties.parties.length > 0) {
+    <div class="party-tabs" role="tablist" [attr.aria-label]="'dialog.settings.tabs.parties._' | translate">
+      @for (p of parties.parties; track trackId($index, p)) {
+        <button type="button" role="tab" class="party-tab"
+          [class.on]="p === party" [attr.aria-selected]="p === party" (click)="select(p)">
+          {{ p.name }}
+          <span class="count">{{ p.members.length }}</span>
+        </button>
+      }
+    </div>
+  }
   <button nz-button nzSize="small" type="button" (click)="addParty()">
-    <i nz-icon nzType="plus" aria-hidden="true"></i>{{ "dialog.settings.tabs.parties.newParty" | translate }}
+    <i nz-icon nzType="plus" aria-hidden="true"></i><span>{{ "dialog.settings.tabs.parties.newParty" | translate }}</span>
   </button>
 </div>
 
-<nz-empty *ngIf="!party" class="empty" [nzNotFoundContent]="emptyContent"></nz-empty>
+@if (!party) {
+  <nz-empty class="empty" [nzNotFoundContent]="emptyContent"></nz-empty>
+}
 <ng-template #emptyContent>
   <div class="empty-title">{{ "dialog.settings.tabs.parties.empty" | translate }}</div>
   <div class="hint">{{ "dialog.settings.tabs.parties.emptyHint" | translate }}</div>
 </ng-template>
 
-<ng-container *ngIf="party as p">
+@if (party; as p) {
   <div class="party-head">
     <input class="party-name-input" nz-input maxlength="60" [ngModel]="p.name"
       [attr.aria-label]="'dialog.settings.tabs.parties.name' | translate"
@@ -28,93 +33,115 @@
       [nzPopconfirmTitle]="'dialog.settings.tabs.parties.deleteConfirm' | translate: { name: p.name, count: p.members.length }"
       [nzOkText]="'dialog.settings.tabs.parties.deleteParty' | translate" [nzOkDanger]="true"
       nzPopconfirmPlacement="bottomRight" (nzOnConfirm)="removeParty(p)">
-      <i nz-icon nzType="delete" aria-hidden="true"></i>{{ "dialog.settings.tabs.parties.deleteParty" | translate }}
+      <i nz-icon nzType="delete" aria-hidden="true"></i><span>{{ "dialog.settings.tabs.parties.deleteParty" | translate }}</span>
     </button>
   </div>
 
-  <p *ngIf="p.members.length === 0" class="hint">{{ "dialog.settings.tabs.parties.noMembers" | translate }}</p>
+  @if (p.members.length === 0) {
+    <p class="hint">{{ "dialog.settings.tabs.parties.noMembers" | translate }}</p>
+  }
 
   <ul class="members">
-    <li *ngFor="let m of p.members; trackBy: trackId" class="member card" [class.open]="editing === m.id">
-      <div class="member-row">
-        <img *ngIf="option(m.mainJob)?.icon as icon" class="member-icon" [src]="icon" alt="" />
-        <div class="member-text" role="button" tabindex="-1" (click)="toggleEdit(m)">
-          <div class="member-name">
-            {{ m.name }}<span *ngIf="m.server" class="hint"> · {{ m.server }}</span>
+    @for (m of p.members; track trackId($index, m)) {
+      <li class="member card" [class.open]="editing === m.id">
+        <div class="member-row">
+          @if (option(m.mainJob)?.icon; as icon) {
+            <img class="member-icon" [src]="icon" alt="" />
+          }
+          <div class="member-text" role="button" tabindex="-1" (click)="toggleEdit(m)">
+            <div class="member-name">
+              {{ m.name }}@if (m.server) {<span class="hint"> · {{ m.server }}</span>}
+            </div>
+            <div class="member-jobs hint">
+              @for (j of memberJobs(m); track trackName($index, j)) {
+                <span class="member-job" [class.main]="j === m.mainJob">
+                  {{ j }}@if (m.jobs[j].stats.hp) { · {{ m.jobs[j].stats.hp | number }} HP}
+                </span>
+              }
+            </div>
           </div>
-          <div class="member-jobs hint">
-            <span *ngFor="let j of memberJobs(m); trackBy: trackName" class="member-job" [class.main]="j === m.mainJob">
-              {{ j }}<ng-container *ngIf="m.jobs[j].stats.hp"> · {{ m.jobs[j].stats.hp | number }} HP</ng-container>
-            </span>
-          </div>
-        </div>
-        <button nz-button nzType="text" nzSize="small" type="button" [attr.aria-expanded]="editing === m.id"
-          (click)="toggleEdit(m)">
-          <i nz-icon [nzType]="editing === m.id ? 'up' : 'edit'" aria-hidden="true"></i>
-          {{ (editing === m.id ? "dialog.settings.tabs.parties.done" : "dialog.settings.tabs.parties.edit") | translate }}
-        </button>
-        <button nz-button nzType="text" nzSize="small" nzDanger type="button" (click)="removeMember(p, m)"
-          nz-tooltip [nzTooltipTitle]="'dialog.settings.tabs.parties.removeMember' | translate"
-          [attr.aria-label]="('dialog.settings.tabs.parties.removeMember' | translate) + ': ' + m.name">
-          <i nz-icon nzType="delete"></i>
-        </button>
-      </div>
-
-      <div *ngIf="editing === m.id" class="member-edit">
-        <div class="member-fields">
-          <label class="mini">
-            <span class="field-label">{{ "dialog.settings.tabs.parties.memberName" | translate }}</span>
-            <input nz-input nzSize="small" maxlength="40" [ngModel]="m.name"
-              (blur)="setName(m, $any($event.target).value); $any($event.target).value = m.name"
-              (keydown.enter)="$any($event.target).blur()" />
-          </label>
-          <label class="mini">
-            <span class="field-label">{{ "dialog.settings.tabs.parties.server" | translate }}</span>
-            <input nz-input nzSize="small" maxlength="40" [ngModel]="m.server || ''"
-              [placeholder]="'dialog.settings.tabs.parties.optional' | translate"
-              (ngModelChange)="setServer(m, $event)" />
-          </label>
+          <button nz-button nzType="text" nzSize="small" type="button" [attr.aria-expanded]="editing === m.id"
+            (click)="toggleEdit(m)">
+            <i nz-icon [nzType]="editing === m.id ? 'up' : 'edit'" aria-hidden="true"></i>
+            <span>{{ (editing === m.id ? "dialog.settings.tabs.parties.done" : "dialog.settings.tabs.parties.edit") | translate }}</span>
+          </button>
+          <button nz-button nzType="text" nzSize="small" nzDanger type="button" (click)="removeMember(p, m)"
+            nz-tooltip [nzTooltipTitle]="'dialog.settings.tabs.parties.removeMember' | translate"
+            [attr.aria-label]="('dialog.settings.tabs.parties.removeMember' | translate) + ': ' + m.name">
+            <i nz-icon nzType="delete"></i>
+          </button>
         </div>
 
-        <section *ngFor="let j of memberJobs(m); trackBy: trackName" class="job">
-          <header class="job-head">
-            <img *ngIf="option(j)?.icon as icon" class="job-icon" [src]="icon" alt="" />
-            <span class="job-name">{{ option(j)?.fullName || j }}</span>
-            <label class="main-job" nz-radio [ngModel]="m.mainJob === j" (ngModelChange)="setMainJob(m, j)"
-              [nzDisabled]="m.mainJob === j" [attr.title]="'dialog.settings.tabs.parties.mainJobHint' | translate">
-              {{ "dialog.settings.tabs.parties.mainJob" | translate }}
-            </label>
-            <span class="spacer"></span>
-            <span class="hint">
-              {{ "dialog.settings.tabs.parties.source." + m.jobs[j].source | translate: { date: (m.jobs[j].updatedAt | date: "mediumDate") } }}
-            </span>
-            <button *ngIf="memberJobs(m).length > 1" nz-button nzType="text" nzSize="small" type="button"
-              (click)="removeMemberJob(p, m, j)"
-              [attr.aria-label]="'dialog.settings.tabs.parties.removeJob' | translate: { job: option(j)?.fullName || j }"
-              nz-tooltip [nzTooltipTitle]="'dialog.settings.tabs.parties.removeJob' | translate: { job: option(j)?.fullName || j }">
-              <i nz-icon nzType="close"></i>
-            </button>
-          </header>
-          <div class="stats">
-            <label *ngFor="let f of fields(j); trackBy: trackKey" class="stat">
-              <span class="stat-label">{{ "component.job.stat." + f.key | translate }}</span>
-              <nz-input-number nzSize="small" [nzMin]="0" [nzMax]="f.max" [nzStep]="1" [nzPrecision]="0"
-                [nzPlaceHolder]="placeholder(j, f.key)" [ngModel]="m.jobs[j].stats[f.key]"
-                (ngModelChange)="setStat(m.jobs[j], f.key, $event)"></nz-input-number>
-            </label>
-          </div>
-        </section>
-        <p class="hint">{{ "dialog.settings.tabs.parties.statsHint" | translate }}</p>
+        @if (editing === m.id) {
+          <div class="member-edit">
+            <div class="member-fields">
+              <label class="mini">
+                <span class="field-label">{{ "dialog.settings.tabs.parties.memberName" | translate }}</span>
+                <input nz-input nzSize="small" maxlength="40" [ngModel]="m.name"
+                  (blur)="setName(m, $any($event.target).value); $any($event.target).value = m.name"
+                  (keydown.enter)="$any($event.target).blur()" />
+              </label>
+              <label class="mini">
+                <span class="field-label">{{ "dialog.settings.tabs.parties.server" | translate }}</span>
+                <input nz-input nzSize="small" maxlength="40" [ngModel]="m.server || ''"
+                  [placeholder]="'dialog.settings.tabs.parties.optional' | translate"
+                  (ngModelChange)="setServer(m, $event)" />
+              </label>
+            </div>
 
-        <nz-select *ngIf="jobsToAdd(m).length > 0" class="add-job" nzSize="small" nzShowSearch
-          [nzPlaceHolder]="'dialog.settings.tabs.parties.addJob' | translate" [ngModel]="null"
-          (ngModelChange)="addMemberJob(m, $event)">
-          <nz-option *ngFor="let o of jobsToAdd(m); trackBy: trackOption" nzCustomContent [nzValue]="o.name" [nzLabel]="o.fullName">
-            <span class="option"><img *ngIf="o.icon" [src]="o.icon" alt="" />{{ o.fullName }}</span>
-          </nz-option>
-        </nz-select>
-      </div>
-    </li>
+            @for (j of memberJobs(m); track trackName($index, j)) {
+              <section class="job">
+                <header class="job-head">
+                  @if (option(j)?.icon; as icon) {
+                    <img class="job-icon" [src]="icon" alt="" />
+                  }
+                  <span class="job-name">{{ option(j)?.fullName || j }}</span>
+                  <label class="main-job" nz-radio [ngModel]="m.mainJob === j" (ngModelChange)="setMainJob(m, j)"
+                    [nzDisabled]="m.mainJob === j" [attr.title]="'dialog.settings.tabs.parties.mainJobHint' | translate">
+                    {{ "dialog.settings.tabs.parties.mainJob" | translate }}
+                  </label>
+                  <span class="spacer"></span>
+                  <span class="hint">
+                    {{ "dialog.settings.tabs.parties.source." + m.jobs[j].source | translate: { date: (m.jobs[j].updatedAt | date: "mediumDate") } }}
+                  </span>
+                  @if (memberJobs(m).length > 1) {
+                    <button nz-button nzType="text" nzSize="small" type="button"
+                      (click)="removeMemberJob(p, m, j)"
+                      [attr.aria-label]="'dialog.settings.tabs.parties.removeJob' | translate: { job: option(j)?.fullName || j }"
+                      nz-tooltip [nzTooltipTitle]="'dialog.settings.tabs.parties.removeJob' | translate: { job: option(j)?.fullName || j }">
+                      <i nz-icon nzType="close"></i>
+                    </button>
+                  }
+                </header>
+                <div class="stats">
+                  @for (f of fields(j); track trackKey($index, f)) {
+                    <label class="stat">
+                      <span class="stat-label">{{ "component.job.stat." + f.key | translate }}</span>
+                      <nz-input-number nzSize="small" [nzMin]="0" [nzMax]="f.max" [nzStep]="1" [nzPrecision]="0"
+                        [nzPlaceHolder]="placeholder(j, f.key)" [ngModel]="m.jobs[j].stats[f.key]"
+                        (ngModelChange)="setStat(m.jobs[j], f.key, $event)"></nz-input-number>
+                    </label>
+                  }
+                </div>
+              </section>
+            }
+            <p class="hint">{{ "dialog.settings.tabs.parties.statsHint" | translate }}</p>
+
+            @if (jobsToAdd(m).length > 0) {
+              <nz-select class="add-job" nzSize="small" nzShowSearch
+                [nzPlaceHolder]="'dialog.settings.tabs.parties.addJob' | translate" [ngModel]="null"
+                (ngModelChange)="addMemberJob(m, $event)">
+                @for (o of jobsToAdd(m); track trackOption($index, o)) {
+                  <nz-option nzCustomContent [nzValue]="o.name" [nzLabel]="o.fullName">
+                    <span class="option">@if (o.icon) {<img [src]="o.icon" alt="" />}{{ o.fullName }}</span>
+                  </nz-option>
+                }
+              </nz-select>
+            }
+          </div>
+        }
+      </li>
+    }
   </ul>
 
   <form class="add-member" (ngSubmit)="addMember()">
@@ -123,12 +150,14 @@
       [attr.aria-label]="'dialog.settings.tabs.parties.memberName' | translate" />
     <nz-select nzSize="small" nzShowSearch name="newJob" [(ngModel)]="newJob" class="add-member-job"
       [nzPlaceHolder]="'dialog.settings.tabs.parties.job' | translate">
-      <nz-option *ngFor="let o of jobOptions; trackBy: trackOption" nzCustomContent [nzValue]="o.name" [nzLabel]="o.fullName">
-        <span class="option"><img *ngIf="o.icon" [src]="o.icon" alt="" />{{ o.fullName }}</span>
-      </nz-option>
+      @for (o of jobOptions; track trackOption($index, o)) {
+        <nz-option nzCustomContent [nzValue]="o.name" [nzLabel]="o.fullName">
+          <span class="option">@if (o.icon) {<img [src]="o.icon" alt="" />}{{ o.fullName }}</span>
+        </nz-option>
+      }
     </nz-select>
     <button nz-button nzSize="small" nzType="primary" type="submit" [disabled]="!canAddMember">
-      <i nz-icon nzType="user-add" aria-hidden="true"></i>{{ "dialog.settings.tabs.parties.addMember" | translate }}
+      <i nz-icon nzType="user-add" aria-hidden="true"></i><span>{{ "dialog.settings.tabs.parties.addMember" | translate }}</span>
     </button>
   </form>
-</ng-container>
+}

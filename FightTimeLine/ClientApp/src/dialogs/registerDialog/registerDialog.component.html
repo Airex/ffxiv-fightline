@@ -11,25 +11,24 @@
             : 'error'
         "
         [nzErrorTip]="usernameerrors"
-      >
+        >
         <input
           nz-input
           type="text"
           formControlName="username"
           placeholder="Username"
-        />
+          />
         <ng-template #usernameerrors>
-          <ng-container *ngIf="f.username.errors && f.username.errors.required"
-            >Username is required</ng-container
-          >
-          <ng-container
-            *ngIf="
-              f.username.value.length > 0 &&
-              f.username.errors &&
-              !f.username.errors.isUserNameUnique
-            "
-            >Username is already in use</ng-container
-          >
+          @if (f.username.errors && f.username.errors.required) {
+            Username is required
+          }
+          @if (
+            f.username.value.length > 0 &&
+            f.username.errors &&
+            !f.username.errors.isUserNameUnique
+            ) {
+            Username is already in use
+          }
         </ng-template>
       </nz-form-control>
     </nz-form-item>
@@ -40,7 +39,7 @@
           type="password"
           formControlName="password"
           placeholder="Password"
-        />
+          />
       </nz-form-control>
     </nz-form-item>
     <nz-form-item>
@@ -50,18 +49,16 @@
           type="password"
           formControlName="repeatPassword"
           placeholder="Confirm password"
-        />
+          />
         <ng-template #confirmerrors>
-          <ng-container
-            *ngIf="f.repeatPassword.errors && f.repeatPassword.errors.required"
-            >Password confirmation is required</ng-container
-          >
-          <ng-container
-            *ngIf="
-              f.repeatPassword.errors && f.repeatPassword.errors.matchOther
-            "
-            >Passwords are not same</ng-container
-          >
+          @if (f.repeatPassword.errors && f.repeatPassword.errors.required) {
+            Password confirmation is required
+          }
+          @if (
+            f.repeatPassword.errors && f.repeatPassword.errors.matchOther
+            ) {
+            Passwords are not same
+          }
         </ng-template>
       </nz-form-control>
     </nz-form-item>
@@ -76,7 +73,7 @@
             [type]="'image'"
             siteKey="6LfToGAUAAAAAKcp3joBgzcqJ3sK_s_WCltAL7Tn"
             (success)="handleSuccess($event)"
-          >
+            >
           </ngx-recaptcha2>
         </div>
       </nz-form-control>
@@ -94,7 +91,7 @@
       [nzLoading]="loading"
       [disabled]="loading"
       cdkFocusInitial
-    >
+      >
       {{ "dialog.ok" | translate }}
     </button>
   </div>

@@ -1,8 +1,10 @@
 <toolbar #toolbar [showHome]="true">
   <!-- On a phone the plan is read: the controls that change it are left out (see planArea.model.ts) -->
-  <span *ngIf="!planArea.compact">
-    <addJob (added)="addJob($event)" (addMembers)="addPartyMembers($event)" (manageParties)="openSettings('parties')"></addJob>
-  </span>
+  @if (!planArea.compact) {
+    <span>
+      <addJob (added)="addJob($event)" (addMembers)="addPartyMembers($event)" (manageParties)="openSettings('parties')"></addJob>
+    </span>
+  }
   <span>
     <planMenu
       [showImport]="gameService.showImport"
@@ -10,26 +12,28 @@
       (command)="onMenu($event)"
     ></planMenu>
   </span>
-  <span *ngIf="!planArea.compact" style="margin-left: 10px">
-    <nz-button-group>
-      <button
-        nz-button
-        (click)="onUndo()"
-        [disabled]="!fightLineController.canUndo"
-        nzPlacement="bottom"
-      >
-        <i nz-icon nzType="undo"></i>{{ "fightline.toolbar.undo" | translate }}
-      </button>
-      <button
-        nz-button
-        (click)="onRedo()"
-        [disabled]="!fightLineController.canRedo"
-        nzPlacement="bottom"
-      >
-        <i nz-icon nzType="redo"></i>{{ "fightline.toolbar.redo" | translate }}
-      </button>
-    </nz-button-group>
-  </span>
+  @if (!planArea.compact) {
+    <span style="margin-left: 10px">
+      <nz-space-compact>
+        <button
+          nz-button
+          (click)="onUndo()"
+          [disabled]="!fightLineController.canUndo"
+          nzPlacement="bottom"
+          >
+          <i nz-icon nzType="undo"></i><span>{{ "fightline.toolbar.undo" | translate }}</span>
+        </button>
+        <button
+          nz-button
+          (click)="onRedo()"
+          [disabled]="!fightLineController.canRedo"
+          nzPlacement="bottom"
+          >
+          <i nz-icon nzType="redo"></i><span>{{ "fightline.toolbar.redo" | translate }}</span>
+        </button>
+      </nz-space-compact>
+    </span>
+  }
   <span style="margin-left: 10px">
     <abilityFilter
       #filter
@@ -44,66 +48,70 @@
   <span style="margin-left: 10px">
     <viewMenu #view (changed)="updateView($event)"></viewMenu>
   </span>
-  <toolsMenu
-    *ngIf="!planArea.compact"
-    [manager]="toolsManager"
-    style="margin-left: 10px; flex: 0 1 auto"
-  ></toolsMenu>
+  @if (!planArea.compact) {
+    <toolsMenu
+      [manager]="toolsManager"
+      style="margin-left: 10px; flex: 0 1 auto"
+    ></toolsMenu>
+  }
   <span style="display: inline-flex; margin-left: 20px">
-    <avatarWithPing
-      *ngFor="let user of fightHubService.users"
-      [owner]="false"
-      textSizeRatio="3"
-      [name]="user.name"
-      [id]="user.origin || user.id"
-      [ngStyle]="{ 'margin-right': '2px' }"
-    ></avatarWithPing>
-    <span
-      class="sync-status"
-      *ngIf="sync.state !== 'ok'"
-      [class.offline]="sync.state === 'offline'"
+    @for (user of fightHubService.users; track user) {
+      <avatarWithPing
+        [owner]="false"
+        textSizeRatio="3"
+        [name]="user.name"
+        [id]="user.origin || user.id"
+        [ngStyle]="{ 'margin-right': '2px' }"
+      ></avatarWithPing>
+    }
+    @if (sync.state !== 'ok') {
+      <span
+        class="sync-status"
+        [class.offline]="sync.state === 'offline'"
       [attr.title]="
         sync.state === 'offline'
           ? 'The server cannot be reached. Your changes are kept and are sent when it can be.'
           : 'The connection to the others is being made again. Their changes arrive when it is back.'
       "
-      >{{ sync.state === "offline" ? "Offline" : "Reconnecting"
-      }}<ng-container *ngIf="sync.pending">
-        &middot; {{ sync.pending }} unsent</ng-container
-      ></span
-    >
-  </span>
-  <span right>
-    <button
-      *ngIf="isWarningsVisible()"
-      nz-button
-      nzShape="circle"
-      nzType="default"
-      nz-tooltip
-      nzTooltipTitle="{{ 'fightline.toolbar.warnings' | translate }}"
-      (click)="showWarnings()"
-      style="margin-left: 10px"
-    >
-    <span nz-icon nzType="warning" nzTheme="twotone" [nzTwotoneColor]="'red'"></span>
-    </button>
-    <button
-      nz-button
-      nzShape="circle"
-      nzType="primary"
-      nz-tooltip
-      nzTooltipTitle="{{ 'fightline.toolbar.refresh-tooltip' | translate }}"
-      (click)="planArea.refresh()"
-      style="margin-left: 10px"
-    >
-      <i nz-icon nzType="sync"></i>
-    </button>
-  </span>
-</toolbar>
-<planArea #planArea (action)="onAction($event)"></planArea>
-<sidepanel #sidepanel (closed)="planArea.clearSelection()"></sidepanel>
-<ng-progress
-  #progressBar
-  [speed]="500"
-  [trickleSpeed]="30000"
-  [spinner]="false"
-></ng-progress>
+        >{{ sync.state === "offline" ? "Offline" : "Reconnecting"
+        }}@if (sync.pending) {
+        &middot; {{ sync.pending }} unsent
+        }</span
+        >
+      }
+    </span>
+    <span right>
+      @if (isWarningsVisible()) {
+        <button
+          nz-button
+          nzShape="circle"
+          nzType="default"
+          nz-tooltip
+          nzTooltipTitle="{{ 'fightline.toolbar.warnings' | translate }}"
+          (click)="showWarnings()"
+          style="margin-left: 10px"
+          >
+          <span nz-icon nzType="warning" nzTheme="twotone" [nzTwotoneColor]="'red'"></span>
+        </button>
+      }
+      <button
+        nz-button
+        nzShape="circle"
+        nzType="primary"
+        nz-tooltip
+        nzTooltipTitle="{{ 'fightline.toolbar.refresh-tooltip' | translate }}"
+        (click)="planArea.refresh()"
+        style="margin-left: 10px"
+        >
+        <i nz-icon nzType="sync"></i>
+      </button>
+    </span>
+  </toolbar>
+  <planArea #planArea (action)="onAction($event)"></planArea>
+  <sidepanel #sidepanel (closed)="planArea.clearSelection()"></sidepanel>
+  <ng-progress
+    #progressBar
+    [speed]="500"
+    [trickleSpeed]="30000"
+    [spinner]="false"
+  ></ng-progress>

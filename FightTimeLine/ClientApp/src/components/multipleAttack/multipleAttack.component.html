@@ -10,49 +10,56 @@
   </div>
 </div>
 
-<div *ngIf="editable" class="sp-actions">
-  <button nz-button nzSize="small" (click)="copy()">
-    <span nz-icon nzType="copy"></span>{{ "component.multipleAttack.copy" | translate }}
-  </button>
-  <button nz-button nzSize="small" nzDanger (click)="remove()">
-    <span nz-icon nzType="delete"></span>{{ "component.multipleAttack.remove" | translate }}
-  </button>
-</div>
-
-<sidepanel-area *ngIf="editable" name="attacks.color" [header]="'component.multipleAttack.setColor' | translate">
-  <div class="swatches" role="group" [attr.aria-label]="'component.multipleAttack.setColor' | translate">
-    <button
-      type="button"
-      class="swatch none"
-      [attr.aria-pressed]="color === ''"
-      nz-tooltip
-      [nzTooltipTitle]="'component.multipleAttack.noColor' | translate"
-      [attr.aria-label]="'component.multipleAttack.noColor' | translate"
-      (click)="setColor('')"
-    ></button>
-    <button
-      *ngFor="let c of colors"
-      type="button"
-      class="swatch"
-      [style.background]="c.fill"
-      [style.border-color]="c.edge"
-      [attr.aria-pressed]="color === c.name"
-      nz-tooltip
-      [nzTooltipTitle]="'component.multipleAttack.colors.' + c.name | translate"
-      [attr.aria-label]="'component.multipleAttack.colors.' + c.name | translate"
-      (click)="setColor(c.name)"
-    ></button>
+@if (editable) {
+  <div class="sp-actions">
+    <button nz-button nzSize="small" (click)="copy()">
+      <span nz-icon nzType="copy"></span><span>{{ "component.multipleAttack.copy" | translate }}</span>
+    </button>
+    <button nz-button nzSize="small" nzDanger (click)="remove()">
+      <span nz-icon nzType="delete"></span><span>{{ "component.multipleAttack.remove" | translate }}</span>
+    </button>
   </div>
-</sidepanel-area>
+}
+
+@if (editable) {
+  <sidepanel-area name="attacks.color" [header]="'component.multipleAttack.setColor' | translate">
+    <div class="swatches" role="group" [attr.aria-label]="'component.multipleAttack.setColor' | translate">
+      <button
+        type="button"
+        class="swatch none"
+        [attr.aria-pressed]="color === ''"
+        nz-tooltip
+        [nzTooltipTitle]="'component.multipleAttack.noColor' | translate"
+        [attr.aria-label]="'component.multipleAttack.noColor' | translate"
+        (click)="setColor('')"
+      ></button>
+      @for (c of colors; track c) {
+        <button
+          type="button"
+          class="swatch"
+          [style.background]="c.fill"
+          [style.border-color]="c.edge"
+          [attr.aria-pressed]="color === c.name"
+          nz-tooltip
+          [nzTooltipTitle]="'component.multipleAttack.colors.' + c.name | translate"
+          [attr.aria-label]="'component.multipleAttack.colors.' + c.name | translate"
+          (click)="setColor(c.name)"
+        ></button>
+      }
+    </div>
+  </sidepanel-area>
+}
 
 <sidepanel-area name="attacks.selection" [header]="'component.multipleAttack.selection' | translate" [count]="items.length">
   <ul class="sp-list">
-    <li *ngFor="let ab of sorted; trackBy: trackById">
-      <button type="button" class="sp-row-btn" (click)="select(ab)">
-        <span class="sp-row-time">{{ ab.offset }}</span>
-        <span class="dot" [ngClass]="typeClass(ab)" aria-hidden="true"></span>
-        <span class="sp-row-name">{{ ab.attack.name }}</span>
-      </button>
-    </li>
+    @for (ab of sorted; track trackById($index, ab)) {
+      <li>
+        <button type="button" class="sp-row-btn" (click)="select(ab)">
+          <span class="sp-row-time">{{ ab.offset }}</span>
+          <span class="dot" [ngClass]="typeClass(ab)" aria-hidden="true"></span>
+          <span class="sp-row-name">{{ ab.attack.name }}</span>
+        </button>
+      </li>
+    }
   </ul>
 </sidepanel-area>

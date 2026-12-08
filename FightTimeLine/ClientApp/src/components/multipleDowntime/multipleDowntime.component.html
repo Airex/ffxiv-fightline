@@ -6,12 +6,14 @@
 </div>
 <div class="list">
   <ul class="sp-list">
-    <li *ngFor="let r of rows; trackBy: trackById">
-      <button type="button" class="sp-row-btn" (click)="select(r.id)">
-        <span class="swatch" [style.background]="r.color || null" aria-hidden="true"></span>
-        <span class="sp-row-name">{{ r.comment || ("component.downtime.phase" | translate) }}</span>
-        <span class="sp-row-time">{{ r.from }} – {{ r.to }}</span>
-      </button>
-    </li>
+    @for (r of rows; track trackById($index, r)) {
+      <li>
+        <button type="button" class="sp-row-btn" (click)="select(r.id)">
+          <span class="swatch" [style.background]="r.color || null" aria-hidden="true"></span>
+          <span class="sp-row-name">{{ r.comment || ("component.downtime.phase" | translate) }}</span>
+          <span class="sp-row-time">{{ r.from }} – {{ r.to }}</span>
+        </button>
+      </li>
+    }
   </ul>
 </div>
