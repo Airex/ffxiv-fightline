@@ -82,8 +82,14 @@ namespace FightTimeLine.DataLayer
      //   CREATE INDEX IX_Commands_Fight_Id ON Commands (Fight, Id);
      // and, for the fights themselves,
      //   CREATE INDEX IX_Fights_Identifier ON Fights (Identifier);
+     // Origin and Number, and their index, the same way,
+     //   ALTER TABLE Commands ADD COLUMN Origin varchar(64) NULL, ADD COLUMN Number int NULL;
+     //   CREATE UNIQUE INDEX IX_Commands_Fight_Origin_Number ON Commands (Fight, Origin, Number);
+     // Commands stored before, and those of clients that send no editing session, have NULL
+     // there: a unique index lets any number of rows have NULL.
      [Table("Commands")]
      [Index(nameof(Fight), nameof(Id))]
+     [Index(nameof(Fight), nameof(Origin), nameof(Number), IsUnique = true)]
      public class CommandEntity
      {
           [Key]
@@ -92,6 +98,14 @@ namespace FightTimeLine.DataLayer
           public string UserName { get; set; }
           public DateTimeOffset DateCreated { get; set; }
           public string Body { get; set; }
+          /// <summary>
+          /// The editing session that made the command. With <see cref="Number"/> it tells a
+          /// batch sent again from one sent for the first time, also after a restart.
+          /// </summary>
+          [MaxLength(64)]
+          public string Origin { get; set; }
+          /// <summary>Number of the command among those of its editing session.</summary>
+          public int? Number { get; set; }
      }
 
      [Table("Sessions")]

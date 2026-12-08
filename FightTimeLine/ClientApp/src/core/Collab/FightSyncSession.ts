@@ -104,6 +104,9 @@ interface IOwn {
   prev?: number | null;
 }
 
+/** How many editing sessions a save tells the last command of, besides its own. */
+const maxIncluded = 64;
+
 const defaultTimers: ISyncTimers = {
   set: (callback, ms) => setTimeout(callback, ms),
   clear: (handle) => clearTimeout(handle),
@@ -139,7 +142,10 @@ export class FightSyncSession {
   private unconfirmed: IOwn[] = [];
   private lastN = 0;
   private confirmedN = 0;
-  /** The last command number seen of each other session: a command stored twice is executed once. */
+  /**
+   * The last command number seen of each other session: a command stored twice is executed once.
+   * The one seen last comes last.
+   */
   private seen = new Map<string, number>();
 
   private live = false;
@@ -213,13 +219,37 @@ export class FightSyncSession {
   }
 
   /**
+   * For a save: by editing session, the number of its last command that is executed here,
+   * for those seen last. A command the server stored again later is left out when the
+   * save is loaded (see prepareReplay).
+   */
+  get included(): { [origin: string]: number } {
+    const result: { [origin: string]: number } = {};
+    Array.from(this.seen.entries())
+      .slice(-maxIncluded)
+      .forEach(([origin, n]) => (result[origin] = n));
+    if (this.lastN) {
+      result[this.origin] = this.lastN;
+    }
+    return result;
+  }
+
+  /**
    * The commands to execute on top of a saved fight, from those the server stored after it.
    * Leaves out a command that is stored twice and those the saved fight has in it already.
-   * @param included the session that saved the fight and the number of its last command then
+   * @param own the session that saved the fight and the number of its last command then
+   * @param sessions what `included` gave for the save; fights saved by older versions do not have it
    */
-  prepareReplay(records: ISyncRecord[], included?: { o: string; n: number }): ICommandData[] {
-    if (included && included.o) {
-      this.seen.set(included.o, included.n);
+  prepareReplay(
+    records: ISyncRecord[],
+    own?: { o: string; n: number },
+    sessions?: { [origin: string]: number }
+  ): ICommandData[] {
+    if (sessions && typeof sessions === "object") {
+      Object.keys(sessions).forEach((origin) => this.see(origin, sessions[origin]));
+    }
+    if (own && own.o) {
+      this.see(own.o, own.n);
     }
     const result: ICommandData[] = [];
     for (const record of records) {
@@ -523,8 +553,18 @@ export class FightSyncSession {
     if (last !== undefined && data.n <= last) {
       return true;
     }
-    this.seen.set(data.o, data.n);
+    this.see(data.o, data.n);
     return false;
+  }
+
+  /** The commands of a session up to number `n` are executed here. */
+  private see(origin: string, n: number): void {
+    if (!origin || typeof n !== "number") {
+      return;
+    }
+    const last = this.seen.get(origin);
+    this.seen.delete(origin);
+    this.seen.set(origin, last !== undefined && last > n ? last : n);
   }
 
   /** Own commands the server stored right after what is executed here are placed. */

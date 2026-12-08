@@ -631,6 +631,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
         ? {
             seq: session.watermark,
             own: { o: session.origin, n: session.lastOwn },
+            sessions: session.included,
           }
         : undefined;
     return this.fightLineController.createSerializer().serializeFight(position);
@@ -753,7 +754,8 @@ export class FightLineComponent implements OnInit, OnDestroy {
                       loadedData,
                       session.prepareReplay(
                         (page && page.items) || [],
-                        (loadedData && loadedData.own) || undefined
+                        (loadedData && loadedData.own) || undefined,
+                        (loadedData && loadedData.sessions) || undefined
                       )
                     );
                     if (preset) {

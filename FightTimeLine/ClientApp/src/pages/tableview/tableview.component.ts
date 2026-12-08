@@ -294,7 +294,8 @@ export class TableViewComponent implements OnInit, OnDestroy {
                   loadedData,
                   session.prepareReplay(
                     (page && page.items) || [],
-                    (loadedData && loadedData.own) || undefined
+                    (loadedData && loadedData.own) || undefined,
+                    (loadedData && loadedData.sessions) || undefined
                   )
                 );
                 session.start(Math.max((page && page.lastId) || 0, seq || 0));
