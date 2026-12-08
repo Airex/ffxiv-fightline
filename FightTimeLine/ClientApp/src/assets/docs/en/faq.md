@@ -1,0 +1,48 @@
+# FAQ and troubleshooting
+
+### Do I need an account?
+
+No. You can make, import and share plans without one. Sign in to **save** plans under a name, see them on any device, and save boss templates.
+
+### I closed the tab. Is my plan gone?
+
+No. Every change is stored as you make it. Open the plan's link again, or find it under **On this device** on the home page. If you were signed in, it is also listed as a *Draft* in **Open saved plan** with **Show draft** on.
+
+### Someone changed my plan.
+
+Anyone with a plan's link can change it, and **Undo** takes back only your own changes, not theirs. To keep a version safe, open **Menu → Save** and use **Save as New** to make a copy. Then share the copy's link only with people you trust. See [Saving, sharing and co-op](#save-share).
+
+### I cannot place an ability where I want.
+
+The ability is still on recast from an earlier use, or it does not exist at the fight's level. Look at the bar of the earlier use, and check **Filter → Fight Level**.
+
+### An ability row is missing.
+
+It may be hidden, or filtered out. Click the job's name and look under **Hidden abilities** and the job's **Filter**. Also check the main **Filter**, including **Show Unused**.
+
+### The mitigation numbers look wrong.
+
+- Check the attack's **Damage type**. Some mitigation works only on physical or magical damage.
+- Check the attack's tags. **Tank Buster**, **Share Damage** and **AoE** decide who is hit.
+- For a tank buster, check who the boss is targeting. Double-click a tank's row to set the first target, and use *Provoke* to switch it.
+- Enter **Raw damage** and the players' **Stats** for HP checks.
+
+The numbers are estimates. Compare them with a real pull from FFLogs.
+
+### The FFLogs import fails or shows old data.
+
+- Check that the link opens on FFLogs and that you can see the fight there.
+- Clear the stored FFLogs data with **Settings → Main → Clear Caches** and try again.
+- Some very new fights may not be fully supported yet. Report them on GitHub (see below).
+
+### The timeline looks out of place after a change.
+
+Click the refresh button (⟳) at the top right.
+
+### Ability names are in the wrong language.
+
+Change the language with the language button at the top right. For imported logs, try **Settings → FFLogs → Translate**.
+
+### I found a bug or have an idea.
+
+Open **? → Report a problem or idea on GitHub** at the top right. A link to the plan and the steps to reproduce help a lot. Do not post personal data there.

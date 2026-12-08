@@ -146,7 +146,7 @@ export class TableViewDialogComponent {
     this.show(true);
   }
 
-  filterChange(event: any, column: string) {
+  filterChange(event: any, column: string | null) {
     if (column) {
       this.filterData[column] = event;
     }

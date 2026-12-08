@@ -26,7 +26,7 @@
   </nz-form-item>
 </form>
 
-<div mat-dialog-content style="height: 650px">
+<div class="table-view-dialog__content">
   <nz-table
     #table
     [nzData]="set.rows"
@@ -42,13 +42,13 @@
           *ngFor="let column of h; trackBy: trackByName"
           [nzAlign]="column.align || 'center'"
           [nzFilterMultiple]="true"
-          [nzFilters]="column.listOfFilter"
-          [nzWidth]="column.width"
+          [nzFilters]="column.listOfFilter || []"
+          [nzWidth]="column.width || null"
           [ngStyle]="{ cursor: column.cursor }"
           [style.background-color]="column.backgroundColor"
-          [colSpan]="column.colSpan"
-          [rowSpan]="column.rowSpan"
-          (nzFilterChange)="filterChange($event, column.name)"
+          [colSpan]="column.colSpan || null"
+          [rowSpan]="column.rowSpan || null"
+          (nzFilterChange)="filterChange($event, column.name || null)"
         >
           <img
             *ngIf="column.icon"
@@ -89,7 +89,7 @@
 </div>
 
 <div *nzModalFooter>
-  <button nz-button (click)="onClose()" nzType="primary" cdkFocusInitial>
+  <button nz-button type="button" (click)="onClose()" nzType="primary" cdkFocusInitial>
     {{ "dialog.cancel" | translate }}
   </button>
 </div>

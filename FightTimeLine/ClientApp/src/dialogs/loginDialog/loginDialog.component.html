@@ -1,4 +1,4 @@
-<div style="height: 215px">
+<div class="login-dialog">
   <form nz-form [formGroup]="loginForm" (ngSubmit)="onLoginClick()">
     <nz-form-item>
       <nz-form-control nzErrorTip="Username is required">
@@ -20,18 +20,18 @@
         />
       </nz-form-control>
     </nz-form-item>
-    <div>
+    <div class="login-dialog__signup">
       {{ "dialog.login.doNotHaveAccount" | translate }}
-      <a href="#" (click)="onSignUp()">{{
+      <button nz-button nzType="link" type="button" (click)="onSignUp()">{{
         "dialog.login.signUp" | translate
-      }}</a>
+      }}</button>
     </div>
     <div *nzModalFooter>
-      <button nz-button (click)="onNoClick()">
+      <button nz-button type="button" (click)="onNoClick()">
         {{ "dialog.cancel" | translate }}
       </button>
       <button
-        type="submit"
+        type="button"
         nzType="primary"
         nz-button
         (click)="onLoginClick()"

@@ -1,0 +1,42 @@
+# Enregistrer, partager et coopérer
+
+## Chaque modification est conservée pendant que vous travaillez
+
+Un plan reçoit son propre lien dès que vous le commencez, par exemple `…/3f2a9c…`. Chaque modification que vous faites est envoyée tout de suite au serveur. Fermez l'onglet, rouvrez le lien plus tard : le plan est toujours là. Vous n'avez pas besoin d'enregistrer pour garder votre travail.
+
+Vous pouvez le voir dans la barre d'adresse du navigateur, qui affiche le lien du plan dès que vous le commencez.
+
+## Enregistrer sur votre compte
+
+**Menu → Enregistrer** donne un nom au plan et l'ajoute à votre compte. Vous devez être connecté.
+
+- Les plans enregistrés sont listés sous **Enregistrés sur le compte** sur la page d'accueil et dans **Ouvrir un plan enregistré** (**Menu → Charger** dans un plan), sur n'importe quel appareil.
+- **Enregistrer** met à jour le plan sous son nom. **Enregistrer comme nouveau** crée une copie avec un nouveau nom et un nouveau lien, et vous continuez dans la copie. Utilisez *Enregistrer comme nouveau* sur un plan que quelqu'un d'autre vous a partagé, pour garder votre propre version.
+- **Brouillon** dans la liste marque les plans que vous avez commencés en étant connecté mais jamais enregistrés sous un nom. Activez **Afficher les brouillons** pour les lister.
+- Supprimez un plan de la liste avec l'icône de corbeille.
+
+Pour vous connecter ou créer un compte, cliquez sur **Se connecter** en haut à droite.
+
+## Partager un plan
+
+Copiez le lien depuis la barre d'adresse et envoyez-le.
+
+> **Toute personne qui a le lien peut ouvrir le plan et le modifier.** Gardez-le au sein de votre groupe. Pour partager une version que les autres ne doivent pas modifier, utilisez d'abord **Enregistrer comme nouveau** et partagez le lien de la copie.
+
+## Travailler ensemble en direct
+
+Quand plusieurs personnes ont le même plan ouvert, les modifications de chacun apparaissent tout de suite chez les autres.
+
+- Les personnes qui travaillent sur le plan apparaissent sous forme de petits avatars dans la barre du haut. Un avatar clignote quand cette personne modifie quelque chose.
+- Vous apparaissez sous le **Nom affiché** défini dans **Réglages → Travail en équipe**, sinon sous le nom de votre compte, sinon sous *Anonymous* (anonyme).
+- **Annuler** et **Rétablir** n'annulent que vos propres modifications, pas celles des autres.
+- Si la connexion est perdue, la barre du haut affiche **Offline** (hors ligne) ou **Reconnecting** (reconnexion en cours), ainsi que le nombre de modifications pas encore envoyées. Continuez à travailler : vos modifications sont conservées et envoyées quand la connexion revient.
+- Si la page se désynchronise des autres, elle recharge le plan d'elle-même après un court avertissement.
+
+## Exporter
+
+**Menu → Exporter → JSON** télécharge le plan sous forme de fichier (`data.json`), par exemple pour en garder une copie ou pour le traiter avec vos propres outils.
+
+## Recommencer
+
+**Menu → Nouveau** démarre un plan vide avec un nouveau lien. Le plan dans lequel vous étiez n'est pas modifié.

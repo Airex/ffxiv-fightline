@@ -1,0 +1,50 @@
+# Arbeiten mit der Zeitleiste
+
+Der Plan hat zwei Teile, die immer gemeinsam scrollen: die **Boss-Zeile** oben und den **Partybereich** darunter. Ziehe die Trennlinie zwischen ihnen, um einem der beiden mehr Platz zu geben.
+
+## Navigieren
+
+| Mach das | Um |
+| --- | --- |
+| Mausrad | in der Zeit vor- und zurückzugehen |
+| Linke Maustaste auf einer leeren Stelle gedrückt halten und ziehen | in der Zeit vor- und zurückzugehen |
+| **Ctrl** + Mausrad | hinein- und herauszuzoomen (3 bis 30 Minuten auf dem Bildschirm) |
+| Schaltfläche Aktualisieren (⟳, oben rechts) | die Zeitleiste neu zu zeichnen, wenn sie verschoben aussieht |
+
+Die Zeit wird als `minutes:seconds` (Minuten:Sekunden) ab dem Pull angezeigt. Die Zeitleiste reicht von 30 Sekunden vor dem Pull bis 30 Minuten danach.
+
+## Hinzufügen
+
+| Doppelklick auf … | Um … |
+| --- | --- |
+| eine leere Stelle der **Boss-Zeile** | einen Boss-Angriff zu diesem Zeitpunkt hinzuzufügen |
+| eine **Fähigkeitszeile** | diese Fähigkeit zu diesem Zeitpunkt einzusetzen |
+| einen **Boss-Angriff** | den Angriff zu bearbeiten |
+| die leere Zeile eines **Tank-Jobs** | diesen Tank zum ersten Ziel des Bosses zu machen |
+
+## Auswählen
+
+- Klicke auf ein Element, um es auszuwählen. Seine Details öffnen sich in der [Seitenleiste](#mitigation).
+- Halte **Ctrl** gedrückt und klicke, um mehrere Elemente auszuwählen. Sind mehrere Angriffe oder Fähigkeiten ausgewählt, bietet die Seitenleiste Aktionen für alle gleichzeitig.
+- Klicke links auf den Namen eines Jobs oder einer Fähigkeit, um die zugehörigen Optionen zu sehen.
+
+## Verschieben und entfernen
+
+- **Ziehe** ein ausgewähltes Element, um seinen Zeitpunkt zu ändern. Sind mehrere ausgewählt, bewegen sie sich gemeinsam.
+- Drücke **←** oder **→**, um die Auswahl um 1 Sekunde zu verschieben. Halte **Ctrl** gedrückt, um sie um 10 Sekunden zu verschieben. Halte die Taste gedrückt, um weiter zu verschieben.
+- Eine Fähigkeit kann nicht auf einen Zeitpunkt verschoben werden, an dem sie noch im Recast ist. Die Verschiebung wird abgelehnt.
+- Drücke **Delete**, um die ausgewählten Elemente zu entfernen.
+- **Ctrl+Z** macht rückgängig, **Ctrl+Y** stellt wieder her. Du kannst auch die Schaltflächen *Rückgängig* und *Wiederherstellen* verwenden. Sie betreffen nur deine eigenen Änderungen, nicht die von Personen, die mit dir bearbeiten.
+
+## Zeilen anordnen
+
+- Ziehe den Namen eines Jobs nach oben oder unten, um die Reihenfolge der Jobs zu ändern. Ziehe den Namen einer Fähigkeit, um die Fähigkeiten innerhalb ihres Jobs neu zu ordnen.
+- Doppelklicke auf einen **Job-Namen**, um den Job auf weniger Zeilen zusammenzuklappen, und doppelklicke erneut, um ihn wieder aufzuklappen.
+- Doppelklicke auf einen **Fähigkeitsnamen**, um diese Zeile auf die kompakte Ansicht umzuschalten.
+
+## Werkzeuge
+
+Das Menü **Werkzeuge** schaltet die Zeitleiste in einen besonderen Modus. Solange ein Werkzeug aktiv ist, steht sein Name als rote Schaltfläche in der oberen Leiste. Klicke auf diese Schaltfläche, um das Werkzeug auszuschalten.
+
+- **Phases** (Phasen). Doppelklicke einmal auf die Boss-Zeile, wo eine Phase beginnt, und einmal, wo sie endet. Siehe [Boss-Angriffe und Phasen](#boss-attacks).
+- **Copy & Paste** (Kopieren und Einfügen). Doppelklicke auf die Boss-Zeile, um kopierte Boss-Angriffe zu diesem Zeitpunkt einzufügen.

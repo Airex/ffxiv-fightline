@@ -6,6 +6,12 @@ mat-sidenav-container {
     height: 100%;
 }
 
+.boss-templates-dialog__content {
+  height: 600px;
+  min-height: 600px;
+  overflow: hidden;
+}
+
 .loadList {
   min-height: 100%;
 }

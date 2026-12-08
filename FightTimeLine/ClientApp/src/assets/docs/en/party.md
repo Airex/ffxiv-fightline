@@ -1,0 +1,54 @@
+# Jobs and abilities
+
+## Adding jobs
+
+Click **Add Job** and pick a job. The jobs are grouped by role. You can add the same job more than once. Every job gets a group of rows, one per ability it has at the fight's level. Use **Filter → Fight Level** to plan for older content; the jobs then get only the abilities and traits of that level.
+
+## Using an ability
+
+Double-click the ability's row at the time you want to use it. The bar shows:
+
+- **the effect**: the coloured part at the start, as long as the status lasts. With several statuses they are drawn on top of each other. Turn on **View → Statuses as rows** to draw them one under the other instead, and **View → Colorful Durations** to colour them by type.
+- **the recast**: the rest of the bar. You cannot place the ability again while it is on recast. Abilities with charges are handled for you.
+
+A bar with a note has a small marker, so you can tell at a glance where a note was left.
+
+## The ability in the side panel
+
+Click a placed ability to see:
+
+- its time and the game's description of the ability;
+- **Used on**: for abilities cast on one person, every use of the ability and who it targets. Click a time to jump to it;
+- **Covered**: the boss attacks that land while its effect is active;
+- **Covered OGCDs**: for damage buffs, the oGCDs your party uses inside the buff;
+- **Settings** for this one use. Change them, then click **Save**:
+  - **Target**: who the ability is used on, such as the target of a single-target mitigation or shield;
+  - **Note**: free text for your party, shown in the side panel and the [tables](#tables);
+  - **Activated in**: a delay in seconds before the status starts;
+  - **Shield?**, **Critical**, **Changes target** and other switches, for abilities whose effect depends on them.
+
+Which settings appear depends on the ability.
+
+## The ability row
+
+Click the name of an ability on the left to see its description and:
+
+- **Compact view**: draws the row thinner. Double-clicking the name does the same.
+- **Hide**: hides the row. Restore it from the job's panel.
+- **Clear**: removes every use of this ability.
+
+## The job
+
+Click the name of a job on the left to see:
+
+- **Remove**: removes the job and everything it uses.
+- **Compact view**: draws all its rows thinner.
+- **Stats**: main attribute, weapon damage, tenacity, critical hit, determination, direct hit and HP. Click **Edit** to enter your own gear's numbers. They are used to estimate shield and heal sizes and to tell how much damage the job survives. Each job starts with typical stats for its role.
+- **Hidden abilities**: the rows you hid. Click × on one to show it again, or **Restore all**.
+- **Filter**: shows or hides ability types for this job only. A checkbox that is neither on nor off follows the main [Filter](#view-filter). Click **Reset** to go back to that.
+
+Drag a job's name up or down to change the order of the jobs. Double-click it to collapse the job.
+
+## Tanks and the boss's target
+
+The boss's target matters for tankbusters and tank-only mitigation. Double-click the empty row of a tank to make it the boss's first target. Place *Provoke* on the other tank to switch the target from that time. To keep a Provoke from switching the target, turn off its **Changes target** setting.

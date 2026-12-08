@@ -1,7 +1,15 @@
 import { Injectable } from "@angular/core";
 import { Subject, Observable } from "rxjs";
+import { filter, map } from "rxjs/operators";
 import { AbilityMap, AbilityUsageMap } from "../core/Maps";
 import { IBoss, IJobStats } from "../core/Models";
+
+type EventName<T> = Extract<keyof T, string>;
+
+type DispatcherEvent<T, U extends EventName<T> = EventName<T>> = {
+  name: U;
+  payload: T[U];
+};
 
 export type DialogClose = {
   close: () => void;
@@ -74,34 +82,24 @@ export type DispatcherPayloads = {
 export class DispatcherService<T> {
   constructor() {}
 
-  subs: Subject<any>[] = [];
+  private events = new Subject<DispatcherEvent<T>>();
 
-  private dispatcher: Subject<{ name: string; payload: any }> = new Subject<{
-    name: string;
-    payload: any;
-  }>();
-
-  on<U extends keyof T>(name: U): Observable<T[U]> {
-    const result = new Subject<T[U]>();
-    this.dispatcher.subscribe((cmd) => {
-      if (cmd.name === name) {
-        result.next(cmd.payload);
-      }
-    });
-    this.subs.push(result);
-
-    return result;
+  on<U extends EventName<T>>(name: U): Observable<T[U]> {
+    return this.events.pipe(
+      filter((event): event is DispatcherEvent<T, U> => event.name === name),
+      map((event) => event.payload)
+    );
   }
 
-  dispatch<U extends keyof DispatcherPayloads>(
+  dispatch<U extends EventName<T>>(
     name: U,
-    payload?: DispatcherPayloads[U]
+    payload?: T[U]
   ) {
-    this.dispatcher.next({ name, payload });
+    this.events.next({ name, payload } as DispatcherEvent<T, U>);
   }
 
   destroy() {
-    this.subs.forEach((e) => e.unsubscribe());
-    this.subs = [];
+    this.events.complete();
+    this.events = new Subject<DispatcherEvent<T>>();
   }
 }

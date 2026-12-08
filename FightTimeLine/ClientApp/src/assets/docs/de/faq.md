@@ -1,0 +1,48 @@
+# FAQ und Fehlerbehebung
+
+### Brauche ich ein Konto?
+
+Nein. Du kannst Pläne ohne Konto erstellen, importieren und teilen. Melde dich an, um Pläne unter einem Namen zu **speichern**, sie auf jedem Gerät zu sehen und Boss-Vorlagen zu speichern.
+
+### Ich habe den Tab geschlossen. Ist mein Plan weg?
+
+Nein. Jede Änderung wird gespeichert, sobald du sie machst. Öffne den Link des Plans erneut oder finde ihn auf der Startseite unter **Auf diesem Gerät**. Wenn du angemeldet warst, steht er außerdem als *Entwurf* unter **Gespeicherten Plan öffnen**, wenn **Entwürfe anzeigen** eingeschaltet ist.
+
+### Jemand hat meinen Plan geändert.
+
+Jeder mit dem Link eines Plans kann ihn ändern, und **Rückgängig** nimmt nur deine eigenen Änderungen zurück, nicht die der anderen. Um eine Version zu sichern, öffne **Menü → Speichern** und erstelle mit **Als neu speichern** eine Kopie. Teile den Link der Kopie dann nur mit Personen, denen du vertraust. Siehe [Speichern, Teilen und Koop](#save-share).
+
+### Ich kann eine Fähigkeit nicht dort platzieren, wo ich will.
+
+Die Fähigkeit ist noch im Recast von einem früheren Einsatz, oder es gibt sie auf der Stufe des Kampfes nicht. Sieh dir den Balken des früheren Einsatzes an und prüfe **Filter → Kampfstufe**.
+
+### Eine Fähigkeitszeile fehlt.
+
+Sie ist vielleicht ausgeblendet oder herausgefiltert. Klicke auf den Namen des Jobs und sieh unter **Ausgeblendete Fähigkeiten** und im **Filter** des Jobs nach. Prüfe auch den Haupt-**Filter**, einschließlich **Unbenutzte anzeigen**.
+
+### Die Mitigation-Werte sehen falsch aus.
+
+- Prüfe die **Schadensart** des Angriffs. Manche Mitigation wirkt nur gegen physischen oder magischen Schaden.
+- Prüfe die Tags des Angriffs. **Tank Buster**, **Share Damage** und **AoE** bestimmen, wer getroffen wird.
+- Prüfe bei einem Tankbuster, wen der Boss anvisiert. Doppelklicke auf die Zeile eines Tanks, um das erste Ziel festzulegen, und nutze *Herausforderung* (Provoke), um es zu wechseln.
+- Trage **Roher Schaden** und die **Werte** der Spieler ein, um HP-Prüfungen zu bekommen.
+
+Die Werte sind Schätzungen. Vergleiche sie mit einem echten Pull aus FFLogs.
+
+### Der FFLogs-Import schlägt fehl oder zeigt alte Daten.
+
+- Prüfe, ob sich der Link auf FFLogs öffnen lässt und du den Kampf dort sehen kannst.
+- Lösche die gespeicherten FFLogs-Daten mit **Einstellungen → Allgemein → Caches löschen** und versuche es erneut.
+- Manche sehr neuen Kämpfe werden eventuell noch nicht vollständig unterstützt. Melde sie auf GitHub (siehe unten).
+
+### Die Zeitleiste sieht nach einer Änderung verschoben aus.
+
+Klicke oben rechts auf die Schaltfläche Aktualisieren (⟳).
+
+### Fähigkeitsnamen sind in der falschen Sprache.
+
+Ändere die Sprache mit der Sprachschaltfläche oben rechts. Bei importierten Logs probiere **Einstellungen → FFLogs → Übersetzen**.
+
+### Ich habe einen Fehler gefunden oder habe eine Idee.
+
+Öffne oben rechts **? → Problem oder Idee auf GitHub melden**. Ein Link zum Plan und die Schritte zum Reproduzieren helfen sehr. Poste dort keine persönlichen Daten.

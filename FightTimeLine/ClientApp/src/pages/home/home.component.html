@@ -1,65 +1,278 @@
-<toolbar>
-  <span class="toolbar-title">Fight Time Line</span>
-</toolbar>
-<div class="main-content noselect"
-  style="text-align: center; height: calc(100% - 54px); max-height: calc(100% - 54px); overflow: auto" customScroll>
-  <div style="width: 90%; min-width: 800px; max-width: 1400px; margin-top: 15px; display: inline-block">
-    <div style="width: 90%; min-width: 800px; max-width: 1400px; margin-top: 15px; display: inline-block">
-      <nz-card [nzTitle]="header">
-        <ng-template #header>
-          <div class="home-card">
-            {{"home.whatWouldYouLikeToDo" | translate}}
-          </div>
-        </ng-template>
-        <div nz-row rowHeight="90%">
-          <div nz-col nzSpan="16">
-            <div class="home-column">
-              <div class="card-subtitle">
-                {{"home.openRecent" | translate}}
-              </div>
-              <div customScroll class="recentList">
-                <app-recent-list header="{{ 'home.pinned' | translate}}" [data]="container.pinned" (pinChanged)="pinChanged($event)"
-                  (deleted)="delete($event)"></app-recent-list>
-                <app-recent-list header="{{'home.activities' | translate}}" [data]="container.nonpinned" (pinChanged)="pinChanged($event)"
-                  (deleted)="delete($event)"></app-recent-list>
-              </div>
-            </div>
-          </div>
-          <div nz-col nzSpan="8" class="home-actions">
-            <div class="home-column">
-              <div class="card-subtitle">
-                {{"home.getStarted" | translate}}
-              </div>
-              <div>
-                <button nz-button class="action-button" (click)="showHelp()">{{"home.openHelp" | translate}}</button>
-              </div>
-              <div *ngIf="gameService.showImport">
-                <button nz-button color="primary" class="action-button"
-                  (click)="importFromFFLogs()">{{"home.importFFLogs" | translate}}</button>
-                <div style="text-align: right;margin-top: 3px;margin-right: 23px;">
-                  <a target="_blank" rel="noopener" [href]="'https://www.fflogs.com/'+ fflogsExtraPath"
-                    style="border-bottom-style: dotted;border-bottom-width: thin;">{{"home.openFFLogs" | translate}}</a>
-                </div>
-              </div>
-              <div>
-                <button nz-button [nzDanger]="!authenticationService.authenticated" class="action-button"
-                  (click)="load()">{{"home.load" | translate}}</button>
-              </div>
-              <div>
-                <button nz-button class="action-button" (click)="bossTemplates()">{{"home.bossTemplates" |
-                  translate}}</button>
-              </div>
-              <div>
-                <button nz-button color="primary" class="action-button" i18n (click)="new()">{{"home.startNew" |
-                  translate}}</button>
-              </div>
-            </div>
+<toolbar></toolbar>
+
+<div class="home-scroll" customScroll>
+  <main class="home">
+
+    <!-- Hero: the page opens on a fight timeline; the command bar sits on top of it -->
+    <section class="hero" (mousemove)="onHeroMove($event, ruler)" (mouseleave)="playhead = null">
+      <div class="hero-copy">
+        <h1 class="hero-title">{{ "home.headline" | translate }}</h1>
+        <p class="hero-sub">
+          {{ (gameService.showImport ? "home.subline" : "home.sublineNoImport") | translate }}
+        </p>
+
+        <form class="command" role="search" (ngSubmit)="submit()" [class.is-link]="!!reference">
+          <i nz-icon [nzType]="reference ? 'link' : 'search'" class="command-icon" aria-hidden="true"></i>
+          <input #search class="command-input" type="text" name="query" autocomplete="off" spellcheck="false"
+            [attr.aria-label]="(gameService.showImport ? 'home.searchPlaceholder' : 'home.searchPlaceholderNoImport') | translate"
+            [placeholder]="(gameService.showImport ? 'home.searchPlaceholder' : 'home.searchPlaceholderNoImport') | translate"
+            [ngModel]="query" (ngModelChange)="onQueryChange($event)" aria-describedby="command-hint" />
+          <button *ngIf="query" type="button" class="command-clear" (click)="clearQuery(); search.focus()"
+            [attr.aria-label]="'home.clear' | translate">
+            <i nz-icon nzType="close" aria-hidden="true"></i>
+          </button>
+          <kbd *ngIf="!query" class="command-kbd" aria-hidden="true">/</kbd>
+        </form>
+
+        <p id="command-hint" class="command-hint" aria-live="polite">
+          <ng-container *ngIf="reference; else searchHint">
+            <ng-container *ngIf="reference.fight && reference.fight !== 'last'; else reportOnly">
+              {{ "home.hintFight" | translate: { fight: reference.fight, code: reference.code } }}
+            </ng-container>
+            <ng-template #reportOnly>{{ "home.hintReport" | translate: { code: reference.code } }}</ng-template>
+          </ng-container>
+          <ng-template #searchHint>
+            <ng-container *ngIf="firstMatch as match; else idleHint">
+              {{ "home.hintSearch" | translate: { name: match.name } }}
+            </ng-container>
+          </ng-template>
+          <ng-template #idleHint>
+            <ng-container *ngIf="gameService.showImport">{{ "home.tip" | translate }}</ng-container>
+          </ng-template>
+        </p>
+      </div>
+
+      <div class="ruler" #ruler aria-hidden="true">
+        <div class="ruler-axis">
+          <span *ngFor="let tick of ticks; let last = last" class="tick" [style.left.%]="tick.at" [class.last]="last">
+            <span class="tick-label">{{ tick.label }}</span>
+          </span>
+          <span *ngFor="let cast of casts" class="cast" [style.left.%]="cast"></span>
+        </div>
+        <div *ngFor="let lane of lanes; let laneIndex = index" class="lane" [ngClass]="'lane-' + lane.role">
+          <span *ngFor="let bar of lane.bars; let barIndex = index" class="bar"
+            [style.left.%]="bar.start" [style.width.%]="bar.length"
+            [style.animation-delay.ms]="(bar.start * 9) + laneIndex * 40"></span>
+        </div>
+        <div *ngIf="playhead !== null" class="playhead" [style.left.%]="playhead">
+          <span class="playhead-time">{{ playheadLabel }}</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="columns">
+
+      <!-- Plans -->
+      <section class="plans" [attr.aria-label]="'home.yourPlans' | translate">
+        <div class="plans-head">
+          <h2 class="section-title">{{ "home.yourPlans" | translate }}</h2>
+          <div class="tabs" role="tablist">
+            <button type="button" role="tab" class="tab" [class.active]="tab === 'device'"
+              [attr.aria-selected]="tab === 'device'" (click)="selectTab('device')">
+              {{ "home.tabDevice" | translate }}
+            </button>
+            <button type="button" role="tab" class="tab" [class.active]="tab === 'account'"
+              [attr.aria-selected]="tab === 'account'" (click)="selectTab('account')">
+              {{ "home.tabAccount" | translate }}
+            </button>
           </div>
         </div>
-      </nz-card>
+
+        <!-- On this device -->
+        <ng-container *ngIf="tab === 'device'">
+
+          <div *ngIf="!hasActivities" class="empty">
+            <div class="empty-ruler" aria-hidden="true"><span></span><span></span><span></span></div>
+            <h3 class="empty-title">{{ "home.emptyTitle" | translate }}</h3>
+            <p class="empty-text">{{ "home.emptyText" | translate }}</p>
+          </div>
+
+          <ng-container *ngIf="hasActivities">
+            <div *ngIf="pinned.length" class="group">
+              <h3 class="group-title">
+                <i nz-icon nzType="pushpin" aria-hidden="true"></i>{{ "home.pinned" | translate }}
+              </h3>
+              <ul class="rows">
+                <ng-container *ngFor="let item of pinned; trackBy: trackById">
+                  <ng-container *ngTemplateOutlet="activityRow; context: { $implicit: item }"></ng-container>
+                </ng-container>
+              </ul>
+            </div>
+
+            <div *ngFor="let group of groups" class="group">
+              <h3 class="group-title">{{ "home.group." + group.key | translate }}</h3>
+              <ul class="rows">
+                <ng-container *ngFor="let item of group.items; trackBy: trackById">
+                  <ng-container *ngTemplateOutlet="activityRow; context: { $implicit: item }"></ng-container>
+                </ng-container>
+              </ul>
+            </div>
+          </ng-container>
+        </ng-container>
+
+        <!-- Saved to account -->
+        <ng-container *ngIf="tab === 'account'">
+          <div *ngIf="!authenticationService.authenticated" class="empty">
+            <h3 class="empty-title">{{ "home.signInTitle" | translate }}</h3>
+            <p class="empty-text">{{ "home.signInText" | translate }}</p>
+            <button nz-button nzType="primary" (click)="signIn()">{{ "home.signIn" | translate }}</button>
+          </div>
+
+          <ng-container *ngIf="authenticationService.authenticated">
+            <div *ngIf="savedLoading" class="empty"><nz-spin nzSimple></nz-spin></div>
+
+            <div *ngIf="savedError && !savedLoading" class="empty">
+              <p class="empty-text">{{ "home.savedError" | translate }}</p>
+              <button nz-button (click)="loadSaved()">{{ "home.retry" | translate }}</button>
+            </div>
+
+            <ng-container *ngIf="saved && !savedLoading">
+              <div *ngIf="!saved.length" class="empty">
+                <h3 class="empty-title">{{ "home.savedEmptyTitle" | translate }}</h3>
+                <p class="empty-text">{{ "home.savedEmptyText" | translate }}</p>
+              </div>
+              <ul *ngIf="saved.length" class="rows">
+                <li *ngFor="let fight of visibleSaved; trackBy: trackById" class="row">
+                  <a class="row-link" [routerLink]="'/' + fight.id.toLowerCase()">
+                    <span class="avatar avatar-plan" aria-hidden="true">{{ monogram(fight.name) }}</span>
+                    <span class="row-main">
+                      <span class="row-name">{{ fight.name || ("home.untitled" | translate) }}</span>
+                      <span class="row-meta">
+                        <span *ngIf="fight.isDraft" class="badge badge-draft">{{ "home.draft" | translate }}</span>
+                        <time [attr.datetime]="fight.dateModified || fight.dateCreated"
+                          [title]="(fight.dateModified || fight.dateCreated) | date: 'medium'">
+                          {{ ago(fight.dateModified || fight.dateCreated) }}
+                        </time>
+                      </span>
+                    </span>
+                  </a>
+                </li>
+              </ul>
+              <button nz-button nzType="link" class="manage" (click)="load()">{{ "home.manageSaved" | translate }}</button>
+            </ng-container>
+          </ng-container>
+        </ng-container>
+
+        <p *ngIf="query && !reference && !hasVisibleItems && (tab === 'device' ? hasActivities : saved?.length)"
+          class="no-match">
+          {{ "home.noMatches" | translate: { query: query } }}
+        </p>
+      </section>
+
+      <!-- Start something -->
+      <aside class="start" [attr.aria-label]="'home.startTitle' | translate">
+        <h2 class="section-title">{{ "home.startTitle" | translate }}</h2>
+        <ul class="actions">
+          <li>
+            <button type="button" class="action action-primary" (click)="new()">
+              <i nz-icon nzType="plus" aria-hidden="true"></i>
+              <span class="action-text">
+                <span class="action-name">{{ "home.startNew" | translate }}</span>
+                <span class="action-desc">{{ "home.startNewDesc" | translate }}</span>
+              </span>
+              <kbd>N</kbd>
+            </button>
+          </li>
+          <li *ngIf="gameService.showImport">
+            <button type="button" class="action" (click)="importFromFFLogs()">
+              <i nz-icon nzType="cloud-download" aria-hidden="true"></i>
+              <span class="action-text">
+                <span class="action-name">{{ "home.importFFLogs" | translate }}</span>
+                <span class="action-desc">{{ "home.importFFLogsDesc" | translate }}</span>
+              </span>
+              <kbd>I</kbd>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="action" (click)="bossTemplates()">
+              <i nz-icon nzType="profile" aria-hidden="true"></i>
+              <span class="action-text">
+                <span class="action-name">{{ "home.bossTemplates" | translate }}</span>
+                <span class="action-desc">{{ "home.bossTemplatesDesc" | translate }}</span>
+              </span>
+              <kbd>T</kbd>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="action" (click)="load()">
+              <i nz-icon [nzType]="authenticationService.authenticated ? 'folder-open' : 'lock'" aria-hidden="true"></i>
+              <span class="action-text">
+                <span class="action-name">{{ "home.openSaved" | translate }}</span>
+                <span class="action-desc">
+                  {{ (authenticationService.authenticated ? "home.openSavedDesc" : "home.openSavedSignIn") | translate }}
+                </span>
+              </span>
+              <kbd>O</kbd>
+            </button>
+          </li>
+        </ul>
+
+        <div class="links">
+          <button type="button" class="link" (click)="showHelp()">
+            <i nz-icon nzType="question-circle" aria-hidden="true"></i>{{ "home.openHelp" | translate }}
+            <kbd>?</kbd>
+          </button>
+          <a *ngIf="gameService.showImport" class="link" target="_blank" rel="noopener"
+            [href]="'https://www.fflogs.com/' + fflogsExtraPath">
+            <i nz-icon nzType="export" aria-hidden="true"></i>
+            {{ (fflogsExtraPath ? "home.openFFLogsProfile" : "home.openFFLogs") | translate }}
+          </a>
+        </div>
+      </aside>
     </div>
-    <!-- <div style="width: 90%; min-width: 800px; max-width: 1400px; margin-top: 15px; display: inline-block">
-      <disqus [identifier]="'/'"></disqus>
-    </div> -->
+  </main>
+</div>
+
+<div *ngIf="dragging" class="drop-overlay" aria-hidden="true">
+  <div class="drop-card">
+    <i nz-icon nzType="link"></i>
+    {{ "home.dropHint" | translate }}
   </div>
 </div>
+
+<!-- One recent activity row; actions sit beside the link so the row stays a real, middle-clickable link -->
+<ng-template #activityRow let-item>
+  <li class="row" [class.row-pinned]="item.pinned" [class.force]="menuFor === item.id">
+    <a class="row-link" [routerLink]="item.url">
+      <ng-container [ngSwitch]="item.source">
+        <img *ngSwitchCase="ActivitySource.FFLogs" class="avatar" width="40" height="40" loading="lazy" alt=""
+          [src]="item.boss ? bossIcon(item.boss) : 'https://assets.rpglogs.com/img/ff/favicon.png'" />
+        <span *ngSwitchDefault class="avatar avatar-plan" aria-hidden="true">{{ monogram(item.name) }}</span>
+      </ng-container>
+      <span class="row-main">
+        <span class="row-name">{{ item.name || ("home.untitled" | translate) }}</span>
+        <span class="row-meta">
+          <span class="badge" [class.badge-fflogs]="item.source === ActivitySource.FFLogs">
+            {{ (item.source === ActivitySource.FFLogs ? "home.sourceFFLogs" : "home.sourcePlan") | translate }}
+          </span>
+          <time [attr.datetime]="item.timestamp" [title]="item.timestamp | date: 'medium'">{{ ago(item.timestamp) }}</time>
+        </span>
+      </span>
+    </a>
+    <span class="row-actions">
+      <button type="button" class="icon-btn" nz-dropdown nzTrigger="click" [nzDropdownMenu]="tableMenu"
+        (nzVisibleChange)="setMenuFor(item, $event)"
+        nz-tooltip [nzTooltipTitle]="'component.recentList.openAsTable' | translate"
+        [attr.aria-label]="'component.recentList.openAsTable' | translate">
+        <i nz-icon nzType="table" aria-hidden="true"></i>
+      </button>
+      <nz-dropdown-menu #tableMenu="nzDropdownMenu">
+        <ul nz-menu>
+          <li *ngFor="let view of tableViews" nz-menu-item (click)="openTable(item, view.name)">{{ view.label | translate }}</li>
+        </ul>
+      </nz-dropdown-menu>
+      <button type="button" class="icon-btn" [class.on]="item.pinned" (click)="togglePin(item)"
+        nz-tooltip [nzTooltipTitle]="(item.pinned ? 'home.unpin' : 'home.pin') | translate"
+        [attr.aria-label]="(item.pinned ? 'home.unpin' : 'home.pin') | translate" [attr.aria-pressed]="item.pinned">
+        <i nz-icon nzType="pushpin" [nzTheme]="item.pinned ? 'twotone' : 'outline'" aria-hidden="true"></i>
+      </button>
+      <button type="button" class="icon-btn" nz-popconfirm
+        [nzPopconfirmTitle]="'component.recentList.areYouSure' | translate" (nzOnConfirm)="remove(item)"
+        (nzPopconfirmVisibleChange)="setMenuFor(item, $event)"
+        nz-tooltip [nzTooltipTitle]="'home.removeFromList' | translate"
+        [attr.aria-label]="'home.removeFromList' | translate">
+        <i nz-icon nzType="delete" aria-hidden="true"></i>
+      </button>
+    </span>
+  </li>
+</ng-template>

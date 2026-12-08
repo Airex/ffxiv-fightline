@@ -1,0 +1,7 @@
+.register-dialog {
+	min-height: 275px;
+}
+
+.register-dialog__captcha {
+	margin-top: 15px;
+}
