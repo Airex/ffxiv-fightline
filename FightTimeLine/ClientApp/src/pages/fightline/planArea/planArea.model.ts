@@ -1,0 +1,36 @@
+import { addMinutes, startOffsetConst } from "../../../core/Utils";
+
+/**
+ * A phone: a touch screen that is narrow in portrait or short in landscape.
+ * A plan opens there to be read: items are not dragged or removed by touch, so panning
+ * across a shared plan cannot move a cooldown by accident.
+ */
+export const COMPACT_QUERY =
+  "(pointer: coarse) and (max-width: 760px), (pointer: coarse) and (max-height: 500px)";
+
+/** The span a plan first shows on a phone: the narrowest the timeline zooms to. */
+export const COMPACT_WINDOW_MINUTES = 3;
+
+/** The boss timeline's share of the page height, in percent. */
+export const BOSS_AREA_SIZE = { regular: 8, compact: 20 } as const;
+
+type MediaWindow = { matchMedia?: (query: string) => { matches: boolean } };
+
+export function isCompactScreen(win: MediaWindow | undefined): boolean {
+  return !!win?.matchMedia?.(COMPACT_QUERY).matches;
+}
+
+/** Minutes from the start of the fight the plan shows when it opens. */
+export function initialWindowMinutes(lastMinute: number, compact: boolean): number {
+  return compact ? COMPACT_WINDOW_MINUTES : Math.max(lastMinute, COMPACT_WINDOW_MINUTES);
+}
+
+/** Timeline options for a phone: nothing is dragged, removed or reordered, and the first minutes show. */
+export function compactOptions<T extends object>(options: T): T {
+  return {
+    ...options,
+    editable: false,
+    groupEditable: false,
+    end: addMinutes(startOffsetConst, COMPACT_WINDOW_MINUTES),
+  };
+}

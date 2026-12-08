@@ -140,6 +140,7 @@
 	"component.toolbar.lightTheme": "Switch to light theme",
 	"component.toolbar.darkTheme": "Switch to dark theme",
 	"component.toolbar.language": "Language",
+	"component.toolbar.more": "More",
 	"component.toolbar.signedInAs": "Signed in as {{name}}",
 	"dialog.bossAttack.header": "Boss Attack",
 	"dialog.bossAttack.main.header": "Main",

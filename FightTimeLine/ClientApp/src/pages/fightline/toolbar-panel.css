@@ -93,6 +93,18 @@
   width: 1px;
 }
 
+/* On a narrow screen a trigger shows only its icon; its name stays for screen readers. */
+@media (max-width: 600px) {
+  .tp-trigger-label {
+    clip-path: inset(50%);
+    height: 1px;
+    overflow: hidden;
+    position: absolute;
+    white-space: nowrap;
+    width: 1px;
+  }
+}
+
 /* ---- Parts of a panel ---- */
 
 .tp-summary {

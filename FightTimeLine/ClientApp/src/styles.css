@@ -717,3 +717,37 @@ planarea .vis-labelset .vis-label .vis-inner.vis-hidden {
 .ant-tag.tableview {
   padding: 0 2px !important;
 }
+
+/* ---- Narrow screens (phones) ------------------------------------------ */
+
+@media (max-width: 760px) {
+  /* the label column gives most of the width to the timeline: names are cut short */
+  .vis-panel.vis-left {
+    min-width: 120px !important;
+  }
+
+  planarea .vis-labelset .vis-label .vis-inner {
+    box-sizing: border-box;
+    max-width: 120px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  planarea .vis-label.vis-group-level-0,
+  planarea .vis-labelset .vis-label .vis-inner.vis-hidden {
+    min-width: 0 !important;
+  }
+
+  planarea .vis-label.boss .vis-inner {
+    font-size: 18px !important;
+    min-width: 0 !important;
+    min-height: 26px;
+    top: calc(100% - 26px);
+  }
+
+  /* the credit line covers buttons at the bottom of the page */
+  .bot-logo {
+    display: none;
+  }
+}

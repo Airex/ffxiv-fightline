@@ -2,7 +2,7 @@
   nzPopoverPlacement="bottomLeft" nzPopoverOverlayClassName="tp-popover" [nzPopoverContent]="panelTemplate"
   [nzPopoverVisible]="open" (nzPopoverVisibleChange)="onOpenChange($event)" aria-haspopup="dialog"
   [attr.aria-expanded]="open">
-  <i nz-icon nzType="filter" theme="twotone" aria-hidden="true"></i>{{ "fightline.toolbar.filter._" | translate }}
+  <i nz-icon nzType="filter" theme="twotone" aria-hidden="true"></i><span class="tp-trigger-label">{{ "fightline.toolbar.filter._" | translate }}</span>
   <span *ngIf="hidden > 0" class="tp-count">
     <span class="tp-sr">{{ "fightline.toolbar.filter.hidden" | translate: { count: hidden } }}</span>
     <span aria-hidden="true">{{ hidden }}</span>
