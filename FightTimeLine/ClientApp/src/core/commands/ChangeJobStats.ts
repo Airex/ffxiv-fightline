@@ -11,12 +11,12 @@ export class ChangeJobStats extends Command {
 
   reverse(context: ICommandExecutionContext): void {
     const job = context.holders.jobs.get(this.id);
-    job.applyData({ stats: JSON.parse(this.prevData) });
+    job.replaceStats(JSON.parse(this.prevData));
   }
   execute(context: ICommandExecutionContext): void {
     const job = context.holders.jobs.get(this.id);
     this.prevData = JSON.stringify(job.stats || {});
-    job.applyData({ stats: this.newData });
+    job.replaceStats(this.newData);
   }
 
   serialize(): ICommandData {

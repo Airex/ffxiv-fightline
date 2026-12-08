@@ -500,3 +500,33 @@ describe("Holders.clear", () => {
     expect(holders.level).toBe(100);
   });
 });
+
+describe("FightTimeLineController.addJobs", () => {
+  it("adds a party with its names and stats as one step to undo", () => {
+    const { controller, holders } = createFightLine();
+
+    const ids = controller.addJobs([
+      { name: "WAR", actorName: "Bob", stats: { hp: 120000 } },
+      { name: "WHM", actorName: "Ann" },
+      { name: "XYZ", actorName: "Nobody" },
+    ]);
+
+    expect(ids.length).toBe(2);
+    const [war, whm] = ids.map((id) => holders.jobs.get(id));
+    expect(war.actorName).toBe("Bob");
+    // the stats the member has, and the role's for the others
+    expect(war.stats).toMatchObject({ hp: 120000, determination: 1806 });
+    expect(whm.actorName).toBe("Ann");
+    expect(whm.stats.hp).toBeGreaterThan(0);
+
+    controller.undo();
+
+    expect(holders.jobs.getAll().length).toBe(0);
+  });
+
+  it("does nothing for no jobs", () => {
+    const { controller, holders } = createFightLine();
+    expect(controller.addJobs([])).toEqual([]);
+    expect(holders.jobs.getAll().length).toBe(0);
+  });
+});

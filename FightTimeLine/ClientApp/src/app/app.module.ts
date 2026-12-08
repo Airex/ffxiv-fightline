@@ -120,6 +120,7 @@ import { SettingsDialogColorTabComponent } from "../dialogs/settingsDialog/tabs/
 import { SettingsDialogFflogsTabComponent } from "../dialogs/settingsDialog/tabs/fflogs/fflogs.component";
 import { SettingsDialogTeamworkTabComponent } from "../dialogs/settingsDialog/tabs/teamwork/teamwork.component";
 import { SettingsDialogPresetsTabComponent } from "../dialogs/settingsDialog/tabs/presets/presets.component";
+import { SettingsDialogPartiesTabComponent } from "../dialogs/settingsDialog/tabs/parties/parties.component";
 import { AddJobComponent } from "../pages/fightline/addJob/addJob.component";
 import { MenuComponent } from "../pages/fightline/menu/menu.component";
 import { ToolsComponent } from "../pages/fightline/tools/tools.component";
@@ -232,6 +233,7 @@ export function getBaseUrl() {
     SettingsDialogFflogsTabComponent,
     SettingsDialogMainTabComponent,
     SettingsDialogPresetsTabComponent,
+    SettingsDialogPartiesTabComponent,
     SettingsDialogTeamworkTabComponent,
     SidepanelComponent,
     SingleAbilityComponent,

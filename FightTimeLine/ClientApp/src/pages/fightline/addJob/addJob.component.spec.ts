@@ -3,13 +3,19 @@ import { IJob, SupportedLanguages } from "../../../core/Models";
 import { IGameService } from "../../../services/game.service-interface";
 import { FFXIVJobRegistryService } from "../../../services/jobregistry-ffxiv.service";
 import { VisStorageService } from "../../../services/VisStorageService";
+import { LocalStorageService } from "../../../services/LocalStorageService";
+import { TranslateService } from "@ngx-translate/core";
+import { createMember, createParty, loadParties, saveParties } from "../../../core/Parties";
 import { AddJobComponent } from "./addJob.component";
 
 describe("AddJobComponent", () => {
   const registry = new FFXIVJobRegistryService();
   let presenter: { language: SupportedLanguages };
   /** The jobs of the plan, as the page keeps them. */
-  let plan: { id: string; index: number; job: IJob }[];
+  let plan: { id: string; index: number; job: IJob; actorName?: string; stats?: object }[];
+  let storage: LocalStorageService;
+  /** Translations as their keys and values, to see which text was told. */
+  const translate = { instant: (key: string, values?: object) => key + (values ? " " + JSON.stringify(values) : "") } as unknown as TranslateService;
   let added: string[];
   let panel: HTMLElement;
 
@@ -18,7 +24,9 @@ describe("AddJobComponent", () => {
   const create = (addsToPlan = true) => {
     const component = new AddJobComponent(
       { presenter, holders: { jobs: { getAll: () => plan } } } as unknown as VisStorageService,
-      { jobRegistry: registry } as unknown as IGameService);
+      { jobRegistry: registry } as unknown as IGameService,
+      storage,
+      translate);
     // the page adds the job to the plan as soon as it is told
     component.added.subscribe(name => {
       added.push(name);
@@ -57,6 +65,8 @@ describe("AddJobComponent", () => {
     presenter = { language: SupportedLanguages.en };
     plan = [];
     added = [];
+    localStorage.clear();
+    storage = new LocalStorageService();
   });
 
   afterEach(() => {
@@ -278,6 +288,107 @@ describe("AddJobComponent", () => {
       component.onEscape();
 
       expect(component.open).toBe(false);
+    });
+  });
+
+  describe("parties", () => {
+    const withParty = () => {
+      const party = createParty("Static", [createMember("Ann", "WHM", { hp: 90000 }), createMember("Bob", "WAR")]);
+      saveParties(storage, { version: 1, parties: [party] });
+      return party;
+    };
+
+    it("loads the parties when it opens", () => {
+      const party = withParty();
+      const component = create();
+      component.onOpenChange(true);
+
+      expect(component.currentParty?.id).toBe(party.id);
+      expect(component.roster.map(t => [t.member.name, t.job?.name, t.inPlan])).toEqual([["Ann", "WHM", false], ["Bob", "WAR", false]]);
+    });
+
+    it("adds the members the plan does not have, with their names and stats", () => {
+      withParty();
+      plan = [{ ...inPlan("WHM", 100), actorName: "ann" }];
+      const component = create();
+      component.onOpenChange(true);
+      const emitted: unknown[] = [];
+      component.addMembers.subscribe(jobs => emitted.push(jobs));
+
+      expect(component.roster.map(t => t.inPlan)).toEqual([true, false]);
+      component.addParty();
+
+      expect(emitted).toEqual([[{ name: "WAR", actorName: "Bob", stats: undefined }]]);
+    });
+
+    it("adds one member, also one the plan has", () => {
+      withParty();
+      plan = [{ ...inPlan("WHM", 100), actorName: "Ann" }];
+      const component = create();
+      component.onOpenChange(true);
+      const emitted: unknown[] = [];
+      component.addMembers.subscribe(jobs => emitted.push(jobs));
+
+      component.addMember(component.roster[0]);
+
+      expect(emitted).toEqual([[{ name: "WHM", actorName: "Ann", stats: { hp: 90000 } }]]);
+    });
+
+    it("saves the plan's jobs as a new party with a name no party has", () => {
+      withParty();
+      plan = [{ ...inPlan("SCH", 100), actorName: "Cid", stats: { hp: 70000 } }];
+      const component = create();
+      component.onOpenChange(true);
+
+      component.startSaveParty();
+      expect(component.newPartyName).toBe("fightline.toolbar.addjob.party.defaultName");
+      component.newPartyName = " Alt ";
+      component.saveParty();
+
+      const stored = loadParties(storage);
+      expect(stored.parties.map(p => p.name)).toEqual(["Static", "Alt"]);
+      expect(stored.selected).toBe(stored.parties[1].id);
+      expect(stored.parties[1].members[0]).toMatchObject({ name: "Cid", mainJob: "SCH", jobs: { SCH: { stats: { hp: 70000 }, source: "plan" } } });
+      expect(component.newPartyName).toBeNull();
+    });
+
+    it("updates the party from the plan and says what changed", () => {
+      withParty();
+      plan = [{ ...inPlan("WHM", 100), actorName: "Ann", stats: { hp: 95000 } }, { ...inPlan("DRG", 200), actorName: "Cid", stats: {} }];
+      const component = create();
+      component.onOpenChange(true);
+
+      component.updateParty();
+
+      const members = loadParties(storage).parties[0].members;
+      expect(members.find(m => m.name === "Ann").jobs.WHM.stats.hp).toBe(95000);
+      expect(members.map(m => m.name)).toEqual(["Ann", "Bob", "Cid"]);
+      expect(component.partyStatus).toContain('"updated":1');
+      expect(component.partyStatus).toContain('"added":1');
+    });
+
+    it("remembers the party chosen", () => {
+      withParty();
+      const other = createParty("Alt", [createMember("Eve", "SGE")]);
+      saveParties(storage, { version: 1, parties: [...loadParties(storage).parties, other] });
+      const component = create();
+      component.onOpenChange(true);
+
+      component.selectParty(other);
+
+      expect(loadParties(storage).selected).toBe(other.id);
+    });
+
+    it("leaves letters typed in a name to the name", () => {
+      const component = opened();
+      const input = document.createElement("input");
+      panel.appendChild(input);
+      input.focus();
+
+      const event = press(component, "w");
+
+      expect(event.preventDefault).not.toHaveBeenCalled();
+      expect(document.activeElement).toBe(input);
     });
   });
 });

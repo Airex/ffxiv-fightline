@@ -1,0 +1,243 @@
+/* Neutral greys with transparency, as the other sections, so the section reads in both themes. */
+
+.party-bar {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.party-tabs {
+  background: rgba(128, 128, 128, 0.12);
+  border-radius: 8px;
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 2px;
+}
+
+.party-tab {
+  align-items: center;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  color: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  gap: 6px;
+  height: 28px;
+  max-width: 200px;
+  opacity: 0.75;
+  overflow: hidden;
+  padding: 0 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.party-tab:hover {
+  opacity: 1;
+}
+
+.party-tab.on {
+  background: rgba(128, 128, 128, 0.22);
+  font-weight: 600;
+  opacity: 1;
+}
+
+.party-tab:focus-visible {
+  outline: 2px solid #1890ff;
+  outline-offset: 1px;
+}
+
+.count {
+  font-size: 11px;
+  opacity: 0.6;
+}
+
+.empty {
+  margin: 32px 0;
+}
+
+.empty-title {
+  font-weight: 500;
+}
+
+.party-head {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.party-name-input {
+  font-size: 15px;
+  font-weight: 600;
+  max-width: 320px;
+}
+
+.members {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+}
+
+.member.card {
+  padding: 6px 8px 6px 10px;
+}
+
+.member.open {
+  border-color: rgba(24, 144, 255, 0.5);
+}
+
+.member-row {
+  align-items: center;
+  display: flex;
+  gap: 10px;
+}
+
+.member-icon {
+  border-radius: 6px;
+  flex: none;
+  height: 32px;
+  width: 32px;
+}
+
+.member-text {
+  cursor: pointer;
+  flex: 1;
+  min-width: 0;
+}
+
+.member-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.member-jobs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  margin: 0;
+}
+
+.member-job.main {
+  font-weight: 600;
+  opacity: 1;
+}
+
+.member-edit {
+  border-top: 1px solid rgba(128, 128, 128, 0.2);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+  padding-top: 10px;
+}
+
+.member-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.mini {
+  display: flex;
+  flex-direction: column;
+  width: 200px;
+}
+
+.mini .field-label,
+.stat-label {
+  font-size: 12px;
+  font-weight: 500;
+  margin-bottom: 2px;
+}
+
+.job {
+  background: rgba(128, 128, 128, 0.07);
+  border-radius: 6px;
+  padding: 8px 10px 10px;
+}
+
+.job-head {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-bottom: 6px;
+}
+
+.job-head .spacer {
+  flex: 1;
+}
+
+.job-head .hint {
+  margin: 0;
+}
+
+.job-icon {
+  border-radius: 4px;
+  height: 22px;
+  width: 22px;
+}
+
+.job-name {
+  font-weight: 600;
+}
+
+.main-job {
+  font-size: 12px;
+}
+
+.stats {
+  display: grid;
+  gap: 6px 10px;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.stat nz-input-number {
+  width: 100%;
+}
+
+.add-job {
+  width: 220px;
+}
+
+.add-member {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.add-member input {
+  width: 200px;
+}
+
+.add-member-job {
+  width: 200px;
+}
+
+.option {
+  align-items: center;
+  display: inline-flex;
+  gap: 8px;
+}
+
+.option img {
+  border-radius: 4px;
+  height: 18px;
+  width: 18px;
+}

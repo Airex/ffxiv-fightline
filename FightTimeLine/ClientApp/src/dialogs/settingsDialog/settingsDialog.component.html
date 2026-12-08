@@ -45,6 +45,10 @@
       @case ('presets') {
         <settingsDialogPresetsTab [presets]="presets"></settingsDialogPresetsTab>
       }
+      @case ('parties') {
+        <settingsDialogPartiesTab [parties]="parties"
+          [jobs]="gameService.jobRegistry.getJobs()" [language]="language"></settingsDialogPartiesTab>
+      }
       @case ('teamwork') {
         <settingsDialogTeamworkTab [teamwork]="draft.teamwork"></settingsDialogTeamworkTab>
       }

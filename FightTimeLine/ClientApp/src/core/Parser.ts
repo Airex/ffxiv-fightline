@@ -188,4 +188,49 @@ export class Parser {
   setEvents(events: FFLogs.BaseEventFields[]) {
     this.events = events;
   }
+
+  /**
+   * The max HP of each player in the fight, by the FFLogs id of the player. Events carry the HP
+   * of their source and target. The value seen most often counts: buffs such as Thrill of
+   * Battle raise the max HP for a while. A player no event has HP for is left out.
+   */
+  playerMaxHp(): Map<number, number> {
+    const players = new Set((this.players || []).map((p) => p.id));
+    const seen = new Map<number, number[]>();
+    const note = (id: number | undefined, resources: FFLogs.ActorResources | undefined) => {
+      const hp = resources?.maxHitPoints;
+      if (id === undefined || !players.has(id) || !(typeof hp === "number" && hp > 0)) {
+        return;
+      }
+      const values = seen.get(id) || [];
+      values.push(hp);
+      seen.set(id, values);
+    };
+    for (const event of this.events || []) {
+      const e = event as FFLogs.BaseEventFields & {
+        sourceResources?: FFLogs.ActorResources;
+        targetResources?: FFLogs.ActorResources;
+      };
+      note(e.sourceID, e.sourceResources);
+      note(e.targetID, e.targetResources);
+    }
+    const result = new Map<number, number>();
+    seen.forEach((values, id) => result.set(id, mostCommon(values)));
+    return result;
+  }
+}
+
+/** The value seen most often; of two seen as often, the higher. */
+export function mostCommon(values: number[]): number | undefined {
+  const counts = new Map<number, number>();
+  values.forEach((v) => counts.set(v, (counts.get(v) || 0) + 1));
+  let best: number | undefined;
+  let bestCount = 0;
+  counts.forEach((count, value) => {
+    if (count > bestCount || (count === bestCount && value > best)) {
+      best = value;
+      bestCount = count;
+    }
+  });
+  return best;
 }

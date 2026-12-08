@@ -7,6 +7,7 @@ import { SettingsService } from "../../services/SettingsService";
 import { VisStorageService } from "../../services/VisStorageService";
 import { SettingsDialogData } from "./settings.model";
 import { SettingsDialogComponent } from "./settingsDialog.component";
+import { createMember, createParty, loadParties } from "../../core/Parties";
 
 describe("SettingsDialogComponent", () => {
   let storage: LocalStorageService;
@@ -156,5 +157,28 @@ describe("SettingsDialogComponent", () => {
 
     expect(dialog.active.id).toBe("teamwork");
     expect(event.preventDefault).toHaveBeenCalled();
+  });
+
+  describe("parties", () => {
+    it("saves the parties changed, and marks their section", () => {
+      const dialog = open();
+      const parties = dialog.sections.find(s => s.id === "parties");
+      expect(dialog.sectionDirty(parties)).toBe(false);
+
+      dialog.parties.parties.push(createParty("Static", [createMember("Ann", "WHM")]));
+
+      expect(dialog.sectionDirty(parties)).toBe(true);
+      dialog.save();
+      expect(loadParties(storage).parties.map(p => p.name)).toEqual(["Static"]);
+    });
+
+    it("forgets the parties changed on Cancel", () => {
+      const dialog = open();
+      dialog.parties.parties.push(createParty("Static"));
+
+      dialog.cancel();
+
+      expect(loadParties(storage).parties).toEqual([]);
+    });
   });
 });

@@ -8,6 +8,7 @@ import { LoginDialogResult } from "../dialogs/loginDialog/loginDialog.component"
 import { FFLogsImportData, FFLogsImportResult } from "../dialogs/ffLogsImportDialog/ffLogsImportDialog.component";
 import { BossTemplatesData } from "../dialogs/bossTemplatesDialog/bossTemplatesDialog.component";
 import { SettingsDialogData, SettingsSectionId } from "../dialogs/settingsDialog/settings.model";
+import { CharacterDialogData, CharacterDialogResult } from "../dialogs/character-dialog/character.model";
 import { IGoogleRegisterDialogData } from "../dialogs/googleRegisterDialog/googleRegisterDialog.component";
 import { ModalOptions, NzModalRef, NzModalService, NzModalState } from "ng-zorro-antd/modal";
 import { IBoss, IBossAbility, IFight, IJobStats } from "../core/Models";
@@ -119,20 +120,15 @@ export class DialogService {
     });
   }
 
-  openCharacterDialog(
-    jobStats: IJobStats,
-    callBack: (b: { data: IJobStats }) => void
-  ): void {
-    const dialogRef = this.createDialog<unknown, IJobStats, { data: IJobStats }>({
+  /** Resolves to what to save, or undefined when there is nothing or the dialog was cancelled. */
+  openCharacterDialog(data: CharacterDialogData): Promise<CharacterDialogResult | undefined> {
+    const dialogRef = this.createDialog<unknown, CharacterDialogData, CharacterDialogResult>({
       nzTitle: null,
-      nzWidth: 450,
+      nzWidth: 420,
       nzContent: D.CharacterDialogComponent,
-      nzData: jobStats,
+      nzData: data,
     });
-
-    dialogRef.afterClose.subscribe((result) => {
-      callBack(result);
-    });
+    return this.afterClose(dialogRef);
   }
 
   openLoad(): void {

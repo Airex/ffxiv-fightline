@@ -37,6 +37,145 @@
   width: 28px;
 }
 
+/* ---- Saved parties ---- */
+
+.parties {
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 16px 8px;
+}
+
+.parties-head {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+
+.parties-head .spacer {
+  flex: 1;
+}
+
+.party-tabs {
+  overflow-x: auto;
+}
+
+.party-tabs .tp-seg-item {
+  flex: none;
+  height: 24px;
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.party-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.party-new {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.party-new input {
+  width: 200px;
+}
+
+.party-new .tp-hint {
+  margin: 0;
+}
+
+.party-status:empty {
+  display: none;
+}
+
+.party-status {
+  margin: 0;
+}
+
+.roster {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.roster-all,
+.member {
+  align-items: center;
+  background: var(--surface-sunk);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  gap: 8px;
+  min-height: 38px;
+  padding: 3px 10px 3px 4px;
+  text-align: left;
+}
+
+.roster-all {
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+  padding-left: 10px;
+}
+
+.roster-all:disabled {
+  border-color: var(--line);
+  color: var(--ink-soft);
+  cursor: default;
+}
+
+.member:hover,
+.roster-all:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.member-icon {
+  border-radius: 6px;
+  flex: none;
+  height: 28px;
+  width: 28px;
+}
+
+.member-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+  min-width: 0;
+}
+
+.member-name {
+  font-weight: 600;
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.member-job {
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
+/* in the plan already: it can be added again, as any job */
+.member.in-plan {
+  background: none;
+  border-color: var(--line);
+}
+
+.member-check {
+  color: var(--healer);
+}
+
 /* ---- Jobs by role ---- */
 
 .roles {

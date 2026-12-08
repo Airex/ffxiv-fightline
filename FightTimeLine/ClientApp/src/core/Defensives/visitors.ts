@@ -7,13 +7,7 @@ import {
   MitigationCalculateContext,
   MitigationVisitorContext,
 } from "../Models";
-import {
-  attackModifier,
-  isCaster,
-  isTank,
-  levelModifiers,
-  traitModifiers,
-} from "./jobValues";
+import { baseHeal } from "./jobValues";
 import { MitigationForAttack, emptyVisitorContextFunction } from "./types";
 
 export type HealIncreaseContainer = {
@@ -163,32 +157,7 @@ export class MitigationVisitor implements IEffectVisitor {
         0
       );
 
-    const lvlModifier = levelModifiers[level] || levelModifiers[100]; // lets assume 100 if not found
-
-    var detVal =
-      Math.floor(
-        (140 * (jobStats.determination - lvlModifier.Main)) / lvlModifier.Div
-      ) / 10000;
-    var tenVal = isTank(jobMap)
-      ? Math.floor(
-          (100 * (jobStats.tenacity - lvlModifier.Sub)) / lvlModifier.Div
-        ) / 10000
-      : 0;
-
-    var ap = jobStats.attackMagicPotency;
-    var weaponDamage =
-      Math.floor(
-        (lvlModifier.Main * attackModifier(jobMap)) / 1000.0 +
-          jobStats.weaponDamage
-      ) / 100.0;
-    var healPot =
-      Math.floor((569.0 * (ap - lvlModifier.Main)) / 1522.0 + 100) / 100.0;
-    var normalHeal = Math.floor(
-      Math.floor(
-        Math.floor(Math.floor(100 * healPot * weaponDamage) * (1 + detVal)) *
-          (1 + tenVal)
-      ) * (isCaster(jobMap) ? traitModifiers(jobMap, level) : 1)
-    );
+    const normalHeal = baseHeal(jobMap, jobStats, level);
 
     return (
       (Number.isNaN(modifier) || !modifier ? 1 : modifier) *

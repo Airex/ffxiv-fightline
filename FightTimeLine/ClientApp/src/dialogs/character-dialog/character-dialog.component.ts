@@ -1,14 +1,28 @@
-import { Component, inject, Inject, Input, OnInit, ChangeDetectionStrategy } from "@angular/core";
-import {
-  UntypedFormBuilder,
-  UntypedFormControl,
-  UntypedFormGroup,
-} from "@angular/forms";
+import { ChangeDetectionStrategy, Component, Inject } from "@angular/core";
 import { NZ_MODAL_DATA, NzModalRef } from "ng-zorro-antd/modal";
-import { IJobStats } from "src/core/Models";
-import { IGameService } from "src/services/game.service-interface";
-import { gameServiceToken } from "src/services/game.service-provider";
+import { IJobStats } from "../../core/Models";
+import {
+  CharacterDialogData,
+  CharacterDialogResult,
+  differsFromDefault,
+  MemberOption,
+  memberKey,
+  membersByParty,
+  sameStats,
+  shownEstimate,
+  StatGroup,
+  StatKey,
+  statGroups,
+  StatValues,
+  toStats,
+  toValues,
+} from "./character.model";
 
+/**
+ * Edits the stats of one job of the plan, and can take them from or save them to a member of a
+ * saved party. Closes with nothing when there is nothing to save or the dialog was cancelled,
+ * so an unchanged Save adds no undo step.
+ */
 @Component({
     selector: "app-character-dialog",
     templateUrl: "./character-dialog.component.html",
@@ -16,64 +30,108 @@ import { gameServiceToken } from "src/services/game.service-provider";
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
-export class CharacterDialogComponent implements OnInit {
-  data: IJobStats = inject(NZ_MODAL_DATA);
-  editForm: UntypedFormGroup;
-  submitted = false;
+export class CharacterDialogComponent {
+  readonly groups: StatGroup[];
+  private readonly fields: StatGroup["fields"];
+  values: StatValues;
+  readonly memberGroups: ReturnType<typeof membersByParty>;
+  /** The member chosen, by memberKey. */
+  member: string | null;
+  /** Whether Save writes the stats to the member chosen too. */
+  saveToMember: boolean;
 
   constructor(
-    private formBuilder: UntypedFormBuilder,
-    @Inject(gameServiceToken)
-    public gameService: IGameService,
-    public dialogRef: NzModalRef
-  ) {}
-
-  get f() {
-    return this.editForm.controls;
+    private dialogRef: NzModalRef<CharacterDialogComponent, CharacterDialogResult>,
+    @Inject(NZ_MODAL_DATA) public data: CharacterDialogData
+  ) {
+    this.groups = statGroups(data.job.role);
+    this.fields = this.groups.flatMap((g) => g.fields);
+    this.values = toValues(data.stats, this.fields.map((f) => f.key));
+    this.memberGroups = membersByParty(data.party?.members || []);
+    this.member = memberKey(data.party?.linked);
+    // the job is this member: its stats go on being theirs
+    this.saveToMember = !!this.member;
   }
 
-  ngOnInit(): void {
-    this.editForm = this.formBuilder.group({
-      weaponDamage: new UntypedFormControl(this.data.weaponDamage),
-      tenacity: new UntypedFormControl(this.data.tenacity),
-      attackMagicPotency: new UntypedFormControl(this.data.attackMagicPotency),
-      criticalHit: new UntypedFormControl(this.data.criticalHit),
-      determination: new UntypedFormControl(this.data.determination),
-      directHit: new UntypedFormControl(this.data.directHit),
-      hp: new UntypedFormControl(this.data.hp),
+  get selectedMember(): MemberOption | undefined {
+    return this.data.party?.members.find((m) => memberKey(m.ref) === this.member);
+  }
+
+  selectMember(key: string | null): void {
+    this.member = key;
+    this.saveToMember = !!key;
+  }
+
+  /** Puts the member's stats for the job in the fields; a stat they have not set is the role's. */
+  fillFromMember(): void {
+    const stats = this.selectedMember?.stats;
+    if (stats) {
+      this.values = toValues({ ...this.data.defaults, ...stats }, this.fields.map((f) => f.key));
+    }
+  }
+
+  trackMember(_: number, m: MemberOption): string {
+    return memberKey(m.ref);
+  }
+
+  get result(): IJobStats {
+    return toStats(this.values, this.fields, this.data.stats);
+  }
+
+  get changed(): boolean {
+    return !sameStats(this.result, this.data.stats);
+  }
+
+  /** What 100 potency of healing or shield comes to with the stats of the form; null without one. */
+  get estimate(): number | null {
+    return shownEstimate(this.data.estimate(this.result));
+  }
+
+  get hpMissing(): boolean {
+    return !this.values.hp;
+  }
+
+  get atDefaults(): boolean {
+    return this.fields.every((f) => !this.differs(f.key));
+  }
+
+  differs(key: StatKey): boolean {
+    return differsFromDefault(this.values, this.data.defaults, key);
+  }
+
+  /** Puts the role's typical stats in the fields it has a value for. Saving still decides. */
+  resetToDefaults(): void {
+    this.fields.forEach(({ key }) => {
+      const value = this.data.defaults[key];
+      if (value !== undefined && value !== null) {
+        this.values[key] = value;
+      }
     });
   }
 
-  submitForm(): void {
-    for (const i in this.editForm.controls) {
-      if (this.editForm.controls.hasOwnProperty(i)) {
-        this.editForm.controls[i].markAsDirty();
-        this.editForm.controls[i].updateValueAndValidity();
-      }
-    }
+  save(): void {
+    const member = this.saveToMember ? this.selectedMember : undefined;
+    const changed = this.changed;
+    this.dialogRef.close(changed || member ? { stats: this.result, changed, saveTo: member?.ref } : undefined);
   }
 
-  onSaveClick(): void {
-    this.submitted = true;
+  cancel(): void {
+    this.dialogRef.destroy();
+  }
 
-    if (this.editForm.invalid) {
-      Object.values(this.editForm.controls).forEach((it) => {
-        it.markAsTouched({ onlySelf: true });
-      });
+  /** Enter in a field saves, as in a form. */
+  onEnter(event: Event): void {
+    // Enter in the member search picks a member
+    if ((event as KeyboardEvent).isComposing || (event.target as HTMLElement)?.closest?.("nz-select")) {
       return;
     }
-    this.updateResult();
-
-    this.dialogRef.close({ data: this.data });
+    event.preventDefault();
+    // the field takes its typed value on blur: give it the value before reading the form
+    (event.target as HTMLElement)?.blur?.();
+    setTimeout(() => this.save());
   }
 
-  updateResult(): void {
-    this.data.weaponDamage = this.f.weaponDamage.value;
-    this.data.attackMagicPotency = this.f.attackMagicPotency.value;
-    this.data.criticalHit = this.f.criticalHit.value;
-    this.data.determination = this.f.determination.value;
-    this.data.directHit = this.f.directHit.value;
-    this.data.tenacity = this.f.tenacity.value;
-    this.data.hp = this.f.hp.value;
+  trackKey(_: number, f: { key: string }): string {
+    return f.key;
   }
 }
