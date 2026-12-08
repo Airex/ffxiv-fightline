@@ -1,57 +1,58 @@
-<div class="sidepanel-container">
-  <div class="sidepanel-full">
-    <div>{{ "component.multipleAttack.header" | translate }}</div>
-    <div *ngIf="distance">
-      <nz-statistic
-        [nzValue]="distance"
-        nzTitle="{{ 'component.multipleAttack.distance' | translate }}"
-      ></nz-statistic>
+<div class="sp-hero">
+  <div class="sp-hero-text">
+    <h2 class="sp-title">{{ "component.multipleAttack.header" | translate: { count: items.length } }}</h2>
+    <div class="sp-sub">
+      <span class="sp-time"><span nz-icon nzType="clock-circle"></span>{{ sorted[0]?.offset }} – {{ sorted[sorted.length - 1]?.offset }}</span>
+      <span class="sp-chip" nz-tooltip [nzTooltipTitle]="'component.multipleAttack.distanceHint' | translate">
+        <span nz-icon nzType="column-width"></span>{{ "component.multipleAttack.distance" | translate }} {{ span }}
+      </span>
     </div>
   </div>
-  <div *ngIf="data.mode === 'default'" class="sidepanel-full">
-    <nz-button-group>
-      <button
-        nz-button
-        nzType="primary"
-        #copyButton
-        (click)="copy(); copyButton.nzType = null"
-      >
-        {{ "component.multipleAttack.copy" | translate }}
-      </button>
-      <button nz-button nzType="primary" (click)="remove()" nzDanger>
-        {{ "component.multipleAttack.remove" | translate }}
-      </button>
-    </nz-button-group>
-  </div>
-  <sidepanel-area
-    header="{{ 'component.multipleAttack.selection' | translate }}"
-  >
-    <nz-tag *ngFor="let ab of items" [nzColor]="getColor(ab)" nzMode="default">
-      <span>
-        <i nz-icon nzType="clock-circle" theme="outline"></i>
-        <span class="abilityTime">{{ formatDate(ab.start) }}</span>
-        <span class="abilityName">{{ ab.attack.name }}</span>
-      </span>
-    </nz-tag>
-  </sidepanel-area>
-  <ng-template #saveSettingsTpl>
-    <button nz-button [nzSize]="'small'" nzType="primary"
-      (click)="$event.stopPropagation();$event.preventDefault();saveColor();">{{'component.singleAbility.save' | translate}}</button>
-  </ng-template>
-  <sidepanel-area
-    header="{{ 'component.multipleAttack.setColor' | translate }}"
-    [extra]="saveSettingsTpl"
-  >
-    <nz-select
-      nzPlaceHolder="{{ 'dialog.bossAttack.color' | translate }}"
-      nzAllowClear
-      [(ngModel)]="color"
-    >
-      <nz-option
-        *ngFor="let option of colors"
-        [nzLabel]="option"
-        [nzValue]="option"
-      ></nz-option>
-    </nz-select>
-  </sidepanel-area>
 </div>
+
+<div *ngIf="editable" class="sp-actions">
+  <button nz-button nzSize="small" (click)="copy()">
+    <span nz-icon nzType="copy"></span>{{ "component.multipleAttack.copy" | translate }}
+  </button>
+  <button nz-button nzSize="small" nzDanger (click)="remove()">
+    <span nz-icon nzType="delete"></span>{{ "component.multipleAttack.remove" | translate }}
+  </button>
+</div>
+
+<sidepanel-area *ngIf="editable" name="attacks.color" [header]="'component.multipleAttack.setColor' | translate">
+  <div class="swatches" role="group" [attr.aria-label]="'component.multipleAttack.setColor' | translate">
+    <button
+      type="button"
+      class="swatch none"
+      [attr.aria-pressed]="color === ''"
+      nz-tooltip
+      [nzTooltipTitle]="'component.multipleAttack.noColor' | translate"
+      [attr.aria-label]="'component.multipleAttack.noColor' | translate"
+      (click)="setColor('')"
+    ></button>
+    <button
+      *ngFor="let c of colors"
+      type="button"
+      class="swatch"
+      [style.background]="c.fill"
+      [style.border-color]="c.edge"
+      [attr.aria-pressed]="color === c.name"
+      nz-tooltip
+      [nzTooltipTitle]="'component.multipleAttack.colors.' + c.name | translate"
+      [attr.aria-label]="'component.multipleAttack.colors.' + c.name | translate"
+      (click)="setColor(c.name)"
+    ></button>
+  </div>
+</sidepanel-area>
+
+<sidepanel-area name="attacks.selection" [header]="'component.multipleAttack.selection' | translate" [count]="items.length">
+  <ul class="sp-list">
+    <li *ngFor="let ab of sorted; trackBy: trackById">
+      <button type="button" class="sp-row-btn" (click)="select(ab)">
+        <span class="sp-row-time">{{ ab.offset }}</span>
+        <span class="dot" [ngClass]="typeClass(ab)" aria-hidden="true"></span>
+        <span class="sp-row-name">{{ ab.attack.name }}</span>
+      </button>
+    </li>
+  </ul>
+</sidepanel-area>

@@ -98,7 +98,7 @@
   </span>
 </toolbar>
 <planArea #planArea (action)="onAction($event)"></planArea>
-<sidepanel #sidepanel></sidepanel>
+<sidepanel #sidepanel (closed)="planArea.clearSelection()"></sidepanel>
 <ng-progress
   #progressBar
   [speed]="500"

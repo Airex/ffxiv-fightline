@@ -1,16 +1,10 @@
-import { Component, OnDestroy, Inject } from "@angular/core";
-import * as S from "../../services/index";
-import { Holders } from "../../core/Holders";
-import { Utils } from "../../core/Utils";
-import * as Index from "../../core/Maps/index";
-import { VisStorageService } from "src/services/VisStorageService";
-import { DispatcherPayloads } from "src/services/dispatcher.service";
+import { Component, Inject, OnDestroy } from "@angular/core";
 import { Subscription } from "rxjs";
-import {
-  ISidePanelComponent,
-  SIDEPANEL_DATA,
-  SidepanelParams,
-} from "../sidepanel/ISidePanelComponent";
+import * as M from "../../core/Models";
+import { BossAttackMap } from "../../core/Maps/BossAttackMap";
+import { DispatcherPayloads, DispatcherService } from "../../services/dispatcher.service";
+import { ISidePanelComponent, SIDEPANEL_DATA, SidepanelParams } from "../sidepanel/ISidePanelComponent";
+import { ATTACK_COLORS, formatGap, sharedColor } from "../sidepanel/sidepanel.model";
 
 @Component({
   selector: "multipleAttack",
@@ -18,85 +12,66 @@ import {
   styleUrls: ["./multipleAttack.component.css"],
 })
 export class MultipleAttackComponent implements OnDestroy, ISidePanelComponent {
+  readonly colors = ATTACK_COLORS;
+  items: BossAttackMap[];
+  sorted: BossAttackMap[] = [];
+  /** The time from the first selected attack to the last. */
+  span = "";
+  /** The colour all of them have: "" for none, undefined when they differ. */
+  color: string | undefined;
+  private sub: Subscription;
+
   constructor(
-    private visStorage: VisStorageService,
     @Inject("DispatcherPayloads")
-    private dispatcher: S.DispatcherService<DispatcherPayloads>,
+    private dispatcher: DispatcherService<DispatcherPayloads>,
     @Inject(SIDEPANEL_DATA) public data: SidepanelParams
   ) {
-    this.items = this.data.items.sort(
-      (a: Index.BossAttackMap, b: Index.BossAttackMap) =>
-        a.startAsNumber - b.startAsNumber
-    );
-    this.holders = this.visStorage.holders;
-
-    this.sub = this.data.refresh.subscribe(() => {
-      this.refresh();
-    });
-
+    this.items = this.data.items as BossAttackMap[];
+    this.sub = this.data.refresh.subscribe(() => this.refresh());
     this.refresh();
   }
 
-  colors = ["red", "blue", "pink", "purple", "green", "orange", "silver"];
-
-  color: string;
-  isSameName: boolean;
-  holders: Holders;
-  items: any[];
-  distance: string;
-  sub: Subscription;
-
-  get ability(): any {
-    return this.items[0];
+  get editable(): boolean {
+    return this.data.mode === "default";
   }
 
   refresh() {
-    const distinct = (value, index, self) => {
-      return self.indexOf(value) === index;
-    };
-    this.isSameName =
-      this.items.map((value) => value.attack.name).filter(distinct).length <= 1;
-    if (this.items.length === 2) {
-      this.distance = Utils.formatTime(
-        new Date(
-          Math.abs(this.items[0].startAsNumber - this.items[1].startAsNumber) +
-          new Date(2000,1,1,0,0,0).valueOf() as number
-        )
-      );
-    }
+    // sorted apart: the panel keeps the items in the order they were selected
+    this.sorted = [...this.items].sort((a, b) => a.startAsNumber - b.startAsNumber);
+    const first = this.sorted[0];
+    const last = this.sorted[this.sorted.length - 1];
+    this.span = first && last ? formatGap(first.startAsNumber, last.startAsNumber) : "";
+    this.color = sharedColor(this.items.map(i => i.attack.color));
+  }
+
+  typeClass(ab: BossAttackMap): string {
+    return ab.attack.type === M.DamageType.Physical
+      ? "physical"
+      : ab.attack.type === M.DamageType.Magical ? "magical" : "";
+  }
+
+  select(ab: BossAttackMap) {
+    this.dispatcher.dispatch("similarClick", ab.id);
   }
 
   remove() {
-    this.dispatcher.dispatch(
-      "attacksRemove",
-      this.items.map((p) => p.id)
-    );
+    this.dispatcher.dispatch("attacksRemove", this.items.map(p => p.id));
   }
 
   copy() {
-    this.dispatcher.dispatch(
-      "attackCopy",
-      this.items.map((t) => t.id)
-    );
+    this.dispatcher.dispatch("attackCopy", this.sorted.map(t => t.id));
   }
 
-  formatDate(date: Date): string {
-    return Utils.formatTime(date);
+  /** Colours them at once: it was chosen first and saved with a button of its own. */
+  setColor(color: string) {
+    this.dispatcher.dispatch("attacksSetColor", { ids: this.items.map(i => i.id), color: color || undefined });
   }
 
-  getColor(ab: Index.BossAttackMap) {
-    const it = ab.attack;
-    return it.type === 1 ? "red" : it.type === 2 ? "blue" : "";
+  trackById(_: number, v: { id: string }) {
+    return v.id;
   }
 
   ngOnDestroy(): void {
     this.sub.unsubscribe();
-  }
-
-  saveColor() {
-    this.dispatcher.dispatch("attacksSetColor", {
-      ids: this.items.map((i) => i.id),
-      color: this.color,
-    });
   }
 }

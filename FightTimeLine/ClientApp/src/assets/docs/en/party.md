@@ -21,35 +21,36 @@ A bar with a note has a small marker, so you can tell at a glance where a note w
 
 Click a placed ability to see:
 
-- its time and the game's description of the ability;
-- **Used on**: for abilities cast on one person, every use of the ability and who it targets. Click a time to jump to it;
-- **Covered**: the boss attacks that land while its effect is active;
-- **Covered OGCDs**: for damage buffs, the oGCDs your party uses inside the buff;
-- **Settings** for this one use. Change them, then click **Save**:
+- its time, how long its effect lasts, its job and the game's description of the ability;
+- **Settings** for this one use. Change them, then click **Save**, or **Cancel** to put back the saved ones. What you change is kept while you work on the plan, until you save it:
   - **Target**: who the ability is used on, such as the target of a single-target mitigation or shield;
   - **Note**: free text for your party, shown in the side panel and the [tables](#tables);
   - **Activated in**: a delay in seconds before the status starts;
-  - **Shield?**, **Critical**, **Changes target** and other switches, for abilities whose effect depends on them.
+  - **Shield**, **Critical**, **Changes target** and other switches, for abilities whose effect depends on them;
+- **Used on**: for abilities cast on one person, every use of the ability and who it targets. Click one to select it;
+- **Covered**: the boss attacks that land while its effect is active. Click one to select it;
+- **Covered OGCDs**: for damage buffs, the oGCDs your party uses inside the buff. Click one to select it.
 
-Which settings appear depends on the ability.
+Which settings appear depends on the ability. Point at ⓘ next to a setting to see what it does.
 
 ## The ability row
 
-Click the name of an ability on the left to see its description and:
+Click the name of an ability on the left to see its job, its recast time, its description and:
 
 - **Compact view**: draws the row thinner. Double-clicking the name does the same.
-- **Hide**: hides the row. Restore it from the job's panel.
-- **Clear**: removes every use of this ability.
+- **Hide**: hides the row. Show it again from the job's panel.
+- **Clear**: removes every use of this ability. The line says how many there are.
+- **Uses**: the times the ability is used. Click one to select it.
 
 ## The job
 
 Click the name of a job on the left to see:
 
-- **Remove**: removes the job and everything it uses.
 - **Compact view**: draws all its rows thinner.
+- **Remove**: removes the job and everything it uses.
 - **Stats**: main attribute, weapon damage, tenacity, critical hit, determination, direct hit and HP. Click **Edit** to enter your own gear's numbers. They are used to estimate shield and heal sizes and to tell how much damage the job survives. Each job starts with typical stats for its role.
-- **Hidden abilities**: the rows you hid. Click × on one to show it again, or **Restore all**.
-- **Filter**: shows or hides ability types for this job only. A checkbox that is neither on nor off follows the main [Filter](#view-filter). Click **Reset** to go back to that.
+- **Hidden abilities**: the rows you hid. Click the eye of one to show it again, or **Restore all**.
+- **Filter**: shows or hides ability types for this job only. Each type has three choices: **Filter** follows the main [Filter](#view-filter), **Show** and **Hide** decide for this job. The number next to the title counts the types the job decides; **Reset** gives them all back to the main Filter.
 
 Drag a job's name up or down to change the order of the jobs. Double-click it to collapse the job.
 

@@ -1,14 +1,38 @@
-.abilityName {
-  margin-left: 3px;
-  margin-right: 3px;
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
-.icon {
-  width: 36px;
-  height: 36px;
-  border-radius: 5px;
+.swatch {
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  cursor: pointer;
+  height: 26px;
+  padding: 0;
+  width: 26px;
 }
 
-.abilityTime {
-  margin-left: 3px;
+.swatch[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
+}
+
+.swatch.none {
+  background: linear-gradient(135deg, transparent 45%, var(--ink-soft) 45%, var(--ink-soft) 55%, transparent 55%), var(--surface);
+}
+
+.dot {
+  background: var(--ink-soft);
+  border-radius: 50%;
+  flex: none;
+  height: 8px;
+  width: 8px;
+}
+
+.dot.physical {
+  background: var(--physical);
+}
+
+.dot.magical {
+  background: var(--magical);
 }

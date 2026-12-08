@@ -1,116 +1,104 @@
-import { Component, OnDestroy, Inject } from "@angular/core";
-import * as M from "../../core/Models";
-import * as S from "../../services/index";
-import { Holders } from "../../core/Holders";
-import { AbilityMap } from "../../core/Maps/index";
-import { Utils } from "../../core/Utils";
-import { DomSanitizer } from "@angular/platform-browser";
-import { FFXIVApiService } from "src/services/FFxivApiService";
-import { VisStorageService } from "src/services/VisStorageService";
-import { DispatcherPayloads } from "src/services/dispatcher.service";
+import { Component, Inject, OnDestroy } from "@angular/core";
+import { DomSanitizer, SafeHtml } from "@angular/platform-browser";
 import { Subscription } from "rxjs";
+import * as M from "../../core/Models";
+import { AbilityMap } from "../../core/Maps/AbilityMap";
+import { AbilityUsageMap } from "../../core/Maps/AbilityUsageMap";
+import { Utils } from "../../core/Utils";
+import { FFXIVApiService } from "../../services/FFxivApiService";
+import { VisStorageService } from "../../services/VisStorageService";
+import { DispatcherPayloads, DispatcherService } from "../../services/dispatcher.service";
 import { ISidePanelComponent, SIDEPANEL_DATA, SidepanelParams } from "../sidepanel/ISidePanelComponent";
+import { descriptionField, descriptionLines } from "../sidepanel/sidepanel.model";
 
-
+/** The row of one ability of a job, chosen by its name on the left. */
 @Component({
   selector: "job-ability",
   templateUrl: "./jobAbility.component.html",
   styleUrls: ["./jobAbility.component.css"],
 })
 export class JobAbilityComponent implements OnDestroy, ISidePanelComponent {
-
-  description: any = "";
-  compactView: boolean;
-  items: any[];
-  holders: Holders;
-  sub: Subscription;
+  description: SafeHtml | undefined;
+  compactView = false;
+  uses: AbilityUsageMap[] = [];
+  items: AbilityMap[];
+  private subs = new Subscription();
+  private descriptionFor: string | undefined;
 
   constructor(
     private visStorage: VisStorageService,
     private xivapi: FFXIVApiService,
     private sanitizer: DomSanitizer,
-    @Inject("DispatcherPayloads") private dispatcher: S.DispatcherService<DispatcherPayloads>,
+    @Inject("DispatcherPayloads") private dispatcher: DispatcherService<DispatcherPayloads>,
     @Inject(SIDEPANEL_DATA) public data: SidepanelParams
   ) {
-    this.items = this.data.items;
-    this.holders = this.visStorage.holders;
-    this.sub = this.data.refresh.subscribe(() => {
-      this.refresh();
-    });
+    this.items = this.data.items as AbilityMap[];
+    this.subs.add(this.data.refresh.subscribe(() => this.refresh()));
     this.refresh();
-
   }
 
   get it(): AbilityMap {
     return this.items[0];
   }
 
-
   get ability(): M.IAbility {
     return this.it.ability;
   }
 
-  getType(id: number): string {
-    return M.DamageType[id];
+  get editable(): boolean {
+    return this.data.mode === "default";
   }
 
   compact() {
-    setTimeout(() => {
-      this.dispatcher.dispatch("toggleJobAbilityCompactView", this.it.id);
-    }, 1);
+    this.dispatcher.dispatch("toggleJobAbilityCompactView", this.it.id);
   }
 
-  hide(ab: AbilityMap) {
-    this.dispatcher.dispatch("hideJobAbility", ab.id);
+  hide() {
+    this.dispatcher.dispatch("hideJobAbility", this.it.id);
   }
 
-  clear(ab: AbilityMap) {
-    this.dispatcher.dispatch("clearJobAbility", ab.id);
+  clear() {
+    this.dispatcher.dispatch("clearJobAbility", this.it.id);
   }
 
-  fill(ab: AbilityMap) {
-    this.dispatcher.dispatch("fillJobAbility", ab.id);
+  select(use: AbilityUsageMap) {
+    this.dispatcher.dispatch("abilityClick", use.id);
   }
 
-  getTranslationProperty(lang: M.SupportedLanguages) {
-    switch (lang) {
-      case M.SupportedLanguages.en:
-        return "Description_en";
-      case M.SupportedLanguages.de:
-        return "Description_de";
-      case M.SupportedLanguages.fr:
-        return "Description_fr";
-      case M.SupportedLanguages.ja:
-        return "Description_ja";
-      default:
-        return "Description";
-    }
+  trackById(_: number, v: { id: string }) {
+    return v.id;
   }
 
   refresh() {
-    this.compactView = this.it.isCompact;
-
-    if (this.ability.xivDbId) {
-      this.xivapi.loadDescription(this.ability.xivDbType, this.ability.xivDbId)
-        .subscribe(a => {
-          if (!a) { return; }
-          const propName = this.getTranslationProperty(this.visStorage.presenter.language);
-          const description = a[propName];
-          if (description) {
-            const trimmed = description.replace(new RegExp("\\n+", "g"), "<br />").replace(new RegExp("(<br />)+", "g"), "<br/>");
-            this.description = this.sanitizer.bypassSecurityTrustHtml(Utils.sanitizeDescription(trimmed));
-          } else {
-            this.description = "";
-          }
-        });
+    if (!this.it) {
+      return;
     }
-  }
-
-  calculateDefs() {
+    this.compactView = this.it.isCompact;
+    this.uses = this.visStorage.holders.itemUsages
+      .getByAbility(this.it.id)
+      .sort((a, b) => a.startAsNumber - b.startAsNumber);
+    this.loadDescription();
   }
 
   ngOnDestroy(): void {
-    this.sub.unsubscribe();
+    this.subs.unsubscribe();
   }
 
+  private loadDescription() {
+    const ability = this.ability;
+    const field = descriptionField(this.visStorage.presenter.language);
+    const key = `${ability.xivDbType}|${ability.xivDbId}|${field}`;
+    if (!ability.xivDbId || key === this.descriptionFor) {
+      return;
+    }
+    this.descriptionFor = key;
+    this.subs.add(
+      this.xivapi.loadDescription(ability.xivDbType, ability.xivDbId).subscribe(a => {
+        const text = a?.[field] || a?.Description;
+        this.description = text
+          ? this.sanitizer.bypassSecurityTrustHtml(Utils.sanitizeDescription(descriptionLines(text)))
+          : undefined;
+      })
+    );
+  }
 }

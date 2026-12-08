@@ -1,59 +1,74 @@
 import {
   Component,
-  Input,
+  EventEmitter,
   Injector,
+  Input,
   NgZone,
+  OnDestroy,
+  Output,
+  Type,
+  ViewEncapsulation,
 } from "@angular/core";
 import { ComponentPortal, Portal } from "@angular/cdk/portal";
-import { SingleAbilityComponent } from "../../components/singleAbility/singleAbility.component";
-import { SingleAttackComponent } from "../../components/singleAttack/singleAttack.component";
-import { MultipleAbilityComponent } from "../../components/multipleAbility/multipleAbility.component";
-import { MultipleAttackComponent } from "../../components/multipleAttack/multipleAttack.component";
-import { MultipleDownTimeComponent } from "../../components/multipleDowntime/multipleDowntime.component";
-import * as JobComponent from "../../components/job/job.component";
-import * as JobAbilityComponent from "../../components/jobAbility/jobAbility.component";
-import { DownTimeComponent } from "../../components/downtime/downtime.component";
-import * as BaseHolder from "../../core/Holders/BaseHolder";
-import { Holders } from "../../core/Holders";
-import { VisStorageService } from "src/services/VisStorageService";
 import { NzResizeEvent } from "ng-zorro-antd/resizable";
 import { Subject } from "rxjs";
-import {
-  SidePanelMode,
-  SidepanelParams,
-  SIDEPANEL_DATA,
-} from "./ISidePanelComponent";
+import { SingleAbilityComponent } from "../singleAbility/singleAbility.component";
+import { SingleAttackComponent } from "../singleAttack/singleAttack.component";
+import { MultipleAbilityComponent } from "../multipleAbility/multipleAbility.component";
+import { MultipleAttackComponent } from "../multipleAttack/multipleAttack.component";
+import { MultipleDownTimeComponent } from "../multipleDowntime/multipleDowntime.component";
+import { JobComponent } from "../job/job.component";
+import { JobAbilityComponent } from "../jobAbility/jobAbility.component";
+import { DownTimeComponent } from "../downtime/downtime.component";
 import { WarningsComponent } from "../warnings/warnings.component";
+import { IForSidePanel } from "../../core/Holders/BaseHolder";
+import { Holders } from "../../core/Holders";
+import { VisStorageService } from "../../services/VisStorageService";
+import { SidePanelMode, SidepanelParams, SIDEPANEL_DATA } from "./ISidePanelComponent";
+import { clampWidth, kindKey, loadWidth, PANEL_WIDTH, selectionKey, SidePanelContent, stillThere } from "./sidepanel.model";
 
 export type SidePanelInput =
   | { items: string[]; group?: string; what?: string }
   | string;
 
+/** The view for one item and the one for several, by what the items are. */
+const VIEWS: Record<SidePanelContent, [Type<unknown>, Type<unknown>?]> = {
+  ability: [SingleAbilityComponent, MultipleAbilityComponent],
+  bossAbility: [SingleAttackComponent, MultipleAttackComponent],
+  job: [JobComponent],
+  jobAbility: [JobAbilityComponent],
+  downtime: [DownTimeComponent, MultipleDownTimeComponent],
+  warnings: [WarningsComponent],
+};
+
+/**
+ * The panel on the right that shows what is selected. The views it shows are drawn in its
+ * drawer, which sits in the overlay of the page: the styles they share are global, and named
+ * `sp-`, so they reach them there.
+ */
 @Component({
   selector: "sidepanel",
   templateUrl: "./sidepanel.component.html",
   styleUrls: ["./sidepanel.component.css"],
+  encapsulation: ViewEncapsulation.None,
 })
-export class SidepanelComponent {
-  sideNavOpened: boolean = false;
-  items: BaseHolder.IForSidePanel[];
+export class SidepanelComponent implements OnDestroy {
+  sideNavOpened = false;
+  items: IForSidePanel[] = [];
   holders: Holders;
-  selectedPortal: Portal<any>;
-  key: string;
-  refresher: Subject<void> = new Subject<void>();
-  width = 300;
-  id = -1;
-
-  componentMap = {
-    ability: [SingleAbilityComponent, MultipleAbilityComponent],
-    bossAbility: [SingleAttackComponent, MultipleAttackComponent],
-    job: [JobComponent.JobComponent],
-    jobAbility: [JobAbilityComponent.JobAbilityComponent],
-    downtime: [DownTimeComponent, MultipleDownTimeComponent],
-    warnings: [WarningsComponent],
-  };
+  selectedPortal: Portal<unknown> | undefined;
+  /** What is shown: the kind of the items, or "warnings". */
+  content: SidePanelContent | undefined;
+  key: string | undefined;
+  refresher = new Subject<void>();
+  width: number;
+  private frame = -1;
+  private release: ReturnType<typeof setTimeout> | undefined;
 
   @Input() mode: SidePanelMode = "default";
+
+  /** The panel was closed by its close button or Escape: what is selected is let go too. */
+  @Output() closed = new EventEmitter<void>();
 
   constructor(
     private visStorage: VisStorageService,
@@ -61,120 +76,131 @@ export class SidepanelComponent {
     private ngZone: NgZone
   ) {
     this.holders = this.visStorage.holders;
+    this.width = loadWidth(this.storage, this.viewport);
+  }
+
+  get kind(): string | undefined {
+    return kindKey(this.content, this.count);
+  }
+
+  get count(): number {
+    return this.content === "warnings" ? this.holders.warnings?.length || 0 : this.items.length;
   }
 
   onResize({ width }: NzResizeEvent): void {
-    cancelAnimationFrame(this.id);
-    this.id = requestAnimationFrame(() => {
-      this.width = width!;
+    cancelAnimationFrame(this.frame);
+    this.frame = requestAnimationFrame(() => {
+      this.width = clampWidth(width!, this.viewport);
     });
   }
 
-  private calculateKey(its: BaseHolder.IForSidePanel[]) {
-    return its.sort().reduce((p, c) => p + c.id, "");
+  onResizeEnd(): void {
+    this.storage?.setItem(PANEL_WIDTH.key, String(this.width));
   }
 
-  refresh() {
-    if (this.sideNavOpened && this.refresher) {
-      this.refresher.next();
-      return false;
-      //todo: check for ids in component return this.holders.isIn(this.items.map(t => (t as any).id))
+  onKeydown(event: KeyboardEvent): void {
+    if (event.key !== "Escape" || event.defaultPrevented || isEditable(event.target)) {
+      return;
     }
-
-    if (this.sideNavOpened) this.sideNavOpened = false;
-
-    return false;
+    event.preventDefault();
+    this.dismiss();
   }
 
-  public setSidePanel(eventData: SidePanelInput) {
-    this.ngZone.run(() => {
-      if (typeof eventData === "object") {
-        if (
-          eventData &&
-          ((eventData.items && eventData.items.length > 0) ||
-            (eventData.group && eventData.what === "group-label"))
-        ) {
-          const items = this.getItems(eventData.items || [eventData.group]);
-          if (items && items.length > 0) {
-            this.setItems(items, this.mode);
-            if (!this.sideNavOpened) {
-              this.sideNavOpened = true;
-            }
-            return;
-          }
-        }
-      }
-      if (typeof eventData === "string") {
-        this.setItems(eventData, this.mode);
-        if (!this.sideNavOpened) {
-          this.sideNavOpened = true;
-        }
-        return;
-      }
-      this.setItems([], this.mode);
-      if (this.sideNavOpened) this.sideNavOpened = false;
-    });
+  /** Closed by whoever uses the page. */
+  dismiss(): void {
+    this.close();
+    this.closed.emit();
   }
 
-  getItems(items: any[]): any[] {
-    return [
-      ...this.holders.bossAttacks.getByIds(items),
-      ...this.holders.itemUsages.getByIds(items),
-      ...this.holders.stances.getByIds(items),
-      ...this.holders.jobs.getByIds(items),
-      ...this.holders.abilities.getByIds(items),
-      ...this.holders.bossDownTime.getByIds(items),
-    ];
-  }
-
-  setItems(
-    data: BaseHolder.IForSidePanel[] | string,
-    mode: SidePanelMode = "default"
-  ): void {
-    let componentName = "";
-    let newKey = "";
-    if (typeof data === "string") {
-      componentName = data;
-      this.items = [];
-      newKey = data;
-    } else {
-      componentName = data[0]?.sidePanelComponentName;
-      this.items = data;
-      newKey = this.calculateKey(this.items);
+  /**
+   * Shows the selection as the plan has it now. An item the plan no longer has (removed, or
+   * taken back by an undo) is left out, and the panel closes when none is left: it went on
+   * showing what was not there any more.
+   */
+  refresh(): void {
+    if (!this.sideNavOpened) {
+      return;
     }
-
-    if (newKey === this.key) {
+    if (this.content === "warnings") {
       this.refresher.next();
       return;
     }
-
-    this.key = newKey;
-
-    const componentType = this.createComponent(
-      componentName,
-      this.items.length > 1
-    );
-
-    if (componentType) {
-      const injector = this.createInjector({
-        items: this.items,
-        mode: mode,
-        refresh: this.refresher,
-      });
-
-      let component = new ComponentPortal(componentType, null, injector);
-
-      if (component) {
-        this.selectedPortal = component;
-      }
+    const left = stillThere(this.items, ids => this.getItems(ids));
+    if (left.length === 0) {
+      this.close();
+    } else if (left.length !== this.items.length) {
+      this.setItems(left, this.mode);
+    } else {
+      // the views hold this array: they see the items as the plan has them now
+      this.items.splice(0, this.items.length, ...left);
+      this.refresher.next();
     }
   }
 
-  createComponent(name: string, isMany: boolean = false) {
-    if (name) {
-      const [one, many] = this.componentMap[name];
-      return isMany ? many : one;
+  public setSidePanel(eventData: SidePanelInput | null | undefined) {
+    this.ngZone.run(() => {
+      if (typeof eventData === "string") {
+        this.open(eventData);
+        return;
+      }
+      const wanted = eventData?.items?.length
+        ? eventData.items
+        : eventData?.group && eventData.what === "group-label" ? [eventData.group] : [];
+      const items = this.getItems(wanted);
+      if (items.length > 0) {
+        this.open(items);
+      } else {
+        this.close();
+      }
+    });
+  }
+
+  getItems(ids: (string | number)[]): IForSidePanel[] {
+    if (!ids?.length) {
+      return [];
     }
+    const h = this.holders;
+    return [
+      ...h.bossAttacks.getByIds(ids),
+      ...h.itemUsages.getByIds(ids),
+      ...h.stances.getByIds(ids),
+      ...h.jobs.getByIds(ids),
+      ...h.abilities.getByIds(ids),
+      ...h.bossDownTime.getByIds(ids),
+    ] as IForSidePanel[];
+  }
+
+  /** Shows the items, or what is named; false when there is no view for them. */
+  setItems(data: IForSidePanel[] | string, mode: SidePanelMode = this.mode): boolean {
+    const named = typeof data === "string";
+    const content = (named ? data : data.find(i => i?.sidePanelComponentName)?.sidePanelComponentName) as
+      | SidePanelContent
+      | undefined;
+    const view = content && VIEWS[content];
+    if (!view) {
+      // a stance has no view: the panel showed what it showed before
+      return false;
+    }
+    // one kind at a time: a view for attacks cannot show the abilities selected with them
+    const items = named ? [] : data.filter(i => i.sidePanelComponentName === content);
+    const newKey = named ? data : selectionKey(items);
+
+    if (newKey === this.key && this.selectedPortal) {
+      this.items.splice(0, this.items.length, ...items);
+      this.refresher.next();
+      return true;
+    }
+
+    this.key = newKey;
+    this.content = content;
+    this.items = items;
+    const [one, many] = view;
+    this.selectedPortal = new ComponentPortal(
+      items.length > 1 && many ? many : one,
+      null,
+      this.createInjector({ items: this.items, mode, refresh: this.refresher })
+    );
+    return true;
   }
 
   createInjector(dataToPass: SidepanelParams): Injector {
@@ -184,4 +210,53 @@ export class SidepanelComponent {
       name: "Sidepanel injector",
     });
   }
+
+  ngOnDestroy(): void {
+    cancelAnimationFrame(this.frame);
+    clearTimeout(this.release);
+    this.refresher.complete();
+  }
+
+  private open(what: IForSidePanel[] | string) {
+    if (this.setItems(what, this.mode)) {
+      this.sideNavOpened = true;
+    } else {
+      this.close();
+    }
+  }
+
+  /**
+   * Lets go of what was shown, and of the view once the drawer has slid away (it slides out
+   * empty otherwise), so that the view stops listening.
+   */
+  private close() {
+    this.sideNavOpened = false;
+    this.key = undefined;
+    this.content = undefined;
+    // a new array: the view still reads the one it was given while the drawer slides out
+    this.items = [];
+    clearTimeout(this.release);
+    this.release = setTimeout(() => {
+      if (!this.sideNavOpened) {
+        this.selectedPortal = undefined;
+      }
+    }, 300);
+  }
+
+  private get storage(): Storage | undefined {
+    try {
+      return window.localStorage;
+    } catch {
+      return undefined;
+    }
+  }
+
+  private get viewport(): number {
+    return window.innerWidth || PANEL_WIDTH.initial;
+  }
+}
+
+function isEditable(target: EventTarget | null): boolean {
+  const el = target as HTMLElement | null;
+  return !!el && (!!el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName));
 }

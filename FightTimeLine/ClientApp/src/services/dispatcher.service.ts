@@ -21,6 +21,8 @@ export type DispatcherPayloads = {
     id: string;
     data: IJobStats;
   };
+  /** Opens the dialog for the stats of the job with this id. */
+  editJobStats: string;
   similarClick: string;
   similarAllClick: string[];
   abilityClick: string;

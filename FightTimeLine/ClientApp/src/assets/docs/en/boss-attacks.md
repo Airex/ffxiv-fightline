@@ -24,8 +24,8 @@ The **FFLogs sync** and **Phases sync** tabs are for [boss templates](#templates
 
 Click an attack to see:
 
-- its time, type, tags, source and description, with an ✎ button to edit it;
-- **Pinned**: an attack imported from FFLogs comes either from the boss's casts or from the damage your party took, and the Filter shows only one of the two (see [Filter and View options](#view-filter)). A pinned attack is shown whichever one you choose;
+- its time, type, tags, source, raw damage and description, with an ✎ button to edit it;
+- **Pin** (the pin button, for imported attacks only): an attack imported from FFLogs comes either from the boss's casts or from the damage your party took, and the Filter shows only one of the two (see [Filter and View options](#view-filter)). A pinned attack is shown whichever one you choose;
 - **Copy**: copies the attack and turns on the *Copy & Paste* tool. Double-click the boss row to paste it at that time, then click **Done**.
 - the mitigation for this attack, explained in [Checking mitigation](#mitigation);
 - **Similar**: every attack with the same name. Click a time to jump to it, or **select all** to select every one of them.
@@ -35,9 +35,10 @@ Click an attack to see:
 
 Select several attacks with **Ctrl**+click, or with *select all* in *Similar*. The side panel then shows:
 
-- **Distance**: the time between the first two selected attacks. Select exactly two to measure the gap between them;
+- **Distance**: the time from the first selected attack to the last. Select two to measure the gap between them;
 - **Copy** and **Remove** for all of them;
-- **Set Color** to colour all of them at once.
+- **Set Color**: click a colour to colour all of them at once, or the crossed-out circle to take their colour away;
+- **Selection**: the selected attacks in time order. Click one to select only it.
 
 To duplicate a whole sequence, select it, click **Copy**, and double-click the boss row where the copy should start. The attacks keep their spacing.
 
@@ -49,4 +50,4 @@ Phases mark parts of the fight, such as downtime, intermissions or adds. They sh
 2. Double-click the boss row where the phase starts, then where it ends. The top bar says which of the two it waits for.
 3. Click **Done** in the top bar, or press **Esc**, to finish.
 
-Click a phase to give it a **comment** (its name) and a **colour**, or to **Remove** it. If phases overlap, clicking there lists all of them. Turn on **View → Phases in party area** to see the bands behind your party's rows too.
+Click a phase to give it a **comment** (its name: press **Enter** or click **Save**) and a **colour**, or to **Remove** it. **+** after the colours picks any other colour. If phases overlap, clicking there lists all of them: choose one. Turn on **View → Phases in party area** to see the bands behind your party's rows too.

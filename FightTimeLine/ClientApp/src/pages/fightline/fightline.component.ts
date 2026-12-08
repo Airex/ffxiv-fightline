@@ -1057,14 +1057,18 @@ export class FightLineComponent implements OnInit, OnDestroy {
 
     dispatcher.on("attacksSetColor").subscribe(({ ids, color }) => {
       this.fightLineController.combineAndExecute(
-        ids.map((id) => {
-          const ba = this.visStorage.holders.bossAttacks.get(id);
-          return new ChangeBossAttackCommand(
-            id,
-            { ...ba.attack, color: color },
-            false
-          );
-        })
+        ids
+          .filter((id) => this.visStorage.holders.bossAttacks.get(id))
+          .map((id) => {
+            const { color: _, ...attack } = this.visStorage.holders.bossAttacks.get(id).attack;
+            // the attack is replaced: merged into it, no colour could take its colour away
+            return new ChangeBossAttackCommand(
+              id,
+              color ? { ...attack, color } : attack,
+              false,
+              true
+            );
+          })
       );
     });
 
@@ -1119,6 +1123,18 @@ export class FightLineComponent implements OnInit, OnDestroy {
 
     dispatcher.on("changeJobStats").subscribe((value) => {
       this.fightLineController.setJobStats(value.id, value.data);
+    });
+
+    dispatcher.on("editJobStats").subscribe((id) => {
+      const job = this.visStorage.holders.jobs.get(id);
+      if (!job) {
+        return;
+      }
+      this.dialogService.openCharacterDialog({ ...job.stats }, (value) => {
+        if (value) {
+          this.fightLineController.setJobStats(id, value.data);
+        }
+      });
     });
 
     dispatcher.on("toggleAttackPin").subscribe((value) => {

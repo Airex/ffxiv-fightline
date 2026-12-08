@@ -1,20 +1,17 @@
-<div class="sidepanel-container">
-  <sidepanel-area header="{{'component.multiplePhases.header' | translate}}">
-    <nz-list #parses [nzDataSource]="its" [nzRenderItem]="item" nzSize="small">
-      <ng-template #item let-item>
-        <nz-list-item (click)="onSelectClick(item)" [ngClass]="{downtime:true}"
-          [ngStyle]="{'background-color': item.color}">
-          <nz-list-item-meta [nzTitle]="nzTitle" [nzDescription]="nzDescription">
-            <ng-template #nzTitle>
-              <strong style="font-size: large">{{item.comment}}</strong><span class="example-spacer"></span>
-            </ng-template>
-            <ng-template #nzDescription>
-              <i nz-icon nzType="clock-circle" theme="outline"></i><span
-                class="time">{{formatDate(item.start)}}-{{formatDate(item.end)}}</span>
-            </ng-template>
-          </nz-list-item-meta>
-        </nz-list-item>
-      </ng-template>
-    </nz-list>
-  </sidepanel-area>
+<div class="sp-hero">
+  <div class="sp-hero-text">
+    <h2 class="sp-title">{{ "component.multiplePhases.header" | translate: { count: items.length } }}</h2>
+    <div class="sp-sub">{{ "component.multiplePhases.hint" | translate }}</div>
+  </div>
+</div>
+<div class="list">
+  <ul class="sp-list">
+    <li *ngFor="let r of rows; trackBy: trackById">
+      <button type="button" class="sp-row-btn" (click)="select(r.id)">
+        <span class="swatch" [style.background]="r.color || null" aria-hidden="true"></span>
+        <span class="sp-row-name">{{ r.comment || ("component.downtime.phase" | translate) }}</span>
+        <span class="sp-row-time">{{ r.from }} – {{ r.to }}</span>
+      </button>
+    </li>
+  </ul>
 </div>

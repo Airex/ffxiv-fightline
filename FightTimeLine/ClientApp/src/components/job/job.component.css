@@ -1,35 +1,73 @@
-.header.abilityName {
-  font-weight: bold;
-  font-size: 20px;
-  vertical-align: bottom;
-  margin-left: 3px;
+label.sp-line {
+  cursor: pointer;
 }
 
-.icon {
-  width: 36px;
-  height: 36px;
-  border-radius: 5px;
+.block {
+  display: block;
 }
 
-.abilityDescription {
+.stats {
+  display: grid;
+  gap: 2px 12px;
+  grid-template-columns: 1fr auto;
+  margin: 0;
 }
 
-.abilityDescriptionContainer {
-  background-color: #403d3d;
-  border-radius: 8px;
-  margin-top: 3px;
-  padding: 3px;
-  color: white;
+.stats dt {
+  color: var(--ink-soft);
+  font-weight: 400;
 }
 
-.usedTime {
-  margin-right: 2px;
+.stats dd {
+  font-variant-numeric: tabular-nums;
+  margin: 0;
+  text-align: right;
 }
 
-.usedTarget {
-  margin-left: 3px;
+.hint {
+  margin: 0 0 10px;
 }
 
-.similarLink {
-  margin-left: 2px;
+.type {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  min-height: 30px;
+}
+
+.type-name {
+  min-width: 0;
+}
+
+.seg {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  display: inline-flex;
+  flex: none;
+  overflow: hidden;
+}
+
+.seg button {
+  background: none;
+  border: 0;
+  color: var(--ink-soft);
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  line-height: 22px;
+  padding: 0 8px;
+}
+
+.seg button + button {
+  border-left: 1px solid var(--line);
+}
+
+.seg button:hover {
+  color: var(--ink);
+}
+
+.seg button.on {
+  background: var(--accent);
+  color: #fff;
 }

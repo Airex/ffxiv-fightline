@@ -18,7 +18,7 @@
 | Double-clic sur le nom d'un job | Réduire ou développer le job |
 | Double-clic sur le nom d'une capacité | Vue compacte pour cette ligne |
 | Faire glisser le nom d'un job ou d'une capacité | Changer l'ordre des lignes |
-| Faire glisser le bord gauche du panneau latéral | Élargir ou rétrécir le panneau latéral |
+| Faire glisser le bord gauche du panneau latéral | Élargir ou rétrécir le panneau latéral. Il garde cette largeur. |
 
 | Touche | Action |
 | --- | --- |
@@ -27,7 +27,7 @@
 | **Ctrl** + **←** / **→** | Déplacer les éléments sélectionnés de 10 secondes |
 | **Ctrl+Z** | Annuler |
 | **Ctrl+Y** | Rétablir |
-| **Esc** | Désactiver l'outil actif |
+| **Esc** | Désactiver l'outil actif. Dans le panneau latéral : le fermer. |
 
 Les touches ne font rien pendant que vous tapez dans un champ de texte ou quand une fenêtre est ouverte. Tant que le focus est dans un panneau de la barre du haut, comme **Ajouter un job** ou **Filtre**, seuls Annuler et Rétablir fonctionnent : les autres touches sont pour le panneau.
 

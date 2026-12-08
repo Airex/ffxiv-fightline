@@ -18,7 +18,7 @@
 | Double-click a job's name | Collapse or expand the job |
 | Double-click an ability's name | Compact view for that row |
 | Drag a job's or ability's name | Change the order of the rows |
-| Drag the left edge of the side panel | Make the side panel wider or narrower |
+| Drag the left edge of the side panel | Make the side panel wider or narrower. It keeps that width. |
 
 | Key | Action |
 | --- | --- |
@@ -27,7 +27,7 @@
 | **Ctrl** + **←** / **→** | Move the selected items by 10 seconds |
 | **Ctrl+Z** | Undo |
 | **Ctrl+Y** | Redo |
-| **Esc** | Turn off the tool that is on |
+| **Esc** | Turn off the tool that is on. In the side panel: close it. |
 
 The keys do nothing while you type in a text field or while a dialog is open. While the focus is in a panel of the top bar, such as **Add Job** or **Filter**, only undo and redo work: the other keys are for the panel.
 

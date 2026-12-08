@@ -1,10 +1,16 @@
-<div class="sidepanel-container">
-  <div class="sidepanel-full">
-    <div *ngFor="let w of warnings" class="sidepanel-item">
-      <div class="sidepanel-item-title">
-        <img class="jobIcon" [src]="w.icon" />
-        {{ w.message }}
-      </div>
-    </div>
-  </div>
+<div class="list">
+  <p *ngIf="!warnings.length" class="sp-empty">{{ "component.warnings.none" | translate }}</p>
+  <ul class="sp-list">
+    <li *ngFor="let w of warnings; trackBy: trackById">
+      <button type="button" class="sp-row-btn warning" [disabled]="!w.what" (click)="open(w)">
+        <span nz-icon nzType="warning" class="icon"></span>
+        <img *ngIf="w.icon" class="sp-row-icon" [src]="w.icon" alt="" />
+        <span class="text">
+          <span class="name" *ngIf="w.name">{{ w.name }}</span>
+          <span class="message">{{ w.message }}</span>
+        </span>
+        <span *ngIf="w.time" class="sp-row-time">{{ w.time }}</span>
+      </button>
+    </li>
+  </ul>
 </div>

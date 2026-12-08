@@ -1,9 +1,15 @@
-<div class="area">
-  <nz-collapse>
-    <nz-collapse-panel [nzHeader]=" header" [nzActive]="opened" [nzExtra]="extra" (nzActiveChange)="opened = $event">
-      <div customScroll [ngStyle]="{'max-height': maxHeight || '300px', 'overflow':'overlay'}">
-        <ng-content></ng-content>
-      </div>
-    </nz-collapse-panel>
-  </nz-collapse>
-</div>
+<section class="section">
+  <div class="head">
+    <button type="button" class="toggle" [attr.aria-expanded]="opened" [attr.aria-controls]="bodyId" (click)="toggle()">
+      <span nz-icon nzType="down" class="chevron"></span>
+      <span>{{ header }}</span>
+      <span *ngIf="count !== undefined && count !== null" class="count">{{ count }}</span>
+    </button>
+    <div *ngIf="extra && opened" class="extra">
+      <ng-container *ngTemplateOutlet="extra"></ng-container>
+    </div>
+  </div>
+  <div *ngIf="opened" class="body" [id]="bodyId">
+    <ng-content></ng-content>
+  </div>
+</section>
