@@ -100,8 +100,16 @@ namespace FightTimeLine.Controllers
                }
                catch (DbUpdateException)
                {
-                    // the unique index: the same Google account registered at the same time
-                    return Conflict(new GoogleError { Error = GoogleError.AlreadyRegistered });
+                    // a unique index: the same Google account, or the same name, registered at the
+                    // same time. Which one is read again: the error of the database does not say it
+                    // the same way on every server.
+                    if (await _dataContext.Users.AsNoTracking().AnyAsync(entity => entity.GoogleSubject == subject)
+                             .ConfigureAwait(false))
+                         return Conflict(new GoogleError { Error = GoogleError.AlreadyRegistered });
+                    if (await _dataContext.Users.AsNoTracking().AnyAsync(entity => entity.Name == name)
+                             .ConfigureAwait(false))
+                         return Conflict(new GoogleError { Error = GoogleError.UsernameTaken });
+                    throw;
                }
 
                _logger.LogInformation("User {User} created with Google", name);

@@ -48,12 +48,29 @@ namespace FightTimeLine.DataLayer
      // A unique index lets any number of rows have no Google account (NULL).
      // PasswordHash, the same way,
      //   ALTER TABLE Users ADD COLUMN PasswordHash varchar(255) NULL;
+     // and the unique index of Name, which needs a column of a set length. Names used twice,
+     // or too long, have to be found and dealt with first: these two have to return nothing,
+     //   SELECT Name, COUNT(*) FROM Users GROUP BY Name HAVING COUNT(*) > 1;
+     //   SELECT Id, Name FROM Users WHERE CHAR_LENGTH(Name) > 255;
+     // then
+     //   ALTER TABLE Users MODIFY Name varchar(255) NULL;
+     //   CREATE UNIQUE INDEX IX_Users_Name ON Users (Name);
+     // MySQL compares names as the collation of the column does (in most, "Alice" is "alice"),
+     // in the index as in the query that finds names used twice.
      [Table("Users")]
      [Index(nameof(GoogleSubject), IsUnique = true)]
+     [Index(nameof(Name), IsUnique = true)]
      public class UserEntity
      {
+          public const int MaxNameLength = 255;
+
           [Key]
           public int Id { get; set; }
+          /// <summary>
+          /// Unique: the account is found by its name, at login and from the token. Registering
+          /// checks it first; the index refuses a name registered at the same time.
+          /// </summary>
+          [MaxLength(MaxNameLength)]
           public string Name { get; set; }
           /// <summary>
           /// The password as it was kept before passwords were hashed, in plain text. It is
