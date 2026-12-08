@@ -1,10 +1,15 @@
 import { Command, ICommandExecutionContext, ICommandData } from "../UndoRedo";
-import { AbilityUsageMap, JobMap } from "../Maps/index";
+import { AbilityUsageMap, JobMap, JobStanceMap } from "../Maps/index";
 import { IAbilityWithUsages } from "./Commands";
 
 
 export class RemoveJobCommand extends Command {
-  private storedData: { abilityMaps?: IAbilityWithUsages[]; jobMap?: JobMap; wasBossTarget?: boolean; } = {};
+  private storedData: {
+    abilityMaps?: IAbilityWithUsages[];
+    jobMap?: JobMap;
+    wasBossTarget?: boolean;
+    stances?: JobStanceMap[];
+  } = {};
 
   constructor(private id: string) {
     super();
@@ -43,6 +48,16 @@ export class RemoveJobCommand extends Command {
       });
     });
 
+    (this.storedData.stances || []).forEach((it) => {
+      context.holders.stances.add(new JobStanceMap(context.presenter, it.id, it.ability, it.stanceAbility,
+        {
+          start: it.start,
+          end: it.end,
+          loaded: it.loaded,
+          showLoaded: context.highlightLoaded()
+        }));
+    });
+
     if (this.storedData.wasBossTarget) {
       context.holders.bossTargets.initialBossTarget = jobMap.id;
     }
@@ -72,8 +87,14 @@ export class RemoveJobCommand extends Command {
       context.holders.abilities.remove([ab.id]);
     }
 
+    // stances of the job, from fights saved and commands stored by older versions
+    const abilityIds = new Set(abilities.map((it) => it.id));
+    const stances = context.holders.stances.filter((it) => abilityIds.has(it.ability.id));
+    context.holders.stances.remove(stances.map((it) => it.id));
+
     this.storedData.abilityMaps = abilitiesToStore;
     this.storedData.jobMap = job;
+    this.storedData.stances = stances;
 
     context.holders.jobs.remove([this.id]);
 

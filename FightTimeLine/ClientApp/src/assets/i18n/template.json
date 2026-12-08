@@ -232,6 +232,7 @@
 	"dialog.fightLoad.doNotShowDraft": "dialog.fightLoad.doNotShowDraft",
 	"dialog.fightSave.fightName": "dialog.fightSave.fightName",
 	"dialog.fightSave.notYours": "dialog.fightSave.notYours",
+	"dialog.fightSave.notStored": "dialog.fightSave.notStored",
 	"dialog.login.userName": "dialog.login.userName",
 	"dialog.login.password": "dialog.login.password",
 	"dialog.login.doNotHaveAccount": "dialog.login.doNotHaveAccount",
@@ -535,5 +536,6 @@
 	"help.section.save-share": "help.section.save-share",
 	"help.section.settings": "help.section.settings",
 	"help.section.shortcuts": "help.section.shortcuts",
-	"help.section.faq": "help.section.faq"
+	"help.section.faq": "help.section.faq",
+	"sync.reloadWaits": "sync.reloadWaits"
 }

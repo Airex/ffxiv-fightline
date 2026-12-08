@@ -64,6 +64,21 @@ describe("SerializeController.serializeFight", () => {
     localStorage.removeItem("lang");
   });
 
+  it("tells where the fight is among its commands", () => {
+    const { controller } = createFightLineWithUsage("en");
+
+    const fight = controller.createSerializer().serializeFight({
+      seq: 42,
+      own: { o: "mine", n: 3 },
+      sessions: { other: 7, mine: 3 },
+    });
+
+    const data = JSON.parse(fight.data) as IFightSerializeData;
+    expect(data.seq).toBe(42);
+    expect(data.own).toEqual({ o: "mine", n: 3 });
+    expect(data.sessions).toEqual({ other: 7, mine: 3 });
+  });
+
   it.each(allLanguages)(
     "stores English job and ability names when the UI language is %s",
     (language) => {

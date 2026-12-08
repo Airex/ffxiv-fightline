@@ -232,6 +232,7 @@
 	"dialog.fightLoad.doNotShowDraft": "不显示草稿",
 	"dialog.fightSave.fightName": "战斗名称",
 	"dialog.fightSave.notYours": "此战斗属于其他用户。请使用“另存为”保存一份自己的副本。",
+	"dialog.fightSave.notStored": "您最近的更改尚未到达服务器，因此计划未保存。请稍后再试。",
 	"dialog.login.userName": "用户名",
 	"dialog.login.password": "密码",
 	"dialog.login.doNotHaveAccount": "没有账号？",
@@ -535,5 +536,6 @@
 	"help.section.save-share": "保存、分享与协作",
 	"help.section.settings": "设置",
 	"help.section.shortcuts": "鼠标与键盘",
-	"help.section.faq": "常见问题与故障排除"
+	"help.section.faq": "常见问题与故障排除",
+	"sync.reloadWaits": "您最近的更改（{{count}} 项）尚未到达服务器。更改到达后，页面将重新加载。"
 }

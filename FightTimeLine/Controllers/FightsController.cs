@@ -377,15 +377,23 @@ namespace FightTimeLine.Controllers
          if (!await _commandLog.FightExistsAsync(fight, cancellationToken).ConfigureAwait(false))
             return NotFound();
 
-         var result = await _commandLog.AppendAsync(new AppendRequest
+         AppendResult result;
+         try
          {
-            Fight = fight,
-            UserName = CurrentUserName,
-            Origin = string.IsNullOrWhiteSpace(data.Origin) ? null : data.Origin,
-            First = data.First,
-            Connection = string.IsNullOrWhiteSpace(data.Connection) ? null : data.Connection,
-            Commands = data.Commands
-         }, cancellationToken).ConfigureAwait(false);
+            result = await _commandLog.AppendAsync(new AppendRequest
+            {
+               Fight = fight,
+               UserName = CurrentUserName,
+               Origin = string.IsNullOrWhiteSpace(data.Origin) ? null : data.Origin,
+               First = data.First,
+               Connection = string.IsNullOrWhiteSpace(data.Connection) ? null : data.Connection,
+               Commands = data.Commands
+            }, cancellationToken).ConfigureAwait(false);
+         }
+         catch (CommandsConflictException exception)
+         {
+            return Conflict(exception.Message);
+         }
 
          return Json(new CommandsReceipt { Prev = result.Prev, Ids = result.Ids });
       }

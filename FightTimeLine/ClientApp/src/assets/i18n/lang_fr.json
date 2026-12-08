@@ -232,6 +232,7 @@
 	"dialog.fightLoad.doNotShowDraft": "Masquer les brouillons",
 	"dialog.fightSave.fightName": "Nom du combat",
 	"dialog.fightSave.notYours": "Ce combat appartient à un autre utilisateur. Utilisez « Enregistrer comme nouveau » pour en garder votre propre copie.",
+	"dialog.fightSave.notStored": "Vos dernières modifications ne sont pas encore parvenues au serveur : le plan n'a pas été enregistré. Réessayez dans un instant.",
 	"dialog.login.userName": "Nom d'utilisateur",
 	"dialog.login.password": "Mot de passe",
 	"dialog.login.doNotHaveAccount": "Vous n'avez pas de compte ?",
@@ -535,5 +536,6 @@
 	"help.section.save-share": "Enregistrer, partager et coopérer",
 	"help.section.settings": "Réglages",
 	"help.section.shortcuts": "Souris et clavier",
-	"help.section.faq": "FAQ et dépannage"
+	"help.section.faq": "FAQ et dépannage",
+	"sync.reloadWaits": "Vos dernières modifications ({{count}}) ne sont pas encore parvenues au serveur. La page sera rechargée dès qu'elles y seront."
 }

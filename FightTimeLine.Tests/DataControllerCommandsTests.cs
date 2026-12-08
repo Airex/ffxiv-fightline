@@ -7,6 +7,7 @@ using FightTimeLine.DataLayer;
 using FightTimeLine.DataModels;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Infrastructure;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
@@ -110,6 +111,20 @@ namespace FightTimeLine.Tests
 
                Assert.IsType<BadRequestObjectResult>(result);
                Assert.Empty(fixture.Stored(fight));
+          }
+
+          [Fact]
+          public async Task A_batch_that_does_not_match_what_is_stored_is_refused()
+          {
+               var fixture = new LogFixture();
+               var fight = await fixture.AddFightAsync();
+               await Controller(fixture).AddCommands(Batch(fight, "one"), CancellationToken.None);
+               fixture.Restart();
+
+               var result = await Controller(fixture).AddCommands(Batch(fight, "one", "two"), CancellationToken.None);
+
+               Assert.Equal(StatusCodes.Status409Conflict, Assert.IsAssignableFrom<IStatusCodeActionResult>(result).StatusCode);
+               Assert.Equal(new[] { "one" }, fixture.Stored(fight));
           }
 
           [Fact]

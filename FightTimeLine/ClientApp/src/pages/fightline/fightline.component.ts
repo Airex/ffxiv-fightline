@@ -67,6 +67,8 @@ import { ChangeBossAttackCommand } from "src/core/commands/ChangeBossAttackComma
 import { visibleFrameTemplate } from "src/core/Frame";
 import { SettingsSectionId } from "src/dialogs/settingsDialog/settings.model";
 import { exportFileName, MenuCommand } from "./menu/menu.model";
+import { TranslateService } from "@ngx-translate/core";
+import { marker } from "@biesbjerg/ngx-translate-extract-marker";
 
 @Component({
   selector: "fightline",
@@ -113,7 +115,8 @@ export class FightLineComponent implements OnInit, OnDestroy {
     private settingsService: SettingsService,
     private storage: LocalStorageService,
     public fightHubService: FightHubService,
-    public sync: FightSyncService
+    public sync: FightSyncService,
+    private translate: TranslateService
   ) {
     this.presenterManager = visStorage.presenter;
 
@@ -538,15 +541,25 @@ export class FightLineComponent implements OnInit, OnDestroy {
       return;
     }
 
+    const session = this.sync.session;
     this.dialogService
       .openSaveFight(
         () => this.serializeForSave(),
         // The save tells which commands are in it. For that every change made here
         // needs its place among those of the others, which the server gives.
-        () =>
-          this.sync.session
-            ? this.sync.session.settled(3000)
-            : Promise.resolve(true)
+        async () => {
+          if (!session) {
+            return true;
+          }
+          if (!(await session.settled(3000))) {
+            return false;
+          }
+          // Saved under a new id, the page goes on with the new fight, which has nothing of
+          // what others do from now on: that is stored for this fight only. The page stays
+          // as it is taken for saving until the dialog is closed.
+          session.hold();
+          return true;
+        }
       )
       .then((result) => {
         if (result !== null && result !== undefined) {
@@ -565,7 +578,9 @@ export class FightLineComponent implements OnInit, OnDestroy {
       .catch((reason) => {
         console.log(reason);
         this.notification.showFightNotSaved();
-      });
+      })
+      // still the fight of the page: what others did meanwhile is executed now
+      .finally(() => session?.release());
   }
 
   addJob(jobName: string, actorName?: string): void {
@@ -616,6 +631,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
         ? {
             seq: session.watermark,
             own: { o: session.origin, n: session.lastOwn },
+            sessions: session.included,
           }
         : undefined;
     return this.fightLineController.createSerializer().serializeFight(position);
@@ -722,33 +738,41 @@ export class FightLineComponent implements OnInit, OnDestroy {
 
             stored.subscribe({
               next: (page) => {
-                try {
-                  // jobs get the abilities and traits of a level when
-                  // they are added: set the level of the fight first
-                  this.visStorage.holders.level =
-                    this.presenterManager.fightLevel;
-                  this.gameService.jobRegistry.setLevel(
-                    this.presenterManager.fightLevel
-                  );
-                  this.fightLineController.loadFight(
-                    fight,
-                    loadedData,
-                    session.prepareReplay(
-                      (page && page.items) || [],
-                      (loadedData && loadedData.own) || undefined
-                    )
-                  );
-                  if (preset) {
-                    console.log("loading preset");
-                    this.fightLineController.loadPreset(preset);
+                const loaded = this.sync.startLoaded(
+                  session,
+                  Math.max((page && page.lastId) || 0, seq || 0),
+                  () => {
+                    // jobs get the abilities and traits of a level when
+                    // they are added: set the level of the fight first
+                    this.visStorage.holders.level =
+                      this.presenterManager.fightLevel;
+                    this.gameService.jobRegistry.setLevel(
+                      this.presenterManager.fightLevel
+                    );
+                    this.fightLineController.loadFight(
+                      fight,
+                      loadedData,
+                      session.prepareReplay(
+                        (page && page.items) || [],
+                        (loadedData && loadedData.own) || undefined,
+                        (loadedData && loadedData.sessions) || undefined
+                      )
+                    );
+                    if (preset) {
+                      console.log("loading preset");
+                      this.fightLineController.loadPreset(preset);
+                    }
                   }
-                } catch (error) {
-                  console.error(error);
+                );
+                if (!loaded) {
+                  // not followed: what is done on the page would change the fight of the others
                   this.notification.error(
                     "We are unable to load this fight. Dev team is already informed about this case"
                   );
+                  this.planArea.refresh();
+                  ref.close();
+                  return;
                 }
-                session.start(Math.max((page && page.lastId) || 0, seq || 0));
                 // after the fight is loaded: the window ends at its last boss attack
                 this.planArea.setInitialWindow(
                   this.fightLineController.getLatestBossAttackTime(),
@@ -962,13 +986,18 @@ export class FightLineComponent implements OnInit, OnDestroy {
         ? "The server does not take changes to this fight. Loading it again."
         : "This page is out of step with the fight. Loading it again."
     );
-    const session = this.sync.session;
+    // nothing done on the page from now on is kept: it is not to be changed any more
+    this.dialogService.executeWithLoading("Loading...", () => {});
     // what was done here goes to the server first
-    const stored =
-      session && reason !== "rejected"
-        ? session.settled(3000)
-        : Promise.resolve(true);
-    stored.then(() => setTimeout(() => window.location.reload(), 1500));
+    this.sync.reloadWhenStored(
+      reason,
+      () => window.location.reload(),
+      (pending) =>
+        this.notification.warn(
+          this.translate.instant(marker("sync.reloadWaits"), { count: pending }),
+          0
+        )
+    );
   }
 
   ping(id: string, owner: boolean): void {

@@ -39,6 +39,16 @@ namespace FightTimeLine.Hubs
           public string Data { get; set; }
      }
 
+     /// <summary>
+     /// A batch of commands that the log has in part only: it is not the batch that was sent before.
+     /// </summary>
+     public sealed class CommandsConflictException : Exception
+     {
+          public CommandsConflictException(string message) : base(message)
+          {
+          }
+     }
+
      public class FightCommandLog : IFightCommandLog
      {
           /// <summary>
@@ -85,13 +95,27 @@ namespace FightTimeLine.Hubs
                if (sequence.TryGetReceipt(request.Origin, request.First, request.Commands.Count, out var stored))
                     return stored;
 
+               // what this process remembers is a cache: after a restart, on another instance, or
+               // when other sessions took its place, the database tells
+               if (!string.IsNullOrEmpty(request.Origin))
+               {
+                    stored = await FindStoredAsync(request, cancellationToken).ConfigureAwait(false);
+                    if (stored != null)
+                    {
+                         sequence.Remember(request.Origin, stored);
+                         return stored;
+                    }
+               }
+
                var now = DateTimeOffset.UtcNow;
-               var entities = request.Commands.Select(body => new CommandEntity
+               var entities = request.Commands.Select((body, index) => new CommandEntity
                {
                     Fight = request.Fight,
                     UserName = request.UserName ?? "anonymous",
                     Body = body,
-                    DateCreated = now
+                    DateCreated = now,
+                    Origin = string.IsNullOrEmpty(request.Origin) ? null : request.Origin,
+                    Number = string.IsNullOrEmpty(request.Origin) ? null : request.First + index
                }).ToArray();
 
                await using (var transaction = await _dataContext.Database
@@ -160,6 +184,33 @@ namespace FightTimeLine.Hubs
                }
 
                return new CommandsPage { Items = items, LastId = lastId };
+          }
+
+          /// <summary>
+          /// The answer a batch got when it was stored, from the database. Null when it is not stored.
+          /// </summary>
+          private async Task<AppendResult> FindStoredAsync(AppendRequest request, CancellationToken cancellationToken)
+          {
+               var first = request.First;
+               var last = request.First + request.Commands.Count - 1;
+               var ids = await _dataContext.Commands.AsNoTracking()
+                    .Where(entity => entity.Fight == request.Fight && entity.Origin == request.Origin
+                                     && entity.Number >= first && entity.Number <= last)
+                    .OrderBy(entity => entity.Number)
+                    .Select(entity => entity.Id)
+                    .ToArrayAsync(cancellationToken).ConfigureAwait(false);
+               if (ids.Length == 0)
+                    return null;
+               // a client sends a batch again as it was: one that overlaps another is not that
+               if (ids.Length != request.Commands.Count)
+                    throw new CommandsConflictException("Some of the commands are stored already");
+
+               var firstId = ids[0];
+               var prev = await _dataContext.Commands.AsNoTracking()
+                    .Where(entity => entity.Fight == request.Fight && entity.Id < firstId)
+                    .MaxAsync(entity => (int?)entity.Id, cancellationToken).ConfigureAwait(false);
+
+               return new AppendResult { First = request.First, Prev = prev, Ids = ids };
           }
 
           public async Task<bool> FightExistsAsync(Guid fight, CancellationToken cancellationToken)

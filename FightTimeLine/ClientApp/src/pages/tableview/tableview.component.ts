@@ -45,6 +45,8 @@ import { CdkDrag, CdkDragDrop, CdkDropList } from "@angular/cdk/drag-drop";
 import { MoveCommand } from "../../core/commands/MoveCommand";
 import { BossAttackAndMitigationAbilities } from "src/core/ExportTemplates/BossAttackAndMitigationAbilities";
 import { Subscription } from "rxjs";
+import { TranslateService } from "@ngx-translate/core";
+import { marker } from "@biesbjerg/ngx-translate-extract-marker";
 
 type DropData = {
   row: ExportModels.IExportRow;
@@ -126,7 +128,8 @@ export class TableViewComponent implements OnInit, OnDestroy {
     private dispatcher: S.DispatcherService<DispatcherPayloads>,
     public fightHubService: S.FightHubService,
     public sync: S.FightSyncService,
-    private settingsService: SettingsService
+    private settingsService: SettingsService,
+    private translate: TranslateService
   ) {}
 
   private reloading = false;
@@ -291,7 +294,8 @@ export class TableViewComponent implements OnInit, OnDestroy {
                   loadedData,
                   session.prepareReplay(
                     (page && page.items) || [],
-                    (loadedData && loadedData.own) || undefined
+                    (loadedData && loadedData.own) || undefined,
+                    (loadedData && loadedData.sessions) || undefined
                   )
                 );
                 session.start(Math.max((page && page.lastId) || 0, seq || 0));
@@ -617,13 +621,18 @@ export class TableViewComponent implements OnInit, OnDestroy {
         ? "The server does not take changes to this fight. Loading it again."
         : "This page is out of step with the fight. Loading it again."
     );
-    const session = this.sync.session;
+    // nothing done on the page from now on is kept: it is not to be changed any more
+    this.dialogService.executeWithLoading("Loading...", () => {});
     // what was done here goes to the server first
-    const stored =
-      session && reason !== "rejected"
-        ? session.settled(3000)
-        : Promise.resolve(true);
-    stored.then(() => setTimeout(() => window.location.reload(), 1500));
+    this.sync.reloadWhenStored(
+      reason,
+      () => window.location.reload(),
+      (pending) =>
+        this.notification.warn(
+          this.translate.instant(marker("sync.reloadWaits"), { count: pending }),
+          0
+        )
+    );
   }
 
   @HostListener("window:unload", ["$event"])
