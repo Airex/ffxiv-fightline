@@ -283,6 +283,36 @@ describe("FFLogsImportDialogComponent", () => {
       expect(dialogRef.close).toHaveBeenCalledWith({ reportId: code, fightId: "5" });
     });
 
+    it("still imports the last boss pull when it tries again", async () => {
+      dataService.getFight
+        .mockRejectedValueOnce(new Error("503"))
+        .mockResolvedValueOnce(report([fight({ id: 4, start_time: 1 }), fight({ id: 5, start_time: 2 })]));
+      const dialog = open();
+      type(dialog, `https://www.fflogs.com/reports/${code}?fight=last`);
+      await settle();
+      expect(dialog.view).toBe("error");
+
+      dialog.retry();
+      await settle();
+
+      expect(dialogRef.close).toHaveBeenCalledWith({ reportId: code, fightId: "5" });
+    });
+
+    it("lists the report instead when the link loses fight=last while it loads", async () => {
+      let answer: (r: ReportFightsResponse) => void = () => undefined;
+      dataService.getFight.mockReturnValueOnce(new Promise(resolve => answer = resolve));
+      const dialog = open();
+
+      type(dialog, `https://www.fflogs.com/reports/${code}?fight=last`);
+      type(dialog, `https://www.fflogs.com/reports/${code}/`);
+      answer(report([fight({ id: 4, kill: true })]));
+      await settle();
+
+      expect(dialogRef.close).not.toHaveBeenCalled();
+      expect(dialog.view).toBe("report");
+      expect(dataService.getFight).toHaveBeenCalledTimes(1);
+    });
+
     it("lists the report for fight=last when it has no boss pull", async () => {
       dataService.getFight.mockResolvedValue(report([fight({ boss: 0 })]));
       const dialog = open();

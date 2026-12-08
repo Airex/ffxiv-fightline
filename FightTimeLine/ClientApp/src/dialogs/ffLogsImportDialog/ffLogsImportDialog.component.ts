@@ -64,6 +64,8 @@ export class FFLogsImportDialogComponent implements OnInit, AfterViewInit, OnDes
 
   /** The report being shown or loaded. */
   private code: string | null = null;
+  /** The text asks for the last boss pull of the report (fight=last), not for its list. */
+  private openLast = false;
   /** Answers to an older request are dropped: the user may have pasted another link meanwhile. */
   private request = 0;
   private parsesSubscription?: Subscription;
@@ -104,6 +106,7 @@ export class FFLogsImportDialogComponent implements OnInit, AfterViewInit, OnDes
       // empty or not a report (yet): show the parses again
       this.request++;
       this.code = null;
+      this.openLast = false;
       this.report = null;
       this.view = "parses";
       return;
@@ -115,6 +118,8 @@ export class FFLogsImportDialogComponent implements OnInit, AfterViewInit, OnDes
     }
 
     if (reference.code === this.code && !reference.fight && this.view !== "error" && this.view !== "processing") {
+      // the same report: if its last pull was asked for and is still loading, the list is shown instead
+      this.openLast = false;
       return;
     }
     this.loadReport(reference.code, reference.fight === "last");
@@ -133,7 +138,7 @@ export class FFLogsImportDialogComponent implements OnInit, AfterViewInit, OnDes
 
   retry(): void {
     if (this.code) {
-      this.loadReport(this.code, false);
+      this.loadReport(this.code, this.openLast);
     }
   }
 
@@ -192,6 +197,7 @@ export class FFLogsImportDialogComponent implements OnInit, AfterViewInit, OnDes
   private loadReport(code: string, openLast: boolean): void {
     const request = ++this.request;
     this.code = code;
+    this.openLast = openLast;
     this.report = null;
     this.view = "loading";
 
@@ -206,7 +212,8 @@ export class FFLogsImportDialogComponent implements OnInit, AfterViewInit, OnDes
         }
 
         this.fights = toFightRows(response.fights, response.phases);
-        if (openLast) {
+        // what the text asks for now: it can have changed to the same report without fight=last
+        if (this.openLast) {
           const last = lastBossFight(this.fights);
           if (last !== null) {
             this.close({ reportId: code, fightId: String(last) });
