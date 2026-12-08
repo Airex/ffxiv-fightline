@@ -49,7 +49,6 @@ import { PingComponent } from "../components/ping/ping.component";
 import * as Sentry from "@sentry/browser";
 import { AngularSplitModule } from "angular-split";
 import { environment } from "../environments/environment";
-import { XivapiClientModule } from "@xivapi/angular-client";
 import { ColorPickerModule } from "ngx-color-picker";
 
 import { NzAlertModule } from "ng-zorro-antd/alert";
@@ -267,7 +266,6 @@ export function HttpLoaderFactory(http: HttpClient): TranslateHttpLoader {
     PortalModule,
     ReactiveFormsModule,
     VisModule,
-    XivapiClientModule.forRoot(),
     TranslateModule.forRoot({
       loader: {
         provide: TranslateLoader,
