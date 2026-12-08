@@ -1,0 +1,63 @@
+import { addMinutes, startOffsetConst } from "../../../core/Utils";
+import {
+  COMPACT_QUERY,
+  COMPACT_WINDOW_MINUTES,
+  compactOptions,
+  initialWindowMinutes,
+  isCompactScreen,
+} from "./planArea.model";
+
+describe("a plan on a phone", () => {
+  it("knows a phone by the media query a touch screen answers", () => {
+    const asked: string[] = [];
+    const win = (matches: boolean) => ({
+      matchMedia: (q: string) => {
+        asked.push(q);
+        return { matches };
+      },
+    });
+
+    expect(isCompactScreen(win(true))).toBe(true);
+    expect(isCompactScreen(win(false))).toBe(false);
+    expect(asked).toEqual([COMPACT_QUERY, COMPACT_QUERY]);
+  });
+
+  it("is not a phone where the window cannot answer media queries", () => {
+    expect(isCompactScreen(undefined)).toBe(false);
+    expect(isCompactScreen({})).toBe(false);
+  });
+
+  it("opens on the first minutes on a phone, however long the fight", () => {
+    expect(initialWindowMinutes(12, true)).toBe(COMPACT_WINDOW_MINUTES);
+    expect(initialWindowMinutes(1, true)).toBe(COMPACT_WINDOW_MINUTES);
+  });
+
+  it("opens on the whole fight elsewhere, and never on less than the narrowest zoom", () => {
+    expect(initialWindowMinutes(12, false)).toBe(12);
+    expect(initialWindowMinutes(1, false)).toBe(COMPACT_WINDOW_MINUTES);
+  });
+
+  it("turns off dragging, removing and reordering, and keeps the rest", () => {
+    const onMove = () => undefined;
+    const options = {
+      editable: { remove: true, updateTime: true, add: false },
+      groupEditable: { order: true },
+      zoomable: true,
+      moveable: true,
+      start: startOffsetConst,
+      end: addMinutes(startOffsetConst, 30),
+      onMove,
+    };
+
+    const result = compactOptions(options);
+
+    expect(result.editable).toBe(false);
+    expect(result.groupEditable).toBe(false);
+    expect(result.zoomable).toBe(true);
+    expect(result.moveable).toBe(true);
+    expect(result.onMove).toBe(onMove);
+    expect(result.start).toBe(startOffsetConst);
+    expect(result.end).toEqual(addMinutes(startOffsetConst, COMPACT_WINDOW_MINUTES));
+    expect(options.editable).toEqual({ remove: true, updateTime: true, add: false });
+  });
+});

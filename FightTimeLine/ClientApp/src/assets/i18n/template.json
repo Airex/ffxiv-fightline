@@ -140,6 +140,7 @@
 	"component.toolbar.lightTheme": "component.toolbar.lightTheme",
 	"component.toolbar.darkTheme": "component.toolbar.darkTheme",
 	"component.toolbar.language": "component.toolbar.language",
+	"component.toolbar.more": "component.toolbar.more",
 	"component.toolbar.signedInAs": "component.toolbar.signedInAs",
 	"dialog.bossAttack.header": "dialog.bossAttack.header",
 	"dialog.bossAttack.main.header": "dialog.bossAttack.main.header",

@@ -140,6 +140,7 @@
 	"component.toolbar.lightTheme": "切换到浅色主题",
 	"component.toolbar.darkTheme": "切换到深色主题",
 	"component.toolbar.language": "语言",
+	"component.toolbar.more": "更多",
 	"component.toolbar.signedInAs": "已登录：{{name}}",
 	"dialog.bossAttack.header": "BOSS技能",
 	"dialog.bossAttack.main.header": "常规",

@@ -140,6 +140,7 @@
 	"component.toolbar.lightTheme": "ライトテーマに切り替え",
 	"component.toolbar.darkTheme": "ダークテーマに切り替え",
 	"component.toolbar.language": "言語",
+	"component.toolbar.more": "その他",
 	"component.toolbar.signedInAs": "{{name}} としてサインイン中",
 	"dialog.bossAttack.header": "ボスの攻撃",
 	"dialog.bossAttack.main.header": "メイン",
