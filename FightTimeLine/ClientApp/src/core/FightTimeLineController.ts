@@ -155,11 +155,15 @@ export class FightTimeLineController {
   }
 
   loadBoss(boss: M.IBoss): void {
-    this.data.boss = boss;
-
     const loadData: SerializeController.IBossSerializeData = JSON.parse(
       boss.data
     );
+    // a template saved without attacks or without phases has none of them; it is read
+    // before anything is changed, so a template that cannot be read changes nothing
+    const attacks = Array.isArray(loadData?.attacks) ? loadData.attacks : [];
+    const downTimes = Array.isArray(loadData?.downTimes) ? loadData.downTimes : [];
+
+    this.data.boss = boss;
 
     const commands: Command[] = [];
 
@@ -174,7 +178,7 @@ export class FightTimeLineController {
 
     commands.push(
       new AddBatchAttacksCommand.AddBatchAttacksCommand(
-        loadData.attacks.map(
+        attacks.map(
           (it) =>
             new AddBossAttackCommand.AddBossAttackCommand(
               it.id || this.idgen.getNextId(M.EntryType.BossAttack),
@@ -185,7 +189,7 @@ export class FightTimeLineController {
     );
 
     let index = 1;
-    for (const d of loadData.downTimes) {
+    for (const d of downTimes) {
       const nextId = d.id || this.idgen.getNextId(M.EntryType.BossDownTime);
       commands.push(
         new AddDowntimeCommand.AddDowntimeCommand(
