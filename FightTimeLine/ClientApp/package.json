@@ -52,7 +52,7 @@
     "ngx-color-picker": "^20.1.1",
     "ngx-markdown": "^22.1.1",
     "ngx-progressbar": "^14.0.0",
-    "ngx-vis": "^4.0.0",
+    "ngx-vis": "^5.0.0",
     "propagating-hammerjs": "^3.0.0",
     "rxjs": "^7.8.1",
     "timsort": "^0.3.0",
