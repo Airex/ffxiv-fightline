@@ -5,7 +5,8 @@ import {
   TemplateRef,
   Input,
   OnInit,
-  ChangeDetectionStrategy
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
 } from "@angular/core";
 import { Router } from "@angular/router";
 import { IFightService } from "../../services/fight/fight.service-interface";
@@ -27,7 +28,10 @@ export class FightLoadDialogComponent implements OnInit {
     public dialogRef: NzModalRef,
     @Inject(fightServiceToken) public service: IFightService,
     private router: Router,
-    private notification: ScreenNotificationsService
+    private notification: ScreenNotificationsService,
+    // The modal container of ng-zorro 22 is OnPush: what changes after an answer arrives
+    // is drawn only once this view is marked.
+    private cdr: ChangeDetectorRef
   ) {}
 
   ngOnInit(): void {
@@ -48,10 +52,12 @@ export class FightLoadDialogComponent implements OnInit {
       next: (it: M.IFight[]) => {
         this.container.fights = it;
         this.loading = false;
+        this.cdr.markForCheck();
       },
       error: (error) => {
         this.notification.showUnableToLoadFights();
         this.loading = false;
+        this.cdr.markForCheck();
       },
     });
   }
@@ -69,6 +75,7 @@ export class FightLoadDialogComponent implements OnInit {
       () => {
         this.removeSelectedRows([item.id]);
         this.loading = false;
+        this.cdr.markForCheck();
       },
       (error) => {
         this.notification.showUnableToRemoveFights();
@@ -76,6 +83,7 @@ export class FightLoadDialogComponent implements OnInit {
       },
       () => {
         this.selectedRowsChecked.splice(0);
+        this.cdr.markForCheck();
       }
     );
   }

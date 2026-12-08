@@ -1,4 +1,6 @@
-import { AfterViewInit, Component, ElementRef, Inject, OnDestroy, OnInit, ViewChild, ChangeDetectionStrategy } from "@angular/core";
+import {
+  AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, Inject, OnDestroy, OnInit, ViewChild,
+} from "@angular/core";
 import { UntypedFormBuilder, UntypedFormGroup, Validators } from "@angular/forms";
 import { NzModalRef } from "ng-zorro-antd/modal";
 import { TranslateService } from "@ngx-translate/core";
@@ -37,7 +39,10 @@ export class LoginDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     private notification: ScreenNotificationsService,
     private google: GoogleIdentityService,
     private translate: TranslateService,
-    public dialogRef: NzModalRef<LoginDialogComponent, LoginDialogResult>) {
+    public dialogRef: NzModalRef<LoginDialogComponent, LoginDialogResult>,
+    // The modal container of ng-zorro 22 is OnPush: what changes after an answer arrives
+    // is drawn only once this view is marked.
+    private cdr: ChangeDetectorRef) {
   }
 
   get f() { return this.loginForm.controls; }
@@ -59,7 +64,10 @@ export class LoginDialogComponent implements OnInit, AfterViewInit, OnDestroy {
         dark: localStorage.getItem("theme") === "dark",
         language: this.translate.getCurrentLang(),
       })
-      .then((shown) => this.googleAvailable = shown);
+      .then((shown) => {
+        this.googleAvailable = shown;
+        this.cdr.markForCheck();
+      });
   }
 
   ngOnDestroy(): void {
@@ -88,12 +96,14 @@ export class LoginDialogComponent implements OnInit, AfterViewInit, OnDestroy {
         error => {
           this.notification.error("Invalid username or password");
           this.loading = false;
+          this.cdr.markForCheck();
         });
   }
 
   /** An arrow function: the same handler is given to Google and released. */
   readonly onGoogleCredential = (credential: string): void => {
     this.loading = true;
+    this.cdr.markForCheck();
     this.authenticationService.loginWithGoogle(credential)
       .pipe(first())
       .subscribe({
@@ -103,6 +113,7 @@ export class LoginDialogComponent implements OnInit, AfterViewInit, OnDestroy {
         error: (error) => {
           this.notification.error(this.translate.instant(googleErrorKey(error)));
           this.loading = false;
+          this.cdr.markForCheck();
         }
       });
   };

@@ -1,4 +1,4 @@
-import { ElementRef } from "@angular/core";
+import { ChangeDetectorRef, ElementRef } from "@angular/core";
 import { TranslateService } from "@ngx-translate/core";
 import { NzModalRef } from "ng-zorro-antd/modal";
 import { VisTimelineService } from "ngx-vis";
@@ -35,6 +35,7 @@ describe("BossTemplatesDialogComponent", () => {
   let dispatcher: DispatcherService<DispatcherPayloads>;
   let auth: { authenticated: boolean; username: string | undefined };
   let notification: { success: jest.Mock; error: jest.Mock };
+  let cdr: { markForCheck: jest.Mock };
   let loads: DispatcherPayloads["bossTemplatesLoad"][];
   let saves: DispatcherPayloads["bossTemplateSave"][];
   let savesAsNew: DispatcherPayloads["bossTemplateSaveAsNew"][];
@@ -49,6 +50,7 @@ describe("BossTemplatesDialogComponent", () => {
       auth as unknown as IAuthenticationService,
       notification as unknown as ScreenNotificationsService,
       { instant: (key: string) => key } as unknown as TranslateService,
+      cdr as unknown as ChangeDetectorRef,
       data);
     dialog.timeline = new ElementRef(document.createElement("div"));
     dialog.ngOnInit();
@@ -80,6 +82,7 @@ describe("BossTemplatesDialogComponent", () => {
     dispatcher = new DispatcherService<DispatcherPayloads>();
     auth = { authenticated: false, username: undefined };
     notification = { success: jest.fn(), error: jest.fn() };
+    cdr = { markForCheck: jest.fn() };
     loads = [];
     saves = [];
     savesAsNew = [];
@@ -90,6 +93,53 @@ describe("BossTemplatesDialogComponent", () => {
   });
 
   afterEach(() => jest.restoreAllMocks());
+
+  // The ng-zorro modal container is OnPush: without this a later answer is not drawn until a click.
+  describe("redrawing when the server answers", () => {
+    it("marks the view when the zones, the templates and the preview arrive", () => {
+      const zonesAnswer = new Subject<Zone[]>();
+      const templatesAnswer = new Subject<Entry[]>();
+      const previewAnswer = new Subject<IBoss>();
+      dataService.getZones.mockReturnValue(zonesAnswer);
+      fightService.getBosses.mockReturnValue(templatesAnswer);
+      fightService.getBoss.mockReturnValue(previewAnswer);
+      const dialog = open();
+      expect(cdr.markForCheck).not.toHaveBeenCalled();
+
+      zonesAnswer.next(zones);
+      expect(cdr.markForCheck).toHaveBeenCalledTimes(1);
+
+      openEncounter(dialog, 93);
+      templatesAnswer.next([entry()]);
+      expect(cdr.markForCheck).toHaveBeenCalledTimes(2);
+
+      previewAnswer.next(boss());
+      expect(cdr.markForCheck).toHaveBeenCalledTimes(3);
+      expect(dialog.previewState).toBe("loaded");
+    });
+
+    it("marks the view when a request fails", () => {
+      dataService.getZones.mockReturnValue(throwError(() => new Error("down")));
+      open();
+      expect(cdr.markForCheck).toHaveBeenCalledTimes(1);
+    });
+
+    it("marks the view when a delete is answered and when a load fails", () => {
+      const dialog = open();
+      openEncounter(dialog, 93);
+      signIn("Bob");
+      cdr.markForCheck.mockClear();
+
+      dialog.remove(dialog.templates[0]);
+      expect(cdr.markForCheck).toHaveBeenCalledTimes(1);
+
+      openEncounter(dialog, 94);
+      dialog.load();
+      cdr.markForCheck.mockClear();
+      loads[0].failed!();
+      expect(cdr.markForCheck).toHaveBeenCalledTimes(1);
+    });
+  });
 
   describe("zones and bosses", () => {
     it("lists the zones newest first, with the newest opened, and waits for a boss to be chosen", () => {
