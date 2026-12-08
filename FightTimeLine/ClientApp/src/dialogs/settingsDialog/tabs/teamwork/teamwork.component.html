@@ -1,11 +1,11 @@
-<form [formGroup]="teamworkForm" class="settings-tab">
-  <div class="settings-container">
-    <div class="settings-title">
-      {{'dialog.settings.tabs.teamwork.displayName' | translate}}:
-    </div>
-    <div class="settings-body">
-      <input nz-input formControlName="displayName"
-        placeholder="{{'dialog.settings.tabs.main.nameHere' | translate}}" />
-    </div>
+<section class="group">
+  <div class="field">
+    <label class="field-label" for="settings-display-name">{{ "dialog.settings.tabs.teamwork.displayName" | translate }}</label>
+    <input nz-input id="settings-display-name" class="name" autocomplete="nickname" maxlength="40"
+      [(ngModel)]="teamwork.displayName" (blur)="trimName()" aria-describedby="settings-display-name-hint"
+      [placeholder]="'dialog.settings.tabs.main.nameHere' | translate" />
+    <p id="settings-display-name-hint" class="hint">
+      {{ "dialog.settings.tabs.teamwork.displayNameHint" | translate: { name: fallbackName } }}
+    </p>
   </div>
-</form>
+</section>

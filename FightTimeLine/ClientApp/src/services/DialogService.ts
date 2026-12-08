@@ -216,10 +216,10 @@ export class DialogService {
 
   openSettings(): void {
     this.createDialog({
-      nzTitle: null,
+      nzTitle: this.translate.instant(marker("dialog.settings.header")),
       nzClassName: "settingsWindow",
       nzContent: D.SettingsDialog,
-      nzWidth: "900px",
+      nzWidth: "min(960px, 94vw)",
     });
   }
 

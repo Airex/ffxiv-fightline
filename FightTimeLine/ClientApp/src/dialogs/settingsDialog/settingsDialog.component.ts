@@ -1,57 +1,125 @@
-import { Component, Inject, ViewChild } from "@angular/core";
-import { SettingsService, ISettings } from "../../services/SettingsService";
-import * as Gameserviceinterface from "../../services/game.service-interface";
-import * as Gameserviceprovider from "../../services/game.service-provider";
-import * as Dispatcherservice from "../../services/dispatcher.service";
+import { Component, Inject } from "@angular/core";
 import { NzModalRef } from "ng-zorro-antd/modal";
-import { ISettingTab } from "./tabs/tabs";
-import { SettingsDialogColorTabComponent } from "./tabs/colors/colors.component";
-import { SettingsDialogFflogsTabComponent } from "./tabs/fflogs/fflogs.component";
-import { SettingsDialogMainTabComponent } from "./tabs/main/main.component";
-import { SettingsDialogPresetsTabComponent } from "./tabs/presets/presets.component";
-import { SettingsDialogTableviewTabComponent } from "./tabs/tableview/tableview.component";
-import { SettingsDialogTeamworkTabComponent } from "./tabs/teamwork/teamwork.component";
-import { DispatcherPayloads } from "../../services/dispatcher.service";
+import { IPresetStorage } from "../../core/Models";
+import { DispatcherPayloads, DispatcherService } from "../../services/dispatcher.service";
+import { IGameService } from "../../services/game.service-interface";
+import { gameServiceToken } from "../../services/game.service-provider";
+import { LocalStorageService } from "../../services/LocalStorageService";
+import { defaultSettings, ISettings, SettingsService } from "../../services/SettingsService";
+import { VisStorageService } from "../../services/VisStorageService";
+import {
+  applyPresetEdits,
+  cloneSettings,
+  PresetEdit,
+  presetEdits,
+  presetsChanged,
+  renamedPreset,
+  sameSettings,
+  SETTINGS_SECTIONS,
+  SettingsSection,
+  SettingsSectionId
+} from "./settings.model";
 
+const PRESETS_KEY = "presets";
+
+/**
+ * The settings of this browser. Every section edits one working copy; Save stores it, along with
+ * the renamed and deleted presets, and Cancel forgets it.
+ */
 @Component({
   selector: "settingsDialog",
   templateUrl: "./settingsDialog.component.html",
   styleUrls: ["./settingsDialog.component.css"]
 })
 export class SettingsDialogComponent {
+  readonly sections: SettingsSection[];
+  active: SettingsSection;
+
+  /** The settings as they were stored when the dialog opened. */
+  private readonly original: ISettings;
+  /** The settings the sections edit. */
+  draft: ISettings;
+  readonly defaults = defaultSettings();
+  presets: PresetEdit[];
 
   constructor(
     private dialogRef: NzModalRef,
     private settingsService: SettingsService,
-    @Inject("DispatcherPayloads") private dispatcher: Dispatcherservice.DispatcherService<DispatcherPayloads>,
-    @Inject(Gameserviceprovider.gameServiceToken) public gameService: Gameserviceinterface.IGameService) {
+    private storage: LocalStorageService,
+    private visStorage: VisStorageService,
+    @Inject("DispatcherPayloads") private dispatcher: DispatcherService<DispatcherPayloads>,
+    @Inject(gameServiceToken) public gameService: IGameService) {
+
+    this.sections = SETTINGS_SECTIONS.filter(s => s.id !== "fflogs" || gameService.showImport);
+    this.active = this.sections[0];
+    this.original = settingsService.load();
+    this.draft = cloneSettings(this.original);
+    this.presets = presetEdits(storage.getObject<IPresetStorage>(PRESETS_KEY));
   }
 
-  @ViewChild(SettingsDialogColorTabComponent) tab1: ISettingTab;
-  @ViewChild(SettingsDialogFflogsTabComponent) tab2: ISettingTab;
-  @ViewChild(SettingsDialogMainTabComponent) tab3: ISettingTab;
-  @ViewChild(SettingsDialogPresetsTabComponent) tab4: ISettingTab;
-  @ViewChild(SettingsDialogTableviewTabComponent) tab5: ISettingTab;
-  @ViewChild(SettingsDialogTeamworkTabComponent) tab6: ISettingTab;
+  get dirty(): boolean {
+    return this.sections.some(s => this.sectionDirty(s));
+  }
 
+  sectionDirty(section: SettingsSection): boolean {
+    if (section.id === "presets") {
+      return presetsChanged(this.presets);
+    }
+    return !sameSettings(this.draft, this.original, section.part);
+  }
 
-  onYesClick() {
+  /** Whether the active section differs from the defaults, so Restore defaults would change it. */
+  get canRestore(): boolean {
+    const part = this.active.part;
+    return !!part && !sameSettings(this.draft, this.defaults, part);
+  }
 
-    const settings = this.settingsService.load();
-    this.updateResult(settings);
-    this.settingsService.save(settings);
+  select(id: SettingsSectionId): void {
+    this.active = this.sections.find(s => s.id === id) || this.active;
+  }
+
+  /** Moves through the menu with the arrow keys, as in a tab list. */
+  onMenuKey(event: KeyboardEvent): void {
+    const step = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
+    if (!step) {
+      return;
+    }
+    event.preventDefault();
+    const index = this.sections.indexOf(this.active);
+    const next = this.sections[(index + step + this.sections.length) % this.sections.length];
+    this.active = next;
+    const button = (event.currentTarget as HTMLElement).querySelector<HTMLElement>(`[data-section="${next.id}"]`);
+    button?.focus();
+  }
+
+  restoreDefaults(): void {
+    const part = this.active.part;
+    if (part) {
+      this.draft = { ...this.draft, [part]: cloneSettings(this.defaults)[part] };
+    }
+  }
+
+  save(): void {
+    this.settingsService.save(this.draft);
+    if (presetsChanged(this.presets)) {
+      this.savePresets();
+    }
     this.dispatcher.dispatch("updateSettings");
     this.dialogRef.destroy();
-
-
   }
 
-  updateResult(settings: ISettings): void {
-    const tabs = [this.tab1, this.tab2, this.tab3, this.tab4, this.tab5, this.tab6];
-    tabs.forEach(t => t.updateResult(settings));
-  }
-
-  onNoClick(): void {
+  cancel(): void {
     this.dialogRef.destroy();
+  }
+
+  private savePresets(): void {
+    const stored = applyPresetEdits(this.storage.getObject<IPresetStorage>(PRESETS_KEY), this.presets);
+    this.storage.setObject(PRESETS_KEY, stored);
+
+    const presenter = this.visStorage.presenter;
+    if (presenter) {
+      presenter.presets = stored;
+      presenter.selectedPreset = renamedPreset(presenter.selectedPreset, this.presets);
+    }
   }
 }

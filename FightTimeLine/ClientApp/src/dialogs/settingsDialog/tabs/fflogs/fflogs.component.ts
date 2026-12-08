@@ -1,206 +1,84 @@
-import { CdkDragDrop, moveItemInArray } from "@angular/cdk/drag-drop";
-import { Component, OnInit, Inject } from "@angular/core";
-import { UntypedFormBuilder, UntypedFormGroup, UntypedFormControl } from "@angular/forms";
-import { IGameService } from "src/services/game.service-interface";
-import { gameServiceToken } from "src/services/game.service-provider";
-import { ISettings, SettingsService } from "src/services/SettingsService";
-import { ISettingTab } from "../tabs";
+import { CdkDragDrop } from "@angular/cdk/drag-drop";
+import { Component, Input } from "@angular/core";
+import { TranslateService } from "@ngx-translate/core";
+import { marker } from "@biesbjerg/ngx-translate-extract-marker";
+import { ScreenNotificationsService } from "src/services/ScreenNotificationsService";
+import { FFLogsImportBossAttacksSource, IFFlogsImportSettings } from "src/services/SettingsService";
+import {
+  dataCenters,
+  findServerOption,
+  moveItem,
+  normalizeRoleOrder,
+  parseServerValue,
+  ROLES
+} from "../../settings.model";
 
+// the FFLogs data kept in this browser, see FFLogs-data.service
+const CACHES = ["events_cache", "zones_cache", "fights_cache"];
+
+/** How reports are imported from FFLogs, and the character of "Your latest parses". */
 @Component({
   selector: "settingsDialogFflogsTab",
   templateUrl: "./fflogs.component.html",
-  styleUrls: ["./fflogs.component.css"],
+  styleUrls: ["../settings-section.css", "./fflogs.component.css"],
 })
-export class SettingsDialogFflogsTabComponent implements OnInit, ISettingTab {
-  fflogsForm: UntypedFormGroup;
+export class SettingsDialogFflogsTabComponent {
+  @Input({ required: true }) settings: IFFlogsImportSettings;
 
-  private servers: { [region: string]: { [datacenter: string]: string[] } } = {
-    JP: {
-      Elemental: [
-        "Aegis",
-        "Atomos",
-        "Carbuncle",
-        "Garuda",
-        "Gungnir",
-        "Kujata",
-        "Tonbery",
-        "Typhon",
-      ],
-      Gaia: [
-        "Alexander",
-        "Bahamut",
-        "Durandal",
-        "Fenrir",
-        "Ifrit",
-        "Ridill",
-        "Tiamat",
-        "Ultima",
-      ],
-      Mana: [
-        "Anima",
-        "Asura",
-        "Chocobo",
-        "Hades",
-        "Ixion",
-        "Masamune",
-        "Pandaemonium",
-        "Titan",
-      ],
-      Meteor: [
-        "Belias",
-        "Mandragora",
-        "Ramuh",
-        "Shinryu",
-        "Unicorn",
-        "Valefor",
-        "Yojimbo",
-        "Zeromus",
-      ],
+  readonly sources = [
+    {
+      value: FFLogsImportBossAttacksSource.Cast,
+      labelKey: marker("attackSource.cast"),
+      hintKey: marker("dialog.settings.tabs.fflogs.castHint")
     },
-    NA: {
-      Aether: [
-        "Adamantoise",
-        "Cactuar",
-        "Faerie",
-        "Gilgamesh",
-        "Jenova",
-        "Midgardsormr",
-        "Sargatanas",
-        "Siren",
-      ],
-      Primal: [
-        "Behemoth",
-        "Excalibur",
-        "Exodus",
-        "Famfrit",
-        "Hyperion",
-        "Lamia",
-        "Leviathan",
-        "Ultros",
-      ],
-      Crystal: [
-        "Balmung",
-        "Brynhildr",
-        "Coeurl",
-        "Diabolos",
-        "Goblin",
-        "Malboro",
-        "Mateus",
-        "Zalera",
-      ],
-      Dynamis: ["Halicarnassus", "Maduin", "Marilith", "Seraph"],
+    {
+      value: FFLogsImportBossAttacksSource.Damage,
+      labelKey: marker("attackSource.damage"),
+      hintKey: marker("dialog.settings.tabs.fflogs.damageHint")
     },
-    EU: {
-      Chaos: [
-        "Cerberus",
-        "Louisoix",
-        "Moogle",
-        "Omega",
-        "Phantom",
-        "Ragnarok",
-        "Sagittarius",
-        "Spriggan",
-      ],
-      Light: [
-        "Alpha",
-        "Lich",
-        "Odin",
-        "Phoenix",
-        "Raiden",
-        "Shiva",
-        "Twintania",
-        "Zodiark",
-      ],
-    },
-    OC: {
-      Materia: ["Bismarck", "Ravana", "Sephirot", "Sophia", "Zurvan"],
-    },
-  };
-
-  datacenters: {
-    [datacenter: string]: { server: string; region: string }[];
-  } = {};
-
-  container: any = {
-    classes: [
-      { name: "Tank", icon: "/assets/images/JobIcons/clear_tank.png" },
-      { name: "Heal", icon: "/assets/images/JobIcons/clear_healer.png" },
-      { name: "DD", icon: "/assets/images/JobIcons/clear_dps.png" },
-    ],
-  };
+  ];
+  readonly dataCenters = dataCenters();
+  private readonly roleInfo = new Map(ROLES.map(r => [r.name, r]));
 
   constructor(
-    private formBuilder: UntypedFormBuilder,
-    private settingsService: SettingsService,
-    @Inject(gameServiceToken) public gameService: IGameService
-  ) {
-    Object.keys(this.servers).forEach((r) => {
-      Object.keys(this.servers[r]).forEach((d) => {
-        this.servers[r][d].forEach((s) => {
-          if (!this.datacenters[d]) this.datacenters[d] = [];
-          this.datacenters[d].push({ server: s, region: r });
-        });
-      });
-    });
+    private notifications: ScreenNotificationsService,
+    private translate: TranslateService) {
   }
 
-  ngOnInit() {
-    const settings = this.settingsService.load();
-    const sortOrder = settings.fflogsImport.sortOrderAfterImport;
-
-    this.container.classes = this.container.classes.sort(
-      (a, b) => sortOrder.indexOf(a.name) - sortOrder.indexOf(b.name)
-    );
-
-    this.fflogsForm = this.formBuilder.group(
-      {
-        bossAttacksSource: new UntypedFormControl(
-          settings.fflogsImport.bossAttacksSource
-        ),
-        characterName: new UntypedFormControl(
-          settings.fflogsImport.characterName || ""
-        ),
-        characterServer: new UntypedFormControl(
-          settings.fflogsImport.characterRegion &&
-          settings.fflogsImport.characterServer
-            ? settings.fflogsImport.characterServer +
-              "|" +
-              settings.fflogsImport.characterRegion
-            : ""
-        ),
-        translate: new UntypedFormControl(settings.fflogsImport.translate),
-      },
-      {}
-    );
+  get roles() {
+    return normalizeRoleOrder(this.settings.sortOrderAfterImport).map(name => this.roleInfo.get(name)!);
   }
 
-  get ff() {
-    return this.fflogsForm.controls;
+  moveRole(from: number, to: number): void {
+    const order = normalizeRoleOrder(this.settings.sortOrderAfterImport);
+    this.settings.sortOrderAfterImport = moveItem(order, from, to);
   }
 
-  drop(event: CdkDragDrop<string[]>) {
-    moveItemInArray(
-      this.container.classes,
-      event.previousIndex,
-      event.currentIndex
-    );
+  drop(event: CdkDragDrop<unknown>): void {
+    this.moveRole(event.previousIndex, event.currentIndex);
   }
 
-  updateResult(settings: ISettings): void {
-    settings.fflogsImport.bossAttacksSource = this.ff.bossAttacksSource.value;
-    settings.fflogsImport.sortOrderAfterImport = this.container.classes.map(
-      (it) => it.name
-    );
-    settings.fflogsImport.characterName = this.ff.characterName.value;
-    settings.fflogsImport.translate = this.ff.translate.value;
+  get server(): string | null {
+    return findServerOption(this.settings.characterServer, this.settings.characterRegion, this.dataCenters)?.value ?? null;
+  }
 
-    if (this.ff.characterServer.value) {
-      const parts = this.ff.characterServer.value.split("|");
-      settings.fflogsImport.characterServer = parts[0];
-      settings.fflogsImport.characterRegion = parts[1];
-    } else {
-      settings.fflogsImport.characterServer = "";
-      settings.fflogsImport.characterRegion = "";
-    }
+  set server(value: string | null) {
+    const { server, region } = parseServerValue(value || "");
+    this.settings.characterServer = server;
+    this.settings.characterRegion = region;
+  }
+
+  /** A name without a server, or the other way round, finds no parses. */
+  get characterIncomplete(): boolean {
+    return !!this.settings.characterName?.trim() !== !!this.server;
+  }
+
+  trimName(): void {
+    this.settings.characterName = (this.settings.characterName || "").trim();
+  }
+
+  clearCaches(): void {
+    CACHES.forEach(key => localStorage.removeItem(key));
+    this.notifications.info(this.translate.instant(marker("dialog.settings.tabs.fflogs.cachesCleared")));
   }
 }

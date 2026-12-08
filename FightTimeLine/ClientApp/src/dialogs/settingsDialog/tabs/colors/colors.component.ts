@@ -1,61 +1,37 @@
-import { Component, Inject, OnInit } from "@angular/core";
-import { UntypedFormBuilder, UntypedFormGroup } from "@angular/forms"
-import { IGameService } from "src/services/game.service-interface";
-import { gameServiceToken } from "src/services/game.service-provider";
-import { ISettings, SettingsService } from "src/services/SettingsService";
-import { ISettingTab } from "../tabs";
+import { Component, Input } from "@angular/core";
+import { IColorsSettings } from "src/services/SettingsService";
+import { COLOR_TYPES, LabeledKey } from "../../settings.model";
 
-
+/** The colours of effect durations, used when View → Colorful Durations is on. */
 @Component({
   selector: "settingsColorsTab",
   templateUrl: "./colors.component.html",
-  styleUrls: ["./colors.component.css"]
+  styleUrls: ["../settings-section.css", "./colors.component.css"]
 })
+export class SettingsDialogColorTabComponent {
+  @Input({ required: true }) colors: IColorsSettings;
+  @Input({ required: true }) defaults: IColorsSettings;
 
-export class SettingsDialogColorTabComponent implements ISettingTab, OnInit {
+  readonly types = COLOR_TYPES;
 
-  colorsForm: UntypedFormGroup;
-
-  colorDisplayNames: { [t: string]: string } = {
-    SelfShield: "Self Shield",
-    Healing: "Healing",
-    HealingBuff: "Healing Buff",
-    PartyDamageBuff: "Party Damage Buff",
-    PartyDefense: "Party Defense",
-    PartyShield: "Party Shield",
-    SelfDamageBuff: "Self Damage Buff",
-    SelfDefense: "Self Defense",
-    TargetDefense: "Target Defense",
-    Utility: "Utility"
+  // the default colours, offered as presets in the picker
+  get presetColors(): string[] {
+    return Array.from(new Set(Object.values(this.defaults).filter((c): c is string => !!c)));
   }
 
-  colors: any[];
-
-  constructor(
-    private formBuilder: UntypedFormBuilder,
-    private settingsService: SettingsService,
-    @Inject(gameServiceToken) public gameService: IGameService) {
-
+  isDefault(key: keyof IColorsSettings): boolean {
+    return (this.colors[key] || "") === (this.defaults[key] || "");
   }
 
-  ngOnInit() {
-    const settings = this.settingsService.load();
-
-    this.colors = Object.keys(settings.colors).map(it => {
-      return {
-        name: it,
-        color: settings.colors[it]
-      }
-    });
-
-    this.colorsForm = this.formBuilder.group({}, {});
+  reset(key: keyof IColorsSettings): void {
+    this.colors[key] = this.defaults[key] || "";
   }
 
+  clear(key: keyof IColorsSettings): void {
+    this.colors[key] = "";
+  }
 
-  updateResult(settings: ISettings): void {
-    settings.colors = this.colors.reduce((p, c) => {
-      p[c.name] = c.color;
-      return p;
-    }, {});
+  trackKey(_: number, item: LabeledKey<string>): string {
+    return item.key;
   }
 }
