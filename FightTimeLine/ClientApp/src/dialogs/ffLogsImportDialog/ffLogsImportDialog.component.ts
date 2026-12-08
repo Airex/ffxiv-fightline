@@ -159,7 +159,10 @@ export class FFLogsImportDialogComponent implements OnInit, AfterViewInit, OnDes
     (event.target as HTMLElement).style.visibility = "hidden";
   }
 
-  /** Arrow keys move between the rows of the list; Down from the field enters it. */
+  /**
+   * Arrow keys move between the rows of the list; Down from the field enters it. Down anywhere
+   * else (the Kills / All pulls choice) is for that control.
+   */
   onListKey(event: KeyboardEvent): void {
     if (event.key !== "ArrowDown" && event.key !== "ArrowUp") {
       return;
@@ -171,7 +174,7 @@ export class FFLogsImportDialogComponent implements OnInit, AfterViewInit, OnDes
     const current = rows.indexOf(document.activeElement as HTMLElement);
     let next: number;
     if (current < 0) {
-      if (event.key === "ArrowUp") {
+      if (event.key === "ArrowUp" || !this.input || document.activeElement !== this.input.nativeElement) {
         return;
       }
       next = 0;

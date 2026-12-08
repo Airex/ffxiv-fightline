@@ -1,3 +1,4 @@
+import { ElementRef } from "@angular/core";
 import { NzModalRef } from "ng-zorro-antd/modal";
 import { of, throwError } from "rxjs";
 import { Fight, Parse, ReportFightsResponse } from "../../core/FFLogs";
@@ -315,6 +316,59 @@ describe("FFLogsImportDialogComponent", () => {
       dialog.checkText();
 
       expect(dialog.invalid).toBe(false);
+    });
+  });
+
+  describe("the arrow keys", () => {
+    const key = (k: string) => ({ key: k, preventDefault: jest.fn() } as unknown as KeyboardEvent);
+
+    const withList = (dialog: FFLogsImportDialogComponent) => {
+      const input = document.createElement("input");
+      const radio = document.createElement("input");
+      radio.type = "radio";
+      const body = document.createElement("div");
+      const rows = [0, 1].map(() => {
+        const row = document.createElement("button");
+        row.className = "row";
+        body.appendChild(row);
+        return row;
+      });
+      document.body.append(input, radio, body);
+      dialog.input = new ElementRef(input);
+      dialog.body = new ElementRef(body);
+      return { input, radio, rows };
+    };
+
+    afterEach(() => document.body.innerHTML = "");
+
+    it("enter the list with Down from the field and move along it", () => {
+      const dialog = open();
+      const { input, rows } = withList(dialog);
+      input.focus();
+
+      const down = key("ArrowDown");
+      dialog.onListKey(down);
+      expect(document.activeElement).toBe(rows[0]);
+      expect(down.preventDefault).toHaveBeenCalled();
+
+      dialog.onListKey(key("ArrowDown"));
+      expect(document.activeElement).toBe(rows[1]);
+      dialog.onListKey(key("ArrowUp"));
+      dialog.onListKey(key("ArrowUp"));
+      expect(document.activeElement).toBe(input);
+    });
+
+    // the radios move between Kills and All pulls with the arrow keys themselves
+    it("leave Down on the Kills / All pulls choice to it", () => {
+      const dialog = open();
+      const { radio } = withList(dialog);
+      radio.focus();
+
+      const down = key("ArrowDown");
+      dialog.onListKey(down);
+
+      expect(document.activeElement).toBe(radio);
+      expect(down.preventDefault).not.toHaveBeenCalled();
     });
   });
 
