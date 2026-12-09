@@ -1,0 +1,62 @@
+using System;
+using System.Linq;
+using FightTimeLine.DataLayer;
+using Microsoft.EntityFrameworkCore;
+using Xunit;
+
+namespace FightTimeLine.Tests
+{
+     public class DataContextModelTests
+     {
+          private static readonly DateTimeOffset InKyiv =
+               new DateTimeOffset(2026, 12, 9, 10, 0, 0, 123, TimeSpan.FromHours(2)).AddTicks(4560);
+
+          [Fact]
+          public void Every_time_is_a_utc_datetime_of_microseconds_in_MySql()
+          {
+               // as the site runs: the model of the MySQL provider is built without a connection
+               var options = new DbContextOptionsBuilder<FightTimelineDataContext>()
+                    .UseMySQL("server=localhost;database=ftl")
+                    .Options;
+               using var context = new FightTimelineDataContext(options);
+
+               var times = context.Model.GetEntityTypes()
+                    .SelectMany(entity => entity.GetProperties())
+                    .Where(property => property.ClrType == typeof(DateTimeOffset) || property.ClrType == typeof(DateTimeOffset?))
+                    .ToArray();
+
+               // Bosses and Fights: CreateDate, ModifiedDate; Commands: DateCreated; Sessions: LastTouched
+               Assert.Equal(6, times.Length);
+               Assert.All(times, property =>
+               {
+                    Assert.Equal("datetime(6)", property.GetColumnType());
+                    Assert.Equal(typeof(DateTime), property.GetTypeMapping().Converter?.ProviderClrType);
+               });
+          }
+
+          [Fact]
+          public void A_time_is_kept_as_its_instant_in_utc_to_the_tick()
+          {
+               var options = new DbContextOptionsBuilder<FightTimelineDataContext>()
+                    .UseInMemoryDatabase(Guid.NewGuid().ToString("N"))
+                    .Options;
+               using (var context = new FightTimelineDataContext(options))
+               {
+                    context.Commands.Add(new CommandEntity { Fight = Guid.NewGuid(), Body = "{}", DateCreated = InKyiv });
+                    context.SaveChanges();
+               }
+
+               using (var context = new FightTimelineDataContext(options))
+               {
+                    var read = context.Commands.Single().DateCreated;
+
+                    Assert.Equal(InKyiv, read);
+                    Assert.Equal(TimeSpan.Zero, read.Offset);
+                    Assert.Equal(InKyiv.UtcTicks, read.UtcTicks);
+                    // a time in milliseconds, as a client sends one back, is before the time stored
+                    Assert.Equal(1, context.Commands.Count(entity => entity.DateCreated > InKyiv.AddTicks(-4560)));
+                    Assert.Equal(0, context.Commands.Count(entity => entity.DateCreated > InKyiv));
+               }
+          }
+     }
+}

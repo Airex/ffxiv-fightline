@@ -2,7 +2,7 @@
 
 FROM node:24-bookworm-slim AS node
 
-FROM mcr.microsoft.com/dotnet/sdk:7.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 WORKDIR /app
 
 COPY --from=node /usr/local/bin/node /usr/local/bin/
@@ -14,10 +14,12 @@ COPY . .
 
 RUN dotnet publish ./FightTimeLine/FightTimeLine.csproj -c Release -o /webhost
 
-FROM mcr.microsoft.com/dotnet/aspnet:7.0
+FROM mcr.microsoft.com/dotnet/aspnet:11.0
 WORKDIR /app
 COPY --from=build /webhost .
 
+# the images listen on 8080 since .NET 8: keep 80, where the site has always listened
+ENV ASPNETCORE_HTTP_PORTS=80
 EXPOSE 80
 
 ENTRYPOINT ["dotnet", "FightTimeLine.dll"]

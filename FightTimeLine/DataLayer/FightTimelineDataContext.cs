@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace FightTimeLine.DataLayer
 {
@@ -159,6 +160,26 @@ namespace FightTimeLine.DataLayer
 
           public FightTimelineDataContext(DbContextOptions options) : base(options)
           {
+          }
+
+          protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+          {
+               // Times are kept in UTC in datetime(6), as Pomelo created and wrote them. The MySQL
+               // provider of Oracle makes them datetime by default, and reads a DateTimeOffset to
+               // the second only. Commands are read "since" a time the site gave out, which has to
+               // be the time stored: so the times are read and written as UTC DateTime instead.
+               configurationBuilder.Properties<DateTimeOffset>()
+                    .HaveConversion<UtcDateTimeConverter>()
+                    .HavePrecision(6);
+          }
+
+          private sealed class UtcDateTimeConverter : ValueConverter<DateTimeOffset, DateTime>
+          {
+               public UtcDateTimeConverter() : base(
+                    value => value.UtcDateTime,
+                    value => new DateTimeOffset(DateTime.SpecifyKind(value, DateTimeKind.Utc)))
+               {
+               }
           }
      }
 }
