@@ -236,6 +236,18 @@ describe("FightTimeLineController ability usages", () => {
     expect(provoke.getSettingOfType("boolean")).toBeUndefined();
   });
 
+  it("draws a job label with a chevron that follows collapsing and a closed name", () => {
+    const fightLine = createFightLine();
+    fightLine.controller.addJob("WAR", "WAR");
+    const label = () => (fightLine.holders.jobs.get("WAR") as any).item.content as HTMLElement;
+
+    expect(label().querySelector(".expand-sign").classList.contains("collapsed")).toBe(false);
+    expect(label().querySelector(".jobName").children.length).toBe(0);
+
+    fightLine.controller.toggleJobCollapsed("WAR");
+    expect(label().querySelector(".expand-sign").classList.contains("collapsed")).toBe(true);
+  });
+
   it("escapes the note shown in the tooltip of a usage", () => {
     const fightLine = createFightLine();
     const usage = addUsage(fightLine, "WAR", "Rampart", "0:10", [

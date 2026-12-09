@@ -113,6 +113,8 @@ export class PlanAreaComponent
     multiselect: true,
     multiselectPerGroup: true,
     format: Utils.format(),
+    // whole minutes are written on the axis itself ("1:00"): no second row of labels
+    showMajorLabels: false,
     stack: true,
     showCurrentTime: false,
     stackSubgroups: true,
