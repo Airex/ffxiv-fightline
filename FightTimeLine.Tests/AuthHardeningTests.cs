@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using FightTimeLine.Auth;
 using FightTimeLine.DataLayer;
 using FightTimeLine.DataModels;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
@@ -432,6 +433,26 @@ namespace FightTimeLine.Tests
                var principal = Validate(new TokenIssuer(configuration).Issue(Alice), configuration);
 
                Assert.Equal("Alice", principal.FindFirst(JwtRegisteredClaimNames.Sub)?.Value);
+          }
+
+          [Fact]
+          public async Task The_bearer_handler_of_the_site_keeps_sub_as_the_user()
+          {
+               // as a request is authenticated: the options and token handler Startup configures,
+               // not the JwtSecurityTokenHandler map that Program clears
+               var configuration = Configuration();
+               var services = new ServiceCollection();
+               services.AddLogging();
+               new Startup(configuration).ConfigureServices(services);
+               using var provider = services.BuildServiceProvider();
+               var options = provider.GetRequiredService<IOptionsMonitor<JwtBearerOptions>>()
+                    .Get(JwtBearerDefaults.AuthenticationScheme);
+
+               var result = await options.TokenHandlers.Single()
+                    .ValidateTokenAsync(new TokenIssuer(configuration).Issue(Alice), options.TokenValidationParameters);
+
+               Assert.True(result.IsValid, result.Exception?.Message);
+               Assert.Equal("Alice", result.ClaimsIdentity.FindFirst(JwtRegisteredClaimNames.Sub)?.Value);
           }
      }
 }

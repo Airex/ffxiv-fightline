@@ -1,5 +1,4 @@
 using System.IdentityModel.Tokens.Jwt;
-using Microsoft.AspNetCore;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
@@ -15,17 +14,16 @@ namespace FightTimeLine
         {
             JwtSecurityTokenHandler.DefaultInboundClaimTypeMap.Clear();
             JwtSecurityTokenHandler.DefaultOutboundClaimTypeMap.Clear();
-            CreateWebHostBuilder(args).Build().Run();
+            CreateHostBuilder(args).Build().Run();
         }
 
-        private static IWebHostBuilder CreateWebHostBuilder(string[] args) =>
-            WebHost.CreateDefaultBuilder(args)
-                .ConfigureAppConfiguration(builder =>
+        private static IHostBuilder CreateHostBuilder(string[] args) =>
+            Host.CreateDefaultBuilder(args)
+                .ConfigureAppConfiguration((_, builder) =>
                 {
                     builder.AddJsonFile("appsettings.json", true);
                     builder.AddEnvironmentVariables();
                 })
-                .ConfigureLogging(builder => { builder.AddSerilog(); })
                 .UseSerilog((context, configuration) =>
                     configuration
                         .MinimumLevel.Debug()
@@ -40,6 +38,6 @@ namespace FightTimeLine
                                 LogEventLevel.Error);
                         })
                 )
-                .UseStartup<Startup>();
+                .ConfigureWebHostDefaults(builder => builder.UseStartup<Startup>());
     }
 }
