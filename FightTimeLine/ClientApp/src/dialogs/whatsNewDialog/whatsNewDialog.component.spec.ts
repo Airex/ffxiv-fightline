@@ -3,6 +3,9 @@ import { NzModalRef } from "ng-zorro-antd/modal";
 import { IChangeNote } from "../../services/changeNotes.service";
 import { WhatsNewDialogComponent } from "./whatsNewDialog.component";
 
+// ngx-markdown loads marked, an ES module jest does not run; the component only names these
+jest.mock("ngx-markdown", () => ({ MarkdownComponent: class {}, provideMarkdown: () => [] }));
+
 describe("WhatsNewDialogComponent", () => {
   const note = (key: string, y: number, m: number, d: number): IChangeNote => ({ key, date: new Date(y, m - 1, d) });
   const notes = Array.from({ length: 13 }, (_, i) => note(`${i + 1}.1.2020`, 2020, 1, i + 1));

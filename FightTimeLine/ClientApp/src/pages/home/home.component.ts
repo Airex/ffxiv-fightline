@@ -1,6 +1,6 @@
 import { Component, OnInit, OnDestroy, Inject, HostListener, ViewChild, ElementRef, HostBinding, ChangeDetectionStrategy } from "@angular/core";
-import { Router } from "@angular/router";
-import { TranslateService } from "@ngx-translate/core";
+import { Router, RouterLink } from "@angular/router";
+import { TranslateService, TranslatePipe } from "@ngx-translate/core";
 import { Subscription } from "rxjs";
 import * as S from "../../services/index";
 import * as M from "../../core/Models";
@@ -17,6 +17,21 @@ import {
   FFLogsReference, PlanTitle, RecencyGroup, activityBoss, activitySearchText, activityTitle, groupByRecency,
   matchesQuery, parseFFLogsInput, planTitle, relativeTime, timeOf,
 } from "./home.utils";
+import { ToolbarComponent } from "../../components/toolbar/toolbar.component";
+import { CustomScrollDirective } from "../../helpers/customScroll.directive";
+import { FormsModule } from "@angular/forms";
+import { ɵNzTransitionPatchDirective } from "ng-zorro-antd/core/transition-patch";
+import { NzIconDirective } from "ng-zorro-antd/icon";
+import { JobDanceComponent } from "./jobDance/jobDance.component";
+import { NgClass, NgTemplateOutlet, DatePipe } from "@angular/common";
+import { NzSpaceCompactItemDirective } from "ng-zorro-antd/space";
+import { NzButtonComponent } from "ng-zorro-antd/button";
+import { NzWaveDirective } from "ng-zorro-antd/core/wave";
+import { NzSpinComponent } from "ng-zorro-antd/spin";
+import { NzDropdownDirective, NzDropdownMenuComponent } from "ng-zorro-antd/dropdown";
+import { NzTooltipDirective } from "ng-zorro-antd/tooltip";
+import { NzMenuDirective, NzMenuItemComponent } from "ng-zorro-antd/menu";
+import { NzPopconfirmDirective } from "ng-zorro-antd/popconfirm";
 
 type Activity = Partial<IRecentActivity>;
 type Tab = "device" | "account";
@@ -41,7 +56,7 @@ const ROW_JOBS = 8;
     templateUrl: "./home.component.html",
     styleUrls: ["./home.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+    imports: [ToolbarComponent, CustomScrollDirective, FormsModule, ɵNzTransitionPatchDirective, NzIconDirective, JobDanceComponent, NgClass, NgTemplateOutlet, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, NzSpinComponent, RouterLink, NzDropdownDirective, NzTooltipDirective, NzDropdownMenuComponent, NzMenuDirective, NzMenuItemComponent, NzPopconfirmDirective, DatePipe, TranslatePipe]
 })
 export class HomeComponent implements OnInit, OnDestroy {
 

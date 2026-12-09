@@ -1,17 +1,30 @@
 import { Component, OnInit, OnDestroy, Input, Output, EventEmitter, ChangeDetectionStrategy } from "@angular/core";
-import { UntypedFormControl, UntypedFormGroup } from "@angular/forms";
+import { UntypedFormControl, UntypedFormGroup, FormsModule, ReactiveFormsModule } from "@angular/forms";
 import { Subject, Subscription } from "rxjs";
 import { debounceTime } from "rxjs/operators";
 
 
 import { ITableOptions, ITableOptionSettings } from "../../core/ExportModels";
+import { NzSpaceCompactItemDirective } from "ng-zorro-antd/space";
+import { NzButtonComponent } from "ng-zorro-antd/button";
+import { NzWaveDirective } from "ng-zorro-antd/core/wave";
+import { ɵNzTransitionPatchDirective } from "ng-zorro-antd/core/transition-patch";
+import { NzPopoverDirective } from "ng-zorro-antd/popover";
+import { NzIconDirective } from "ng-zorro-antd/icon";
+import { NzRowDirective, NzColDirective } from "ng-zorro-antd/grid";
+import { NzFormDirective, NzFormItemComponent, NzFormLabelComponent, NzFormControlComponent } from "ng-zorro-antd/form";
+import { NzTooltipDirective } from "ng-zorro-antd/tooltip";
+import { NzSwitchComponent } from "ng-zorro-antd/switch";
+import { NzSliderComponent } from "ng-zorro-antd/slider";
+import { NzTagComponent } from "ng-zorro-antd/tag";
+import { TranslatePipe } from "@ngx-translate/core";
 
 @Component({
     selector: "tableviewoptions",
     templateUrl: "./tableviewoptions.component.html",
     styleUrls: ["./tableviewoptions.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+    imports: [NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, NzPopoverDirective, NzIconDirective, NzRowDirective, NzColDirective, FormsModule, NzFormDirective, ReactiveFormsModule, NzFormItemComponent, NzFormLabelComponent, NzTooltipDirective, NzFormControlComponent, NzSwitchComponent, NzSliderComponent, NzTagComponent, TranslatePipe]
 })
 export class TableViewOptionsComponent implements OnInit, OnDestroy {
 

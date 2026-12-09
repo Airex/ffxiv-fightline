@@ -76,7 +76,7 @@ const accountsId = (document: Document): GoogleAccountsId | undefined =>
  * Google is initialised once for the page, so one button at a time receives credentials:
  * the one rendered last.
  */
-@Injectable()
+@Injectable({ providedIn: "root" })
 export class GoogleIdentityService {
   private clientIdRequest?: Promise<string | null>;
   private ready?: Promise<GoogleAccountsId | null>;

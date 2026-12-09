@@ -3,6 +3,13 @@ import { IView } from "../../../core/Models";
 import { PresenterManager } from "../../../core/PresentationManager";
 import { VisStorageService } from "../../../services/VisStorageService";
 import { setViewOption, VIEW_GROUPS, ViewOption } from "./view.model";
+import { NzSpaceCompactItemDirective } from "ng-zorro-antd/space";
+import { NzButtonComponent } from "ng-zorro-antd/button";
+import { NzWaveDirective } from "ng-zorro-antd/core/wave";
+import { ɵNzTransitionPatchDirective } from "ng-zorro-antd/core/transition-patch";
+import { NzPopoverDirective } from "ng-zorro-antd/popover";
+import { NzIconDirective } from "ng-zorro-antd/icon";
+import { TranslatePipe } from "@ngx-translate/core";
 
 /**
  * The View button of the plan toolbar and its panel: how the timeline is drawn. Each option says
@@ -13,7 +20,7 @@ import { setViewOption, VIEW_GROUPS, ViewOption } from "./view.model";
     templateUrl: "./view.component.html",
     styleUrls: ["../toolbar-panel.css", "./view.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+    imports: [NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, NzPopoverDirective, NzIconDirective, TranslatePipe]
 })
 export class ViewComponent {
   public presenterManager: PresenterManager;

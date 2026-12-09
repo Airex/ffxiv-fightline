@@ -7,6 +7,8 @@ import {
   transition,
   keyframes
 } from '@angular/animations';
+import { NzAvatarComponent } from "ng-zorro-antd/avatar";
+import { NzTooltipDirective } from "ng-zorro-antd/tooltip";
 
 
 @Component({
@@ -27,7 +29,7 @@ import {
         ])
     ],
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+    imports: [NzAvatarComponent, NzTooltipDirective]
 })
 export class PingComponent implements OnInit {
 

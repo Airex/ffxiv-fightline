@@ -9,10 +9,7 @@ import {
 
 import { DialogService } from "../services/DialogService";
 
-@Directive({
-    selector: "[keyHandler]",
-    standalone: false
-})
+@Directive({ selector: "[keyHandler]" })
 export class KeyHandlerDirective implements OnDestroy {
 
   @Output() command = new EventEmitter<{ name: string, data?: {} }>();

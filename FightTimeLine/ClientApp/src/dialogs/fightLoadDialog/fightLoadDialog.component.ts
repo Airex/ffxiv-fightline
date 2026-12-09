@@ -1,10 +1,24 @@
 import { AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, Inject, OnDestroy, OnInit } from "@angular/core";
 import { Router } from "@angular/router";
-import { NzModalRef } from "ng-zorro-antd/modal";
+import { NzModalRef, NzModalFooterDirective } from "ng-zorro-antd/modal";
 import { Subscription } from "rxjs";
 import { IFightService } from "../../services/fight/fight.service-interface";
 import { fightServiceToken } from "../../services/fight/fight.service-provider";
 import { PlanRow, filterPlans, isPlainClick, planRows } from "./fightLoad.model";
+import { ɵNzTransitionPatchDirective } from "ng-zorro-antd/core/transition-patch";
+import { NzIconDirective } from "ng-zorro-antd/icon";
+import { NzSpaceCompactItemDirective } from "ng-zorro-antd/space";
+import { NzInputWrapperComponent, NzInputPrefixDirective, NzInputDirective } from "ng-zorro-antd/input";
+import { FormsModule } from "@angular/forms";
+import { NzAlertComponent } from "ng-zorro-antd/alert";
+import { CustomScrollDirective } from "../../helpers/customScroll.directive";
+import { NzSpinComponent } from "ng-zorro-antd/spin";
+import { NzButtonComponent } from "ng-zorro-antd/button";
+import { NzWaveDirective } from "ng-zorro-antd/core/wave";
+import { NzTagComponent } from "ng-zorro-antd/tag";
+import { NzPopconfirmDirective } from "ng-zorro-antd/popconfirm";
+import { DatePipe } from "@angular/common";
+import { TranslatePipe } from "@ngx-translate/core";
 
 /**
  * The user's saved plans: open one, or delete one. The plans are links, so one can also be
@@ -15,7 +29,7 @@ import { PlanRow, filterPlans, isPlainClick, planRows } from "./fightLoad.model"
     templateUrl: "./fightLoadDialog.component.html",
     styleUrls: ["./fightLoadDialog.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+    imports: [ɵNzTransitionPatchDirective, NzIconDirective, NzSpaceCompactItemDirective, NzInputWrapperComponent, NzInputPrefixDirective, NzInputDirective, FormsModule, NzAlertComponent, CustomScrollDirective, NzSpinComponent, NzButtonComponent, NzWaveDirective, NzTagComponent, NzPopconfirmDirective, NzModalFooterDirective, DatePipe, TranslatePipe]
 })
 export class FightLoadDialogComponent implements OnInit, AfterViewInit, OnDestroy {
   plans: PlanRow[] = [];

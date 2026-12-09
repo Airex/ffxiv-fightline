@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, Inject, Optional } from "@angular/core";
 import { marker } from "@biesbjerg/ngx-translate-extract-marker";
 import { NZ_MODAL_DATA } from "ng-zorro-antd/modal";
+import { NzSpinComponent } from "ng-zorro-antd/spin";
+import { TranslatePipe } from "@ngx-translate/core";
 
 /** A spinner over the page while something takes a while. The caller closes it. */
 @Component({
@@ -8,7 +10,7 @@ import { NZ_MODAL_DATA } from "ng-zorro-antd/modal";
     templateUrl: "./loadingDialog.component.html",
     styleUrls: ["./loadingDialog.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+    imports: [NzSpinComponent, TranslatePipe]
 })
 export class LoadingDialogComponent {
   /** The key of the text under the spinner. */

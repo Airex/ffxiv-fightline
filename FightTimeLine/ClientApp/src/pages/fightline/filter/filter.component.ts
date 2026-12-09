@@ -28,6 +28,19 @@ import {
   toggleValue,
   withAttacks
 } from "./filter.model";
+import { NzSpaceCompactItemDirective } from "ng-zorro-antd/space";
+import { NzButtonComponent } from "ng-zorro-antd/button";
+import { NzWaveDirective } from "ng-zorro-antd/core/wave";
+import { ɵNzTransitionPatchDirective } from "ng-zorro-antd/core/transition-patch";
+import { NzPopoverDirective } from "ng-zorro-antd/popover";
+import { NzIconDirective } from "ng-zorro-antd/icon";
+import { NzCheckboxComponent } from "ng-zorro-antd/checkbox";
+import { FormsModule } from "@angular/forms";
+import { NgClass } from "@angular/common";
+import { NzSelectComponent, NzOptionComponent } from "ng-zorro-antd/select";
+import { NzTooltipDirective } from "ng-zorro-antd/tooltip";
+import { NzInputDirective } from "ng-zorro-antd/input";
+import { TranslatePipe } from "@ngx-translate/core";
 
 const PRESETS_KEY = "presets";
 
@@ -46,7 +59,7 @@ export interface PresetStatus {
     templateUrl: "./filter.component.html",
     styleUrls: ["../toolbar-panel.css", "./filter.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+    imports: [NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, NzPopoverDirective, NzIconDirective, NzCheckboxComponent, FormsModule, NgClass, NzSelectComponent, NzOptionComponent, NzTooltipDirective, NzInputDirective, TranslatePipe]
 })
 export class FilterComponent implements OnInit {
   public presenterManager: PresenterManager;

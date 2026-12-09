@@ -1,9 +1,6 @@
 import { Directive, ElementRef, Renderer2 } from '@angular/core';
 
-@Directive({
-    selector: '[customScroll]',
-    standalone: false
-})
+@Directive({ selector: '[customScroll]' })
 export class CustomScrollDirective {
 
   constructor(private renderer: Renderer2, hostElement: ElementRef) {

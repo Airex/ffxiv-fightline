@@ -1,6 +1,15 @@
 import { AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, Inject } from "@angular/core";
-import { NZ_MODAL_DATA, NzModalRef } from "ng-zorro-antd/modal";
+import { NZ_MODAL_DATA, NzModalRef, NzModalFooterDirective } from "ng-zorro-antd/modal";
 import { BossSaveDialogData, MAX_NAME_LENGTH, nameProblem, sameNameAs } from "./bossSave.model";
+import { ɵNzTransitionPatchDirective } from "ng-zorro-antd/core/transition-patch";
+import { NzIconDirective } from "ng-zorro-antd/icon";
+import { NzSpaceCompactItemDirective } from "ng-zorro-antd/space";
+import { NzInputDirective } from "ng-zorro-antd/input";
+import { FormsModule } from "@angular/forms";
+import { NzAlertComponent } from "ng-zorro-antd/alert";
+import { NzButtonComponent } from "ng-zorro-antd/button";
+import { NzWaveDirective } from "ng-zorro-antd/core/wave";
+import { TranslatePipe } from "@ngx-translate/core";
 
 /**
  * Names a new boss template and saves it. It stays open while the server saves, and after a
@@ -11,7 +20,7 @@ import { BossSaveDialogData, MAX_NAME_LENGTH, nameProblem, sameNameAs } from "./
     templateUrl: "./bossSaveDialog.component.html",
     styleUrls: ["./bossSaveDialog.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+    imports: [ɵNzTransitionPatchDirective, NzIconDirective, NzSpaceCompactItemDirective, NzInputDirective, FormsModule, NzAlertComponent, NzModalFooterDirective, NzButtonComponent, NzWaveDirective, TranslatePipe]
 })
 export class BossSaveDialogComponent implements AfterViewInit {
   readonly maxLength = MAX_NAME_LENGTH;

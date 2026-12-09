@@ -1,11 +1,16 @@
 import { AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, Inject, OnDestroy, ViewChild } from "@angular/core";
-import { NzModalRef } from "ng-zorro-antd/modal";
-import { TranslateService } from "@ngx-translate/core";
+import { NzModalRef, NzModalFooterDirective } from "ng-zorro-antd/modal";
+import { TranslateService, TranslatePipe } from "@ngx-translate/core";
 import { first } from "rxjs/operators";
 import { IAuthenticationService } from "../../services/authentication/authentication.service-interface";
 import { authenticationServiceToken } from "../../services/authentication/authentication.service-provider";
 import { ScreenNotificationsService } from "../../services/ScreenNotificationsService";
 import { GoogleIdentityService, googleErrorKey } from "../../services/GoogleIdentityService";
+import { NzSpinComponent } from "ng-zorro-antd/spin";
+import { NzSpaceCompactItemDirective } from "ng-zorro-antd/space";
+import { NzButtonComponent } from "ng-zorro-antd/button";
+import { NzWaveDirective } from "ng-zorro-antd/core/wave";
+import { ɵNzTransitionPatchDirective } from "ng-zorro-antd/core/transition-patch";
 
 /**
  * Links a Google account to the account signed in, so that it can sign in with Google too.
@@ -16,7 +21,7 @@ import { GoogleIdentityService, googleErrorKey } from "../../services/GoogleIden
     templateUrl: "./googleLinkDialog.component.html",
     styleUrls: ["./googleLinkDialog.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+    imports: [NzSpinComponent, NzModalFooterDirective, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, TranslatePipe]
 })
 export class GoogleLinkDialogComponent implements AfterViewInit, OnDestroy {
   @ViewChild("googleButton") googleButton: ElementRef<HTMLElement>;

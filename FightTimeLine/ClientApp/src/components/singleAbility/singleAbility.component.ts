@@ -1,7 +1,7 @@
 import { Component, Inject, OnDestroy, ChangeDetectionStrategy } from "@angular/core";
-import { UntypedFormControl, UntypedFormGroup } from "@angular/forms";
+import { UntypedFormControl, UntypedFormGroup, FormsModule, ReactiveFormsModule } from "@angular/forms";
 import { DomSanitizer, SafeHtml } from "@angular/platform-browser";
-import { TranslateService } from "@ngx-translate/core";
+import { TranslateService, TranslatePipe } from "@ngx-translate/core";
 import { Subscription } from "rxjs";
 import * as M from "../../core/Models";
 import { Utils } from "../../core/Utils";
@@ -13,6 +13,18 @@ import { VisStorageService } from "../../services/VisStorageService";
 import { DispatcherPayloads, DispatcherService } from "../../services/dispatcher.service";
 import { ISidePanelComponent, SIDEPANEL_DATA, SidepanelParams } from "../sidepanel/ISidePanelComponent";
 import { descriptionField, descriptionLines, settingKeys } from "../sidepanel/sidepanel.model";
+import { ɵNzTransitionPatchDirective } from "ng-zorro-antd/core/transition-patch";
+import { NzIconDirective } from "ng-zorro-antd/icon";
+import { NzTooltipDirective } from "ng-zorro-antd/tooltip";
+import { AreaComponent } from "../area/area.component";
+import { NzSpaceCompactItemDirective } from "ng-zorro-antd/space";
+import { NzInputDirective } from "ng-zorro-antd/input";
+import { CdkTextareaAutosize } from "@angular/cdk/text-field";
+import { NzSwitchComponent } from "ng-zorro-antd/switch";
+import { NzInputNumberComponent } from "ng-zorro-antd/input-number";
+import { NzSelectComponent, NzOptionComponent } from "ng-zorro-antd/select";
+import { NzButtonComponent } from "ng-zorro-antd/button";
+import { NzWaveDirective } from "ng-zorro-antd/core/wave";
 
 type Use = { id: string; offset: string; icon?: string; target: string; current: boolean };
 type Field = M.IAbilitySetting & { label?: string; hint?: string };
@@ -22,7 +34,7 @@ type Field = M.IAbilitySetting & { label?: string; hint?: string };
     templateUrl: "./singleAbility.component.html",
     styleUrls: ["./singleAbility.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+    imports: [ɵNzTransitionPatchDirective, NzIconDirective, NzTooltipDirective, AreaComponent, FormsModule, ReactiveFormsModule, NzSpaceCompactItemDirective, NzInputDirective, CdkTextareaAutosize, NzSwitchComponent, NzInputNumberComponent, NzSelectComponent, NzOptionComponent, NzButtonComponent, NzWaveDirective, TranslatePipe]
 })
 export class SingleAbilityComponent implements OnDestroy, ISidePanelComponent {
   form: UntypedFormGroup;

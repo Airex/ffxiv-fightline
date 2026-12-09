@@ -27,7 +27,7 @@ export function tokenExpiresAt(token: string | undefined | null): number | null 
   }
 }
 
-@Injectable()
+@Injectable({ providedIn: "root" })
 export class UserStorageService {
 
   /** The user was signed out because the token expired or the server refused it. */

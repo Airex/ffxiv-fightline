@@ -39,7 +39,7 @@ function retryDelay(attempt: number): number {
  * The connection the server pushes the commands of a fight through, and who else follows the fight.
  * One fight at a time is followed.
  */
-@Injectable()
+@Injectable({ providedIn: "root" })
 export class FightHubService {
 
   constructor(@Inject("BASE_URL") private basePath: string) {

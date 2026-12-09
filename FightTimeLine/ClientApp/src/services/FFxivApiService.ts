@@ -25,7 +25,7 @@ interface XivSheetRow {
   transient?: Record<string, unknown>;
 }
 
-@Injectable()
+@Injectable({ providedIn: "root" })
 export class FFXIVApiService {
   constructor(
     private http: HttpClient,

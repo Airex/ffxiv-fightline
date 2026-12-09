@@ -4,13 +4,20 @@ import { AbilityUsageMap } from "../../core/Maps/AbilityUsageMap";
 import { DispatcherPayloads, DispatcherService } from "../../services/dispatcher.service";
 import { ISidePanelComponent, SIDEPANEL_DATA, SidepanelParams } from "../sidepanel/ISidePanelComponent";
 import { formatGap } from "../sidepanel/sidepanel.model";
+import { ɵNzTransitionPatchDirective } from "ng-zorro-antd/core/transition-patch";
+import { NzIconDirective } from "ng-zorro-antd/icon";
+import { NzSpaceCompactItemDirective } from "ng-zorro-antd/space";
+import { NzButtonComponent } from "ng-zorro-antd/button";
+import { NzWaveDirective } from "ng-zorro-antd/core/wave";
+import { AreaComponent } from "../area/area.component";
+import { TranslatePipe } from "@ngx-translate/core";
 
 @Component({
     selector: "multipleAbility",
     templateUrl: "./multipleAbility.component.html",
     styleUrls: ["./multipleAbility.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+    imports: [ɵNzTransitionPatchDirective, NzIconDirective, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, AreaComponent, TranslatePipe]
 })
 export class MultipleAbilityComponent implements OnDestroy, ISidePanelComponent {
   items: AbilityUsageMap[];

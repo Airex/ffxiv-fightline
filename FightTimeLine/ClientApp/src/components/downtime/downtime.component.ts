@@ -5,13 +5,23 @@ import { Utils } from "../../core/Utils";
 import { DispatcherPayloads, DispatcherService } from "../../services/dispatcher.service";
 import { ISidePanelComponent, SIDEPANEL_DATA, SidepanelParams } from "../sidepanel/ISidePanelComponent";
 import { DEFAULT_PHASE_COLOR, formatGap, PHASE_COLORS, sameColor } from "../sidepanel/sidepanel.model";
+import { ɵNzTransitionPatchDirective } from "ng-zorro-antd/core/transition-patch";
+import { NzIconDirective } from "ng-zorro-antd/icon";
+import { NzSpaceCompactItemDirective } from "ng-zorro-antd/space";
+import { NzInputDirective } from "ng-zorro-antd/input";
+import { FormsModule } from "@angular/forms";
+import { NzButtonComponent } from "ng-zorro-antd/button";
+import { NzWaveDirective } from "ng-zorro-antd/core/wave";
+import { NzColorPickerComponent } from "ng-zorro-antd/color-picker";
+import { NzTooltipDirective } from "ng-zorro-antd/tooltip";
+import { TranslatePipe } from "@ngx-translate/core";
 
 @Component({
     selector: "downtime-area",
     templateUrl: "./downtime.component.html",
     styleUrls: ["./downtime.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+    imports: [ɵNzTransitionPatchDirective, NzIconDirective, NzSpaceCompactItemDirective, NzInputDirective, FormsModule, NzButtonComponent, NzWaveDirective, NzColorPickerComponent, NzTooltipDirective, TranslatePipe]
 })
 export class DownTimeComponent implements OnDestroy, ISidePanelComponent {
   readonly colors = PHASE_COLORS;

@@ -1,5 +1,5 @@
 import { Component, ElementRef, Input, OnInit, ChangeDetectionStrategy } from "@angular/core";
-import { TranslateService } from "@ngx-translate/core";
+import { TranslateService, TranslatePipe } from "@ngx-translate/core";
 import { marker } from "@biesbjerg/ngx-translate-extract-marker";
 import { IJob, IJobStats, SupportedLanguages } from "../../../../core/Models";
 import {
@@ -15,6 +15,20 @@ import {
 } from "../../../../core/Parties";
 import { defaultStats } from "../../../../Jobs/FFXIV/defaults";
 import { StatField, statGroups } from "../../../character-dialog/character.model";
+import { NzSpaceCompactItemDirective } from "ng-zorro-antd/space";
+import { NzButtonComponent } from "ng-zorro-antd/button";
+import { NzWaveDirective } from "ng-zorro-antd/core/wave";
+import { ɵNzTransitionPatchDirective } from "ng-zorro-antd/core/transition-patch";
+import { NzIconDirective } from "ng-zorro-antd/icon";
+import { NzEmptyComponent } from "ng-zorro-antd/empty";
+import { NzInputDirective } from "ng-zorro-antd/input";
+import { FormsModule } from "@angular/forms";
+import { NzPopconfirmDirective } from "ng-zorro-antd/popconfirm";
+import { NzTooltipDirective } from "ng-zorro-antd/tooltip";
+import { NzRadioComponent } from "ng-zorro-antd/radio";
+import { NzInputNumberComponent } from "ng-zorro-antd/input-number";
+import { NzSelectComponent, NzOptionComponent } from "ng-zorro-antd/select";
+import { DecimalPipe, DatePipe } from "@angular/common";
 
 /** A job as the section lists it. */
 export interface JobOption {
@@ -29,11 +43,29 @@ export interface JobOption {
  * changes the working copy the settings dialog holds; the dialog's Save stores it.
  */
 @Component({
-  selector: "settingsDialogPartiesTab",
-  templateUrl: "./parties.component.html",
-  styleUrls: ["../settings-section.css", "./parties.component.css"],
-  changeDetection: ChangeDetectionStrategy.Eager,
-  standalone: false,
+    selector: "settingsDialogPartiesTab",
+    templateUrl: "./parties.component.html",
+    styleUrls: ["../settings-section.css", "./parties.component.css"],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    imports: [
+        NzSpaceCompactItemDirective,
+        NzButtonComponent,
+        NzWaveDirective,
+        ɵNzTransitionPatchDirective,
+        NzIconDirective,
+        NzEmptyComponent,
+        NzInputDirective,
+        FormsModule,
+        NzPopconfirmDirective,
+        NzTooltipDirective,
+        NzRadioComponent,
+        NzInputNumberComponent,
+        NzSelectComponent,
+        NzOptionComponent,
+        DecimalPipe,
+        DatePipe,
+        TranslatePipe,
+    ],
 })
 export class SettingsDialogPartiesTabComponent implements OnInit {
   @Input({ required: true }) parties: PartyStorage;

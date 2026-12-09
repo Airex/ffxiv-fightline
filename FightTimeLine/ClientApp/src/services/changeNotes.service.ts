@@ -2,7 +2,7 @@ import { Injectable } from "@angular/core";
 import * as LocalStorageService from "./LocalStorageService";
 import data from "../changeNotes";
 
-@Injectable()
+@Injectable({ providedIn: "root" })
 export class ChangeNotesService {
   constructor(private storage: LocalStorageService.LocalStorageService) {}
 

@@ -429,7 +429,8 @@ kbd {
   font-family: var(--display);
   font-weight: 600;
   font-size: 15px;
-  color: var(--tank);
+  /* blended toward the ink: plain --tank on its tint is under 4.5:1 in the dark theme */
+  color: color-mix(in srgb, var(--tank) 70%, var(--ink));
   background: color-mix(in srgb, var(--tank) 13%, var(--surface));
 }
 
@@ -685,9 +686,13 @@ time + .meta-item::before {
   background: color-mix(in srgb, var(--primary-fill) 88%, #000);
 }
 
-.action-primary > .anticon,
-.action-primary .action-desc {
+.action-primary > .anticon {
   color: color-mix(in srgb, var(--primary-ink) 85%, transparent);
+}
+
+/* full ink: dimmed to 85% the small text falls under 4.5:1 on the primary fill */
+.action-primary .action-desc {
+  color: var(--primary-ink);
 }
 
 .action-primary kbd {

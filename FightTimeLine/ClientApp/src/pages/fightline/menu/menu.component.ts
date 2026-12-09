@@ -1,6 +1,14 @@
 import { Component, ElementRef, EventEmitter, HostListener, Input, Output, ViewChild, ChangeDetectionStrategy } from "@angular/core";
 import { moveInList } from "../panel-keys";
 import { MenuCommand, MenuGroup, menuGroups, MenuItem, TableChoice } from "./menu.model";
+import { NzSpaceCompactItemDirective } from "ng-zorro-antd/space";
+import { NzButtonComponent } from "ng-zorro-antd/button";
+import { NzWaveDirective } from "ng-zorro-antd/core/wave";
+import { ɵNzTransitionPatchDirective } from "ng-zorro-antd/core/transition-patch";
+import { NzPopoverDirective } from "ng-zorro-antd/popover";
+import { NzTooltipDirective } from "ng-zorro-antd/tooltip";
+import { NzIconDirective } from "ng-zorro-antd/icon";
+import { TranslatePipe } from "@ngx-translate/core";
 
 /**
  * The menu button of the plan toolbar and its panel: what is done with the plan as a whole.
@@ -11,7 +19,7 @@ import { MenuCommand, MenuGroup, menuGroups, MenuItem, TableChoice } from "./men
     templateUrl: "./menu.component.html",
     styleUrls: ["../toolbar-panel.css", "../toolbar-commands.css", "./menu.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+    imports: [NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, NzPopoverDirective, NzTooltipDirective, NzIconDirective, TranslatePipe]
 })
 export class MenuComponent {
   /** The game has FFLogs reports to import from. */

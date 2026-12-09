@@ -6,6 +6,9 @@ import { of, Subject } from "rxjs";
 import { HELP_LANGUAGES } from "./help.sections";
 import { HelpDialogComponent } from "./helpDialog.component";
 
+// ngx-markdown loads marked, an ES module jest does not run; the component only names these
+jest.mock("ngx-markdown", () => ({ MarkdownComponent: class {}, provideMarkdown: () => [] }));
+
 // The ng-zorro modal container is OnPush: without a mark a later answer is not drawn until a click.
 describe("HelpDialogComponent", () => {
   let answers: Subject<string>[];

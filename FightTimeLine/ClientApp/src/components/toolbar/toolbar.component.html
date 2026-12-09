@@ -136,7 +136,7 @@
 
     @if (authenticationService.authenticated) {
       <button type="button" class="account" nz-dropdown [nzDropdownMenu]="accountMenu" nzTrigger="click"
-        nzPlacement="bottomRight" [attr.aria-label]="'component.toolbar.account' | translate">
+        nzPlacement="bottomRight" [attr.aria-label]="authenticationService.username + ', ' + ('component.toolbar.account' | translate)">
         <span class="avatar" aria-hidden="true">{{ initials }}</span>
         <span class="account-name">{{ authenticationService.username }}</span>
         <i nz-icon nzType="down" class="caret" aria-hidden="true"></i>

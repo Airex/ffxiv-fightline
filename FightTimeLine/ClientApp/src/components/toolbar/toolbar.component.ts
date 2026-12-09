@@ -2,24 +2,30 @@ import { Component, Input, Output, EventEmitter, Inject, OnDestroy, OnInit, Chan
 import { Subscription } from "rxjs";
 import { GoogleIdentityService } from "../../services/GoogleIdentityService";
 import { UserStorageService } from "../../services/UserStorageService";
-import { Router } from "@angular/router";
+import { Router, RouterLink } from "@angular/router";
 import { DialogService } from "../../services/index";
 import { ScreenNotificationsService } from "../../services/ScreenNotificationsService";
 import { IAuthenticationService, authenticationServiceToken, ChangeNotesService } from "../../services/index";
 import * as Gameserviceprovider from "../../services/game.service-provider";
 import * as Gameserviceinterface from "../../services/game.service-interface";
-import { VisStorageService } from "src/services/VisStorageService";
-import { TranslateService } from "@ngx-translate/core";
+import { LanguageService } from "../../services/LanguageService";
+import { TranslateService, TranslatePipe } from "@ngx-translate/core";
 import changeNotes from "../../changeNotes";
 import { localeFor } from "../../helpers/locale";
 import { TOOLBAR_LANGUAGES, initialsOf, latestChangeDate } from "./toolbar.utils";
+import { NzTooltipDirective } from "ng-zorro-antd/tooltip";
+import { NgTemplateOutlet } from "@angular/common";
+import { NzDropdownDirective, NzDropdownMenuComponent } from "ng-zorro-antd/dropdown";
+import { ɵNzTransitionPatchDirective } from "ng-zorro-antd/core/transition-patch";
+import { NzIconDirective } from "ng-zorro-antd/icon";
+import { NzMenuDirective, NzMenuItemComponent, NzMenuDividerDirective, NzMenuGroupComponent } from "ng-zorro-antd/menu";
 
 @Component({
     selector: "toolbar",
     templateUrl: "./toolbar.component.html",
     styleUrls: ["./toolbar.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+    imports: [RouterLink, NzTooltipDirective, NgTemplateOutlet, NzDropdownDirective, ɵNzTransitionPatchDirective, NzIconDirective, NzDropdownMenuComponent, NzMenuDirective, NzMenuItemComponent, NzMenuDividerDirective, NzMenuGroupComponent, TranslatePipe]
 })
 export class ToolbarComponent implements OnInit, OnDestroy {
 
@@ -44,7 +50,7 @@ export class ToolbarComponent implements OnInit, OnDestroy {
     private notification: ScreenNotificationsService,
     private changeNotesService: ChangeNotesService,
     private router: Router,
-    private visStorage: VisStorageService,
+    private language: LanguageService,
     private translate: TranslateService,
     private google: GoogleIdentityService,
     private userStorage: UserStorageService
@@ -63,7 +69,7 @@ export class ToolbarComponent implements OnInit, OnDestroy {
   }
 
   get currentLangCode(): string {
-    const lang = (this.visStorage.presenter.language || "en").toLowerCase();
+    const lang = this.language.current.toLowerCase();
     return lang === "jp" ? "ja" : lang;
   }
 
@@ -83,20 +89,8 @@ export class ToolbarComponent implements OnInit, OnDestroy {
   }
 
   setLang(lang: string) {
-
-    this.visStorage.presenter.setLang(lang);
-    {
-      const all = this.visStorage.holders.abilities.getAll();
-      all.forEach(a => a.applyData({}));
-      this.visStorage.holders.abilities.update(all);
-    }
-
-    {
-      const all = this.visStorage.holders.jobs.getAll();
-      all.forEach(a => a.applyData({}));
-      this.visStorage.holders.jobs.update(all);
-    }
-
+    // the plan, if one was opened, follows it before langChanged: the table view redraws then
+    this.language.set(lang);
     this.translate.use((localStorage.getItem("lang") || "en").replace("jp", "ja"));
     this.langChanged.emit();
 

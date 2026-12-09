@@ -1,4 +1,6 @@
 using System;
+using System.IO.Compression;
+using System.Linq;
 using FightTimeLine.Auth;
 using FightTimeLine.Contracts;
 using FightTimeLine.DataLayer;
@@ -8,6 +10,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
+using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.AspNetCore.SpaServices.AngularCli;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -35,6 +38,19 @@ namespace FightTimeLine
                services.AddHttpClient();
                services.AddControllers().AddNewtonsoftJson();
                services.AddHealthChecks();
+
+               // the bundles, styles, the page and the json assets: none of them is compressed
+               // without this, HttpsCompression of the static file options only allows it
+               services.AddResponseCompression(options =>
+               {
+                    options.EnableForHttps = true;
+                    options.Providers.Add<BrotliCompressionProvider>();
+                    options.Providers.Add<GzipCompressionProvider>();
+                    options.MimeTypes = ResponseCompressionDefaults.MimeTypes
+                         .Concat(["image/svg+xml", "image/x-icon"]);
+               });
+               services.Configure<BrotliCompressionProviderOptions>(options => options.Level = CompressionLevel.Fastest);
+               services.Configure<GzipCompressionProviderOptions>(options => options.Level = CompressionLevel.Fastest);
                services.AddSingleton(Configuration);
 
                services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -88,6 +104,13 @@ namespace FightTimeLine
                });
           }
 
+          /// <summary>
+          /// Whether a response to the path may be compressed: the site's files may, the api and
+          /// the hub may not, as their responses carry tokens and user data (BREACH).
+          /// </summary>
+          public static bool IsCompressible(PathString path) =>
+               !path.StartsWithSegments("/api") && !path.StartsWithSegments("/fighthub");
+
           // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.
           public void Configure(IApplicationBuilder app, IWebHostEnvironment env)
           {
@@ -103,6 +126,12 @@ namespace FightTimeLine
                     app.UseHsts();
                     app.UseHttpsRedirection();
                }
+               // not the api nor the hub: their responses carry tokens and user data, and
+               // compressing secrets over https opens them to BREACH
+               app.UseWhen(
+                    context => IsCompressible(context.Request.Path),
+                    branch => branch.UseResponseCompression());
+
                app.UseStaticFiles(new StaticFileOptions()
                {
                     HttpsCompression = HttpsCompressionMode.Compress,

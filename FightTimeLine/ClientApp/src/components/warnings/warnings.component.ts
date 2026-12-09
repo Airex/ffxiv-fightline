@@ -5,6 +5,9 @@ import { Warning } from "../../core/Defensives/types";
 import { VisStorageService } from "../../services/VisStorageService";
 import { DispatcherPayloads, DispatcherService } from "../../services/dispatcher.service";
 import { ISidePanelComponent, SIDEPANEL_DATA, SidepanelParams } from "../sidepanel/ISidePanelComponent";
+import { ɵNzTransitionPatchDirective } from "ng-zorro-antd/core/transition-patch";
+import { NzIconDirective } from "ng-zorro-antd/icon";
+import { TranslatePipe } from "@ngx-translate/core";
 
 type Row = Warning & { what: "attack" | "ability" | undefined; at: number; time?: string; name?: string };
 
@@ -14,7 +17,7 @@ type Row = Warning & { what: "attack" | "ability" | undefined; at: number; time?
     templateUrl: "./warnings.component.html",
     styleUrls: ["./warnings.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+    imports: [ɵNzTransitionPatchDirective, NzIconDirective, TranslatePipe]
 })
 export class WarningsComponent implements OnDestroy, ISidePanelComponent {
   holders: Holders;

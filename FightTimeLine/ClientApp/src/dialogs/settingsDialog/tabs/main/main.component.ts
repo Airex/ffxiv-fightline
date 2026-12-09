@@ -9,6 +9,12 @@ import {
   LabeledKey,
   VIEW_OPTIONS
 } from "../../settings.model";
+import { NzSpaceCompactItemDirective } from "ng-zorro-antd/space";
+import { NzButtonComponent } from "ng-zorro-antd/button";
+import { ɵNzTransitionPatchDirective } from "ng-zorro-antd/core/transition-patch";
+import { NzCheckboxComponent } from "ng-zorro-antd/checkbox";
+import { FormsModule } from "@angular/forms";
+import { TranslatePipe } from "@ngx-translate/core";
 
 /** The filter and the view that new and imported plans start with. */
 @Component({
@@ -16,7 +22,7 @@ import {
     templateUrl: "./main.component.html",
     styleUrls: ["../settings-section.css", "./main.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+    imports: [NzSpaceCompactItemDirective, NzButtonComponent, ɵNzTransitionPatchDirective, NzCheckboxComponent, FormsModule, TranslatePipe]
 })
 export class SettingsDialogMainTabComponent {
   @Input({ required: true }) main: IMainSettings;

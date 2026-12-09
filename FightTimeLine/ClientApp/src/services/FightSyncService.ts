@@ -47,7 +47,7 @@ export type FightSyncState = "ok" | "reconnecting" | "offline";
  * on every client, connected to the server over HTTP and over the hub.
  * One fight at a time, the one of the page that is shown.
  */
-@Injectable()
+@Injectable({ providedIn: "root" })
 export class FightSyncService {
   private current: FightSyncSession = null;
   private online = true;
