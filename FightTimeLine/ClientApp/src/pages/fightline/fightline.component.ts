@@ -645,6 +645,12 @@ export class FightLineComponent implements OnInit, OnDestroy {
     this.fightLineController.addJobs(jobs);
   }
 
+  /** Removes the jobs of a party member clicked again in Add Job, as one step to undo. */
+  removeJobs(ids: string[]): void {
+    this.fightLineController.removeJobs(ids);
+    this.setSidePanel(null);
+  }
+
   showHelp(): Promise<void> {
     const promise = new Promise<void>((resolve) => {
       this.dialogService.openHelp().then(() => {

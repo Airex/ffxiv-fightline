@@ -12,9 +12,13 @@ describe("TableViewDialogComponent", () => {
 
   const table = (name: string) => ({
     loadOptions: () => [{ name: `${name}-only`, defaultValue: 1 }],
+    getLegend: () => (name === "mitWithAbilities" ? [{ state: "covered", labelKey: "covered" }] : []),
     buildTable: () => {
       built.push(name);
-      return { rows: [{ cells: [], filterData: {} }], headers: [], columns: [], title: name, filterByFirstEntry: false };
+      const columns = name === "mitWithAbilities"
+        ? [{ name: "time", width: "56px", sticky: true }, { name: "use", width: "40px" }]
+        : [];
+      return { rows: [{ cells: [], filterData: {} }], headers: [], columns, title: name, filterByFirstEntry: false };
     },
   });
 
@@ -63,6 +67,24 @@ describe("TableViewDialogComponent", () => {
 
     expect(dialog.options.map((o) => o.name)).toEqual(["mitigations-only", "cellOptions", "iconSize"]);
     expect(dialog.currentOptions).toEqual({ "mitigations-only": 1, cellOptions: ["icon", "text", "target"], iconSize: 16 });
+  });
+
+  it("shows what the cells mean and gives each column its width, for a table of states", () => {
+    const dialog = open();
+
+    dialog.select("mitWithAbilities");
+    jest.runAllTimers();
+
+    expect(dialog.legend.map((entry) => entry.state)).toEqual(["covered"]);
+    expect(dialog.widthConfig).toEqual(["56px", "40px"]);
+    expect(dialog.scrollX).toBe("96px");
+
+    dialog.select("defence");
+    jest.runAllTimers();
+
+    expect(dialog.legend).toEqual([]);
+    expect(dialog.widthConfig).toEqual([]);
+    expect(dialog.scrollX).toBeNull();
   });
 
   it("starts with the table shown last", () => {

@@ -296,6 +296,15 @@ export class FightTimeLineController {
     this.commandStorage.execute(new RemoveJobCommand.RemoveJobCommand(id));
   }
 
+  /** Removes several jobs as one step to undo, as the jobs of a party member. */
+  removeJobs(ids: string[]): void {
+    if (ids.length === 1) {
+      this.removeJob(ids[0]);
+    } else if (ids.length > 1) {
+      this.combineAndExecute(ids.map((id) => new RemoveJobCommand.RemoveJobCommand(id)));
+    }
+  }
+
   addClassAbility(
     id: string,
     map: AbilityMap,

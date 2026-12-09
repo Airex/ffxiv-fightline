@@ -495,6 +495,21 @@ describe("FightTimeLineController jobs", () => {
     }));
   }
 
+  it("removes several jobs as one step to undo", () => {
+    const fightLine = createFightLine();
+    fightLine.controller.addJob("war", "WAR");
+    fightLine.controller.addJob("whm", "WHM");
+    fightLine.controller.addJob("sch", "SCH");
+
+    fightLine.controller.removeJobs(["war", "sch"]);
+
+    expect(fightLine.holders.jobs.getAll().map((j) => j.id)).toEqual(["whm"]);
+
+    fightLine.controller.undo();
+
+    expect(fightLine.holders.jobs.getAll().map((j) => j.id).sort()).toEqual(["sch", "war", "whm"]);
+  });
+
   it("removes the stances of a job that is removed, and puts them back on undo", () => {
     const fightLine = createFightLine();
     fightLine.controller.addJob("war", "WAR");

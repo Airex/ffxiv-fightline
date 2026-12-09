@@ -59,7 +59,7 @@ Drag a job's name up or down to change the order of the jobs. Double-click it to
 Save the players you raid with as a party, to add them to a new plan in one click with their names and stats.
 
 - **Save a party**: in **Add Job**, choose **Save as new party**. Every job of the plan becomes a member, with its player's name and its stats. After an [FFLogs import](#fflogs) the players come with their HP from the log. **Update "name"** saves the plan's stats to the members with the same names, and adds the players the party lacks.
-- **Add a party**: in **Add Job**, pick the party and click **Add party** to add every member the plan does not have yet, or click one member to add only them. A tick marks the members the plan has.
+- **Add a party**: in **Add Job**, pick the party and click **Add party** to add every member the plan does not have yet, or click one member to add only them. A tick marks the members the plan has: click one of them again to remove them, with every job of theirs.
 - **Manage parties**: **Settings → Parties**, or **Manage** in Add Job. Rename or delete a party, add members with a name and a job, and give each member the stats of every job they play. The main job is the one the member is added as. An empty stat takes the role's value, shown in grey.
 - **In the stats dialog**: when the job's player is a member of a party, the dialog shows them. **Use their stats** fills the fields from the member, and **Save these stats to … as well** keeps the member up to date.
 

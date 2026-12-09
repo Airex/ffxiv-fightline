@@ -241,3 +241,48 @@ mat-footer-row, mat-row {
   width: 18px;
   height: 18px;
 }
+
+
+/* the table of a plan without attacks */
+.tv-empty {
+  padding: 24px;
+  color: var(--tl-muted);
+  text-align: center;
+}
+
+/* the × of a job's header, on the header under the pointer */
+.tv-job-remove {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--tl-muted);
+  font-size: 10px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.1s;
+}
+
+th:hover > .tv-job-remove,
+.tv-job-remove:focus-visible {
+  opacity: 1;
+}
+
+.tv-job-remove:hover {
+  background: rgba(229, 72, 77, 0.14);
+  color: #e5484d;
+}
+
+@media (hover: none) {
+  .tv-job-remove {
+    opacity: 0.8;
+  }
+}

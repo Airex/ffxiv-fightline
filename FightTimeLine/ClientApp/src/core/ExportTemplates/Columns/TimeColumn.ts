@@ -5,12 +5,19 @@ import { BaseColumnTemplate, IColumnTemplate } from "../../TableModels";
 import { Utils } from "../../Utils";
 
 export class TimeColumn extends BaseColumnTemplate implements IColumnTemplate<BossAttackMap> {
+  /** @param plain the time as text, in a column that stays at the left; else as a tag */
+  constructor(private plain = false) {
+    super();
+  }
+
   buildHeader(data: Holders): IExportColumn {
     return {
       text: "Time",
       name: "time",
-      width: "50px",
-      align: "center",
+      width: this.plain ? "68px" : "50px",
+      // plain, the title sits over the times, which its filter would push off the centre
+      align: this.plain ? "left" : "center",
+      sticky: this.plain || undefined,
       listOfFilter: data.bossDownTime.getAll()
         .sort((a, b) => this.offsetCompareFn(Utils.formatTime(a.start), Utils.formatTime(b.start)))
         .map(d => ({ text: d.comment, value: d, byDefault: true }))
@@ -40,12 +47,13 @@ export class TimeColumn extends BaseColumnTemplate implements IColumnTemplate<Bo
 
     return this.text({
       text: attack.offset,
-      align: "center",
+      align: this.plain ? "left" : "center",
       ignoreShowText: true,
       refId: (downtime || { id: null }).id,
       disableUnique: true,
       colorFn: () => color,
       bgRefIdFn: () => downtimeId,
+      noTag: this.plain || undefined,
     });
   }
 

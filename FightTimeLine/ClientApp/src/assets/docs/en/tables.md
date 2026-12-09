@@ -7,6 +7,7 @@ A table shows the plan as a list of boss attacks with what your party does for e
 - **Menu → Open as Table** opens the table in a new browser tab. It stays live: changes to the plan show up in the table, including changes made by others.
 - **Menu → Table View** shows the table in a window over the plan. Pick the table at the top: the window opens on the one you looked at last. **Open in new tab** opens the same table in a tab of its own, where you can edit it.
 - On the home page, the table icon next to a plan opens it straight as a table.
+- On the home page, **New plan as a table** (key `G`) starts a new plan in the **Mitigations with abilities** table: add the jobs of your party with **Add Job**, then the attacks with **Add attack**.
 
 ## The tables
 
@@ -15,11 +16,16 @@ A table shows the plan as a list of boss attacks with what your party does for e
 | **Defence** (*Defensive cooldowns*) | For each attack, the defensive cooldowns each job has active. |
 | **Timeline** (*Descriptive*) | Each attack with its time, tags and description, as a readable timeline of the fight. |
 | **Mitigations** | For each attack, the total mitigation and shields per player. |
-| **Mitigations with abilities** (*Defensive abilities*) | One column per defensive ability, with a checkbox per attack. You can **edit the plan here**: tick a box to use the ability on that attack, or untick it to remove the use. A box you cannot tick means the ability is on recast at that time. |
+| **Mitigations with abilities** (*Defensive abilities*) | One row per attack with its time, damage and **Mitigation**: the lowest mitigation and shield among the players it hits, and in red how many of them die. Point at it to see every player. Then one column per defensive ability, grouped by job, where each cell shows the ability at that attack: **green with a time**, used for the attack at that time; **light green**, still on from an earlier use; **hatched**, on recast; **dashed**, ready. The time, attack, damage and mitigation stay in view when you scroll sideways. You can **edit the plan here**: click a cell to use the ability or remove the use. |
 
 ## Editing in a table
 
 In the tables opened with **Open as Table**, you can change the plan. Every change goes into the plan and reaches the others. **Undo** and **Redo** in the top bar (or Ctrl+Z and Ctrl+Y) take back what you did. On a phone the table can only be read.
+
+**Jobs**
+
+- **Add Job** in the top bar adds jobs or a saved party, as on the plan.
+- To remove a job, point at its header and click **×**, or click the header and choose **Remove** in the side panel. **Undo** brings it back.
 
 **Attacks**
 
@@ -33,7 +39,7 @@ In the tables opened with **Open as Table**, you can change the plan. Every chan
 - In the **Defence** table, point at a job's cell and click **+**: it lists the defensives of that job that can cover the attack. The one you pick is used at a good time before the attack.
 - Right-click a cooldown and choose **Remove cooldown**, or click it and press **Delete**.
 - Drag a cooldown's icon from one attack's row to another attack's row, in the same job's column. The rows where it can go turn green. When you drop it, the cooldown moves to a good time before that attack.
-- In **Mitigations with abilities**, tick or untick a box.
+- In **Mitigations with abilities**, click a ready cell to use the ability before the attack, or a green one to remove the use. Point at a cell to see when the ability was used and when it is ready again.
 
 ## Options
 

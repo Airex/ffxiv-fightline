@@ -3,7 +3,9 @@ import {
   IExportCell,
   IExportColumn,
   IExportResultSet,
+  ITableLegendEntry,
   ITableOptions,
+  Translate,
   ITableOptionSettings,
   TableOptionSettingType,
 } from "./ExportModels";
@@ -26,6 +28,8 @@ export type ExportTemplateContext = {
   jobRegistry: IJobRegistryService;
   options?: ITableOptions;
   holders?: Holders;
+  /** the texts the table writes itself, as tooltips, in the language of the page */
+  translate?: Translate;
 };
 
 export abstract class TableViewTemplate<RowType = any> {
@@ -54,6 +58,11 @@ export abstract class TableViewTemplate<RowType = any> {
     return [];
   }
 
+  /** What the states of its cells mean, shown above the table. None by default. */
+  public getLegend(): ITableLegendEntry[] {
+    return [];
+  }
+
   offsetCompareFn(a: string, b: string): number {
     const d = new Date();
     return (
@@ -79,9 +88,10 @@ export abstract class AttackRowExportTemplate extends TableViewTemplate<BossAtta
       {
         name: "fflogs",
         defaultValue: false,
-        displayName: "FFLogsSource",
+        displayName: "FFLogs attack source",
         kind: TableOptionSettingType.Boolean,
-        visible: true,
+        // it picks attacks imported from FFLogs: a plan without any has nothing to pick
+        visible: !holders || holders.bossAttacks.getAll().some((a) => a.fromFFLogs),
         options: {
           true: "Cast",
           false: "Damage",

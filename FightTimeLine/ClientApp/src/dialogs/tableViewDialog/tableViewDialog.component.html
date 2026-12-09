@@ -16,21 +16,35 @@
   </header>
 
   <div class="content">
+    <!-- what the states of the cells mean, for a table that has some -->
+    @if (legend.length) {
+      <div class="tv-legend">
+        @for (entry of legend; track entry.state) {
+          <span class="tv-legend-item">
+            <i class="tv-legend-swatch" [ngClass]="'tv-legend-' + entry.state"></i>{{ entry.labelKey | translate }}
+          </span>
+        }
+      </div>
+    }
     <nz-table #table [nzData]="filtered" [nzFrontPagination]="false" [nzShowPagination]="false" [nzBordered]="true"
-      [nzLoading]="loading" [nzScroll]="{ y: 'calc(100vh - 300px)' }" nzSize="small" [nzNoResult]="noRows">
+      [nzLoading]="loading" [nzScroll]="{ x: scrollX, y: 'calc(100vh - 300px)' }" [nzWidthConfig]="widthConfig" nzSize="small" [nzNoResult]="noRows"
+      [class.tv-compact]="legend.length > 0">
       <thead>
         @for (h of set.headers; track $index) {
           <tr>
-            @for (column of h; track $index) {
+            @for (column of h; track selected + '/' + $index + '/' + column.name) {
               <th
                 [nzAlign]="column.align || 'center'"
                 [nzFilterMultiple]="true"
-                [nzFilters]="column.listOfFilter || []"
+                [nzFilters]="column.listOfFilter"
                 [nzWidth]="column.width || null"
                 [style.cursor]="column.cursor"
                 [style.background-color]="column.backgroundColor"
                 [colSpan]="column.colSpan || null"
                 [rowSpan]="column.rowSpan || null"
+                [ngClass]="column.className"
+                [nzLeft]="!!column.sticky"
+                [attr.title]="column.tooltip || null"
                 (nzFilterChange)="filterChange($event, column.name || null)">
                 @if (column.icon) {
                   <img class="abilityIcon column-icon" alt=""
@@ -46,12 +60,13 @@
       </thead>
       <tbody>
         @for (row of filtered; track $index) {
-          <tr>
-            @for (cell of row.cells; track $index) {
-              <td [nzAlign]="cell.align || 'left'"
+          <tr class="tv-row">
+            @for (cell of row.cells; track $index; let i = $index) {
+              <td class="tv-cell" [nzAlign]="cell.align || 'left'" [ngClass]="cell.cellClass"
+                [nzLeft]="!!set.columns[i]?.sticky"
                 [style.background-color]="(cell.colorFn && cell.colorFn(row.filterData)) || ''">
                 <cell [input]="cell" [showText]="flags.showText" [showIcon]="flags.showIcon" [showOffset]="flags.showOffset"
-                  [showTarget]="flags.showTarget" [iconSize]="flags.iconSize"></cell>
+                  [showTarget]="flags.showTarget" [iconSize]="flags.iconSize" [editable]="false"></cell>
               </td>
             }
           </tr>

@@ -12,9 +12,14 @@ export class AttackNameColumn
   extends BaseColumnTemplate
   implements IColumnTemplate<BossAttackMap>
 {
+  /**
+   * @param plain the name as text after a dot of its colour, in a column that stays at the
+   *   left when the table scrolls sideways; else as a tag in the colour
+   */
   constructor(
     private presenter: PresenterManager,
-    private useAttackColor?: boolean
+    private useAttackColor?: boolean,
+    private plain = false
   ) {
     super();
   }
@@ -22,7 +27,9 @@ export class AttackNameColumn
     return {
       name: "boss",
       text: "Attack",
-      width: "200px",
+      width: this.plain ? "170px" : "200px",
+      align: this.plain ? "left" : undefined,
+      sticky: this.plain || undefined,
       listOfFilter: (this.presenter?.tags || [])
         .concat(["Other"])
         .map((t) => ({ text: t, value: t, byDefault: true })),
@@ -47,6 +54,18 @@ export class AttackNameColumn
     const color = this.useAttackColor
       ? attack.attack.color
       : this.getColor(attack.attack);
+
+    if (this.plain) {
+      return this.text({
+        text: attack.attack.name,
+        ignoreShowText: true,
+        // an attack without a colour of its own shows its damage type
+        dot: color || this.getColor(attack.attack),
+        refId: attack.id,
+        tooltip: attack.attack.description,
+        noTag: true,
+      });
+    }
 
     return this.text({
       text: attack.attack.name,
@@ -97,15 +116,29 @@ export class AttackTagsColumn
   }
 }
 
+/** The damage as a table writes it: digits grouped as the browser's language groups them. */
+const damageFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 });
+
+export function formatDamage(damage: number): string {
+  return damageFormat.format(damage);
+}
+
 export class AttackDamageColumn
   extends BaseColumnTemplate
   implements IColumnTemplate<BossAttackMap>
 {
+  /** @param plain grouped digits on the right, in a column that stays at the left; else a tag */
+  constructor(private plain = false) {
+    super();
+  }
+
   buildHeader(data: Holders): IExportColumn {
     return {
       name: "bossDamage",
       text: "Damage",
-      width: "200px",
+      width: this.plain ? "84px" : "200px",
+      align: this.plain ? "right" : undefined,
+      sticky: this.plain || undefined,
     };
   }
   buildCell(
@@ -118,6 +151,18 @@ export class AttackDamageColumn
     const damage = attackMap.attack.rawDamage;
     const hasDamage =
       damage !== undefined && damage !== null && Number.isFinite(Number(damage));
+
+    if (this.plain) {
+      return this.text({
+        text: hasDamage ? formatDamage(Number(damage)) : "",
+        ignoreShowText: true,
+        // selects the attack too: the name of the row has the same id
+        refId: attackMap.id,
+        disableUnique: true,
+        align: "right",
+        noTag: true,
+      });
+    }
 
     return this.text({
       text: hasDamage ? Number(damage).toFixed() : "",

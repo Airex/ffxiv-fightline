@@ -887,3 +887,166 @@ div.vis-tooltip p {
     display: none;
   }
 }
+
+/* ---- a table of states: mitigations with abilities ------------------------- */
+/* in the page of a table and in its preview over the plan */
+
+/* what the states of the cells mean; the table page resets the padding of its elements */
+div.tv-legend.tv-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  padding: 6px 10px;
+  color: var(--tl-muted);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.tv-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tv-legend-swatch {
+  display: inline-block;
+  width: 22px;
+  height: 12px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+}
+
+.tv-legend-covered {
+  background: #3fa34d;
+}
+
+.tv-legend-continued {
+  background: rgba(63, 163, 77, 0.22);
+}
+
+.tv-legend-available {
+  border: 1px dashed rgba(22, 119, 255, 0.4);
+}
+
+.tv-legend-cooldown {
+  background: repeating-linear-gradient(
+    135deg,
+    rgba(15, 23, 42, 0.14) 0 3px,
+    transparent 3px 6px
+  );
+}
+
+.tv-legend-death {
+  width: 12px;
+  border-radius: 50%;
+  background: #e5484d;
+}
+
+.tv-legend-hint {
+  margin-left: auto;
+}
+
+/* the columns keep their widths: the table is as wide as they are, not as the page
+   (ng-zorro gives a table that scrolls sideways a min-width of 100%) */
+.tv-compact .ant-table-header table,
+.tv-compact .ant-table-body table {
+  min-width: 0 !important;
+}
+
+/* the rows are short: an attack a line. The tables of the site keep 2px around a cell
+   (see the top of this file); text here gets room at its sides, so that a number
+   aligned right does not run into the text aligned left next to it */
+.tv-compact .ant-table.ant-table-small .ant-table-thead > tr > th,
+.tv-compact .ant-table.ant-table-small .ant-table-tbody > tr > td {
+  padding: 3px 8px !important;
+  line-height: 20px;
+}
+
+.tv-compact .ant-table.ant-table-small .ant-table-thead > tr > th {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.tv-compact .ant-table.ant-table-small .ant-table-thead > tr > th.tv-job-head {
+  padding: 3px 4px !important;
+}
+
+.tv-compact .ant-table.ant-table-small .ant-table-thead > tr > th.tv-ability-head {
+  padding: 3px 2px !important;
+}
+
+.tv-compact .ant-table.ant-table-small .ant-table-tbody > tr > td.tv-use-cell {
+  padding: 1px 3px !important;
+}
+
+/* the abilities of a job sit under a coloured bar of its role */
+.tv-compact th.tv-role-tank {
+  box-shadow: inset 0 3px 0 #4a7bd0;
+}
+
+.tv-compact th.tv-role-healer {
+  box-shadow: inset 0 3px 0 #3d9a5b;
+}
+
+.tv-compact th.tv-role-dps {
+  box-shadow: inset 0 3px 0 #c4514b;
+}
+
+.tv-compact th.tv-job-head {
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+/* a job with one column has room for its icon only; its name is in the tooltip */
+.tv-compact th.tv-job-head:not([colspan]) > span,
+.tv-compact th.tv-job-head[colspan="1"] > span {
+  display: none;
+}
+
+.tv-compact th.tv-ability-head {
+  box-shadow: none;
+}
+
+/* the line between two jobs */
+.tv-compact th.tv-job-start,
+.tv-compact td.tv-job-start {
+  border-left: 2px solid var(--tl-line);
+}
+
+/* the row under the pointer: the attack can be followed across the abilities */
+.tv-compact tr.tv-row:hover > td {
+  background-image: linear-gradient(rgba(22, 119, 255, 0.06), rgba(22, 119, 255, 0.06));
+}
+
+body.dark .tv-legend-cooldown {
+  background: repeating-linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.16) 0 3px,
+    transparent 3px 6px
+  );
+}
+
+body.dark .tv-legend-available {
+  border-color: rgba(80, 150, 255, 0.5);
+}
+
+body.dark .tv-compact th.tv-role-tank {
+  box-shadow: inset 0 3px 0 #5b8de0;
+}
+
+body.dark .tv-compact th.tv-role-healer {
+  box-shadow: inset 0 3px 0 #4fae6c;
+}
+
+body.dark .tv-compact th.tv-role-dps {
+  box-shadow: inset 0 3px 0 #d4625c;
+}
+
+body.dark .tv-compact th.tv-ability-head {
+  box-shadow: none;
+}
+
+body.dark .tv-compact tr.tv-row:hover > td {
+  background-image: linear-gradient(rgba(80, 150, 255, 0.08), rgba(80, 150, 255, 0.08));
+}

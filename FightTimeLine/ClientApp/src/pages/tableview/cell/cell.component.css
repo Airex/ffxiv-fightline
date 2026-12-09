@@ -33,3 +33,187 @@ nz-tag.selected {
   outline: 2px solid #1677ff;
   outline-offset: 1px;
 }
+
+/* ---- the state of an ability at an attack -------------------------------- */
+
+:host {
+  --use-covered: #3fa34d;
+  --use-covered-text: #fff;
+  --use-continued: rgba(63, 163, 77, 0.22);
+  --use-hatch: rgba(15, 23, 42, 0.09);
+  --use-ring: rgba(22, 119, 255, 0.2);
+  --use-accent: #1677ff;
+  --tone-text: #1f2329;
+  --tone-muted: #8a919c;
+  --tone-shield: #b7791f;
+  --tone-death: #e5484d;
+}
+
+:host-context(body.dark) {
+  --use-covered: #3a9a48;
+  --use-continued: rgba(70, 180, 90, 0.22);
+  --use-hatch: rgba(255, 255, 255, 0.08);
+  --use-ring: rgba(80, 150, 255, 0.26);
+  --use-accent: #4d94ff;
+  --tone-text: #e3e5e8;
+  --tone-muted: #8d939c;
+  --tone-shield: #e0a84a;
+  --tone-death: #ff6b6f;
+}
+
+.use {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 18px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.use.locked {
+  cursor: default;
+}
+
+.use:focus-visible {
+  outline: 2px solid var(--use-accent);
+  outline-offset: 1px;
+}
+
+/* used for this attack: the time it is used */
+.use-covered {
+  background: var(--use-covered);
+  color: var(--use-covered-text);
+}
+
+/* an earlier use still covers the attack: the bar goes on */
+.use-continued {
+  background: var(--use-continued);
+}
+
+/* on recast */
+.use-cooldown {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--use-hatch) 0 3px,
+    transparent 3px 6px
+  );
+}
+
+/* can be used: a faint ring, a + on hover */
+.use-available {
+  border-color: var(--use-ring);
+  border-style: dashed;
+}
+
+.use-available:not(.locked):hover {
+  border-style: solid;
+  border-color: var(--use-accent);
+  color: var(--use-accent);
+}
+
+.use-available:not(.locked):hover::after {
+  content: "+";
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.use-covered:not(.locked):hover,
+.use-continued:not(.locked):hover {
+  box-shadow: 0 0 0 1px var(--use-accent);
+}
+
+.use-label {
+  font-size: 10px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+/* ---- plain text ------------------------------------------------------------ */
+
+.plain {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 0 2px;
+  border-radius: 3px;
+  color: var(--tone-text);
+  font-variant-numeric: tabular-nums;
+  line-height: 20px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.plain + .plain {
+  margin-left: 5px;
+}
+
+/* the time, name and damage of an attack and its mitigation stay on one line */
+:host:has(> .plain) {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  white-space: nowrap;
+}
+
+.plain.selected {
+  outline: 2px solid #1677ff;
+  outline-offset: 0;
+}
+
+/* the colour of an attack, or of its damage type */
+.dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--ba, var(--tl-attack));
+}
+
+.tone-mit {
+  font-weight: 600;
+}
+
+.tone-muted {
+  color: var(--tone-muted);
+}
+
+/* a shield: a small shield before the share */
+.tone-shield {
+  color: var(--tone-shield);
+  font-size: 11px;
+}
+
+.tone-shield::before {
+  content: "";
+  width: 8px;
+  height: 9px;
+  margin-right: 2px;
+  background: currentColor;
+  clip-path: polygon(50% 0, 100% 15%, 100% 50%, 85% 78%, 50% 100%, 15% 78%, 0 50%, 0 15%);
+}
+
+/* how many players the attack kills */
+.tone-death {
+  min-width: 16px;
+  justify-content: center;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--tone-death);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+}

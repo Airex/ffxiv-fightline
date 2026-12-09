@@ -1,7 +1,10 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Inject, OnInit } from "@angular/core";
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Inject, OnInit, Optional } from "@angular/core";
+import { TranslateService } from "@ngx-translate/core";
 import { NzModalRef } from "ng-zorro-antd/modal";
 import { TableViewTemplate } from "../../core/BaseExportTemplate";
-import { IExportResultSet, IExportRow, ITableOptionSettings, ITableOptions } from "../../core/ExportModels";
+import {
+  IExportResultSet, IExportRow, ITableLegendEntry, ITableOptionSettings, ITableOptions, tableWidth,
+} from "../../core/ExportModels";
 import { BossAttackDefensiveTemplateV2 } from "../../core/ExportTemplates/BossAttackDefensiveTemplate";
 import { BossAttackAndMitigationAbilities } from "../../core/ExportTemplates/BossAttackAndMitigationAbilities";
 import { DescriptiveTemplate } from "../../core/ExportTemplates/DescriptiveTemplate";
@@ -41,6 +44,12 @@ export class TableViewDialogComponent implements OnInit {
   options: ITableOptionSettings = [];
   currentOptions: ITableOptions = {};
   flags = cellFlags(undefined);
+  /** What the states of the cells mean, for a table that has some. */
+  legend: ITableLegendEntry[] = [];
+  /** Pinned columns need a table that scrolls sideways. */
+  scrollX: string | null = null;
+  /** The width of each column, for a table with grouped columns: ng-zorro takes one per header cell. */
+  widthConfig: (string | null)[] = [];
   private filterData: Record<string, any> = {};
 
   constructor(
@@ -48,7 +57,8 @@ export class TableViewDialogComponent implements OnInit {
     private visStorage: VisStorageService,
     @Inject(gameServiceToken) private gameService: IGameService,
     // the modal container is OnPush: a table built after a tick is not drawn by itself
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    @Optional() private translate?: TranslateService
   ) {}
 
   ngOnInit(): void {
@@ -60,6 +70,7 @@ export class TableViewDialogComponent implements OnInit {
     saveTemplate(template);
     this.filterData = {};
     const tpl = this.templates[template]();
+    this.legend = tpl.getLegend();
     this.options = [...(tpl.loadOptions(this.visStorage.holders) || []), ...commonOptions()];
     this.currentOptions = defaultsOf(this.options);
     this.build(tpl);
@@ -99,7 +110,11 @@ export class TableViewDialogComponent implements OnInit {
         jobRegistry: this.gameService.jobRegistry,
         options: this.currentOptions,
         holders: this.visStorage.holders,
+        translate: this.translate ? (key, params) => this.translate.instant(key, params) : undefined,
       });
+      const pinned = this.set.columns.some(c => c.sticky);
+      this.scrollX = pinned ? tableWidth(this.set.columns) : null;
+      this.widthConfig = pinned ? this.set.columns.map(c => c.width || null) : [];
       this.flags = cellFlags(this.currentOptions);
       this.filterChange(null, null);
       this.loading = false;
