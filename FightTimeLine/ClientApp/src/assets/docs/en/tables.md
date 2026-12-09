@@ -5,7 +5,7 @@ A table shows the plan as a list of boss attacks with what your party does for e
 ## Opening a table
 
 - **Menu → Open as Table** opens the table in a new browser tab. It stays live: changes to the plan show up in the table, including changes made by others.
-- **Menu → Table View** shows the table in a window over the plan. Pick the template at the top.
+- **Menu → Table View** shows the table in a window over the plan. Pick the table at the top: the window opens on the one you looked at last. **Open in new tab** opens the same table in a tab of its own, where you can edit it.
 - On the home page, the table icon next to a plan opens it straight as a table.
 
 ## The tables

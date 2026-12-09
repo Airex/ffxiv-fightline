@@ -1,33 +1,43 @@
-<div #timeline style="height: 560px; overflow: auto; padding: 4px" customScroll>
-  <nz-timeline>
-    @for (change of data | slice:0:take; track change; let i = $index) {
-      <nz-timeline-item
-        [nzColor]="i === 0 ? 'green' : 'blue'"
-        >
-        <div>
-          <b>{{ change.date | date : "mediumDate" }}</b>
-        </div>
-        <!-- <ul *ngFor="let item of change.items" [ngStyle]="{'margin-bottom': '4px'}">
-        <li innerHtml="{{item}}"></li>
-      </ul> -->
-      <markdown [src]="'./assets/changelog/' + change.key + '.md'"> </markdown>
-    </nz-timeline-item>
+<div class="whats-new">
+  <header class="hero">
+    <span class="hero-icon"><i nz-icon nzType="gift" aria-hidden="true"></i></span>
+    <div class="hero-text">
+      <h3 class="hero-title">{{ "dialog.whatsNew.title" | translate }}</h3>
+      @if (notes.length) {
+        <p class="hero-sub">{{ "dialog.whatsNew.latest" | translate: { date: (notes[0].date | date: "longDate") } }}</p>
+      }
+    </div>
+  </header>
+
+  @if (englishOnly) {
+    <p class="english-only">
+      <i nz-icon nzType="translation" aria-hidden="true"></i>
+      <span>{{ "dialog.whatsNew.englishOnly" | translate }}</span>
+    </p>
   }
-</nz-timeline>
-<div>
-  @if (this.take < this.data?.length) {
-    <button
-      nz-button
-      nzType="link"
-      (click)="more()"
-      >
-      {{ "dialog.showMore" | translate }}
-    </button>
-  }
-</div>
-<div *nzModalFooter>
-  <button nz-button nzType="primary" (click)="this.dialogRef.destroy()">
-    {{ "dialog.close" | translate }}
-  </button>
-</div>
+
+  <div #scroller class="notes" customScroll>
+    @for (note of shown; track note.key; let first = $first) {
+      <section class="note" [attr.aria-label]="note.date | date: 'longDate'">
+        <h4 class="note-date">
+          <span>{{ note.date | date: "longDate" }}</span>
+          @if (first) {
+            <nz-tag nzColor="green">{{ "dialog.whatsNew.new" | translate }}</nz-tag>
+          }
+        </h4>
+        <markdown class="note-body" [src]="'./assets/changelog/' + note.key + '.md'"></markdown>
+      </section>
+    } @empty {
+      <p class="empty">{{ "dialog.whatsNew.empty" | translate }}</p>
+    }
+    @if (remaining) {
+      <button nz-button nzType="link" type="button" class="more" (click)="more()">
+        <span>{{ "dialog.whatsNew.more" | translate: { count: remaining } }}</span>
+      </button>
+    }
+  </div>
+
+  <div *nzModalFooter>
+    <button nz-button nzType="primary" type="button" (click)="close()">{{ "dialog.close" | translate }}</button>
+  </div>
 </div>

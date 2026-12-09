@@ -1,36 +1,35 @@
 import { HttpErrorResponse } from "@angular/common/http";
-import { Injector, runInInjectionContext } from "@angular/core";
-import { UntypedFormBuilder } from "@angular/forms";
-import { NZ_MODAL_DATA, NzModalRef } from "ng-zorro-antd/modal";
+import { ChangeDetectorRef } from "@angular/core";
+import { NzModalRef } from "ng-zorro-antd/modal";
 import { Subject, throwError } from "rxjs";
 import { IFight } from "../../core/Models";
-import { FightSaveDialogComponent, IFightSaveDialogData, fightForSave } from "./fightSaveDialog.component";
+import { IFightService } from "../../services/fight/fight.service-interface";
+import { FightSaveDialogComponent } from "./fightSaveDialog.component";
+import { IFightSaveDialogData } from "./fightSave.model";
 
 describe("FightSaveDialogComponent", () => {
   let dialogRef: { close: jest.Mock; destroy: jest.Mock };
-  let notification: { error: jest.Mock };
+  let cdr: { markForCheck: jest.Mock };
   let saved: IFight[];
   let answer: Subject<IFight>;
   let service: { saveFight: jest.Mock };
   let current: { resolve: (fight: IFight | null) => void };
 
-  const fight = { id: "f1", name: "Plan", data: "{}" } as IFight;
+  const data = JSON.stringify({ boss: { name: "Ifrit", data: JSON.stringify({ attacks: [{}, {}] }) }, jobs: [{}], abilities: [{}, {}, {}] });
+  const fight = { id: "f1", name: "Plan", userName: "me", data } as IFight;
 
   /** The fight is taken for saving when the test says so. */
-  const open = () => {
-    const data: IFightSaveDialogData = {
-      fight,
+  const open = (opened: Partial<IFight> = {}, user = "me") => {
+    const input: IFightSaveDialogData = {
+      fight: { ...fight, ...opened },
       current: () => new Promise<IFight | null>((resolve) => (current = { resolve })),
+      user,
     };
-    const injector = Injector.create({ providers: [{ provide: NZ_MODAL_DATA, useValue: data }] });
-    return runInInjectionContext(injector, () =>
-      new FightSaveDialogComponent(
-        new UntypedFormBuilder(),
-        notification as any,
-        dialogRef as unknown as NzModalRef,
-        service as any,
-        { instant: (key: string) => key } as any
-      )
+    return new FightSaveDialogComponent(
+      dialogRef as unknown as NzModalRef<FightSaveDialogComponent, IFight>,
+      input,
+      service as unknown as IFightService,
+      cdr as unknown as ChangeDetectorRef
     );
   };
 
@@ -38,7 +37,7 @@ describe("FightSaveDialogComponent", () => {
 
   beforeEach(() => {
     dialogRef = { close: jest.fn(), destroy: jest.fn() };
-    notification = { error: jest.fn() };
+    cdr = { markForCheck: jest.fn() };
     saved = [];
     answer = new Subject<IFight>();
     service = {
@@ -47,55 +46,121 @@ describe("FightSaveDialogComponent", () => {
         return answer;
       }),
     };
+    jest.spyOn(console, "error").mockImplementation(() => undefined);
   });
 
-  it("saves the fight as it is at the moment of saving", async () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it("starts with the plan's name and tells what is in it", () => {
     const dialog = open();
 
-    dialog.onSaveClick();
+    expect(dialog.mode).toBe("own");
+    expect(dialog.name).toBe("Plan");
+    expect(dialog.contents).toEqual({ boss: "Ifrit", jobs: 1, attacks: 2, abilities: 3 });
+  });
+
+  it("names a plan never saved after its boss", () => {
+    const dialog = open({ id: "", name: "" });
+
+    expect(dialog.mode).toBe("new");
+    expect(dialog.name).toBe("Ifrit");
+  });
+
+  it("saves the fight as it is at the moment of saving, under the name typed", async () => {
+    const dialog = open();
+    dialog.name = "  Prog  ";
+
+    dialog.save();
     current.resolve({ ...fight, data: "now" });
     await settle();
     answer.next({ ...fight, id: "f1" });
 
-    expect(saved).toEqual([{ ...fight, data: "now" }]);
+    expect(saved).toEqual([{ ...fight, data: "now", name: "Prog" }]);
     expect(dialogRef.close).toHaveBeenCalledWith({ ...fight, id: "f1" });
+  });
+
+  it("saves a copy under a new id", async () => {
+    const dialog = open();
+
+    dialog.saveCopy();
+    current.resolve(fight);
+    await settle();
+
+    expect(saved[0].id).toBe("");
+    expect(dialog.saving).toBe("copy");
+  });
+
+  it("saves a plan of another user only as a copy", async () => {
+    const dialog = open({ userName: "someone" });
+    expect(dialog.mode).toBe("other");
+
+    dialog.save();
+    current.resolve(fight);
+    await settle();
+
+    expect(saved[0].id).toBe("");
+  });
+
+  it("does not save without a name, and says so only after a try", () => {
+    const dialog = open();
+    dialog.name = "   ";
+    expect(dialog.submitted).toBe(false);
+
+    dialog.save();
+
+    expect(dialog.submitted).toBe(true);
+    expect(dialog.problem).toBe("required");
+    expect(dialog.saving).toBeNull();
+  });
+
+  it("saves only once while a save is on its way", async () => {
+    const dialog = open();
+
+    dialog.save();
+    dialog.save();
+    dialog.saveCopy();
+    current.resolve(fight);
+    await settle();
+
+    expect(service.saveFight).toHaveBeenCalledTimes(1);
   });
 
   it("does not save while changes made on the page are not stored, and says so", async () => {
     const dialog = open();
 
-    dialog.onSaveClick();
+    dialog.save();
     current.resolve(null);
     await settle();
 
     expect(service.saveFight).not.toHaveBeenCalled();
-    expect(notification.error).toHaveBeenCalledWith("dialog.fightSave.notStored");
+    expect(dialog.failure).toBe("notStored");
+    expect(dialog.saving).toBeNull();
+    expect(dialog.primaryLabel).toBe("dialog.fightSave.retry");
+    expect(cdr.markForCheck).toHaveBeenCalled();
     expect(dialogRef.close).not.toHaveBeenCalled();
 
     // it can be saved again a moment later
-    dialog.onSaveClick();
+    dialog.save();
+    expect(dialog.failure).toBeNull();
     current.resolve(fight);
     await settle();
 
-    expect(saved).toEqual([fight]);
+    expect(saved.length).toBe(1);
   });
 
-  it("does not save when it is cancelled while the fight is taken for saving", async () => {
+  it("is not cancelled while the server saves", async () => {
     const dialog = open();
 
-    dialog.onSaveClick();
-    dialog.onNoClick();
-    current.resolve(fight);
-    await settle();
+    dialog.save();
+    dialog.cancel();
 
-    expect(dialogRef.destroy).toHaveBeenCalled();
-    expect(service.saveFight).not.toHaveBeenCalled();
+    expect(dialogRef.destroy).not.toHaveBeenCalled();
   });
 
   it("does not save when it is closed otherwise while the fight is taken for saving", async () => {
     const dialog = open();
 
-    dialog.onSaveClick();
+    dialog.save();
     dialog.ngOnDestroy();
     current.resolve(fight);
     await settle();
@@ -106,12 +171,11 @@ describe("FightSaveDialogComponent", () => {
   it("stops waiting for the save when it is closed", async () => {
     const dialog = open();
 
-    dialog.onSaveClick();
+    dialog.save();
     current.resolve(fight);
     await settle();
     expect(answer.observed).toBe(true);
 
-    dialog.onNoClick();
     dialog.ngOnDestroy();
 
     expect(answer.observed).toBe(false);
@@ -119,55 +183,40 @@ describe("FightSaveDialogComponent", () => {
     expect(dialogRef.close).not.toHaveBeenCalled();
   });
 
-  it("says that a fight of another user can be saved as a new one", async () => {
+  it("offers only a copy once the server says the plan is another user's", async () => {
     service.saveFight.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 403, statusText: "Forbidden" })));
     const dialog = open();
 
-    dialog.onSaveClick();
+    dialog.save();
     current.resolve(fight);
     await settle();
 
-    expect(notification.error).toHaveBeenCalledWith("dialog.fightSave.notYours");
+    expect(dialog.failure).toBe("notYours");
+    expect(dialog.mode).toBe("other");
+    expect(dialog.primaryLabel).toBe("dialog.fightSave.saveCopy");
   });
 
-  it("says what the server said when the save fails otherwise", async () => {
+  it("keeps the dialog and the name when the save fails otherwise", async () => {
     service.saveFight.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 500, statusText: "Server Error" })));
     const dialog = open();
+    dialog.name = "Typed";
 
-    dialog.onSaveClick();
+    dialog.save();
     current.resolve(fight);
     await settle();
 
-    expect(notification.error).toHaveBeenCalledWith("Server Error");
-  });
-});
-
-describe("fightForSave", () => {
-  it("takes the fight once what it waits for is done", async () => {
-    const order: string[] = [];
-    const take = fightForSave(
-      () => {
-        order.push("taken");
-        return { id: "f1" } as IFight;
-      },
-      async () => {
-        order.push("waited");
-        return true;
-      }
-    );
-
-    expect(await take()).toEqual({ id: "f1" });
-    expect(order).toEqual(["waited", "taken"]);
+    expect(dialog.failure).toBe("failed");
+    expect(dialog.name).toBe("Typed");
+    expect(dialog.mode).toBe("own");
+    expect(dialogRef.close).not.toHaveBeenCalled();
+    expect(dialogRef.destroy).not.toHaveBeenCalled();
   });
 
-  it("does not take the fight when what it waits for did not happen in time", async () => {
-    const dataFn = jest.fn(() => ({ id: "f1" }) as IFight);
+  it("can be cancelled once nothing is on its way", () => {
+    const dialog = open();
 
-    expect(await fightForSave(dataFn, async () => false)()).toBeNull();
-    expect(dataFn).not.toHaveBeenCalled();
-  });
+    dialog.cancel();
 
-  it("takes the fight at once when there is nothing to wait for", async () => {
-    expect(await fightForSave(() => ({ id: "f1" }) as IFight)()).toEqual({ id: "f1" });
+    expect(dialogRef.destroy).toHaveBeenCalled();
   });
 });

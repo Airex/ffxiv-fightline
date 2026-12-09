@@ -4,11 +4,11 @@ import {
 import { UntypedFormBuilder, UntypedFormGroup, Validators } from "@angular/forms";
 import { NzModalRef } from "ng-zorro-antd/modal";
 import { TranslateService } from "@ngx-translate/core";
-import { first } from 'rxjs/operators';
+import { first } from "rxjs/operators";
 import { IAuthenticationService } from "../../services/authentication/authentication.service-interface";
 import { authenticationServiceToken } from "../../services/authentication/authentication.service-provider";
-import { ScreenNotificationsService } from "../../services/ScreenNotificationsService";
 import { GoogleIdentityService, googleErrorKey } from "../../services/GoogleIdentityService";
+import { loginFailureKey } from "./login.model";
 
 /** How the login dialog closed, for what opens next. */
 export type LoginDialogResult = {
@@ -17,6 +17,10 @@ export type LoginDialogResult = {
   googleCredential?: string;
 };
 
+/**
+ * Signs in with a name and password, or with Google. A failed sign-in keeps the dialog open
+ * and says why in it.
+ */
 @Component({
     selector: "loginDialog",
     templateUrl: "./loginDialog.component.html",
@@ -28,15 +32,16 @@ export class LoginDialogComponent implements OnInit, AfterViewInit, OnDestroy {
   loginForm: UntypedFormGroup;
   loading = false;
   submitted = false;
-  returnUrl: string;
   googleAvailable = false;
+  showPassword = false;
+  /** The key of the text that says why the last sign-in failed. */
+  failure: string | null = null;
 
   @ViewChild("googleButton") googleButton: ElementRef<HTMLElement>;
 
   constructor(
     private formBuilder: UntypedFormBuilder,
     @Inject(authenticationServiceToken) private authenticationService: IAuthenticationService,
-    private notification: ScreenNotificationsService,
     private google: GoogleIdentityService,
     private translate: TranslateService,
     public dialogRef: NzModalRef<LoginDialogComponent, LoginDialogResult>,
@@ -49,8 +54,8 @@ export class LoginDialogComponent implements OnInit, AfterViewInit, OnDestroy {
 
   ngOnInit(): void {
     this.loginForm = this.formBuilder.group({
-      username: ['', Validators.required],
-      password: ['', Validators.required]
+      username: ["", Validators.required],
+      password: ["", Validators.required]
     });
 
     // reset login status
@@ -58,6 +63,7 @@ export class LoginDialogComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngAfterViewInit(): void {
+    this.focus("login-username");
     this.google
       .renderButton(this.googleButton.nativeElement, this.onGoogleCredential, {
         text: "signin_with",
@@ -74,35 +80,55 @@ export class LoginDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     this.google.release(this.onGoogleCredential);
   }
 
-  onLoginClick() {
+  /** Whether a field shows its error: once it was left, or after a try to sign in. */
+  invalid(name: "username" | "password"): boolean {
+    const control = this.f[name];
+    return control.invalid && (control.touched || this.submitted);
+  }
+
+  onLoginClick(): void {
+    if (this.loading) {
+      return;
+    }
     this.submitted = true;
 
-    // stop here if form is invalid
     if (this.loginForm.invalid) {
-
-      Object.keys(this.loginForm.controls).forEach(it => {
-        this.loginForm.controls[it].markAsTouched({ onlySelf: true });
-      });
+      this.focus(this.f.username.invalid ? "login-username" : "login-password");
       return;
     }
 
     this.loading = true;
+    this.failure = null;
     this.authenticationService.login(this.f.username.value, this.f.password.value)
       .pipe(first())
-      .subscribe(
-        data => {
-          this.dialogRef.destroy(data);
-        },
-        error => {
-          this.notification.error("Invalid username or password");
+      .subscribe({
+        next: (data) => this.dialogRef.destroy(data),
+        error: (error) => {
+          this.failure = loginFailureKey(error);
           this.loading = false;
           this.cdr.markForCheck();
-        });
+          this.focus("login-password");
+        }
+      });
+  }
+
+  /** Enter in either field signs in. */
+  onEnter(event: Event): void {
+    if ((event as KeyboardEvent).isComposing) {
+      return;
+    }
+    event.preventDefault();
+    this.onLoginClick();
+  }
+
+  togglePassword(): void {
+    this.showPassword = !this.showPassword;
   }
 
   /** An arrow function: the same handler is given to Google and released. */
   readonly onGoogleCredential = (credential: string): void => {
     this.loading = true;
+    this.failure = null;
     this.cdr.markForCheck();
     this.authenticationService.loginWithGoogle(credential)
       .pipe(first())
@@ -111,19 +137,26 @@ export class LoginDialogComponent implements OnInit, AfterViewInit, OnDestroy {
           this.dialogRef.destroy(outcome === "registrationRequired" ? { googleCredential: credential } : {});
         },
         error: (error) => {
-          this.notification.error(this.translate.instant(googleErrorKey(error)));
+          this.failure = googleErrorKey(error);
           this.loading = false;
           this.cdr.markForCheck();
         }
       });
   };
 
-  onSignUp() {
+  onSignUp(): void {
     this.dialogRef.destroy({ signup: true });
-    return false;
   }
 
-  onNoClick() {
+  onNoClick(): void {
     this.dialogRef.destroy();
+  }
+
+  private focus(id: string): void {
+    setTimeout(() => {
+      const input = document.getElementById(id) as HTMLInputElement | null;
+      input?.focus();
+      input?.select();
+    });
   }
 }

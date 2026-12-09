@@ -1,9 +1,7 @@
 <button nz-button nz-popover nzPopoverTrigger="click" nzPopoverPlacement="bottomLeft"
   [nzPopoverContent]="contentTemplate">
-  <span>
-    <i nz-icon nzType="setting" theme="twotone"></i>
-    {{'component.tableOptions.options' | translate}}
-  </span>
+  <i nz-icon nzType="setting" nzTheme="twotone"></i>
+  <span>{{'component.tableOptions.options' | translate}}</span>
 </button>
 
 <ng-template #contentTemplate>
@@ -15,11 +13,11 @@
             @if (setting.visible) {
               <nz-form-label [nzFor]="setting.name">
                 <span>
-                  {{setting.displayName}}
+                  {{setting.displayName | translate}}
                 </span>
                 @if (setting.description) {
                   <i nz-icon nzType="info-circle" theme="twotone" style="margin-left: 8px" nz-tooltip
-                    [nzTooltipTitle]="setting.description">
+                    [nzTooltipTitle]="setting.description | translate">
                   </i>
                 }
               </nz-form-label>
@@ -49,7 +47,7 @@
                             (nzCheckedChange)="changeTagOptions(setting)">@if (tag.icon) {
                             <img style="margin-top: -5px;"
                               width="16" height="16" [src]="tag.icon">
-                          }{{tag.text}}</nz-tag>
+                          }{{tag.text | translate}}</nz-tag>
                         }
                       </div>
                     }

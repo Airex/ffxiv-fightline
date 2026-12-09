@@ -1,107 +1,74 @@
-<form nz-form>
-  <nz-form-item>
-    <nz-form-control nzSpan="4">
-      @if (selectedValue) {
-        <span style="margin-left: 10px">
-          <tableviewoptions
-            [settings]="options"
-            (changed)="optionsChanged($event)"
-          ></tableviewoptions>
-        </span>
+<div class="table-view">
+  <header class="bar">
+    <div class="bar-title">
+      <span class="hero-icon"><i nz-icon nzType="table" aria-hidden="true"></i></span>
+      <h3 class="hero-title">{{ "dialog.tableView.title" | translate }}</h3>
+    </div>
+    <nz-radio-group class="choices" nzButtonStyle="solid" nzSize="small" [ngModel]="selected"
+      (ngModelChange)="select($event)" [attr.aria-label]="'dialog.tableView.choose' | translate">
+      @for (choice of choices; track choice.template) {
+        <label nz-radio-button [nzValue]="choice.template">{{ choice.labelKey | translate }}</label>
       }
-    </nz-form-control>
-    <nz-form-control nzSpan="8">
-      <nz-select
-        nzPlaceHolder="Select Template"
-        name="exportTemplatesList"
-        [(ngModel)]="selectedValue"
-        (ngModelChange)="show()"
-        nzSize="small"
-        >
-        @for (template of templates; track template) {
-          <nz-option
-            [nzValue]="template.name"
-            [nzLabel]="template.name"
-          ></nz-option>
+    </nz-radio-group>
+    <div class="bar-actions">
+      <tableviewoptions [settings]="options" (changed)="optionsChanged($event)"></tableviewoptions>
+    </div>
+  </header>
+
+  <div class="content">
+    <nz-table #table [nzData]="filtered" [nzFrontPagination]="false" [nzShowPagination]="false" [nzBordered]="true"
+      [nzLoading]="loading" [nzScroll]="{ y: 'calc(100vh - 300px)' }" nzSize="small" [nzNoResult]="noRows">
+      <thead>
+        @for (h of set.headers; track $index) {
+          <tr>
+            @for (column of h; track $index) {
+              <th
+                [nzAlign]="column.align || 'center'"
+                [nzFilterMultiple]="true"
+                [nzFilters]="column.listOfFilter || []"
+                [nzWidth]="column.width || null"
+                [style.cursor]="column.cursor"
+                [style.background-color]="column.backgroundColor"
+                [colSpan]="column.colSpan || null"
+                [rowSpan]="column.rowSpan || null"
+                (nzFilterChange)="filterChange($event, column.name || null)">
+                @if (column.icon) {
+                  <img class="abilityIcon column-icon" alt=""
+                    [style.width.px]="column.iconSize || 24" [style.height.px]="column.iconSize || 24" [src]="column.icon" />
+                }
+                @if (!column.icon || flags.showText) {
+                  <span>{{ column.text }}</span>
+                }
+              </th>
+            }
+          </tr>
         }
-      </nz-select>
-    </nz-form-control>
-  </nz-form-item>
-</form>
+      </thead>
+      <tbody>
+        @for (row of filtered; track $index) {
+          <tr>
+            @for (cell of row.cells; track $index) {
+              <td [nzAlign]="cell.align || 'left'"
+                [style.background-color]="(cell.colorFn && cell.colorFn(row.filterData)) || ''">
+                <cell [input]="cell" [showText]="flags.showText" [showIcon]="flags.showIcon" [showOffset]="flags.showOffset"
+                  [showTarget]="flags.showTarget" [iconSize]="flags.iconSize"></cell>
+              </td>
+            }
+          </tr>
+        }
+      </tbody>
+    </nz-table>
+    <ng-template #noRows>
+      <div class="no-rows">{{ (set.rows.length ? "dialog.tableView.noMatch" : "dialog.tableView.empty") | translate }}</div>
+    </ng-template>
+  </div>
 
-<div class="table-view-dialog__content">
-  <nz-table
-    #table
-    [nzData]="set.rows"
-    [nzBordered]="true"
-    [nzShowPagination]="false"
-    [nzPageSize]="pagesize"
-    [nzScroll]="{ y: '600px' }"
-    nzSize="small"
-    >
-    <thead>
-      @for (h of set.headers; track h) {
-        <tr>
-          @for (column of h; track trackByName($index, column)) {
-            <th
-              [nzAlign]="column.align || 'center'"
-              [nzFilterMultiple]="true"
-              [nzFilters]="column.listOfFilter || []"
-              [nzWidth]="column.width || null"
-              [ngStyle]="{ cursor: column.cursor }"
-              [style.background-color]="column.backgroundColor"
-              [colSpan]="column.colSpan || null"
-              [rowSpan]="column.rowSpan || null"
-              (nzFilterChange)="filterChange($event, column.name || null)"
-              >
-              @if (column.icon) {
-                <img
-                  class="abilityIcon"
-                  style="margin-right: 2px; margin-top: -3px"
-                  [style.width]="(column.iconSize || 24) + 'px'"
-                  [style.height]="(column.iconSize || 24) + 'px'"
-                  [src]="column.icon"
-                  />
-              }
-              @if (!column.icon || (column.icon && showText)) {
-                <span>{{
-                  column.text
-                }}</span>
-              }
-            </th>
-          }
-        </tr>
-      }
-    </thead>
-    <tbody>
-      @for (row of filtered; track row) {
-        <tr>
-          @for (cell of row.cells; track cell) {
-            <td
-              [nzAlign]="cell.align || 'left'"
-          [ngStyle]="{
-            'background-color':
-              (cell.colorFn && cell.colorFn(row.filterData)) || ''
-          }"
-              >
-              <cell
-                [input]="cell"
-                [showText]="showText"
-                [showIcon]="showIcon"
-                [showOffset]="showOffset"
-                [showTarget]="showTarget"
-                [iconSize]="iconSize"
-              ></cell>
-            </td>
-          }
-        </tr>
-      }
-    </tbody>
-  </nz-table>
-</div>
-
-<div *nzModalFooter>
-  <button nz-button type="button" (click)="onClose()" nzType="primary" cdkFocusInitial>
-    {{ "dialog.cancel" | translate }}
-  </button>
+  <div *nzModalFooter class="footer">
+    <span class="footer-hint">{{ "dialog.tableView.tabHint" | translate }}</span>
+    <button nz-button type="button" (click)="openInTab()">
+      <i nz-icon nzType="export" aria-hidden="true"></i>
+      <span>{{ "dialog.tableView.openInTab" | translate }}</span>
+    </button>
+    <button nz-button nzType="primary" type="button" (click)="close()">{{ "dialog.close" | translate }}</button>
+  </div>
 </div>

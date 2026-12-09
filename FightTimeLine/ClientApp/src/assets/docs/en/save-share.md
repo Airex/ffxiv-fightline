@@ -10,18 +10,19 @@ You can see this in the browser's address bar, which changes to the plan's link 
 
 **Menu → Save** gives the plan a name and adds it to your account. You must be signed in.
 
-- Saved plans are listed under **Saved to account** on the home page and in **Open saved plan** (**Menu → Load** in a plan), on any device.
-- **Save** updates the plan under its name. **Save as New** makes a copy with a new name and link, and you continue in the copy. Use *Save as New* on a plan someone else shared with you, to keep your own version.
-- **Draft** in the list marks plans you started while signed in but never saved under a name. Switch **Show draft** on to list them.
-- Delete a plan from the list with the bin icon.
+- Saved plans are listed under **Saved to account** on the home page and in **Open a plan** (**Menu → Load** in a plan), on any device. The plan you changed last comes first. Type in the search box to find a plan by name, and press Enter to open the first one listed. Ctrl+click a plan to open it in a new tab.
+- **Save** updates the plan under its name. **Save as copy** makes a copy with a new name and link, and you continue in the copy. A plan someone else saved can only be saved as a copy, which keeps your own version.
+- The save dialog shows what the plan holds and stays open until the plan is saved, so if saving fails you can try again without typing the name again.
+- **Draft** in the list marks plans you started while signed in but never saved under a name.
+- To delete a plan, point at it in the list, click the bin icon and confirm.
 
-To sign in or create an account, click **Sign in** at the top right.
+To sign in or create an account, click **Sign in** at the top right. Once you create an account you are signed in with it.
 
 ## Sharing a plan
 
 Copy the link from the address bar and send it.
 
-> **Anyone who has the link can open the plan and change it.** Keep it within your group. To share a version that others should not change, use **Save as New** first and share the copy's link.
+> **Anyone who has the link can open the plan and change it.** Keep it within your group. To share a version that others should not change, use **Save as copy** first and share the copy's link.
 
 ## Working together live
 

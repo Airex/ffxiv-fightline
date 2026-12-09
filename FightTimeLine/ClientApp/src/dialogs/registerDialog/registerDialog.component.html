@@ -1,98 +1,106 @@
-<div class="register-dialog">
-  <form nz-form [formGroup]="form" (ngSubmit)="onRegisterClick()">
-    <nz-form-item>
-      <nz-form-control
-        nzHasFeedback
-        [nzValidateStatus]="
-          checkingUser
-            ? 'validating'
-            : f.username.value.length > 0 && !checkingUser && !f.username.errors
-            ? 'success'
-            : 'error'
-        "
-        [nzErrorTip]="usernameerrors"
-        >
-        <input
-          nz-input
-          type="text"
-          formControlName="username"
-          placeholder="Username"
-          />
-        <ng-template #usernameerrors>
-          @if (f.username.errors && f.username.errors.required) {
-            Username is required
+<div class="register">
+  <header class="hero">
+    <span class="hero-icon"><i nz-icon nzType="user-add" aria-hidden="true"></i></span>
+    <div class="hero-text">
+      <h3 class="hero-title">{{ "dialog.register.title" | translate }}</h3>
+      <p class="hero-sub">{{ "dialog.register.intro" | translate }}</p>
+    </div>
+  </header>
+
+  <form [formGroup]="form" class="fields" (submit)="$event.preventDefault()">
+    <div class="field">
+      <label class="label" for="register-username">{{ "dialog.login.userName" | translate }}</label>
+      <nz-input-wrapper>
+        <input nz-input id="register-username" type="text" formControlName="username" autocomplete="username"
+          autocapitalize="none" spellcheck="false" [attr.maxlength]="maxLength"
+          [nzStatus]="shows('username') ? 'error' : ''" [attr.aria-invalid]="shows('username')"
+          aria-describedby="register-username-note" (keydown.enter)="onEnter($event)" />
+        <!-- always there: a suffix that comes and goes rebuilds the field, which loses the focus -->
+        <span nzInputSuffix class="status" aria-hidden="true">
+          @if (f.username.pending) {
+            <i nz-icon nzType="loading" class="checking"></i>
+          } @else if (f.username.valid && f.username.value) {
+            <i nz-icon nzType="check-circle" class="available"></i>
           }
-          @if (
-            f.username.value.length > 0 &&
-            f.username.errors &&
-            !f.username.errors.isUserNameUnique
-            ) {
-            Username is already in use
-          }
-        </ng-template>
-      </nz-form-control>
-    </nz-form-item>
-    <nz-form-item>
-      <nz-form-control nzHasFeedback nzErrorTip="Password is required">
-        <input
-          nz-input
-          type="password"
-          formControlName="password"
-          placeholder="Password"
-          />
-      </nz-form-control>
-    </nz-form-item>
-    <nz-form-item>
-      <nz-form-control nzHasFeedback [nzErrorTip]="confirmerrors">
-        <input
-          nz-input
-          type="password"
-          formControlName="repeatPassword"
-          placeholder="Confirm password"
-          />
-        <ng-template #confirmerrors>
-          @if (f.repeatPassword.errors && f.repeatPassword.errors.required) {
-            Password confirmation is required
-          }
-          @if (
-            f.repeatPassword.errors && f.repeatPassword.errors.matchOther
-            ) {
-            Passwords are not same
-          }
-        </ng-template>
-      </nz-form-control>
-    </nz-form-item>
-    <nz-form-item>
-      <nz-form-control nzErrorTip="Captcha is required">
-        <div class="register-dialog__captcha">
-          <ngx-recaptcha2
-            formControlName="recaptcha"
-            [size]="'normal'"
-            hl="en"
-            [theme]="'light'"
-            [type]="'image'"
-            siteKey="6LfToGAUAAAAAKcp3joBgzcqJ3sK_s_WCltAL7Tn"
-            (success)="handleSuccess($event)"
-            >
-          </ngx-recaptcha2>
-        </div>
-      </nz-form-control>
-    </nz-form-item>
+        </span>
+      </nz-input-wrapper>
+      <p class="note" id="register-username-note" aria-live="polite">
+        @if (f.username.pending) {
+          {{ "dialog.register.checking" | translate }}
+        } @else if (shows("username") || (f.username.dirty && f.username.hasError("taken"))) {
+          <span class="error">
+            @if (f.username.hasError("required")) {
+              {{ "dialog.googleRegister.usernameRequired" | translate }}
+            } @else if (f.username.hasError("maxlength")) {
+              {{ "dialog.googleRegister.usernameTooLong" | translate: { max: maxLength } }}
+            } @else if (f.username.hasError("reserved")) {
+              {{ "dialog.googleRegister.usernameReserved" | translate }}
+            } @else if (f.username.hasError("taken")) {
+              {{ "dialog.googleRegister.usernameTaken" | translate }}
+            }
+          </span>
+        } @else {
+          {{ "dialog.register.usernameHint" | translate }}
+        }
+      </p>
+    </div>
+
+    <div class="field">
+      <label class="label" for="register-password">{{ "dialog.login.password" | translate }}</label>
+      <nz-input-wrapper>
+        <input nz-input id="register-password" [type]="showPassword ? 'text' : 'password'" formControlName="password"
+          autocomplete="new-password" [nzStatus]="shows('password') ? 'error' : ''"
+          [attr.aria-invalid]="shows('password')" aria-describedby="register-password-note"
+          (keydown.enter)="onEnter($event)" />
+        <button nzInputSuffix type="button" class="reveal" (click)="togglePassword()" [attr.aria-pressed]="showPassword"
+          [attr.aria-label]="(showPassword ? 'dialog.login.hidePassword' : 'dialog.login.showPassword') | translate"
+          [title]="(showPassword ? 'dialog.login.hidePassword' : 'dialog.login.showPassword') | translate">
+          <i nz-icon [nzType]="showPassword ? 'eye-invisible' : 'eye'" aria-hidden="true"></i>
+        </button>
+      </nz-input-wrapper>
+      <p class="note" id="register-password-note" aria-live="polite">
+        @if (shows("password")) {
+          <span class="error">{{ "dialog.login.error.password" | translate }}</span>
+        }
+      </p>
+    </div>
+
+    <div class="field">
+      <label class="label" for="register-repeat">{{ "dialog.register.repeatPassword" | translate }}</label>
+      <input nz-input id="register-repeat" [type]="showPassword ? 'text' : 'password'" formControlName="repeatPassword"
+        autocomplete="new-password" [nzStatus]="shows('repeatPassword') || mismatch ? 'error' : ''"
+        [attr.aria-invalid]="shows('repeatPassword') || mismatch" aria-describedby="register-repeat-note"
+        (keydown.enter)="onEnter($event)" />
+      <p class="note" id="register-repeat-note" aria-live="polite">
+        @if (shows("repeatPassword")) {
+          <span class="error">{{ "dialog.register.error.repeatRequired" | translate }}</span>
+        } @else if (mismatch) {
+          <span class="error">{{ "dialog.register.error.mismatch" | translate }}</span>
+        }
+      </p>
+    </div>
+
+    <div class="field">
+      <div class="captcha">
+        <ngx-recaptcha2 formControlName="recaptcha" [size]="'normal'" [type]="'image'" [hl]="captchaLanguage"
+          [theme]="captchaTheme" [siteKey]="siteKey"></ngx-recaptcha2>
+      </div>
+      <p class="note" aria-live="polite">
+        @if (shows("recaptcha")) {
+          <span class="error">{{ "dialog.register.error.captcha" | translate }}</span>
+        }
+      </p>
+    </div>
   </form>
-  <div *nzModalFooter>
-    <button nz-button type="button" (click)="onNoClick()">
-      {{ "dialog.cancel" | translate }}
-    </button>
-    <button
-      nz-button
-      nzType="primary"
-      type="button"
-      (click)="onRegisterClick()"
-      [nzLoading]="loading"
-      [disabled]="loading"
-      cdkFocusInitial
-      >
-      {{ "dialog.ok" | translate }}
+
+  @if (failure) {
+    <nz-alert nzType="error" nzShowIcon role="alert" [nzMessage]="failure | translate"></nz-alert>
+  }
+
+  <div *nzModalFooter class="footer">
+    <button nz-button type="button" (click)="onNoClick()">{{ "dialog.cancel" | translate }}</button>
+    <button nz-button nzType="primary" type="button" [nzLoading]="loading" (click)="onRegisterClick()">
+      <span>{{ "dialog.register.create" | translate }}</span>
     </button>
   </div>
 </div>

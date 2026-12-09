@@ -6,11 +6,11 @@ Non. Vous pouvez créer, importer et partager des plans sans compte. Connectez-v
 
 ### J'ai fermé l'onglet. Mon plan est-il perdu ?
 
-Non. Chaque modification est conservée au moment où vous la faites. Rouvrez le lien du plan, ou retrouvez-le sous **Sur cet appareil** sur la page d'accueil. Si vous étiez connecté, il est aussi listé comme *Brouillon* dans **Ouvrir un plan enregistré** quand **Afficher les brouillons** est activé.
+Non. Chaque modification est conservée au moment où vous la faites. Rouvrez le lien du plan, ou retrouvez-le sous **Sur cet appareil** sur la page d'accueil. Si vous étiez connecté, il est aussi listé comme *Brouillon* dans **Ouvrir un plan enregistré**.
 
 ### Quelqu'un a modifié mon plan.
 
-Toute personne qui a le lien d'un plan peut le modifier, et **Annuler** ne reprend que vos propres modifications, pas les siennes. Pour mettre une version à l'abri, ouvrez **Menu → Enregistrer** et utilisez **Enregistrer comme nouveau** pour faire une copie. Partagez ensuite le lien de la copie uniquement avec des personnes de confiance. Voir [Enregistrer, partager et coopérer](#save-share).
+Toute personne qui a le lien d'un plan peut le modifier, et **Annuler** ne reprend que vos propres modifications, pas les siennes. Pour mettre une version à l'abri, ouvrez **Menu → Enregistrer** et utilisez **Enregistrer une copie** pour faire une copie. Partagez ensuite le lien de la copie uniquement avec des personnes de confiance. Voir [Enregistrer, partager et coopérer](#save-share).
 
 ### Je ne peux pas placer une capacité où je veux.
 

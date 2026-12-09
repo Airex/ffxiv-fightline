@@ -387,7 +387,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
   private tplExecutedSub: Subscription;
 
   load(id: string) {
-    this.dialogService.executeWithLoading("Loading...", (ref) => {
+    this.dialogService.executeWithLoading(marker("system.loading"), (ref) => {
       this.fightService.getFight(id).subscribe(
         (fight: M.IFight) => {
           if (fight) {
@@ -1061,7 +1061,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
         : "This page is out of step with the fight. Loading it again."
     );
     // nothing done on the page from now on is kept: it is not to be changed any more
-    this.dialogService.executeWithLoading("Loading...", () => {});
+    this.dialogService.executeWithLoading(marker("system.loading"), () => {});
     // what was done here goes to the server first
     this.sync.reloadWhenStored(
       reason,

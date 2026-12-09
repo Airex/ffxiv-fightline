@@ -1,34 +1,126 @@
-.login-dialog {
-	min-height: 215px;
+/* Neutral greys with transparency, as in the other dialogs, so the dialog reads in the light and the dark theme. */
+
+.login {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
-.login-dialog__signup {
-	align-items: center;
-	display: flex;
-	gap: 4px;
+.hero {
+  align-items: center;
+  display: flex;
+  gap: 12px;
 }
 
-.login-dialog__signup button {
-	padding: 0;
+.hero-icon {
+  align-items: center;
+  background: rgba(128, 128, 128, 0.1);
+  border-radius: 8px;
+  display: inline-flex;
+  flex: none;
+  font-size: 18px;
+  height: 40px;
+  justify-content: center;
+  width: 40px;
 }
 
-.login-dialog__or {
-	align-items: center;
-	color: rgba(128, 128, 128, 0.85);
-	display: flex;
-	gap: 8px;
-	margin: 8px 0;
+.hero-title {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0;
 }
 
-.login-dialog__or::before,
-.login-dialog__or::after {
-	border-top: 1px solid rgba(128, 128, 128, 0.3);
-	content: "";
-	flex: 1;
+.hero-sub {
+  font-size: 12px;
+  margin: 2px 0 0;
+  opacity: 0.65;
 }
 
-.login-dialog__google {
-	display: flex;
-	justify-content: center;
-	width: 100%;
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.label {
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.8;
+}
+
+.note {
+  font-size: 12px;
+  margin: 0;
+  min-height: 18px;
+}
+
+.error {
+  color: #ff4d4f;
+}
+
+.reveal {
+  background: none;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  line-height: 1;
+  opacity: 0.55;
+  padding: 0 2px;
+}
+
+.reveal:hover,
+.reveal:focus-visible {
+  opacity: 1;
+}
+
+.signup {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 13px;
+  gap: 4px;
+}
+
+.signup button {
+  height: auto;
+  padding: 0;
+}
+
+.or {
+  align-items: center;
+  display: flex;
+  font-size: 12px;
+  gap: 8px;
+  opacity: 0.65;
+}
+
+.or::before,
+.or::after {
+  border-top: 1px solid rgba(128, 128, 128, 0.4);
+  content: "";
+  flex: 1;
+}
+
+.google {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.footer {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+/* the footer gives every button a left margin of its own */
+.footer .ant-btn + .ant-btn {
+  margin-left: 0;
 }

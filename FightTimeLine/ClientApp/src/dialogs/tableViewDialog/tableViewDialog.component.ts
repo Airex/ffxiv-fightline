@@ -1,20 +1,23 @@
-import { Component, Inject, ChangeDetectionStrategy } from "@angular/core";
-import { BossAttackDefensiveTemplateV2 } from "../../core/ExportTemplates/BossAttackDefensiveTemplate";
-import { TableViewTemplate } from "../../core/BaseExportTemplate";
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Inject, OnInit } from "@angular/core";
 import { NzModalRef } from "ng-zorro-antd/modal";
-import { DescriptiveTemplate } from "src/core/ExportTemplates/DescriptiveTemplate";
+import { TableViewTemplate } from "../../core/BaseExportTemplate";
+import { IExportResultSet, IExportRow, ITableOptionSettings, ITableOptions } from "../../core/ExportModels";
+import { BossAttackDefensiveTemplateV2 } from "../../core/ExportTemplates/BossAttackDefensiveTemplate";
+import { BossAttackAndMitigationAbilities } from "../../core/ExportTemplates/BossAttackAndMitigationAbilities";
+import { DescriptiveTemplate } from "../../core/ExportTemplates/DescriptiveTemplate";
+import { MitigationsTemplate } from "../../core/ExportTemplates/MitigationsTemplate";
+import { IGameService } from "../../services/game.service-interface";
+import { gameServiceToken } from "../../services/game.service-provider";
+import { VisStorageService } from "../../services/VisStorageService";
+import { TableTemplate } from "../../pages/fightline/menu/menu.model";
 import {
-  IExportCell, IExportColumn, IExportResultSet, IExportRow, ITableOptions, ITableOptionSettings,
-  NumberRangeOptionsSetting, TableOptionSettingType, TagsOptionsSetting
-} from "src/core/ExportModels";
-import { gameServiceToken } from "src/services/game.service-provider";
-import { IGameService } from "src/services/game.service-interface";
-import { MitigationsTemplate } from "src/core/ExportTemplates/MitigationsTemplate";
-import { VisStorageService } from "src/services/VisStorageService";
-import _ from "lodash";
-import { BossAttackAndMitigationAbilities } from "src/core/ExportTemplates/BossAttackAndMitigationAbilities";
+  TABLE_VIEW_CHOICES, applyFilters, cellFlags, commonOptions, defaultsOf, loadTemplate, saveTemplate,
+} from "./tableView.model";
 
-
+/**
+ * The plan as a table, over the timeline: read it, filter it, then close it or open the same
+ * table in a tab of its own, where it can be edited. It closes with the table to open.
+ */
 @Component({
     selector: "tableViewDialog",
     templateUrl: "./tableViewDialog.component.html",
@@ -22,181 +25,85 @@ import { BossAttackAndMitigationAbilities } from "src/core/ExportTemplates/BossA
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
-export class TableViewDialogComponent {
+export class TableViewDialogComponent implements OnInit {
+  readonly choices = TABLE_VIEW_CHOICES;
+  readonly templates: Record<TableTemplate, () => TableViewTemplate<any>> = {
+    defence: () => new BossAttackDefensiveTemplateV2(),
+    descriptive: () => new DescriptiveTemplate(),
+    mitigations: () => new MitigationsTemplate(),
+    mitWithAbilities: () => new BossAttackAndMitigationAbilities(),
+  };
+
+  selected: TableTemplate;
+  loading = false;
+  set: IExportResultSet = { rows: [], headers: [], columns: [], title: "", filterByFirstEntry: false };
+  filtered: IExportRow[] = [];
+  options: ITableOptionSettings = [];
+  currentOptions: ITableOptions = {};
+  flags = cellFlags(undefined);
+  private filterData: Record<string, any> = {};
 
   constructor(
-    public dialogRef: NzModalRef,
+    public dialogRef: NzModalRef<TableViewDialogComponent, TableTemplate>,
     private visStorage: VisStorageService,
     @Inject(gameServiceToken) private gameService: IGameService,
-  ) {
+    // the modal container is OnPush: a table built after a tick is not drawn by itself
+    private cdr: ChangeDetectorRef
+  ) {}
+
+  ngOnInit(): void {
+    this.select(loadTemplate());
   }
 
-  get showIcon(): boolean {
-    return this.currentOptions.cellOptions.indexOf("icon") >= 0;
-  }
-  get showOffset(): boolean {
-    return this.currentOptions.cellOptions.indexOf("offset") >= 0;
-  }
-
-  get showText(): boolean {
-    return this.currentOptions.cellOptions.indexOf("text") >= 0;
-  }
-
-  get showTarget(): boolean {
-    return this.currentOptions.cellOptions.indexOf("target") >= 0;
+  select(template: TableTemplate): void {
+    this.selected = template;
+    saveTemplate(template);
+    this.filterData = {};
+    const tpl = this.templates[template]();
+    this.options = [...(tpl.loadOptions(this.visStorage.holders) || []), ...commonOptions()];
+    this.currentOptions = defaultsOf(this.options);
+    this.build(tpl);
   }
 
-  get iconSize(): number {
-    return this.currentOptions.iconSize;
-  }
-
-
-  pagesize = Number.MAX_VALUE;
-  selectedValue = null;
-
-  set: IExportResultSet = {
-    rows: [],
-    headers: [],
-    columns: [],
-    title: "",
-    filterByFirstEntry: false
-  };
-  loading = false;
-  templates: TableViewTemplate<any>[] = [
-    new BossAttackDefensiveTemplateV2(),
-    new DescriptiveTemplate(),
-    new MitigationsTemplate(),
-    new BossAttackAndMitigationAbilities()
-  ];
-
-  options: ITableOptionSettings;
-  currentOptions: ITableOptions;
-
-  filtered: IExportRow[] = [];
-  filterData = {};
-
-
-  show(fromOptionsChange?: boolean) {
-    if (!this.selectedValue) { return; }
-
-    this.loading = true;
-
-    setTimeout(() => {
-
-      const tpl = this.templates.find(it => it.name === this.selectedValue);
-
-      if (!tpl) { return; }
-
-      if (!fromOptionsChange) {
-        const cellOptions: TagsOptionsSetting = {
-          name: "cellOptions",
-          defaultValue: ["icon", "text", "target"],
-          displayName: "Cell Options",
-          kind: TableOptionSettingType.Tags,
-          description: "",
-          visible: true,
-          options: {
-            items: [
-              { id: "icon", checked: true, text: "Icon" },
-              { id: "text", checked: true, text: "Text" },
-              { id: "offset", checked: false, text: "Offset" },
-              { id: "target", checked: true, text: "Target" }
-            ]
-          }
-        };
-
-        const iconSize: NumberRangeOptionsSetting = {
-          name: "iconSize",
-          defaultValue: 16,
-          displayName: "Icon Size",
-          kind: TableOptionSettingType.NumberRange,
-          visible: true,
-          description: "Changes size of icons",
-          options: {
-            min: 16,
-            max: 48,
-            step: 1
-          }
-        };
-
-        this.options = [...(tpl.loadOptions(this.visStorage.holders) || []), cellOptions, iconSize];
-        this.currentOptions = this.options.reduce((acc, c) => {
-          acc[c.name] = c.defaultValue;
-          return acc;
-        }, {});
-      }
-
-      const context = {
-        presenter: this.visStorage.presenter,
-        jobRegistry: this.gameService.jobRegistry,
-        options: this.currentOptions,
-        holders: this.visStorage.holders
-      };
-
-      const d = tpl.buildTable(context);
-
-      this.set = d;
-      this.filterChange(null, null);
-      this.loading = false;
-    });
-
-  }
-
-  optionsChanged(values: ITableOptions) {
+  optionsChanged(values: ITableOptions): void {
     this.currentOptions = values;
-    // console.debug(filtered);
-    this.show(true);
+    this.build(this.templates[this.selected]());
   }
 
-  filterChange(event: any, column: string | null) {
+  filterChange(event: any, column: string | null): void {
     if (column) {
       this.filterData[column] = event;
     }
-    const cellFilter = this.filterCell();
-    this.filtered = this.set.rows.filter(row => {
-      const flattenedColumns = this.set.columns;
-      const visible = flattenedColumns.every(c => {
-        const v = !c.filterFn || !this.filterData[c.name] || c.filterFn(this.filterData[c.name], row, c);
-        return v;
-      });
-
-      if (visible) {
-        row.cells.forEach((cell, index) => cellFilter(cell, this.filterData[flattenedColumns[index].name]));
-      }
-
-      return visible;
-    });
+    this.filtered = applyFilters(this.set.rows, this.set.columns, this.filterData);
   }
 
-  filterCell() {
-    const unique = new Set();
-    const fn = (cell: IExportCell, data: string[]) => {
-      cell.items.forEach(it => {
-        it.visible = true;
-        if (it.filterFn && data && !it.filterFn(data)) {
-          it.visible = false;
-          return;
-        }
-        else {
-          if (cell.disableUnique) { return; }
-          if (!it.refId) { return; }
-          if (unique.has(it.refId)) {
-            it.visible = false;
-          } else {
-            it.visible = true;
-            unique.add(it.refId);
-          }
-        }
-      });
-    };
-    return fn;
+  /** Closes with the table, for the page to open it in a new tab. */
+  openInTab(): void {
+    this.dialogRef.close(this.selected);
   }
 
-  trackByName(__: number, item: IExportColumn): string {
-    return item.text;
-  }
-
-  onClose(): void {
+  close(): void {
     this.dialogRef.destroy();
+  }
+
+  /** Built after a tick, so the spinner is drawn first on a big plan. */
+  private build(tpl: TableViewTemplate<any>): void {
+    this.loading = true;
+    const template = this.selected;
+    setTimeout(() => {
+      if (template !== this.selected) {
+        return;
+      }
+      this.set = tpl.buildTable({
+        presenter: this.visStorage.presenter,
+        jobRegistry: this.gameService.jobRegistry,
+        options: this.currentOptions,
+        holders: this.visStorage.holders,
+      });
+      this.flags = cellFlags(this.currentOptions);
+      this.filterChange(null, null);
+      this.loading = false;
+      this.cdr.markForCheck();
+    });
   }
 }

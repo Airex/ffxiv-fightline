@@ -23,7 +23,7 @@ Si le plan a été [importé depuis FFLogs](#fflogs), charger un modèle récup�
 Ouvrez **Menu → Modèles de boss** dans un plan. La barre en haut de la fenêtre indique quel modèle le plan utilise et contient les boutons :
 
 - **Enregistrer** enregistre les attaques du boss et les phases actuelles du plan dans le modèle que le plan utilise. Le bouton n'est présent que si ce modèle est le vôtre.
-- **Enregistrer comme nouveau** crée un nouveau modèle pour le boss ouvert dans la fenêtre : choisissez donc d'abord le boss. Le nom du modèle vous est demandé.
+- **Enregistrer comme nouveau** crée un nouveau modèle pour le boss ouvert dans la fenêtre : choisissez donc d'abord le boss. Le nom du modèle vous est demandé : il commence par le nom du boss, avec un numéro si vous avez déjà un modèle de ce nom, et la fenêtre vous prévient quand vous tapez un nom que vous utilisez déjà. Elle indique ce qui est enregistré, les attaques du boss et les phases du plan, et reste ouverte jusqu'à ce que le modèle soit enregistré : si l'enregistrement échoue, vous pouvez réessayer sans retaper le nom. Tout le monde peut trouver et charger votre modèle ; vous seul pouvez l'écraser ou le supprimer.
 
 Vous devez être connecté pour enregistrer un modèle ; la barre vous le signale quand vous ne l'êtes pas. Vous pouvez supprimer vos propres modèles avec l'icône de corbeille dans la liste. Un modèle supprimé ne peut pas être récupéré.
 

@@ -74,6 +74,9 @@ import { SettingsSectionId } from "src/dialogs/settingsDialog/settings.model";
 import { exportFileName, MenuCommand } from "./menu/menu.model";
 import { TranslateService } from "@ngx-translate/core";
 import { marker } from "@biesbjerg/ngx-translate-extract-marker";
+import { firstValueFrom } from "rxjs";
+import { bossIconUrl } from "../../dialogs/ffLogsImportDialog/ffLogsImport.model";
+import { contentsOf, suggestName } from "../../dialogs/bossSaveDialog/bossSave.model";
 
 @Component({
     selector: "fightline",
@@ -368,6 +371,48 @@ export class FightLineComponent implements OnInit, OnDestroy {
     setTimeout(() => this.planArea.refresh());
   }
 
+  /**
+   * Names the plan's boss attacks and phases as a new template of the boss and saves them. The
+   * templates dialog closes once it is saved; a cancelled name goes back to it.
+   */
+  private saveTemplateAsNew(value: DispatcherPayloads["bossTemplateSaveAsNew"], bossData: M.IBoss): void {
+    const existing = value.existing || [];
+    this.dialogService
+      .openSaveBoss({
+        boss: value.name,
+        zone: value.zone,
+        icon: value.reference ? bossIconUrl(value.reference) : undefined,
+        name: suggestName(value.name, existing),
+        existing,
+        contents: contentsOf(bossData.data),
+        save: (name) =>
+          firstValueFrom(
+            this.fightService.saveBoss({
+              ...bossData,
+              id: null,
+              name,
+              // a new template belongs to whoever saves it, not to the author of the
+              // template the plan was loaded from
+              userName: this.authenticationService.username,
+              // the encounter chosen in the dialog, which opens at the plan's own
+              ref: value.reference || bossData.ref,
+              isPrivate: bossData.isPrivate || value.isPrivate,
+              game: this.gameService.name,
+            })
+          ).then((saved) => this.templateSaved(saved)),
+      })
+      .then((name) => {
+        if (name) {
+          value.close();
+        }
+      });
+  }
+
+  private templateSaved(saved: M.IBoss): void {
+    this.fightLineController.updateBoss(saved);
+    this.notification.success(this.translate.instant(marker("dialog.bossSave.saved"), { name: saved.name }));
+  }
+
   openBossAttackAddDialog(
     bossAbility: M.IBossAbility,
     callBack: (b: any) => void
@@ -443,7 +488,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
       ref.close();
     };
 
-    this.dialogService.executeWithLoading("Loading...", (ref) => {
+    this.dialogService.executeWithLoading(marker("system.loading"), (ref) => {
       this.progressBar.start();
       this.gameService.dataService
         .getEvents(code, enc, {}, (percentage) =>
@@ -509,7 +554,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
       ref.close();
     };
 
-    this.dialogService.executeWithLoading("Importing...", (ref) => {
+    this.dialogService.executeWithLoading(marker("system.importing"), (ref) => {
       this.progressBar.start();
       this.gameService.dataService
         .getEvents(code, enc, { bossAttacksOnly: true }, (percentage) =>
@@ -566,7 +611,8 @@ export class FightLineComponent implements OnInit, OnDestroy {
           // as it is taken for saving until the dialog is closed.
           session.hold();
           return true;
-        }
+        },
+        this.authenticationService.username
       )
       .then((result) => {
         if (result !== null && result !== undefined) {
@@ -664,7 +710,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
   }
 
   private startNew() {
-    this.dialogService.executeWithLoading("Starting...", (ref) => {
+    this.dialogService.executeWithLoading(marker("system.starting"), (ref) => {
       this.presenterManager.reset();
 
       const settings = this.settingsService.load();
@@ -696,7 +742,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
   }
 
   private loadFight(id: string, preset?: string) {
-    this.dialogService.executeWithLoading("Loading...", (ref) => {
+    this.dialogService.executeWithLoading(marker("system.loading"), (ref) => {
       this.presenterManager.reset();
       this.fightId = id;
       this.fightService.getFight(id).subscribe(
@@ -843,7 +889,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
   }
 
   loadBoss(bossId: string) {
-    this.dialogService.executeWithLoading("Loading...", (ref) => {
+    this.dialogService.executeWithLoading(marker("system.loading"), (ref) => {
       const func = (fraction: M.IFraction, bossData: M.IBoss) => {
         this.fightService.newFight(fraction ? fraction.name : "").subscribe(
           (value) => {
@@ -999,7 +1045,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
         : "This page is out of step with the fight. Loading it again."
     );
     // nothing done on the page from now on is kept: it is not to be changed any more
-    this.dialogService.executeWithLoading("Loading...", () => {});
+    this.dialogService.executeWithLoading(marker("system.loading"), () => {});
     // what was done here goes to the server first
     this.sync.reloadWhenStored(
       reason,
@@ -1046,7 +1092,11 @@ export class FightLineComponent implements OnInit, OnDestroy {
   }
 
   showAsTable() {
-    this.dialogService.openTable();
+    this.dialogService.openTable().then((template) => {
+      if (template) {
+        this.onTable(template);
+      }
+    });
   }
 
   openBossTemplates() {
@@ -1118,48 +1168,21 @@ export class FightLineComponent implements OnInit, OnDestroy {
         .createSerializer()
         .serializeBoss();
 
-      if (bossData.id) {
-        this.fightService.saveBoss(bossData).subscribe({
-          next: (e) => {
-            this.notification.success("Boss saved");
-            this.fightLineController.updateBoss(e);
-            value.close();
-          },
-          error: (err) => {
-            console.error(err);
-            this.notification.error("Boss save failed");
-          },
-        });
-      } else {
-        this.dialogService
-          .openSaveBoss(value.name + " new template")
-          .then((data) => {
-            if (data) {
-              bossData.name = data;
-              bossData.userName =
-                (bossData && bossData.userName) ||
-                this.authenticationService.username;
-              bossData.ref = (bossData && bossData.ref) || value.reference;
-              bossData.isPrivate =
-                (bossData && bossData.isPrivate) || value.isPrivate;
-              bossData.game = this.gameService.name;
-
-              this.fightService.saveBoss(bossData).subscribe({
-                next: (e) => {
-                  this.notification.success("Boss saved");
-                  this.fightLineController.updateBoss(e);
-                  value.close();
-                },
-                error: (err) => {
-                  console.log(err);
-                  this.notification.error("Boss save failed");
-                },
-              });
-            } else {
-              value.close();
-            }
-          });
+      if (!bossData.id) {
+        // the plan has no template of its own to save over
+        this.saveTemplateAsNew(value, bossData);
+        return;
       }
+      this.fightService.saveBoss(bossData).subscribe({
+        next: (saved) => {
+          this.templateSaved(saved);
+          value.close();
+        },
+        error: (err) => {
+          console.error(err);
+          this.notification.error(this.translate.instant(marker("dialog.bossSave.failed")));
+        },
+      });
     });
 
     dispatcher.on("changeJobStats").subscribe((value) => {
@@ -1205,40 +1228,9 @@ export class FightLineComponent implements OnInit, OnDestroy {
       this.fightLineController.toggleBossAttackPin(value);
     });
 
-    dispatcher.on("bossTemplateSaveAsNew").subscribe((value) => {
-      const bossData = this.fightLineController
-        .createSerializer()
-        .serializeBoss();
-      this.dialogService
-        .openSaveBoss(value.name + " new template")
-        .then((data) => {
-          // without a name the save was cancelled: the templates dialog stays open
-          if (data) {
-            bossData.id = null;
-            bossData.name = data;
-            // a new template belongs to whoever saves it, not to the author of the
-            // template the plan was loaded from
-            bossData.userName = this.authenticationService.username;
-            // the encounter chosen in the dialog, which opens at the plan's own
-            bossData.ref = value.reference || (bossData && bossData.ref);
-            bossData.isPrivate =
-              (bossData && bossData.isPrivate) || value.isPrivate;
-            bossData.game = this.gameService.name;
-
-            this.fightService.saveBoss(bossData).subscribe({
-              next: (e) => {
-                this.notification.success("Boss saved");
-                this.fightLineController.updateBoss(e);
-                value.close();
-              },
-              error: (err) => {
-                console.log(err);
-                this.notification.error("Boss save failed");
-              },
-            });
-          }
-        });
-    });
+    dispatcher.on("bossTemplateSaveAsNew").subscribe((value) =>
+      this.saveTemplateAsNew(value, this.fightLineController.createSerializer().serializeBoss())
+    );
 
     dispatcher.on("updateSettings").subscribe(() => {
       this.fightLineController.colorSettings =
@@ -1367,7 +1359,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
     });
 
     dispatcher.on("bossTemplatesLoad").subscribe(async (value) => {
-      this.dialogService.executeWithLoading("Loading...", async (ref) => {
+      this.dialogService.executeWithLoading(marker("system.loading"), async (ref) => {
         const stop = (dialog: { close: () => void }) => {
           value.close();
           this.progressBar.complete();
