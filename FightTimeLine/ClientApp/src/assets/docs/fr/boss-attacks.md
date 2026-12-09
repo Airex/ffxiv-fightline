@@ -2,23 +2,24 @@
 
 ## Ajouter et modifier une attaque
 
-Double-cliquez sur un espace vide de la ligne du boss pour ajouter une attaque, ou double-cliquez sur une attaque existante pour la modifier. L'onglet **Général** de la fenêtre contient :
+Double-cliquez sur un espace vide de la ligne du boss pour ajouter une attaque, ou double-cliquez sur une attaque existante pour la modifier. L'onglet **Attaque** de la fenêtre contient (le curseur commence dans le nom) :
 
 | Champ | Signification |
 | --- | --- |
 | **Nom de l'attaque** | Affiché sur la frise. Les attaques qui portent le même nom sont listées dans *Similaires*. |
 | **Type de dégâts** | *Physique*, *Magique* ou *Non aspecté*. Une atténuation qui ne fonctionne que sur un type n'est comptée que pour ce type. |
-| **Temps** | `mm:ss` depuis le pull. Faites tourner la molette de la souris au-dessus du champ pour le changer de 1 seconde. Maintenez **Shift** pour le changer de 10 secondes, ou **Ctrl** pour le changer de 1 minute. |
-| **Couleur** | Colore l'attaque sur la frise et dans les tableaux. |
+| **Temps** | `mm:ss` depuis le pull ; `m:ss` ou un nombre de secondes marche aussi. Faites tourner la molette de la souris au-dessus du champ pour le changer de 1 seconde. Maintenez **Shift** pour le changer de 10 secondes, ou **Ctrl** pour le changer de 1 minute. |
+| **Couleur** | Colore l'attaque sur la frise et dans les tableaux. Le cercle barré retire la couleur. |
 | **Étiquettes** | Des étiquettes par lesquelles vous pouvez filtrer. Tapez l'étiquette de votre choix. Trois étiquettes décident aussi **qui l'attaque touche** quand l'atténuation est calculée : **Tank Buster** touche la cible actuelle du boss, **Share Damage** touche les tanks, et **AoE** touche tout le monde. |
 | **Source de l'attaque** | L'ennemi qui l'utilise, pour les combats à plusieurs ennemis. |
 | **Dégâts bruts** | Les dégâts avant atténuation. Nécessaires pour les avertissements de mort et les valeurs de PV. |
 | **Description** | Des notes pour votre groupe, affichées dans le panneau latéral et dans les tableaux. |
 
-- **OK** enregistre cette attaque.
-- **OK pour tous** enregistre les modifications pour **toutes les attaques qui portent le même nom**. C'est pratique pour définir les dégâts ou les étiquettes d'une mécanique qui se répète.
+- **Ajouter** (pour une nouvelle attaque) ou **Enregistrer** enregistre cette attaque. **Entrée** dans un champ fait de même. Enregistrer une attaque sans la changer n'ajoute rien à annuler.
+- **Enregistrer dans les…** enregistre les modifications pour **toutes les attaques qui portent le même nom** ; chacune garde son propre temps. C'est pratique pour définir les dégâts ou les étiquettes d'une mécanique qui se répète. Le bouton apparaît quand le plan a plus d'une attaque de ce nom, et indique leur nombre.
+- Un nom vide, ou un temps qui n'est pas au format `mm:ss`, est marqué en rouge et l'attaque n'est pas enregistrée.
 
-Les onglets **Synchronisation FFLogs** et **Synchronisation des phases** servent aux [modèles de boss](#templates) et sont expliqués là-bas.
+Les onglets **Synchro FFLogs** et **Phases** servent aux [modèles de boss](#templates) et sont expliqués là-bas.
 
 ## L'attaque dans le panneau latéral
 

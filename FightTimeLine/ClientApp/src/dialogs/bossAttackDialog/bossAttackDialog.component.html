@@ -1,191 +1,373 @@
-<div style="min-height: 420px">
-  <nz-tabs [nzSelectedIndex]="1">
-    <nz-tab [nzDisabled]="true" [nzTitle]="header">
-      <ng-template #header>
-        <h3 class="header" nz-typography>
-          {{ "dialog.bossAttack.header" | translate }}
-        </h3>
-      </ng-template>
-    </nz-tab>
-    <nz-tab [nzTitle]="mainHeader">
-      <ng-template #mainHeader>
-        <nz-badge [nzDot]="submitted && editForm.invalid">
-          {{ "dialog.bossAttack.main.header" | translate }}
-        </nz-badge>
-      </ng-template>
-      <form nz-form [formGroup]="editForm">
-        <nz-form-item>
-          <nz-form-control
-            nzSpan="12"
-            [nzHasFeedback]="submitted"
-            [nzValidateStatus]="
-              submitted && f.bossAttackName.errors ? 'error' : 'success'
-            "
-            nzErrorTip="You must enter a value"
-            >
-            <input
-              nz-input
-              formControlName="bossAttackName"
-              placeholder="{{ 'dialog.bossAttack.attackName' | translate }}"
-              />
-          </nz-form-control>
-        </nz-form-item>
-        <nz-form-item>
-          <nz-form-control
-            nzSpan="12"
-            [nzHasFeedback]="submitted"
-            [nzValidateStatus]="
-              submitted && f.damageType.errors ? 'error' : 'success'
-            "
-            nzErrorTip="You must select a value"
-            >
-            <nz-radio-group
-              formControlName="damageType"
-              [nzButtonStyle]="'solid'"
-              >
-              <label nz-radio-button [nzValue]="0" nzLabel="Unaspected">{{
-                "damageType.unaspected" | translate
-              }}</label>
-              <label nz-radio-button [nzValue]="1" nzLabel="Physical">{{
-                "damageType.physical" | translate
-              }}</label>
-              <label nz-radio-button [nzValue]="2" nzLabel="Magical">{{
-                "damageType.magical" | translate
-              }}</label>
-            </nz-radio-group>
-          </nz-form-control>
-        </nz-form-item>
-        <nz-form-item>
-          <nz-form-control
-            nzSpan="6"
-            [nzHasFeedback]="submitted"
-            [nzValidateStatus]="
-              submitted && f.bossAttackTime.errors ? 'error' : 'success'
-            "
-            [nzErrorTip]="combineTpl"
-            >
-            <input
-              nz-input
-              wheelOn
-              formControlName="bossAttackTime"
-              placeholder="{{ 'dialog.bossAttack.time' | translate }}"
-              [ngClass]="{ 'is-invalid': submitted && f.bossAttackTime.errors }"
-              />
-            <ng-template #combineTpl let-control>
-              @if (
-                submitted &&
-                f.bossAttackTime.errors &&
-                f.bossAttackTime.errors.time
-                ) {
-                You must enter a value in format mm:ss
-              }
-              @if (
-                submitted &&
-                f.bossAttackTime.errors &&
-                f.bossAttackTime.errors.required
-                ) {
-                Input is required
-              }
-            </ng-template>
-          </nz-form-control>
-          <nz-form-control nzSpan="2">
-            <i
-              nz-icon
-              nzType="info-circle"
-              theme="twotone"
-              style="margin-left: 8px"
-              nz-tooltip
-              nzTooltipTitle="Use mouse wheel to add/sub seconds, hold Ctrl for minutes, hold Shift for 10 seconds"
-            ></i>
-          </nz-form-control>
-          <nz-form-control nzSpan="4">
-            <nz-select
-              formControlName="color"
-              nzPlaceHolder="{{ 'dialog.bossAttack.color' | translate }}"
-              nzAllowClear
-              >
-              @for (option of colors; track option) {
-                <nz-option
-                  [nzLabel]="option"
-                  [nzValue]="option"
-                ></nz-option>
-              }
-            </nz-select>
-          </nz-form-control>
-        </nz-form-item>
-        <nz-form-item>
-          <nz-form-control>
-            <nz-select
-              formControlName="tags"
-              nzMode="tags"
-              [nzTokenSeparators]="[',']"
-              nzPlaceHolder="{{ 'dialog.bossAttack.tags' | translate }}"
-              >
-              @for (option of defaultTags; track option) {
-                <nz-option
-                  [nzLabel]="option.text"
-                  [nzValue]="option.text"
-                ></nz-option>
-              }
-            </nz-select>
-          </nz-form-control>
-        </nz-form-item>
-        <nz-form-item>
-          <nz-form-control nzSpan="6">
-            <input
-              nz-input
-              formControlName="bossAttackSource"
-              placeholder="{{ 'dialog.bossAttack.attackSource' | translate }}"
-              />
-          </nz-form-control>
-          <nz-form-label [nzSm]="6" [nzXs]="24" nzFor="rawDamage">{{
-            "dialog.bossAttack.rawDamage" | translate
-          }}</nz-form-label>
-          <nz-form-control nzSpan="6">
-            <nz-input-number
-              [nzMin]="0"
-              formControlName="rawDamage"
-            ></nz-input-number>
-          </nz-form-control>
-        </nz-form-item>
-        <nz-form-item>
-          <nz-form-control>
-            <textarea
-              nz-input
-              placeholder="{{ 'dialog.bossAttack.description' | translate }}"
-              formControlName="description"
-              cdkTextareaAutosize cdkAutosizeMinRows="2" cdkAutosizeMaxRows="4"
-            ></textarea>
-          </nz-form-control>
-        </nz-form-item>
-      </form>
-    </nz-tab>
-    @if (gameService.showImport) {
-      <nz-tab
-        nzTitle="{{ 'dialog.bossAttack.fflogsSync' | translate }}"
-        >
-        <syncSettings #syncSettings [data]="data"></syncSettings>
+<div class="attack-dialog" (keydown.enter)="onEnter($event)">
+  <header class="hero">
+    <span class="hero-type" [ngClass]="damageType.key" aria-hidden="true">
+      <i nz-icon [nzType]="damageType.icon"></i>
+    </span>
+    <div class="hero-text">
+      <h3 class="hero-title">{{ (isNew ? "dialog.bossAttack.titleNew" : "dialog.bossAttack.titleEdit") | translate }}</h3>
+      <p class="hero-sub">
+        <span class="hero-name">{{ form.name.trim() || ("dialog.bossAttack.unnamed" | translate) }}</span>
+        @if (form.time) {
+          <span class="hero-time"><i nz-icon nzType="clock-circle" aria-hidden="true"></i>{{ form.time }}</span>
+        }
+        @if (canSaveAll) {
+          <span>{{ "dialog.bossAttack.sameName" | translate: { count: data.sameName } }}</span>
+        }
+      </p>
+    </div>
+  </header>
+
+  @if (tabs.length > 1) {
+    <nz-tabs class="tabs" nzSize="small" [nzAnimated]="false" [(nzSelectedIndex)]="tab">
+      <nz-tab [nzTitle]="attackTitle">
+        <ng-template #attackTitle>
+          <span class="tab-title">
+            {{ "dialog.bossAttack.tab.attack" | translate }}
+            @if (submitted && (problems.name || problems.time)) {
+              <span class="tab-dot error" aria-hidden="true"></span>
+            }
+          </span>
+        </ng-template>
+        <div class="tab-body"><ng-container *ngTemplateOutlet="attackTpl"></ng-container></div>
       </nz-tab>
-    }
-    @if (gameService.showImport) {
-      <nz-tab
-        nzTitle="{{ 'dialog.bossAttack.phasesSync' | translate }}"
-        >
-        <syncDowntime #syncDowntime [data]="data"></syncDowntime>
+      <nz-tab [nzTitle]="syncTitle">
+        <ng-template #syncTitle>
+          <span class="tab-title">
+            {{ "dialog.bossAttack.tab.sync" | translate }}
+            @if (submitted && ruleProblemCount) {
+              <span class="tab-dot error" aria-hidden="true"></span>
+            } @else if (hasRule) {
+              <span class="tab-dot" aria-hidden="true"></span>
+            }
+          </span>
+        </ng-template>
+        <div class="tab-body"><ng-container *ngTemplateOutlet="syncTpl"></ng-container></div>
       </nz-tab>
+      <nz-tab [nzTitle]="phasesTitle">
+        <ng-template #phasesTitle>
+          <span class="tab-title">
+            {{ "dialog.bossAttack.tab.phases" | translate }}
+            @if (linkedPhases) {
+              <span class="tab-count">{{ linkedPhases }}</span>
+            }
+          </span>
+        </ng-template>
+        <div class="tab-body"><ng-container *ngTemplateOutlet="phasesTpl"></ng-container></div>
+      </nz-tab>
+    </nz-tabs>
+  } @else {
+    <ng-container *ngTemplateOutlet="attackTpl"></ng-container>
+  }
+
+  <!-- ---------------------------------------------------------------- the attack -->
+  <ng-template #attackTpl>
+    <div class="fields">
+      <div class="pair">
+        <div class="field grow">
+          <label class="label" for="boss-attack-name">{{ "dialog.bossAttack.attackName" | translate }}</label>
+          <input nz-input id="boss-attack-name" autocomplete="off" [(ngModel)]="form.name"
+            [nzStatus]="submitted && problems.name ? 'error' : ''"
+            [attr.aria-invalid]="submitted && !!problems.name"
+            [attr.aria-describedby]="submitted && problems.name ? 'boss-attack-name-error' : null" />
+          @if (submitted && problems.name) {
+            <p class="error" id="boss-attack-name-error">{{ "dialog.bossAttack.error." + problems.name | translate }}</p>
+          }
+        </div>
+        <div class="field time">
+          <label class="label" for="boss-attack-time">{{ "dialog.bossAttack.time" | translate }}</label>
+          <input nz-input wheelOn id="boss-attack-time" class="mono" autocomplete="off" placeholder="mm:ss"
+            [(ngModel)]="form.time" (blur)="tidyTime()"
+            [nzStatus]="submitted && problems.time ? 'error' : ''"
+            [attr.aria-invalid]="submitted && !!problems.time"
+            [attr.aria-describedby]="submitted && problems.time ? 'boss-attack-time-error' : 'boss-attack-time-hint'" />
+          @if (submitted && problems.time) {
+            <p class="error" id="boss-attack-time-error">{{ "dialog.bossAttack.error." + problems.time | translate }}</p>
+          } @else {
+            <p class="hint" id="boss-attack-time-hint">{{ "dialog.bossAttack.timeHint" | translate }}</p>
+          }
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="label" id="boss-attack-type">{{ "dialog.bossAttack.damageType" | translate }}</span>
+        <nz-radio-group class="types" nzButtonStyle="solid" aria-labelledby="boss-attack-type" [(ngModel)]="form.type">
+          @for (d of damageTypes; track d.value) {
+            <label nz-radio-button [nzValue]="d.value">
+              <span class="type-option" [ngClass]="d.key">
+                <i nz-icon [nzType]="d.icon" aria-hidden="true"></i><span>{{ "damageType." + d.key | translate }}</span>
+              </span>
+            </label>
+          }
+        </nz-radio-group>
+      </div>
+
+      <div class="field">
+        <label class="label" for="boss-attack-tags">{{ "dialog.bossAttack.tags" | translate }}</label>
+        <nz-select nzId="boss-attack-tags" nzMode="tags" [nzTokenSeparators]="[',']"
+          [nzPlaceHolder]="'dialog.bossAttack.tagsPlaceholder' | translate" [(ngModel)]="form.tags">
+          @for (tag of tagOptions; track tag) {
+            <nz-option [nzLabel]="tag" [nzValue]="tag"></nz-option>
+          }
+        </nz-select>
+        <p class="hint">{{ "dialog.bossAttack.tagsHint" | translate }}</p>
+      </div>
+
+      <div class="pair">
+        <div class="field grow">
+          <label class="label" for="boss-attack-source">{{ "dialog.bossAttack.attackSource" | translate }}</label>
+          <input nz-input id="boss-attack-source" autocomplete="off" [(ngModel)]="form.source"
+            [placeholder]="'dialog.bossAttack.sourcePlaceholder' | translate" />
+        </div>
+        <div class="field damage">
+          <label class="label" for="boss-attack-damage">{{ "dialog.bossAttack.rawDamage" | translate }}</label>
+          <nz-input-number class="damage-input" nzId="boss-attack-damage" [nzMin]="0" [nzStep]="1000" [nzPrecision]="0"
+            [nzPlaceHolder]="'dialog.bossAttack.notSet' | translate" [(ngModel)]="form.rawDamage"></nz-input-number>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="label" id="boss-attack-color">{{ "dialog.bossAttack.color" | translate }}</span>
+        <div class="swatches" role="group" aria-labelledby="boss-attack-color">
+          <button type="button" class="swatch none" [attr.aria-pressed]="!form.color"
+            nz-tooltip [nzTooltipTitle]="'component.multipleAttack.noColor' | translate"
+            [attr.aria-label]="'component.multipleAttack.noColor' | translate" (click)="setColor(null)"></button>
+          @for (c of colors; track c.name) {
+            <button type="button" class="swatch" [style.background]="c.fill" [style.border-color]="c.edge"
+              [attr.aria-pressed]="form.color === c.name"
+              nz-tooltip [nzTooltipTitle]="'component.multipleAttack.colors.' + c.name | translate"
+              [attr.aria-label]="'component.multipleAttack.colors.' + c.name | translate" (click)="setColor(c.name)"></button>
+          }
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="label" for="boss-attack-description">{{ "dialog.bossAttack.description" | translate }}</label>
+        <textarea nz-input id="boss-attack-description" cdkTextareaAutosize cdkAutosizeMinRows="2" cdkAutosizeMaxRows="6"
+          [placeholder]="'dialog.bossAttack.descriptionPlaceholder' | translate" [(ngModel)]="form.description"></textarea>
+      </div>
+    </div>
+  </ng-template>
+
+  <!-- ---------------------------------------------------------------- the FFLogs sync rule -->
+  <ng-template #syncTpl>
+    <p class="intro">{{ "dialog.bossAttack.sync.intro" | translate }}</p>
+
+    @if (!hasRule) {
+      <div class="empty">
+        <i nz-icon nzType="link" class="empty-icon" aria-hidden="true"></i>
+        <p>{{ "dialog.bossAttack.sync.empty" | translate }}</p>
+        <button nz-button nzType="dashed" type="button" (click)="addCondition(rule.root)">
+          <i nz-icon nzType="plus" aria-hidden="true"></i><span>{{ "dialog.bossAttack.sync.start" | translate }}</span>
+        </button>
+      </div>
+    } @else {
+      <ng-container *ngTemplateOutlet="groupTpl; context: { $implicit: rule.root, top: true }"></ng-container>
+
+      <div class="offset">
+        <label class="label" for="boss-attack-sync-offset">{{ "dialog.bossAttack.sync.offset" | translate }}</label>
+        <input nz-input wheelOn min="-29:59" max="29:59" id="boss-attack-sync-offset" class="mono offset-input"
+          autocomplete="off" placeholder="mm:ss" [(ngModel)]="rule.offset" (blur)="tidyOffset()"
+          [nzStatus]="submitted && !offsetValid ? 'error' : ''" aria-describedby="boss-attack-sync-offset-hint" />
+        <p class="hint" id="boss-attack-sync-offset-hint">
+          @if (submitted && !offsetValid) {
+            <span class="error">{{ "dialog.bossAttack.sync.error.offsetFormat" | translate }}</span>
+          } @else {
+            {{ "dialog.bossAttack.sync.offsetHint" | translate }}
+          }
+        </p>
+      </div>
+
+      <div class="summary" aria-live="polite">
+        <span class="summary-label">{{ "dialog.bossAttack.sync.rule" | translate }}</span>
+        <code class="summary-text">{{ ruleSummary }}</code>
+        <p class="hint">{{ "dialog.bossAttack.sync.oneEvent" | translate }}</p>
+      </div>
+
+      <div class="sync-actions">
+        <button nz-button nzType="link" nzDanger type="button" nz-popconfirm
+          [nzPopconfirmTitle]="'dialog.bossAttack.sync.removeRuleConfirm' | translate" (nzOnConfirm)="clearRule()">
+          <i nz-icon nzType="delete" aria-hidden="true"></i><span>{{ "dialog.bossAttack.sync.removeRule" | translate }}</span>
+        </button>
+      </div>
     }
-  </nz-tabs>
-  <div *nzModalFooter>
-    <button nz-button (click)="dialogRef.destroy()">
-      {{ "dialog.cancel" | translate }}
-    </button>
-    @if (!newAttack) {
-      <button nz-button (click)="onSaveAllClick()">
-        {{ "dialog.okForAll" | translate }}
+  </ng-template>
+
+  <ng-template #groupTpl let-group let-top="top">
+    <div class="group" [class.top]="top" [class.or]="group.operation === 'or'">
+      <div class="group-head">
+        <nz-radio-group nzSize="small" nzButtonStyle="solid" [ngModel]="group.operation"
+          (ngModelChange)="setOperation(group, $event)" [attr.aria-label]="'dialog.bossAttack.sync.matchLabel' | translate">
+          @for (op of operations; track op) {
+            <label nz-radio-button [nzValue]="op">{{ "dialog.bossAttack.sync.match." + op | translate }}</label>
+          }
+        </nz-radio-group>
+        <span class="group-hint">{{ "dialog.bossAttack.sync.matchHint." + group.operation | translate }}</span>
+        @if (!top) {
+          <button nz-button nzType="text" nzSize="small" type="button" class="remove"
+            nz-tooltip [nzTooltipTitle]="'dialog.bossAttack.sync.removeGroup' | translate"
+            [attr.aria-label]="'dialog.bossAttack.sync.removeGroup' | translate" (click)="remove(group)">
+            <i nz-icon nzType="close" aria-hidden="true"></i>
+          </button>
+        }
+      </div>
+
+      <ul class="group-body">
+        @for (node of group.children; track node.key) {
+          <li>
+            @if (node.kind === "group") {
+              <ng-container *ngTemplateOutlet="groupTpl; context: { $implicit: node, top: false }"></ng-container>
+            } @else {
+              <ng-container *ngTemplateOutlet="conditionTpl; context: { $implicit: node }"></ng-container>
+            }
+          </li>
+        }
+      </ul>
+
+      <div class="group-actions">
+        <button nz-button nzType="dashed" nzSize="small" type="button" (click)="addCondition(group)">
+          <i nz-icon nzType="plus" aria-hidden="true"></i><span>{{ "dialog.bossAttack.sync.addCondition" | translate }}</span>
+        </button>
+        <button nz-button nzType="text" nzSize="small" type="button" (click)="addGroup(group)"
+          [attr.title]="'dialog.bossAttack.sync.addGroupHint' | translate">
+          <i nz-icon nzType="apartment" aria-hidden="true"></i><span>{{ "dialog.bossAttack.sync.addGroup" | translate }}</span>
+        </button>
+      </div>
+    </div>
+  </ng-template>
+
+  <ng-template #conditionTpl let-c>
+    <div class="condition" [class.invalid]="submitted && problemOf(c)">
+      <nz-select class="c-type" nzSize="small" [ngModel]="c.type" (ngModelChange)="setType(c, $event)"
+        [attr.aria-label]="'dialog.bossAttack.sync.what' | translate">
+        @for (t of conditionTypes; track t) {
+          <nz-option [nzValue]="t" [nzLabel]="'dialog.bossAttack.sync.type.' + t | translate"></nz-option>
+        }
+      </nz-select>
+
+      @switch (c.type) {
+        @case ("name") {
+          <ng-container *ngTemplateOutlet="nameTpl; context: { $implicit: c }"></ng-container>
+        }
+        @case ("count") {
+          <ng-container *ngTemplateOutlet="nameTpl; context: { $implicit: c }"></ng-container>
+          <ng-container *ngTemplateOutlet="comparerTpl; context: { $implicit: c, field: 'countComparer' }"></ng-container>
+          <nz-input-number class="c-number" nzSize="small" [nzMin]="0" [nzMax]="1000" [nzStep]="1" [nzPrecision]="0"
+            [(ngModel)]="c.payload.count" [attr.aria-label]="'dialog.bossAttack.sync.type.count' | translate"></nz-input-number>
+        }
+        @case ("type") {
+          <nz-radio-group nzSize="small" nzButtonStyle="solid" [(ngModel)]="c.payload.entryType"
+            [attr.aria-label]="'dialog.bossAttack.sync.type.type' | translate">
+            <label nz-radio-button nzValue="cast">{{ "dialog.bossAttack.sync.entryType.cast" | translate }}</label>
+            <label nz-radio-button nzValue="damage">{{ "dialog.bossAttack.sync.entryType.damage" | translate }}</label>
+          </nz-radio-group>
+        }
+        @case ("time") {
+          <ng-container *ngTemplateOutlet="comparerTpl; context: { $implicit: c, field: 'offsetComparer' }"></ng-container>
+          <input nz-input nzSize="small" wheelOn class="c-time mono" placeholder="mm:ss" autocomplete="off"
+            [(ngModel)]="c.payload.offset" (blur)="tidyConditionTime(c)"
+            [attr.aria-label]="'dialog.bossAttack.sync.type.time' | translate" />
+        }
+        @case ("hp") {
+          <ng-container *ngTemplateOutlet="comparerTpl; context: { $implicit: c, field: 'hpComparer' }"></ng-container>
+          <nz-input-number class="c-number" nzSize="small" [nzMin]="0" [nzMax]="100" [nzStep]="1"
+            [(ngModel)]="c.payload.hp" [attr.aria-label]="'dialog.bossAttack.sync.type.hp' | translate">
+            <span nzInputSuffix>%</span>
+          </nz-input-number>
+        }
+      }
+
+      <button nz-button nzType="text" nzSize="small" type="button" class="remove"
+        nz-tooltip [nzTooltipTitle]="'dialog.bossAttack.sync.removeCondition' | translate"
+        [attr.aria-label]="'dialog.bossAttack.sync.removeCondition' | translate" (click)="remove(c)">
+        <i nz-icon nzType="close" aria-hidden="true"></i>
+      </button>
+    </div>
+    @if (submitted && problemOf(c)) {
+      <p class="error c-error">{{ "dialog.bossAttack.sync.error." + problemOf(c) | translate }}</p>
+    }
+  </ng-template>
+
+  <ng-template #nameTpl let-c>
+    <input nz-input nzSize="small" class="c-name" autocomplete="off" [(ngModel)]="c.payload.name"
+      [nzAutocomplete]="names" [placeholder]="'dialog.bossAttack.sync.namePlaceholder' | translate"
+      [attr.aria-label]="'dialog.bossAttack.sync.namePlaceholder' | translate" />
+    <nz-autocomplete #names [nzBackfill]="false">
+      @for (n of namesLike(c.payload.name); track n) {
+        <nz-auto-option [nzValue]="n" [nzLabel]="n">{{ n }}</nz-auto-option>
+      }
+    </nz-autocomplete>
+  </ng-template>
+
+  <ng-template #comparerTpl let-c let-field="field">
+    <nz-select class="c-cmp" nzSize="small" [(ngModel)]="c.payload[field]" [nzDropdownMatchSelectWidth]="false"
+      [nzPlaceHolder]="'?'" [attr.aria-label]="'dialog.bossAttack.sync.compare' | translate">
+      @for (x of comparers; track x.id) {
+        <nz-option nzCustomContent [nzValue]="x.id" [nzLabel]="x.symbol">
+          <span class="cmp-option"><b>{{ x.symbol }}</b>{{ "dialog.bossAttack.sync.cmp." + x.id | translate }}</span>
+        </nz-option>
+      }
+    </nz-select>
+  </ng-template>
+
+  <!-- ---------------------------------------------------------------- phases -->
+  <ng-template #phasesTpl>
+    <p class="intro">{{ "dialog.bossAttack.phases.intro" | translate }}</p>
+    @if (phases.length === 0) {
+      <div class="empty">
+        <i nz-icon nzType="column-width" class="empty-icon" aria-hidden="true"></i>
+        <p>{{ "dialog.bossAttack.phases.empty" | translate }}</p>
+      </div>
+    } @else {
+      <div class="fields">
+        <div class="field">
+          <label class="label" for="boss-attack-phase">{{ "dialog.bossAttack.phases.whole" | translate }}</label>
+          <nz-select nzId="boss-attack-phase" nzAllowClear [nzPlaceHolder]="'dialog.bossAttack.phases.none' | translate"
+            [(ngModel)]="form.syncDowntime">
+            @for (p of phases; track p.id) {
+              <nz-option nzCustomContent [nzValue]="p.id" [nzLabel]="phaseLabel(p) + (p.comment ? ' · ' + p.comment : '')">
+                <ng-container *ngTemplateOutlet="phaseOptionTpl; context: { $implicit: p }"></ng-container>
+              </nz-option>
+            }
+          </nz-select>
+          <p class="hint">{{ "dialog.bossAttack.phases.wholeHint" | translate }}</p>
+        </div>
+        <div class="field">
+          <label class="label" for="boss-attack-pre-phase">{{ "dialog.bossAttack.phases.end" | translate }}</label>
+          <nz-select nzId="boss-attack-pre-phase" nzAllowClear [nzPlaceHolder]="'dialog.bossAttack.phases.none' | translate"
+            [(ngModel)]="form.syncPreDowntime">
+            @for (p of phases; track p.id) {
+              <nz-option nzCustomContent [nzValue]="p.id" [nzLabel]="phaseLabel(p) + (p.comment ? ' · ' + p.comment : '')">
+                <ng-container *ngTemplateOutlet="phaseOptionTpl; context: { $implicit: p }"></ng-container>
+              </nz-option>
+            }
+          </nz-select>
+          <p class="hint">{{ "dialog.bossAttack.phases.endHint" | translate }}</p>
+        </div>
+      </div>
+    }
+  </ng-template>
+
+  <ng-template #phaseOptionTpl let-p>
+    <span class="phase-option" [class.missing]="p.missing">
+      <span class="phase-swatch" [style.background]="p.color || null" aria-hidden="true"></span>
+      <span class="mono">{{ phaseLabel(p) }}</span>
+      @if (p.comment) {
+        <span class="phase-comment">{{ p.comment }}</span>
+      }
+    </span>
+  </ng-template>
+
+  <div *nzModalFooter class="footer">
+    @if (canSaveAll) {
+      <button nz-button nzType="link" type="button" class="save-all" (click)="save(true)"
+        nz-tooltip [nzTooltipTitle]="'dialog.bossAttack.saveAllHint' | translate: { count: data.sameName, name: data.attack.name }">
+        <i nz-icon nzType="copy" aria-hidden="true"></i><span>{{ "dialog.bossAttack.saveAll" | translate: { count: data.sameName } }}</span>
       </button>
     }
-    <button nz-button nzType="primary" (click)="onSaveClick()">
-      {{ "dialog.ok" | translate }}
+    <span class="spacer"></span>
+    <button nz-button type="button" (click)="cancel()">{{ "dialog.cancel" | translate }}</button>
+    <button nz-button nzType="primary" type="button" (click)="save()">
+      {{ (isNew ? "dialog.bossAttack.add" : "dialog.save") | translate }}
     </button>
   </div>
 </div>
