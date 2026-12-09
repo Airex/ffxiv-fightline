@@ -88,6 +88,32 @@ export function timeOf(timestamp: Date | string | undefined): number {
   return isNaN(time) ? 0 : time;
 }
 
+/** What a plan nobody named yet was listed under. */
+const PLACEHOLDER_NAME = "New";
+
+/**
+ * The name to show for an entry: the one it was given, else the boss its plan is for.
+ * Empty when there is neither: the page shows its "untitled" text then.
+ */
+export function activityTitle(item: Partial<IRecentActivity>): string {
+  const name = (item.name || "").trim();
+  if (name && name !== PLACEHOLDER_NAME) {
+    return name;
+  }
+  return item.summary?.boss || "";
+}
+
+/** The boss of the plan when the title does not already say it. */
+export function activityBoss(item: Partial<IRecentActivity>): string {
+  const boss = item.summary?.boss || "";
+  return boss && boss !== activityTitle(item) ? boss : "";
+}
+
+/** The text a search looks in: the title, the boss and the jobs of the party. */
+export function activitySearchText(item: Partial<IRecentActivity>): string {
+  return [activityTitle(item), item.summary?.boss, ...(item.summary?.jobs || [])].filter(Boolean).join(" ");
+}
+
 export function matchesQuery(name: string | undefined, query: string): boolean {
   const q = query.trim().toLocaleLowerCase();
   return !q || (name || "").toLocaleLowerCase().includes(q);

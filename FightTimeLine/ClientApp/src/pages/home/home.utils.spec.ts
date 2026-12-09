@@ -1,5 +1,8 @@
 import { ActivitySource, IRecentActivity } from "../../services/RecentActivitiesService";
-import { groupByRecency, matchesQuery, parseFFLogsInput, recencyOf, relativeTime, startOfDay } from "./home.utils";
+import {
+  activityBoss, activitySearchText, activityTitle, groupByRecency, matchesQuery, parseFFLogsInput, recencyOf, relativeTime,
+  startOfDay,
+} from "./home.utils";
 
 describe("parseFFLogsInput", () => {
   const code = "aBcD1234eFgH5678";
@@ -153,5 +156,37 @@ describe("relativeTime", () => {
 
   it("returns an empty string for missing timestamps", () => {
     expect(relativeTime(undefined, now, "en")).toBe("");
+  });
+});
+
+describe("activityTitle", () => {
+  it("is the name the plan was given", () => {
+    expect(activityTitle({ name: "Prog plan", summary: { boss: "Boss" } })).toBe("Prog plan");
+  });
+
+  it("is the boss for a plan nobody named", () => {
+    expect(activityTitle({ name: "New", summary: { boss: "Boss" } })).toBe("Boss");
+    expect(activityTitle({ name: "", summary: { boss: "Boss" } })).toBe("Boss");
+  });
+
+  it("is empty for a plan with neither", () => {
+    expect(activityTitle({ name: "New" })).toBe("");
+  });
+});
+
+describe("activityBoss", () => {
+  it("is the boss when the title does not say it", () => {
+    expect(activityBoss({ name: "Prog plan", summary: { boss: "Boss" } })).toBe("Boss");
+    expect(activityBoss({ name: "New", summary: { boss: "Boss" } })).toBe("");
+  });
+});
+
+describe("activitySearchText", () => {
+  it("has the title, the boss and the jobs, so a search finds a plan by any of them", () => {
+    const text = activitySearchText({ name: "Prog plan", summary: { boss: "Boss", jobs: ["WAR", "SCH"] } });
+
+    expect(matchesQuery(text, "sch")).toBe(true);
+    expect(matchesQuery(text, "boss")).toBe(true);
+    expect(matchesQuery(text, "prog")).toBe(true);
   });
 });

@@ -1,5 +1,6 @@
 import { Injectable } from "@angular/core";
 import { LocalStorageService } from "./LocalStorageService";
+import { IPlanSummary } from "../core/PlanSummary";
 
 @Injectable()
 export class RecentActivityService {
@@ -54,6 +55,22 @@ export class RecentActivityService {
     this.save(storage);
 
   }
+
+  /**
+   * Keeps what the plan holds with its entry. The entry keeps its place and time: a plan
+   * not listed yet (nobody changed it) gets no entry from this.
+   */
+  public describe(id: string, summary: IPlanSummary): void {
+    if (!id) {
+      return;
+    }
+    const storage = this.load();
+    const found = storage.activities.find(t => t.id?.toLowerCase() === id.toLowerCase());
+    if (found) {
+      found.summary = summary;
+      this.save(storage);
+    }
+  }
 }
 
 /**
@@ -104,6 +121,8 @@ export interface IRecentActivity {
   timestamp: Date;
   pinned: boolean;
   boss?: number;
+  /** What the plan holds, as it was when it was last open here. */
+  summary?: IPlanSummary;
 }
 
 export interface IFFLogsActivity extends  IRecentActivity {

@@ -452,8 +452,56 @@ kbd {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
   font-size: 12.5px;
   color: var(--ink-soft);
+}
+
+.row-meta > * {
+  flex: none;
+}
+
+/* What the plan holds: it gives way first when the row is narrow */
+.meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.meta-item + .meta-item::before,
+time + .meta-item::before {
+  content: "·";
+  margin-right: 2px;
+  opacity: 0.6;
+}
+
+.meta-boss {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.meta-jobs {
+  gap: 2px;
+}
+
+.job-icon {
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+}
+
+.job-name,
+.job-more {
+  font-size: 11px;
+}
+
+.job-more {
+  margin-left: 2px;
 }
 
 .badge {

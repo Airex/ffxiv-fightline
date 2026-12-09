@@ -284,22 +284,49 @@
 <ng-template #activityRow let-item>
   <li class="row" [class.row-pinned]="item.pinned" [class.force]="menuFor === item.id">
     <a class="row-link" [routerLink]="item.url">
-      @switch (item.source) {
-        @case (ActivitySource.FFLogs) {
-          <img class="avatar" width="40" height="40" loading="lazy" alt=""
-            [src]="item.boss ? bossIcon(item.boss) : 'https://assets.rpglogs.com/img/ff/favicon.png'" />
-        }
-        @default {
-          <span class="avatar avatar-plan" aria-hidden="true">{{ monogram(item.name) }}</span>
-        }
+      @if (avatarBoss(item); as boss) {
+        <img class="avatar" width="40" height="40" loading="lazy" alt="" [src]="bossIcon(boss)" />
+      } @else if (item.source === ActivitySource.FFLogs) {
+        <img class="avatar" width="40" height="40" loading="lazy" alt="" src="https://assets.rpglogs.com/img/ff/favicon.png" />
+      } @else {
+        <span class="avatar avatar-plan" aria-hidden="true">{{ monogram(title(item)) }}</span>
       }
       <span class="row-main">
-        <span class="row-name">{{ item.name || ("home.untitled" | translate) }}</span>
+        <span class="row-name">{{ title(item) }}</span>
         <span class="row-meta">
           <span class="badge" [class.badge-fflogs]="item.source === ActivitySource.FFLogs">
             {{ (item.source === ActivitySource.FFLogs ? "home.sourceFFLogs" : "home.sourcePlan") | translate }}
           </span>
           <time [attr.datetime]="item.timestamp" [title]="item.timestamp | date: 'medium'">{{ ago(item.timestamp) }}</time>
+          @if (item.summary) {
+            @if (boss(item); as boss) {
+              <span class="meta-item meta-boss" [title]="boss">{{ boss }}</span>
+            }
+            @if (jobs(item).length) {
+              <span class="meta-item meta-jobs" [attr.aria-label]="'home.summary.party' | translate">
+                @for (job of jobs(item); track $index) {
+                  @if (job.icon) {
+                    <img class="job-icon" width="16" height="16" loading="lazy" [src]="job.icon" [alt]="job.name" [title]="job.name" />
+                  } @else {
+                    <span class="job-name">{{ job.name }}</span>
+                  }
+                }
+                @if (moreJobs(item); as more) {
+                  <span class="job-more">+{{ more }}</span>
+                }
+              </span>
+            }
+            @if (item.summary.attacks) {
+              <span class="meta-item" [title]="'home.summary.attacks' | translate">
+                <i nz-icon nzType="thunderbolt" aria-hidden="true"></i>{{ item.summary.attacks }}
+              </span>
+            }
+            @if (planLength(item); as length) {
+              <span class="meta-item" [title]="'home.summary.length' | translate">
+                <i nz-icon nzType="clock-circle" aria-hidden="true"></i>{{ length }}
+              </span>
+            }
+          }
         </span>
       </span>
     </a>

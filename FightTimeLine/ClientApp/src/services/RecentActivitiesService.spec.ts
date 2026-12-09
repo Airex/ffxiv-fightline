@@ -91,3 +91,40 @@ describe("RecentAfterChange", () => {
     expect(service.load().activities).toEqual([]);
   });
 });
+
+describe("RecentActivityService.describe", () => {
+  let service: RecentActivityService;
+
+  beforeEach(() => {
+    localStorage.clear();
+    service = new RecentActivityService(new LocalStorageService());
+  });
+
+  it("keeps what the plan holds with its entry, which keeps its place and time", () => {
+    const time = new Date(2020, 0, 1);
+    service.register({ id: "a", name: "A", url: "/a", timestamp: time });
+    service.register({ id: "b", name: "B", url: "/b" });
+
+    service.describe("A", { boss: "Boss", jobs: ["WAR"], attacks: 2 });
+
+    const activities = service.load().activities;
+    expect(activities.map((a) => a.id)).toEqual(["a", "b"]);
+    expect(activities[0].summary).toEqual({ boss: "Boss", jobs: ["WAR"], attacks: 2 });
+    expect(new Date(activities[0].timestamp).getTime()).toBe(time.getTime());
+  });
+
+  it("does not list a plan that is not listed", () => {
+    service.describe("a", { attacks: 1 });
+
+    expect(service.load().activities).toEqual([]);
+  });
+
+  it("keeps the summary when the plan is registered again", () => {
+    service.register({ id: "a", name: "New", url: "/a" });
+    service.describe("a", { attacks: 1 });
+
+    service.register({ id: "a", name: "My plan", url: "/a" });
+
+    expect(service.load().activities[0].summary).toEqual({ attacks: 1 });
+  });
+});
