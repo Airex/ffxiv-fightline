@@ -23,6 +23,7 @@ const STATS: readonly (keyof M.IJobStats)[] = [
   "hp",
 ];
 
+import { isCompactScreen } from "../../pages/fightline/planArea/planArea.model";
 @Component({
     selector: "job-area",
     templateUrl: "./job.component.html",
@@ -65,6 +66,11 @@ export class JobComponent implements OnDestroy, ISidePanelComponent {
 
   get editable(): boolean {
     return this.data.mode === "default";
+  }
+
+  /** On the plan, and in a table where it is edited: not on a phone, where a table is read. */
+  get removable(): boolean {
+    return this.editable || (this.data.mode === "table" && !isCompactScreen(window));
   }
 
   state(key: FilterKey): JobFilterState {

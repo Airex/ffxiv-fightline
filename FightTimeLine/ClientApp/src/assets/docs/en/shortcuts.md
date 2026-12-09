@@ -58,6 +58,7 @@ In the menu and in **Tools**, **↑** and **↓** move between the commands, **H
 | **Enter** in the search box | Open the FFLogs link or the first matching plan |
 | **Esc** in the search box | Clear the search |
 | `N` | New blank plan |
+| `G` | New plan as a table |
 | `I` | Import from FFLogs |
 | `T` | Boss templates |
 | `O` | Open a saved plan |

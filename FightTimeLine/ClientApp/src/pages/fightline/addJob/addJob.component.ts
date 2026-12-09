@@ -6,21 +6,7 @@ import { gameServiceToken } from "../../../services/game.service-provider";
 import { VisStorageService } from "../../../services/VisStorageService";
 import { LocalStorageService } from "../../../services/LocalStorageService";
 import { PresenterManager } from "../../../core/PresentationManager";
-import {
-  JobToAdd,
-  jobsToAdd,
-  loadParties,
-  membersInPlan,
-  Party,
-  PartyMember as RosterMember,
-  partyFromPlan,
-  PartyStorage,
-  PlanJob,
-  saveParties,
-  selectedParty,
-  uniquePartyName,
-  updatePartyFromPlan,
-} from "../../../core/Parties";
+import { JobToAdd, jobsToAdd, loadParties, membersInPlan, Party, PartyMember as RosterMember, partyFromPlan, PartyStorage, PlanJob, saveParties, selectedParty, uniquePartyName, updatePartyFromPlan, jobsOfMember } from "../../../core/Parties";
 import { findJob, JobColumn, jobColumns, jobCounts, JobTile, jobTile, moveFocus, positionOf } from "./addJob.model";
 
 /** A job of the plan, as the panel lists it. */
@@ -59,6 +45,8 @@ export class AddJobComponent {
   @Output() public added: EventEmitter<string> = new EventEmitter();
   /** Members of a party to add, with their names and stats. */
   @Output() public addMembers: EventEmitter<JobToAdd[]> = new EventEmitter();
+  /** The jobs of the plan to remove: those of a member clicked while in the plan. */
+  @Output() public removeJobs: EventEmitter<string[]> = new EventEmitter();
   /** Asks the page to open the parties in the settings. */
   @Output() public manageParties: EventEmitter<void> = new EventEmitter();
 
@@ -128,8 +116,19 @@ export class AddJobComponent {
     this.addRoster(missing);
   }
 
-  addMember(tile: RosterTile): void {
-    this.addRoster([tile.member]);
+  /** A member the plan lacks is added; one it has is removed, with every job of theirs. */
+  toggleMember(tile: RosterTile): void {
+    if (!tile.inPlan) {
+      this.addRoster([tile.member]);
+      return;
+    }
+    const ids = jobsOfMember(tile.member, this.visStorage.holders.jobs.getAll()).map(j => j.id);
+    if (ids.length === 0) {
+      return;
+    }
+    this.removeJobs.emit(ids);
+    this.lastAdded = null;
+    this.partyStatus = this.translate.instant(marker("fightline.toolbar.addjob.party.removed"), { name: tile.member.name });
   }
 
   startSaveParty(): void {

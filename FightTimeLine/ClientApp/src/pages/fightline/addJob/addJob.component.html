@@ -84,9 +84,12 @@
               </button>
               @for (t of roster; track trackRoster($index, t)) {
                 <button type="button" class="member" [class.in-plan]="t.inPlan"
-                  [attr.aria-label]="('fightline.toolbar.addjob.party.addMember' | translate: { name: t.member.name, job: t.job?.fullName || t.member.mainJob })
-                    + (t.inPlan ? ', ' + ('fightline.toolbar.addjob.party.inPlan' | translate) : '')"
-                  [attr.title]="t.inPlan ? ('fightline.toolbar.addjob.party.inPlan' | translate) : null" (click)="addMember(t)">
+                  [attr.aria-pressed]="t.inPlan"
+                  [attr.aria-label]="t.inPlan
+                    ? ('fightline.toolbar.addjob.party.removeMember' | translate: { name: t.member.name })
+                    : ('fightline.toolbar.addjob.party.addMember' | translate: { name: t.member.name, job: t.job?.fullName || t.member.mainJob })"
+                  [attr.title]="t.inPlan ? ('fightline.toolbar.addjob.party.removeMember' | translate: { name: t.member.name }) : null"
+                  (click)="toggleMember(t)">
                   @if (t.job?.icon) {
                     <img class="member-icon" [src]="t.job.icon" alt="" />
                   }
@@ -96,6 +99,7 @@
                   </span>
                   @if (t.inPlan) {
                     <i nz-icon nzType="check" class="member-check" aria-hidden="true"></i>
+                    <i nz-icon nzType="close" class="member-remove" aria-hidden="true"></i>
                   }
                 </button>
               }

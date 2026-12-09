@@ -16,6 +16,9 @@
     </span>
     <nz-switch nzSize="small" [ngModel]="compactView" (ngModelChange)="compact()"></nz-switch>
   </label>
+}
+<!-- a table can remove a job too, where it is edited -->
+@if (removable) {
   <div class="sp-line">
     <span class="sp-hint">{{ "component.job.removeHint" | translate }}</span>
     <button nz-button nzSize="small" nzDanger (click)="remove()">

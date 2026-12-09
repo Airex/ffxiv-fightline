@@ -13,8 +13,13 @@
   height: 20px;
 }
 
-:host-context(body.dark) .main-content {
-  background-color: #3a3a3a;
+.main-content {
+  background-color: var(--tl-bg);
+}
+
+/* the bar between the boss and the party timelines */
+as-split {
+  --as-gutter-background-color: var(--tl-line);
 }
 
 .example-container {

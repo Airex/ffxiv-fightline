@@ -7,6 +7,7 @@ Eine Tabelle zeigt den Plan als Liste der Boss-Angriffe, jeweils mit dem, was de
 - **Menü → Als Tabelle öffnen** öffnet die Tabelle in einem neuen Browser-Tab. Sie bleibt live: Änderungen am Plan erscheinen in der Tabelle, auch Änderungen anderer.
 - **Menü → Tabellenansicht** zeigt die Tabelle in einem Fenster über dem Plan. Wähle oben die Tabelle: Das Fenster öffnet sich mit der, die du zuletzt angesehen hast. **In neuem Tab öffnen** öffnet dieselbe Tabelle in einem eigenen Tab, wo du sie bearbeiten kannst.
 - Auf der Startseite öffnet das Tabellen-Symbol neben einem Plan diesen direkt als Tabelle.
+- Auf der Startseite beginnt **Neuer Plan als Tabelle** (Taste `G`) einen neuen Plan in der Tabelle **Mitigation mit Fähigkeiten**: Füge mit **Job hinzufügen** die Jobs deiner Gruppe hinzu, dann mit **Angriff hinzufügen** die Angriffe.
 
 ## Die Tabellen
 
@@ -15,11 +16,16 @@ Eine Tabelle zeigt den Plan als Liste der Boss-Angriffe, jeweils mit dem, was de
 | **Verteidigung** (*Defensive cooldowns*) | Für jeden Angriff die defensiven Cooldowns, die jeder Job aktiv hat. |
 | **Zeitleiste** (*Descriptive*) | Jeden Angriff mit Zeit, Tags und Beschreibung, als lesbare Zeitleiste des Kampfes. |
 | **Mitigation** | Für jeden Angriff die gesamte Mitigation und die Schilde pro Spieler. |
-| **Mitigation mit Fähigkeiten** (*Defensive abilities*) | Eine Spalte pro defensiver Fähigkeit, mit einem Kontrollkästchen pro Angriff. Du kannst **den Plan hier bearbeiten**: Setze ein Häkchen, um die Fähigkeit bei diesem Angriff einzusetzen, oder entferne es, um den Einsatz zu entfernen. Ein Kästchen, das du nicht anhaken kannst, bedeutet, dass die Fähigkeit zu diesem Zeitpunkt im Recast ist. |
+| **Mitigation mit Fähigkeiten** (*Defensive abilities*) | Eine Zeile pro Angriff mit Zeit, Schaden und **Reduktion**: die niedrigste Reduktion und der kleinste Schild der getroffenen Spieler und in Rot, wie viele von ihnen sterben. Zeige darauf, um jeden Spieler zu sehen. Dann eine Spalte pro defensiver Fähigkeit, nach Job gruppiert. Jede Zelle zeigt die Fähigkeit bei diesem Angriff: **grün mit einer Zeit** – für den Angriff zu dieser Zeit eingesetzt; **hellgrün** – noch aktiv von einem früheren Einsatz; **schraffiert** – in Abklingzeit; **gestrichelt** – bereit. Zeit, Angriff, Schaden und Reduktion bleiben sichtbar, wenn du seitlich scrollst. Du kannst **den Plan hier bearbeiten**: Klicke auf eine Zelle, um die Fähigkeit einzusetzen oder den Einsatz zu entfernen. |
 
 ## In einer Tabelle bearbeiten
 
 In den Tabellen, die mit **Als Tabelle öffnen** geöffnet wurden, kannst du den Plan ändern. Jede Änderung landet im Plan und erreicht die anderen. **Rückgängig** und **Wiederherstellen** in der oberen Leiste (oder Ctrl+Z und Ctrl+Y) nehmen zurück, was du getan hast. Auf einem Handy kann die Tabelle nur gelesen werden.
+
+**Jobs**
+
+- **Job hinzufügen** in der oberen Leiste fügt Jobs oder eine gespeicherte Gruppe hinzu, wie im Plan.
+- Um einen Job zu entfernen, zeige auf seine Kopfzeile und klicke auf **×**, oder klicke auf die Kopfzeile und wähle **Entfernen** im Seitenbereich. **Rückgängig** holt ihn zurück.
 
 **Angriffe**
 
@@ -33,7 +39,7 @@ In den Tabellen, die mit **Als Tabelle öffnen** geöffnet wurden, kannst du den
 - Zeige in der Tabelle **Verteidigung** auf die Zelle eines Jobs und klicke auf **+**: Es listet die Defensiv-Cooldowns dieses Jobs auf, die den Angriff abdecken können. Der gewählte wird zu einem passenden Zeitpunkt vor dem Angriff eingesetzt.
 - Klicke mit der rechten Maustaste auf einen Cooldown und wähle **Cooldown entfernen**, oder klicke ihn an und drücke **Delete**.
 - Ziehe das Symbol eines Cooldowns aus der Zeile eines Angriffs in die Zeile eines anderen Angriffs, in derselben Job-Spalte. Die Zeilen, in die es passt, werden grün. Wenn du es loslässt, wird der Cooldown auf einen passenden Zeitpunkt vor diesem Angriff verschoben.
-- In **Mitigation mit Fähigkeiten** setzt oder entfernst du ein Häkchen.
+- In **Mitigation mit Fähigkeiten** klickst du auf eine bereite Zelle, um die Fähigkeit vor dem Angriff einzusetzen, oder auf eine grüne, um den Einsatz zu entfernen. Zeige auf eine Zelle, um zu sehen, wann die Fähigkeit eingesetzt wurde und wann sie wieder bereit ist.
 
 ## Optionen
 

@@ -14,6 +14,26 @@ const descriptionFilter = new FilterXSS({
   stripIgnoreTagBody: ["script", "style"],
 });
 
+/**
+ * The text under a tick of the time axis, from the time since the pull in milliseconds.
+ * A whole minute reads "1:00" and the seconds between read "10", "20"…, so the minutes
+ * need no second row of labels. Undefined for a scale the plan never zooms to.
+ */
+export function axisLabel(diff: number, scale: string): string | undefined {
+  const sign = diff < 0 ? "-" : "";
+  const total = Math.round(Math.abs(diff) / 1000);
+  const minutes = Math.floor(total / 60);
+  const seconds = total % 60;
+  switch (scale) {
+    case "second":
+      return seconds === 0 ? `${sign}${minutes}:00` : `${sign}${seconds}`;
+    case "minute":
+      return `${sign}${minutes}:00`;
+    default:
+      return undefined;
+  }
+}
+
 export class Utils {
   static sanitizeDescription(html: string): string {
     return descriptionFilter.process(html);
@@ -125,23 +145,8 @@ export class Utils {
 
   static format() {
     return {
-      minorLabels: (date: Date, scale: string, step: number) => {
-        const diff =
-          (date.valueOf() as number) - (startOffsetConst);
-        const cd = new Date(Math.abs(diff) + (startOffsetConst));
-        let result;
-        switch (scale) {
-          case "second":
-            result = (diff < 0 ? -1 : 1) * cd.getSeconds();
-            break;
-          case "minute":
-            result = (diff < 0 ? -1 : 1) * cd.getMinutes();
-            break;
-          default:
-            return new Date(date);
-        }
-        return result;
-      },
+      minorLabels: (date: Date, scale: string, step: number) =>
+        axisLabel((date.valueOf() as number) - startOffsetConst, scale) ?? String(date),
       majorLabels: (date: Date, scale: string, step: number) => {
         const diff =
           (date.valueOf() as number) - (startOffsetConst);

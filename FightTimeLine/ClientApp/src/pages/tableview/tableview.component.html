@@ -8,6 +8,12 @@
   <!-- what the table lets change; left out on a phone, where the table is read -->
   @if (actions.length) {
     <span class="tv-edit-bar">
+      <addJob
+        (added)="addJob($event)"
+        (addMembers)="addPartyMembers($event)"
+        (removeJobs)="removeJobs($event)"
+        (manageParties)="openSettings('parties')"
+      ></addJob>
       @for (action of tableActions; track action) {
         <button
           nz-button
@@ -67,6 +73,19 @@
           </span>
         </toolbar>
         <div class="content noselect" (click)="select(null, $event)">
+          <!-- what the states of the cells mean, for a table that has some -->
+          @if (legend.length) {
+            <div class="tv-legend">
+              @for (entry of legend; track entry.state) {
+                <span class="tv-legend-item">
+                  <i class="tv-legend-swatch" [ngClass]="'tv-legend-' + entry.state"></i>{{ entry.labelKey | translate }}
+                </span>
+              }
+              @if (actions.length) {
+                <span class="tv-legend-hint">{{ "tableview.legend.hint" | translate }}</span>
+              }
+            </div>
+          }
           <nz-table
             #table
             [nzData]="filtered"
@@ -74,8 +93,11 @@
             [nzShowPagination]="false"
             [nzPageSize]="pagesize"
             [ngStyle]="{ width: '99.0%' }"
-            [nzScroll]="{ y: tableHeight }"
+            [nzScroll]="{ x: scrollX, y: tableHeight }"
+            [nzWidthConfig]="widthConfig"
             nzSize="small"
+            [nzNoResult]="noRows"
+            [class.tv-compact]="legend.length > 0"
             >
             <thead>
               @for (h of set.headers; track h) {
@@ -89,6 +111,9 @@
                       [ngStyle]="{ cursor: column.cursor }"
                       [colSpan]="column.colSpan"
                       [style.background-color]="column.backgroundColor"
+                      [ngClass]="column.className"
+                      [nzLeft]="!!column.sticky"
+                      [attr.title]="column.tooltip || null"
                       [rowSpan]="column.rowSpan"
                       (click)="select(column.refId, $event)"
                       (nzFilterChange)="filterChange($event, column.name)"
@@ -102,10 +127,21 @@
                           [src]="column.icon"
                           />
                       }
-                      @if (!column.icon || (column.icon && showText)) {
+                      @if (!column.icon || (column.icon && showText && column.text)) {
                         <span>{{
                           column.text
                         }}</span>
+                      }
+                      @if (column.jobId && actions.length) {
+                        <button
+                          type="button"
+                          class="tv-job-remove"
+                          [attr.aria-label]="'tableview.actions.removeJob' | translate"
+                          [attr.title]="'tableview.actions.removeJob' | translate"
+                          (click)="removeJob(column.jobId, $event)"
+                          >
+                          <i nz-icon nzType="close"></i>
+                        </button>
                       }
                     </th>
                   }
@@ -121,6 +157,8 @@
                   @for (c of row.cells; track $index; let i = $index; let first = $first) {
                     <td
                       class="tv-cell"
+                      [ngClass]="c.cell.cellClass"
+                      [nzLeft]="!!c.column?.sticky"
                       [class.tv-editable]="!!c.editor && !!actions.length"
                       cdkDropList
                       [cdkDropListEnterPredicate]="canDrop"
@@ -196,6 +234,12 @@
               }
             </tbody>
           </nz-table>
+          <ng-template #noRows>
+            <!-- a new plan: what to add first -->
+            <div class="tv-empty">
+              {{ (actions.length ? "tableview.emptyEditable" : "tableview.empty") | translate }}
+            </div>
+          </ng-template>
         </div>
 
         <nz-dropdown-menu #actionMenu="nzDropdownMenu">

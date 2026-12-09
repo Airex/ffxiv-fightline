@@ -101,7 +101,7 @@ export class JobMap extends BaseMap<string, DataGroup, IJobMapData> implements I
 
     const name = this.translated;
     const el = this.createElementFromHtml(
-      `<span class="expand-sign">${this.collapsed ? "►" : "▼"}</span><img class='abilityIcon' src='${job.icon}'/><span class='jobName'>${name}<span>`);
+      `<span class="expand-sign${this.collapsed ? " collapsed" : ""}"></span><img class='abilityIcon' src='${job.icon}'/><span class='jobName'>${name}</span>`);
 
     return {
       id,
