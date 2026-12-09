@@ -160,17 +160,25 @@ describe("relativeTime", () => {
 });
 
 describe("activityTitle", () => {
+  const created = new Date(2026, 11, 9, 14, 5);
+
   it("is the name the plan was given", () => {
-    expect(activityTitle({ name: "Prog plan", summary: { boss: "Boss" } })).toBe("Prog plan");
+    expect(activityTitle({ name: "Prog plan", summary: { boss: "Boss" } })).toEqual({ from: "name", text: "Prog plan" });
   });
 
-  it("is the boss for a plan nobody named", () => {
-    expect(activityTitle({ name: "New", summary: { boss: "Boss" } })).toBe("Boss");
-    expect(activityTitle({ name: "", summary: { boss: "Boss" } })).toBe("Boss");
+  it("is the boss for a plan nobody named, whatever case its new has", () => {
+    expect(activityTitle({ name: "New", summary: { boss: "Boss" } })).toEqual({ from: "boss", text: "Boss" });
+    expect(activityTitle({ name: "new", summary: { boss: "Boss" } })).toEqual({ from: "boss", text: "Boss" });
+    expect(activityTitle({ name: "", summary: { boss: "Boss" } })).toEqual({ from: "boss", text: "Boss" });
   });
 
-  it("is empty for a plan with neither", () => {
-    expect(activityTitle({ name: "New" })).toBe("");
+  it("is the party for a plan without a name and a boss", () => {
+    expect(activityTitle({ name: "new", summary: { jobs: ["WAR", "WHM"] } })).toEqual({ from: "party", jobs: ["WAR", "WHM"] });
+  });
+
+  it("is when the entry was first listed for a plan with nothing else", () => {
+    expect(activityTitle({ name: "new", created, timestamp: new Date() })).toEqual({ from: "date", date: created });
+    expect(activityTitle({ name: "new", summary: { jobs: [] }, timestamp: created })).toEqual({ from: "date", date: created });
   });
 });
 

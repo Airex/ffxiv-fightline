@@ -838,7 +838,10 @@ export class FightLineComponent implements OnInit, OnDestroy {
                 const entry = {
                   id: fight.id,
                   name: fight.name,
-                  source: ActivitySource.Timeline,
+                  // a plan imported from FFLogs is listed as one
+                  source: this.fightLineController.data.importedFrom
+                    ? ActivitySource.FFLogs
+                    : ActivitySource.Timeline,
                   url: "/" + fight.id.toLowerCase(),
                 };
                 // never saved and never changed: listed once it is

@@ -43,6 +43,15 @@ export function summarizePlan(source: IPlanSummarySource): IPlanSummary {
   return summary;
 }
 
+/**
+ * A name that is no name: empty, or the "new" (any case) a fight gets from the server and
+ * an unnamed plan was listed under.
+ */
+export function isPlaceholderName(name: string | undefined | null): boolean {
+  const value = (name || "").trim();
+  return !value || value.toLowerCase() === "new";
+}
+
 /** 754 → "12:34". */
 export function formatPlanLength(seconds: number): string {
   const s = Math.max(0, Math.round(seconds));

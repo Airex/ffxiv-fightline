@@ -691,6 +691,7 @@
 	"home.sourceFFLogs": "FFLogs",
 	"home.sourcePlan": "Plan",
 	"home.untitled": "Untitled plan",
+	"home.planFrom": "Plan from {{date}}",
 	"home.summary.party": "Party",
 	"home.summary.attacks": "Boss attacks",
 	"home.summary.length": "Length, to the last boss attack",

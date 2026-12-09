@@ -66,6 +66,11 @@ describe("suggestPlanName", () => {
     expect(suggestPlanName({ name: "" }, contents)).toBe("Ifrit");
     expect(suggestPlanName({ name: "" }, { ...contents, boss: null })).toBe("");
   });
+
+  it("does not take the server's new for a name", () => {
+    expect(suggestPlanName({ name: "new" }, contents)).toBe("Ifrit");
+    expect(suggestPlanName({ name: "new" }, { ...contents, boss: null })).toBe("");
+  });
 });
 
 describe("failureOf", () => {

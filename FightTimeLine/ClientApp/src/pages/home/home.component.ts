@@ -11,10 +11,11 @@ import { IFightService } from "../../services/fight/fight.service-interface";
 import { fightServiceToken } from "../../services/fight/fight.service-provider";
 import { ActivitySource, IRecentActivity } from "../../services/RecentActivitiesService";
 import { isCompactScreen } from "../fightline/planArea/planArea.model";
-import { formatPlanLength } from "../../core/PlanSummary";
+import { formatPlanLength, isPlaceholderName } from "../../core/PlanSummary";
+import { localeFor } from "../../helpers/locale";
 import {
-  FFLogsReference, RecencyGroup, activityBoss, activitySearchText, activityTitle, groupByRecency, matchesQuery,
-  parseFFLogsInput, relativeTime, timeOf,
+  FFLogsReference, PlanTitle, RecencyGroup, activityBoss, activitySearchText, activityTitle, groupByRecency,
+  matchesQuery, parseFFLogsInput, planTitle, relativeTime, timeOf,
 } from "./home.utils";
 
 type Activity = Partial<IRecentActivity>;
@@ -134,7 +135,7 @@ export class HomeComponent implements OnInit, OnDestroy {
   }
 
   get visibleSaved(): M.IFight[] {
-    return (this.saved || []).filter(f => matchesQuery(f.name, this.reference ? "" : this.query));
+    return (this.saved || []).filter(f => matchesQuery(this.savedTitle(f), this.reference ? "" : this.query));
   }
 
   get hasVisibleItems(): boolean {
@@ -150,7 +151,7 @@ export class HomeComponent implements OnInit, OnDestroy {
     }
     if (this.tab === "account") {
       const fight = this.visibleSaved[0];
-      return fight ? { name: fight.name, url: "/" + fight.id.toLowerCase() } : null;
+      return fight ? { name: this.savedTitle(fight), url: "/" + fight.id.toLowerCase() } : null;
     }
     const activity = this.pinned[0] || (this.groups[0] && this.groups[0].items[0]);
     return activity ? { name: this.title(activity), url: activity.url } : null;
@@ -182,9 +183,61 @@ export class HomeComponent implements OnInit, OnDestroy {
     return relativeTime(timestamp, this.now, this.translate.getCurrentLang());
   }
 
-  /** The given name, else the boss; "Untitled plan" when there is neither. */
   title(item: Activity): string {
-    return activityTitle(item) || this.translate.instant("home.untitled");
+    return this.titleText(activityTitle(item));
+  }
+
+  /** The plan is called after its party: its job icons would say it twice. */
+  titledByParty(item: Activity): boolean {
+    return activityTitle(item).from === "party";
+  }
+
+  /**
+   * A plan saved to the account: its name, else what this device knows of it, else when it
+   * was made. A plan opened once has its "new" from the server until it is saved.
+   */
+  savedTitle(fight: M.IFight): string {
+    if (!isPlaceholderName(fight.name)) {
+      return fight.name.trim();
+    }
+    const id = (fight.id || "").toLowerCase();
+    const known = this.activities.find(a => (a.id || "").toLowerCase() === id);
+    return this.titleText(known
+      ? activityTitle(known)
+      : planTitle(undefined, undefined, fight.dateCreated || fight.dateModified));
+  }
+
+  private titleText(title: PlanTitle): string {
+    switch (title.from) {
+      case "party":
+        return title.jobs.map(name => this.jobShortName(name)).join(" · ");
+      case "date": {
+        const time = timeOf(title.date);
+        return time
+          ? this.translate.instant("home.planFrom", { date: this.dateFormat().format(time) })
+          : this.translate.instant("home.untitled");
+      }
+      default:
+        return title.text;
+    }
+  }
+
+  private dateFormats = new Map<string, Intl.DateTimeFormat>();
+
+  private dateFormat(): Intl.DateTimeFormat {
+    const locale = localeFor(this.translate.getCurrentLang());
+    let format = this.dateFormats.get(locale);
+    if (!format) {
+      format = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+      this.dateFormats.set(locale, format);
+    }
+    return format;
+  }
+
+  private jobShortName(name: string): string {
+    const job = this.gameService.jobRegistry.getJob(name);
+    const lang = this.translate.getCurrentLang();
+    return (job?.translation as Record<string, string> | undefined)?.[lang] || name;
   }
 
   /** The boss of the plan when the title does not say it. */
@@ -221,7 +274,8 @@ export class HomeComponent implements OnInit, OnDestroy {
   }
 
   monogram(name: string): string {
-    const words = (name || "?").trim().split(/\s+/).filter(Boolean);
+    // words only: a party title has dots between its jobs
+    const words = (name || "?").trim().split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w));
     return ((words[0] || "?")[0] + (words.length > 1 ? words[1][0] : "")).toUpperCase();
   }
 

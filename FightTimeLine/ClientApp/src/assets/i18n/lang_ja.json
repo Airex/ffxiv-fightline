@@ -691,6 +691,7 @@
 	"home.sourceFFLogs": "FFLogs",
 	"home.sourcePlan": "プラン",
 	"home.untitled": "無題のプラン",
+	"home.planFrom": "{{date}}のプラン",
 	"home.summary.party": "パーティ",
 	"home.summary.attacks": "ボスの攻撃",
 	"home.summary.length": "最後のボス攻撃までの長さ",
