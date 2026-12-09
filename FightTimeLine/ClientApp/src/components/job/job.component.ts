@@ -24,12 +24,22 @@ const STATS: readonly (keyof M.IJobStats)[] = [
 ];
 
 import { isCompactScreen } from "../../pages/fightline/planArea/planArea.model";
+import { NzSwitchComponent } from "ng-zorro-antd/switch";
+import { FormsModule } from "@angular/forms";
+import { NzSpaceCompactItemDirective } from "ng-zorro-antd/space";
+import { NzButtonComponent } from "ng-zorro-antd/button";
+import { NzWaveDirective } from "ng-zorro-antd/core/wave";
+import { ɵNzTransitionPatchDirective } from "ng-zorro-antd/core/transition-patch";
+import { NzIconDirective } from "ng-zorro-antd/icon";
+import { AreaComponent } from "../area/area.component";
+import { NzTooltipDirective } from "ng-zorro-antd/tooltip";
+import { TranslatePipe } from "@ngx-translate/core";
 @Component({
     selector: "job-area",
     templateUrl: "./job.component.html",
     styleUrls: ["./job.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+    imports: [NzSwitchComponent, FormsModule, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, NzIconDirective, AreaComponent, NzTooltipDirective, TranslatePipe]
 })
 export class JobComponent implements OnDestroy, ISidePanelComponent {
   readonly stats = STATS;

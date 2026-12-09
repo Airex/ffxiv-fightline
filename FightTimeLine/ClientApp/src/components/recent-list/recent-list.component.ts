@@ -1,12 +1,21 @@
 import { Component, EventEmitter, Input, Output, ChangeDetectionStrategy } from '@angular/core';
 import { Router } from '@angular/router';
+import { NzListComponent, NzListHeaderComponent, NzListItemComponent, NzListItemMetaComponent } from 'ng-zorro-antd/list';
+import { NzDropdownADirective, NzDropdownDirective, NzDropdownMenuComponent } from 'ng-zorro-antd/dropdown';
+import { NzTooltipDirective } from 'ng-zorro-antd/tooltip';
+import { ɵNzTransitionPatchDirective } from 'ng-zorro-antd/core/transition-patch';
+import { NzIconDirective } from 'ng-zorro-antd/icon';
+import { NgClass, DatePipe } from '@angular/common';
+import { NzPopconfirmDirective } from 'ng-zorro-antd/popconfirm';
+import { NzMenuDirective, NzMenuItemComponent } from 'ng-zorro-antd/menu';
+import { TranslatePipe } from '@ngx-translate/core';
 
 @Component({
     selector: 'app-recent-list',
     templateUrl: './recent-list.component.html',
     styleUrls: ['./recent-list.component.css'],
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+    imports: [NzListComponent, NzListHeaderComponent, NzListItemComponent, NzDropdownADirective, NzDropdownDirective, NzTooltipDirective, ɵNzTransitionPatchDirective, NzIconDirective, NgClass, NzPopconfirmDirective, NzDropdownMenuComponent, NzMenuDirective, NzMenuItemComponent, NzListItemMetaComponent, DatePipe, TranslatePipe]
 })
 export class RecentListComponent {
 

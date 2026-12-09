@@ -1,4 +1,5 @@
-import { Command, ICommandExecutionContext, ICommandData } from "../UndoRedo";
+import { Command, ICommandData } from "../Command";
+import type { ICommandExecutionContext } from "../UndoRedo";
 
 
 export class CombinedCommand extends Command {

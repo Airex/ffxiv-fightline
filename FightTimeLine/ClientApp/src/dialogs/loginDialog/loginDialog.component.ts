@@ -1,14 +1,21 @@
 import {
   AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, Inject, OnDestroy, OnInit, ViewChild,
 } from "@angular/core";
-import { UntypedFormBuilder, UntypedFormGroup, Validators } from "@angular/forms";
-import { NzModalRef } from "ng-zorro-antd/modal";
-import { TranslateService } from "@ngx-translate/core";
+import { UntypedFormBuilder, UntypedFormGroup, Validators, FormsModule, ReactiveFormsModule } from "@angular/forms";
+import { NzModalRef, NzModalFooterDirective } from "ng-zorro-antd/modal";
+import { TranslateService, TranslatePipe } from "@ngx-translate/core";
 import { first } from "rxjs/operators";
 import { IAuthenticationService } from "../../services/authentication/authentication.service-interface";
 import { authenticationServiceToken } from "../../services/authentication/authentication.service-provider";
 import { GoogleIdentityService, googleErrorKey } from "../../services/GoogleIdentityService";
 import { loginFailureKey } from "./login.model";
+import { ɵNzTransitionPatchDirective } from "ng-zorro-antd/core/transition-patch";
+import { NzIconDirective } from "ng-zorro-antd/icon";
+import { NzSpaceCompactItemDirective } from "ng-zorro-antd/space";
+import { NzInputDirective, NzInputWrapperComponent, NzInputSuffixDirective } from "ng-zorro-antd/input";
+import { NzAlertComponent } from "ng-zorro-antd/alert";
+import { NzButtonComponent } from "ng-zorro-antd/button";
+import { NzWaveDirective } from "ng-zorro-antd/core/wave";
 
 /** How the login dialog closed, for what opens next. */
 export type LoginDialogResult = {
@@ -26,7 +33,7 @@ export type LoginDialogResult = {
     templateUrl: "./loginDialog.component.html",
     styleUrls: ["./loginDialog.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+    imports: [ɵNzTransitionPatchDirective, NzIconDirective, FormsModule, ReactiveFormsModule, NzSpaceCompactItemDirective, NzInputDirective, NzInputWrapperComponent, NzInputSuffixDirective, NzAlertComponent, NzButtonComponent, NzModalFooterDirective, NzWaveDirective, TranslatePipe]
 })
 export class LoginDialogComponent implements OnInit, AfterViewInit, OnDestroy {
   loginForm: UntypedFormGroup;

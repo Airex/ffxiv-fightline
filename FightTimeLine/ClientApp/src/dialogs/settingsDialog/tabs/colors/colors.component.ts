@@ -2,6 +2,13 @@ import { Component, Input, ChangeDetectionStrategy, TemplateRef } from "@angular
 import type { NzPresetColor } from "ng-zorro-antd/color-picker";
 import { IColorsSettings } from "src/services/SettingsService";
 import { COLOR_PRESETS_KEY, COLOR_TYPES, LabeledKey, presetColors } from "../../settings.model";
+import { NzColorPickerComponent } from "ng-zorro-antd/color-picker";
+import { NzSpaceCompactItemDirective } from "ng-zorro-antd/space";
+import { NzButtonComponent } from "ng-zorro-antd/button";
+import { ɵNzTransitionPatchDirective } from "ng-zorro-antd/core/transition-patch";
+import { NzTooltipDirective } from "ng-zorro-antd/tooltip";
+import { NzIconDirective } from "ng-zorro-antd/icon";
+import { TranslatePipe } from "@ngx-translate/core";
 
 /** The colours of effect durations, used when View → Colorful Durations is on. */
 @Component({
@@ -9,7 +16,7 @@ import { COLOR_PRESETS_KEY, COLOR_TYPES, LabeledKey, presetColors } from "../../
     templateUrl: "./colors.component.html",
     styleUrls: ["../settings-section.css", "./colors.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+    imports: [NzColorPickerComponent, NzSpaceCompactItemDirective, NzButtonComponent, ɵNzTransitionPatchDirective, NzTooltipDirective, NzIconDirective, TranslatePipe]
 })
 export class SettingsDialogColorTabComponent {
   @Input({ required: true }) colors: IColorsSettings;

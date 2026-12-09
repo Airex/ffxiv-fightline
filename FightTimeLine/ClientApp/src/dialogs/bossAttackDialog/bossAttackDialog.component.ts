@@ -1,6 +1,6 @@
 import { AfterViewInit, ChangeDetectionStrategy, Component, Inject } from "@angular/core";
-import { TranslateService } from "@ngx-translate/core";
-import { NZ_MODAL_DATA, NzModalRef } from "ng-zorro-antd/modal";
+import { TranslateService, TranslatePipe } from "@ngx-translate/core";
+import { NZ_MODAL_DATA, NzModalRef, NzModalFooterDirective } from "ng-zorro-antd/modal";
 import { DamageType, SyncOperation } from "../../core/Models";
 import {
   AttackForm,
@@ -33,6 +33,23 @@ import {
   toSyncSettings,
 } from "./bossAttack.model";
 import { ATTACK_COLORS } from "../../components/sidepanel/sidepanel.model";
+import { NgClass, NgTemplateOutlet } from "@angular/common";
+import { ɵNzTransitionPatchDirective } from "ng-zorro-antd/core/transition-patch";
+import { NzIconDirective } from "ng-zorro-antd/icon";
+import { NzTabsComponent, NzTabComponent } from "ng-zorro-antd/tabs";
+import { NzSpaceCompactItemDirective } from "ng-zorro-antd/space";
+import { NzInputDirective, NzInputSuffixDirective } from "ng-zorro-antd/input";
+import { FormsModule } from "@angular/forms";
+import { OffsetWheelDirective } from "../../helpers/OffsetWheelDirective";
+import { NzRadioGroupComponent, NzRadioComponent } from "ng-zorro-antd/radio";
+import { NzSelectComponent, NzOptionComponent } from "ng-zorro-antd/select";
+import { NzInputNumberComponent } from "ng-zorro-antd/input-number";
+import { NzTooltipDirective } from "ng-zorro-antd/tooltip";
+import { CdkTextareaAutosize } from "@angular/cdk/text-field";
+import { NzButtonComponent } from "ng-zorro-antd/button";
+import { NzWaveDirective } from "ng-zorro-antd/core/wave";
+import { NzPopconfirmDirective } from "ng-zorro-antd/popconfirm";
+import { NzAutocompleteTriggerDirective, NzAutocompleteComponent, NzAutocompleteOptionComponent } from "ng-zorro-antd/auto-complete";
 
 /** The tabs of the dialog, in order. */
 export type BossAttackTab = "attack" | "sync" | "phases";
@@ -46,7 +63,7 @@ export type BossAttackTab = "attack" | "sync" | "phases";
     templateUrl: "./bossAttackDialog.component.html",
     styleUrls: ["./bossAttackDialog.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+    imports: [NgClass, ɵNzTransitionPatchDirective, NzIconDirective, NzTabsComponent, NzTabComponent, NgTemplateOutlet, NzSpaceCompactItemDirective, NzInputDirective, FormsModule, OffsetWheelDirective, NzRadioGroupComponent, NzRadioComponent, NzSelectComponent, NzOptionComponent, NzInputNumberComponent, NzTooltipDirective, CdkTextareaAutosize, NzButtonComponent, NzWaveDirective, NzPopconfirmDirective, NzInputSuffixDirective, NzAutocompleteTriggerDirective, NzAutocompleteComponent, NzAutocompleteOptionComponent, NzModalFooterDirective, TranslatePipe]
 })
 export class BossAttackDialogComponent implements AfterViewInit {
   readonly damageTypes = DAMAGE_TYPES;

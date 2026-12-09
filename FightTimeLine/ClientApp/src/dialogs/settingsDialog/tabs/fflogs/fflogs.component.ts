@@ -1,6 +1,6 @@
-import { CdkDragDrop } from "@angular/cdk/drag-drop";
+import { CdkDragDrop, CdkDropList, CdkDrag, CdkDragPlaceholder, CdkDragHandle } from "@angular/cdk/drag-drop";
 import { Component, Input, ChangeDetectionStrategy } from "@angular/core";
-import { TranslateService } from "@ngx-translate/core";
+import { TranslateService, TranslatePipe } from "@ngx-translate/core";
 import { marker } from "@biesbjerg/ngx-translate-extract-marker";
 import { ScreenNotificationsService } from "src/services/ScreenNotificationsService";
 import { FFLogsImportBossAttacksSource, IFFlogsImportSettings } from "src/services/SettingsService";
@@ -12,6 +12,18 @@ import {
   parseServerValue,
   ROLES
 } from "../../settings.model";
+import { NzRadioGroupComponent, NzRadioComponent } from "ng-zorro-antd/radio";
+import { FormsModule } from "@angular/forms";
+import { ɵNzTransitionPatchDirective } from "ng-zorro-antd/core/transition-patch";
+import { NzIconDirective } from "ng-zorro-antd/icon";
+import { NzSpaceCompactItemDirective } from "ng-zorro-antd/space";
+import { NzButtonComponent } from "ng-zorro-antd/button";
+import { NzTooltipDirective } from "ng-zorro-antd/tooltip";
+import { NzInputDirective } from "ng-zorro-antd/input";
+import { NzSelectComponent, NzOptionGroupComponent, NzOptionComponent } from "ng-zorro-antd/select";
+import { NzCheckboxComponent } from "ng-zorro-antd/checkbox";
+import { NzWaveDirective } from "ng-zorro-antd/core/wave";
+import { NzPopconfirmDirective } from "ng-zorro-antd/popconfirm";
 
 // the FFLogs data kept in this browser, see FFLogs-data.service
 const CACHES = ["events_cache", "zones_cache", "fights_cache"];
@@ -22,7 +34,7 @@ const CACHES = ["events_cache", "zones_cache", "fights_cache"];
     templateUrl: "./fflogs.component.html",
     styleUrls: ["../settings-section.css", "./fflogs.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+    imports: [NzRadioGroupComponent, FormsModule, NzRadioComponent, CdkDropList, CdkDrag, CdkDragPlaceholder, ɵNzTransitionPatchDirective, NzIconDirective, CdkDragHandle, NzSpaceCompactItemDirective, NzButtonComponent, NzTooltipDirective, NzInputDirective, NzSelectComponent, NzOptionGroupComponent, NzOptionComponent, NzCheckboxComponent, NzWaveDirective, NzPopconfirmDirective, TranslatePipe]
 })
 export class SettingsDialogFflogsTabComponent {
   @Input({ required: true }) settings: IFFlogsImportSettings;

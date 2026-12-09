@@ -19,6 +19,17 @@ import { VisStorageService } from "../../services/VisStorageService";
 import { DispatcherPayloads, DispatcherService } from "../../services/dispatcher.service";
 import { ISidePanelComponent, SIDEPANEL_DATA, SidepanelParams } from "../sidepanel/ISidePanelComponent";
 import { percent } from "../sidepanel/sidepanel.model";
+import { ɵNzTransitionPatchDirective } from "ng-zorro-antd/core/transition-patch";
+import { NzIconDirective } from "ng-zorro-antd/icon";
+import { NgClass } from "@angular/common";
+import { NzTooltipDirective } from "ng-zorro-antd/tooltip";
+import { NzSpaceCompactItemDirective } from "ng-zorro-antd/space";
+import { NzButtonComponent } from "ng-zorro-antd/button";
+import { NzWaveDirective } from "ng-zorro-antd/core/wave";
+import { AreaComponent } from "../area/area.component";
+import { NzTheadComponent, NzTrDirective, NzTableCellDirective, NzThMeasureDirective, NzTbodyComponent } from "ng-zorro-antd/table";
+import { TranslatePipe } from "@ngx-translate/core";
+import { SoloPartyPipe } from "../../helpers/SoloPartyPipe";
 
 type JobGroup<T> = { jobId: string; icon: string; name: string; abilities: T[] };
 type UsedDefensive = DefsCalcResultAbility & { time: string; targetIcon?: string };
@@ -28,7 +39,7 @@ type UsedDefensive = DefsCalcResultAbility & { time: string; targetIcon?: string
     templateUrl: "./singleAttack.component.html",
     styleUrls: ["./singleAttack.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+    imports: [ɵNzTransitionPatchDirective, NzIconDirective, NgClass, NzTooltipDirective, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, AreaComponent, NzTheadComponent, NzTrDirective, NzTableCellDirective, NzThMeasureDirective, NzTbodyComponent, TranslatePipe, SoloPartyPipe]
 })
 export class SingleAttackComponent implements OnDestroy, ISidePanelComponent {
   used: JobGroup<UsedDefensive>[] = [];

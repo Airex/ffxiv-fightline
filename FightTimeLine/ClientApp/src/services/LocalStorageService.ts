@@ -1,7 +1,7 @@
 import { Injectable } from "@angular/core";
 import { IStorage } from "../core/Models";
 
-@Injectable()
+@Injectable({ providedIn: "root" })
 export class LocalStorageService implements IStorage {
   setString(key: string, value: string): void {
     if (localStorage) {

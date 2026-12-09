@@ -7,7 +7,7 @@ import {
   Output,
   ChangeDetectionStrategy
 } from "@angular/core";
-import { VisTimelineService, TimelineOptions, DataItem } from "ngx-vis";
+import { VisTimelineService, TimelineOptions, DataItem, VisTimelineDirective } from "ngx-vis";
 import { ITimelineContainer } from "../../../core/Holders/BaseHolder";
 import { VisStorageService } from "../../../services/VisStorageService";
 import { ClassNameBuilder } from "../../../core/ClassNameBuilder";
@@ -25,6 +25,8 @@ import {
   initialWindowMinutes,
   isCompactScreen,
 } from "./planArea.model";
+import { KeyHandlerDirective } from "../../../helpers/keyHandler.directive";
+import { NzSplitterComponent, NzSplitterPanelComponent } from "ng-zorro-antd/splitter";
 
 export type ActionName =
   | "delete"
@@ -56,7 +58,9 @@ export interface ICustomTimeActions {
     templateUrl: "./planArea.component.html",
     styleUrls: ["./planArea.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+    // one registry of timelines per page: no other code reaches them
+    providers: [VisTimelineService],
+    imports: [KeyHandlerDirective, NzSplitterComponent, NzSplitterPanelComponent, VisTimelineDirective]
 })
 export class PlanAreaComponent
   implements OnInit, OnDestroy, ICustomTimeActions

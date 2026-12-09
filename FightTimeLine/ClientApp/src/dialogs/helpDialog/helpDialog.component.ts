@@ -1,9 +1,8 @@
 import {
   ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, Inject, OnDestroy, OnInit, Optional, ViewChild,
 } from "@angular/core";
-import { HttpClient } from "@angular/common/http";
-import { TranslateService } from "@ngx-translate/core";
-import { NZ_MODAL_DATA, NzModalRef } from "ng-zorro-antd/modal";
+import { TranslateService, TranslatePipe } from "@ngx-translate/core";
+import { NZ_MODAL_DATA, NzModalRef, NzModalFooterDirective } from "ng-zorro-antd/modal";
 import { forkJoin, of, Subscription } from "rxjs";
 import { catchError, map, switchMap } from "rxjs/operators";
 import {
@@ -19,6 +18,16 @@ import {
   searchHelpSections,
   sectionFromHref,
 } from "./help.sections";
+import { NzSpaceCompactItemDirective } from "ng-zorro-antd/space";
+import { NzInputWrapperComponent, NzInputPrefixDirective, NzInputDirective, NzInputSuffixDirective } from "ng-zorro-antd/input";
+import { ɵNzTransitionPatchDirective } from "ng-zorro-antd/core/transition-patch";
+import { NzIconDirective } from "ng-zorro-antd/icon";
+import { FormsModule } from "@angular/forms";
+import { CustomScrollDirective } from "../../helpers/customScroll.directive";
+import { MarkdownComponent, provideMarkdown } from "ngx-markdown";
+import { HttpClient } from "@angular/common/http";
+import { NzButtonComponent } from "ng-zorro-antd/button";
+import { NzWaveDirective } from "ng-zorro-antd/core/wave";
 
 export interface IHelpDialogData {
   /** The section to open with, one of HELP_SECTIONS. */
@@ -30,7 +39,9 @@ export interface IHelpDialogData {
     templateUrl: "./helpDialog.component.html",
     styleUrls: ["./helpDialog.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+    // markdown is loaded with the dialogs that show it, not with every page
+    providers: [provideMarkdown({ loader: HttpClient })],
+    imports: [NzSpaceCompactItemDirective, NzInputWrapperComponent, NzInputPrefixDirective, ɵNzTransitionPatchDirective, NzIconDirective, NzInputDirective, FormsModule, NzInputSuffixDirective, CustomScrollDirective, MarkdownComponent, NzButtonComponent, NzWaveDirective, NzModalFooterDirective, TranslatePipe]
 })
 export class HelpDialogComponent implements OnInit, OnDestroy {
 

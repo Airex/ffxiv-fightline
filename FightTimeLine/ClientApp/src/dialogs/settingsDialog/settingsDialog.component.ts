@@ -1,5 +1,5 @@
 import { Component, Inject, Optional, ChangeDetectionStrategy } from "@angular/core";
-import { NZ_MODAL_DATA, NzModalRef } from "ng-zorro-antd/modal";
+import { NZ_MODAL_DATA, NzModalRef, NzModalFooterDirective } from "ng-zorro-antd/modal";
 import { IPresetStorage, SupportedLanguages } from "../../core/Models";
 import { DispatcherPayloads, DispatcherService } from "../../services/dispatcher.service";
 import { IGameService } from "../../services/game.service-interface";
@@ -21,6 +21,20 @@ import {
   SettingsSection,
   SettingsSectionId
 } from "./settings.model";
+import { ɵNzTransitionPatchDirective } from "ng-zorro-antd/core/transition-patch";
+import { NzIconDirective } from "ng-zorro-antd/icon";
+import { CustomScrollDirective } from "../../helpers/customScroll.directive";
+import { NzSpaceCompactItemDirective } from "ng-zorro-antd/space";
+import { NzButtonComponent } from "ng-zorro-antd/button";
+import { NzPopconfirmDirective } from "ng-zorro-antd/popconfirm";
+import { SettingsDialogMainTabComponent } from "./tabs/main/main.component";
+import { SettingsDialogFflogsTabComponent } from "./tabs/fflogs/fflogs.component";
+import { SettingsDialogColorTabComponent } from "./tabs/colors/colors.component";
+import { SettingsDialogPresetsTabComponent } from "./tabs/presets/presets.component";
+import { SettingsDialogPartiesTabComponent } from "./tabs/parties/parties.component";
+import { SettingsDialogTeamworkTabComponent } from "./tabs/teamwork/teamwork.component";
+import { NzWaveDirective } from "ng-zorro-antd/core/wave";
+import { TranslatePipe } from "@ngx-translate/core";
 
 const PRESETS_KEY = "presets";
 
@@ -33,7 +47,7 @@ const PRESETS_KEY = "presets";
     templateUrl: "./settingsDialog.component.html",
     styleUrls: ["./settingsDialog.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+    imports: [ɵNzTransitionPatchDirective, NzIconDirective, CustomScrollDirective, NzSpaceCompactItemDirective, NzButtonComponent, NzPopconfirmDirective, SettingsDialogMainTabComponent, SettingsDialogFflogsTabComponent, SettingsDialogColorTabComponent, SettingsDialogPresetsTabComponent, SettingsDialogPartiesTabComponent, SettingsDialogTeamworkTabComponent, NzModalFooterDirective, NzWaveDirective, TranslatePipe]
 })
 export class SettingsDialogComponent {
   readonly sections: SettingsSection[];

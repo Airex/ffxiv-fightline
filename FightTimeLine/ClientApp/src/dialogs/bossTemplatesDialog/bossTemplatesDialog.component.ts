@@ -2,9 +2,9 @@ import {
   AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, Inject, OnDestroy, OnInit, Optional, ViewChild,
 } from "@angular/core";
 import { marker } from "@biesbjerg/ngx-translate-extract-marker";
-import { TranslateService } from "@ngx-translate/core";
+import { TranslateService, TranslatePipe } from "@ngx-translate/core";
 import moment from "moment";
-import { NZ_MODAL_DATA, NzModalRef } from "ng-zorro-antd/modal";
+import { NZ_MODAL_DATA, NzModalRef, NzModalFooterDirective } from "ng-zorro-antd/modal";
 import { DataItem, TimelineOptions, VisTimelineService } from "ngx-vis";
 import { Subscription } from "rxjs";
 import { first } from "rxjs/operators";
@@ -26,6 +26,17 @@ import {
   filterTemplates, filterZones, findEncounter, raidZones, TemplatePreview, TemplateRow, toPreview, toTemplateRows,
   ZoneGroup,
 } from "./bossTemplates.model";
+import { ɵNzTransitionPatchDirective } from "ng-zorro-antd/core/transition-patch";
+import { NzIconDirective } from "ng-zorro-antd/icon";
+import { NzSpaceCompactItemDirective } from "ng-zorro-antd/space";
+import { NzButtonComponent } from "ng-zorro-antd/button";
+import { NzWaveDirective } from "ng-zorro-antd/core/wave";
+import { NzInputWrapperComponent, NzInputPrefixDirective, NzInputDirective, NzInputSuffixDirective } from "ng-zorro-antd/input";
+import { FormsModule } from "@angular/forms";
+import { CustomScrollDirective } from "../../helpers/customScroll.directive";
+import { NzSpinComponent } from "ng-zorro-antd/spin";
+import { NzPopconfirmDirective } from "ng-zorro-antd/popconfirm";
+import { DatePipe } from "@angular/common";
 
 export interface BossTemplatesData {
   /** Opened from a plan: its boss attacks and phases can be saved as a template. */
@@ -54,7 +65,9 @@ const TIMELINE = "bossTemplatesPreview";
     templateUrl: "./bossTemplatesDialog.component.html",
     styleUrls: ["./bossTemplatesDialog.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+    // one registry of timelines per page: no other code reaches them
+    providers: [VisTimelineService],
+    imports: [ɵNzTransitionPatchDirective, NzIconDirective, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, NzInputWrapperComponent, NzInputPrefixDirective, NzInputDirective, FormsModule, NzInputSuffixDirective, CustomScrollDirective, NzSpinComponent, NzPopconfirmDirective, NzModalFooterDirective, DatePipe, TranslatePipe]
 })
 export class BossTemplatesDialogComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild("timeline", { static: true }) timeline!: ElementRef<HTMLElement>;

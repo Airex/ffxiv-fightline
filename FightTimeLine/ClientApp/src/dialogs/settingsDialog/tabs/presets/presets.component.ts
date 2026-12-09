@@ -1,5 +1,15 @@
 import { Component, ElementRef, Input, QueryList, ViewChildren, ChangeDetectionStrategy } from "@angular/core";
 import { PresetEdit, presetNameError, PresetNameError } from "../../settings.model";
+import { NzEmptyComponent } from "ng-zorro-antd/empty";
+import { ɵNzTransitionPatchDirective } from "ng-zorro-antd/core/transition-patch";
+import { NzIconDirective } from "ng-zorro-antd/icon";
+import { NzSpaceCompactItemDirective } from "ng-zorro-antd/space";
+import { NzButtonComponent } from "ng-zorro-antd/button";
+import { NzTooltipDirective } from "ng-zorro-antd/tooltip";
+import { NzWaveDirective } from "ng-zorro-antd/core/wave";
+import { NzInputDirective } from "ng-zorro-antd/input";
+import { FormsModule } from "@angular/forms";
+import { TranslatePipe } from "@ngx-translate/core";
 
 /**
  * The presets saved in this browser. Renaming and deleting change the edits the dialog holds;
@@ -10,7 +20,7 @@ import { PresetEdit, presetNameError, PresetNameError } from "../../settings.mod
     templateUrl: "./presets.component.html",
     styleUrls: ["../settings-section.css", "./presets.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+    imports: [NzEmptyComponent, ɵNzTransitionPatchDirective, NzIconDirective, NzSpaceCompactItemDirective, NzButtonComponent, NzTooltipDirective, NzWaveDirective, NzInputDirective, FormsModule, TranslatePipe]
 })
 export class SettingsDialogPresetsTabComponent {
   @Input({ required: true }) presets: PresetEdit[];

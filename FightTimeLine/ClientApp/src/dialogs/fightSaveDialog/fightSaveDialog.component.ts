@@ -1,6 +1,6 @@
 import { AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, Inject, OnDestroy } from "@angular/core";
 import { marker } from "@biesbjerg/ngx-translate-extract-marker";
-import { NZ_MODAL_DATA, NzModalRef } from "ng-zorro-antd/modal";
+import { NZ_MODAL_DATA, NzModalRef, NzModalFooterDirective } from "ng-zorro-antd/modal";
 import { Subscription } from "rxjs";
 import { IFight } from "../../core/Models";
 import { IFightService } from "../../services/fight/fight.service-interface";
@@ -9,6 +9,15 @@ import {
   IFightSaveDialogData, MAX_NAME_LENGTH, PlanContents, SaveFailure, SaveMode,
   contentsOfPlan, failureOf, nameProblem, saveMode, suggestPlanName,
 } from "./fightSave.model";
+import { ɵNzTransitionPatchDirective } from "ng-zorro-antd/core/transition-patch";
+import { NzIconDirective } from "ng-zorro-antd/icon";
+import { NzSpaceCompactItemDirective } from "ng-zorro-antd/space";
+import { NzInputDirective } from "ng-zorro-antd/input";
+import { FormsModule } from "@angular/forms";
+import { NzAlertComponent } from "ng-zorro-antd/alert";
+import { NzButtonComponent } from "ng-zorro-antd/button";
+import { NzWaveDirective } from "ng-zorro-antd/core/wave";
+import { TranslatePipe } from "@ngx-translate/core";
 
 /**
  * Names the plan and saves it: over the stored one, or as a copy. It stays open while the
@@ -19,7 +28,7 @@ import {
     templateUrl: "./fightSaveDialog.component.html",
     styleUrls: ["./fightSaveDialog.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+    imports: [ɵNzTransitionPatchDirective, NzIconDirective, NzSpaceCompactItemDirective, NzInputDirective, FormsModule, NzAlertComponent, NzModalFooterDirective, NzButtonComponent, NzWaveDirective, TranslatePipe]
 })
 export class FightSaveDialogComponent implements AfterViewInit, OnDestroy {
   readonly maxLength = MAX_NAME_LENGTH;

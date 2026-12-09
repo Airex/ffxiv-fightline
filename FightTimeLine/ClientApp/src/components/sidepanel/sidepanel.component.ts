@@ -10,8 +10,8 @@ import {
   ViewEncapsulation,
   ChangeDetectionStrategy
 } from "@angular/core";
-import { ComponentPortal, Portal } from "@angular/cdk/portal";
-import { NzResizeEvent } from "ng-zorro-antd/resizable";
+import { ComponentPortal, Portal, CdkPortalOutlet } from "@angular/cdk/portal";
+import { NzResizeEvent, NzResizableDirective, NzResizeHandlesComponent } from "ng-zorro-antd/resizable";
 import { Subject } from "rxjs";
 import { SingleAbilityComponent } from "../singleAbility/singleAbility.component";
 import { SingleAttackComponent } from "../singleAttack/singleAttack.component";
@@ -27,6 +27,11 @@ import { Holders } from "../../core/Holders";
 import { VisStorageService } from "../../services/VisStorageService";
 import { SidePanelMode, SidepanelParams, SIDEPANEL_DATA } from "./ISidePanelComponent";
 import { clampWidth, kindKey, loadWidth, PANEL_WIDTH, selectionKey, SidePanelContent, stillThere } from "./sidepanel.model";
+import { NzDrawerComponent, NzDrawerContentDirective } from "ng-zorro-antd/drawer";
+import { NzTooltipDirective } from "ng-zorro-antd/tooltip";
+import { ɵNzTransitionPatchDirective } from "ng-zorro-antd/core/transition-patch";
+import { NzIconDirective } from "ng-zorro-antd/icon";
+import { TranslatePipe } from "@ngx-translate/core";
 
 export type SidePanelInput =
   | { items: string[]; group?: string; what?: string }
@@ -53,7 +58,7 @@ const VIEWS: Record<SidePanelContent, [Type<unknown>, Type<unknown>?]> = {
     styleUrls: ["./sidepanel.component.css"],
     encapsulation: ViewEncapsulation.None,
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+    imports: [NzDrawerComponent, NzDrawerContentDirective, NzResizableDirective, NzResizeHandlesComponent, NzTooltipDirective, ɵNzTransitionPatchDirective, NzIconDirective, CdkPortalOutlet, TranslatePipe]
 })
 export class SidepanelComponent implements OnDestroy {
   sideNavOpened = false;

@@ -39,14 +39,10 @@
             "tsConfig": "src/tsconfig.app.json",
             "assets": [
               "src/favicon.ico",
+              "src/robots.txt",
               "src/assets",
               "src/assets/i18n",
               "src/assets/changelog",
-              {
-                "glob": "**/ng-zorro-antd.dark.css",
-                "input": "./node_modules/ng-zorro-antd/",
-                "output": "/assets/"
-              },
               {
                 "glob": "**/*",
                 "input": "./node_modules/@ant-design/icons-svg/inline-svg/filled",
@@ -65,8 +61,17 @@
             ],
             "styles": [
               "src/styles.css",
-              "node_modules/ng-zorro-antd/ng-zorro-antd.css",
-              "node_modules/ng-zorro-antd/resizable/style/index.css"
+              "src/theme/zorro.less",
+              {
+                "input": "src/theme/zorro-pages.less",
+                "bundleName": "zorro-pages",
+                "inject": false
+              },
+              {
+                "input": "src/theme/zorro.dark.less",
+                "bundleName": "ng-zorro-antd.dark",
+                "inject": false
+              }
             ],
             "scripts": [],
             "externalDependencies": [

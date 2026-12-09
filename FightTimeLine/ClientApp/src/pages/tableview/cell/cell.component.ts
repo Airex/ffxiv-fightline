@@ -1,5 +1,11 @@
 import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy } from "@angular/core";
 import { IExportCell, IExportItemCheckbox, IExportItemCommon, isExportItemCheckbox, isExportItemCommon } from "../../../core/ExportModels";
+import { NgClass } from "@angular/common";
+import { NzCheckboxComponent } from "ng-zorro-antd/checkbox";
+import { FormsModule } from "@angular/forms";
+import { NzTagComponent } from "ng-zorro-antd/tag";
+import { CdkDrag } from "@angular/cdk/drag-drop";
+import { NzTooltipDirective } from "ng-zorro-antd/tooltip";
 
 
 @Component({
@@ -7,7 +13,7 @@ import { IExportCell, IExportItemCheckbox, IExportItemCommon, isExportItemCheckb
     templateUrl: "./cell.component.html",
     styleUrls: ["./cell.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+    imports: [NgClass, NzCheckboxComponent, FormsModule, NzTagComponent, CdkDrag, NzTooltipDirective]
 })
 export class CellComponent {
 

@@ -2,6 +2,7 @@ import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { ChangeNotesService } from 'src/services/changeNotes.service';
 import { DialogService } from 'src/services/DialogService';
 import { LocalStorageService } from 'src/services/LocalStorageService';
+import { RouterOutlet } from '@angular/router';
 import { environment } from "../environments/environment";
 import {TranslateService} from '@ngx-translate/core';
 
@@ -10,7 +11,7 @@ import {TranslateService} from '@ngx-translate/core';
     templateUrl: './app.component.html',
     styleUrls: ['./app.component.css'],
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+    imports: [RouterOutlet]
 })
 export class AppComponent implements OnInit {
 

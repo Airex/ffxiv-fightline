@@ -1,5 +1,8 @@
 import { Component, Input, OnInit, TemplateRef, ChangeDetectionStrategy } from "@angular/core";
 import { keepSectionOpen, sectionOpen } from "../sidepanel/sidepanel.model";
+import { ɵNzTransitionPatchDirective } from "ng-zorro-antd/core/transition-patch";
+import { NzIconDirective } from "ng-zorro-antd/icon";
+import { NgTemplateOutlet } from "@angular/common";
 
 let next = 0;
 
@@ -13,7 +16,7 @@ let next = 0;
     templateUrl: "./area.component.html",
     styleUrls: ["./area.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+    imports: [ɵNzTransitionPatchDirective, NzIconDirective, NgTemplateOutlet]
 })
 export class AreaComponent implements OnInit {
   @Input() header: string;

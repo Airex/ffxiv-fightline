@@ -2,7 +2,7 @@ import { Injectable } from "@angular/core";
 import { LocalStorageService } from "./LocalStorageService";
 import { IPlanSummary, isPlaceholderName } from "../core/PlanSummary";
 
-@Injectable()
+@Injectable({ providedIn: "root" })
 export class RecentActivityService {
   private storageKey = "recentActivity";
 

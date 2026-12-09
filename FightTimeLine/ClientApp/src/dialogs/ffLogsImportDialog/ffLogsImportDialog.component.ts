@@ -1,7 +1,7 @@
 import {
   AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, Inject, OnDestroy, OnInit, Optional, ViewChild,
 } from "@angular/core";
-import { NZ_MODAL_DATA, NzModalRef } from "ng-zorro-antd/modal";
+import { NZ_MODAL_DATA, NzModalRef, NzModalFooterDirective } from "ng-zorro-antd/modal";
 import { Subscription } from "rxjs";
 import { ReportFightsResponse } from "../../core/FFLogs";
 import { parseFFLogsInput } from "../../pages/home/home.utils";
@@ -12,6 +12,18 @@ import {
   bossIconUrl, FightGroup, FightRow, formatDuration, formatPercent, groupByZone, lastBossFight,
   ParseRow, reportUrl, toFightRows, toParseRows,
 } from "./ffLogsImport.model";
+import { NzSpaceCompactItemDirective } from "ng-zorro-antd/space";
+import { NzInputWrapperComponent, NzInputPrefixDirective, NzInputDirective, NzInputSuffixDirective } from "ng-zorro-antd/input";
+import { ɵNzTransitionPatchDirective } from "ng-zorro-antd/core/transition-patch";
+import { NzIconDirective } from "ng-zorro-antd/icon";
+import { FormsModule } from "@angular/forms";
+import { CustomScrollDirective } from "../../helpers/customScroll.directive";
+import { NzSpinComponent } from "ng-zorro-antd/spin";
+import { NzRadioGroupComponent, NzRadioComponent } from "ng-zorro-antd/radio";
+import { NzButtonComponent } from "ng-zorro-antd/button";
+import { NzWaveDirective } from "ng-zorro-antd/core/wave";
+import { DatePipe } from "@angular/common";
+import { TranslatePipe } from "@ngx-translate/core";
 
 export interface FFLogsImportData {
   /** The report to list, such as the one the current plan was imported from. */
@@ -41,7 +53,7 @@ interface ReportInfo {
     templateUrl: "./ffLogsImportDialog.component.html",
     styleUrls: ["./ffLogsImportDialog.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+    imports: [NzSpaceCompactItemDirective, NzInputWrapperComponent, NzInputPrefixDirective, ɵNzTransitionPatchDirective, NzIconDirective, NzInputDirective, FormsModule, NzInputSuffixDirective, CustomScrollDirective, NzSpinComponent, NzRadioGroupComponent, NzRadioComponent, NzButtonComponent, NzWaveDirective, NzModalFooterDirective, DatePipe, TranslatePipe]
 })
 export class FFLogsImportDialogComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild("input") input?: ElementRef<HTMLInputElement>;

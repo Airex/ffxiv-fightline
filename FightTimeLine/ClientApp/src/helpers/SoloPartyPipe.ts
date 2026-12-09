@@ -10,8 +10,7 @@ type Input = {
 
 @Pipe({
     name: 'soloparty',
-    pure: false,
-    standalone: false
+    pure: false
 })
 export class SoloPartyPipe implements PipeTransform {
   transform(items: Input, filter: [boolean, boolean]): any {

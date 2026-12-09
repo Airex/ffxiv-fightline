@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Inject, OnInit, Optional } from "@angular/core";
-import { TranslateService } from "@ngx-translate/core";
-import { NzModalRef } from "ng-zorro-antd/modal";
+import { TranslateService, TranslatePipe } from "@ngx-translate/core";
+import { NzModalRef, NzModalFooterDirective } from "ng-zorro-antd/modal";
 import { TableViewTemplate } from "../../core/BaseExportTemplate";
 import {
   IExportResultSet, IExportRow, ITableLegendEntry, ITableOptionSettings, ITableOptions, tableWidth,
@@ -16,6 +16,17 @@ import { TableTemplate } from "../../pages/fightline/menu/menu.model";
 import {
   TABLE_VIEW_CHOICES, applyFilters, cellFlags, commonOptions, defaultsOf, loadTemplate, saveTemplate,
 } from "./tableView.model";
+import { ɵNzTransitionPatchDirective } from "ng-zorro-antd/core/transition-patch";
+import { NzIconDirective } from "ng-zorro-antd/icon";
+import { NzRadioGroupComponent, NzRadioComponent } from "ng-zorro-antd/radio";
+import { FormsModule } from "@angular/forms";
+import { TableViewOptionsComponent } from "../../components/tableviewoptions/tableviewoptions.component";
+import { NgClass } from "@angular/common";
+import { NzTableComponent, NzTheadComponent, NzTrDirective, NzTableCellDirective, NzThMeasureDirective, NzCellAlignDirective, NzThAddOnComponent, NzCellFixedDirective, NzTbodyComponent } from "ng-zorro-antd/table";
+import { CellComponent } from "../../pages/tableview/cell/cell.component";
+import { NzSpaceCompactItemDirective } from "ng-zorro-antd/space";
+import { NzButtonComponent } from "ng-zorro-antd/button";
+import { NzWaveDirective } from "ng-zorro-antd/core/wave";
 
 /**
  * The plan as a table, over the timeline: read it, filter it, then close it or open the same
@@ -26,7 +37,7 @@ import {
     templateUrl: "./tableViewDialog.component.html",
     styleUrls: ["./tableViewDialog.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+    imports: [ɵNzTransitionPatchDirective, NzIconDirective, NzRadioGroupComponent, FormsModule, NzRadioComponent, TableViewOptionsComponent, NgClass, NzTableComponent, NzTheadComponent, NzTrDirective, NzTableCellDirective, NzThMeasureDirective, NzCellAlignDirective, NzThAddOnComponent, NzCellFixedDirective, NzTbodyComponent, CellComponent, NzModalFooterDirective, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, TranslatePipe]
 })
 export class TableViewDialogComponent implements OnInit {
   readonly choices = TABLE_VIEW_CHOICES;

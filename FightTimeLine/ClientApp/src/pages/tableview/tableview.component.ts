@@ -13,8 +13,10 @@ import {
 import { ActivatedRoute, Router } from "@angular/router";
 import { SettingsService } from "../../services/SettingsService";
 import * as S from "../../services/index";
+import { FightHubService } from "../../services/FightHubService";
+import { FightSyncService } from "../../services/FightSyncService";
 import * as M from "../../core/Models";
-import { NgProgressRef } from "ngx-progressbar";
+import { NgProgressRef, NgProgressbar } from "ngx-progressbar";
 import {
   NzContextMenuService,
   NzDropdownMenuComponent,
@@ -41,18 +43,18 @@ import { MitigationsTemplate } from "../../core/ExportTemplates/MitigationsTempl
 import { PingComponent } from "../../components/ping/ping.component";
 import { DispatcherPayloads } from "../../services/dispatcher.service";
 import { Utils } from "../../core/Utils";
-import { Location } from "@angular/common";
+import { Location, NgStyle, NgClass } from "@angular/common";
 import { SidepanelComponent } from "../../components/sidepanel/sidepanel.component";
 import {
   getAvailableRangesForAbility,
   getTimeGoodAbilityToUse,
   isAbilityAvailableForAttack,
 } from "../../core/Defensives/functions";
-import { CdkDrag, CdkDragDrop, CdkDropList } from "@angular/cdk/drag-drop";
+import { CdkDrag, CdkDragDrop, CdkDropList, CdkDropListGroup } from "@angular/cdk/drag-drop";
 import { MoveCommand } from "../../core/commands/MoveCommand";
 import { BossAttackAndMitigationAbilities } from "../../core/ExportTemplates/BossAttackAndMitigationAbilities";
 import { Subscription } from "rxjs";
-import { TranslateService } from "@ngx-translate/core";
+import { TranslateService, TranslatePipe } from "@ngx-translate/core";
 import { marker } from "@biesbjerg/ngx-translate-extract-marker";
 import { BossAttackMap } from "../../core/Maps";
 import {
@@ -83,6 +85,19 @@ import {
   REDO_KEYS,
   UNDO_KEYS,
 } from "./tableview.model";
+import { ToolbarComponent } from "../../components/toolbar/toolbar.component";
+import { TableViewOptionsComponent } from "../../components/tableviewoptions/tableviewoptions.component";
+import { AddJobComponent } from "../fightline/addJob/addJob.component";
+import { NzSpaceCompactItemDirective, NzSpaceCompactComponent } from "ng-zorro-antd/space";
+import { NzButtonComponent } from "ng-zorro-antd/button";
+import { NzWaveDirective } from "ng-zorro-antd/core/wave";
+import { ɵNzTransitionPatchDirective } from "ng-zorro-antd/core/transition-patch";
+import { NzIconDirective } from "ng-zorro-antd/icon";
+import { NzTableComponent, NzTheadComponent, NzTrDirective, NzTableCellDirective, NzThMeasureDirective, NzCellAlignDirective, NzThAddOnComponent, NzCellFixedDirective, NzTbodyComponent } from "ng-zorro-antd/table";
+import { NzInputDirective } from "ng-zorro-antd/input";
+import { FormsModule } from "@angular/forms";
+import { CellComponent } from "./cell/cell.component";
+import { NzMenuDirective, NzMenuGroupComponent, NzMenuItemComponent, NzSubMenuComponent, NzMenuDividerDirective } from "ng-zorro-antd/menu";
 
 type DropData = {
   row: RowView;
@@ -125,7 +140,7 @@ type Editing = {
     templateUrl: "./tableview.component.html",
     styleUrls: ["./tableview.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+    imports: [ToolbarComponent, TableViewOptionsComponent, AddJobComponent, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, NzIconDirective, NzSpaceCompactComponent, PingComponent, NgStyle, NgClass, NzTableComponent, NzTheadComponent, NzTrDirective, NzTableCellDirective, NzThMeasureDirective, NzCellAlignDirective, NzThAddOnComponent, NzCellFixedDirective, NzTbodyComponent, CdkDropListGroup, CdkDropList, NzInputDirective, FormsModule, CellComponent, NzDropdownMenuComponent, NzMenuDirective, NzMenuGroupComponent, NzMenuItemComponent, NzSubMenuComponent, NzMenuDividerDirective, SidepanelComponent, NgProgressRef, NgProgressbar, TranslatePipe]
 })
 export class TableViewComponent implements OnInit, OnDestroy {
   fightId: string;
@@ -228,8 +243,8 @@ export class TableViewComponent implements OnInit, OnDestroy {
     private router: Router,
     @Inject("DispatcherPayloads")
     private dispatcher: S.DispatcherService<DispatcherPayloads>,
-    public fightHubService: S.FightHubService,
-    public sync: S.FightSyncService,
+    public fightHubService: FightHubService,
+    public sync: FightSyncService,
     private settingsService: SettingsService,
     private translate: TranslateService,
     private contextMenu: NzContextMenuService,

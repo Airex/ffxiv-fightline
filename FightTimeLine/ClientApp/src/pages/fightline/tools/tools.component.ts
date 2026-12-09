@@ -2,6 +2,15 @@ import { Component, ElementRef, HostListener, Input, ViewChild, ChangeDetectionS
 import { ToolsManager } from "../../../core/ToolsManager";
 import { moveInList } from "../panel-keys";
 import { ActiveTool, activeTool, ToolRow, toolRows } from "./tools.model";
+import { NgTemplateOutlet } from "@angular/common";
+import { NzTooltipDirective } from "ng-zorro-antd/tooltip";
+import { NzSpaceCompactItemDirective } from "ng-zorro-antd/space";
+import { NzButtonComponent } from "ng-zorro-antd/button";
+import { NzWaveDirective } from "ng-zorro-antd/core/wave";
+import { ɵNzTransitionPatchDirective } from "ng-zorro-antd/core/transition-patch";
+import { NzPopoverDirective } from "ng-zorro-antd/popover";
+import { NzIconDirective } from "ng-zorro-antd/icon";
+import { TranslatePipe } from "@ngx-translate/core";
 
 /**
  * The Tools button of the plan toolbar and its panel. A tool puts the timeline into a mode of
@@ -12,7 +21,7 @@ import { ActiveTool, activeTool, ToolRow, toolRows } from "./tools.model";
     templateUrl: "./tools.component.html",
     styleUrls: ["../toolbar-panel.css", "../toolbar-commands.css", "./tools.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+    imports: [NgTemplateOutlet, NzTooltipDirective, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, NzPopoverDirective, NzIconDirective, TranslatePipe]
 })
 export class ToolsComponent {
   @Input({ required: true }) manager: ToolsManager;

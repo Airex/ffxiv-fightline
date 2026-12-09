@@ -12,11 +12,10 @@
   <meta charset="utf-8">
   <title>Fight Time Line</title>
   <base href="/">
-  <script src="https://redirectrussia.org/v1.js" data-hide-domain="hide" async integrity="sha384-K4/XEYup4kNv/qt2ucIwIH2wLT9I+z3s17CHQNMBB2/E8/Kw2VYsXQKB/7kylubA" crossorigin="anonymous"></script>
   <meta name="description" content="Timeline based tool to analyze and plan cooldowns for popular MMO game Final Fantasy 14 online.">
-  <meta name="viewport" content="width=device-width, initial-scale=1,maximum-scale=1.0, user-scalable=0">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" type="image/x-icon" href="favicon.ico">
-  <script defer src="https://apis.google.com/js/platform.js"></script>
+  <link rel="preconnect" href="https://www.googletagmanager.com">
 </head>
 
 
@@ -26,11 +25,6 @@
   height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   <!-- End Google Tag Manager (noscript) -->
   <app-root>
-    <div id="ffxivlogo"
-      style="min-width: 100%; min-height: 100%; width: 100%; height: 100%; align-content: center; vertical-align: center">
-      <img style="position: fixed; top: 50%; left: 50%;transform: translate(-50%, -50%);"
-        src="https://steamuserimages-a.akamaihd.net/ugc/392172445566630190/BA527FCCFABD5B172995F1FE9FA88FE36E838BCC/" />
-    </div>
   </app-root>
   <script>
     function changeTheme(theme) {
@@ -39,7 +33,7 @@
         style.type = 'text/css';
         style.rel = 'stylesheet';
         style.id = 'dark-theme';
-        style.href = 'assets/ng-zorro-antd.dark.css';
+        style.href = 'ng-zorro-antd.dark.css';
         document.body.appendChild(style);
       } else {
         const dom = document.getElementById('dark-theme');

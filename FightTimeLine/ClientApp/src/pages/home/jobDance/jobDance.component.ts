@@ -36,11 +36,10 @@ interface Dancer {
  * only a party swap redraws the component, and only the component.
  */
 @Component({
-  selector: "job-dance",
-  templateUrl: "./jobDance.component.html",
-  styleUrls: ["./jobDance.component.css"],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  standalone: false,
+    selector: "job-dance",
+    templateUrl: "./jobDance.component.html",
+    styleUrls: ["./jobDance.component.css"],
+    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class JobDanceComponent implements AfterViewInit, OnDestroy {
 

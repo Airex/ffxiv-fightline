@@ -1,0 +1,8 @@
+// ng-zorro-antd.dark.less with only the components the app uses, shell and pages together:
+// loaded at start in the dark theme (index.html).
+// Less imports a file once: the dark variables come first, so the default ones that
+// entry.less imports again are skipped.
+@import "../../node_modules/ng-zorro-antd/style/dark.less";
+@import "../../node_modules/ng-zorro-antd/style/entry.less";
+@import "./zorro-shell-components.less";
+@import "./zorro-pages-components.less";

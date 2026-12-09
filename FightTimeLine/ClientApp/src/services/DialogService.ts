@@ -1,20 +1,19 @@
-import { Injectable } from "@angular/core";
+import { Injectable, Type } from "@angular/core";
 import { LocalStorageService } from "./LocalStorageService";
 import { firstValueFrom } from "rxjs";
-import * as D from "../dialogs";
 import { IFightSaveDialogData, fightForSave } from "../dialogs/fightSaveDialog/fightSave.model";
-import { IHelpDialogData } from "../dialogs/helpDialog/helpDialog.component";
-import { LoginDialogResult } from "../dialogs/loginDialog/loginDialog.component";
-import { RegisterDialogResult } from "../dialogs/registerDialog/register.model";
-import { FFLogsImportData, FFLogsImportResult } from "../dialogs/ffLogsImportDialog/ffLogsImportDialog.component";
-import { BossTemplatesData } from "../dialogs/bossTemplatesDialog/bossTemplatesDialog.component";
-import { SettingsDialogData, SettingsSectionId } from "../dialogs/settingsDialog/settings.model";
-import { CharacterDialogData, CharacterDialogResult } from "../dialogs/character-dialog/character.model";
-import { BossAttackDialogData, BossAttackDialogResult } from "../dialogs/bossAttackDialog/bossAttack.model";
-import { BossSaveDialogData } from "../dialogs/bossSaveDialog/bossSave.model";
-import { IChangeNote } from "./changeNotes.service";
-import { TableTemplate } from "../pages/fightline/menu/menu.model";
-import { IGoogleRegisterDialogData } from "../dialogs/googleRegisterDialog/googleRegisterDialog.component";
+import type { IHelpDialogData } from "../dialogs/helpDialog/helpDialog.component";
+import type { LoginDialogResult } from "../dialogs/loginDialog/loginDialog.component";
+import type { RegisterDialogResult } from "../dialogs/registerDialog/register.model";
+import type { FFLogsImportData, FFLogsImportResult } from "../dialogs/ffLogsImportDialog/ffLogsImportDialog.component";
+import type { BossTemplatesData } from "../dialogs/bossTemplatesDialog/bossTemplatesDialog.component";
+import type { SettingsDialogData, SettingsSectionId } from "../dialogs/settingsDialog/settings.model";
+import type { CharacterDialogData, CharacterDialogResult } from "../dialogs/character-dialog/character.model";
+import type { BossAttackDialogData, BossAttackDialogResult } from "../dialogs/bossAttackDialog/bossAttack.model";
+import type { BossSaveDialogData } from "../dialogs/bossSaveDialog/bossSave.model";
+import type { IChangeNote } from "./changeNotes.service";
+import type { TableTemplate } from "../pages/fightline/menu/menu.model";
+import type { IGoogleRegisterDialogData } from "../dialogs/googleRegisterDialog/googleRegisterDialog.component";
 import { ModalOptions, NzModalRef, NzModalService, NzModalState } from "ng-zorro-antd/modal";
 import { IBoss, IBossAbility, IFight, IJobStats } from "../core/Models";
 import { PresenterManager } from "../core/PresentationManager";
@@ -22,6 +21,30 @@ import { Holders } from "../core/Holders";
 import { Utils } from "../core/Utils";
 import { TranslateService } from "@ngx-translate/core";
 import { marker } from "@biesbjerg/ngx-translate-extract-marker";
+import { loadPageStyles } from "../helpers/pageStyles";
+
+// Each dialog is loaded when it is first opened, with the styles of the ng-zorro components of
+// pages and dialogs: none of them is needed to show the home page.
+const dialogs = {
+  bossAttack: () => import("../dialogs/bossAttackDialog/bossAttackDialog.component").then((m) => m.BossAttackDialogComponent),
+  bossSave: () => import("../dialogs/bossSaveDialog/bossSaveDialog.component").then((m) => m.BossSaveDialogComponent),
+  bossTemplates: () => import("../dialogs/bossTemplatesDialog/bossTemplatesDialog.component").then((m) => m.BossTemplatesDialogComponent),
+  character: () => import("../dialogs/character-dialog/character-dialog.component").then((m) => m.CharacterDialogComponent),
+  ffLogsImport: () => import("../dialogs/ffLogsImportDialog/ffLogsImportDialog.component").then((m) => m.FFLogsImportDialogComponent),
+  fightLoad: () => import("../dialogs/fightLoadDialog/fightLoadDialog.component").then((m) => m.FightLoadDialogComponent),
+  fightSave: () => import("../dialogs/fightSaveDialog/fightSaveDialog.component").then((m) => m.FightSaveDialogComponent),
+  googleLink: () => import("../dialogs/googleLinkDialog/googleLinkDialog.component").then((m) => m.GoogleLinkDialogComponent),
+  googleRegister: () => import("../dialogs/googleRegisterDialog/googleRegisterDialog.component").then((m) => m.GoogleRegisterDialogComponent),
+  help: () => import("../dialogs/helpDialog/helpDialog.component").then((m) => m.HelpDialogComponent),
+  loading: () => import("../dialogs/loadingDialog/loadingDialog.component").then((m) => m.LoadingDialogComponent),
+  login: () => import("../dialogs/loginDialog/loginDialog.component").then((m) => m.LoginDialogComponent),
+  register: () => import("../dialogs/registerDialog/registerDialog.component").then((m) => m.RegisterDialogComponent),
+  settings: () => import("../dialogs/settingsDialog/settingsDialog.component").then((m) => m.SettingsDialogComponent),
+  tableView: () => import("../dialogs/tableViewDialog/tableViewDialog.component").then((m) => m.TableViewDialogComponent),
+  whatsNew: () => import("../dialogs/whatsNewDialog/whatsNewDialog.component").then((m) => m.WhatsNewDialogComponent),
+};
+
+type DialogOptions<TData, TResult> = Omit<ModalOptions<unknown, TData, TResult>, "nzContent">;
 
 /** What the boss attack dialog needs to know of the plan. */
 export interface BossAttackDialogPlan {
@@ -57,92 +80,100 @@ export class DialogService {
     private translate: TranslateService
   ) {}
 
+  /** Dialogs asked for whose code is still loading: they count as open. */
+  private loading = 0;
+
   public get isAnyDialogOpened(): boolean {
-    return this.dialogs.openModals.some(
+    return this.loading > 0 || this.dialogs.openModals.some(
       (m) => m.getState() === NzModalState.OPEN
     );
   }
 
-  private createDialog<TContent = unknown, TData = unknown, TResult = unknown>(
-    options: ModalOptions<TContent, TData, TResult>
-  ): NzModalRef<TContent, TResult> {
-    return this.dialogs.create<TContent, TData, TResult>({
+  /** Loads the dialog's code and styles, then opens it. */
+  private async createDialog<TData = unknown, TResult = unknown>(
+    content: () => Promise<Type<unknown>>,
+    options: DialogOptions<TData, TResult>
+  ): Promise<NzModalRef<unknown, TResult>> {
+    this.loading++;
+    let component: Type<unknown>;
+    try {
+      [component] = await Promise.all([content(), loadPageStyles()]);
+    } finally {
+      this.loading--;
+    }
+    return this.dialogs.create<unknown, TData, TResult>({
       nzCentered: true,
       nzClosable: false,
       nzKeyboard: false,
       nzMaskClosable: false,
       ...options,
+      nzContent: component,
     });
   }
 
-  private afterClose<TContent, TResult>(dialogRef: NzModalRef<TContent, TResult>): Promise<TResult> {
+  /** Opens the dialog and resolves to what it closed with. */
+  private async result<TData = unknown, TResult = unknown>(
+    content: () => Promise<Type<unknown>>,
+    options: DialogOptions<TData, TResult>
+  ): Promise<TResult> {
+    const dialogRef = await this.createDialog(content, options);
     return firstValueFrom(dialogRef.afterClose);
   }
 
-  openLogin() {
-    const dialogRef = this.createDialog<unknown, unknown, LoginDialogResult>({
-      nzContent: D.LoginDialog,
+  async openLogin(): Promise<void> {
+    const result = await this.result<unknown, LoginDialogResult>(dialogs.login, {
       nzTitle: null,
       nzWidth: 380,
       // the dialog puts the cursor in the name itself
       nzAutofocus: null,
     });
-    dialogRef.afterClose.subscribe((result) => {
-      if (result && result.signup) {
-        setTimeout(() => {
-          this.openRegister();
-        });
-        return;
-      }
-      if (result && result.googleCredential) {
-        setTimeout(() => {
-          this.openGoogleRegister(result.googleCredential);
-        });
-      }
-    });
+    if (result && result.signup) {
+      setTimeout(() => {
+        this.openRegister();
+      });
+      return;
+    }
+    if (result && result.googleCredential) {
+      setTimeout(() => {
+        this.openGoogleRegister(result.googleCredential);
+      });
+    }
   }
 
   /** A Google account with no account here yet: the user chooses a name. */
   openGoogleRegister(credential: string): Promise<boolean | undefined> {
-    const dialogRef = this.createDialog<unknown, IGoogleRegisterDialogData, boolean>({
+    return this.result<IGoogleRegisterDialogData, boolean>(dialogs.googleRegister, {
       nzTitle: this.translate.instant(marker("dialog.googleRegister.title")),
-      nzContent: D.GoogleRegisterDialog,
       nzData: { credential },
       nzWidth: 355,
       nzFooter: null,
     });
-    return this.afterClose(dialogRef);
   }
 
   /** Links a Google account to the account signed in. */
   openGoogleLink(): Promise<boolean | undefined> {
-    const dialogRef = this.createDialog<unknown, unknown, boolean>({
+    return this.result<unknown, boolean>(dialogs.googleLink, {
       nzTitle: this.translate.instant(marker("dialog.googleLink.title")),
-      nzContent: D.GoogleLinkDialog,
       nzWidth: 355,
       nzFooter: null,
     });
-    return this.afterClose(dialogRef);
   }
 
   /**
    * Makes an account and signs in with it. When the account was made but the sign-in failed,
    * the login dialog opens.
    */
-  openRegister(): Promise<RegisterDialogResult | undefined> {
-    const dialogRef = this.createDialog<unknown, unknown, RegisterDialogResult>({
+  async openRegister(): Promise<RegisterDialogResult | undefined> {
+    const result = await this.result<unknown, RegisterDialogResult>(dialogs.register, {
       nzTitle: null,
-      nzContent: D.RegisterDialog,
       nzWidth: 400,
       // the dialog puts the cursor in the name itself
       nzAutofocus: null,
     });
-    return this.afterClose(dialogRef).then((result) => {
-      if (result && !result.signedIn) {
-        setTimeout(() => this.openLogin());
-      }
-      return result;
-    });
+    if (result && !result.signedIn) {
+      setTimeout(() => this.openLogin());
+    }
+    return result;
   }
 
   /** Adds or edits a boss attack; the callback gets nothing when it was cancelled or saved unchanged. */
@@ -151,35 +182,27 @@ export class DialogService {
     plan: BossAttackDialogPlan,
     callBack: (result: BossAttackDialogResult | undefined) => void
   ): void {
-    const dialogRef = this.createDialog<unknown, BossAttackDialogData, BossAttackDialogResult>({
+    this.result<BossAttackDialogData, BossAttackDialogResult>(dialogs.bossAttack, {
       nzTitle: null,
       nzWidth: 640,
       // the dialog puts the cursor in the name itself
       nzAutofocus: null,
-      nzContent: D.BossAttackDialog,
       nzData: bossAttackDialogData(bossAbility, plan),
-    });
-
-    dialogRef.afterClose.subscribe((result) => {
-      callBack(result);
-    });
+    }).then(callBack);
   }
 
   /** Resolves to what to save, or undefined when there is nothing or the dialog was cancelled. */
   openCharacterDialog(data: CharacterDialogData): Promise<CharacterDialogResult | undefined> {
-    const dialogRef = this.createDialog<unknown, CharacterDialogData, CharacterDialogResult>({
+    return this.result<CharacterDialogData, CharacterDialogResult>(dialogs.character, {
       nzTitle: null,
       nzWidth: 420,
-      nzContent: D.CharacterDialogComponent,
       nzData: data,
     });
-    return this.afterClose(dialogRef);
   }
 
   openLoad(): void {
-    this.createDialog({
+    this.createDialog(dialogs.fightLoad, {
       nzTitle: null,
-      nzContent: D.FightLoadDialog,
       nzWidth: "min(600px, 94vw)",
       // the dialog puts the cursor in the search itself
       nzAutofocus: null,
@@ -191,27 +214,22 @@ export class DialogService {
    * The caller decides what to do with it: open it as a plan, or take only its boss attacks.
    */
   openImportFromFFLogs(code: string = null): Promise<FFLogsImportResult | undefined> {
-    const dialogRef = this.createDialog<D.FFLogsImportDialog, FFLogsImportData, FFLogsImportResult>({
+    return this.result<FFLogsImportData, FFLogsImportResult>(dialogs.ffLogsImport, {
       nzTitle: this.translate.instant(marker("dialog.fflogsImport.title")),
       nzWidth: "min(720px, 94vw)",
-      nzContent: D.FFLogsImportDialog,
       nzData: { code },
     });
-
-    return this.afterClose(dialogRef);
   }
 
   /** Names and saves a new boss template: resolves to its name, or undefined when cancelled. */
   openSaveBoss(data: BossSaveDialogData): Promise<string | undefined> {
-    const dialogRef = this.createDialog<unknown, BossSaveDialogData, string>({
+    return this.result<BossSaveDialogData, string>(dialogs.bossSave, {
       nzTitle: null,
-      nzContent: D.BossSaveDialog,
       nzWidth: 460,
       // the dialog selects the name itself
       nzAutofocus: null,
       nzData: data,
     });
-    return this.afterClose(dialogRef);
   }
 
   /**
@@ -227,43 +245,32 @@ export class DialogService {
       current: fightForSave(dataFn, beforeSave),
       user,
     };
-    const dialogRef = this.createDialog<unknown, IFightSaveDialogData, IFight>({
+    return this.result<IFightSaveDialogData, IFight>(dialogs.fightSave, {
       nzTitle: null,
-      nzContent: D.FightSaveDialog,
       nzWidth: 480,
       // the dialog selects the name itself
       nzAutofocus: null,
       nzData: data,
     });
-    return this.afterClose(dialogRef);
   }
 
   /** Opens the help, at the given section of HELP_SECTIONS if there is one. */
-  openHelp(section?: string): Promise<void> {
-    const promise = new Promise<void>((resolve) => {
-      const dialogRef = this.createDialog<unknown, IHelpDialogData>({
-        nzTitle: this.translate.instant(marker("help.title")),
-        nzContent: D.HelpDialog,
-        nzWidth: "min(1100px, 92vw)",
-        nzClosable: true,
-        nzKeyboard: true,
-        nzData: { section },
-      });
-      dialogRef.afterClose.subscribe(() => {
-        this.storage.setString("help_shown", "yes");
-        resolve();
-      });
+  async openHelp(section?: string): Promise<void> {
+    await this.result<IHelpDialogData>(dialogs.help, {
+      nzTitle: this.translate.instant(marker("help.title")),
+      nzWidth: "min(1100px, 92vw)",
+      nzClosable: true,
+      nzKeyboard: true,
+      nzData: { section },
     });
-
-    return promise;
+    this.storage.setString("help_shown", "yes");
   }
 
   /** Opens the settings, at the given section if there is one. */
   openSettings(section?: SettingsSectionId): void {
-    this.createDialog<unknown, SettingsDialogData>({
+    this.createDialog<SettingsDialogData>(dialogs.settings, {
       nzTitle: this.translate.instant(marker("dialog.settings.header")),
       nzClassName: "settingsWindow",
-      nzContent: D.SettingsDialog,
       nzWidth: "min(960px, 94vw)",
       nzData: { section },
     });
@@ -271,10 +278,8 @@ export class DialogService {
 
   /** @param text the key of the text shown under the spinner */
   executeWithLoading(text: string, action: (ref: { close(): void }) => void) {
-    let loadingDialogRef: any;
-    setTimeout(() => {
-      loadingDialogRef = this.createDialog({
-        nzContent: D.LoadingDialog,
+    setTimeout(async () => {
+      const loadingDialogRef = await this.createDialog(dialogs.loading, {
         nzTitle: null,
         nzWidth: 200,
         nzFooter: null,
@@ -289,15 +294,13 @@ export class DialogService {
 
   /** Shows the plan as a table; resolves to the table to open in a new tab, if that was asked. */
   openTable(): Promise<TableTemplate | undefined> {
-    const dialogRef = this.createDialog<unknown, unknown, TableTemplate>({
-      nzContent: D.TableViewDialog,
+    return this.result<unknown, TableTemplate>(dialogs.tableView, {
       nzTitle: null,
       nzWidth: "min(1600px, 98vw)",
       // it only shows the plan: nothing to lose
       nzClosable: true,
       nzKeyboard: true,
     });
-    return this.afterClose(dialogRef);
   }
 
   /**
@@ -305,8 +308,7 @@ export class DialogService {
    * @param boss the template the plan was loaded from or last saved to
    */
   openBossTemplates(needSave: boolean, boss?: IBoss) {
-    this.createDialog<D.BossTemplatesDialog, BossTemplatesData>({
-      nzContent: D.BossTemplatesDialog,
+    this.createDialog<BossTemplatesData>(dialogs.bossTemplates, {
       nzTitle: this.translate.instant(marker("dialog.bossTemplates.title")),
       nzWidth: "min(1100px, 94vw)",
       nzData: {
@@ -318,8 +320,7 @@ export class DialogService {
 
   /** Shows the change notes, the latest first. */
   openWhatsNew(notes: IChangeNote[]): Promise<void> {
-    const ref = this.createDialog<unknown, IChangeNote[], void>({
-      nzContent: D.WhatsNewDialog,
+    return this.result<IChangeNote[], void>(dialogs.whatsNew, {
       nzTitle: null,
       nzWidth: "min(760px, 94vw)",
       // nothing to lose: it closes like the help
@@ -327,6 +328,5 @@ export class DialogService {
       nzKeyboard: true,
       nzData: notes,
     });
-    return this.afterClose(ref);
   }
 }

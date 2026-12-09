@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, Inject } from "@angular/core";
-import { NZ_MODAL_DATA, NzModalRef } from "ng-zorro-antd/modal";
+import { NZ_MODAL_DATA, NzModalRef, NzModalFooterDirective } from "ng-zorro-antd/modal";
 import { IJobStats } from "../../core/Models";
 import {
   CharacterDialogData,
@@ -17,6 +17,17 @@ import {
   toStats,
   toValues,
 } from "./character.model";
+import { NzSpaceCompactItemDirective } from "ng-zorro-antd/space";
+import { NzSelectComponent, NzOptionGroupComponent, NzOptionComponent } from "ng-zorro-antd/select";
+import { FormsModule } from "@angular/forms";
+import { NzButtonComponent } from "ng-zorro-antd/button";
+import { NzWaveDirective } from "ng-zorro-antd/core/wave";
+import { ɵNzTransitionPatchDirective } from "ng-zorro-antd/core/transition-patch";
+import { NzIconDirective } from "ng-zorro-antd/icon";
+import { NzCheckboxComponent } from "ng-zorro-antd/checkbox";
+import { NzInputNumberComponent } from "ng-zorro-antd/input-number";
+import { DecimalPipe } from "@angular/common";
+import { TranslatePipe } from "@ngx-translate/core";
 
 /**
  * Edits the stats of one job of the plan, and can take them from or save them to a member of a
@@ -28,7 +39,7 @@ import {
     templateUrl: "./character-dialog.component.html",
     styleUrls: ["./character-dialog.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+    imports: [NzSpaceCompactItemDirective, NzSelectComponent, FormsModule, NzOptionGroupComponent, NzOptionComponent, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, NzIconDirective, NzCheckboxComponent, NzInputNumberComponent, NzModalFooterDirective, DecimalPipe, TranslatePipe]
 })
 export class CharacterDialogComponent {
   readonly groups: StatGroup[];

@@ -1,7 +1,17 @@
 import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, Inject, ViewChild } from "@angular/core";
-import { TranslateService } from "@ngx-translate/core";
-import { NZ_MODAL_DATA, NzModalRef } from "ng-zorro-antd/modal";
+import { TranslateService, TranslatePipe } from "@ngx-translate/core";
+import { NZ_MODAL_DATA, NzModalRef, NzModalFooterDirective } from "ng-zorro-antd/modal";
 import { IChangeNote } from "../../services/changeNotes.service";
+import { ɵNzTransitionPatchDirective } from "ng-zorro-antd/core/transition-patch";
+import { NzIconDirective } from "ng-zorro-antd/icon";
+import { CustomScrollDirective } from "../../helpers/customScroll.directive";
+import { NzTagComponent } from "ng-zorro-antd/tag";
+import { MarkdownComponent, provideMarkdown } from "ngx-markdown";
+import { HttpClient } from "@angular/common/http";
+import { NzSpaceCompactItemDirective } from "ng-zorro-antd/space";
+import { NzButtonComponent } from "ng-zorro-antd/button";
+import { NzWaveDirective } from "ng-zorro-antd/core/wave";
+import { DatePipe } from "@angular/common";
 
 /** The latest update first; earlier ones on request, a few at a time. */
 @Component({
@@ -9,7 +19,9 @@ import { IChangeNote } from "../../services/changeNotes.service";
     templateUrl: "./whatsNewDialog.component.html",
     styleUrls: ["./whatsNewDialog.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+    // markdown is loaded with the dialogs that show it, not with every page
+    providers: [provideMarkdown({ loader: HttpClient })],
+    imports: [ɵNzTransitionPatchDirective, NzIconDirective, CustomScrollDirective, NzTagComponent, MarkdownComponent, NzSpaceCompactItemDirective, NzButtonComponent, NzModalFooterDirective, NzWaveDirective, DatePipe, TranslatePipe]
 })
 export class WhatsNewDialogComponent implements AfterViewInit {
   static readonly STEP = 10;

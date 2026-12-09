@@ -5,13 +5,22 @@ import { BossAttackMap } from "../../core/Maps/BossAttackMap";
 import { DispatcherPayloads, DispatcherService } from "../../services/dispatcher.service";
 import { ISidePanelComponent, SIDEPANEL_DATA, SidepanelParams } from "../sidepanel/ISidePanelComponent";
 import { ATTACK_COLORS, formatGap, sharedColor } from "../sidepanel/sidepanel.model";
+import { ɵNzTransitionPatchDirective } from "ng-zorro-antd/core/transition-patch";
+import { NzIconDirective } from "ng-zorro-antd/icon";
+import { NzTooltipDirective } from "ng-zorro-antd/tooltip";
+import { NzSpaceCompactItemDirective } from "ng-zorro-antd/space";
+import { NzButtonComponent } from "ng-zorro-antd/button";
+import { NzWaveDirective } from "ng-zorro-antd/core/wave";
+import { AreaComponent } from "../area/area.component";
+import { NgClass } from "@angular/common";
+import { TranslatePipe } from "@ngx-translate/core";
 
 @Component({
     selector: "multipleAttack",
     templateUrl: "./multipleAttack.component.html",
     styleUrls: ["./multipleAttack.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+    imports: [ɵNzTransitionPatchDirective, NzIconDirective, NzTooltipDirective, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, AreaComponent, NgClass, TranslatePipe]
 })
 export class MultipleAttackComponent implements OnDestroy, ISidePanelComponent {
   readonly colors = ATTACK_COLORS;

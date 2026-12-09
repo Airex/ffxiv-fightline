@@ -9,7 +9,7 @@ import {
   ViewChildren,
   ChangeDetectionStrategy
 } from "@angular/core";
-import { Location } from "@angular/common";
+import { Location, NgStyle } from "@angular/common";
 import {
   ActivatedRoute,
   ActivatedRouteSnapshot,
@@ -23,7 +23,7 @@ import { defaultStats } from "../../Jobs/FFXIV/defaults";
 import { JobToAdd, loadParties, saveParties, setMemberJob, updateMember } from "../../core/Parties";
 import { partyChoices } from "../../dialogs/character-dialog/character.model";
 import * as FF from "../../core/FFLogs";
-import { NgProgressRef } from "ngx-progressbar";
+import { NgProgressRef, NgProgressbar } from "ngx-progressbar";
 import { process } from "../../core/BossAttackProcessors";
 import { SidepanelComponent } from "../../components/sidepanel/sidepanel.component";
 import {
@@ -65,26 +65,38 @@ import {
   DialogService,
   SettingsService,
   LocalStorageService,
-  FightHubService,
-  FightSyncService,
 } from "src/services";
+import { FightHubService } from "src/services/FightHubService";
+import { FightSyncService } from "src/services/FightSyncService";
 import { getTimeGoodAbilityToUse } from "src/core/Defensives/functions";
 import { ChangeBossAttackCommand } from "src/core/commands/ChangeBossAttackCommand";
 import { visibleFrameTemplate } from "src/core/Frame";
 import { SettingsSectionId } from "src/dialogs/settingsDialog/settings.model";
 import { exportFileName, MenuCommand } from "./menu/menu.model";
-import { TranslateService } from "@ngx-translate/core";
+import { TranslateService, TranslatePipe } from "@ngx-translate/core";
 import { marker } from "@biesbjerg/ngx-translate-extract-marker";
 import { firstValueFrom } from "rxjs";
 import { bossIconUrl } from "../../dialogs/ffLogsImportDialog/ffLogsImport.model";
 import { contentsOf, suggestName } from "../../dialogs/bossSaveDialog/bossSave.model";
+import { ToolbarComponent } from "../../components/toolbar/toolbar.component";
+import { AddJobComponent } from "./addJob/addJob.component";
+import { MenuComponent } from "./menu/menu.component";
+import { NzSpaceCompactComponent, NzSpaceCompactItemDirective } from "ng-zorro-antd/space";
+import { NzButtonComponent } from "ng-zorro-antd/button";
+import { NzWaveDirective } from "ng-zorro-antd/core/wave";
+import { ɵNzTransitionPatchDirective } from "ng-zorro-antd/core/transition-patch";
+import { NzIconDirective } from "ng-zorro-antd/icon";
+import { FilterComponent } from "./filter/filter.component";
+import { ViewComponent } from "./view/view.component";
+import { ToolsComponent } from "./tools/tools.component";
+import { NzTooltipDirective } from "ng-zorro-antd/tooltip";
 
 @Component({
     selector: "fightline",
     templateUrl: "./fightline.component.html",
     styleUrls: ["./fightline.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+    imports: [ToolbarComponent, AddJobComponent, MenuComponent, NzSpaceCompactComponent, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, NzIconDirective, FilterComponent, ViewComponent, ToolsComponent, PingComponent, NgStyle, NzTooltipDirective, PlanAreaComponent, SidepanelComponent, NgProgressRef, NgProgressbar, TranslatePipe]
 })
 export class FightLineComponent implements OnInit, OnDestroy {
   fightId: string;

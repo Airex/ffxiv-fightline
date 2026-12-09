@@ -93,7 +93,7 @@ export function mergeSettings<T>(defaults: T, stored: unknown): T {
   return result as T;
 }
 
-@Injectable()
+@Injectable({ providedIn: "root" })
 export class SettingsService {
   private storageKey = "settings";
 

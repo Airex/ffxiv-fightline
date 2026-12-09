@@ -4,6 +4,7 @@ import { BossDownTimeMap } from "../../core/Maps/BossDownTimeMap";
 import { Utils } from "../../core/Utils";
 import { DispatcherPayloads, DispatcherService } from "../../services/dispatcher.service";
 import { ISidePanelComponent, SIDEPANEL_DATA, SidepanelParams } from "../sidepanel/ISidePanelComponent";
+import { TranslatePipe } from "@ngx-translate/core";
 
 /** The phases at the time clicked, when they overlap there. */
 @Component({
@@ -11,7 +12,7 @@ import { ISidePanelComponent, SIDEPANEL_DATA, SidepanelParams } from "../sidepan
     templateUrl: "./multipleDowntime.component.html",
     styleUrls: ["./multipleDowntime.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+    imports: [TranslatePipe]
 })
 export class MultipleDownTimeComponent implements OnDestroy, ISidePanelComponent {
   items: BossDownTimeMap[];

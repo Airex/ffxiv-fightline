@@ -1,5 +1,5 @@
 import { Component, ElementRef, EventEmitter, HostListener, Inject, Output, ViewChild, ChangeDetectionStrategy } from "@angular/core";
-import { TranslateService } from "@ngx-translate/core";
+import { TranslateService, TranslatePipe } from "@ngx-translate/core";
 import { marker } from "@biesbjerg/ngx-translate-extract-marker";
 import { IGameService } from "../../../services/game.service-interface";
 import { gameServiceToken } from "../../../services/game.service-provider";
@@ -8,6 +8,15 @@ import { LocalStorageService } from "../../../services/LocalStorageService";
 import { PresenterManager } from "../../../core/PresentationManager";
 import { JobToAdd, jobsToAdd, loadParties, membersInPlan, Party, PartyMember as RosterMember, partyFromPlan, PartyStorage, PlanJob, saveParties, selectedParty, uniquePartyName, updatePartyFromPlan, jobsOfMember } from "../../../core/Parties";
 import { findJob, JobColumn, jobColumns, jobCounts, JobTile, jobTile, moveFocus, positionOf } from "./addJob.model";
+import { NzSpaceCompactItemDirective } from "ng-zorro-antd/space";
+import { NzButtonComponent } from "ng-zorro-antd/button";
+import { NzWaveDirective } from "ng-zorro-antd/core/wave";
+import { ɵNzTransitionPatchDirective } from "ng-zorro-antd/core/transition-patch";
+import { NzPopoverDirective } from "ng-zorro-antd/popover";
+import { NzInputDirective } from "ng-zorro-antd/input";
+import { FormsModule } from "@angular/forms";
+import { NzIconDirective } from "ng-zorro-antd/icon";
+import { NgClass } from "@angular/common";
 
 /** A job of the plan, as the panel lists it. */
 export interface PartyMember extends JobTile {
@@ -33,7 +42,7 @@ const TYPING_PAUSE = 800;
     templateUrl: "./addJob.component.html",
     styleUrls: ["../toolbar-panel.css", "./addJob.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+    imports: [NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, NzPopoverDirective, NzInputDirective, FormsModule, NzIconDirective, NgClass, TranslatePipe]
 })
 export class AddJobComponent {
   public presenterManager: PresenterManager;

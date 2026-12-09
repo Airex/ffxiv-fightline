@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Inject, inject } from "@angular/core";
-import { AbstractControl, AsyncValidatorFn, UntypedFormBuilder, UntypedFormGroup, ValidationErrors, ValidatorFn, Validators } from "@angular/forms";
-import { NZ_MODAL_DATA, NzModalRef } from "ng-zorro-antd/modal";
-import { TranslateService } from "@ngx-translate/core";
+import { AbstractControl, AsyncValidatorFn, UntypedFormBuilder, UntypedFormGroup, ValidationErrors, ValidatorFn, Validators, FormsModule, ReactiveFormsModule } from "@angular/forms";
+import { NZ_MODAL_DATA, NzModalRef, NzModalFooterDirective } from "ng-zorro-antd/modal";
+import { TranslateService, TranslatePipe } from "@ngx-translate/core";
 import { Observable, of, timer } from "rxjs";
 import { catchError, first, map, switchMap } from "rxjs/operators";
 import { IAuthenticationService } from "../../services/authentication/authentication.service-interface";
@@ -9,6 +9,13 @@ import { authenticationServiceToken } from "../../services/authentication/authen
 import { ScreenNotificationsService } from "../../services/ScreenNotificationsService";
 import { UserService } from "../../services/UserService";
 import { googleErrorCode, googleErrorKey } from "../../services/GoogleIdentityService";
+import { NzFormDirective, NzFormItemComponent, NzFormControlComponent } from "ng-zorro-antd/form";
+import { NzRowDirective, NzColDirective } from "ng-zorro-antd/grid";
+import { NzSpaceCompactItemDirective } from "ng-zorro-antd/space";
+import { NzInputDirective } from "ng-zorro-antd/input";
+import { NzButtonComponent } from "ng-zorro-antd/button";
+import { NzWaveDirective } from "ng-zorro-antd/core/wave";
+import { ɵNzTransitionPatchDirective } from "ng-zorro-antd/core/transition-patch";
 
 export interface IGoogleRegisterDialogData {
   /** The ID token of the Google account to make an account for. */
@@ -47,7 +54,7 @@ export function usernameAvailableValidator(isTaken: (name: string) => Observable
     templateUrl: "./googleRegisterDialog.component.html",
     styleUrls: ["./googleRegisterDialog.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+    imports: [FormsModule, NzFormDirective, ReactiveFormsModule, NzRowDirective, NzFormItemComponent, NzColDirective, NzFormControlComponent, NzSpaceCompactItemDirective, NzInputDirective, NzModalFooterDirective, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, TranslatePipe]
 })
 export class GoogleRegisterDialogComponent {
   readonly data: IGoogleRegisterDialogData = inject(NZ_MODAL_DATA);

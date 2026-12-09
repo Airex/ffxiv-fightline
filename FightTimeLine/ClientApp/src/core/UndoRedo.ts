@@ -5,6 +5,12 @@ import * as Jobregistryserviceinterface from "../services/jobregistry.service-in
 import * as Holders from "./Holders";
 import * as Index from "./Maps/index";
 import { CombinedCommand } from "./commands/CombinedCommand";
+import { Command, ICommandData } from "./Command";
+
+// Command lives in its own file: CombinedCommand extends it and is imported here, and with both
+// in this file whichever loaded first found the other undefined ("Class extends value undefined").
+export { Command };
+export type { ICommandData };
 import { captureSyncState, diffSyncState } from "./Collab/SyncState";
 
 export interface ICommandExecutionContext {
@@ -305,25 +311,5 @@ export class UndoRedoController {
     } catch (error) {
       console.error(error);
     }
-  }
-}
-
-export interface ICommandData {
-  name: string;
-  params?: {
-    [name: string]: any;
-  };
-  /** The editing session the command comes from. Set when the command is sent. */
-  o?: string;
-  /** Number of the command among those of its editing session. */
-  n?: number;
-}
-
-export abstract class Command {
-  abstract reverse(context: ICommandExecutionContext): void;
-  abstract execute(context: ICommandExecutionContext): void;
-  abstract serialize(): ICommandData;
-  get undoredo(): boolean {
-    return true;
   }
 }

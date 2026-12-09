@@ -10,11 +10,8 @@ import { ScreenNotificationsService } from "./ScreenNotificationsService";
 import { LocalStorageService } from "./LocalStorageService";
 import { DispatcherPayloads, DispatcherService } from "./dispatcher.service";
 import { ChangeNotesService, IChangeNote } from "./changeNotes.service";
-import { FightHubService } from "./FightHubService";
-import { FightSyncService, IFightSyncHandlers } from "./FightSyncService";
 import * as Gameserviceprovider from "./game.service-provider";
 import { FFXIVApiService } from "./FFxivApiService";
-import { VisStorageService } from "./VisStorageService";
 import { UserStorageService } from "./UserStorageService";
 import { SessionStorageService } from "./SessionStorageService";
 import { GoogleIdentityService } from "./GoogleIdentityService";
@@ -31,37 +28,26 @@ export {
   SessionStorageService,
   LocalStorageService,
   DispatcherService,
-  IFightSyncHandlers,
   authenticationServiceProvider,
   authenticationServiceToken,
   fightServiceProvider,
   fightServiceToken,
   FFXIVApiService,
-  FightHubService,
-  FightSyncService,
   IChangeNote,
   ChangeNotesService
 };
 
+// FightHubService and FightSyncService (SignalR) are imported from their files: whatever this file
+// names is loaded with the home page.
+
+/**
+ * The services that need a provider at the root: the others are provided in root by their
+ * class and land in the bundle of the code that injects them.
+ */
 export const ServicesModuleComponents =
   [
-    DialogService,
-    RecentActivityService,
-    SettingsService,
-    UserService,
-    ScreenNotificationsService,
-    LocalStorageService,
-    SessionStorageService,
     { provide: "DispatcherPayloads", useFactory: () => new DispatcherService<DispatcherPayloads>() },
-    FightHubService,
-    FightSyncService,
-    ChangeNotesService,
     authenticationServiceProvider,
     fightServiceProvider,
     Gameserviceprovider.gameServiceProvider,
-    UserStorageService,
-    GoogleIdentityService,
-    VisStorageService,
-    FFXIVApiService
   ];
-

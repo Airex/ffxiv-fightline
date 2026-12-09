@@ -16,6 +16,9 @@
   "private": true,
   "jest": {
     "preset": "jest-preset-angular",
+    "moduleNameMapper": {
+      "^src/(.*)$": "<rootDir>/src/$1"
+    },
     "setupFilesAfterEnv": [
       "<rootDir>/src/test-setup.ts",
       "jest-expect-message"

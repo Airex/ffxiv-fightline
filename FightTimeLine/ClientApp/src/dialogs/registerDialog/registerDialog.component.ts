@@ -1,9 +1,9 @@
 import { AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, Inject, ViewChild } from "@angular/core";
-import { UntypedFormBuilder, UntypedFormGroup, Validators } from "@angular/forms";
+import { UntypedFormBuilder, UntypedFormGroup, Validators, FormsModule, ReactiveFormsModule } from "@angular/forms";
 import { marker } from "@biesbjerg/ngx-translate-extract-marker";
-import { TranslateService } from "@ngx-translate/core";
-import { NzModalRef } from "ng-zorro-antd/modal";
-import { ReCaptcha2Component } from "ngx-captcha";
+import { TranslateService, TranslatePipe } from "@ngx-translate/core";
+import { NzModalRef, NzModalFooterDirective } from "ng-zorro-antd/modal";
+import { ReCaptcha2Component, NgxCaptchaModule } from "ngx-captcha";
 import { filter, first } from "rxjs/operators";
 import { IAuthenticationService } from "../../services/authentication/authentication.service-interface";
 import { authenticationServiceToken } from "../../services/authentication/authentication.service-provider";
@@ -13,6 +13,13 @@ import {
   MAX_USERNAME_LENGTH, reservedUsernameValidator, usernameAvailableValidator,
 } from "../googleRegisterDialog/googleRegisterDialog.component";
 import { RegisterDialogResult, passwordsMatchValidator } from "./register.model";
+import { ɵNzTransitionPatchDirective } from "ng-zorro-antd/core/transition-patch";
+import { NzIconDirective } from "ng-zorro-antd/icon";
+import { NzSpaceCompactItemDirective } from "ng-zorro-antd/space";
+import { NzInputWrapperComponent, NzInputDirective, NzInputSuffixDirective } from "ng-zorro-antd/input";
+import { NzAlertComponent } from "ng-zorro-antd/alert";
+import { NzButtonComponent } from "ng-zorro-antd/button";
+import { NzWaveDirective } from "ng-zorro-antd/core/wave";
 
 /**
  * Makes an account with a name and a password, and signs in with it. A failure keeps the
@@ -23,7 +30,7 @@ import { RegisterDialogResult, passwordsMatchValidator } from "./register.model"
     templateUrl: "./registerDialog.component.html",
     styleUrls: ["./registerDialog.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+    imports: [ɵNzTransitionPatchDirective, NzIconDirective, FormsModule, ReactiveFormsModule, NzSpaceCompactItemDirective, NzInputWrapperComponent, NzInputDirective, NzInputSuffixDirective, NgxCaptchaModule, NzAlertComponent, NzModalFooterDirective, NzButtonComponent, NzWaveDirective, TranslatePipe]
 })
 export class RegisterDialogComponent implements AfterViewInit {
   readonly maxLength = MAX_USERNAME_LENGTH;

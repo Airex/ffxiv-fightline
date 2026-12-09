@@ -12,10 +12,7 @@ enum WheelOperator {
   DECREASE
 }
 
-@Directive({
-    selector: "[wheelOn]",
-    standalone: false
-})
+@Directive({ selector: "[wheelOn]" })
 export class OffsetWheelDirective {
   private operators: any = {
     [WheelOperator.INCREASE]: (a: string, b: number): string =>

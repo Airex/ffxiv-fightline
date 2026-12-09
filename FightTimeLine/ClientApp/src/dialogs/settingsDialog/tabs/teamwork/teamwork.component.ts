@@ -1,6 +1,10 @@
 import { Component, Inject, Input, ChangeDetectionStrategy } from "@angular/core";
 import { authenticationServiceToken, IAuthenticationService } from "src/services";
 import { ITeamworkSettings } from "src/services/SettingsService";
+import { NzSpaceCompactItemDirective } from "ng-zorro-antd/space";
+import { NzInputDirective } from "ng-zorro-antd/input";
+import { FormsModule } from "@angular/forms";
+import { TranslatePipe } from "@ngx-translate/core";
 
 /** The name others see when they work on a plan together with this browser. */
 @Component({
@@ -8,7 +12,7 @@ import { ITeamworkSettings } from "src/services/SettingsService";
     templateUrl: "./teamwork.component.html",
     styleUrls: ["../settings-section.css", "./teamwork.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+    imports: [NzSpaceCompactItemDirective, NzInputDirective, FormsModule, TranslatePipe]
 })
 export class SettingsDialogTeamworkTabComponent {
   @Input({ required: true }) teamwork: ITeamworkSettings;
