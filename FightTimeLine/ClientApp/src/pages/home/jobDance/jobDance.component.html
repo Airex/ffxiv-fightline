@@ -1,0 +1,11 @@
+<!-- decorative: screen readers skip it; a click skips to the next formation -->
+<div class="stage" #stage aria-hidden="true" [style.--beat]="beat + 'ms'" (click)="skip()">
+  <!-- tracked by slot: a party swap changes the job of a slot, the dancer stays where it stands -->
+  @for (dancer of dancers; track $index; let i = $index) {
+    <div class="dancer" #dancer [style.--i]="i" [title]="dancer.name">
+      <span class="shadow"></span>
+      <span class="burst"></span>
+      <img class="icon" width="44" height="44" alt="" draggable="false" [src]="dancer.icon" />
+    </div>
+  }
+</div>

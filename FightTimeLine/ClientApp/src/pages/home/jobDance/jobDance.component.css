@@ -1,0 +1,318 @@
+/*
+  A party of job icons dancing in the free top-right corner of the home hero.
+  Each .dancer is as big as the stage, so translate(var(--x), var(--y)) in percent moves it
+  across the stage on the compositor; the icon sits on the dancer's top-left corner.
+*/
+:host {
+  --icon: 44px;
+  --shadow: rgb(20 28 45 / 0.28);
+
+  position: absolute;
+  top: 20px;
+  right: 0;
+  width: min(400px, calc(100% - 770px));
+  height: 230px;
+  pointer-events: none;
+}
+
+:host-context(body.dark) {
+  --shadow: rgb(0 0 0 / 0.55);
+}
+
+/* the headline needs the whole width below this: no room for the dance */
+@media (max-width: 1199px) {
+  :host {
+    display: none;
+  }
+}
+
+.stage {
+  --beat: 520ms;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+}
+
+.dancer {
+  position: absolute;
+  /* inset by half an icon, so an icon at 0% or 100% still fits on the stage */
+  inset: calc(var(--icon) / 2);
+  pointer-events: none;
+  transform: translate(var(--x, 50%), var(--y, 50%));
+  /* lands with a little overshoot; dancers leave one after the other */
+  transition: transform 0.95s cubic-bezier(0.34, 1.35, 0.5, 1);
+  transition-delay: calc(var(--i, 0) * 45ms);
+  will-change: transform;
+}
+
+.icon,
+.shadow {
+  position: absolute;
+  left: calc(var(--icon) / -2);
+  top: calc(var(--icon) / -2);
+  animation-duration: var(--beat);
+  animation-iteration-count: infinite;
+  animation-timing-function: ease-in-out;
+  animation-delay: calc(var(--phase, 0) * var(--beat) * -1);
+}
+
+.icon {
+  display: block;
+  width: var(--icon);
+  height: var(--icon);
+  border-radius: 9px;
+  pointer-events: auto;
+  cursor: pointer;
+  transform-origin: 50% 100%;
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.25));
+  -webkit-user-drag: none;
+}
+
+.shadow {
+  top: calc(var(--icon) / 2 + 2px);
+  left: calc(var(--icon) / -2 + 6px);
+  width: calc(var(--icon) - 12px);
+  height: 7px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--shadow), transparent);
+  animation-name: shadow-hop;
+}
+
+/* ---- moves: the stage says which one the formation dances ------------ */
+
+[data-move="bounce"] .icon { animation-name: dance-bounce; }
+
+[data-move="jump"] .icon { animation-name: dance-jump; }
+
+[data-move="spin"] .icon {
+  animation-name: dance-spin;
+  animation-duration: calc(var(--beat) * 2);
+  animation-timing-function: cubic-bezier(0.6, 0, 0.4, 1);
+}
+
+[data-move="sway"] .icon {
+  animation-name: dance-sway;
+  animation-duration: calc(var(--beat) * 2);
+}
+
+[data-move="pulse"] .icon {
+  animation-name: dance-pulse;
+  animation-duration: calc(var(--beat) * 2);
+}
+
+[data-move="stomp"] .icon { animation-name: dance-stomp; }
+
+[data-move="wiggle"] .icon { animation-name: dance-wiggle; }
+
+[data-move="cheer"] .icon {
+  animation-name: dance-cheer;
+  animation-duration: calc(var(--beat) * 2);
+}
+
+[data-move="glide"] .icon {
+  animation-name: dance-glide;
+  animation-duration: calc(var(--beat) * 4);
+}
+
+[data-move="kick"] .icon {
+  animation-name: dance-kick;
+  animation-timing-function: cubic-bezier(0.3, 0, 0.3, 1);
+}
+
+[data-move="twist"] .icon {
+  animation-name: dance-twist;
+  animation-duration: calc(var(--beat) * 4);
+  animation-timing-function: linear;
+  /* turns round its middle, not its feet */
+  transform-origin: 50% 50%;
+}
+
+[data-move="stomp"] .shadow { animation-name: shadow-stomp; }
+
+[data-move="cheer"] .shadow {
+  animation-name: shadow-hop;
+  animation-duration: calc(var(--beat) * 2);
+}
+
+[data-move="sway"] .shadow,
+[data-move="pulse"] .shadow,
+[data-move="spin"] .shadow,
+[data-move="wiggle"] .shadow,
+[data-move="glide"] .shadow,
+[data-move="kick"] .shadow,
+[data-move="twist"] .shadow {
+  animation-name: none;
+}
+
+/* a dancer under the pointer does a twirl of its own */
+.icon:hover {
+  animation: dance-twirl 0.7s cubic-bezier(0.3, 0.7, 0.3, 1) both;
+}
+
+@keyframes dance-bounce {
+  0%, 100% { transform: translateY(0) scale(1.08, 0.92); }
+  20% { transform: translateY(0) scale(1, 1); }
+  50% { transform: translateY(-12px) scale(0.96, 1.05); }
+  80% { transform: translateY(0) scale(1, 1); }
+}
+
+@keyframes dance-jump {
+  0%, 100% { transform: translateY(0) scale(1.12, 0.88); }
+  15% { transform: translateY(0) scale(1, 1); }
+  50% { transform: translateY(-24px) rotate(-6deg) scale(0.95, 1.06); }
+  85% { transform: translateY(0) scale(1, 1); }
+}
+
+@keyframes dance-spin {
+  0% { transform: perspective(200px) rotateY(0) translateY(0); }
+  50% { transform: perspective(200px) rotateY(180deg) translateY(-8px); }
+  100% { transform: perspective(200px) rotateY(360deg) translateY(0); }
+}
+
+@keyframes dance-sway {
+  0%, 100% { transform: rotate(-12deg) translateX(-3px); }
+  25% { transform: rotate(0) translateY(-6px); }
+  50% { transform: rotate(12deg) translateX(3px); }
+  75% { transform: rotate(0) translateY(-6px); }
+}
+
+@keyframes dance-pulse {
+  0%, 40%, 100% { transform: scale(1); }
+  10% { transform: scale(1.18); }
+  25% { transform: scale(1.08); }
+}
+
+/* two quick hops a beat, landing hard */
+@keyframes dance-stomp {
+  0%, 50%, 100% { transform: translateY(0) scale(1.12, 0.88); }
+  10%, 60% { transform: translateY(0) scale(1, 1); }
+  25%, 75% { transform: translateY(-9px) scale(0.97, 1.04); }
+}
+
+/* a quick shimmy on the spot */
+@keyframes dance-wiggle {
+  0%, 100% { transform: rotate(0) translateX(0); }
+  20% { transform: rotate(-10deg) translateX(-3px); }
+  45% { transform: rotate(9deg) translateX(3px); }
+  70% { transform: rotate(-6deg) translateX(-2px); }
+  85% { transform: rotate(3deg) translateX(1px); }
+}
+
+/* up on the toes, stretched tall, a wave left and right, back down */
+@keyframes dance-cheer {
+  0%, 100% { transform: translateY(0) scale(1); }
+  12% { transform: translateY(2px) scale(1.1, 0.9); }
+  30% { transform: translateY(-18px) scale(0.9, 1.15); }
+  45% { transform: translateY(-14px) rotate(-10deg) scale(0.92, 1.1); }
+  60% { transform: translateY(-14px) rotate(10deg) scale(0.92, 1.1); }
+  80% { transform: translateY(0) rotate(0) scale(1.06, 0.94); }
+}
+
+/* floating like a bird in formation, banking into each turn */
+@keyframes dance-glide {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  25% { transform: translateY(-10px) rotate(-8deg); }
+  50% { transform: translateY(-2px) rotate(0); }
+  75% { transform: translateY(-10px) rotate(8deg); }
+}
+
+/* a high kick to the side and back */
+@keyframes dance-kick {
+  0%, 100% { transform: translate(0, 0) rotate(0); }
+  35% { transform: translate(-5px, -10px) rotate(-24deg); }
+  55% { transform: translate(0, -4px) rotate(4deg); }
+  75% { transform: translate(0, 0) rotate(0); }
+}
+
+/* a slow turn round with a little lift at each quarter */
+@keyframes dance-twist {
+  0% { transform: translateY(0) rotate(0); }
+  12.5% { transform: translateY(-6px) rotate(45deg); }
+  25% { transform: translateY(0) rotate(90deg); }
+  37.5% { transform: translateY(-6px) rotate(135deg); }
+  50% { transform: translateY(0) rotate(180deg); }
+  62.5% { transform: translateY(-6px) rotate(225deg); }
+  75% { transform: translateY(0) rotate(270deg); }
+  87.5% { transform: translateY(-6px) rotate(315deg); }
+  100% { transform: translateY(0) rotate(360deg); }
+}
+
+@keyframes shadow-stomp {
+  0%, 50%, 100% { transform: scale(1.1); opacity: 1; }
+  25%, 75% { transform: scale(0.75); opacity: 0.6; }
+}
+
+@keyframes shadow-hop {
+  0%, 100% { transform: scale(1.1); opacity: 1; }
+  50% { transform: scale(0.6); opacity: 0.45; }
+}
+
+@keyframes dance-twirl {
+  0% { transform: rotate(0) scale(1); }
+  50% { transform: rotate(200deg) scale(1.25); }
+  100% { transform: rotate(360deg) scale(1); }
+}
+
+/* ---- party swap: the dancer leaves with a leap, the new job lands in a burst ---- */
+
+.burst {
+  position: absolute;
+  left: calc(var(--icon) / -2 - 8px);
+  top: calc(var(--icon) / -2 - 8px);
+  width: calc(var(--icon) + 16px);
+  height: calc(var(--icon) + 16px);
+  border-radius: 50%;
+  border: 2px solid rgb(255 214 102 / 0.9);
+  box-shadow: 0 0 12px rgb(255 214 102 / 0.7), inset 0 0 8px rgb(255 214 102 / 0.5);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* 320ms and 650ms: the component waits as long */
+.dancer.swap-out .icon {
+  animation: swap-out 0.32s cubic-bezier(0.5, 0, 0.9, 0.4) forwards;
+}
+
+.dancer.swap-out .shadow {
+  animation: swap-shadow 0.32s ease-in forwards;
+}
+
+.dancer.swap-in .icon {
+  animation: swap-in 0.65s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+
+.dancer.swap-in .burst {
+  animation: swap-burst 0.65s ease-out both;
+}
+
+@keyframes swap-out {
+  from { transform: translateY(0) rotate(0) scale(1); opacity: 1; }
+  to { transform: translateY(-36px) rotate(-200deg) scale(0.2); opacity: 0; }
+}
+
+@keyframes swap-shadow {
+  to { transform: scale(0.2); opacity: 0; }
+}
+
+@keyframes swap-in {
+  0% { transform: translateY(-30px) scale(0.3); opacity: 0; }
+  50% { opacity: 1; }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+@keyframes swap-burst {
+  0% { transform: scale(0.4); opacity: 0; }
+  35% { opacity: 1; }
+  100% { transform: scale(1.5); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dancer { transition: none; }
+  .icon,
+  .shadow,
+  .icon:hover,
+  .dancer.swap-out .icon,
+  .dancer.swap-in .icon,
+  .dancer.swap-in .burst { animation: none; }
+}
