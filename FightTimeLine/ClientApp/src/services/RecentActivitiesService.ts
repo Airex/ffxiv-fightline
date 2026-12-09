@@ -1,6 +1,6 @@
 import { Injectable } from "@angular/core";
 import { LocalStorageService } from "./LocalStorageService";
-import { IPlanSummary } from "../core/PlanSummary";
+import { IPlanSummary, isPlaceholderName } from "../core/PlanSummary";
 
 @Injectable()
 export class RecentActivityService {
@@ -31,10 +31,22 @@ export class RecentActivityService {
     const found = storage.activities.find(t => t.id === input.id);
     if (found) {
       // keep what the user set on the entry, take the new name, url and time
-      storage.activities.push({ ...found, ...input, pinned: found.pinned });
+      const merged = { ...found, ...input, pinned: found.pinned };
+      // the name a new fight gets from the server does not replace a real one, such as
+      // the fight name of an FFLogs import
+      if (isPlaceholderName(input.name) && !isPlaceholderName(found.name)) {
+        merged.name = found.name;
+      }
+      // a plan imported from FFLogs stays one when it is opened again
+      if (found.source === ActivitySource.FFLogs) {
+        merged.source = ActivitySource.FFLogs;
+        merged.boss = input.boss || found.boss;
+      }
+      storage.activities.push(merged);
     }
     else {
-      storage.activities.push(input);
+      // when it was first listed: what an entry with nothing else to go by is called after
+      storage.activities.push({ created: input.timestamp, ...input });
     }
 
     let result = new Array<Partial<IRecentActivity>>();
@@ -121,6 +133,8 @@ export interface IRecentActivity {
   timestamp: Date;
   pinned: boolean;
   boss?: number;
+  /** When the entry was first listed. */
+  created?: Date;
   /** What the plan holds, as it was when it was last open here. */
   summary?: IPlanSummary;
 }

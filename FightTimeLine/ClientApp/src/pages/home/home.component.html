@@ -159,9 +159,9 @@
                   @for (fight of visibleSaved; track trackById($index, fight)) {
                     <li class="row">
                       <a class="row-link" [routerLink]="'/' + fight.id.toLowerCase()">
-                        <span class="avatar avatar-plan" aria-hidden="true">{{ monogram(fight.name) }}</span>
+                        <span class="avatar avatar-plan" aria-hidden="true">{{ monogram(savedTitle(fight)) }}</span>
                         <span class="row-main">
-                          <span class="row-name">{{ fight.name || ("home.untitled" | translate) }}</span>
+                          <span class="row-name">{{ savedTitle(fight) }}</span>
                           <span class="row-meta">
                             @if (fight.isDraft) {
                               <span class="badge badge-draft">{{ "home.draft" | translate }}</span>
@@ -302,7 +302,7 @@
             @if (boss(item); as boss) {
               <span class="meta-item meta-boss" [title]="boss">{{ boss }}</span>
             }
-            @if (jobs(item).length) {
+            @if (jobs(item).length && !titledByParty(item)) {
               <span class="meta-item meta-jobs" [attr.aria-label]="'home.summary.party' | translate">
                 @for (job of jobs(item); track $index) {
                   @if (job.icon) {

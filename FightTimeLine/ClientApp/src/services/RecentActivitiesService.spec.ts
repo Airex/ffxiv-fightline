@@ -1,4 +1,5 @@
 import { LocalStorageService } from "./LocalStorageService";
+import { isPlaceholderName } from "../core/PlanSummary";
 import { ActivitySource, RecentActivityService, RecentAfterChange } from "./RecentActivitiesService";
 
 describe("RecentActivityService.register", () => {
@@ -13,6 +14,15 @@ describe("RecentActivityService.register", () => {
     service.register({ id: "a", name: "New", url: "/a", source: ActivitySource.Timeline });
 
     expect(service.load().activities.map((a) => a.name)).toEqual(["New"]);
+  });
+
+  it("keeps when an activity was first listed", () => {
+    const first = new Date(2020, 0, 1);
+    service.register({ id: "a", name: "A", url: "/a", timestamp: first });
+
+    service.register({ id: "a", name: "A", url: "/a" });
+
+    expect(new Date(service.load().activities[0].created).getTime()).toBe(first.getTime());
   });
 
   it("takes the new name and time of an activity that is registered again", () => {
@@ -126,5 +136,42 @@ describe("RecentActivityService.describe", () => {
     service.register({ id: "a", name: "My plan", url: "/a" });
 
     expect(service.load().activities[0].summary).toEqual({ attacks: 1 });
+  });
+});
+
+describe("RecentActivityService.register of an FFLogs import opened again", () => {
+  let service: RecentActivityService;
+
+  beforeEach(() => {
+    localStorage.clear();
+    service = new RecentActivityService(new LocalStorageService());
+    service.register({ id: "a", name: "Sugar Riot", boss: 97, url: "/a", source: ActivitySource.FFLogs });
+  });
+
+  it("keeps the fight name, the source and the boss when the plan has only the server's name", () => {
+    service.register({ id: "a", name: "new", url: "/a", source: ActivitySource.Timeline });
+
+    const entry = service.load().activities[0];
+    expect(entry.name).toBe("Sugar Riot");
+    expect(entry.source).toBe(ActivitySource.FFLogs);
+    expect(entry.boss).toBe(97);
+  });
+
+  it("takes a name the plan was saved under", () => {
+    service.register({ id: "a", name: "Our plan", url: "/a", source: ActivitySource.Timeline });
+
+    const entry = service.load().activities[0];
+    expect(entry.name).toBe("Our plan");
+    expect(entry.source).toBe(ActivitySource.FFLogs);
+  });
+});
+
+describe("isPlaceholderName", () => {
+  it("is true for no name and for new in any case", () => {
+    expect(isPlaceholderName(undefined)).toBe(true);
+    expect(isPlaceholderName(" ")).toBe(true);
+    expect(isPlaceholderName("new")).toBe(true);
+    expect(isPlaceholderName("New")).toBe(true);
+    expect(isPlaceholderName("New plan")).toBe(false);
   });
 });

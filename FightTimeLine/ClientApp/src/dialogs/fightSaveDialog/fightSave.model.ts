@@ -1,4 +1,5 @@
 import type { IFight } from "../../core/Models";
+import { isPlaceholderName } from "../../core/PlanSummary";
 
 export interface IFightSaveDialogData {
   /** The fight as it was when the dialog was opened: its id, name and owner are shown. */
@@ -95,9 +96,12 @@ export const contentsOfPlan = (data: string | null | undefined): PlanContents =>
   };
 };
 
-/** The name the field starts with: the plan's own, else the boss's. */
+/**
+ * The name the field starts with: the plan's own, else the boss's. The "new" the server
+ * names a new fight is not a name.
+ */
 export const suggestPlanName = (fight: Pick<IFight, "name">, contents: PlanContents): string =>
-  (fight.name || "").trim() || contents.boss || "";
+  (isPlaceholderName(fight.name) ? "" : fight.name.trim()) || contents.boss || "";
 
 /** Why a save did not happen, as the key of the text that says so. */
 export type SaveFailure = "notStored" | "notYours" | "failed";

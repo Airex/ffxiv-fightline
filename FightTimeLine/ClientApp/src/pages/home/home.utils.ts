@@ -1,3 +1,4 @@
+import { IPlanSummary, isPlaceholderName } from "../../core/PlanSummary";
 import { IRecentActivity } from "../../services/RecentActivitiesService";
 import { localeFor } from "../../helpers/locale";
 
@@ -88,30 +89,42 @@ export function timeOf(timestamp: Date | string | undefined): number {
   return isNaN(time) ? 0 : time;
 }
 
-/** What a plan nobody named yet was listed under. */
-const PLACEHOLDER_NAME = "New";
-
 /**
- * The name to show for an entry: the one it was given, else the boss its plan is for.
- * Empty when there is neither: the page shows its "untitled" text then.
+ * What a plan is called on the home page, first that applies: the name it was given (for an
+ * FFLogs import, the fight's), the boss of its template, its party, when it was first listed.
+ * The page puts the words to the last two, in the user's language.
  */
-export function activityTitle(item: Partial<IRecentActivity>): string {
-  const name = (item.name || "").trim();
-  if (name && name !== PLACEHOLDER_NAME) {
-    return name;
+export type PlanTitle =
+  | { from: "name" | "boss"; text: string }
+  | { from: "party"; jobs: string[] }
+  | { from: "date"; date: Date | string | undefined };
+
+export function planTitle(name: string | undefined, summary: IPlanSummary | undefined, date: Date | string | undefined): PlanTitle {
+  if (!isPlaceholderName(name)) {
+    return { from: "name", text: name.trim() };
   }
-  return item.summary?.boss || "";
+  if (summary?.boss) {
+    return { from: "boss", text: summary.boss };
+  }
+  if (summary?.jobs?.length) {
+    return { from: "party", jobs: summary.jobs };
+  }
+  return { from: "date", date };
+}
+
+export function activityTitle(item: Partial<IRecentActivity>): PlanTitle {
+  return planTitle(item.name, item.summary, item.created || item.timestamp);
 }
 
 /** The boss of the plan when the title does not already say it. */
 export function activityBoss(item: Partial<IRecentActivity>): string {
-  const boss = item.summary?.boss || "";
-  return boss && boss !== activityTitle(item) ? boss : "";
+  return activityTitle(item).from === "name" ? item.summary?.boss || "" : "";
 }
 
-/** The text a search looks in: the title, the boss and the jobs of the party. */
+/** The text a search looks in: the given name, the boss and the jobs of the party. */
 export function activitySearchText(item: Partial<IRecentActivity>): string {
-  return [activityTitle(item), item.summary?.boss, ...(item.summary?.jobs || [])].filter(Boolean).join(" ");
+  const name = isPlaceholderName(item.name) ? "" : item.name;
+  return [name, item.summary?.boss, ...(item.summary?.jobs || [])].filter(Boolean).join(" ");
 }
 
 export function matchesQuery(name: string | undefined, query: string): boolean {

@@ -691,6 +691,7 @@
 	"home.sourceFFLogs": "FFLogs",
 	"home.sourcePlan": "Plan",
 	"home.untitled": "Plan sans titre",
+	"home.planFrom": "Plan du {{date}}",
 	"home.summary.party": "Groupe",
 	"home.summary.attacks": "Attaques du boss",
 	"home.summary.length": "Durée, jusqu'à la dernière attaque du boss",
