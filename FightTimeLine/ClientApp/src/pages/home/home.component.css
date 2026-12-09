@@ -41,6 +41,29 @@
   height: calc(100% - 44px);
   max-height: calc(100% - 44px);
   overflow: auto;
+  /* The picture stays put while the page scrolls over it. The veil keeps the text on it readable. */
+  background:
+    var(--home-veil),
+    var(--home-bg) center top / cover no-repeat,
+    var(--surface-sunk);
+}
+
+:host {
+  --home-bg: url("/assets/images/home/home-bg-light.webp");
+  /* heavier on the left, where the headline and the plan list sit; the tower on the right stays clear */
+  --home-veil:
+    linear-gradient(
+      100deg,
+      color-mix(in srgb, var(--surface-sunk) 82%, transparent) 0%,
+      color-mix(in srgb, var(--surface-sunk) 62%, transparent) 40%,
+      color-mix(in srgb, var(--surface-sunk) 10%, transparent) 75%
+    ),
+    linear-gradient(to bottom, transparent 40%, color-mix(in srgb, var(--surface-sunk) 55%, transparent));
+}
+
+:host-context(body.dark) {
+  --home-bg: url("/assets/images/home/home-bg-dark.webp");
+  --home-veil: linear-gradient(transparent, transparent);
 }
 
 .home {

@@ -151,6 +151,9 @@ export const PHASE_COLORS: readonly string[] = [
   "rgba(128, 128, 128, 0.4)",
 ];
 
+/** Where the colour picker starts for a phase that has no colour yet: a light, see-through blue. */
+export const DEFAULT_PHASE_COLOR = "rgba(213, 221, 246, 0.4)";
+
 /** Colours written apart ("rgba(0,128,0,.4)" and "rgba(0, 128, 0, 0.4)") are the same one. */
 export const sameColor = (a: string | undefined | null, b: string | undefined | null): boolean => {
   const norm = (c: string | undefined | null) =>

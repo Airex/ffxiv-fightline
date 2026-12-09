@@ -17,9 +17,21 @@
   background-color: var(--tl-bg);
 }
 
-/* the bar between the boss and the party timelines */
-as-split {
-  --as-gutter-background-color: var(--tl-line);
+/* The bar between the boss and the party timelines. The timelines scroll themselves:
+   the panels neither pad nor scroll. */
+.plan-split ::ng-deep > .ant-splitter-panel {
+  overflow: hidden;
+  padding: 0;
+}
+
+.plan-split ::ng-deep > .ant-splitter-bar .ant-splitter-bar-dragger::before {
+  background: var(--tl-line);
+  height: 3px;
+}
+
+.plan-split ::ng-deep > .ant-splitter-bar .ant-splitter-bar-dragger:hover::before,
+.plan-split ::ng-deep > .ant-splitter-bar .ant-splitter-bar-dragger-active::before {
+  background: var(--accent, #1677ff);
 }
 
 .example-container {

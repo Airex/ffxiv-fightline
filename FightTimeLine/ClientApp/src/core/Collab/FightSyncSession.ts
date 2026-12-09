@@ -73,6 +73,11 @@ export interface ISyncListener {
   status?(status: ISyncStatus): void;
   /** Commands of another client were executed. `origin` is its editing session, when it has one. */
   remote?(origin: string | undefined): void;
+  /**
+   * The server stored commands made here. Told also after `detach`, while what was made
+   * before is still being sent.
+   */
+  stored?(count: number): void;
   failed?(reason: SyncFailure): void;
 }
 
@@ -418,7 +423,8 @@ export class FightSyncSession {
     this.inbox = [];
     this.clearTimer("gapTimer");
     this.clearTimer("fetchTimer");
-    this.listener = {};
+    // what is still sent was made on the fight that was left: only that it is stored is told
+    this.listener = { stored: this.listener.stored };
     if (!this.unsent().length && !this.sending) {
       this.dispose();
     }
@@ -674,6 +680,7 @@ export class FightSyncSession {
             own.id = receipt.ids[index];
             own.prev = index === 0 ? receipt.prev : receipt.ids[index - 1];
           });
+          this.listener.stored?.(batch.length);
           if (this.live && !this.detached && !this.failure) {
             this.advance();
             this.watchGap();

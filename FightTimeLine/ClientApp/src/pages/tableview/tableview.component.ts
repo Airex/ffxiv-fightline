@@ -64,7 +64,11 @@ import {
   TableCellEditor,
 } from "../../core/TableActions";
 import { isCompactScreen } from "../fightline/planArea/planArea.model";
-import { ActivitySource, RecentActivityService } from "../../services/RecentActivitiesService";
+import {
+  ActivitySource,
+  RecentActivityService,
+  RecentAfterChange,
+} from "../../services/RecentActivitiesService";
 import { JobToAdd } from "../../core/Parties";
 import { SettingsSectionId } from "../../dialogs/settingsDialog/settings.model";
 import {
@@ -229,8 +233,9 @@ export class TableViewComponent implements OnInit, OnDestroy {
     private settingsService: SettingsService,
     private translate: TranslateService,
     private contextMenu: NzContextMenuService,
-    private recent: RecentActivityService
+    recent: RecentActivityService
   ) {
+    this.recentAfterChange = new RecentAfterChange(recent);
     const page = this;
     this.host = {
       holders: this.visStorage.holders,
@@ -403,6 +408,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
   }
 
   private tplExecutedSub: Subscription;
+  private recentAfterChange: RecentAfterChange;
 
   /**
    * A new plan started from the home page as a table: the fight is made, the address
@@ -415,7 +421,8 @@ export class TableViewComponent implements OnInit, OnDestroy {
         const url = "/table/" + id + "/" + template;
         this.location.replaceState(url);
         this.fightId = id;
-        this.recent.register({ name: "New", url, source: ActivitySource.Table, id });
+        // listed once a change of it is stored: an empty plan is of no use on the home page
+        this.recentAfterChange.wait({ name: "New", url, source: ActivitySource.Table, id });
         this.load(id);
       },
       error: (error) => {
@@ -1135,6 +1142,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
       changed: () => this.scheduleRefresh(),
       active: (user) => this.ping(user, false),
       reload: (reason) => this.reloadFight(reason),
+      stored: () => this.recentAfterChange.stored(),
       userConnected: (user) => this.notification.showUserConnected(user),
       userDisconnected: (user) => this.notification.showUserDisconnected(user),
     });

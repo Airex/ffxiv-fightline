@@ -56,6 +56,35 @@ export class RecentActivityService {
   }
 }
 
+/**
+ * A plan nobody changed yet is not put among the recent ones: an empty plan is of no
+ * use on the home page. Its entry waits until the server stores its first change.
+ */
+export class RecentAfterChange {
+  private waiting: Partial<IRecentActivity> | null = null;
+
+  constructor(private recent: RecentActivityService) {}
+
+  /** The entry is registered once a change of the plan is stored. */
+  wait(entry: Partial<IRecentActivity>): void {
+    this.waiting = entry;
+  }
+
+  /** The plan got its entry another way (a save, for one): nothing waits any more. */
+  cancel(): void {
+    this.waiting = null;
+  }
+
+  /** The server stored a change of the plan. */
+  stored(): void {
+    const entry = this.waiting;
+    if (entry) {
+      this.waiting = null;
+      this.recent.register(entry);
+    }
+  }
+}
+
 export enum ActivitySource {
   FFLogs,
   Table,

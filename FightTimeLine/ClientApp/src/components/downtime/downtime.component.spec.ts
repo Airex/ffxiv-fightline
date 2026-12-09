@@ -48,4 +48,34 @@ describe("DownTimeComponent", () => {
     expect(component.isColor("rgba(0, 128, 0, 0.4)")).toBe(true);
     expect(component.isPreset).toBe(true);
   });
+
+  it("shows a colour while it is picked and gives it to the phase once, when the picker closes", () => {
+    const component = create();
+    component.onPickerOpen(true);
+    component.pickColor("rgba(10, 20, 30, 0.5)");
+    component.pickColor("rgba(12, 22, 32, 0.5)");
+
+    expect(dispatch).not.toHaveBeenCalled();
+    expect(component.shown).toBe("rgba(12, 22, 32, 0.5)");
+    expect(component.isPreset).toBe(false);
+
+    component.onPickerOpen(false);
+
+    expect(dispatch).toHaveBeenCalledTimes(1);
+    expect(dispatch).toHaveBeenCalledWith("downTimeColor", { id: "p", color: "rgba(12, 22, 32, 0.5)" });
+    expect(component.customOpen).toBe(false);
+  });
+
+  it("changes nothing when the picker closes on the colour the phase has", () => {
+    const component = create();
+    component.onPickerOpen(true);
+    component.pickColor("rgba(0, 128, 0, 0.4)");
+    component.onPickerOpen(false);
+
+    component.onPickerOpen(true);
+    component.onPickerOpen(false);
+
+    expect(dispatch).not.toHaveBeenCalled();
+    expect(component.shown).toBe("rgba(0,128,0,.4)");
+  });
 });

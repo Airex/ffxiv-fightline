@@ -1,5 +1,5 @@
 <div class="sp-hero">
-  <span class="sp-hero-icon band" [style.background]="color || null" aria-hidden="true"></span>
+  <span class="sp-hero-icon band" [style.background]="shown || null" aria-hidden="true"></span>
   <div class="sp-hero-text">
     <h2 class="sp-title">{{ it.comment || ("component.downtime.phase" | translate) }}</h2>
     <div class="sp-sub">
@@ -42,34 +42,32 @@
           (click)="setColor(c)"
         ></button>
       }
-      <button
-        type="button"
-        class="swatch custom"
-        [attr.aria-pressed]="!isPreset"
-        [attr.aria-expanded]="customOpen"
-        [style.background]="!isPreset ? color : null"
-        nz-tooltip
-        [nzTooltipTitle]="'component.downtime.customColor' | translate"
-        [attr.aria-label]="'component.downtime.customColor' | translate"
-        (click)="customOpen = !customOpen"
-        >
-        @if (isPreset) {
-          <span nz-icon nzType="plus"></span>
-        }
-      </button>
+      <!-- any other colour: shown while it is picked, applied once the picker closes -->
+      <nz-color-picker
+        nzFormat="rgb"
+        [nzValue]="color || defaultCustom"
+        [nzFlipFlop]="customSwatch"
+        [nzTitle]="'component.downtime.customColor' | translate"
+        (nzOnChange)="pickColor($event.color.toRgbString())"
+        (nzOnOpenChange)="onPickerOpen($event)"
+      ></nz-color-picker>
+      <ng-template #customSwatch>
+        <button
+          type="button"
+          class="swatch custom"
+          [attr.aria-pressed]="!isPreset"
+          [attr.aria-expanded]="customOpen"
+          [style.background]="!isPreset ? shown : null"
+          nz-tooltip
+          [nzTooltipTitle]="'component.downtime.customColor' | translate"
+          [attr.aria-label]="'component.downtime.customColor' | translate"
+          >
+          @if (isPreset) {
+            <span nz-icon nzType="plus"></span>
+          }
+        </button>
+      </ng-template>
     </div>
-    @if (customOpen) {
-      <div class="picker">
-        <span
-          [colorPicker]="color || 'rgba(213, 221, 246, 0.4)'"
-          cpDialogDisplay="inline"
-          cpOutputFormat="rgba"
-          [cpOKButton]="true"
-          [cpOKButtonText]="'component.downtime.apply' | translate"
-          (colorPickerSelect)="setColor($event); customOpen = false"
-        ></span>
-      </div>
-    }
   </div>
   <div class="sp-line">
     <span class="sp-hint">{{ "component.downtime.removeHint" | translate }}</span>

@@ -42,6 +42,7 @@
   box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
 }
 
-.picker {
-  margin-top: 10px;
+/* the custom swatch is the picker's trigger: it sits in the row as the others do */
+nz-color-picker {
+  display: inline-flex;
 }

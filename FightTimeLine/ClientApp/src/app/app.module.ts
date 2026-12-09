@@ -47,9 +47,7 @@ import { KeyHandlerDirective } from "../helpers/keyHandler.directive";
 import { NoDraftsPipe } from "../helpers/NoDraftsPipe";
 import { PingComponent } from "../components/ping/ping.component";
 import * as Sentry from "@sentry/browser";
-import { AngularSplitModule } from "angular-split";
 import { environment } from "../environments/environment";
-import { ColorPickerDirective } from "ngx-color-picker";
 
 import { NzAlertModule } from "ng-zorro-antd/alert";
 
@@ -63,6 +61,7 @@ import { NzCarouselModule } from "ng-zorro-antd/carousel";
 import { NzCascaderModule } from "ng-zorro-antd/cascader";
 import { NzCheckboxModule } from "ng-zorro-antd/checkbox";
 import { NzCollapseModule } from "ng-zorro-antd/collapse";
+import { NzColorPickerModule } from "ng-zorro-antd/color-picker";
 import { NzNoAnimationModule } from "ng-zorro-antd/core/animation";
 import { NzTransButtonModule } from "ng-zorro-antd/core/trans-button";
 import { NzWaveModule } from "ng-zorro-antd/core/wave";
@@ -100,6 +99,7 @@ import { NzSelectModule } from "ng-zorro-antd/select";
 import { NzSpaceModule } from "ng-zorro-antd/space";
 import { NzSliderModule } from "ng-zorro-antd/slider";
 import { NzSpinModule } from "ng-zorro-antd/spin";
+import { NzSplitterModule } from "ng-zorro-antd/splitter";
 import { NzStatisticModule } from "ng-zorro-antd/statistic";
 import { NzSwitchModule } from "ng-zorro-antd/switch";
 import { NzTableModule } from "ng-zorro-antd/table";
@@ -142,6 +142,7 @@ const zorroModules = [
   NzCascaderModule,
   NzCheckboxModule,
   NzCollapseModule,
+  NzColorPickerModule,
   NzDatePickerModule,
   NzDividerModule,
   NzDrawerModule,
@@ -169,6 +170,7 @@ const zorroModules = [
   NzSliderModule,
   NzSpaceModule,
   NzSpinModule,
+  NzSplitterModule,
   NzStatisticModule,
   NzSwitchModule,
   NzTableModule,
@@ -248,12 +250,10 @@ export function getBaseUrl() {
   bootstrap: [AppComponent],
   imports: [
     MarkdownModule.forRoot(),
-    AngularSplitModule,
     AppRoutingModule,
     BrowserAnimationsModule,
     BrowserModule,
     ClipboardModule,
-    ColorPickerDirective,
     CommonModule,
     DragDropModule,
     FormsModule,
