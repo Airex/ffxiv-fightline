@@ -23,7 +23,7 @@ Wenn der Plan [aus FFLogs importiert](#fflogs) wurde, holt das Laden einer Vorla
 Öffne in einem Plan **Menü → Boss-Vorlagen**. Die Leiste oben im Dialog zeigt, welche Vorlage der Plan verwendet, und enthält die Schaltflächen:
 
 - **Speichern** speichert die aktuellen Boss-Angriffe und Phasen des Plans in der Vorlage, die der Plan verwendet. Die Schaltfläche gibt es nur, wenn diese Vorlage dir gehört.
-- **Als neu speichern** erstellt eine neue Vorlage für den Boss, der im Dialog geöffnet ist. Wähle also zuerst den Boss. Du wirst nach dem Namen der Vorlage gefragt.
+- **Als neu speichern** erstellt eine neue Vorlage für den Boss, der im Dialog geöffnet ist. Wähle also zuerst den Boss. Du wirst nach dem Namen der Vorlage gefragt: Er beginnt mit dem Namen des Bosses, mit einer Zahl, wenn du schon eine Vorlage dieses Namens hast, und der Dialog warnt dich, wenn du einen Namen eingibst, den du schon verwendest. Er zeigt, was gespeichert wird, die Boss-Angriffe und Phasen des Plans, und bleibt offen, bis die Vorlage gespeichert ist. Schlägt das Speichern fehl, kannst du es erneut versuchen, ohne den Namen noch einmal einzugeben. Alle können deine Vorlage finden und laden; nur du kannst sie überschreiben oder löschen.
 
 Du musst angemeldet sein, um eine Vorlage zu speichern. Die Leiste weist darauf hin, wenn du es nicht bist. Deine eigenen Vorlagen kannst du mit dem Papierkorb-Symbol in der Liste löschen. Eine gelöschte Vorlage lässt sich nicht wiederherstellen.
 

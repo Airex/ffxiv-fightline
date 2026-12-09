@@ -1,7 +1,11 @@
-import { Component, inject, Input, ChangeDetectionStrategy } from "@angular/core";
-import { UntypedFormControl } from "@angular/forms";
+import { AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, Inject } from "@angular/core";
 import { NZ_MODAL_DATA, NzModalRef } from "ng-zorro-antd/modal";
+import { BossSaveDialogData, MAX_NAME_LENGTH, nameProblem, sameNameAs } from "./bossSave.model";
 
+/**
+ * Names a new boss template and saves it. It stays open while the server saves, and after a
+ * failure, so the name is not lost; it closes with the name once the template is saved.
+ */
 @Component({
     selector: "bossSaveDialog",
     templateUrl: "./bossSaveDialog.component.html",
@@ -9,30 +13,86 @@ import { NZ_MODAL_DATA, NzModalRef } from "ng-zorro-antd/modal";
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
-
-export class BossSaveDialogComponent {
-  fightNameControl = new UntypedFormControl();
-  @Input() data: string  = inject(NZ_MODAL_DATA);;
+export class BossSaveDialogComponent implements AfterViewInit {
+  readonly maxLength = MAX_NAME_LENGTH;
+  name: string;
+  /** Set by the first Save, so a missing name is shown only once there was a try. */
   submitted = false;
+  saving = false;
+  failed = false;
 
   constructor(
-    public dialogRef: NzModalRef
+    private dialogRef: NzModalRef<BossSaveDialogComponent, string>,
+    @Inject(NZ_MODAL_DATA) public data: BossSaveDialogData,
+    // the modal container is OnPush: the answer of the server does not redraw the dialog by itself
+    private cdr: ChangeDetectorRef
   ) {
-
+    this.name = data.name;
   }
 
-  onSaveClick(): void {
-    this.submitted = true;
-    if (!this.fightNameControl.valid) {
-      this.fightNameControl.markAsTouched({ onlySelf: true });
+  /** The suggested name is selected, so typing replaces it. */
+  ngAfterViewInit(): void {
+    this.focusName();
+  }
+
+  get problem() {
+    return nameProblem(this.name);
+  }
+
+  /** The user's template that already has the name: saving makes another one. */
+  get duplicate(): string | null {
+    return sameNameAs(this.name, this.data.existing);
+  }
+
+  async save(): Promise<void> {
+    if (this.saving) {
       return;
     }
-
-    this.dialogRef.destroy(this.data);
+    this.submitted = true;
+    if (this.problem) {
+      this.focusName();
+      return;
+    }
+    const name = this.name.trim();
+    this.saving = true;
+    this.failed = false;
+    try {
+      await this.data.save(name);
+      this.dialogRef.close(name);
+    } catch (e) {
+      console.error(e);
+      this.failed = true;
+      this.focusName();
+    } finally {
+      this.saving = false;
+      this.cdr.markForCheck();
+    }
   }
 
-  onNoClick(): void {
-    this.dialogRef.destroy();
+  /** Cancel goes back to the templates; not while the server saves, which could still succeed. */
+  cancel(): void {
+    if (!this.saving) {
+      this.dialogRef.destroy();
+    }
   }
 
+  onEnter(event: Event): void {
+    if ((event as KeyboardEvent).isComposing) {
+      return;
+    }
+    event.preventDefault();
+    this.save();
+  }
+
+  hideImage(event: Event): void {
+    (event.target as HTMLElement).style.visibility = "hidden";
+  }
+
+  private focusName(): void {
+    setTimeout(() => {
+      const input = document.getElementById("boss-save-name") as HTMLInputElement | null;
+      input?.focus();
+      input?.select();
+    });
+  }
 }

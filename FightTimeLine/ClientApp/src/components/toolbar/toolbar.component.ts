@@ -117,7 +117,7 @@ export class ToolbarComponent implements OnInit, OnDestroy {
   showWhatsNewInt() {
     this.changeNotesService.load(true)
       .then(value => {
-        this.dialogService.openWhatsNew(null, value);
+        this.dialogService.openWhatsNew(value);
       });
   }
 
@@ -141,16 +141,9 @@ export class ToolbarComponent implements OnInit, OnDestroy {
     this.dialogService.openLogin();
   }
 
+  /** The dialog signs in with the new account itself. */
   register() {
-    this.dialogService.openRegister()
-      .then(result => {
-        if (result) {
-          this.authenticationService
-            .login(result.username, result.password)
-            .subscribe((): void => {
-            });
-        }
-      });
+    this.dialogService.openRegister();
   }
 
   changeTheme() {
@@ -171,7 +164,8 @@ export class ToolbarComponent implements OnInit, OnDestroy {
 
   onLoad(): void {
     if (!this.authenticationService.authenticated) {
-      this.notification.showSignInRequired(() => { this.login(); });
+      // plans are saved to an account: this is where to sign in
+      this.login();
     } else {
       this.dialogService.openLoad();
     }

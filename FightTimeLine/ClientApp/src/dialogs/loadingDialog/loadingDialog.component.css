@@ -1,0 +1,14 @@
+.loading {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  justify-content: center;
+  min-height: 96px;
+  padding: 8px 0;
+}
+
+.text {
+  opacity: 0.75;
+  text-align: center;
+}

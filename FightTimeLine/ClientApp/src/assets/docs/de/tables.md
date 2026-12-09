@@ -5,7 +5,7 @@ Eine Tabelle zeigt den Plan als Liste der Boss-Angriffe, jeweils mit dem, was de
 ## Eine Tabelle öffnen
 
 - **Menü → Als Tabelle öffnen** öffnet die Tabelle in einem neuen Browser-Tab. Sie bleibt live: Änderungen am Plan erscheinen in der Tabelle, auch Änderungen anderer.
-- **Menü → Tabellenansicht** zeigt die Tabelle in einem Fenster über dem Plan. Wähle oben die Vorlage.
+- **Menü → Tabellenansicht** zeigt die Tabelle in einem Fenster über dem Plan. Wähle oben die Tabelle: Das Fenster öffnet sich mit der, die du zuletzt angesehen hast. **In neuem Tab öffnen** öffnet dieselbe Tabelle in einem eigenen Tab, wo du sie bearbeiten kannst.
 - Auf der Startseite öffnet das Tabellen-Symbol neben einem Plan diesen direkt als Tabelle.
 
 ## Die Tabellen

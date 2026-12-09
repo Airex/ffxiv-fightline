@@ -1,0 +1,109 @@
+/* Neutral greys with transparency, as in the other dialogs, so the dialog reads in the light and the dark theme. */
+
+.whats-new {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.hero {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+}
+
+.hero-icon {
+  align-items: center;
+  background: rgba(128, 128, 128, 0.1);
+  border-radius: 8px;
+  display: inline-flex;
+  flex: none;
+  font-size: 18px;
+  height: 40px;
+  justify-content: center;
+  width: 40px;
+}
+
+.hero-title {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.hero-sub {
+  font-size: 12px;
+  margin: 2px 0 0;
+  opacity: 0.65;
+}
+
+.english-only {
+  align-items: flex-start;
+  display: flex;
+  font-size: 12px;
+  gap: 8px;
+  margin: 0;
+  opacity: 0.65;
+}
+
+.english-only i {
+  margin-top: 3px;
+}
+
+.notes {
+  height: min(560px, 62vh);
+  overflow: auto;
+  padding-right: 4px;
+}
+
+.note + .note {
+  border-top: 1px solid rgba(128, 128, 128, 0.2);
+  margin-top: 12px;
+  padding-top: 12px;
+}
+
+.note-date {
+  align-items: center;
+  display: flex;
+  font-size: 14px;
+  font-weight: 600;
+  gap: 8px;
+  margin: 0 0 6px;
+}
+
+.note-date nz-tag {
+  margin: 0;
+}
+
+/* the changelog is a list of sections, each a list of changes */
+.note-body ::ng-deep ul {
+  margin: 0 0 4px;
+  padding-left: 20px;
+}
+
+.note-body ::ng-deep > ul > li {
+  font-weight: 600;
+  margin-top: 6px;
+}
+
+.note-body ::ng-deep > ul > li > ul {
+  font-weight: normal;
+}
+
+.note-body ::ng-deep li li {
+  margin: 2px 0;
+}
+
+.note-body ::ng-deep img {
+  max-width: 100%;
+}
+
+.empty {
+  margin: 24px 0;
+  opacity: 0.65;
+  text-align: center;
+}
+
+.more {
+  margin-top: 8px;
+  padding-left: 0;
+}

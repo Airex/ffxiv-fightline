@@ -10,18 +10,19 @@ Das siehst du in der Adressleiste des Browsers: Sie wechselt auf den Link des Pl
 
 **Menü → Speichern** gibt dem Plan einen Namen und fügt ihn deinem Konto hinzu. Du musst angemeldet sein.
 
-- Gespeicherte Pläne werden auf der Startseite unter **Im Konto gespeichert** und unter **Gespeicherten Plan öffnen** (**Menü → Laden** in einem Plan) aufgelistet, auf jedem Gerät.
-- **Speichern** aktualisiert den Plan unter seinem Namen. **Als neu speichern** erstellt eine Kopie mit neuem Namen und Link, und du arbeitest in der Kopie weiter. Nutze *Als neu speichern* bei einem Plan, den jemand anderes mit dir geteilt hat, um deine eigene Version zu behalten.
-- **Entwurf** in der Liste kennzeichnet Pläne, die du angemeldet begonnen, aber nie unter einem Namen gespeichert hast. Schalte **Entwürfe anzeigen** ein, um sie aufzulisten.
-- Lösche einen Plan aus der Liste mit dem Papierkorb-Symbol.
+- Gespeicherte Pläne werden auf der Startseite unter **Im Konto gespeichert** und unter **Plan öffnen** (**Menü → Laden** in einem Plan) aufgelistet, auf jedem Gerät. Der zuletzt geänderte Plan steht oben. Tippe in das Suchfeld, um einen Plan nach Namen zu finden, und drücke Enter, um den ersten aufgelisteten zu öffnen. Mit Ctrl+Klick öffnest du einen Plan in einem neuen Tab.
+- **Speichern** aktualisiert den Plan unter seinem Namen. **Als Kopie speichern** erstellt eine Kopie mit neuem Namen und Link, und du arbeitest in der Kopie weiter. Einen Plan, den jemand anderes gespeichert hat, kannst du nur als Kopie speichern; so behältst du deine eigene Version.
+- Der Speicherdialog zeigt, was der Plan enthält, und bleibt offen, bis der Plan gespeichert ist. Schlägt das Speichern fehl, kannst du es erneut versuchen, ohne den Namen noch einmal einzugeben.
+- **Entwurf** in der Liste kennzeichnet Pläne, die du angemeldet begonnen, aber nie unter einem Namen gespeichert hast.
+- Um einen Plan zu löschen, zeige in der Liste auf ihn, klicke auf das Papierkorb-Symbol und bestätige.
 
-Um dich anzumelden oder ein Konto zu erstellen, klicke oben rechts auf **Anmelden**.
+Um dich anzumelden oder ein Konto zu erstellen, klicke oben rechts auf **Anmelden**. Sobald du ein Konto erstellt hast, bist du damit angemeldet.
 
 ## Einen Plan teilen
 
 Kopiere den Link aus der Adressleiste und schick ihn weiter.
 
-> **Jeder, der den Link hat, kann den Plan öffnen und ändern.** Behalte ihn innerhalb deiner Gruppe. Um eine Version zu teilen, die andere nicht ändern sollen, nutze zuerst **Als neu speichern** und teile den Link der Kopie.
+> **Jeder, der den Link hat, kann den Plan öffnen und ändern.** Behalte ihn innerhalb deiner Gruppe. Um eine Version zu teilen, die andere nicht ändern sollen, nutze zuerst **Als Kopie speichern** und teile den Link der Kopie.
 
 ## Live zusammenarbeiten
 

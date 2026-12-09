@@ -75,7 +75,6 @@ export class HomeComponent implements OnInit, OnDestroy {
     @Inject("DispatcherPayloads") private dispatcher: S.DispatcherService<DispatcherPayloads>,
     @Inject(Gameserviceprovider.gameServiceToken) public gameService: Gameserviceinterface.IGameService,
     @Inject(fightServiceToken) private fightService: IFightService,
-    private notification: S.ScreenNotificationsService,
     private dialogService: S.DialogService,
     private router: Router,
     private recentService: S.RecentActivityService,
@@ -370,7 +369,8 @@ export class HomeComponent implements OnInit, OnDestroy {
 
   load(): void {
     if (!this.authenticationService.authenticated) {
-      this.notification.showSignInRequired(() => this.signIn());
+      // plans are saved to an account: this is where to sign in
+      this.signIn();
       return;
     }
     this.dialogService.openLoad();

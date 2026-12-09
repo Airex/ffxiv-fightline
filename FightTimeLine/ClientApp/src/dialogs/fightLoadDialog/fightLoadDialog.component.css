@@ -1,46 +1,168 @@
-.importDialogList {
-  height: 290px;
+/* Neutral greys with transparency, as in the other dialogs, so the dialog reads in the light and the dark theme. */
+
+.fight-load {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.hero {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+}
+
+.hero-icon {
+  align-items: center;
+  background: rgba(128, 128, 128, 0.1);
+  border-radius: 8px;
+  display: inline-flex;
+  flex: none;
+  font-size: 18px;
+  height: 40px;
+  justify-content: center;
+  width: 40px;
+}
+
+.hero-title {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.hero-sub {
+  font-size: 12px;
+  margin: 2px 0 0;
+  opacity: 0.65;
+}
+
+.list {
+  border: 1px solid rgba(128, 128, 128, 0.25);
+  border-radius: 6px;
+  height: min(380px, 55vh);
   overflow: auto;
-  scroll-behavior: auto;
 }
 
-:host-context(body.dark) .loadList .ant-list-item:hover {
-  background-color: #646464;
+.state {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  height: 100%;
+  justify-content: center;
+  padding: 16px;
+  text-align: center;
 }
 
-:host-context(body.dark) .loadList .ant-list-item.selected {
-  background-color: #111b26;
+.state > i {
+  font-size: 28px;
+  opacity: 0.4;
 }
 
-.loadList .ant-list-item:hover {
-  background-color: #e6f7ff;
+.state p {
+  margin: 0;
 }
 
-.loadList .ant-list-item {
-  cursor: pointer;
+.state-hint {
+  font-size: 12px;
+  opacity: 0.65;
 }
 
-.action-icon{
-  margin: 0 2px 0 2px;
+.plan {
+  align-items: center;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.15);
+  display: flex;
+  gap: 4px;
+  padding-right: 6px;
 }
 
-.action-icon:hover {
-  transform: scale(1.4)
+.plan:last-child {
+  border-bottom: none;
 }
 
-.forcevisible .action-icon {
-  transform: scale(1.4)
+.plan:hover,
+.plan:focus-within {
+  background: rgba(128, 128, 128, 0.1);
 }
 
-
-nz-list-item span.actions {
-  visibility: hidden;  
+.plan.busy {
+  opacity: 0.6;
 }
 
-nz-list-item:hover span.actions {
-  visibility: visible;
+.plan-link {
+  color: inherit;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 8px 12px;
 }
 
-nz-list-item span.actions.forcevisible {
-  visibility: visible;
+.plan-link:focus-visible {
+  outline: 2px solid #1890ff;
+  outline-offset: -2px;
+}
+
+.plan-name {
+  align-items: center;
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+}
+
+.name-text {
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.draft {
+  flex: none;
+  margin: 0;
+}
+
+.plan-date {
+  font-size: 12px;
+  opacity: 0.65;
+}
+
+/* shown on hover and on keyboard focus; always there on touch screens, which have no hover */
+.remove {
+  flex: none;
+  opacity: 0;
+}
+
+.plan:hover .remove,
+.plan:focus-within .remove,
+.remove.ant-popover-open,
+.remove.ant-btn-loading {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .remove {
+    opacity: 1;
+  }
+}
+
+.footer {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.footer-hint {
+  flex: 1;
+  font-size: 12px;
+  opacity: 0.65;
+  text-align: left;
+}
+
+@media (max-width: 520px) {
+  .footer-hint {
+    display: none;
+  }
 }

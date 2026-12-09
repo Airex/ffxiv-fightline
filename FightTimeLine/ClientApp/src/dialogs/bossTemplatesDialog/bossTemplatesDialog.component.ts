@@ -225,6 +225,8 @@ export class BossTemplatesDialogComponent implements OnInit, AfterViewInit, OnDe
       name: this.encounterName,
       reference: this.encounter!.id,
       isPrivate: false,
+      zone: this.zone?.name,
+      existing: this.allTemplates.filter((t) => t.mine).map((t) => t.name),
       close: () => this.dialogRef.destroy(),
     });
   }

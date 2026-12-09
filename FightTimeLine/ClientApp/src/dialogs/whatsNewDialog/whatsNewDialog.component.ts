@@ -1,9 +1,9 @@
-import { Component, ViewChild, ElementRef, Input, OnInit, inject, ChangeDetectionStrategy } from "@angular/core";
+import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, Inject, ViewChild } from "@angular/core";
+import { TranslateService } from "@ngx-translate/core";
 import { NZ_MODAL_DATA, NzModalRef } from "ng-zorro-antd/modal";
-import { MarkdownService } from "ngx-markdown";
-import { IChangeNote } from "src/services";
+import { IChangeNote } from "../../services/changeNotes.service";
 
-
+/** The latest update first; earlier ones on request, a few at a time. */
 @Component({
     selector: "whatsNewDialog",
     templateUrl: "./whatsNewDialog.component.html",
@@ -11,35 +11,43 @@ import { IChangeNote } from "src/services";
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
+export class WhatsNewDialogComponent implements AfterViewInit {
+  static readonly STEP = 10;
 
-export class WhatsNewDialogComponent implements OnInit {
-
+  readonly notes: IChangeNote[];
   take = 1;
-  @Input() data: IChangeNote[]  = inject(NZ_MODAL_DATA);;
-  @ViewChild("timeline", { static: false }) timeline: ElementRef;
+  /** The notes are written in English only: other languages are told so. */
+  readonly englishOnly: boolean;
+
+  @ViewChild("scroller") scroller: ElementRef<HTMLElement>;
+
   constructor(
     public dialogRef: NzModalRef,
-    private markdownService: MarkdownService
-    ) {
-    this.dialogRef.afterOpen.subscribe(() => {
-      setTimeout(() => {
-        this.timeline.nativeElement.scrollTop = 0;
-      });
-    });
-  }
-  ngOnInit(): void {
-    //  this.markdownService.options. = "/assets/images/changelog/";
-    // this.markdownService.renderer.image = (href: string | null, title: string | null, text: string) => {
-    //   console.log(href, title, text);
-
-    //   return "<img src=\"/assets/images/changelog/" + href + "\" alt=\"" + text + "\"/>";
-    // }
+    @Inject(NZ_MODAL_DATA) notes: IChangeNote[] | null,
+    translate: TranslateService
+  ) {
+    this.notes = [...(notes || [])].sort((a, b) => b.date.getTime() - a.date.getTime());
+    this.englishOnly = !(translate.getCurrentLang() || "en").startsWith("en");
   }
 
-  more(){
-    this.take+=10;
+  get shown(): IChangeNote[] {
+    return this.notes.slice(0, this.take);
   }
 
+  get remaining(): number {
+    return Math.max(0, this.notes.length - this.take);
+  }
 
+  ngAfterViewInit(): void {
+    // the markdown arrives after the dialog opens: the latest update is read from its top
+    setTimeout(() => this.scroller && (this.scroller.nativeElement.scrollTop = 0));
+  }
 
+  more(): void {
+    this.take += WhatsNewDialogComponent.STEP;
+  }
+
+  close(): void {
+    this.dialogRef.destroy();
+  }
 }

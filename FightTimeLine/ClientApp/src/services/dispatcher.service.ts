@@ -11,6 +11,18 @@ type DispatcherEvent<T, U extends EventName<T> = EventName<T>> = {
   payload: T[U];
 };
 
+/** The boss a template is saved for, as the boss templates dialog knows it. */
+export type BossTemplateTarget = {
+  /** The template's name to save over, or the name of the boss for a new one. */
+  name: string;
+  /** The FFLogs encounter. */
+  reference: number;
+  isPrivate: boolean;
+  zone?: string;
+  /** The names of the user's templates of the boss, to tell a new one apart. */
+  existing?: string[];
+};
+
 export type DialogClose = {
   close: () => void;
 };
@@ -30,16 +42,8 @@ export type DispatcherPayloads = {
     abilityMap: AbilityMap;
     attackId: string;
   };
-  bossTemplateSave: DialogClose & {
-    name: string;
-    reference: number;
-    isPrivate: boolean;
-  };
-  bossTemplateSaveAsNew: DialogClose & {
-    name: string;
-    reference: number;
-    isPrivate: boolean;
-  };
+  bossTemplateSave: DialogClose & BossTemplateTarget;
+  bossTemplateSaveAsNew: DialogClose & BossTemplateTarget;
   bossTemplatesLoad: DialogClose & {
     boss: IBoss;
     encounter: number;

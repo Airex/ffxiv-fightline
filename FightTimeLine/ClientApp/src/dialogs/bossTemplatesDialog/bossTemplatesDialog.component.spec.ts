@@ -612,6 +612,21 @@ describe("BossTemplatesDialogComponent", () => {
         expect(savesAsNew[0]).toEqual(expect.objectContaining({ name: "Valigarmanda", reference: 1071, isPrivate: false }));
       });
 
+      // the name dialog suggests a name the user has not used, and warns of one they have
+      it("tells the zone and the names of the user's templates of the boss", () => {
+        signIn("Alice");
+        fightService.getBosses.mockReturnValue(of([
+          entry({ id: "a", name: "Clean kill", owner: "Alice" }),
+          entry({ id: "b", name: "Prog", owner: "Bob" }),
+        ]));
+        const dialog = open(plan());
+
+        openEncounter(dialog, 1071);
+        dialog.saveAsNew();
+
+        expect(savesAsNew[0]).toEqual(expect.objectContaining({ zone: "Trials (Extreme)", existing: ["Clean kill"] }));
+      });
+
       // it used to be saved for no boss at all, and was never listed anywhere again
       it("does not save a new template before a boss is chosen", () => {
         signIn("Alice");

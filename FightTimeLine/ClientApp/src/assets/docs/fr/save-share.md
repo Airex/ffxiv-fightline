@@ -10,18 +10,19 @@ Vous pouvez le voir dans la barre d'adresse du navigateur, qui affiche le lien d
 
 **Menu → Enregistrer** donne un nom au plan et l'ajoute à votre compte. Vous devez être connecté.
 
-- Les plans enregistrés sont listés sous **Enregistrés sur le compte** sur la page d'accueil et dans **Ouvrir un plan enregistré** (**Menu → Charger** dans un plan), sur n'importe quel appareil.
-- **Enregistrer** met à jour le plan sous son nom. **Enregistrer comme nouveau** crée une copie avec un nouveau nom et un nouveau lien, et vous continuez dans la copie. Utilisez *Enregistrer comme nouveau* sur un plan que quelqu'un d'autre vous a partagé, pour garder votre propre version.
-- **Brouillon** dans la liste marque les plans que vous avez commencés en étant connecté mais jamais enregistrés sous un nom. Activez **Afficher les brouillons** pour les lister.
-- Supprimez un plan de la liste avec l'icône de corbeille.
+- Les plans enregistrés sont listés sous **Enregistrés sur le compte** sur la page d'accueil et dans **Ouvrir un plan** (**Menu → Charger** dans un plan), sur n'importe quel appareil. Le dernier plan modifié apparaît en premier. Tapez dans le champ de recherche pour trouver un plan par son nom, puis appuyez sur Entrée pour ouvrir le premier de la liste. Ctrl+clic sur un plan l'ouvre dans un nouvel onglet.
+- **Enregistrer** met à jour le plan sous son nom. **Enregistrer une copie** crée une copie avec un nouveau nom et un nouveau lien, et vous continuez dans la copie. Un plan enregistré par quelqu'un d'autre ne peut être enregistré que comme copie, ce qui vous garde votre propre version.
+- La fenêtre d'enregistrement montre ce que contient le plan et reste ouverte jusqu'à ce qu'il soit enregistré : si l'enregistrement échoue, vous pouvez réessayer sans retaper le nom.
+- **Brouillon** dans la liste marque les plans que vous avez commencés en étant connecté mais jamais enregistrés sous un nom.
+- Pour supprimer un plan, survolez-le dans la liste, cliquez sur l'icône de corbeille et confirmez.
 
-Pour vous connecter ou créer un compte, cliquez sur **Se connecter** en haut à droite.
+Pour vous connecter ou créer un compte, cliquez sur **Se connecter** en haut à droite. Une fois votre compte créé, vous êtes connecté avec.
 
 ## Partager un plan
 
 Copiez le lien depuis la barre d'adresse et envoyez-le.
 
-> **Toute personne qui a le lien peut ouvrir le plan et le modifier.** Gardez-le au sein de votre groupe. Pour partager une version que les autres ne doivent pas modifier, utilisez d'abord **Enregistrer comme nouveau** et partagez le lien de la copie.
+> **Toute personne qui a le lien peut ouvrir le plan et le modifier.** Gardez-le au sein de votre groupe. Pour partager une version que les autres ne doivent pas modifier, utilisez d'abord **Enregistrer une copie** et partagez le lien de la copie.
 
 ## Travailler ensemble en direct
 

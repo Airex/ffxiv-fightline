@@ -1,106 +1,85 @@
-<nz-spin nzTip="{{ 'system.loading' | translate }}" [nzSpinning]="loading">
-  <div style="height: 360px">
-    @if (!loading && container.fights && container.fights.length > 0) {
-      <div>
-        <div style="height: 360px; overflow: auto" customScroll>
-          <nz-list
-            #fights
-            [nzDataSource]="container.fights"
-            [nzRenderItem]="item"
-            nzSize="small"
-            [ngClass]="{ loadList: true }"
-            >
-            <ng-template #item let-item>
-              <nz-list-item [nzActions]="[removeAction]">
-                <nz-list-item-meta
-                  [nzTitle]="nzTitle"
-                  [nzDescription]="nzDescription"
-                  (click)="select(item)"
-                  >
-                  <ng-template #nzTitle>
-                    @if (item.isDraft) {
-                      <span>{{
-                        "dialog.fightLoad.draft" | translate
-                      }}</span>
-                    }
-                    {{ item.name }}
-                  </ng-template>
-                  <ng-template #nzDescription>
-                    @if (!!item.dateCreated) {
-                      <span
-                        >{{ "dialog.fightLoad.created" | translate }}:
-                        {{ item.dateCreated | date : "medium" }}</span
-                        >
-                      }
-                      @if (
-                        !!item.dateModified &&
-                        (item.dateCreated | date : 'medium') !==
-                        (item.dateModified | date : 'medium')
-                        ) {
-                        <span
-                          >
-                          &nbsp;&nbsp;&nbsp;&nbsp;{{
-                          "dialog.fightLoad.lastUpdate" | translate
-                          }}: {{ item.dateModified | date : "medium" }}
-                        </span>
-                      }
-                    </ng-template>
-                  </nz-list-item-meta>
-                  <ng-template #removeAction>
-                    <span class="actions" #actionItem>
-                      <a
-                        nz-popconfirm
-                    nzPopconfirmTitle="{{
-                      'dialog.fightLoad.youSureDeleteFight' | translate
-                    }}"
-                    (nzPopconfirmVisibleChange)="
-                      removevisiblechanged(actionItem, $event)
-                    "
-                        (nzOnConfirm)="remove(item)"
-                        >
-                        <i
-                          nz-icon
-                          nzType="delete"
-                          class="action-icon"
-                          nzTheme="twotone"
-                        ></i>
-                      </a>
-                    </span>
-                  </ng-template>
-                </nz-list-item>
-              </ng-template>
-            </nz-list>
-          </div>
-        </div>
-      }
-      @if (!loading && (!container.fights || container.fights.length === 0)) {
-        <div
-          >
-          <nz-empty></nz-empty>
-        </div>
-      }
+<div class="fight-load">
+  <header class="hero">
+    <span class="hero-icon"><i nz-icon nzType="folder-open" aria-hidden="true"></i></span>
+    <div class="hero-text">
+      <h3 class="hero-title">{{ "dialog.fightLoad.title" | translate }}</h3>
+      <p class="hero-sub">
+        @if (loading) {
+          {{ "system.loading" | translate }}
+        } @else {
+          {{ "dialog.fightLoad.count" | translate: { count: plans.length } }}
+        }
+      </p>
     </div>
-    <div *nzModalFooter>
-      <button nz-button nzType="primary" (click)="onNoClick()" cdkFocusInitial>
-        {{ "dialog.cancel" | translate }}
-      </button>
-    </div>
-  </nz-spin>
+  </header>
 
-  <ng-template #headerTemplate>
-    <div style="display: flex !important">
-      <div class="ant-modal-title">
-        <div class="ng-star-inserted">
-          {{ "dialog.fightLoad.header" | translate }}
-        </div>
+  <nz-input-wrapper class="search">
+    <i nz-icon nzType="search" nzInputPrefix aria-hidden="true"></i>
+    <input nz-input id="fight-load-search" type="search" autocomplete="off"
+      [placeholder]="'dialog.fightLoad.search' | translate" [attr.aria-label]="'dialog.fightLoad.search' | translate"
+      [(ngModel)]="query" (ngModelChange)="filter()" (keydown.enter)="openFirst($event)" />
+  </nz-input-wrapper>
+
+  @if (failure === "remove") {
+    <nz-alert nzType="error" nzShowIcon role="alert" [nzMessage]="'dialog.fightLoad.removeFailed' | translate"></nz-alert>
+  }
+
+  <div class="list" role="list" customScroll>
+    @if (loading) {
+      <div class="state"><nz-spin nzSimple></nz-spin></div>
+    } @else if (failure === "load") {
+      <div class="state">
+        <i nz-icon nzType="cloud" aria-hidden="true"></i>
+        <p>{{ "dialog.fightLoad.loadFailed" | translate }}</p>
+        <button nz-button type="button" (click)="load()"><span>{{ "dialog.fightLoad.retry" | translate }}</span></button>
       </div>
-      <span class="example-spacer"></span>
-      <nz-switch
-        name="asdf"
-        nzCheckedChildren="{{ 'dialog.fightLoad.showDraft' | translate }}"
-        nzUnCheckedChildren="{{ 'dialog.fightLoad.doNotShowDraft' | translate }}"
-        [ngModel]="false"
-        #showDrafts
-      ></nz-switch>
-    </div>
-  </ng-template>
+    } @else if (!plans.length) {
+      <div class="state">
+        <i nz-icon nzType="inbox" aria-hidden="true"></i>
+        <p>{{ "dialog.fightLoad.empty" | translate }}</p>
+        <p class="state-hint">{{ "dialog.fightLoad.emptyHint" | translate }}</p>
+      </div>
+    } @else if (!shown.length) {
+      <div class="state">
+        <i nz-icon nzType="search" aria-hidden="true"></i>
+        <p>{{ "dialog.fightLoad.noMatch" | translate: { query: query.trim() } }}</p>
+      </div>
+    } @else {
+      @for (plan of shown; track plan.id) {
+        <div class="plan" role="listitem" [class.busy]="removing === plan.id">
+          <a class="plan-link" [href]="'/' + plan.id" (click)="open($event, plan)">
+            <span class="plan-name">
+              @if (plan.isDraft) {
+                <nz-tag class="draft">{{ "dialog.fightLoad.draft" | translate }}</nz-tag>
+              }
+              <span class="name-text">{{ plan.name || ("dialog.fightLoad.unnamed" | translate) }}</span>
+            </span>
+            <span class="plan-date"
+              [title]="plan.created ? ('dialog.fightLoad.created' | translate: { date: (plan.created | date: 'medium') }) : ''">
+              @if (plan.updated) {
+                {{ "dialog.fightLoad.updated" | translate: { date: (plan.updated | date: "medium") } }}
+              } @else if (plan.created) {
+                {{ "dialog.fightLoad.created" | translate: { date: (plan.created | date: "medium") } }}
+              }
+            </span>
+          </a>
+          <button nz-button nzType="text" nzDanger type="button" class="remove"
+            [nzLoading]="removing === plan.id" [disabled]="!!removing && removing !== plan.id"
+            [attr.aria-label]="'dialog.fightLoad.delete' | translate: { name: plan.name }"
+            [title]="'dialog.fightLoad.delete' | translate: { name: plan.name }"
+            nz-popconfirm nzPopconfirmPlacement="left" [nzPopconfirmTitle]="'dialog.fightLoad.deleteConfirm' | translate: { name: plan.name }"
+            [nzOkText]="'dialog.fightLoad.deleteOk' | translate" [nzOkButtonProps]="{ nzDanger: true }" (nzOnConfirm)="remove(plan)">
+            @if (removing !== plan.id) {
+              <i nz-icon nzType="delete" aria-hidden="true"></i>
+            }
+          </button>
+        </div>
+      }
+    }
+  </div>
+
+  <div *nzModalFooter class="footer">
+    <span class="footer-hint">{{ "dialog.fightLoad.newTabHint" | translate }}</span>
+    <button nz-button type="button" (click)="close()">{{ "dialog.cancel" | translate }}</button>
+  </div>
+</div>

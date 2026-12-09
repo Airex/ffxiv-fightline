@@ -1,10 +1,23 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component } from "@angular/core";
-import { UntypedFormBuilder, UntypedFormGroup, Validators, UntypedFormControl } from "@angular/forms";
+import { AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, Inject, ViewChild } from "@angular/core";
+import { UntypedFormBuilder, UntypedFormGroup, Validators } from "@angular/forms";
+import { marker } from "@biesbjerg/ngx-translate-extract-marker";
+import { TranslateService } from "@ngx-translate/core";
 import { NzModalRef } from "ng-zorro-antd/modal";
-import { first } from 'rxjs/operators';
+import { ReCaptcha2Component } from "ngx-captcha";
+import { filter, first } from "rxjs/operators";
+import { IAuthenticationService } from "../../services/authentication/authentication.service-interface";
+import { authenticationServiceToken } from "../../services/authentication/authentication.service-provider";
+import { googleLocale } from "../../services/GoogleIdentityService";
 import { UserService } from "../../services/UserService";
+import {
+  MAX_USERNAME_LENGTH, reservedUsernameValidator, usernameAvailableValidator,
+} from "../googleRegisterDialog/googleRegisterDialog.component";
+import { RegisterDialogResult, passwordsMatchValidator } from "./register.model";
 
-
+/**
+ * Makes an account with a name and a password, and signs in with it. A failure keeps the
+ * dialog open; the captcha, which can be used once, is asked again then.
+ */
 @Component({
     selector: "registerDialog",
     templateUrl: "./registerDialog.component.html",
@@ -12,146 +25,128 @@ import { UserService } from "../../services/UserService";
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
-export class RegisterDialogComponent {
-  constructor(
-    private fb: UntypedFormBuilder,
-    public dialogRef: NzModalRef,
-    private userService: UserService,
-    // The modal container of ng-zorro 22 is OnPush: what changes after an answer arrives
-    // is drawn only once this view is marked.
-    private cdr: ChangeDetectorRef) {
-    this.buildForm();
-  }
-
+export class RegisterDialogComponent implements AfterViewInit {
+  readonly maxLength = MAX_USERNAME_LENGTH;
+  readonly siteKey = "6LfToGAUAAAAAKcp3joBgzcqJ3sK_s_WCltAL7Tn";
+  readonly captchaLanguage: string | undefined;
+  readonly captchaTheme: "dark" | "light";
   form: UntypedFormGroup;
   submitted = false;
   loading = false;
-  checkingUser = false;
-  captchaLoaded = false;
-  notRobot = true;
-  private captchaData: string;
+  showPassword = false;
+  /** The key of the text that says why the last try failed. */
+  failure: string | null = null;
+  private waiting = false;
 
-  buildForm() {
-    this.form = this.fb.group({
+  @ViewChild(ReCaptcha2Component) captcha: ReCaptcha2Component;
+
+  constructor(
+    fb: UntypedFormBuilder,
+    public dialogRef: NzModalRef<RegisterDialogComponent, RegisterDialogResult>,
+    private userService: UserService,
+    @Inject(authenticationServiceToken) private authenticationService: IAuthenticationService,
+    translate: TranslateService,
+    // The modal container of ng-zorro 22 is OnPush: what changes after an answer arrives
+    // is drawn only once this view is marked.
+    private cdr: ChangeDetectorRef) {
+    this.captchaLanguage = googleLocale(translate.getCurrentLang());
+    this.captchaTheme = localStorage.getItem("theme") === "dark" ? "dark" : "light";
+    this.form = fb.group({
       username: [
         "",
-        [Validators.required],
-        this.isUserNameUnique.bind(this)],
-      password: [
-        "",
-        [Validators.required]
+        [Validators.required, Validators.maxLength(MAX_USERNAME_LENGTH), reservedUsernameValidator],
+        usernameAvailableValidator((name) => userService.isUserNameRegistered(name))
       ],
-      repeatPassword: [
-        "",
-        [Validators.required, this.matchOtherValidator("password")]
-      ],
-      recaptcha: ['', Validators.required]
-    });
+      password: ["", Validators.required],
+      repeatPassword: ["", Validators.required],
+      recaptcha: ["", Validators.required],
+    }, { validators: passwordsMatchValidator });
   }
 
   get f() { return this.form.controls; }
 
-  isUserNameUnique(control: UntypedFormControl) {
-    const q = new Promise((resolve, reject) => {
-      this.checkingUser = true;
-      setTimeout(() => {
-        this.userService.isUserNameRegistered(control.value).subscribe((val) => {
-          this.checkingUser = false;
-          this.cdr.markForCheck();
-          if (val) {
-            resolve({ isUserNameUnique: !val });
-          }
-          else { resolve(null); }
-        }, () => {
-          this.checkingUser = false;
-          this.cdr.markForCheck();
-          resolve({ isUserNameUnique: true });
-        });
-      });
-    });
-    return q;
+  ngAfterViewInit(): void {
+    setTimeout(() => document.getElementById("register-username")?.focus());
   }
 
-  handleLoad() {
-    this.captchaLoaded = true;
+  /** Whether a field shows its error: once it was left, or after a try. */
+  shows(name: string): boolean {
+    const control = this.f[name];
+    return control.invalid && (control.touched || this.submitted);
   }
 
-  handleSuccess(event: any) {
-    this.notRobot = true;
-    this.captchaData = event;
+  get mismatch(): boolean {
+    return this.form.hasError("mismatch") && (this.f.repeatPassword.touched || this.submitted);
   }
 
-  handleExpire() {
-    this.notRobot = false;
+  togglePassword(): void {
+    this.showPassword = !this.showPassword;
   }
 
-  onRegisterClick() {
+  onEnter(event: Event): void {
+    if ((event as KeyboardEvent).isComposing) {
+      return;
+    }
+    event.preventDefault();
+    this.onRegisterClick();
+  }
+
+  onRegisterClick(): void {
+    if (this.loading) {
+      return;
+    }
     this.submitted = true;
-
-    // stop here if form is invalid
-    if (this.form.invalid || !this.notRobot) {
-
-      Object.keys(this.form.controls).forEach(it => {
-        this.form.controls[it].markAsTouched({ onlySelf: true });
-      });
+    if (this.form.pending) {
+      // the name is being checked: go on once it is
+      if (!this.waiting) {
+        this.waiting = true;
+        this.form.statusChanges.pipe(filter((status) => status !== "PENDING"), first()).subscribe(() => {
+          this.waiting = false;
+          this.onRegisterClick();
+          this.cdr.markForCheck();
+        });
+      }
+      return;
+    }
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
       return;
     }
 
     this.loading = true;
-
-
-    this.userService.createUser(this.f.username.value, this.f.password.value, this.captchaData)
+    this.failure = null;
+    const username = (this.f.username.value as string).trim();
+    const password = this.f.password.value as string;
+    this.userService.createUser(username, password, this.f.recaptcha.value)
       .pipe(first())
-      .subscribe(
-        data => {
-          this.dialogRef.destroy({ username: this.f.username.value, password: this.f.password.value });
-        },
-        error => {
+      .subscribe({
+        next: () => this.signIn(username, password),
+        error: (error) => {
+          console.error(error);
           this.loading = false;
+          // a captcha answer is good for one try
+          this.f.recaptcha.reset("");
+          this.captcha?.resetCaptcha();
+          this.failure = marker("dialog.register.failed");
           this.cdr.markForCheck();
-        });
+        }
+      });
   }
-  onNoClick() {
+
+  /** The account is made: a failed sign-in closes too, and the login dialog is opened after. */
+  private signIn(username: string, password: string): void {
+    this.authenticationService.login(username, password)
+      .pipe(first())
+      .subscribe({
+        next: () => this.dialogRef.destroy({ username, signedIn: true }),
+        error: (error) => {
+          console.error(error);
+          this.dialogRef.destroy({ username, signedIn: false });
+        }
+      });
+  }
+
+  onNoClick(): void {
     this.dialogRef.destroy();
   }
-
-  matchOtherValidator(otherControlName: string) {
-
-    let thisControl: UntypedFormControl;
-    let otherControl: UntypedFormControl;
-
-    return function matchOtherValidate(control: UntypedFormControl) {
-
-      if (!control.parent) {
-        return null;
-      }
-
-      // Initializing the validator.
-      if (!thisControl) {
-        thisControl = control;
-        otherControl = control.parent.get(otherControlName) as UntypedFormControl;
-        if (!otherControl) {
-          throw new Error('matchOtherValidator(): other control is not found in parent group');
-        }
-        otherControl.valueChanges.subscribe(() => {
-          thisControl.updateValueAndValidity();
-        });
-      }
-
-      if (!otherControl) {
-        return null;
-      }
-
-      if (otherControl.value !== thisControl.value) {
-        return {
-          matchOther: true
-        };
-      }
-
-      return null;
-
-    };
-
-  }
 }
-

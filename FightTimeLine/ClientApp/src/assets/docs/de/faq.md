@@ -6,11 +6,11 @@ Nein. Du kannst Pläne ohne Konto erstellen, importieren und teilen. Melde dich 
 
 ### Ich habe den Tab geschlossen. Ist mein Plan weg?
 
-Nein. Jede Änderung wird gespeichert, sobald du sie machst. Öffne den Link des Plans erneut oder finde ihn auf der Startseite unter **Auf diesem Gerät**. Wenn du angemeldet warst, steht er außerdem als *Entwurf* unter **Gespeicherten Plan öffnen**, wenn **Entwürfe anzeigen** eingeschaltet ist.
+Nein. Jede Änderung wird gespeichert, sobald du sie machst. Öffne den Link des Plans erneut oder finde ihn auf der Startseite unter **Auf diesem Gerät**. Wenn du angemeldet warst, steht er außerdem als *Entwurf* unter **Gespeicherten Plan öffnen**.
 
 ### Jemand hat meinen Plan geändert.
 
-Jeder mit dem Link eines Plans kann ihn ändern, und **Rückgängig** nimmt nur deine eigenen Änderungen zurück, nicht die der anderen. Um eine Version zu sichern, öffne **Menü → Speichern** und erstelle mit **Als neu speichern** eine Kopie. Teile den Link der Kopie dann nur mit Personen, denen du vertraust. Siehe [Speichern, Teilen und Koop](#save-share).
+Jeder mit dem Link eines Plans kann ihn ändern, und **Rückgängig** nimmt nur deine eigenen Änderungen zurück, nicht die der anderen. Um eine Version zu sichern, öffne **Menü → Speichern** und erstelle mit **Als Kopie speichern** eine Kopie. Teile den Link der Kopie dann nur mit Personen, denen du vertraust. Siehe [Speichern, Teilen und Koop](#save-share).
 
 ### Ich kann eine Fähigkeit nicht dort platzieren, wo ich will.
 
