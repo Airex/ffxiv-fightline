@@ -40,6 +40,10 @@ namespace FightTimeLine
                services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                    .AddJwtBearer(options =>
                    {
+                        // keep "sub" as it is: the site reads the user from it. Clearing the map of
+                        // JwtSecurityTokenHandler (Program.Main) no longer does it, the bearer
+                        // handler reads tokens with JsonWebTokenHandler since .NET 8
+                        options.MapInboundClaims = false;
                         options.TokenValidationParameters = TokenIssuer.ValidationParameters(Configuration);
                    });
 
@@ -69,13 +73,12 @@ namespace FightTimeLine
                );
 
                services.AddSignalR().AddJsonProtocol();
-               var serverVersion = new MySqlServerVersion(new Version(5, 7, 0));
                services.AddDbContextPool<FightTimelineDataContext>(builder =>
                {
                     builder.ConfigureWarnings(warnings => warnings
                          .Ignore(CoreEventId.ContextInitialized)
                          .Ignore(CoreEventId.ContextDisposed));
-                    builder.UseMySql(Configuration.GetConnectionString("Default"), serverVersion);
+                    builder.UseMySQL(Configuration.GetConnectionString("Default"));
                });
 
                // In production, the Angular files will be served from this directory
