@@ -50,6 +50,7 @@ import { PingComponent } from "../../components/ping/ping.component";
 import {
   ActivitySource,
   RecentActivityService,
+  RecentAfterChange,
 } from "src/services/RecentActivitiesService";
 import {
   DispatcherPayloads,
@@ -104,6 +105,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
   toolsManager = new ToolsManager();
   private presenterManager: PresenterManager;
   jobs = this.gameService.jobRegistry.getJobs();
+  private recentAfterChange = new RecentAfterChange(this.recent);
   private worker: Worker;
   private reloading = false;
 
@@ -616,6 +618,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
       )
       .then((result) => {
         if (result !== null && result !== undefined) {
+          this.recentAfterChange.cancel();
           this.recent.register({
             name: result.name,
             url: "/" + result.id.toLowerCase(),
@@ -726,7 +729,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
         (value) => {
           this.fightId = value.id;
           this.location.replaceState("/" + value.id);
-          this.recent.register({
+          this.recentAfterChange.wait({
             name: "New",
             url: "/" + value.id.toLowerCase(),
             source: ActivitySource.Timeline,
@@ -754,13 +757,6 @@ export class FightLineComponent implements OnInit, OnDestroy {
       this.fightService.getFight(id).subscribe(
         (fight: M.IFight) => {
           if (fight) {
-            this.recent.register({
-              id: fight.id,
-              name: fight.name,
-              source: ActivitySource.Timeline,
-              url: "/" + fight.id.toLowerCase(),
-            });
-
             const settings = this.settingsService.load();
             this.presenterManager.setSettings(settings);
 
@@ -836,6 +832,18 @@ export class FightLineComponent implements OnInit, OnDestroy {
                   this.planArea.refresh();
                   ref.close();
                   return;
+                }
+                const entry = {
+                  id: fight.id,
+                  name: fight.name,
+                  source: ActivitySource.Timeline,
+                  url: "/" + fight.id.toLowerCase(),
+                };
+                // never saved and never changed: listed once it is
+                if (fight.data || (page && page.items && page.items.length)) {
+                  this.recent.register(entry);
+                } else {
+                  this.recentAfterChange.wait(entry);
                 }
                 // after the fight is loaded: the window ends at its last boss attack
                 this.planArea.setInitialWindow(
@@ -1018,6 +1026,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
       changed: () => this.planArea.refresh(),
       active: (user) => this.ping(user, false),
       reload: (reason) => this.reloadFight(reason),
+      stored: () => this.recentAfterChange.stored(),
       userConnected: (user) => this.notification.showUserConnected(user),
       userDisconnected: (user) => this.notification.showUserDisconnected(user),
     });

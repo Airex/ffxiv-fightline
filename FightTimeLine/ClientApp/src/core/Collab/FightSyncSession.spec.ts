@@ -101,6 +101,42 @@ describe("FightSyncSession sending", () => {
     expect(a.replica.items).toEqual(["0", "1", "2", "3"]);
   });
 
+  it("tells when the server stored commands made here, and not before", async () => {
+    const server = running();
+    const stores: number[] = [];
+    const sim = new SimPeer(server, fight, "A", new ListReplica(), {
+      stored: (count) => stores.push(count),
+    });
+    sim.connect();
+    sim.session.start(server.page(fight, 0).lastId);
+    const replica = new ListReplica();
+
+    sim.session.submit(replica.make("1"));
+    sim.session.submit(replica.make("2"));
+    await sim.arrive();
+    expect(stores).toEqual([]);
+
+    await quiesce([sim]);
+    expect(stores).toEqual([1, 1]);
+  });
+
+  it("tells that commands are stored also after the fight was left", async () => {
+    const server = running();
+    const stores: number[] = [];
+    const sim = new SimPeer(server, fight, "A", new ListReplica(), {
+      stored: (count) => stores.push(count),
+    });
+    sim.connect();
+    sim.session.start(server.page(fight, 0).lastId);
+
+    sim.session.submit(new ListReplica().make("1"));
+    sim.session.detach();
+    await quiesce([sim]);
+
+    expect(stored(server)).toEqual(["0", "1"]);
+    expect(stores).toEqual([1]);
+  });
+
   it("asks the server what a command follows when the server did not tell", async () => {
     // the server has not stored a command of the fight since it started
     const server = new FakeServer();

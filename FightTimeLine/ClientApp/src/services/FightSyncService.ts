@@ -24,6 +24,11 @@ export interface IFightSyncHandlers {
    * it has to be loaded again.
    */
   reload(reason: SyncFailure): void;
+  /**
+   * The server stored changes made on the page. Told also after the fight was left
+   * (`close`, or another `open`), for what was made before.
+   */
+  stored?(): void;
   /** Somebody made a change. `user` is what IHubUser has as origin, or as id. */
   active?(user: string): void;
   userConnected?(user: M.IHubUser): void;
@@ -100,6 +105,7 @@ export class FightSyncService {
         remote: (from) => {
           if (this.current === session && from) { handlers.active?.(from); }
         },
+        stored: () => handlers.stored?.(),
         failed: (reason) => {
           if (this.current === session) { handlers.reload(reason); }
         },

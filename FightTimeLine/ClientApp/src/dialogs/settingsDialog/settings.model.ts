@@ -133,6 +133,14 @@ export const COLOR_TYPES: readonly LabeledKey<keyof IColorsSettings>[] = [
   { key: "Utility", labelKey: marker("dialog.settings.tabs.colors.type.Utility") },
 ];
 
+/** The title of the presets of the colour picker: the default colours. */
+export const COLOR_PRESETS_KEY = marker("dialog.settings.tabs.colors.defaults");
+
+/** The default colours, each once and in the order of the types, to offer in the colour picker. */
+export function presetColors(defaults: IColorsSettings): string[] {
+  return Array.from(new Set(COLOR_TYPES.map((t) => defaults[t.key]).filter((c): c is string => !!c)));
+}
+
 /** The roles of the import sort order, as stored in `sortOrderAfterImport`. */
 export const ROLES: readonly { name: string; labelKey: string; icon: string }[] = [
   { name: "Tank", labelKey: marker("dialog.settings.tabs.fflogs.role.Tank"), icon: "/assets/images/JobIcons/clear_tank.png" },

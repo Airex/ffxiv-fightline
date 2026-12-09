@@ -4,7 +4,7 @@ import { BossDownTimeMap } from "../../core/Maps/BossDownTimeMap";
 import { Utils } from "../../core/Utils";
 import { DispatcherPayloads, DispatcherService } from "../../services/dispatcher.service";
 import { ISidePanelComponent, SIDEPANEL_DATA, SidepanelParams } from "../sidepanel/ISidePanelComponent";
-import { formatGap, PHASE_COLORS, sameColor } from "../sidepanel/sidepanel.model";
+import { DEFAULT_PHASE_COLOR, formatGap, PHASE_COLORS, sameColor } from "../sidepanel/sidepanel.model";
 
 @Component({
     selector: "downtime-area",
@@ -23,7 +23,15 @@ export class DownTimeComponent implements OnDestroy, ISidePanelComponent {
   length: string;
   /** The comment was changed and not saved: a change of the plan does not put the saved one back over it. */
   modified = false;
+  /** The colour picker is open. */
   customOpen = false;
+  /** What the picker opens on for a phase that has no colour. */
+  readonly defaultCustom = DEFAULT_PHASE_COLOR;
+  /**
+   * The colour being picked. The picker reports every step of a drag: the phase gets
+   * the colour once, when the picker closes, as one change to undo.
+   */
+  draft: string | null = null;
   private sub: Subscription;
 
   constructor(
@@ -43,8 +51,29 @@ export class DownTimeComponent implements OnDestroy, ISidePanelComponent {
     return this.data.mode === "default";
   }
 
+  /** The colour shown: the one being picked, else the phase's. */
+  get shown(): string {
+    return this.draft || this.color;
+  }
+
   get isPreset(): boolean {
-    return !this.color || this.colors.some(c => sameColor(c, this.color));
+    return !this.shown || this.colors.some(c => sameColor(c, this.shown));
+  }
+
+  pickColor(color: string): void {
+    this.draft = color;
+  }
+
+  onPickerOpen(open: boolean): void {
+    this.customOpen = open;
+    if (open) {
+      return;
+    }
+    const draft = this.draft;
+    this.draft = null;
+    if (draft && !sameColor(draft, this.color)) {
+      this.setColor(draft);
+    }
   }
 
   isColor(c: string): boolean {

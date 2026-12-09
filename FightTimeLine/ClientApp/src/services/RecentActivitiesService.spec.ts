@@ -1,5 +1,5 @@
 import { LocalStorageService } from "./LocalStorageService";
-import { ActivitySource, RecentActivityService } from "./RecentActivitiesService";
+import { ActivitySource, RecentActivityService, RecentAfterChange } from "./RecentActivitiesService";
 
 describe("RecentActivityService.register", () => {
   let service: RecentActivityService;
@@ -50,5 +50,44 @@ describe("RecentActivityService.register", () => {
     service.register({ id: "a", name: "A", url: "/a" });
 
     expect(service.load().activities.map((a) => a.id)).toEqual(["b", "a"]);
+  });
+});
+
+describe("RecentAfterChange", () => {
+  let service: RecentActivityService;
+  let later: RecentAfterChange;
+
+  beforeEach(() => {
+    localStorage.clear();
+    service = new RecentActivityService(new LocalStorageService());
+    later = new RecentAfterChange(service);
+  });
+
+  it("lists a plan only once a change of it is stored", () => {
+    later.wait({ id: "a", name: "New", url: "/a", source: ActivitySource.Timeline });
+    expect(service.load().activities).toEqual([]);
+
+    later.stored();
+
+    expect(service.load().activities.map((a) => a.id)).toEqual(["a"]);
+  });
+
+  it("lists it once, not again with every change", () => {
+    later.wait({ id: "a", name: "New", url: "/a" });
+    later.stored();
+    service.register({ id: "a", name: "My plan", url: "/a" });
+
+    later.stored();
+
+    expect(service.load().activities.map((a) => a.name)).toEqual(["My plan"]);
+  });
+
+  it("does not list a plan that got its entry another way", () => {
+    later.wait({ id: "a", name: "New", url: "/a" });
+    later.cancel();
+
+    later.stored();
+
+    expect(service.load().activities).toEqual([]);
   });
 });

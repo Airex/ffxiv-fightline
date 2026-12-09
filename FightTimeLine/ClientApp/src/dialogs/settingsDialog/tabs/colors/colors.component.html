@@ -1,11 +1,14 @@
 <ul class="colors">
   @for (t of types; track trackKey($index, t)) {
     <li class="color">
-      <button type="button" class="swatch" [class.empty]="!colors[t.key]" [style.background]="colors[t.key] || null"
-        [colorPicker]="colors[t.key] || ''" (colorPickerChange)="colors[t.key] = $event" [cpPresetColors]="presetColors" cpPosition="bottom" cpOutputFormat="hex"
-        cpAlphaChannel="disabled"
-        [attr.aria-label]="(t.labelKey | translate) + ': ' + (colors[t.key] || ('dialog.settings.tabs.colors.none' | translate))">
-      </button>
+      <nz-color-picker nzFormat="hex" nzDisabledAlpha [nzValue]="colors[t.key] || ''" [nzFlipFlop]="swatch"
+        [nzPresets]="presets(presetLabel)" [nzTitle]="t.labelKey | translate"
+        (nzOnChange)="colors[t.key] = $event.color.toHexString()"></nz-color-picker>
+      <ng-template #swatch>
+        <button type="button" class="swatch" [class.empty]="!colors[t.key]" [style.background]="colors[t.key] || null"
+          [attr.aria-label]="(t.labelKey | translate) + ': ' + (colors[t.key] || ('dialog.settings.tabs.colors.none' | translate))">
+        </button>
+      </ng-template>
       <span class="color-name">{{ t.labelKey | translate }}</span>
       <span class="preview" aria-hidden="true">
         <span class="preview-bar" [style.background]="colors[t.key] || null"></span>
@@ -26,3 +29,4 @@
     </li>
   }
 </ul>
+<ng-template #presetLabel>{{ presetsKey | translate }}</ng-template>
