@@ -3,6 +3,7 @@ import { ChangeBossAttackCommand } from "./commands/ChangeBossAttackCommand";
 import { DamageType, IBoss, IBossAbility, SettingsEnum, defaultFilter, defaultView } from "./Models";
 import { Utils } from "./Utils";
 import { JobStanceMap } from "./Maps/index";
+import { drawnAsPoint } from "./FightTimeLineController";
 
 function createFightLine() {
   localStorage.setItem("lang", "en");
@@ -236,6 +237,46 @@ describe("FightTimeLineController ability usages", () => {
     expect(provoke.getSettingOfType("boolean")).toBeUndefined();
   });
 
+  it("turns damage oGCDs already in the plan into points when the view asks for it", () => {
+    const fightLine = createFightLine();
+    const presenter = (fightLine.controller as any).presenterManager;
+    const geirskogul = addUsage(fightLine, "DRG", "Geirskogul", "0:10");
+    const feint = addUsage(fightLine, "DRG", "Feint", "0:20");
+    const type = (usage: any) => (fightLine.holders.itemUsages.get(usage.id) as any).item.type;
+    expect([type(geirskogul), type(feint)]).toEqual(["range", "range"]);
+
+    presenter.view = { ...presenter.view, ogcdAsPoints: true };
+    fightLine.controller.applyView(presenter.view);
+    // Geirskogul has no statuses at all: before, only abilities with an empty list were turned
+    expect([type(geirskogul), type(feint)]).toEqual(["point", "range"]);
+
+    presenter.view = { ...presenter.view, ogcdAsPoints: false };
+    fightLine.controller.applyView(presenter.view);
+    expect([type(geirskogul), type(feint)]).toEqual(["range", "range"]);
+  });
+
+  it("adds a damage oGCD as a point with the view on, and an ability with an effect as a bar", () => {
+    const fightLine = createFightLine();
+    const ability = (name: string) => fightLine.holders.abilities.getByParentAndAbility("DRG", name)
+      ?? (fightLine.controller.addJob("DRG", "DRG"), fightLine.holders.abilities.getByParentAndAbility("DRG", name));
+
+    expect(drawnAsPoint(ability("Geirskogul").ability, true)).toBe(true);
+    expect(drawnAsPoint(ability("Geirskogul").ability, false)).toBe(false);
+    expect(drawnAsPoint(ability("Feint").ability, true)).toBe(false);
+  });
+
+  it("draws a job label with a chevron that follows collapsing and a closed name", () => {
+    const fightLine = createFightLine();
+    fightLine.controller.addJob("WAR", "WAR");
+    const label = () => (fightLine.holders.jobs.get("WAR") as any).item.content as HTMLElement;
+
+    expect(label().querySelector(".expand-sign").classList.contains("collapsed")).toBe(false);
+    expect(label().querySelector(".jobName").children.length).toBe(0);
+
+    fightLine.controller.toggleJobCollapsed("WAR");
+    expect(label().querySelector(".expand-sign").classList.contains("collapsed")).toBe(true);
+  });
+
   it("escapes the note shown in the tooltip of a usage", () => {
     const fightLine = createFightLine();
     const usage = addUsage(fightLine, "WAR", "Rampart", "0:10", [
@@ -453,6 +494,21 @@ describe("FightTimeLineController jobs", () => {
       end: Utils.getDateFromOffset("0:40"),
     }));
   }
+
+  it("removes several jobs as one step to undo", () => {
+    const fightLine = createFightLine();
+    fightLine.controller.addJob("war", "WAR");
+    fightLine.controller.addJob("whm", "WHM");
+    fightLine.controller.addJob("sch", "SCH");
+
+    fightLine.controller.removeJobs(["war", "sch"]);
+
+    expect(fightLine.holders.jobs.getAll().map((j) => j.id)).toEqual(["whm"]);
+
+    fightLine.controller.undo();
+
+    expect(fightLine.holders.jobs.getAll().map((j) => j.id).sort()).toEqual(["sch", "war", "whm"]);
+  });
 
   it("removes the stances of a job that is removed, and puts them back on undo", () => {
     const fightLine = createFightLine();

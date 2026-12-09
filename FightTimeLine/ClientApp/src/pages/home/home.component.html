@@ -204,6 +204,19 @@
               <kbd>N</kbd>
             </button>
           </li>
+          <!-- a table is read only on a phone: nothing to start there -->
+          @if (canEditTables) {
+            <li>
+              <button type="button" class="action" (click)="newTable()">
+                <i nz-icon nzType="table" aria-hidden="true"></i>
+                <span class="action-text">
+                  <span class="action-name">{{ "home.startTable" | translate }}</span>
+                  <span class="action-desc">{{ "home.startTableDesc" | translate }}</span>
+                </span>
+                <kbd>G</kbd>
+              </button>
+            </li>
+          }
           @if (gameService.showImport) {
             <li>
               <button type="button" class="action" (click)="importFromFFLogs()">

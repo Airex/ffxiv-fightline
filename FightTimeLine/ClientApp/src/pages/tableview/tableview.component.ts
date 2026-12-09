@@ -34,6 +34,7 @@ import { ILocalOp } from "../../core/UndoRedo";
 import { SyncFailure } from "../../core/Collab/FightSyncSession";
 import { DescriptiveTemplate } from "../../core/ExportTemplates/DescriptiveTemplate";
 import * as ExportModels from "../../core/ExportModels";
+import { tableWidth } from "../../core/ExportModels";
 import { VisStorageService } from "../../services/VisStorageService";
 import { IFightSerializeData } from "../../core/SerializeController";
 import { MitigationsTemplate } from "../../core/ExportTemplates/MitigationsTemplate";
@@ -63,6 +64,9 @@ import {
   TableCellEditor,
 } from "../../core/TableActions";
 import { isCompactScreen } from "../fightline/planArea/planArea.model";
+import { ActivitySource, RecentActivityService } from "../../services/RecentActivitiesService";
+import { JobToAdd } from "../../core/Parties";
+import { SettingsSectionId } from "../../dialogs/settingsDialog/settings.model";
 import {
   actionForKey,
   buildMenu,
@@ -179,6 +183,13 @@ export class TableViewComponent implements OnInit, OnDestroy {
   editing: Editing = null;
   private editFocused = false;
 
+  /** what the states of the cells mean, when the table has some */
+  legend: ExportModels.ITableLegendEntry[] = [];
+  /** a table with columns kept at the left scrolls sideways on its own */
+  scrollX: string | null = null;
+  /** The width of each column, for a table with grouped columns. */
+  widthConfig: (string | null)[] = [];
+
   showIcon = true;
   showOffset = false;
   showText = true;
@@ -217,7 +228,8 @@ export class TableViewComponent implements OnInit, OnDestroy {
     public sync: S.FightSyncService,
     private settingsService: SettingsService,
     private translate: TranslateService,
-    private contextMenu: NzContextMenuService
+    private contextMenu: NzContextMenuService,
+    private recent: RecentActivityService
   ) {
     const page = this;
     this.host = {
@@ -351,6 +363,10 @@ export class TableViewComponent implements OnInit, OnDestroy {
       const template = r.template as string;
       if (id && template) {
         this.template = template;
+        if (id.toLowerCase() === "new") {
+          this.startNew(template);
+          return;
+        }
         this.fightId = id;
         this.load(id);
       }
@@ -367,6 +383,8 @@ export class TableViewComponent implements OnInit, OnDestroy {
     dispatcher.on("similarAllClick").subscribe((value) => {
       this.sidepanel.setItems(this.fightLineController.getItems(value));
     });
+
+    dispatcher.on("removeJob").subscribe((id) => this.removeJob(id));
 
     dispatcher.on("abilityClick").subscribe((value) => {
       this.sidepanel.setItems(this.fightLineController.getItems([value]));
@@ -385,6 +403,62 @@ export class TableViewComponent implements OnInit, OnDestroy {
   }
 
   private tplExecutedSub: Subscription;
+
+  /**
+   * A new plan started from the home page as a table: the fight is made, the address
+   * becomes its own, and it is loaded as any other.
+   */
+  private startNew(template: string): void {
+    this.fightService.newFight("").subscribe({
+      next: (fight) => {
+        const id = fight.id.toLowerCase();
+        const url = "/table/" + id + "/" + template;
+        this.location.replaceState(url);
+        this.fightId = id;
+        this.recent.register({ name: "New", url, source: ActivitySource.Table, id });
+        this.load(id);
+      },
+      error: (error) => {
+        console.error(error);
+        this.notification.showUnableToLoadFight(() => {});
+      },
+    });
+  }
+
+  /** "Add job" of the top bar: a table builds a party as the plan does. */
+  addJob(jobName: string): void {
+    this.fightLineController.addJob(null, jobName, undefined, null, false);
+  }
+
+  /** The × of a job's header, or Remove in its side panel: the job and what it uses go, as one step to undo. */
+  removeJob(id: string, $event?: MouseEvent): void {
+    $event?.stopPropagation();
+    if (!this.editable || !this.visStorage.holders.jobs.get(id)) {
+      return;
+    }
+    this.fightLineController.removeJob(id);
+    this.clearSelection();
+    this.sidepanel.setSidePanel(null);
+  }
+
+  /** Adds members of a saved party, with their names and stats, as one step to undo. */
+  addPartyMembers(jobs: JobToAdd[]): void {
+    this.fightLineController.addJobs(jobs);
+  }
+
+  /** Removes the jobs of a party member clicked again in Add Job, as one step to undo. */
+  removeJobs(ids: string[]): void {
+    if (!this.editable) {
+      return;
+    }
+    this.fightLineController.removeJobs(ids);
+    this.clearSelection();
+    this.sidepanel.setSidePanel(null);
+  }
+
+  openSettings(section?: SettingsSectionId): void {
+    this.dialogService.openSettings(section);
+  }
 
   load(id: string) {
     this.dialogService.executeWithLoading(marker("system.loading"), (ref) => {
@@ -434,6 +508,8 @@ export class TableViewComponent implements OnInit, OnDestroy {
                     (a) => a.place === "table"
                   );
                 }
+                this.legend = this.tpl.getLegend();
+                this.resizeHandler();
                 this.tplExecutedSub = this.tpl.onExecuted.subscribe((data) => {
                   this.fightLineController.combineAndExecute([data]);
                 });
@@ -637,8 +713,14 @@ export class TableViewComponent implements OnInit, OnDestroy {
       jobRegistry: this.gameService.jobRegistry,
       options: this.currentOptions,
       holders: this.visStorage.holders,
+      translate: (key, params) => this.translate.instant(key, params),
     } as ExportTemplateContext;
     this.set = this.tpl.buildTable(context);
+    const pinned = this.set.columns.some((c) => c.sticky);
+    this.scrollX = pinned ? tableWidth(this.set.columns) : null;
+    // ng-zorro takes a width per header cell of the first row, whatever it spans:
+    // a table of grouped columns gives the width of each column itself
+    this.widthConfig = pinned ? this.set.columns.map((c) => c.width || null) : [];
     this.rows = this.set.rows.map((row) => this.rowView(row));
 
     // what was selected or edited may be gone, as when someone else removed it
@@ -778,6 +860,31 @@ export class TableViewComponent implements OnInit, OnDestroy {
       this.selectedId = target.itemId || row.attack.id;
     }
     this.contextMenu.create(event, this.actionMenu);
+    this.closeMenuOnClickOutside();
+  }
+
+  private stopMenuWatch?: () => void;
+
+  /**
+   * Closes the menu on a click outside it. ng-zorro waits for the click to reach the
+   * document, which a click on the table never does: the table stops it there to select
+   * what was clicked. So the click is caught on its way down instead.
+   */
+  private closeMenuOnClickOutside(): void {
+    this.stopMenuWatch?.();
+    const onClick = (e: MouseEvent) => {
+      // the menu, and its submenus, are drawn in the overlay
+      if ((e.target as Element)?.closest?.(".cdk-overlay-container")) {
+        return;
+      }
+      this.stopMenuWatch?.();
+      this.contextMenu.close();
+    };
+    document.addEventListener("click", onClick, true);
+    this.stopMenuWatch = () => {
+      document.removeEventListener("click", onClick, true);
+      this.stopMenuWatch = undefined;
+    };
   }
 
   runAction(action: TableAction, choice?: TableActionChoice) {
@@ -1079,9 +1186,10 @@ export class TableViewComponent implements OnInit, OnDestroy {
     this.stopSession();
   }
 
-  @HostListener("window:resize", ["$event"])
-  resizeHandler(event: any) {
-    this.tableHeight = event.target.innerHeight - 100 + "px";
+  @HostListener("window:resize")
+  resizeHandler() {
+    // the legend takes a line above the table
+    this.tableHeight = window.innerHeight - (this.legend.length ? 128 : 100) + "px";
   }
 
   trackByName(_: number, item: ExportModels.IExportColumn): string {
@@ -1100,6 +1208,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
     if (this.tplExecutedSub) {
       this.tplExecutedSub.unsubscribe();
     }
+    this.stopMenuWatch?.();
     this.contextMenu.close();
     // leave the fight session, as the timeline page does: otherwise its
     // handlers keep applying remote commands after this page is gone

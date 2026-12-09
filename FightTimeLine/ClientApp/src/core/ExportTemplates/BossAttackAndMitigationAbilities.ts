@@ -2,8 +2,10 @@ import {
   AttackRowExportTemplate,
   ExportTemplateContext,
 } from "../BaseExportTemplate";
+import { marker } from "@biesbjerg/ngx-translate-extract-marker";
 import {
   BooleanOptionsSetting,
+  ITableLegendEntry,
   ITableOptions,
   ITableOptionSettings,
   TableOptionSettingType,
@@ -20,7 +22,8 @@ import {
 } from "./Columns/AttackNameColumn";
 import { BossTargetColumn } from "./Columns/BossTargetColumn";
 import { JobWithActionsColumn } from "./Columns/JobWithActionsColumn";
-import { MitigationsCombinedColumn } from "./Columns/MitigationsCombinedColumn";
+import { MitigationCache } from "./Columns/MitigationsCombinedColumn";
+import { MitigationSummaryColumn } from "./Columns/MitigationSummaryColumn";
 import { TimeColumn } from "./Columns/TimeColumn";
 
 type OptionsType = [string[], string[], boolean, boolean, number | undefined];
@@ -54,7 +57,7 @@ export class BossAttackAndMitigationAbilities extends AttackRowExportTemplate {
 
     const columnsFilter: TagsOptionsSetting = {
       name: OptionNames.ColumnsFilter,
-      defaultValue: ["time", "attack", "damage"],
+      defaultValue: ["time", "attack", "damage", "mitigations"],
       displayName: "Columns Filter",
       visible: true,
       kind: TableOptionSettingType.Tags,
@@ -64,7 +67,7 @@ export class BossAttackAndMitigationAbilities extends AttackRowExportTemplate {
           { id: "attack", checked: true, text: "Attack" },
           { id: "damage", checked: true, text: "Damage" },
           { id: "target", checked: false, text: "Target" },
-          { id: "mitigations", checked: false, text: "Mitigations" },
+          { id: "mitigations", checked: true, text: "Mitigations" },
           { id: "tags", checked: false, text: "Tags" },
         ],
       },
@@ -98,6 +101,17 @@ export class BossAttackAndMitigationAbilities extends AttackRowExportTemplate {
     return "Defensive abilities";
   }
 
+  /** What the cells of the abilities mean. */
+  public override getLegend(): ITableLegendEntry[] {
+    return [
+      { state: "covered", labelKey: marker("tableview.legend.covered") },
+      { state: "continued", labelKey: marker("tableview.legend.continued") },
+      { state: "available", labelKey: marker("tableview.legend.available") },
+      { state: "cooldown", labelKey: marker("tableview.legend.cooldown") },
+      { state: "death", labelKey: marker("tableview.legend.death") },
+    ];
+  }
+
   getOptions(options: ITableOptions, names: string[]): OptionsType {
     const result = options && names.map((s) => options[s]);
     return result as OptionsType;
@@ -129,15 +143,22 @@ export class BossAttackAndMitigationAbilities extends AttackRowExportTemplate {
       : () => false;
 
     const columnPresent = createColumnPresentFunction(columnsFilter);
+    const t = context.translate;
+    // the attacks the table has rows for, as buildTable picks them
+    const ffSource = context.options?.["fflogs"] ? "cast" : "damage";
+    const isRow = (attack: BossAttackMap) => attack.isForFfLogs(ffSource);
 
     const colTemplates: IColumnTemplate<BossAttackMap>[] = [
-      columnPresent("time", () => new TimeColumn()),
+      columnPresent("time", () => new TimeColumn(true)),
       columnPresent(
         "attack",
-        () => new AttackNameColumn(context.presenter, attackColor)
+        () => new AttackNameColumn(context.presenter, attackColor, true)
       ),
-      columnPresent("damage", () => new AttackDamageColumn()),
-      columnPresent("mitigations", () => new MitigationsCombinedColumn()),
+      columnPresent("damage", () => new AttackDamageColumn(true)),
+      columnPresent(
+        "mitigations",
+        () => new MitigationSummaryColumn(new MitigationCache(), t)
+      ),
       columnPresent("target", () => new BossTargetColumn()),
       columnPresent("tags", () => new AttackTagsColumn()),
       ...jobs
@@ -156,7 +177,9 @@ export class BossAttackAndMitigationAbilities extends AttackRowExportTemplate {
                   AbilityType.PartyDefense ||
                 (ab.abilityType & AbilityType.PartyShield) ===
                   AbilityType.PartyShield ||
-                soloMitigationsFilter(ab)
+                soloMitigationsFilter(ab),
+              isRow,
+              t
             )
         ),
     ].filter(Boolean);

@@ -192,6 +192,16 @@ describe("bossTemplates.model", () => {
       expect(preview.items[0].content).toContain("&lt;img");
     });
 
+    it("names the damage type of an attack only from a known type", () => {
+      const preview = toPreview(template([
+        attack({ offset: "00:10", type: 2 }),
+        attack({ offset: "00:20", type: "constructor" }),
+        attack({ offset: "00:30", type: 7 }),
+      ]));
+
+      expect(preview.items.map(i => i.className)).toEqual(["bossAttack Magical", "bossAttack", "bossAttack"]);
+    });
+
     it("takes only a colour for a colour", () => {
       const preview = toPreview(template(
         [attack({ offset: "00:10", color: "red" }), attack({ offset: "00:20", color: "red x\" onmouseover=\"alert(1)" })],

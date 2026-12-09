@@ -166,7 +166,7 @@
   font-size: 12px;
 }
 
-/* in the plan already: it can be added again, as any job */
+/* in the plan already: a click removes it. Under the pointer the tick turns into a cross */
 .member.in-plan {
   background: none;
   border-color: var(--line);
@@ -174,6 +174,23 @@
 
 .member-check {
   color: var(--healer);
+}
+
+.member-remove {
+  display: none;
+  color: #e5484d;
+}
+
+.member.in-plan:hover {
+  border-color: #e5484d;
+}
+
+.member.in-plan:hover .member-check {
+  display: none;
+}
+
+.member.in-plan:hover .member-remove {
+  display: inline-block;
 }
 
 /* ---- Jobs by role ---- */

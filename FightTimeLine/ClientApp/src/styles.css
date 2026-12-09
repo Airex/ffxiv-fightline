@@ -46,14 +46,6 @@ body.dark {
   background-color: hsla(0, 0%, 15%, 1) !important;
 }
 
-body.dark .vis-labelset .vis-label {
-  color: #f5f5f5 !important;
-}
-
-body.dark .vis-time-axis .vis-text {
-  color: #f5f5f5 !important;
-}
-
 .custom-scroll::-webkit-scrollbar-track {
   -webkit-box-shadow: inset 0 0 6px rgba(255, 255, 255, 0.3);
   box-shadow: inset 0 0 6px rgba(255, 255, 255, 0.3);
@@ -137,12 +129,6 @@ body.dark .ant-table-body::-webkit-scrollbar-thumb {
   border: 2px solid white;
 }
 
-.jobName {
-  pointer-events: none;
-  margin-left: 3px;
-  vertical-align: middle;
-}
-
 body {
   margin: 0;
   font-family: Helvetica Neue, Helvetica, Arial, sans-serif;
@@ -199,127 +185,6 @@ app,
   margin-right: 0px !important;
 }
 
-.progress-wrapper-fl {
-  width: 100%;
-  height: 16px;
-  position: relative;
-  overflow: hidden;
-  display: flex;
-}
-
-.progress-wrapper-fl.rows {
-  width: 100%;
-  height: 16px;
-  position: relative;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
-
-.progress-fl {
-  /* width: 60%; */
-  height: 100%;
-  position: relative;
-  /* left: 0; */
-  /* top: 0; */
-  background-color: #63ed63;
-  margin-bottom: 0px;
-  display: flex;
-  /* margin-top: -16px; */
-}
-
-.progress-fl-offset {
-  /* width: 60%; */
-  height: 100%;
-  position: relative;
-  /* left: 0; */
-  /* top: 0; */
-  background-color: #b5aeaf;
-  margin-bottom: 0px;
-  /* margin-top: -16px; */
-}
-
-.progress-wrapper-fl.note:after {
-  content: "";
-  left: 0;
-  top: 0;
-  position: absolute;
-  -webkit-clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
-  clip-path: polygon(100% 0, 0 0, 0 100%);
-  background: #000000;
-  width: 9px;
-  height: 9px;
-}
-
-.vis-item.compact .progress-wrapper-fl {
-  height: 3px;
-}
-
-.vis-item.ability .vis-item-content {
-  padding: 0;
-}
-
-.vis-item.stance .vis-item-content {
-  padding: 0;
-}
-
-.vis-group-level-unknown-but-gte1 {
-  border: none;
-  background: #ffffff !important;
-  padding-left: 0px !important;
-}
-
-.vis-item.availability .vis-item-content {
-  padding: 0;
-}
-
-.vis-item.ability .vis-item-overflow {
-  display: none;
-}
-
-.vis-item.stance .vis-item-overflow {
-  height: 16px;
-  font-size: 10px;
-}
-
-.vis-item.availability .vis-item-overflow {
-  height: 16px;
-  font-size: 10px;
-}
-
-.downtime .vis-item-content {
-  bottom: 0px !important;
-  font-size: 12px;
-  font-style: italic;
-  padding-bottom: 1px !important;
-  white-space: pre-line;
-}
-
-body.dark .downtime .vis-item-content {
-  bottom: 0px !important;
-  font-size: 12px;
-  font-style: italic;
-  color: white;
-  padding-bottom: 1px !important;
-  white-space: pre-line;
-}
-
-.vis-item.targets {
-  background-color: rgb(243, 71, 71) !important;
-}
-
-.abilityIcon {
-  width: 16px;
-  height: 16px;
-  pointer-events: none;
-}
-
-.tooltipAbilityIcon {
-  width: 36px;
-  height: 36px;
-  margin-right: 3px;
-}
-
 /* .mat-raised-button { */
 /*   line-height: 30px !important; */
 /*   min-width: 60px !important; */
@@ -338,15 +203,6 @@ body.dark .downtime .vis-item-content {
   margin-top: 7px;
 }
 
-.abilityName {
-  padding-left: 2px;
-  vertical-align: middle;
-}
-
-.vis-item.notCovered .name {
-  color: red;
-}
-
 .example-icon {
   padding: 0 14px;
 }
@@ -355,11 +211,159 @@ body.dark .downtime .vis-item-content {
   flex: 1 1 auto;
 }
 
-.expand-sign {
-  margin-right: 4px;
-  font-family: "Times New Roman";
-  font-size: "12px";
+.zones-list mat-pseudo-checkbox {
+  display: none;
 }
+
+.avatar-container {
+  font: 10px/30px Helvetica, Arial, sans-serif !important;
+}
+
+.ant-drawer-content {
+  background-color: #ffffffbb;
+}
+
+.ant-drawer-content-wrapper {
+  margin-top: 44px;
+  height: calc(100% - 44px) !important;
+}
+
+.bot-logo {
+  z-index: 10000;
+  font-size: 12px;
+  position: fixed;
+  width: 300px;
+  height: 18px;
+  bottom: 3px;
+  right: 3px;
+}
+
+.bot-logo:hover {
+  visibility: collapse;
+}
+
+/* on a plan the axis runs along the bottom: the credit takes the empty corner under the names */
+body:has(planarea) .bot-logo {
+  left: 6px;
+  right: auto;
+  bottom: 1px;
+  width: 162px;
+  height: auto;
+  color: var(--tl-muted);
+  font-size: 9px;
+  line-height: 10px;
+}
+
+.ant-tag.tableview {
+  padding: 0 2px !important;
+}
+
+/* ---- Plan timelines (vis-timeline) ------------------------------------- */
+/* Colours of the boss and party timelines (and the boss templates preview). The dark set follows
+   the theme switch, which puts the class "dark" on body. */
+
+:root {
+  --tl-bg: #ffffff;
+  --tl-label-bg: #fafbfc;
+  --tl-band: rgba(15, 23, 42, 0.035);
+  --tl-hover: rgba(15, 23, 42, 0.05);
+  --tl-line: #eceff3;
+  --tl-grid-minor: #f1f3f5;
+  --tl-grid-major: #dadee4;
+  --tl-text: #1f2329;
+  --tl-muted: #868d98;
+  --tl-item-bg: #e7edfa;
+  --tl-item-border: #b3c4ea;
+  --tl-effect: #5bcf6b;
+  --tl-offset: #bdb7b8;
+  --tl-note: #262626;
+  --tl-accent: #1677ff;
+  --tl-select: #faad14;
+  --tl-select-bg: #fff3cc;
+  --tl-attack: #8aa4f0;
+  --tl-buff: rgba(36, 36, 119, 0.12);
+  --tl-tooltip-bg: #ffffff;
+  --tl-shadow: 0 4px 14px rgba(15, 23, 42, 0.14), 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+body.dark {
+  --tl-bg: #1b1c1f;
+  --tl-label-bg: #202125;
+  --tl-band: rgba(255, 255, 255, 0.04);
+  --tl-hover: rgba(255, 255, 255, 0.06);
+  --tl-line: #2b2d32;
+  --tl-grid-minor: #26282c;
+  --tl-grid-major: #3b3e45;
+  --tl-text: #e3e5e8;
+  --tl-muted: #8d939c;
+  --tl-item-bg: #263450;
+  --tl-item-border: #405a8f;
+  --tl-effect: #3fae55;
+  --tl-offset: #5e5a5b;
+  --tl-note: #f0f0f0;
+  --tl-select-bg: #4a3a12;
+  --tl-attack: #6582dc;
+  --tl-buff: rgba(140, 160, 255, 0.12);
+  --tl-tooltip-bg: #2a2c31;
+  --tl-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+}
+
+/* frame, grid and axis: thin and quiet, so the items carry the colour */
+
+.vis-timeline {
+  border: 0;
+  background-color: var(--tl-bg);
+  color: var(--tl-text);
+}
+
+.vis-panel.vis-bottom,
+.vis-panel.vis-center,
+.vis-panel.vis-left,
+.vis-panel.vis-right,
+.vis-panel.vis-top {
+  border-color: var(--tl-grid-major);
+}
+
+.vis-panel.vis-left {
+  min-width: 173px !important;
+  background-color: var(--tl-label-bg);
+}
+
+.vis-panel .vis-shadow {
+  box-shadow: 0 0 6px rgba(0, 0, 0, 0.25);
+}
+
+.vis-labelset .vis-label {
+  color: var(--tl-text);
+  border-bottom-color: var(--tl-line);
+}
+
+.vis-foreground .vis-group {
+  border-bottom-color: var(--tl-line);
+}
+
+.vis-time-axis .vis-grid.vis-minor {
+  border-color: var(--tl-grid-minor);
+}
+
+.vis-time-axis .vis-grid.vis-major {
+  border-color: var(--tl-grid-major);
+}
+
+.vis-time-axis .vis-text {
+  color: var(--tl-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  padding: 2px 4px;
+}
+
+.vis-group-level-unknown-but-gte1 {
+  border: none;
+  background: var(--tl-bg) !important;
+  padding-left: 0px !important;
+}
+
+/* group labels: a job is a tinted band, its abilities are indented under it */
 
 .vis-label.vis-nesting-group .vis-inner {
   height: 23px !important;
@@ -390,10 +394,6 @@ body.dark .downtime .vis-item-content {
   display: none;
 }
 
-.vis-panel.vis-left {
-  min-width: 173px !important;
-}
-
 planArea .vis-label.vis-group-level-0 {
   height: 23px;
   padding-left: 0px !important;
@@ -404,132 +404,226 @@ planarea .vis-label.vis-group-level-0 .vis-inner {
   width: 100%;
 }
 
-planarea .vis-label.vis-group-level-0.selected {
-  background-color: #fff785;
+planarea .vis-labelset .vis-label .vis-inner.vis-hidden {
+  padding: 0;
+  min-width: 168px !important;
 }
 
-body.dark planarea .vis-label.vis-group-level-0.selected {
-  background-color: #fff785;
-  color: #000000 !important;
+planarea .vis-label.job,
+planarea .vis-foreground .vis-group.job {
+  background-color: var(--tl-band);
+}
+
+planarea .vis-label.job .jobName {
+  font-weight: 600;
+}
+
+planarea .vis-labelset .vis-label:hover {
+  background-color: var(--tl-hover);
+}
+
+planarea .vis-label.vis-group-level-0.selected {
+  background-color: color-mix(in srgb, var(--tl-select) 22%, transparent);
+  box-shadow: inset 3px 0 0 var(--tl-select);
+}
+
+planarea .vis-foreground .vis-group.selected {
+  background-color: color-mix(in srgb, var(--tl-select) 8%, transparent);
+}
+
+planarea .vis-label .abilityIcon {
+  border-radius: 3px;
+}
+
+.abilityIcon {
+  width: 16px;
+  height: 16px;
+  pointer-events: none;
 }
 
 .vis-label.vis-nesting-group .abilityIcon {
   margin-right: 2px;
 }
 
-.vis-label.vis-nesting-group .jobName {
+.jobName {
+  pointer-events: none;
+  margin-left: 4px;
   vertical-align: middle;
 }
 
+.abilityName {
+  padding-left: 4px;
+  vertical-align: middle;
+}
+
+/* a chevron that points down when the job is open and right when it is collapsed */
+.expand-sign {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 2px;
+  color: var(--tl-muted);
+  vertical-align: middle;
+  text-align: center;
+  line-height: 10px;
+}
+
+.expand-sign::before {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg);
+}
+
+.expand-sign.collapsed::before {
+  transform: rotate(-45deg);
+}
+
 planarea .vis-label.boss .vis-inner {
-  font-size: 35px !important;
-  padding: 1px !important;
-  padding-left: 2px !important;
-  min-height: 50px;
-  font-weight: bold;
+  position: absolute;
+  top: auto;
+  bottom: 6px;
+  left: 0;
+  height: auto !important;
   min-width: 168px !important;
-  top: calc(100% - 50px);
-  position: relative;
+  padding: 0 !important;
+  padding-left: 10px !important;
+  color: var(--tl-muted);
+  font-size: 11px !important;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
-.vis-item.bossAttack .vis-item-content {
-  padding: 2px !important;
-  font-size: 12px;
+/* items */
+
+.vis-item {
+  color: var(--tl-text);
+  border-color: var(--tl-item-border);
+  background-color: var(--tl-item-bg);
 }
 
-/* "red", "blue", "pink","purple","green" */
+.vis-item.vis-range {
+  border-radius: 3px;
+}
+
+.vis-item.ability .vis-item-visible-frame {
+  border-radius: 2px;
+  overflow: hidden;
+}
 
 .vis-item.vis-selected {
-  border-color: #ffc200 !important;
-  background-color: #fff785 !important;
+  border-color: var(--tl-select) !important;
+  background-color: var(--tl-select-bg) !important;
+  box-shadow: 0 0 0 1px var(--tl-select);
   z-index: 2;
 }
 
-.vis-item.bossAttack.pink {
-  background-color: pink;
-  border-color: palevioletred;
-}
-.vis-item.vis-background.bossAttack.pink {
-  background-color: palevioletred;
-  border-color: palevioletred;
+.vis-item.vis-line.vis-selected,
+.vis-item.vis-dot.vis-selected {
+  box-shadow: none;
 }
 
-.vis-item.bossAttack.red {
-  background-color: rgb(255 106 106);
-  border-color: rgb(255 0 0);
-}
-.vis-item.vis-background.bossAttack.red {
-  background-color: rgb(255 0 0);
-  border-color: rgb(255 0 0);
+.vis-item.vis-point.vis-selected {
+  background-color: transparent !important;
+  box-shadow: none;
 }
 
-.vis-item.bossAttack.blue {
-  background-color: rgb(146, 181, 255);
-  border-color: rgb(53, 56, 255);
-}
-.vis-item.vis-background.bossAttack.blue {
-  background-color: rgb(53, 56, 255);
-  border-color: rgb(53, 56, 255);
+.vis-item.ability .vis-item-content,
+.vis-item.stance .vis-item-content,
+.vis-item.availability .vis-item-content {
+  padding: 0;
 }
 
-.vis-item.bossAttack.purple {
-  background-color: rgb(234 165 255);
-  border-color: rgb(231 0 220);
+.vis-item.ability .vis-item-overflow {
+  display: none;
 }
 
-.vis-item.vis-background.bossAttack.purple {
-  background-color: rgb(231 0 220);
-  border-color: rgb(231 0 220);
+.vis-item.stance .vis-item-overflow,
+.vis-item.availability .vis-item-overflow {
+  height: 16px;
+  font-size: 10px;
 }
 
-.vis-item.bossAttack.green {
-  background-color: rgb(75, 255, 68);
-  border-color: rgb(0, 112, 9);
+.vis-item.loaded {
+  background-color: #59d4d8;
 }
 
-.vis-item.vis-background.bossAttack.green {
-  background-color: rgb(0, 112, 9);
-  border-color: rgb(0, 112, 9);
+.vis-item.targets {
+  background-color: rgb(243, 71, 71) !important;
 }
 
-.vis-item.bossAttack.orange {
-  background-color: rgb(255, 166, 0);
-  border-color: rgb(165, 78, 8);
-}
-
-.vis-item.vis-background.bossAttack.orange {
-  background-color: rgb(165, 78, 8);
-  border-color: rgb(165, 78, 8);
-}
-
-.vis-item.bossAttack.silver {
-  background-color: rgb(168, 168, 168);
-  border-color: rgb(119, 118, 118);
-}
-
-.vis-item.vis-background.bossAttack.silver {
-  background-color: rgb(119, 118, 118);
-  border-color: rgb(119, 118, 118);
-}
-
-.vis-item .vis-delete {
-  top: -7px;
+.vis-item.vis-background.targets {
+  height: 2px !important;
 }
 
 .vis-item.buffMap {
-  background-color: rgba(36, 36, 119, 0.15);
+  background-color: var(--tl-buff);
 }
+
+/* the cooldown bar of a use: the offset, then the effects, then the rest of the cooldown */
+
+.progress-wrapper-fl {
+  width: 100%;
+  height: 16px;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+}
+
+.progress-wrapper-fl.rows {
+  flex-direction: column;
+}
+
+.progress-fl {
+  height: 100%;
+  position: relative;
+  background-color: var(--tl-effect);
+  margin-bottom: 0px;
+  display: flex;
+}
+
+.progress-fl-offset {
+  height: 100%;
+  position: relative;
+  background-color: var(--tl-offset);
+  margin-bottom: 0px;
+}
+
+/* a use with a note shows a corner */
+.progress-wrapper-fl.note:after {
+  content: "";
+  left: 0;
+  top: 0;
+  position: absolute;
+  clip-path: polygon(100% 0, 0 0, 0 100%);
+  background: var(--tl-note);
+  width: 8px;
+  height: 8px;
+  z-index: 1;
+}
+
+.vis-item.compact .progress-wrapper-fl {
+  height: 3px;
+}
+
+/* a use drawn as a point (oGCDs as points) */
 
 .vis-item.vis-point .vis-item.vis-dot.ability {
   top: -13px !important;
-  border-color: #63ed63;
+  border-color: var(--tl-effect);
   margin-left: -8px !important;
 }
 
-.vis-item.vis-point.compact .vis-item.vis-dot.ability {
-  top: -5px !important;
+.vis-item.vis-point.vis-selected .vis-item.vis-dot.ability {
+  top: -13px !important;
+  border-color: var(--tl-select);
 }
 
+.vis-item.vis-point.compact .vis-item.vis-dot.ability,
 .vis-item.vis-point.compact.vis-selected .vis-item.vis-dot.ability {
   top: -5px !important;
 }
@@ -538,31 +632,8 @@ planarea .vis-label.boss .vis-inner {
   border-width: 3px;
 }
 
-.vis-item.vis-point.vis-selected .vis-item.vis-dot.ability {
-  top: -13px !important;
-  border-color: #ffc200;
-}
-
 .vis-item.vis-point.compact-view-ability .vis-item-content {
   padding: 1px !important;
-}
-
-.vis-item.vis-background.bossAttack {
-  background-color: #97b0f8;
-}
-
-.vis-item.vis-background.bossAttack.selected {
-  background-color: #ffc200 !important;
-  z-index: 2;
-}
-
-planarea .vis-item.vis-dot.bossAttack {
-  visibility: hidden !important;
-}
-
-planarea .vis-labelset .vis-label .vis-inner.vis-hidden {
-  padding: 0;
-  min-width: 168px !important;
 }
 
 .compact-view-icon {
@@ -570,62 +641,105 @@ planarea .vis-labelset .vis-label .vis-inner.vis-hidden {
   height: 16px;
 }
 
-.vis-item.vis-background.targets {
-  height: 2px !important;
+/* boss attacks: a tinted chip in the boss timeline and a thin line across the party.
+   --ba is the colour the attack was given; without one the attack takes --tl-attack. */
+
+.bossAttack.red { --ba: #f04848; }
+.bossAttack.blue { --ba: #3d6cf0; }
+.bossAttack.pink { --ba: #e0679b; }
+.bossAttack.purple { --ba: #c044dd; }
+.bossAttack.green { --ba: #2ea03b; }
+.bossAttack.orange { --ba: #ee8a00; }
+.bossAttack.silver { --ba: #8c8c8c; }
+
+.vis-item.vis-box.bossAttack {
+  border-radius: 4px;
+  border-color: var(--ba, var(--tl-attack));
+  background-color: color-mix(in srgb, var(--ba, var(--tl-attack)) 26%, var(--tl-bg));
+}
+
+.vis-item.vis-line.bossAttack {
+  border-color: var(--ba, var(--tl-attack));
+}
+
+.vis-item.bossAttack .vis-item-content {
+  padding: 1px 6px !important;
+  font-size: 11px;
+  line-height: 16px;
+}
+
+/* the damage type is a dot before the name */
+.vis-item.bossAttack .vis-item-content > div {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.vis-item.bossAttack.vertical .vis-item-content > div {
+  flex-direction: column;
+}
+
+.vis-item.bossAttack.vertical .name {
+  writing-mode: vertical-lr;
+  transform: rotate(180deg);
 }
 
 .marker {
-  height: 1px;
-  margin-bottom: 1px;
+  display: none;
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
 }
 
 .bossAttack.Physical.vis-box.vis-item .marker {
-  background-color: red;
+  display: block;
+  background-color: #e8383d;
 }
 
 .bossAttack.Magical.vis-box.vis-item .marker {
-  background-color: blue;
+  display: block;
+  background-color: #2f5ff0;
 }
 
-.vis-onUpdateTime-tooltip {
-  width: auto !important;
+.vis-item.notCovered .name {
+  color: #e8383d;
 }
 
-.boss-timeline .vis-onUpdateTime-tooltip {
-  width: auto !important;
-  padding: 1px !important;
-  font-size: 10px;
+.vis-item.vis-background.bossAttack {
+  background-color: var(--ba, var(--tl-attack));
+  opacity: 0.75;
 }
 
-.downtime.green {
-  background-color: #008000;
-  background-color: rgba(0, 128, 0, 0.4);
+.vis-item.vis-background.bossAttack.selected {
+  background-color: var(--tl-select) !important;
+  opacity: 1;
+  z-index: 2;
 }
 
-.downtime.pink {
-  background-color: #ffc0cb;
-  background-color: rgba(255, 192, 203, 0.4);
+planarea .vis-item.vis-dot.bossAttack {
+  visibility: hidden !important;
 }
 
-.downtime.yellow {
-  background-color: #ffff00;
-  background-color: rgba(255, 255, 0, 0.4);
+/* phases (downtimes) */
+
+.downtime .vis-item-content {
+  bottom: 0px !important;
+  color: var(--tl-text);
+  font-size: 11px;
+  font-style: italic;
+  padding-bottom: 1px !important;
+  white-space: pre-line;
 }
 
-.downtime.orange {
-  background-color: #ffa500;
-  background-color: rgba(255, 165, 0, 0.4);
-}
+.downtime.green { background-color: rgba(0, 128, 0, 0.4); }
+.downtime.pink { background-color: rgba(255, 192, 203, 0.4); }
+.downtime.yellow { background-color: rgba(255, 255, 0, 0.4); }
+.downtime.orange { background-color: rgba(255, 165, 0, 0.4); }
+.downtime.red { background-color: rgba(255, 0, 0, 0.4); }
+.downtime.aqua { background-color: rgba(0, 255, 255, 0.4); }
 
-.downtime.red {
-  background-color: #ff0000;
-  background-color: rgba(255, 0, 0, 0.4);
-}
-
-.downtime.aqua {
-  background-color: #00ffff;
-  background-color: rgba(0, 255, 255, 0.4);
-}
+/* availability of an ability */
 
 .availability.available {
   background: repeating-linear-gradient(
@@ -660,14 +774,65 @@ planarea .vis-labelset .vis-label .vis-inner.vis-hidden {
   background-color: red;
 }
 
+/* markers of a phase being made */
+
 .vis-custom-time {
   z-index: 100 !important;
   cursor: w-resize;
+  background-color: var(--tl-accent);
 }
 
-.vis-item.bossAttack.vertical .name {
-  writing-mode: vertical-lr;
-  transform: rotate(180deg);
+/* the delete button of a selected item: a small round chip beside it */
+
+.vis-item .vis-delete {
+  top: 50%;
+  right: -20px;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border-radius: 50%;
+  background: #ff4d4f;
+  box-shadow: var(--tl-shadow);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: translateY(-50%);
+}
+
+.vis-item .vis-delete:after {
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.vis-item .vis-delete:hover {
+  background: #d9363e;
+}
+
+/* tooltips: on hover, and the time while an item is dragged */
+
+div.vis-tooltip {
+  font-family: inherit;
+  font-size: 12px;
+  color: var(--tl-text);
+  background-color: var(--tl-tooltip-bg);
+  border: 1px solid var(--tl-line);
+  border-radius: 6px;
+  box-shadow: var(--tl-shadow);
+  padding: 4px 8px;
+}
+
+div.vis-tooltip p {
+  margin: 0;
+}
+
+.tooltipAbilityIcon {
+  width: 28px;
+  height: 28px;
+  margin-right: 6px;
+  border-radius: 4px;
+  vertical-align: middle;
 }
 
 .boss-timeline .vis-tooltip {
@@ -675,47 +840,21 @@ planarea .vis-labelset .vis-label .vis-inner.vis-hidden {
   z-index: 10000 !important;
 }
 
-.boss-timeline .vis-tooltip p {
-  margin: 0;
+.vis-item .vis-onUpdateTime-tooltip {
+  width: auto !important;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--tl-text);
+  color: var(--tl-bg);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  box-shadow: var(--tl-shadow);
+  transition: none;
 }
 
-.zones-list mat-pseudo-checkbox {
-  display: none;
-}
-
-.vis-item.loaded {
-  background-color: #59d4d8;
-}
-
-.avatar-container {
-  font: 10px/30px Helvetica, Arial, sans-serif !important;
-}
-
-.ant-drawer-content {
-  background-color: #ffffffbb;
-}
-
-.ant-drawer-content-wrapper {
-  margin-top: 44px;
-  height: calc(100% - 44px) !important;
-}
-
-.bot-logo {
-  z-index: 10000;
-  font-size: 12px;
-  position: fixed;
-  width: 300px;
-  height: 18px;
-  bottom: 3px;
-  right: 3px;
-}
-
-.bot-logo:hover {
-  visibility: collapse;
-}
-
-.ant-tag.tableview {
-  padding: 0 2px !important;
+.boss-timeline .vis-onUpdateTime-tooltip {
+  padding: 1px 4px !important;
+  font-size: 10px;
 }
 
 /* ---- Narrow screens (phones) ------------------------------------------ */
@@ -740,14 +879,174 @@ planarea .vis-labelset .vis-label .vis-inner.vis-hidden {
   }
 
   planarea .vis-label.boss .vis-inner {
-    font-size: 18px !important;
     min-width: 0 !important;
-    min-height: 26px;
-    top: calc(100% - 26px);
   }
 
   /* the credit line covers buttons at the bottom of the page */
   .bot-logo {
     display: none;
   }
+}
+
+/* ---- a table of states: mitigations with abilities ------------------------- */
+/* in the page of a table and in its preview over the plan */
+
+/* what the states of the cells mean; the table page resets the padding of its elements */
+div.tv-legend.tv-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  padding: 6px 10px;
+  color: var(--tl-muted);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.tv-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tv-legend-swatch {
+  display: inline-block;
+  width: 22px;
+  height: 12px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+}
+
+.tv-legend-covered {
+  background: #3fa34d;
+}
+
+.tv-legend-continued {
+  background: rgba(63, 163, 77, 0.22);
+}
+
+.tv-legend-available {
+  border: 1px dashed rgba(22, 119, 255, 0.4);
+}
+
+.tv-legend-cooldown {
+  background: repeating-linear-gradient(
+    135deg,
+    rgba(15, 23, 42, 0.14) 0 3px,
+    transparent 3px 6px
+  );
+}
+
+.tv-legend-death {
+  width: 12px;
+  border-radius: 50%;
+  background: #e5484d;
+}
+
+.tv-legend-hint {
+  margin-left: auto;
+}
+
+/* the columns keep their widths: the table is as wide as they are, not as the page
+   (ng-zorro gives a table that scrolls sideways a min-width of 100%) */
+.tv-compact .ant-table-header table,
+.tv-compact .ant-table-body table {
+  min-width: 0 !important;
+}
+
+/* the rows are short: an attack a line. The tables of the site keep 2px around a cell
+   (see the top of this file); text here gets room at its sides, so that a number
+   aligned right does not run into the text aligned left next to it */
+.tv-compact .ant-table.ant-table-small .ant-table-thead > tr > th,
+.tv-compact .ant-table.ant-table-small .ant-table-tbody > tr > td {
+  padding: 3px 8px !important;
+  line-height: 20px;
+}
+
+.tv-compact .ant-table.ant-table-small .ant-table-thead > tr > th {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.tv-compact .ant-table.ant-table-small .ant-table-thead > tr > th.tv-job-head {
+  padding: 3px 4px !important;
+}
+
+.tv-compact .ant-table.ant-table-small .ant-table-thead > tr > th.tv-ability-head {
+  padding: 3px 2px !important;
+}
+
+.tv-compact .ant-table.ant-table-small .ant-table-tbody > tr > td.tv-use-cell {
+  padding: 1px 3px !important;
+}
+
+/* the abilities of a job sit under a coloured bar of its role */
+.tv-compact th.tv-role-tank {
+  box-shadow: inset 0 3px 0 #4a7bd0;
+}
+
+.tv-compact th.tv-role-healer {
+  box-shadow: inset 0 3px 0 #3d9a5b;
+}
+
+.tv-compact th.tv-role-dps {
+  box-shadow: inset 0 3px 0 #c4514b;
+}
+
+.tv-compact th.tv-job-head {
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+/* a job with one column has room for its icon only; its name is in the tooltip */
+.tv-compact th.tv-job-head:not([colspan]) > span,
+.tv-compact th.tv-job-head[colspan="1"] > span {
+  display: none;
+}
+
+.tv-compact th.tv-ability-head {
+  box-shadow: none;
+}
+
+/* the line between two jobs */
+.tv-compact th.tv-job-start,
+.tv-compact td.tv-job-start {
+  border-left: 2px solid var(--tl-line);
+}
+
+/* the row under the pointer: the attack can be followed across the abilities */
+.tv-compact tr.tv-row:hover > td {
+  background-image: linear-gradient(rgba(22, 119, 255, 0.06), rgba(22, 119, 255, 0.06));
+}
+
+body.dark .tv-legend-cooldown {
+  background: repeating-linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.16) 0 3px,
+    transparent 3px 6px
+  );
+}
+
+body.dark .tv-legend-available {
+  border-color: rgba(80, 150, 255, 0.5);
+}
+
+body.dark .tv-compact th.tv-role-tank {
+  box-shadow: inset 0 3px 0 #5b8de0;
+}
+
+body.dark .tv-compact th.tv-role-healer {
+  box-shadow: inset 0 3px 0 #4fae6c;
+}
+
+body.dark .tv-compact th.tv-role-dps {
+  box-shadow: inset 0 3px 0 #d4625c;
+}
+
+body.dark .tv-compact th.tv-ability-head {
+  box-shadow: none;
+}
+
+body.dark .tv-compact tr.tv-row:hover > td {
+  background-image: linear-gradient(rgba(80, 150, 255, 0.08), rgba(80, 150, 255, 0.08));
 }

@@ -45,6 +45,15 @@ export class CellComponent {
     }
   }
 
+  /** A click on the state of an ability: uses it, or removes the use. Not where the table is read. */
+  toggle(item: IExportItemCheckbox, $event: MouseEvent) {
+    if (item.disabled || !this.editable) {
+      return;
+    }
+    $event.stopPropagation();
+    item.onChanged(item.id, !item.checked);
+  }
+
   onDragStart(id: string, $event?: any){
     if (this.dragStarted) {
       this.dragStarted.emit(id);

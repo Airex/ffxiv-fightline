@@ -101,6 +101,14 @@ export interface IExportColumn {
   width?: string | null;
   colSpan?: number;
   rowSpan?: number;
+  /** classes of the header cell, as the role of a job */
+  className?: string;
+  /** shown when the header is pointed at, as the name of an ability shown as an icon */
+  tooltip?: string;
+  /** stays at the left while the table is scrolled sideways */
+  sticky?: boolean;
+  /** the job whose columns this header groups: a table that is edited can remove it */
+  jobId?: string;
 }
 
 export interface IExportRow {
@@ -114,7 +122,10 @@ export interface IExportCell {
   disableUnique?: boolean;
   colorFn?: (data: any) => string;
   bgRefIdFn?: (data: any) => string;
+  /** its items are drawn as plain text, not as tags */
   noTag?: boolean;
+  /** classes of the table cell */
+  cellClass?: string;
 }
 
 export type ExportItemType = "common" | "checkbox";
@@ -163,12 +174,27 @@ export type IExportItemBase = {
   refId?: string;
 };
 
+/**
+ * What an ability does at an attack, drawn as the cell of the ability:
+ * - covered: it is used for this attack (the first attack its effect covers);
+ * - continued: an earlier use still covers this attack;
+ * - cooldown: it is on recast, its effect over;
+ * - available: it can be used for this attack;
+ * - blocked: it is ready, but a use here would still be on recast at a later use.
+ */
+export type UseState = "covered" | "continued" | "cooldown" | "available" | "blocked";
+
 export type IExportItemCheckbox = IExportItemBase & {
   type: "checkbox";
   checked: boolean;
   disabled?: boolean;
   onChanged: (id: string, checked: boolean) => void;
   id: string;
+  /** drawn as the state of an ability at an attack rather than as a checkbox */
+  state?: UseState;
+  /** a short text in the cell, as the time of a use */
+  label?: string;
+  tooltip?: string;
 };
 
 export type IExportItemCommon = IExportItemBase & {
@@ -186,7 +212,22 @@ export type IExportItemCommon = IExportItemBase & {
   ignoreShowIcon?: boolean;
   ignoreShowText?: boolean;
   allowIconsOnly?: boolean;
+  /** how plain text is drawn: mitigation, shield, death, muted */
+  tone?: string;
+  /** a dot before plain text, in the colour of an attack ("" for none) */
+  dot?: string;
 };
+
+/** Gives the text of a translation key; without one the key itself is the text. */
+export type Translate = (key: string, params?: Record<string, unknown>) => string;
+
+export const noTranslation: Translate = (key) => key;
+
+/** A line of the legend above a table: what a state of a cell means. */
+export interface ITableLegendEntry {
+  state: UseState | "death";
+  labelKey: string;
+}
 
 export enum TableOptionSettingType {
   Boolean,
@@ -238,4 +279,21 @@ export type ITableOptionSettings = ITableOptionsSetting[];
 
 export interface ITableOptions {
   [name: string]: any;
+}
+
+/**
+ * The width of a table whose columns all have a width in pixels: their sum, else "max-content".
+ * ng-zorro gives it to the table of the headers and to that of the rows alike, so their columns
+ * line up; with "max-content" a header wider than its column widens it in one table only.
+ */
+export function tableWidth(columns: IExportColumn[]): string {
+  let sum = 0;
+  for (const column of columns) {
+    const px = /^(\d+(?:\.\d+)?)px$/.exec(column.width || "");
+    if (!px) {
+      return "max-content";
+    }
+    sum += +px[1];
+  }
+  return sum + "px";
 }

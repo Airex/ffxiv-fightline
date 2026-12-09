@@ -10,6 +10,7 @@ import { DispatcherPayloads } from "../../services/dispatcher.service";
 import { IFightService } from "../../services/fight/fight.service-interface";
 import { fightServiceToken } from "../../services/fight/fight.service-provider";
 import { ActivitySource, IRecentActivity } from "../../services/RecentActivitiesService";
+import { isCompactScreen } from "../fightline/planArea/planArea.model";
 import {
   FFLogsReference, RecencyGroup, groupByRecency, matchesQuery, parseFFLogsInput, relativeTime, timeOf,
 } from "./home.utils";
@@ -27,6 +28,8 @@ const HERO_LANES: Lane[] = [
 ];
 const HERO_CASTS = [11, 24, 46, 54, 73, 90];
 const HERO_MINUTES = 10;
+/** The table a new plan started as a table opens in. */
+const NEW_TABLE_TEMPLATE = "mitWithAbilities";
 
 @Component({
     selector: "home",
@@ -43,6 +46,9 @@ export class HomeComponent implements OnInit, OnDestroy {
   readonly lanes = HERO_LANES;
   readonly casts = HERO_CASTS;
   readonly ticks = Array.from({ length: HERO_MINUTES + 1 }, (_, i) => ({ at: (i / HERO_MINUTES) * 100, label: `${i}:00` }));
+  /** A phone reads a table but does not edit it. */
+  readonly canEditTables = !isCompactScreen(window);
+
   readonly tableViews = [
     { name: "defence", label: "tables.defensive" },
     { name: "descriptive", label: "tables.timeline" },
@@ -334,6 +340,9 @@ export class HomeComponent implements OnInit, OnDestroy {
     if (this.gameService.showImport) {
       actions["i"] = () => this.importFromFFLogs();
     }
+    if (this.canEditTables) {
+      actions["g"] = () => this.newTable();
+    }
     const action = actions[event.key.toLowerCase()];
     if (action) {
       event.preventDefault();
@@ -361,6 +370,11 @@ export class HomeComponent implements OnInit, OnDestroy {
 
   new(): void {
     this.router.navigateByUrl("/new");
+  }
+
+  /** A new plan, built in the table of mitigations with abilities. */
+  newTable(): void {
+    this.router.navigateByUrl("/table/new/" + NEW_TABLE_TEMPLATE);
   }
 
   bossTemplates(): void {

@@ -2,7 +2,7 @@
   <!-- On a phone the plan is read: the controls that change it are left out (see planArea.model.ts) -->
   @if (!planArea.compact) {
     <span>
-      <addJob (added)="addJob($event)" (addMembers)="addPartyMembers($event)" (manageParties)="openSettings('parties')"></addJob>
+      <addJob (added)="addJob($event)" (addMembers)="addPartyMembers($event)" (removeJobs)="removeJobs($event)" (manageParties)="openSettings('parties')"></addJob>
     </span>
   }
   <span>

@@ -321,17 +321,38 @@ describe("AddJobComponent", () => {
       expect(emitted).toEqual([[{ name: "WAR", actorName: "Bob", stats: undefined }]]);
     });
 
-    it("adds one member, also one the plan has", () => {
+    it("adds one member the plan does not have", () => {
       withParty();
-      plan = [{ ...inPlan("WHM", 100), actorName: "Ann" }];
+      plan = [];
       const component = create();
       component.onOpenChange(true);
       const emitted: unknown[] = [];
       component.addMembers.subscribe(jobs => emitted.push(jobs));
 
-      component.addMember(component.roster[0]);
+      component.toggleMember(component.roster[0]);
 
       expect(emitted).toEqual([[{ name: "WHM", actorName: "Ann", stats: { hp: 90000 } }]]);
+    });
+
+    it("removes a member the plan has, with every job of theirs, when clicked again", () => {
+      withParty();
+      plan = [
+        { ...inPlan("WHM", 100), actorName: "Ann" },
+        { ...inPlan("WAR", 200), actorName: "Bob" },
+        { ...inPlan("SCH", 300), actorName: "ann" },
+      ];
+      const component = create();
+      component.onOpenChange(true);
+      const added: unknown[] = [];
+      const removed: string[][] = [];
+      component.addMembers.subscribe(jobs => added.push(jobs));
+      component.removeJobs.subscribe(ids => removed.push(ids));
+
+      component.toggleMember(component.roster[0]);
+
+      expect(added).toEqual([]);
+      expect(removed).toEqual([["j100", "j300"]]);
+      expect(component.partyStatus).toBe('fightline.toolbar.addjob.party.removed {"name":"Ann"}');
     });
 
     it("saves the plan's jobs as a new party with a name no party has", () => {

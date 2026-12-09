@@ -240,6 +240,11 @@ export function updatePartyFromPlan(party: Party, plan: readonly PlanJob[], now 
 }
 
 /** The members whose name a plan has: they are in it already. */
+/** The jobs of the plan a member plays: those with the member's name. */
+export function jobsOfMember<T extends { actorName?: string }>(member: PartyMember, plan: readonly T[]): T[] {
+  return plan.filter((j) => sameName(j.actorName, member.name));
+}
+
 export function membersInPlan(members: readonly PartyMember[], plan: readonly { actorName?: string; job: string }[]): Set<string> {
   return new Set(members.filter((m) => plan.some((j) => sameName(j.actorName, m.name))).map((m) => m.id));
 }

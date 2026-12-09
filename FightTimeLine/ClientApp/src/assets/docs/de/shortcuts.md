@@ -58,6 +58,7 @@ Im Menü und in **Werkzeuge** wechseln **↑** und **↓** zwischen den Befehlen
 | **Enter** im Suchfeld | Den FFLogs-Link oder den ersten passenden Plan öffnen |
 | **Esc** im Suchfeld | Die Suche leeren |
 | `N` | Neuer leerer Plan |
+| `G` | Neuer Plan als Tabelle |
 | `I` | Aus FFLogs importieren |
 | `T` | Boss-Vorlagen |
 | `O` | Gespeicherten Plan öffnen |

@@ -1,16 +1,49 @@
 @for (d of input.items; track d) {
   @if (isExportItemCheckbox(d)) {
-    <label
-      nz-checkbox
-      [nzId]="d.id"
-      [ngModel]="d.checked"
-      [nzDisabled]="d.disabled || !editable"
-      (nzCheckedChange)="d.onChanged(d.id, $event)"
+    @if (d.state) {
+      <!-- the state of an ability at an attack: a click uses it or removes the use -->
+      <button
+        type="button"
+        class="use"
+        [ngClass]="'use-' + d.state"
+        [class.locked]="d.disabled || !editable"
+        [attr.aria-disabled]="d.disabled || !editable ? 'true' : null"
+        [attr.aria-pressed]="d.checked"
+        [attr.aria-label]="d.tooltip"
+        [attr.title]="d.tooltip"
+        (click)="toggle(d, $event)"
+        >
+        @if (d.label) {
+          <span class="use-label">{{ d.label }}</span>
+        }
+      </button>
+    } @else {
+      <label
+        nz-checkbox
+        [nzId]="d.id"
+        [ngModel]="d.checked"
+        [nzDisabled]="d.disabled || !editable"
+        (nzCheckedChange)="d.onChanged(d.id, $event)"
+        >
+      </label>
+    }
+  }
+  @if (input.noTag && isExportItemCommon(d) && d.visible && d.text) {
+    <!-- plain text, as the time, the name and the damage of an attack -->
+    <span
+      class="plain"
+      [ngClass]="d.tone ? 'tone-' + d.tone : ''"
+      [class.selected]="!!d.refId && d.refId === selectedId"
+      [attr.data-ref]="d.refId || null"
+      [attr.title]="d.tooltip || null"
+      (click)="select(d.refId, $event)"
       >
-    </label>
+      @if (d.dot !== undefined) {
+        <i class="dot bossAttack" [ngClass]="d.dot"></i>
+      }{{ d.text }}</span>
   }
   @if (
-    isExportItemCommon(d) && d.visible && (d.text || (!d.text && d.icon))
+    !input.noTag && isExportItemCommon(d) && d.visible && (d.text || (!d.text && d.icon))
     ) {
     <nz-tag
       cdkDrag

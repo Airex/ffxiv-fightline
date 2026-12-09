@@ -7,6 +7,7 @@ Un tableau présente le plan comme une liste d'attaques du boss, avec ce que vot
 - **Menu → Ouvrir en tableau** ouvre le tableau dans un nouvel onglet du navigateur. Il reste en direct : les modifications du plan apparaissent dans le tableau, y compris celles faites par d'autres.
 - **Menu → Vue tableau** affiche le tableau dans une fenêtre par-dessus le plan. Choisissez le tableau en haut : la fenêtre s'ouvre sur le dernier que vous avez consulté. **Ouvrir dans un nouvel onglet** ouvre le même tableau dans son propre onglet, où vous pouvez le modifier.
 - Sur la page d'accueil, l'icône de tableau à côté d'un plan l'ouvre directement sous forme de tableau.
+- Sur la page d'accueil, **Nouveau plan en tableau** (touche `G`) commence un nouveau plan dans le tableau **Atténuations avec capacités** : ajoutez les jobs de votre groupe avec **Ajouter un job**, puis les attaques avec **Ajouter une attaque**.
 
 ## Les tableaux
 
@@ -15,11 +16,16 @@ Un tableau présente le plan comme une liste d'attaques du boss, avec ce que vot
 | **Défense** (*Defensive cooldowns*) | Pour chaque attaque, les cooldowns défensifs actifs de chaque job. |
 | **Chronologie** (*Descriptive*) | Chaque attaque avec son temps, ses étiquettes et sa description, comme une frise lisible du combat. |
 | **Atténuations** | Pour chaque attaque, l'atténuation totale et les boucliers par joueur. |
-| **Atténuations avec capacités** (*Defensive abilities*) | Une colonne par capacité défensive, avec une case à cocher par attaque. Vous pouvez **modifier le plan ici** : cochez une case pour utiliser la capacité sur cette attaque, ou décochez-la pour retirer l'utilisation. Une case que vous ne pouvez pas cocher signifie que la capacité est en recharge à ce moment. |
+| **Atténuations avec capacités** (*Defensive abilities*) | Une ligne par attaque avec son temps, ses dégâts et l'**Atténuation** : l'atténuation et le bouclier les plus faibles parmi les joueurs touchés, et en rouge le nombre de morts. Survolez-la pour voir chaque joueur. Puis une colonne par capacité défensive, groupées par job, où chaque cellule montre la capacité à cette attaque : **vert avec un temps**, utilisée pour l'attaque à ce moment ; **vert clair**, encore active depuis une utilisation antérieure ; **hachuré**, en recharge ; **en pointillés**, prête. Le temps, l'attaque, les dégâts et l'atténuation restent visibles quand vous faites défiler sur le côté. Vous pouvez **modifier le plan ici** : cliquez sur une cellule pour utiliser la capacité ou retirer l'utilisation. |
 
 ## Modifier dans un tableau
 
 Dans les tableaux ouverts avec **Ouvrir en tableau**, vous pouvez modifier le plan. Chaque modification va dans le plan et parvient aux autres. **Annuler** et **Rétablir** dans la barre du haut (ou Ctrl+Z et Ctrl+Y) reviennent sur ce que vous avez fait. Sur un téléphone, le tableau est en lecture seule.
+
+**Jobs**
+
+- **Ajouter un job** dans la barre du haut ajoute des jobs ou un groupe enregistré, comme sur le plan.
+- Pour retirer un job, survolez son en-tête et cliquez sur **×**, ou cliquez sur l'en-tête et choisissez **Supprimer** dans le panneau latéral. **Annuler** le rétablit.
 
 **Attaques**
 
@@ -33,7 +39,7 @@ Dans les tableaux ouverts avec **Ouvrir en tableau**, vous pouvez modifier le pl
 - Dans le tableau **Défense**, pointez la cellule d'un job et cliquez sur **+** : la liste montre les défenses de ce job qui peuvent couvrir l'attaque. Celle que vous choisissez est utilisée à un bon moment avant l'attaque.
 - Faites un clic droit sur un cooldown et choisissez **Retirer la compétence**, ou cliquez dessus et appuyez sur **Delete**.
 - Faites glisser l'icône d'un cooldown de la ligne d'une attaque vers la ligne d'une autre attaque, dans la colonne du même job. Les lignes où il peut aller deviennent vertes. Quand vous le déposez, le cooldown est déplacé à un bon moment avant cette attaque.
-- Dans **Atténuations avec capacités**, cochez ou décochez une case.
+- Dans **Atténuations avec capacités**, cliquez sur une cellule prête pour utiliser la capacité avant l'attaque, ou sur une cellule verte pour retirer l'utilisation. Survolez une cellule pour voir quand la capacité a été utilisée et quand elle est de nouveau prête.
 
 ## Options
 

@@ -58,6 +58,7 @@ Dans le menu et dans **Outils**, **↑** et **↓** passent d'une commande à l'
 | **Enter** dans le champ de recherche | Ouvrir le lien FFLogs ou le premier plan correspondant |
 | **Esc** dans le champ de recherche | Effacer la recherche |
 | `N` | Nouveau plan vierge |
+| `G` | Nouveau plan en tableau |
 | `I` | Importer depuis FFLogs |
 | `T` | Modèles de boss |
 | `O` | Ouvrir un plan enregistré |
