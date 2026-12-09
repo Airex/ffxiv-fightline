@@ -328,7 +328,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
           openBossAttackAddDialog: (attack, callBack) =>
             this.dialogService.openBossAttackAddDialog(
               attack as M.IBossAbility,
-              this.visStorage.presenter,
+              this.attackDialogPlan,
               callBack
             ),
         },
@@ -789,10 +789,15 @@ export class TableViewComponent implements OnInit, OnDestroy {
     action.run({}, this.host);
   }
 
+  /** What the boss attack dialog needs to know of the plan. */
+  private get attackDialogPlan() {
+    return { holders: this.visStorage.holders, presenter: this.visStorage.presenter, sync: this.gameService.showImport };
+  }
+
   private openNewAttack(offset: M.TimeOffset) {
     this.dialogService.openBossAttackAddDialog(
       { offset },
-      this.visStorage.presenter,
+      this.attackDialogPlan,
       (result) => {
         if (result) {
           this.fightLineController.addBossAttack(null, result.data);

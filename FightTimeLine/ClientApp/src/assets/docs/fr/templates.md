@@ -16,7 +16,7 @@ Ouvrez **Modèles de boss** sur la page d'accueil, ou **Menu → Modèles de bos
 
 ## Modèles et imports FFLogs
 
-Si le plan a été [importé depuis FFLogs](#fflogs), charger un modèle récupère de nouveau les attaques du boss depuis le log et aligne le modèle sur elles. Chaque pull est un peu différent, par exemple quand le groupe pousse une phase plus tôt. Le modèle suit ce qui s'est passé dans votre pull partout où ses attaques ont des règles de **Synchronisation FFLogs** (voir ci-dessous). Utilisez cela pour obtenir les noms, les étiquettes et les dégâts du modèle par-dessus les vrais timings de votre pull.
+Si le plan a été [importé depuis FFLogs](#fflogs), charger un modèle récupère de nouveau les attaques du boss depuis le log et aligne le modèle sur elles. Chaque pull est un peu différent, par exemple quand le groupe pousse une phase plus tôt. Le modèle suit ce qui s'est passé dans votre pull partout où ses attaques ont des règles de **Synchro FFLogs** (voir ci-dessous). Utilisez cela pour obtenir les noms, les étiquettes et les dégâts du modèle par-dessus les vrais timings de votre pull.
 
 ## Enregistrer un modèle
 
@@ -29,28 +29,32 @@ Vous devez être connecté pour enregistrer un modèle ; la barre vous le signa
 
 ## Faire suivre le log à un modèle
 
-Ces options se trouvent dans les onglets **Synchronisation FFLogs** et **Synchronisation des phases** d'une attaque du boss (double-cliquez sur l'attaque). Elles ne comptent que quand le modèle est chargé par-dessus un import FFLogs.
+Ces options se trouvent dans les onglets **Synchro FFLogs** et **Phases** d'une attaque du boss (double-cliquez sur l'attaque). Elles ne comptent que quand le modèle est chargé par-dessus un import FFLogs. Un point sur **Synchro FFLogs** indique que l'attaque a une règle, et un nombre sur **Phases** combien de phases lui sont liées.
 
-### Synchronisation FFLogs
+### Synchro FFLogs
 
 Ici, vous décrivez le moment d'un log qui correspond à cette attaque. Quand un modèle est chargé, un événement du log qui remplit la règle marque l'endroit où cette attaque a vraiment eu lieu. Les attaques suivantes sont décalées d'autant, et les attaques que le pull a sautées sont laissées de côté.
 
-Faites en sorte que la règle ne corresponde qu'à **un seul** événement, par exemple avec une condition *Count* comme « la 2e incantation de ce nom ». Chaque événement qui correspond décale de nouveau la frise.
+Faites en sorte que la règle ne corresponde qu'à **un seul** événement, par exemple avec une condition *Nombre* comme « la 2e incantation de ce nom ». Chaque événement qui correspond décale de nouveau la frise.
 
-- Construisez la règle sous forme d'arbre. Sélectionnez un groupe et utilisez **+** pour ajouter un groupe **AND** (et), un groupe **OR** (ou) ou une **Condition**. Utilisez **−** pour retirer le nœud sélectionné.
+- Cliquez sur **Ajouter une règle** pour commencer. La première condition cherche le nom de l'attaque elle-même.
+- **Toutes** ou **Une** en haut d'un groupe indique si chaque condition doit être remplie ou si une seule suffit. **Condition** ajoute une condition, et **Groupe** ajoute un groupe à l'intérieur, pour combiner les deux, comme « Nom et (Nombre ou Temps) ». **×** retire une condition ou un groupe.
 - Chaque condition vérifie une chose sur un événement du log :
-  - **Type** : le genre d'événement, comme une incantation ou des dégâts ;
-  - **Name** (nom) : le nom de la capacité dans le log ;
-  - **Count** (nombre) : combien de fois une capacité d'un nom donné a eu lieu jusque-là, comparé avec `<`, `<=`, `>`, `>=`, `==` ou `<>` ;
-  - **Time** (temps) : le moment où l'événement a eu lieu, comparé avec un temps ;
-  - **HP** (PV) : les PV du boss en pourcentage, comparés avec un nombre.
-- **Offset** (décalage) déplace le moment trouvé, pour les cas où l'attaque tombe quelques secondes après l'événement que vous pouvez détecter.
+  - **Nom** : le nom de la capacité dans le log. Les noms des attaques du plan sont proposés pendant la saisie ;
+  - **Nombre** : combien de fois une capacité de ce nom a eu lieu jusque-là, celle-ci comprise, comparé avec `<`, `≤`, `=`, `≠`, `≥` ou `>` ;
+  - **Événement** : s'il s'agit d'un *Lancement* ou de *Dégâts* ;
+  - **Temps** : le moment où l'événement a eu lieu, comparé avec un temps ;
+  - **PV du boss** : les PV du boss en pourcentage, comparés avec un nombre. Seuls certains événements d'un log contiennent les PV du boss.
+- **Décalage** déplace le moment trouvé, pour les cas où l'attaque tombe quelques secondes après l'événement que vous pouvez détecter. Avec un moins, l'attaque tombe avant l'événement.
+- **Règle** affiche toute la règle sur une ligne pour que vous puissiez la vérifier. **Supprimer la règle** la retire : l'attaque garde alors son temps.
 
-La règle sous forme de texte est affichée au-dessus des champs pour que vous puissiez la vérifier.
+Une condition qui ne peut jamais correspondre, comme une condition sans nom, est marquée en rouge à l'enregistrement, et la fenêtre affiche cet onglet jusqu'à ce que vous la corrigiez ou la retiriez. Les groupes vides sont laissés de côté à l'enregistrement.
 
-### Synchronisation des phases
+### Phases
 
-Relie une phase à cette attaque, pour que la phase se déplace avec elle :
+Relie une phase à cette attaque, pour que la phase se déplace avec elle. Les phases du plan sont listées avec leur temps et leur commentaire :
 
-- **Phase** : le début et la fin de la phase se déplacent avec cette attaque ;
-- **Pre Phase** (pré-phase) : seule la fin de la phase se déplace avec cette attaque.
+- **Phase qui se décale avec cette attaque** : le début et la fin de la phase se déplacent avec cette attaque ;
+- **Phase dont la fin se décale avec cette attaque** : seule la fin se déplace, pour une phase qui commence avant l'attaque.
+
+Une phase liée que le plan n'a plus est listée comme telle : videz le champ pour retirer le lien.

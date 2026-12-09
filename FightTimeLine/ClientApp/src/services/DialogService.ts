@@ -9,12 +9,39 @@ import { FFLogsImportData, FFLogsImportResult } from "../dialogs/ffLogsImportDia
 import { BossTemplatesData } from "../dialogs/bossTemplatesDialog/bossTemplatesDialog.component";
 import { SettingsDialogData, SettingsSectionId } from "../dialogs/settingsDialog/settings.model";
 import { CharacterDialogData, CharacterDialogResult } from "../dialogs/character-dialog/character.model";
+import { BossAttackDialogData, BossAttackDialogResult } from "../dialogs/bossAttackDialog/bossAttack.model";
 import { IGoogleRegisterDialogData } from "../dialogs/googleRegisterDialog/googleRegisterDialog.component";
 import { ModalOptions, NzModalRef, NzModalService, NzModalState } from "ng-zorro-antd/modal";
 import { IBoss, IBossAbility, IFight, IJobStats } from "../core/Models";
 import { PresenterManager } from "../core/PresentationManager";
+import { Holders } from "../core/Holders";
+import { Utils } from "../core/Utils";
 import { TranslateService } from "@ngx-translate/core";
 import { marker } from "@biesbjerg/ngx-translate-extract-marker";
+
+/** What the boss attack dialog needs to know of the plan. */
+export interface BossAttackDialogPlan {
+  holders: Holders;
+  presenter: PresenterManager;
+  /** Whether the plan can be synced with FFLogs: shows the sync and phase tabs. */
+  sync: boolean;
+}
+
+const bossAttackDialogData = (attack: IBossAbility, plan: BossAttackDialogPlan): BossAttackDialogData => {
+  const attacks = plan.holders.bossAttacks.getAll();
+  const names = attacks.map((a) => a.attack.name).filter(Boolean);
+  return {
+    attack,
+    tags: [...plan.presenter.tags],
+    attackNames: [...new Set(names)].sort((a, b) => a.localeCompare(b)),
+    phases: plan.holders.bossDownTime.getAll().map((d) => {
+      const [start, end] = d.start <= d.end ? [d.start, d.end] : [d.end, d.start];
+      return { id: d.id, start: Utils.formatTime(start), end: Utils.formatTime(end), comment: d.comment, color: d.color };
+    }),
+    sameName: attack.name ? names.filter((n) => n === attack.name).length : 0,
+    sync: plan.sync,
+  };
+};
 
 @Injectable({
   providedIn: "root",
@@ -103,16 +130,19 @@ export class DialogService {
     return this.afterClose(dialogRef);
   }
 
+  /** Adds or edits a boss attack; the callback gets nothing when it was cancelled or saved unchanged. */
   openBossAttackAddDialog(
     bossAbility: IBossAbility,
-    presenter: PresenterManager,
-    callBack: (b: any) => void
+    plan: BossAttackDialogPlan,
+    callBack: (result: BossAttackDialogResult | undefined) => void
   ): void {
-    const dialogRef = this.createDialog({
+    const dialogRef = this.createDialog<unknown, BossAttackDialogData, BossAttackDialogResult>({
       nzTitle: null,
-      nzWidth: 700,
+      nzWidth: 640,
+      // the dialog puts the cursor in the name itself
+      nzAutofocus: null,
       nzContent: D.BossAttackDialog,
-      nzData: bossAbility
+      nzData: bossAttackDialogData(bossAbility, plan),
     });
 
     dialogRef.afterClose.subscribe((result) => {

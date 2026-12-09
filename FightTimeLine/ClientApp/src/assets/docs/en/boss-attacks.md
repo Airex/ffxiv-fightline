@@ -2,23 +2,24 @@
 
 ## Adding and editing an attack
 
-Double-click an empty spot of the boss row to add an attack, or double-click an existing attack to edit it. The **Main** tab of the dialog has:
+Double-click an empty spot of the boss row to add an attack, or double-click an existing attack to edit it. The **Attack** tab of the dialog has (the cursor starts in the name):
 
 | Field | Meaning |
 | --- | --- |
 | **Attack name** | Shown on the timeline. Attacks with the same name are listed as *Similar*. |
 | **Damage type** | *Physical*, *Magical* or *Unaspected*. Mitigation that works only on one type is counted only for that type. |
-| **Time** | `mm:ss` from the pull. Scroll the mouse wheel over the field to change it by 1 second. Hold **Shift** to change it by 10 seconds, or **Ctrl** to change it by 1 minute. |
-| **Color** | Colours the attack on the timeline and in tables. |
+| **Time** | `mm:ss` from the pull; `m:ss` or a number of seconds works too. Scroll the mouse wheel over the field to change it by 1 second. Hold **Shift** to change it by 10 seconds, or **Ctrl** to change it by 1 minute. |
+| **Color** | Colours the attack on the timeline and in tables. The crossed-out circle takes the colour away. |
 | **Tags** | Labels you can filter by. Type any tag you like. Three tags also decide **who the attack hits** when mitigation is calculated: **Tank Buster** hits the boss's current target, **Share Damage** hits the tanks, and **AoE** hits everyone. |
 | **Attack source** | Which enemy uses it, for fights with several enemies. |
 | **Raw damage** | Damage before mitigation. Needed for death warnings and HP numbers. |
 | **Description** | Notes for your party, shown in the side panel and in tables. |
 
-- **Ok** saves this attack.
-- **Ok For All** saves the changes to **every attack with the same name**. This is handy to set the damage or tags of a mechanic that repeats.
+- **Add** (for a new attack) or **Save** saves this attack. **Enter** in a field does the same. Saving an attack you did not change adds nothing to undo.
+- **Save to all** saves the changes to **every attack with the same name**; each keeps its own time. This is handy to set the damage or tags of a mechanic that repeats. It is offered when the plan has more than one attack with that name, and says how many.
+- An empty name, or a time that is not `mm:ss`, is marked in red and the attack is not saved.
 
-The **FFLogs sync** and **Phases sync** tabs are for [boss templates](#templates) and are explained there.
+The **FFLogs sync** and **Phases** tabs are for [boss templates](#templates) and are explained there.
 
 ## The attack in the side panel
 

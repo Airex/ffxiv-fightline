@@ -2,23 +2,24 @@
 
 ## Einen Angriff hinzufügen und bearbeiten
 
-Doppelklicke auf eine leere Stelle der Boss-Zeile, um einen Angriff hinzuzufügen, oder doppelklicke auf einen vorhandenen Angriff, um ihn zu bearbeiten. Der Reiter **Allgemein** des Dialogs enthält:
+Doppelklicke auf eine leere Stelle der Boss-Zeile, um einen Angriff hinzuzufügen, oder doppelklicke auf einen vorhandenen Angriff, um ihn zu bearbeiten. Der Reiter **Angriff** des Dialogs enthält (der Cursor steht im Namen):
 
 | Feld | Bedeutung |
 | --- | --- |
 | **Angriffsname** | Wird auf der Zeitleiste angezeigt. Angriffe mit demselben Namen werden unter *Ähnliche* aufgelistet. |
 | **Schadensart** | *Physisch*, *Magisch* oder *Elementlos*. Mitigation, die nur gegen eine Art wirkt, wird nur für diese Art angerechnet. |
-| **Zeit** | `mm:ss` ab dem Pull. Drehe das Mausrad über dem Feld, um sie um 1 Sekunde zu ändern. Halte **Shift** gedrückt, um sie um 10 Sekunden zu ändern, oder **Ctrl**, um sie um 1 Minute zu ändern. |
-| **Farbe** | Färbt den Angriff auf der Zeitleiste und in Tabellen. |
+| **Zeit** | `mm:ss` ab dem Pull; `m:ss` oder eine Zahl von Sekunden geht auch. Drehe das Mausrad über dem Feld, um sie um 1 Sekunde zu ändern. Halte **Shift** gedrückt, um sie um 10 Sekunden zu ändern, oder **Ctrl**, um sie um 1 Minute zu ändern. |
+| **Farbe** | Färbt den Angriff auf der Zeitleiste und in Tabellen. Der durchgestrichene Kreis nimmt die Farbe weg. |
 | **Tags** | Begriffe, nach denen du filtern kannst. Gib beliebige Tags ein. Drei Tags bestimmen außerdem, **wen der Angriff trifft**, wenn die Mitigation berechnet wird: **Tank Buster** trifft das aktuelle Ziel des Bosses, **Share Damage** trifft die Tanks und **AoE** trifft alle. |
 | **Angriffsquelle** | Welcher Gegner ihn einsetzt, bei Kämpfen mit mehreren Gegnern. |
 | **Roher Schaden** | Schaden vor Mitigation. Nötig für Todeswarnungen und HP-Werte. |
 | **Beschreibung** | Notizen für deine Party, angezeigt in der Seitenleiste und in Tabellen. |
 
-- **OK** speichert diesen Angriff.
-- **OK für alle** speichert die Änderungen für **jeden Angriff mit demselben Namen**. Das ist praktisch, um Schaden oder Tags einer Mechanik festzulegen, die sich wiederholt.
+- **Hinzufügen** (bei einem neuen Angriff) oder **Speichern** speichert diesen Angriff. **Enter** in einem Feld tut dasselbe. Speicherst du einen Angriff, ohne ihn zu ändern, entsteht kein Schritt zum Rückgängigmachen.
+- **In allen speichern** speichert die Änderungen für **jeden Angriff mit demselben Namen**; jeder behält seine eigene Zeit. Das ist praktisch, um Schaden oder Tags einer Mechanik festzulegen, die sich wiederholt. Der Knopf erscheint, wenn der Plan mehr als einen Angriff mit diesem Namen hat, und nennt ihre Anzahl.
+- Ein leerer Name oder eine Zeit, die nicht `mm:ss` ist, wird rot markiert, und der Angriff wird nicht gespeichert.
 
-Die Reiter **FFLogs-Sync** und **Phasen-Sync** sind für [Boss-Vorlagen](#templates) gedacht und werden dort erklärt.
+Die Reiter **FFLogs-Sync** und **Phasen** sind für [Boss-Vorlagen](#templates) gedacht und werden dort erklärt.
 
 ## Der Angriff in der Seitenleiste
 
