@@ -11,8 +11,10 @@ import { IFightService } from "../../services/fight/fight.service-interface";
 import { fightServiceToken } from "../../services/fight/fight.service-provider";
 import { ActivitySource, IRecentActivity } from "../../services/RecentActivitiesService";
 import { isCompactScreen } from "../fightline/planArea/planArea.model";
+import { formatPlanLength } from "../../core/PlanSummary";
 import {
-  FFLogsReference, RecencyGroup, groupByRecency, matchesQuery, parseFFLogsInput, relativeTime, timeOf,
+  FFLogsReference, RecencyGroup, activityBoss, activitySearchText, activityTitle, groupByRecency, matchesQuery,
+  parseFFLogsInput, relativeTime, timeOf,
 } from "./home.utils";
 
 type Activity = Partial<IRecentActivity>;
@@ -30,6 +32,8 @@ const HERO_CASTS = [11, 24, 46, 54, 73, 90];
 const HERO_MINUTES = 10;
 /** The table a new plan started as a table opens in. */
 const NEW_TABLE_TEMPLATE = "mitWithAbilities";
+/** Job icons a row shows before it counts the rest. */
+const ROW_JOBS = 8;
 
 @Component({
     selector: "home",
@@ -124,7 +128,7 @@ export class HomeComponent implements OnInit, OnDestroy {
 
   private applyFilter(): void {
     const q = this.reference ? "" : this.query;
-    const visible = this.activities.filter(a => matchesQuery(a.name, q));
+    const visible = this.activities.filter(a => matchesQuery(activitySearchText(a), q));
     this.pinned = visible.filter(a => a.pinned).sort((a, b) => timeOf(b.timestamp) - timeOf(a.timestamp));
     this.groups = groupByRecency(visible.filter(a => !a.pinned), this.now);
   }
@@ -149,7 +153,7 @@ export class HomeComponent implements OnInit, OnDestroy {
       return fight ? { name: fight.name, url: "/" + fight.id.toLowerCase() } : null;
     }
     const activity = this.pinned[0] || (this.groups[0] && this.groups[0].items[0]);
-    return activity ? { name: activity.name, url: activity.url } : null;
+    return activity ? { name: this.title(activity), url: activity.url } : null;
   }
 
   togglePin(item: Activity): void {
@@ -176,6 +180,40 @@ export class HomeComponent implements OnInit, OnDestroy {
 
   ago(timestamp: Date | string | undefined): string {
     return relativeTime(timestamp, this.now, this.translate.getCurrentLang());
+  }
+
+  /** The given name, else the boss; "Untitled plan" when there is neither. */
+  title(item: Activity): string {
+    return activityTitle(item) || this.translate.instant("home.untitled");
+  }
+
+  /** The boss of the plan when the title does not say it. */
+  boss(item: Activity): string {
+    return activityBoss(item);
+  }
+
+  /** The icon of the boss: of the fight for an FFLogs import, of the template for a plan. */
+  avatarBoss(item: Activity): number | null {
+    return item.source === ActivitySource.FFLogs ? item.boss || null : item.summary?.encounter || null;
+  }
+
+  /** The party of the plan as icons, the first few of it. */
+  jobs(item: Activity): { name: string; icon: string }[] {
+    return (item.summary?.jobs || []).slice(0, ROW_JOBS).map(name => {
+      const job = this.gameService.jobRegistry.getJob(name);
+      const lang = this.translate.getCurrentLang();
+      return { name: (job?.fullNameTranslation as Record<string, string> | undefined)?.[lang] || job?.fullName || name, icon: job?.icon || "" };
+    });
+  }
+
+  /** How many jobs of the party the row has no room for. */
+  moreJobs(item: Activity): number {
+    return Math.max(0, (item.summary?.jobs || []).length - ROW_JOBS);
+  }
+
+  planLength(item: Activity): string {
+    const length = item.summary?.length;
+    return length ? formatPlanLength(length) : "";
   }
 
   bossIcon(id: number): string {

@@ -233,9 +233,9 @@ export class TableViewComponent implements OnInit, OnDestroy {
     private settingsService: SettingsService,
     private translate: TranslateService,
     private contextMenu: NzContextMenuService,
-    recent: RecentActivityService
+    private recentService: RecentActivityService
   ) {
-    this.recentAfterChange = new RecentAfterChange(recent);
+    this.recentAfterChange = new RecentAfterChange(recentService);
     const page = this;
     this.host = {
       holders: this.visStorage.holders,
@@ -410,6 +410,17 @@ export class TableViewComponent implements OnInit, OnDestroy {
   private tplExecutedSub: Subscription;
   private recentAfterChange: RecentAfterChange;
 
+  /** The plan was loaded here and its entry told what it holds. */
+  private described = false;
+
+  /** What the plan holds goes with its recent entry, for the home page. */
+  private describePlan(): void {
+    if (this.fightId && this.fightLineController) {
+      this.described = true;
+      this.recentService.describe(this.fightId, this.fightLineController.summary());
+    }
+  }
+
   /**
    * A new plan started from the home page as a table: the fight is made, the address
    * becomes its own, and it is loaded as any other.
@@ -521,6 +532,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
                   this.fightLineController.combineAndExecute([data]);
                 });
                 this.loadTable();
+                this.describePlan();
                 ref.close();
               },
               error: (error) => {
@@ -1142,7 +1154,10 @@ export class TableViewComponent implements OnInit, OnDestroy {
       changed: () => this.scheduleRefresh(),
       active: (user) => this.ping(user, false),
       reload: (reason) => this.reloadFight(reason),
-      stored: () => this.recentAfterChange.stored(),
+      stored: () => {
+        this.recentAfterChange.stored();
+        this.describePlan();
+      },
       userConnected: (user) => this.notification.showUserConnected(user),
       userDisconnected: (user) => this.notification.showUserDisconnected(user),
     });
@@ -1213,6 +1228,10 @@ export class TableViewComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    // what others changed meanwhile, too; not for a plan that did not load
+    if (this.described) {
+      this.describePlan();
+    }
     if (this.tplExecutedSub) {
       this.tplExecutedSub.unsubscribe();
     }

@@ -519,6 +519,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
                       code + ":" + enc,
                       parser
                     );
+                    this.describePlan();
                     this.planArea.setInitialWindow(
                       this.fightLineController.getLatestAbilityUsageTime(),
                       2
@@ -628,6 +629,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
           this.fightLineController.updateFight(result);
           this.location.replaceState(`/${result.id}`);
           this.switchToFight(result.id);
+          this.describePlan();
           this.notification.showFightSaved();
         }
       })
@@ -842,6 +844,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
                 // never saved and never changed: listed once it is
                 if (fight.data || (page && page.items && page.items.length)) {
                   this.recent.register(entry);
+                  this.describePlan();
                 } else {
                   this.recentAfterChange.wait(entry);
                 }
@@ -1026,7 +1029,10 @@ export class FightLineComponent implements OnInit, OnDestroy {
       changed: () => this.planArea.refresh(),
       active: (user) => this.ping(user, false),
       reload: (reason) => this.reloadFight(reason),
-      stored: () => this.recentAfterChange.stored(),
+      stored: () => {
+        this.recentAfterChange.stored();
+        this.describePlan();
+      },
       userConnected: (user) => this.notification.showUserConnected(user),
       userDisconnected: (user) => this.notification.showUserDisconnected(user),
     });
@@ -1034,6 +1040,17 @@ export class FightLineComponent implements OnInit, OnDestroy {
 
   stopSession() {
     this.sync.close();
+  }
+
+  /** The plan was loaded here and its entry told what it holds. */
+  private described = false;
+
+  /** What the plan holds goes with its recent entry, for the home page. */
+  private describePlan(): void {
+    if (this.fightId && this.fightLineController) {
+      this.described = true;
+      this.recent.describe(this.fightId, this.fightLineController.summary());
+    }
   }
 
   /**
@@ -1101,6 +1118,10 @@ export class FightLineComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    // what others changed meanwhile, too; not for a plan that did not load
+    if (this.described) {
+      this.describePlan();
+    }
     this.subs.forEach((s) => s.unsubscribe());
     this.stopSession();
     this.dispatcher.destroy();

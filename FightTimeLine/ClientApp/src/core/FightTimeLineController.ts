@@ -6,6 +6,7 @@ import { IColorsSettings, SettingsService } from "../services/SettingsService";
 import { AvailabilityController } from "./AvailabilityController";
 import { CommandBag } from "./CommandBag";
 import { CommandFactory } from "./CommandFactory";
+import { IPlanSummary, summarizePlan } from "./PlanSummary";
 import * as AttachPresetCommand from "./commands/AttachPresetCommand";
 import * as MoveStanceCommand from "./commands/MoveStanceCommand";
 import * as RemoveStanceCommand from "./commands/RemoveStanceCommand";
@@ -353,6 +354,15 @@ export class FightTimeLineController {
         bossAbility
       )
     );
+  }
+
+  /** The boss, party and attacks of the plan, for its recent entry. */
+  summary(): IPlanSummary {
+    return summarizePlan({
+      boss: this.data.boss,
+      jobs: this.holders.jobs.getAll(),
+      attacks: this.holders.bossAttacks.getAll(),
+    });
   }
 
   getLatestBossAttackTime(): Date | null {
