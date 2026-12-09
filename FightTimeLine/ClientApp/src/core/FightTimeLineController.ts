@@ -58,6 +58,17 @@ import { IOverlapCheckData } from "./Maps/BaseMap";
 import { defaultStats } from "../Jobs/FFXIV/defaults";
 import { calculateDuration, calculateOffset } from "./Durations/functions";
 
+/**
+ * Whether a use of the ability is drawn as a point with "oGCDs as points" on: an ability
+ * without an effect that deals damage or has (almost) no cooldown.
+ */
+export function drawnAsPoint(ability: M.IAbility, ogcdAsPoints: boolean): boolean {
+  if (!ogcdAsPoints || calculateDuration(ability) !== 0) {
+    return false;
+  }
+  return ability.cooldown <= 1 || (ability.abilityType & M.AbilityType.Damage) === M.AbilityType.Damage;
+}
+
 export class FightTimeLineController {
   data: M.IFightData = {};
   private bossGroup = "boss";
@@ -93,15 +104,8 @@ export class FightTimeLineController {
       jobRegistry: this.gameService.jobRegistry,
       update: this.update.bind(this),
       presenter: this.presenterManager,
-      ogcdAttacksAsPoints: (ability: M.IAbility) => {
-        const duration = calculateDuration(ability);
-        return (duration === 0 && ability.cooldown <= 1) ||
-          (ability.abilityType & M.AbilityType.Damage) === M.AbilityType.Damage
-          ? duration === 0
-            ? this.presenterManager.view.ogcdAsPoints
-            : false
-          : false;
-      },
+      ogcdAttacksAsPoints: (ability: M.IAbility) =>
+        drawnAsPoint(ability, this.presenterManager.view.ogcdAsPoints),
       verticalBossAttacks: () => this.presenterManager.view.verticalBossAttacks,
       isCompactView: () => this.presenterManager.view.compactView,
       highlightLoaded: () => this.presenterManager.view.highlightLoaded,
@@ -1227,16 +1231,10 @@ export class FightTimeLineController {
       this.presenterManager.view.ogcdAsPoints !== this.viewCopy.ogcdAsPoints ||
       force
     ) {
+      // the same rule as for a use added later: most damage abilities have no statuses at all
       const items = this.holders.itemUsages.getAll();
       items.forEach((x) => {
-        const map = x.ability;
-        // todo: check duration works here
-        if (
-          map.ability.statuses?.length === 0 &&
-          (map.hasValue(M.AbilityType.Damage) || !!map.ability.charges)
-        ) {
-          x.applyData({ ogcdAsPoints: view.ogcdAsPoints });
-        }
+        x.applyData({ ogcdAsPoints: drawnAsPoint(x.ability.ability, view.ogcdAsPoints) });
       });
       this.holders.itemUsages.update(items);
     }

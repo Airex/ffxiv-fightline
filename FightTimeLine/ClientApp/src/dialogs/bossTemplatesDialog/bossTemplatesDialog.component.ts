@@ -131,6 +131,10 @@ export class BossTemplatesDialogComponent implements OnInit, AfterViewInit, OnDe
     horizontalScroll: true,
     margin: { item: { horizontal: 0, vertical: 5 } },
     moment: (date: Date) => moment(date).utc(),
+    // vis would strip the classes the chips are styled by (the damage type dot, the name).
+    // toPreview escapes everything a template brings, as the plan does for its own timelines,
+    // and vis keeps one setting for every timeline on the page: the plan turns it off too.
+    xss: { disabled: true },
   };
 
   constructor(

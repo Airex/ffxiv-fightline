@@ -149,6 +149,11 @@ export function safeColor(color: unknown): string | null {
   return /^(#[0-9a-f]{3,8}|[a-z]{1,30}|(rgb|hsl)a?\([\d\s.,%\/]{1,60}\))$/i.test(value) ? value : null;
 }
 
+/** The class of a damage type: only a type the plan knows names one. */
+function damageClass(type: unknown): string {
+  return typeof type === "number" && typeof DamageType[type] === "string" ? DamageType[type] : "";
+}
+
 /** The colour of an attack is a class name: letters only. */
 function safeClass(name: unknown): string {
   return typeof name === "string" && /^[a-z]{1,30}$/i.test(name) ? name : "";
@@ -191,7 +196,7 @@ export function toPreview(data: string): TemplatePreview {
       content: `<div><div class='marker'></div><div class='name'>${Utils.escapeHtml(attack.name || "")}</div></div>`,
       start,
       type: "box",
-      className: ["bossAttack", DamageType[attack.type] || "", safeClass(attack.color)].filter(c => c).join(" "),
+      className: ["bossAttack", damageClass(attack.type), safeClass(attack.color)].filter(c => c).join(" "),
     });
   }
   const attacks = items.length;
