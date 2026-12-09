@@ -19,6 +19,7 @@ import { FightLineComponent } from "../pages/fightline/fightline.component";
 import { TableViewComponent } from "../pages/tableview/tableview.component";
 import { CellComponent } from "../pages/tableview/cell/cell.component";
 import { HomeComponent } from "../pages/home/home.component";
+import { JobDanceComponent } from "../pages/home/jobDance/jobDance.component";
 import { SidepanelComponent } from "../components/sidepanel/sidepanel.component";
 import { PlanAreaComponent } from "../pages/fightline/planArea/planArea.component";
 import { FilterComponent } from "../pages/fightline/filter/filter.component";
@@ -219,6 +220,7 @@ export function getBaseUrl() {
     FilterComponent,
     HomeComponent,
     JobAbilityComponent,
+    JobDanceComponent,
     JobComponent,
     KeyHandlerDirective,
     MultipleAbilityComponent,
