@@ -1,78 +1,42 @@
 import { Injectable } from "@angular/core";
+import { marker } from "@biesbjerg/ngx-translate-extract-marker";
+import { TranslateService } from "@ngx-translate/core";
 import { NzMessageService } from "ng-zorro-antd/message";
-import { NzNotificationService } from "ng-zorro-antd/notification";
 import * as M from "../core/Models";
+
+/** Short messages at the top of the page, in the language of the site. */
 @Injectable({
   providedIn: "root"
 })
 export class ScreenNotificationsService {
   constructor(
     private message: NzMessageService,
-    private notification: NzNotificationService
+    private translate: TranslateService
   ) {
-
-  }
-
-  public showSignInRequired(action: () => any) {
-    this.warn("You must Sign in to proceed");
-
-  }
-
-  public showBossSaved() {
-    this.success("Boss Saved");
-  }
-
-  public showBossNotSaved() {
-    this.error("Unable to save Boss");
   }
 
   public showFightSaved() {
-    this.success("Fight Saved");
+    this.success(this.translate.instant(marker("notification.fightSaved")));
   }
 
   public showFightNotSaved() {
-    this.error("Unable to save Fight");
+    this.error(this.translate.instant(marker("notification.fightNotSaved")));
   }
 
-  public showUnableToLoadFight(action: () => void) {
-    this.error("Unable to load fight");
-  }
-
-  public showUnableToLoadFights() {
-    this.error("Unable to load fights");
-  }
-
-  public showUnableToRemoveFights() {
-    this.error("Unable to remove fights");
-  }
-
-  public showConnectedToSession() {
-    // this.success("Connected");
-  }
-
-  public showConnectedToSessionError() {
-    this.error("Unable to connected");
-  }
-
-  public showUnableToStartSession() {
-    this.error("Unable to start session");
-  }
-
-
-  public showSessionStarted() {
-    // this.success("Session successfuly started");
+  public showUnableToLoadFight(action?: () => void) {
+    this.error(this.translate.instant(marker("notification.unableToLoadFight")));
   }
 
   public showUnableToImport() {
-    this.error("Unable to import from FFLogs");
+    this.error(this.translate.instant(marker("notification.unableToImport")));
   }
 
   public showUserConnected(user: M.IHubUser) {
-    this.info(`${user.name} connected`);
+    this.info(this.translate.instant(marker("notification.userConnected"), { name: user.name }));
   }
 
   public showUserDisconnected(user: M.IHubUser) {
-    this.info(`${user.name} disconnected`);
+    this.info(this.translate.instant(marker("notification.userDisconnected"), { name: user.name }));
   }
 
   error(text: string) {

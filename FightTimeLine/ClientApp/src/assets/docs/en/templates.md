@@ -23,7 +23,7 @@ If the plan was [imported from FFLogs](#fflogs), loading a template fetches the 
 Open **Menu → Boss Templates** in a plan. The bar at the top of the dialog says which template the plan uses and holds the buttons:
 
 - **Save** stores the plan's current boss attacks and phases in the template the plan uses. The button is there only when that template is yours.
-- **Save as New** creates a new template for the boss that is open in the dialog, so pick the boss first. You are asked for the template's name.
+- **Save as New** creates a new template for the boss that is open in the dialog, so pick the boss first. You are asked for the template's name: it starts as the boss's name, with a number when you already have a template of that name, and the dialog warns you when you type a name you already use. It shows what is saved, the plan's boss attacks and phases, and stays open until the template is saved, so if saving fails you can try again without typing the name again. Anyone can find and load your template; only you can save over it or delete it.
 
 You must be signed in to save a template; the bar says so when you are not. You can delete your own templates with the bin icon in the list. A deleted template cannot be brought back.
 

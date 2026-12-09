@@ -1,3 +1,109 @@
-.fight-save-dialog__content {
-	min-height: 70px;
+/* Neutral greys with transparency, as in the other dialogs, so the dialog reads in the light and the dark theme. */
+
+.fight-save {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.hero {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+}
+
+.hero-icon {
+  align-items: center;
+  background: rgba(128, 128, 128, 0.1);
+  border-radius: 8px;
+  display: inline-flex;
+  flex: none;
+  font-size: 18px;
+  height: 40px;
+  justify-content: center;
+  width: 40px;
+}
+
+.hero-text {
+  min-width: 0;
+}
+
+.hero-title {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.hero-sub {
+  font-size: 12px;
+  margin: 2px 0 0;
+  opacity: 0.65;
+  overflow-wrap: anywhere;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.label {
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.8;
+}
+
+.note {
+  font-size: 12px;
+  margin: 0;
+  min-height: 18px;
+}
+
+.note:not(:has(.error)) {
+  opacity: 0.65;
+}
+
+.error {
+  color: #ff4d4f;
+}
+
+.contents {
+  align-items: flex-start;
+  background: rgba(128, 128, 128, 0.08);
+  border-radius: 6px;
+  display: flex;
+  gap: 8px;
+  overflow-wrap: anywhere;
+  padding: 8px 10px;
+}
+
+.contents i {
+  margin-top: 4px;
+  opacity: 0.65;
+}
+
+.note-line {
+  align-items: flex-start;
+  display: flex;
+  font-size: 12px;
+  gap: 8px;
+  margin: 0;
+  opacity: 0.65;
+}
+
+.note-line i {
+  margin-top: 3px;
+}
+
+.footer {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+/* the footer gives every button a left margin of its own */
+.footer .ant-btn + .ant-btn {
+  margin-left: 0;
 }

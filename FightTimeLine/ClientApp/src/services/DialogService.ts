@@ -2,14 +2,18 @@ import { Injectable } from "@angular/core";
 import { LocalStorageService } from "./LocalStorageService";
 import { firstValueFrom } from "rxjs";
 import * as D from "../dialogs";
-import { IFightSaveDialogData, fightForSave } from "../dialogs/fightSaveDialog/fightSaveDialog.component";
+import { IFightSaveDialogData, fightForSave } from "../dialogs/fightSaveDialog/fightSave.model";
 import { IHelpDialogData } from "../dialogs/helpDialog/helpDialog.component";
 import { LoginDialogResult } from "../dialogs/loginDialog/loginDialog.component";
+import { RegisterDialogResult } from "../dialogs/registerDialog/register.model";
 import { FFLogsImportData, FFLogsImportResult } from "../dialogs/ffLogsImportDialog/ffLogsImportDialog.component";
 import { BossTemplatesData } from "../dialogs/bossTemplatesDialog/bossTemplatesDialog.component";
 import { SettingsDialogData, SettingsSectionId } from "../dialogs/settingsDialog/settings.model";
 import { CharacterDialogData, CharacterDialogResult } from "../dialogs/character-dialog/character.model";
 import { BossAttackDialogData, BossAttackDialogResult } from "../dialogs/bossAttackDialog/bossAttack.model";
+import { BossSaveDialogData } from "../dialogs/bossSaveDialog/bossSave.model";
+import { IChangeNote } from "./changeNotes.service";
+import { TableTemplate } from "../pages/fightline/menu/menu.model";
 import { IGoogleRegisterDialogData } from "../dialogs/googleRegisterDialog/googleRegisterDialog.component";
 import { ModalOptions, NzModalRef, NzModalService, NzModalState } from "ng-zorro-antd/modal";
 import { IBoss, IBossAbility, IFight, IJobStats } from "../core/Models";
@@ -78,9 +82,10 @@ export class DialogService {
   openLogin() {
     const dialogRef = this.createDialog<unknown, unknown, LoginDialogResult>({
       nzContent: D.LoginDialog,
-      nzTitle: "Login",
-      nzWidth: 265,
-      nzFooter: null,
+      nzTitle: null,
+      nzWidth: 380,
+      // the dialog puts the cursor in the name itself
+      nzAutofocus: null,
     });
     dialogRef.afterClose.subscribe((result) => {
       if (result && result.signup) {
@@ -120,14 +125,24 @@ export class DialogService {
     return this.afterClose(dialogRef);
   }
 
-  openRegister(): Promise<any> {
-    const dialogRef = this.createDialog({
-      nzTitle: "Register",
+  /**
+   * Makes an account and signs in with it. When the account was made but the sign-in failed,
+   * the login dialog opens.
+   */
+  openRegister(): Promise<RegisterDialogResult | undefined> {
+    const dialogRef = this.createDialog<unknown, unknown, RegisterDialogResult>({
+      nzTitle: null,
       nzContent: D.RegisterDialog,
-      nzWidth: 355,
-      nzFooter: null,
+      nzWidth: 400,
+      // the dialog puts the cursor in the name itself
+      nzAutofocus: null,
     });
-    return this.afterClose(dialogRef);
+    return this.afterClose(dialogRef).then((result) => {
+      if (result && !result.signedIn) {
+        setTimeout(() => this.openLogin());
+      }
+      return result;
+    });
   }
 
   /** Adds or edits a boss attack; the callback gets nothing when it was cancelled or saved unchanged. */
@@ -163,10 +178,11 @@ export class DialogService {
 
   openLoad(): void {
     this.createDialog({
-      nzTitle: "Load",
+      nzTitle: null,
       nzContent: D.FightLoadDialog,
-      nzWidth: 700,
-      nzFooter: null,
+      nzWidth: "min(600px, 94vw)",
+      // the dialog puts the cursor in the search itself
+      nzAutofocus: null,
     });
   }
 
@@ -185,13 +201,15 @@ export class DialogService {
     return this.afterClose(dialogRef);
   }
 
-  openSaveBoss(name: string): Promise<any> {
-    const dialogRef = this.createDialog({
-      nzTitle: "Save",
+  /** Names and saves a new boss template: resolves to its name, or undefined when cancelled. */
+  openSaveBoss(data: BossSaveDialogData): Promise<string | undefined> {
+    const dialogRef = this.createDialog<unknown, BossSaveDialogData, string>({
+      nzTitle: null,
       nzContent: D.BossSaveDialog,
-      nzWidth: 700,
-      nzFooter: null,
-      nzData: name,
+      nzWidth: 460,
+      // the dialog selects the name itself
+      nzAutofocus: null,
+      nzData: data,
     });
     return this.afterClose(dialogRef);
   }
@@ -201,17 +219,20 @@ export class DialogService {
    * and again for saving: others can change the fight while the dialog is open.
    * @param beforeSave what to wait for before the fight is taken for saving. False when it
    * did not happen: the fight is not saved then.
+   * @param user the user signed in: a fight of another user is offered only as a copy
    */
-  openSaveFight(dataFn: () => IFight, beforeSave?: () => Promise<boolean>): Promise<IFight> {
+  openSaveFight(dataFn: () => IFight, beforeSave?: () => Promise<boolean>, user?: string): Promise<IFight> {
     const data: IFightSaveDialogData = {
       fight: dataFn(),
       current: fightForSave(dataFn, beforeSave),
+      user,
     };
     const dialogRef = this.createDialog<unknown, IFightSaveDialogData, IFight>({
-      nzTitle: "Save",
+      nzTitle: null,
       nzContent: D.FightSaveDialog,
-      nzWidth: 700,
-      nzFooter: null,
+      nzWidth: 480,
+      // the dialog selects the name itself
+      nzAutofocus: null,
       nzData: data,
     });
     return this.afterClose(dialogRef);
@@ -248,13 +269,14 @@ export class DialogService {
     });
   }
 
+  /** @param text the key of the text shown under the spinner */
   executeWithLoading(text: string, action: (ref: { close(): void }) => void) {
     let loadingDialogRef: any;
     setTimeout(() => {
       loadingDialogRef = this.createDialog({
         nzContent: D.LoadingDialog,
         nzTitle: null,
-        nzWidth: 150,
+        nzWidth: 200,
         nzFooter: null,
         nzData: text,
       });
@@ -265,13 +287,17 @@ export class DialogService {
     });
   }
 
-  openTable() {
-    this.createDialog({
+  /** Shows the plan as a table; resolves to the table to open in a new tab, if that was asked. */
+  openTable(): Promise<TableTemplate | undefined> {
+    const dialogRef = this.createDialog<unknown, unknown, TableTemplate>({
       nzContent: D.TableViewDialog,
       nzTitle: null,
-      nzWidth: "99%",
-      nzData: {},
+      nzWidth: "min(1600px, 98vw)",
+      // it only shows the plan: nothing to lose
+      nzClosable: true,
+      nzKeyboard: true,
     });
+    return this.afterClose(dialogRef);
   }
 
   /**
@@ -290,13 +316,16 @@ export class DialogService {
     });
   }
 
-  openWhatsNew(change?: any, notes?: any): Promise<any> {
-    const changes = change || notes;
-    const ref = this.createDialog({
+  /** Shows the change notes, the latest first. */
+  openWhatsNew(notes: IChangeNote[]): Promise<void> {
+    const ref = this.createDialog<unknown, IChangeNote[], void>({
       nzContent: D.WhatsNewDialog,
-      nzTitle: "What's new",
-      nzWidth: "90%",
-      nzData: changes,
+      nzTitle: null,
+      nzWidth: "min(760px, 94vw)",
+      // nothing to lose: it closes like the help
+      nzClosable: true,
+      nzKeyboard: true,
+      nzData: notes,
     });
     return this.afterClose(ref);
   }

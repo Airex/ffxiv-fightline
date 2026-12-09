@@ -1,13 +1,68 @@
-<div class="boss-save-dialog__content">
-  <form nz-form>
-    <nz-form-item>
-      <nz-form-control nzHasFeedback="submitted" [nzValidateStatus]="submitted && fightNameControl.errors && fightNameControl.errors.required?'error':'success'" nzErrorTip="You must enter a value">
-        <input name="fightName"  required nz-input placeholder="{{'dialog.bossSave.fightName' | translate}}" [formControl]="fightNameControl" [(ngModel)]="data"/>
-      </nz-form-control>
-    </nz-form-item>
-  </form>
-</div>
-<div *nzModalFooter>
-  <button nz-button type="button" (click)="onNoClick()">{{'dialog.cancel' | translate}}</button>
-  <button nz-button nzType="primary" type="button" (click)="onSaveClick()" cdkFocusInitial>{{'dialog.save' | translate}}</button>
+<div class="boss-save">
+  <header class="hero">
+    <span class="hero-icon">
+      @if (data.icon) {
+        <img [src]="data.icon" alt="" (error)="hideImage($event)" />
+      } @else {
+        <i nz-icon nzType="save" aria-hidden="true"></i>
+      }
+    </span>
+    <div class="hero-text">
+      <h3 class="hero-title">{{ "dialog.bossSave.title" | translate }}</h3>
+      <p class="hero-sub">
+        <span>{{ data.boss }}</span>
+        @if (data.zone) {
+          <span> · {{ data.zone }}</span>
+        }
+      </p>
+    </div>
+  </header>
+
+  <div class="field">
+    <label class="label" for="boss-save-name">{{ "dialog.bossSave.name" | translate }}</label>
+    <input nz-input id="boss-save-name" autocomplete="off" [maxlength]="maxLength" [disabled]="saving"
+      [(ngModel)]="name" (keydown.enter)="onEnter($event)"
+      [nzStatus]="submitted && problem ? 'error' : duplicate ? 'warning' : ''"
+      [attr.aria-invalid]="submitted && !!problem" aria-describedby="boss-save-name-note" />
+    <p class="note" id="boss-save-name-note" aria-live="polite">
+      @if (submitted && problem) {
+        <span class="error">{{ "dialog.bossSave.error." + problem | translate: { max: maxLength } }}</span>
+      } @else if (duplicate) {
+        <span class="warning">{{ "dialog.bossSave.duplicate" | translate: { name: duplicate } }}</span>
+      } @else {
+        {{ "dialog.bossSave.nameHint" | translate }}
+      }
+    </p>
+  </div>
+
+  <div class="contents" [class.empty]="!data.contents.attacks">
+    @if (data.contents.attacks) {
+      <i nz-icon nzType="unordered-list" aria-hidden="true"></i>
+      <span>
+        {{ "dialog.bossSave.contents" | translate: { attacks: data.contents.attacks, phases: data.contents.phases } }}
+        @if (data.contents.last) {
+          {{ "dialog.bossSave.last" | translate: { time: data.contents.last } }}
+        }
+      </span>
+    } @else {
+      <i nz-icon nzType="warning" aria-hidden="true"></i>
+      <span>{{ "dialog.bossSave.noAttacks" | translate }}</span>
+    }
+  </div>
+
+  <p class="visibility">
+    <i nz-icon nzType="global" aria-hidden="true"></i>
+    <span>{{ "dialog.bossSave.visibility" | translate }}</span>
+  </p>
+
+  @if (failed) {
+    <nz-alert nzType="error" nzShowIcon role="alert" [nzMessage]="'dialog.bossSave.failed' | translate"></nz-alert>
+  }
+
+  <div *nzModalFooter class="footer">
+    <button nz-button type="button" [disabled]="saving" (click)="cancel()">{{ "dialog.cancel" | translate }}</button>
+    <button nz-button nzType="primary" type="button" [nzLoading]="saving" (click)="save()">
+      <span>{{ (failed ? "dialog.bossSave.retry" : "dialog.save") | translate }}</span>
+    </button>
+  </div>
 </div>

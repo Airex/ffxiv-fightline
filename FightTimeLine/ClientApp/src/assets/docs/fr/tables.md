@@ -5,7 +5,7 @@ Un tableau présente le plan comme une liste d'attaques du boss, avec ce que vot
 ## Ouvrir un tableau
 
 - **Menu → Ouvrir en tableau** ouvre le tableau dans un nouvel onglet du navigateur. Il reste en direct : les modifications du plan apparaissent dans le tableau, y compris celles faites par d'autres.
-- **Menu → Vue tableau** affiche le tableau dans une fenêtre par-dessus le plan. Choisissez le modèle en haut.
+- **Menu → Vue tableau** affiche le tableau dans une fenêtre par-dessus le plan. Choisissez le tableau en haut : la fenêtre s'ouvre sur le dernier que vous avez consulté. **Ouvrir dans un nouvel onglet** ouvre le même tableau dans son propre onglet, où vous pouvez le modifier.
 - Sur la page d'accueil, l'icône de tableau à côté d'un plan l'ouvre directement sous forme de tableau.
 
 ## Les tableaux

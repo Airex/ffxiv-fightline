@@ -1,25 +1,94 @@
+/* Neutral greys with transparency, as in the other dialogs, so the dialog reads in the light and the dark theme. */
 
-
-.mat-row {
-
-    min-height: 24px !important;
-    padding: 0 5px;
-    align-items: flex-start;
+.table-view {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
 }
 
-.mat-header-row {
-
-    min-height: 24px !important;
-    position: sticky;
-    top: 0;
-    background: white;
-    z-index: 9999;
-    padding: 0 5px;
+/* room on the right for the close button of the dialog */
+.bar {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding-right: 32px;
 }
 
-.table-view-dialog__content {
-    height: 650px;
+/* a table wider than the dialog scrolls inside it */
+.content {
+  min-width: 0;
+  overflow-x: auto;
 }
 
+.bar-title {
+  align-items: center;
+  display: flex;
+  gap: 10px;
+}
 
+.hero-icon {
+  align-items: center;
+  background: rgba(128, 128, 128, 0.1);
+  border-radius: 8px;
+  display: inline-flex;
+  flex: none;
+  font-size: 16px;
+  height: 32px;
+  justify-content: center;
+  width: 32px;
+}
 
+.hero-title {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0;
+  white-space: nowrap;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.bar-actions {
+  margin-left: auto;
+}
+
+.column-icon {
+  margin-right: 2px;
+  margin-top: -3px;
+}
+
+.no-rows {
+  opacity: 0.65;
+  padding: 24px;
+  text-align: center;
+}
+
+.footer {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.footer-hint {
+  flex: 1;
+  font-size: 12px;
+  opacity: 0.65;
+  text-align: left;
+}
+
+/* the footer gives every button a left margin of its own */
+.footer .ant-btn + .ant-btn {
+  margin-left: 0;
+}
+
+@media (max-width: 720px) {
+  .footer-hint {
+    display: none;
+  }
+}

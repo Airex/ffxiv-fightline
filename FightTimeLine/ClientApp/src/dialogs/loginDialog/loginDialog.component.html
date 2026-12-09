@@ -1,51 +1,68 @@
-<div class="login-dialog">
-  <form nz-form [formGroup]="loginForm" (ngSubmit)="onLoginClick()">
-    <nz-form-item>
-      <nz-form-control nzErrorTip="Username is required">
-        <input
-          nz-input
-          type="text"
-          formControlName="username"
-          placeholder="{{ 'dialog.login.userName' | translate }}"
-        />
-      </nz-form-control>
-    </nz-form-item>
-    <nz-form-item>
-      <nz-form-control nzErrorTip="Password is required">
-        <input
-          nz-input
-          type="password"
-          formControlName="password"
-          placeholder="{{ 'dialog.login.password' | translate }}"
-        />
-      </nz-form-control>
-    </nz-form-item>
-    <div class="login-dialog__signup">
-      {{ "dialog.login.doNotHaveAccount" | translate }}
-      <button nz-button nzType="link" type="button" (click)="onSignUp()">{{
-        "dialog.login.signUp" | translate
-      }}</button>
+<div class="login">
+  <header class="hero">
+    <span class="hero-icon"><i nz-icon nzType="user" aria-hidden="true"></i></span>
+    <div class="hero-text">
+      <h3 class="hero-title">{{ "dialog.login.title" | translate }}</h3>
+      <p class="hero-sub">{{ "dialog.login.intro" | translate }}</p>
     </div>
-    <div class="login-dialog__or" [hidden]="!googleAvailable">
-      <span>{{ "dialog.login.or" | translate }}</span>
+  </header>
+
+  <form [formGroup]="loginForm" class="fields" (submit)="$event.preventDefault()">
+    <div class="field">
+      <label class="label" for="login-username">{{ "dialog.login.userName" | translate }}</label>
+      <input nz-input id="login-username" type="text" formControlName="username" autocomplete="username"
+        autocapitalize="none" spellcheck="false" [nzStatus]="invalid('username') ? 'error' : ''"
+        [attr.aria-invalid]="invalid('username')" aria-describedby="login-username-note"
+        (keydown.enter)="onEnter($event)" />
+      <p class="note" id="login-username-note" aria-live="polite">
+        @if (invalid("username")) {
+          <span class="error">{{ "dialog.login.error.username" | translate }}</span>
+        }
+      </p>
     </div>
-    <!-- laid out from the start, empty: Google sizes the button to its width -->
-    <div #googleButton class="login-dialog__google"></div>
-    <div *nzModalFooter>
-      <button nz-button type="button" (click)="onNoClick()">
-        {{ "dialog.cancel" | translate }}
-      </button>
-      <button
-        type="button"
-        nzType="primary"
-        nz-button
-        (click)="onLoginClick()"
-        [nzLoading]="loading"
-        [disabled]="loading"
-        cdkFocusInitial
-      >
-        {{ "dialog.login.login" | translate }}
-      </button>
+    <div class="field">
+      <label class="label" for="login-password">{{ "dialog.login.password" | translate }}</label>
+      <nz-input-wrapper>
+        <input nz-input id="login-password" [type]="showPassword ? 'text' : 'password'" formControlName="password"
+          autocomplete="current-password" [nzStatus]="invalid('password') ? 'error' : ''"
+          [attr.aria-invalid]="invalid('password')" aria-describedby="login-password-note"
+          (keydown.enter)="onEnter($event)" />
+        <button nzInputSuffix type="button" class="reveal" (click)="togglePassword()"
+          [attr.aria-pressed]="showPassword"
+          [attr.aria-label]="(showPassword ? 'dialog.login.hidePassword' : 'dialog.login.showPassword') | translate"
+          [title]="(showPassword ? 'dialog.login.hidePassword' : 'dialog.login.showPassword') | translate">
+          <i nz-icon [nzType]="showPassword ? 'eye-invisible' : 'eye'" aria-hidden="true"></i>
+        </button>
+      </nz-input-wrapper>
+      <p class="note" id="login-password-note" aria-live="polite">
+        @if (invalid("password")) {
+          <span class="error">{{ "dialog.login.error.password" | translate }}</span>
+        }
+      </p>
     </div>
   </form>
+
+  @if (failure) {
+    <nz-alert nzType="error" nzShowIcon role="alert" [nzMessage]="failure | translate"></nz-alert>
+  }
+
+  <div class="signup">
+    <span>{{ "dialog.login.doNotHaveAccount" | translate }}</span>
+    <button nz-button nzType="link" type="button" [disabled]="loading" (click)="onSignUp()">
+      <span>{{ "dialog.login.signUp" | translate }}</span>
+    </button>
+  </div>
+
+  <div class="or" [hidden]="!googleAvailable">
+    <span>{{ "dialog.login.or" | translate }}</span>
+  </div>
+  <!-- laid out from the start, empty: Google sizes the button to its width -->
+  <div #googleButton class="google"></div>
+
+  <div *nzModalFooter class="footer">
+    <button nz-button type="button" (click)="onNoClick()">{{ "dialog.cancel" | translate }}</button>
+    <button nz-button nzType="primary" type="button" [nzLoading]="loading" (click)="onLoginClick()">
+      <span>{{ "dialog.login.login" | translate }}</span>
+    </button>
+  </div>
 </div>

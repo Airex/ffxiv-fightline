@@ -1,43 +1,19 @@
-import { Component, inject, Inject, Input, OnDestroy, OnInit, ChangeDetectionStrategy } from "@angular/core";
-import { UntypedFormBuilder, UntypedFormControl } from "@angular/forms";
+import { AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, Inject, OnDestroy } from "@angular/core";
 import { marker } from "@biesbjerg/ngx-translate-extract-marker";
-import { TranslateService } from "@ngx-translate/core";
-import { IFight } from "../../core/Models";
-import { IFightService } from "../../services/fight/fight.service-interface";
-import { ScreenNotificationsService } from "../../services/ScreenNotificationsService";
-import { fightServiceToken } from "../../services/fight/fight.service-provider";
 import { NZ_MODAL_DATA, NzModalRef } from "ng-zorro-antd/modal";
 import { Subscription } from "rxjs";
-
-export interface IFightSaveDialogData {
-  /** The fight as it was when the dialog was opened: its id and name are shown. */
-  fight: IFight;
-  /**
-   * The fight as it is now. Others who follow the fight can change it while the dialog
-   * is open: what is saved has to be the fight of the moment of saving.
-   * Null when it cannot be saved now: changes made on the page have not reached the server.
-   */
-  current: () => Promise<IFight | null>;
-}
+import { IFight } from "../../core/Models";
+import { IFightService } from "../../services/fight/fight.service-interface";
+import { fightServiceToken } from "../../services/fight/fight.service-provider";
+import {
+  IFightSaveDialogData, MAX_NAME_LENGTH, PlanContents, SaveFailure, SaveMode,
+  contentsOfPlan, failureOf, nameProblem, saveMode, suggestPlanName,
+} from "./fightSave.model";
 
 /**
- * The fight as it is at the moment of saving.
- * @param dataFn the fight as it is when it is called
- * @param beforeSave what to wait for before the fight is taken. When it resolves with false
- * the fight is not taken: a save would not tell which commands are in it.
+ * Names the plan and saves it: over the stored one, or as a copy. It stays open while the
+ * server saves, and after a failure, so the name is not lost; it closes with the saved fight.
  */
-export function fightForSave(
-  dataFn: () => IFight,
-  beforeSave?: () => Promise<boolean>
-): () => Promise<IFight | null> {
-  return async () => {
-    if (beforeSave && !(await beforeSave())) {
-      return null;
-    }
-    return dataFn();
-  };
-}
-
 @Component({
     selector: "fightSaveDialog",
     templateUrl: "./fightSaveDialog.component.html",
@@ -45,93 +21,70 @@ export function fightForSave(
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
-
-export class FightSaveDialogComponent implements OnDestroy {
-
-  constructor(
-    private formBuilder: UntypedFormBuilder,
-    private notification: ScreenNotificationsService,
-    public dialogRef: NzModalRef,
-    @Inject(fightServiceToken) public service: IFightService,
-    private translate: TranslateService
-  ) {
-
-  }
-
-  fightNameControl = new UntypedFormControl();
-  private input: IFightSaveDialogData = inject(NZ_MODAL_DATA);
-  data: IFight = this.input.fight;
+export class FightSaveDialogComponent implements AfterViewInit, OnDestroy {
+  readonly maxLength = MAX_NAME_LENGTH;
+  readonly contents: PlanContents;
+  mode: SaveMode;
+  name: string;
+  /** Set by the first Save, so a missing name is shown only once there was a try. */
   submitted = false;
-  private saving = false;
+  /** Which save is on its way: the stored plan, or a copy. */
+  saving: "update" | "copy" | null = null;
+  failure: SaveFailure | null = null;
   // cancelled or closed: a save that is still taking the fight is not sent
   private closed = false;
   private request: Subscription = null;
 
-  onSaveClick(): void {
-    this.save(false);
+  constructor(
+    public dialogRef: NzModalRef<FightSaveDialogComponent, IFight>,
+    @Inject(NZ_MODAL_DATA) public data: IFightSaveDialogData,
+    @Inject(fightServiceToken) private service: IFightService,
+    // the modal container is OnPush: the answer of the server does not redraw the dialog by itself
+    private cdr: ChangeDetectorRef
+  ) {
+    this.mode = saveMode(data.fight, data.user);
+    this.contents = contentsOfPlan(data.fight.data);
+    this.name = suggestPlanName(data.fight, this.contents);
   }
 
-  onSaveAsNewClick(): void {
-    this.save(true);
+  ngAfterViewInit(): void {
+    this.focusName();
   }
 
-  private async save(asNew: boolean): Promise<void> {
-    this.submitted = true;
-    if (!this.fightNameControl.valid) {
-      this.fightNameControl.markAsTouched({ onlySelf: true });
+  get problem() {
+    return nameProblem(this.name);
+  }
+
+  /** After a failure the same save is tried again; a refused one turned the dialog to copies. */
+  get primaryLabel(): string {
+    if (this.failure && this.failure !== "notYours") {
+      return marker("dialog.fightSave.retry");
+    }
+    return this.mode === "other" ? marker("dialog.fightSave.saveCopy") : marker("dialog.save");
+  }
+
+  /** Save updates the user's stored plan; a plan never saved or of another user becomes a new one. */
+  save(): void {
+    this.run(this.mode === "own" ? "update" : "copy");
+  }
+
+  saveCopy(): void {
+    this.run("copy");
+  }
+
+  onEnter(event: Event): void {
+    if ((event as KeyboardEvent).isComposing) {
       return;
     }
-    // a second click while the first save is on its way would save twice
+    event.preventDefault();
+    this.save();
+  }
+
+  /** Not while the server saves: the save could still succeed. */
+  cancel(): void {
     if (this.saving) {
       return;
     }
-    this.saving = true;
-
-    try {
-      const current = await this.input.current();
-      if (this.closed) {
-        return;
-      }
-      if (!current) {
-        // the server does not have every change made here yet: a save would not tell
-        // which commands it has in it, and loading it would execute some of them again
-        this.saving = false;
-        this.notification.error(this.translate.instant(marker("dialog.fightSave.notStored")));
-        return;
-      }
-      const fight: IFight = {
-        ...current,
-        id: asNew ? "" : this.data.id,
-        name: this.data.name,
-      };
-      this.request = this.service
-        .saveFight(fight)
-        .subscribe({
-          next: (data) => {
-            this.dialogRef.close(data);
-          },
-          error: (error) => {
-            this.saving = false;
-            this.handleSaveError(error);
-          },
-        });
-    } catch (error) {
-      this.saving = false;
-      this.handleSaveError(error);
-    }
-  }
-
-  handleSaveError(error: any) {
-    // console.log(error);
-    let text: string = (error && error.statusText) || "Unable to save Fight";
-    // the fight belongs to another user: it can be saved as a new one
-    if (error && error.status === 403) {
-      text = this.translate.instant(marker("dialog.fightSave.notYours"));
-    }
-    this.notification.error(text);
-  }
-
-  onNoClick(): void {
     this.closed = true;
     this.dialogRef.destroy();
   }
@@ -142,4 +95,62 @@ export class FightSaveDialogComponent implements OnDestroy {
     this.request = null;
   }
 
+  private async run(kind: "update" | "copy"): Promise<void> {
+    // a second click while the first save is on its way would save twice
+    if (this.saving) {
+      return;
+    }
+    this.submitted = true;
+    if (this.problem) {
+      this.focusName();
+      return;
+    }
+    this.saving = kind;
+    this.failure = null;
+
+    try {
+      const current = await this.data.current();
+      if (this.closed) {
+        return;
+      }
+      if (!current) {
+        // the server does not have every change made here yet: a save would not tell
+        // which commands it has in it, and loading it would execute some of them again
+        this.fail("notStored");
+        return;
+      }
+      const fight: IFight = {
+        ...current,
+        id: kind === "copy" ? "" : this.data.fight.id,
+        name: this.name.trim(),
+      };
+      this.request = this.service.saveFight(fight).subscribe({
+        next: (saved) => this.dialogRef.close(saved),
+        error: (error) => this.fail(failureOf(error), error),
+      });
+    } catch (error) {
+      this.fail(failureOf(error), error);
+    }
+  }
+
+  private fail(failure: SaveFailure, error?: unknown): void {
+    if (error) {
+      console.error(error);
+    }
+    this.saving = null;
+    this.failure = failure;
+    // the server refused it as the plan of another user: from now on only a copy is offered
+    if (failure === "notYours") {
+      this.mode = "other";
+    }
+    this.cdr.markForCheck();
+  }
+
+  private focusName(): void {
+    setTimeout(() => {
+      const input = document.getElementById("fight-save-name") as HTMLInputElement | null;
+      input?.focus();
+      input?.select();
+    });
+  }
 }
