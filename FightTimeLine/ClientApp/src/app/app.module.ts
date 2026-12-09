@@ -24,8 +24,6 @@ import { PlanAreaComponent } from "../pages/fightline/planArea/planArea.componen
 import { FilterComponent } from "../pages/fightline/filter/filter.component";
 import { ViewComponent } from "../pages/fightline/view/view.component";
 import { ToolbarComponent } from "../components/toolbar/toolbar.component";
-import { SyncSettingsComponent } from "../dialogs/bossAttackDialog/syncSettings/syncSettings.component";
-import { SyncDowntimeComponent } from "../dialogs/bossAttackDialog/syncDowntime/syncDowntime.component";
 import * as Services from "../services/index";
 import { JwtInterceptor } from "../interceptors/jwtInterceptor";
 import { ClipboardModule } from "ngx-clipboard";
@@ -240,8 +238,6 @@ export function getBaseUrl() {
     SingleAttackComponent,
     RecentListComponent,
     SoloPartyPipe,
-    SyncDowntimeComponent,
-    SyncSettingsComponent,
     TableViewComponent,
     TableViewOptionsComponent,
     ToolbarComponent,

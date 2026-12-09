@@ -29,28 +29,32 @@ Du musst angemeldet sein, um eine Vorlage zu speichern. Die Leiste weist darauf 
 
 ## Eine Vorlage dem Log folgen lassen
 
-Diese Optionen befinden sich auf den Reitern **FFLogs-Sync** und **Phasen-Sync** eines Boss-Angriffs (doppelklicke auf den Angriff). Sie spielen nur eine Rolle, wenn die Vorlage über einen FFLogs-Import geladen wird.
+Diese Optionen befinden sich auf den Reitern **FFLogs-Sync** und **Phasen** eines Boss-Angriffs (doppelklicke auf den Angriff). Sie spielen nur eine Rolle, wenn die Vorlage über einen FFLogs-Import geladen wird. Ein Punkt an **FFLogs-Sync** zeigt, dass der Angriff eine Regel hat, und eine Zahl an **Phasen**, wie viele Phasen mit ihm verknüpft sind.
 
 ### FFLogs-Sync
 
 Hier beschreibst du den Moment in einem Log, der zu diesem Angriff passt. Wenn eine Vorlage geladen wird, markiert ein Ereignis im Log, das die Regel erfüllt, wo dieser Angriff wirklich stattgefunden hat. Die Angriffe danach werden um denselben Betrag verschoben, und Angriffe, die im Pull übersprungen wurden, werden weggelassen.
 
-Sorge dafür, dass die Regel auf **nur ein** Ereignis passt, zum Beispiel mit einer *Count*-Bedingung wie „der 2. Cast mit diesem Namen“. Jedes passende Ereignis verschiebt die Zeitleiste erneut.
+Sorge dafür, dass die Regel auf **nur ein** Ereignis passt, zum Beispiel mit einer *Anzahl*-Bedingung wie „der 2. Cast mit diesem Namen“. Jedes passende Ereignis verschiebt die Zeitleiste erneut.
 
-- Baue die Regel als Baum auf. Wähle eine Gruppe aus und füge mit **+** eine **AND**-Gruppe, eine **OR**-Gruppe oder eine **Condition** (Bedingung) hinzu. Mit **−** entfernst du den ausgewählten Knoten.
+- Klicke auf **Regel hinzufügen**, um zu beginnen. Die erste Bedingung sucht nach dem Namen des Angriffs.
+- **Alle** oder **Eine** oben in einer Gruppe legt fest, ob jede Bedingung passen muss oder eine genügt. **Bedingung** fügt eine Bedingung hinzu, und **Gruppe** fügt darin eine Gruppe hinzu, um beides zu mischen, etwa „Name und (Anzahl oder Zeit)“. **×** entfernt eine Bedingung oder eine Gruppe.
 - Jede Bedingung prüft eine Sache an einem Log-Ereignis:
-  - **Type** (Typ): die Art des Ereignisses, etwa ein Cast oder Schaden;
-  - **Name**: der Name der Fähigkeit im Log;
-  - **Count** (Anzahl): wie oft eine Fähigkeit mit einem bestimmten Namen bisher vorgekommen ist, verglichen mit `<`, `<=`, `>`, `>=`, `==` oder `<>`;
-  - **Time** (Zeit): wann das Ereignis stattfand, verglichen mit einer Zeit;
-  - **HP**: die HP des Bosses in Prozent, verglichen mit einer Zahl.
-- **Offset** (Versatz) verschiebt den gefundenen Moment, für den Fall, dass der Angriff einige Sekunden nach dem erkennbaren Ereignis trifft.
+  - **Name**: der Name der Fähigkeit im Log. Beim Tippen werden die Namen der Angriffe des Plans angeboten;
+  - **Anzahl**: wie oft eine Fähigkeit mit diesem Namen bisher vorgekommen ist, dieses Mal eingerechnet, verglichen mit `<`, `≤`, `=`, `≠`, `≥` oder `>`;
+  - **Ereignis**: ob es *Wirken* oder *Schaden* ist;
+  - **Zeit**: wann das Ereignis stattfand, verglichen mit einer Zeit;
+  - **Boss-HP**: die HP des Bosses in Prozent, verglichen mit einer Zahl. Nur manche Ereignisse eines Logs enthalten die HP des Bosses.
+- **Versatz** verschiebt den gefundenen Moment, für den Fall, dass der Angriff einige Sekunden nach dem erkennbaren Ereignis trifft. Mit Minus trifft der Angriff vor dem Ereignis.
+- **Regel** zeigt die ganze Regel in einer Zeile, damit du sie prüfen kannst. **Regel entfernen** nimmt sie weg: Der Angriff behält dann seine Zeit.
 
-Die Regel wird über den Feldern als Text angezeigt, damit du sie prüfen kannst.
+Eine Bedingung, die nie passen kann, etwa eine ohne Namen, wird beim Speichern rot markiert, und der Dialog zeigt diesen Reiter, bis du sie korrigierst oder entfernst. Leere Gruppen werden beim Speichern weggelassen.
 
-### Phasen-Sync
+### Phasen
 
-Verknüpft eine Phase mit diesem Angriff, damit sich die Phase mit ihm verschiebt:
+Verknüpft eine Phase mit diesem Angriff, damit sich die Phase mit ihm verschiebt. Die Phasen des Plans sind mit ihrer Zeit und ihrem Kommentar aufgelistet:
 
-- **Phase**: Anfang und Ende der Phase verschieben sich mit diesem Angriff;
-- **Pre Phase** (Vorphase): Nur das Ende der Phase verschiebt sich mit diesem Angriff.
+- **Phase, die sich mit diesem Angriff verschiebt**: Anfang und Ende der Phase verschieben sich mit diesem Angriff;
+- **Phase, deren Ende sich mit diesem Angriff verschiebt**: Nur das Ende verschiebt sich, für eine Phase, die vor dem Angriff beginnt.
+
+Eine verknüpfte Phase, die der Plan nicht mehr hat, wird als solche aufgelistet: Leere das Feld, um die Verknüpfung zu lösen.

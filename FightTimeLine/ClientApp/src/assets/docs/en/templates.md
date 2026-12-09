@@ -29,7 +29,7 @@ You must be signed in to save a template; the bar says so when you are not. You 
 
 ## Making a template follow the log
 
-These options are on the **FFLogs sync** and **Phases sync** tabs of a boss attack (double-click the attack). They matter only when the template is loaded on top of an FFLogs import.
+These options are on the **FFLogs sync** and **Phases** tabs of a boss attack (double-click the attack). They matter only when the template is loaded on top of an FFLogs import. A dot on **FFLogs sync** shows that the attack has a rule, and a number on **Phases** how many phases are linked to it.
 
 ### FFLogs sync
 
@@ -37,20 +37,24 @@ Here you describe the moment in a log that matches this attack. When a template 
 
 Make the rule match **one** event only, for example with a *Count* condition such as "the 2nd cast of this name". Every event that matches moves the timeline again.
 
-- Build the rule as a tree. Select a group and use **+** to add an **AND** group, an **OR** group or a **Condition**. Use **−** to remove the selected node.
+- Click **Add a rule** to start. The first condition looks for the attack's own name.
+- **All** or **Any** at the top of a group says whether every condition must match or one is enough. **Condition** adds a condition, and **Group** adds a group inside it, to mix the two, such as "Name and (Count or Time)". **×** removes a condition or a group.
 - Each condition checks one thing about a log event:
-  - **Type**: the kind of event, such as a cast or damage;
-  - **Name**: the ability's name in the log;
-  - **Count**: how many times an ability with a given name has happened so far, compared with `<`, `<=`, `>`, `>=`, `==` or `<>`;
+  - **Name**: the ability's name in the log. The names of the plan's attacks are offered as you type;
+  - **Count**: how many times an ability with that name has happened so far, this one included, compared with `<`, `≤`, `=`, `≠`, `≥` or `>`;
+  - **Event**: whether it is a *Cast* or *Damage*;
   - **Time**: when the event happened, compared with a time;
-  - **HP**: the boss's HP in percent, compared with a number.
-- **Offset** moves the matched moment, for when the attack lands some seconds after the event you can detect.
+  - **Boss HP**: the boss's HP in percent, compared with a number. Only some events of a log carry the boss's HP.
+- **Offset** moves the matched moment, for when the attack lands some seconds after the event you can detect. With a minus, the attack lands before the event.
+- **Rule** shows the whole rule in one line so you can check it. **Remove rule** takes it away: the attack then keeps its time.
 
-The rule as text is shown above the fields so you can check it.
+A condition that can never match, such as one without a name, is marked in red when you save, and the dialog shows this tab until you fix or remove it. Empty groups are left out when the rule is saved.
 
-### Phases sync
+### Phases
 
-Links a phase to this attack, so that the phase moves with it:
+Links a phase to this attack, so that the phase moves with it. The phases of the plan are listed by their time and comment:
 
-- **Phase**: both the start and the end of the phase move with this attack;
-- **Pre Phase**: only the end of the phase moves with this attack.
+- **Phase that moves with this attack**: both the start and the end of the phase move with this attack;
+- **Phase whose end moves with this attack**: only the end moves, for a phase that starts before the attack.
+
+A linked phase that the plan no longer has is listed as such: clear the field to unlink it.

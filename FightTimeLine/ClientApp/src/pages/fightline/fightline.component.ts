@@ -374,7 +374,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
   ): void {
     this.dialogService.openBossAttackAddDialog(
       bossAbility,
-      this.presenterManager,
+      { holders: this.visStorage.holders, presenter: this.presenterManager, sync: this.gameService.showImport },
       callBack
     );
   }

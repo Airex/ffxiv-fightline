@@ -1,18 +1,476 @@
-.example-radio-group {
-  display: inline-flex;
+/* Neutral greys with transparency, as in the other dialogs, so the dialog reads in the light and the dark theme. */
+
+:host {
+  --physical: #c4464a;
+  --magical: #3b63c9;
+  --line: rgba(128, 128, 128, 0.25);
+  --soft: rgba(128, 128, 128, 0.08);
+  --error: #ff4d4f;
+  --accent: #1890ff;
+}
+
+:host-context(body.dark) {
+  --physical: #e06a6d;
+  --magical: #6f8fe6;
+}
+
+.attack-dialog {
+  display: flex;
   flex-direction: column;
+  gap: 12px;
 }
 
-.example-radio-button {
-  margin: 5px;
+.mono {
+  font-variant-numeric: tabular-nums;
 }
 
-.example-selected-value {
-  margin: 15px 0;
+/* ---- the top ---- */
+
+.hero {
+  align-items: center;
+  display: flex;
+  gap: 12px;
 }
 
-
-.header {
-  margin: 0
+.hero-type {
+  align-items: center;
+  background: var(--soft);
+  border-radius: 8px;
+  display: inline-flex;
+  flex: none;
+  font-size: 18px;
+  height: 40px;
+  justify-content: center;
+  width: 40px;
 }
 
+.hero-type.physical {
+  color: var(--physical);
+}
+
+.hero-type.magical {
+  color: var(--magical);
+}
+
+.hero-text {
+  min-width: 0;
+}
+
+.hero-title {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.hero-sub {
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 12px;
+  gap: 2px 12px;
+  margin: 2px 0 0;
+  opacity: 0.65;
+}
+
+.hero-name {
+  overflow-wrap: anywhere;
+}
+
+.hero-time {
+  align-items: center;
+  display: inline-flex;
+  font-variant-numeric: tabular-nums;
+  gap: 4px;
+}
+
+/* ---- tabs ---- */
+
+.tabs ::ng-deep .ant-tabs-nav {
+  margin-bottom: 12px;
+}
+
+.tab-title {
+  align-items: center;
+  display: inline-flex;
+  gap: 6px;
+}
+
+.tab-dot {
+  background: var(--accent);
+  border-radius: 50%;
+  display: inline-block;
+  height: 6px;
+  width: 6px;
+}
+
+.tab-dot.error {
+  background: var(--error);
+}
+
+.tab-count {
+  background: var(--soft);
+  border-radius: 8px;
+  font-size: 11px;
+  line-height: 16px;
+  min-width: 16px;
+  padding: 0 5px;
+  text-align: center;
+}
+
+/* the tabs keep one height, so the dialog does not jump when switching */
+.tab-body {
+  min-height: 380px;
+}
+
+/* ---- fields ---- */
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 12px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.field.grow {
+  flex: 1 1 220px;
+}
+
+.field.time {
+  flex: 0 0 150px;
+}
+
+.field.damage {
+  flex: 0 0 170px;
+}
+
+.damage-input {
+  width: 100%;
+}
+
+.label {
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.8;
+}
+
+.hint,
+.intro {
+  font-size: 12px;
+  margin: 0;
+  opacity: 0.65;
+}
+
+.intro {
+  margin-bottom: 12px;
+}
+
+.error {
+  color: var(--error);
+  font-size: 12px;
+  margin: 0;
+  opacity: 1;
+}
+
+/* ---- damage type ---- */
+
+.types {
+  display: flex;
+}
+
+.types label {
+  flex: 1;
+  text-align: center;
+}
+
+.type-option {
+  align-items: center;
+  display: inline-flex;
+  gap: 6px;
+}
+
+/* the colour of the type, but not on the solid button of the chosen one */
+.types label:not(.ant-radio-button-wrapper-checked) .type-option.physical i {
+  color: var(--physical);
+}
+
+.types label:not(.ant-radio-button-wrapper-checked) .type-option.magical i {
+  color: var(--magical);
+}
+
+/* ---- colour ---- */
+
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.swatch {
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  cursor: pointer;
+  height: 24px;
+  padding: 0;
+  width: 24px;
+}
+
+.swatch[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px var(--ant-color-bg-elevated, #fff), 0 0 0 4px var(--accent);
+}
+
+.swatch:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.swatch.none {
+  background: linear-gradient(135deg, transparent 45%, rgba(128, 128, 128, 0.7) 45%, rgba(128, 128, 128, 0.7) 55%, transparent 55%);
+}
+
+/* ---- empty states ---- */
+
+.empty {
+  align-items: center;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 28px 16px;
+  text-align: center;
+}
+
+.empty p {
+  margin: 0;
+  opacity: 0.65;
+}
+
+.empty-icon {
+  font-size: 24px;
+  opacity: 0.45;
+}
+
+/* ---- the sync rule ---- */
+
+.group {
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 10px;
+}
+
+.group.or {
+  border-left-color: #fa8c16;
+}
+
+.group:not(.top) {
+  background: var(--soft);
+}
+
+.group-head {
+  align-items: center;
+  display: flex;
+  gap: 10px;
+}
+
+.group-hint {
+  flex: 1;
+  font-size: 12px;
+  opacity: 0.65;
+}
+
+.group-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.group-body:empty {
+  display: none;
+}
+
+.group-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.condition {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.condition.invalid .c-type ::ng-deep .ant-select-selector {
+  border-color: var(--error);
+}
+
+.c-type {
+  flex: 0 0 110px;
+}
+
+.c-name {
+  flex: 1 1 160px;
+  min-width: 0;
+  width: auto;
+}
+
+.c-cmp {
+  flex: 0 0 64px;
+}
+
+.c-number {
+  flex: 0 0 96px;
+}
+
+.c-time {
+  flex: 0 0 84px;
+}
+
+.c-error {
+  margin: 2px 0 0 116px;
+}
+
+.remove {
+  flex: none;
+  margin-left: auto;
+  opacity: 0.6;
+}
+
+.remove:hover,
+.remove:focus-visible {
+  opacity: 1;
+}
+
+.offset {
+  align-items: center;
+  display: grid;
+  gap: 4px 10px;
+  grid-template-columns: auto 100px minmax(0, 1fr);
+  margin-top: 14px;
+}
+
+.summary {
+  background: var(--soft);
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 14px;
+  padding: 8px 10px;
+}
+
+.summary-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  opacity: 0.65;
+  text-transform: uppercase;
+}
+
+.summary-text {
+  background: none;
+  font-family: inherit;
+  overflow-wrap: anywhere;
+  padding: 0;
+}
+
+.sync-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 4px;
+}
+
+/* ---- options in the lists, drawn in an overlay outside the dialog ---- */
+
+::ng-deep .cmp-option {
+  align-items: baseline;
+  display: inline-flex;
+  gap: 8px;
+}
+
+::ng-deep .cmp-option b {
+  display: inline-block;
+  min-width: 12px;
+  text-align: center;
+}
+
+.phase-option,
+::ng-deep .phase-option {
+  align-items: center;
+  display: inline-flex;
+  gap: 8px;
+  min-width: 0;
+}
+
+::ng-deep .phase-option .phase-swatch {
+  background: rgba(128, 128, 128, 0.35);
+  border-radius: 3px;
+  flex: none;
+  height: 12px;
+  width: 12px;
+}
+
+::ng-deep .phase-option .phase-comment {
+  opacity: 0.65;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+::ng-deep .phase-option.missing {
+  font-style: italic;
+  opacity: 0.65;
+}
+
+/* ---- footer ---- */
+
+.footer {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+}
+
+.footer .spacer {
+  flex: 1;
+}
+
+/* the footer gives every button a left margin of its own */
+.footer .ant-btn + .ant-btn {
+  margin-left: 0;
+}
+
+.save-all {
+  padding-left: 0;
+}
+
+@media (max-width: 520px) {
+  .offset {
+    grid-template-columns: auto 100px;
+  }
+
+  .offset .hint {
+    grid-column: 1 / -1;
+  }
+
+  .c-error {
+    margin-left: 0;
+  }
+}
