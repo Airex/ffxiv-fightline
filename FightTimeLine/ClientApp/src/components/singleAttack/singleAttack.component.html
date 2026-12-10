@@ -138,6 +138,75 @@
   }
 </sidepanel-area>
 
+<!-- What each player hit takes and keeps: the plan's worst case, and for an imported attack the pull's -->
+@if (damage.length) {
+  <sidepanel-area name="attack.damage" [header]="'component.singleAttack.damageTaken' | translate">
+    <table class="mit dmg">
+      <thead>
+        <tr>
+          <th scope="col">{{ "component.singleAttack.player" | translate }}</th>
+          <th scope="col" class="num">{{ "component.singleAttack.damage" | translate }}</th>
+          <th scope="col" class="num">{{ "component.singleAttack.hpLeft" | translate }}</th>
+          @if (hasLogged) {
+            <th scope="col" class="num">{{ "component.singleAttack.logged" | translate }}</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (d of damage; track d.id) {
+          <tr>
+            <th scope="row">
+              <span class="who">
+                @if (d.icon) {
+                  <img class="sp-row-icon" [src]="d.icon" alt="" />
+                }
+                <span class="sp-row-name">{{ d.name }}</span>
+              </span>
+            </th>
+            @if (d.plan) {
+              <td class="num">{{ amount(d.plan.damage) }}</td>
+              <ng-container *ngTemplateOutlet="hpLeftCell; context: { $implicit: d.plan, maxHp: d.maxHp }"></ng-container>
+            } @else {
+              <td class="num soft" colspan="2" nz-tooltip [nzTooltipTitle]="'component.singleAttack.noHp' | translate">—</td>
+            }
+            @if (hasLogged) {
+              <td class="num">{{ d.logged !== undefined ? amount(d.logged) : "—" }}</td>
+            }
+          </tr>
+          @if (d.pull) {
+            <tr class="pull">
+              <th scope="row">
+                <span class="sp-visually-hidden">{{ d.name }}: </span>{{ "component.singleAttack.thisPull" | translate }}
+              </th>
+              <td class="num">{{ amount(d.pull.damage) }}</td>
+              <ng-container *ngTemplateOutlet="hpLeftCell; context: { $implicit: d.pull, maxHp: d.maxHp }"></ng-container>
+              @if (hasLogged) {
+                <td></td>
+              }
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+    <p class="note">{{ "component.singleAttack.damageNote" | translate }}</p>
+  </sidepanel-area>
+}
+
+<ng-template #hpLeftCell let-hit let-maxHp="maxHp">
+  <td
+    class="num"
+    [class.dead]="hit.dies"
+    nz-tooltip
+    [nzTooltipTitle]="'component.singleAttack.ofMaxHp' | translate: { max: amount(maxHp) }"
+    >
+    @if (hit.dies) {
+      <span aria-hidden="true">☠ </span><span class="sp-visually-hidden">{{ "component.singleAttack.dies" | translate }} </span>{{ amount(hit.hpLeft) }}
+    } @else {
+      {{ amount(hit.hpLeft) }} <span class="pct">{{ hpPercent(hit.hpLeft, maxHp) }}%</span>
+    }
+  </td>
+</ng-template>
+
 <ng-template #usedFilter>
   <button type="button" class="sp-pill" [attr.aria-pressed]="defSolo" (click)="defSolo = !defSolo">
     {{ "component.singleAttack.solo" | translate }}

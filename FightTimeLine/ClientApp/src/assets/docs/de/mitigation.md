@@ -28,6 +28,16 @@ Unter der Tabelle listet **Warnings** (Warnungen) Probleme mit diesem Angriff au
 
 Die Zahlen sind Schätzungen aus den Job-Werten und den bekannten Werten der Fähigkeiten. Prüfe sie an einem echten Pull, bevor du dich darauf verlässt.
 
+## Erlittener Schaden
+
+Unter **Mitigation** zeigt **Erlittener Schaden** für jeden getroffenen Spieler:
+
+- **Schaden**: der Schaden des Angriffs nach Mitigation, vor Schilden;
+- **HP übrig**: was der Treffer übrig lässt, Schilde zuerst verbraucht, und sein Anteil an den max. HP. Ein tödlicher Treffer ist rot, mit dem Overkill. Zeige darauf für die max. HP des Spielers;
+- **Geloggt**, bei einem aus FFLogs importierten Angriff: der Schaden, den FFLogs für den Spieler aufgezeichnet hat, nach Mitigation, vor Schilden.
+
+Die Zeile eines Spielers ist der Plan im schlimmsten Fall: Bei einem importierten Angriff ist sein Schaden das, was der am härtesten getroffene Spieler erlitten hat. Darunter rechnet **Dieser Pull** dasselbe mit dem Schaden, den dieser Spieler im importierten Pull erlitten hat, zum Vergleich. Warnungen, HP-Balken und rote Umrandungen nutzen immer die Zeile des Plans. Ein Spieler ohne HP zeigt —.
+
 ## Schilde über mehrere Treffer
 
 **Berechnung → Schilde über mehrere Treffer** in der oberen Leiste legt fest, wie ein Schild zählt, wenn mehrere Angriffe treffen, solange er aktiv ist.

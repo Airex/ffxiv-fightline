@@ -28,6 +28,16 @@ Sous le tableau, **Warnings** (avertissements) liste les problèmes de cette att
 
 Les nombres sont des estimations calculées à partir des statistiques des jobs et des valeurs connues des capacités. Vérifiez-les sur un vrai pull avant de vous y fier.
 
+## Dégâts subis
+
+Sous **Atténuations**, **Dégâts subis** montre pour chaque joueur touché :
+
+- **Dégâts** : les dégâts de l'attaque après atténuation, avant boucliers ;
+- **PV restants** : ce que le coup laisse, boucliers consommés d'abord, et leur part des PV max. Un coup mortel est en rouge, avec l'excédent. Survolez-le pour voir les PV max du joueur ;
+- **Logs**, pour une attaque importée de FFLogs : les dégâts enregistrés par FFLogs pour le joueur, après atténuation, avant boucliers.
+
+La ligne d'un joueur est le plan, dans le pire des cas : pour une attaque importée, ses dégâts sont ceux du joueur le plus touché. En dessous, **Ce pull** fait le même calcul à partir des dégâts subis par ce joueur dans le pull importé, pour comparer. Les avertissements, les barres de PV et les contours rouges utilisent toujours la ligne du plan. Un joueur sans PV affiche —.
+
 ## Boucliers sur plusieurs coups
 
 **Calcul → Boucliers conservés entre les coups**, dans la barre du haut, décide comment un bouclier compte quand plusieurs attaques tombent pendant qu'il est actif.

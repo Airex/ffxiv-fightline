@@ -23,7 +23,7 @@ import { ISidePanelComponent, SIDEPANEL_DATA, SidepanelParams } from "../sidepan
 import { percent } from "../sidepanel/sidepanel.model";
 import { ɵNzTransitionPatchDirective } from "ng-zorro-antd/core/transition-patch";
 import { NzIconDirective } from "ng-zorro-antd/icon";
-import { NgClass } from "@angular/common";
+import { NgClass, NgTemplateOutlet } from "@angular/common";
 import { NzTooltipDirective } from "ng-zorro-antd/tooltip";
 import { NzSpaceCompactItemDirective } from "ng-zorro-antd/space";
 import { NzButtonComponent } from "ng-zorro-antd/button";
@@ -34,6 +34,7 @@ import { TranslatePipe } from "@ngx-translate/core";
 import { SoloPartyPipe } from "../../helpers/SoloPartyPipe";
 import { HitPickerComponent, HitPickerPlayer } from "../hitPicker/hitPicker.component";
 import { AttackHit, isHitTag } from "../../core/HitPattern";
+import { DamageRow, damageRows, hpPercent, signedAmount } from "../../core/Survival/DamageTaken";
 
 type JobGroup<T> = { jobId: string; icon: string; name: string; abilities: T[] };
 type UsedDefensive = DefsCalcResultAbility & { time: string; targetIcon?: string };
@@ -72,7 +73,7 @@ export function reasonText(reason: UnavailableReason): { key: string; params: Re
     templateUrl: "./singleAttack.component.html",
     styleUrls: ["./singleAttack.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [ɵNzTransitionPatchDirective, NzIconDirective, NgClass, NzTooltipDirective, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, AreaComponent, NzTheadComponent, NzTrDirective, NzTableCellDirective, NzThMeasureDirective, NzTbodyComponent, TranslatePipe, SoloPartyPipe, HitPickerComponent]
+    imports: [ɵNzTransitionPatchDirective, NzIconDirective, NgClass, NgTemplateOutlet, NzTooltipDirective, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, AreaComponent, NzTheadComponent, NzTrDirective, NzTableCellDirective, NzThMeasureDirective, NzTbodyComponent, TranslatePipe, SoloPartyPipe, HitPickerComponent]
 })
 export class SingleAttackComponent implements OnDestroy, ISidePanelComponent {
   used: JobGroup<UsedDefensive>[] = [];
@@ -82,6 +83,9 @@ export class SingleAttackComponent implements OnDestroy, ISidePanelComponent {
   mitigations: MitigationForAttack[] = [];
   warnings: Warning[] = [];
   hasHpIncrease = false;
+  /** Damage and HP left of each player hit; for an imported attack, also the pull's. */
+  damage: DamageRow[] = [];
+  hasLogged = false;
   hit: AttackHit = { pattern: "raidwide", targets: [] };
   hitPlayers: HitPickerPlayer[] = [];
   /** The tags shown: the three that decided who is hit are under Hits. */
@@ -95,6 +99,8 @@ export class SingleAttackComponent implements OnDestroy, ISidePanelComponent {
   defSoloAv = true;
   defPartyAv = true;
   readonly percent = percent;
+  readonly amount = signedAmount;
+  readonly hpPercent = hpPercent;
   private sub: Subscription;
 
   constructor(
@@ -227,6 +233,8 @@ export class SingleAttackComponent implements OnDestroy, ISidePanelComponent {
     this.mitigations = stats.mitigations;
     this.warnings = stats.warnings || [];
     this.hasHpIncrease = this.mitigations.some(m => (m.hpIncrease || 0) > 0);
+    this.damage = damageRows(this.mitigations, this.it.attack.fflogsData);
+    this.hasLogged = this.damage.some(d => d.logged !== undefined);
 
     const source = this.visStorage.presenter.filter?.attacks?.fflogsSource;
     this.similar = this.holders.bossAttacks

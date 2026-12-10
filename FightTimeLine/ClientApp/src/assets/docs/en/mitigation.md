@@ -28,6 +28,16 @@ Under the table, **Warnings** lists problems with this attack:
 
 The numbers are estimates made from the job stats and the abilities' known values. Check them against a real pull before you rely on them.
 
+## Damage taken
+
+Under **Mitigations**, **Damage taken** shows for each player hit:
+
+- **Damage**: the attack's damage after mitigation, before shields;
+- **HP left**: what the hit leaves, shields used first, and its share of max HP. A hit that kills is red, with the overkill. Point at it for the player's max HP;
+- **Logged**, for an attack imported from FFLogs: the damage FFLogs recorded for the player, after mitigation, before shields.
+
+A player's line is the plan, at its worst case: for an imported attack, the attack's damage is what the hardest-hit player took. Under it, **This pull** does the same calculation from the damage this player took in the imported pull, to compare. Warnings, HP bars and red outlines always use the plan's line. A player with no HP shows —.
+
 ## Shields across hits
 
 **Calculation → Shields carry over between hits**, in the top bar, decides how a shield counts when several attacks hit while it is on.
