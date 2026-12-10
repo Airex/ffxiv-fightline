@@ -1,6 +1,5 @@
 import {
-  calculateDefsForAttack,
-  calculateMitigationForAttack,
+  calculateMitigationForAllAttacks,
   usagesWithoutCharge,
 } from "./Defensives/functions";
 import { DefsCalcResultAbility, Warning } from "./Defensives/types";
@@ -85,14 +84,12 @@ export namespace Warnings {
   }
 
   export function collectWarnings(holders: Holders): Warning[] {
-    const warnings = holders.bossAttacks.getAll().reduce((acc, it) => {
-      const defs = calculateDefsForAttack(holders, it.id);
-      const mitigations = calculateMitigationForAttack(holders, defs);
-      return mitigations.warnings.reduce((acc1, w) => {
-        acc[w.id] = w;
-        return acc1;
-      }, acc);
-    }, {} as Record<string, Warning>);
+    const warnings: Record<string, Warning> = {};
+    for (const mitigations of calculateMitigationForAllAttacks(holders).values()) {
+      for (const w of mitigations.warnings) {
+        warnings[w.id] = w;
+      }
+    }
     for (const u of usagesWithoutCharge(holders)) {
       const w = noChargeLeft(u);
       warnings[w.id] = w;

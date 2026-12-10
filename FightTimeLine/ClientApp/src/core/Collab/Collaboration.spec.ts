@@ -106,6 +106,7 @@ function canonical(state: ISyncState): string {
       attacks: entries(state.attacks, (json) => sortKeys(JSON.parse(json))),
       downtimes: entries(state.downtimes),
       target: state.target,
+      shieldsCarryOver: state.shieldsCarryOver,
     },
     null,
     1
@@ -787,12 +788,37 @@ describe("Undo with others in the fight, for every kind of change", () => {
     expect(b.holders.bossTargets.initialBossTarget).toBe(pld);
   });
 
+  it("a plan setting", async () => {
+    const { server, a, b } = await pair();
+    await undone(a, b, server, () => a.controller.setPlanSetting("shieldsCarryOver", true));
+    expect(b.holders.shieldsCarryOver).toBe(true);
+  });
+
   it("a tank that is removed while it is the one the boss starts on", async () => {
     const { server, a, b } = await pair();
     const war = a.addJob("WAR");
     a.addJob("PLD");
     a.use(war, "Rampart", "0:10");
     await undone(a, b, server, () => a.controller.removeJob(war));
+  });
+});
+
+describe("The settings a new plan starts with", () => {
+  it("reach everyone who opens the plan before it is saved, and are not something to undo", async () => {
+    const server = new FakeServer();
+    const a = new FightClient(server, "A").follow().load();
+    const b = new FightClient(server, "B").follow().load();
+    a.controller.applyNewPlanDefaults();
+    await together(a, b);
+
+    expect(a.holders.shieldsCarryOver).toBe(true);
+    expect(b.holders.shieldsCarryOver).toBe(true);
+    expect(new FightClient(server, "loader").load().holders.shieldsCarryOver).toBe(true);
+
+    a.controller.undo();
+    await together(a, b);
+    expect(a.holders.shieldsCarryOver).toBe(true);
+    expect(b.holders.shieldsCarryOver).toBe(true);
   });
 });
 

@@ -88,6 +88,7 @@ import { ɵNzTransitionPatchDirective } from "ng-zorro-antd/core/transition-patc
 import { NzIconDirective } from "ng-zorro-antd/icon";
 import { FilterComponent } from "./filter/filter.component";
 import { ViewComponent } from "./view/view.component";
+import { CalculationComponent } from "./calculation/calculation.component";
 import { ToolsComponent } from "./tools/tools.component";
 import { NzTooltipDirective } from "ng-zorro-antd/tooltip";
 import { Warnings } from "../../core/Warnings";
@@ -100,7 +101,7 @@ const WARNINGS_DELAY_MS = 400;
     templateUrl: "./fightline.component.html",
     styleUrls: ["./fightline.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [ToolbarComponent, AddJobComponent, MenuComponent, NzSpaceCompactComponent, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, NzIconDirective, FilterComponent, ViewComponent, ToolsComponent, PingComponent, NgStyle, NzTooltipDirective, PlanAreaComponent, SidepanelComponent, NgProgressRef, NgProgressbar, TranslatePipe]
+    imports: [ToolbarComponent, AddJobComponent, MenuComponent, NzSpaceCompactComponent, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, NzIconDirective, FilterComponent, ViewComponent, CalculationComponent, ToolsComponent, PingComponent, NgStyle, NzTooltipDirective, PlanAreaComponent, SidepanelComponent, NgProgressRef, NgProgressbar, TranslatePipe]
 })
 export class FightLineComponent implements OnInit, OnDestroy {
   fightId: string;
@@ -524,6 +525,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
                   const settings = this.settingsService.load();
 
                   try {
+                    this.fightLineController.applyNewPlanDefaults();
                     this.presenterManager.setSettings(settings);
                     this.fightLineController.importFromFFLogs(
                       code + ":" + enc,
@@ -747,9 +749,11 @@ export class FightLineComponent implements OnInit, OnDestroy {
             source: ActivitySource.Timeline,
             id: value.id.toLowerCase(),
           });
-          this.startSession(value.seq).finally(() => {
-            ref.close();
-          });
+          this.startSession(value.seq)
+            .then(() => this.fightLineController.applyNewPlanDefaults())
+            .finally(() => {
+              ref.close();
+            });
         },
         (error) => {
           console.log(error);
@@ -932,6 +936,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
                 this.presenterManager.setSettings(settings);
 
                 this.fightLineController.fraction = fraction;
+                this.fightLineController.applyNewPlanDefaults();
                 this.fightLineController.applyView(settings.main.defaultView);
                 this.fightLineController.applyFilter(
                   settings.main.defaultFilter

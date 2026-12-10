@@ -24,6 +24,7 @@ import { RemoveJobCommand } from "./commands/RemoveJobCommand";
 import { AddJobCommand } from "./commands/AddJobCommand";
 import { CombinedCommand } from "./commands/CombinedCommand";
 import { SetBossCommand } from "./commands/SetBossCommand";
+import { SetPlanSettingCommand } from "./commands/SetPlanSettingCommand";
 import { IView, IBossAbility } from "./Models";
 import { Utils, startOffsetConst } from "./Utils";
 
@@ -104,6 +105,11 @@ export class CommandFactory {
         return new SwitchTargetCommand(
           data.params.prevTarget,
           data.params.newTarget);
+      case "setPlanSetting":
+        return new SetPlanSettingCommand(
+          data.params.setting,
+          !!data.params.prev,
+          !!data.params.value);
       case "addDowntime":
         return new AddDowntimeCommand(
           data.params.id,

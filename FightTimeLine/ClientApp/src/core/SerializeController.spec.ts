@@ -185,6 +185,34 @@ describe("SerializeController and the boss attack filter", () => {
   });
 });
 
+describe("SerializeController and the plan setting \"Shields carry over between hits\"", () => {
+  afterEach(() => {
+    localStorage.clear();
+  });
+
+  it("saves the setting and opens the plan with it", () => {
+    const { controller, holders } = createFightLineWithUsage("en");
+    holders.shieldsCarryOver = true;
+    const fight = controller.createSerializer().serializeFight();
+    const data = JSON.parse(fight.data) as IFightSerializeData;
+
+    expect(data.shieldsCarryOver).toBe(true);
+    expect(load("en", fight, data).shieldsCarryOver).toBe(true);
+  });
+
+  it("opens a plan saved before the setting existed with it off", () => {
+    const { fight, data } = serialize("en");
+    delete data.shieldsCarryOver;
+
+    // the page had a plan with the setting on before
+    const { controller, holders } = createFightLine("en");
+    holders.shieldsCarryOver = true;
+    controller.loadFight(fight, data);
+
+    expect(holders.shieldsCarryOver).toBe(false);
+  });
+});
+
 describe("SerializeController and the fight level", () => {
   afterEach(() => {
     localStorage.clear();

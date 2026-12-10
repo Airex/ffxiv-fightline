@@ -26,6 +26,15 @@ Under the table, **Warnings** lists problems with this attack:
 
 The numbers are estimates made from the job stats and the abilities' known values. Check them against a real pull before you rely on them.
 
+## Shields across hits
+
+**Calculation → Shields carry over between hits**, in the top bar, decides how a shield counts when several attacks hit while it is on.
+
+- **On**: each hit drains the shields of the players it hits by the damage left after mitigation, and the next hit counts only what is left. The shield that runs out first is drained first, and a drained shield is gone. **Shield** shows what is left at the hit.
+- **Off**: every shield counts in full at every hit.
+
+The setting is kept with the plan, so everyone who opens it or plans with you sees the same deaths. New plans start with it on. Plans saved before it existed open with it off, so their warnings do not change.
+
 ## Defensives
 
 The cooldowns that are active during the attack, grouped by job, with the time each is used. An arrow and an icon show who a single-target ability is used on. Click an ability to select it on the timeline.

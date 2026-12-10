@@ -21,6 +21,17 @@ type MitigationSum = {
   hpIncrease?: number;
 };
 
+/** One shield on one player, as it is when it is put on. */
+export type ShieldPart = {
+  /** The use and status it comes from: the same for this shield at every hit. */
+  key: string;
+  /** When it was put on, ms. */
+  start: number;
+  /** When it runs out, ms. */
+  end: number;
+  amount: number;
+};
+
 export class HealIncreaseVisitor implements IEffectVisitor {
   public Values: Record<string, HealIncreaseContainer> = {};
 
@@ -68,6 +79,8 @@ export class MitigationVisitor implements IEffectVisitor {
   constructor(private holders: Holders) {}
 
   public sums: Record<string, MitigationSum> = {};
+  /** The shields of each player, one by one: `sums` only has their total. */
+  public shields: Record<string, ShieldPart[]> = {};
 
   initTarget(target: string) {
     if (!this.sums[target]) {
@@ -90,9 +103,32 @@ export class MitigationVisitor implements IEffectVisitor {
     this.sums[target].mitigation *= 1 - value;
   }
 
-  addAbsorb(target: string, value: number) {
+  addAbsorb(target: string, value: number, context?: MitigationCalculateContext) {
     this.initTarget(target);
     this.sums[target].absorbed += value || 0;
+    if (value && context) {
+      this.addShieldPart(target, value, context);
+    }
+  }
+
+  private addShieldPart(target: string, value: number, context: MitigationCalculateContext) {
+    const usage = this.holders.itemUsages.get(context.sourceAbilityId);
+    const start = usage?.startAsNumber ?? context.attackAt.valueOf();
+    const status = context.status;
+    const key = `${context.sourceAbilityId}|${status?.name ?? ""}`;
+    const parts = (this.shields[target] ||= []);
+    const same = parts.find((p) => p.key === key);
+    if (same) {
+      // one status with two barrier effects is one shield
+      same.amount += value;
+      return;
+    }
+    parts.push({
+      key,
+      start,
+      end: start + (status?.duration ?? 0) * 1000,
+      amount: value,
+    });
   }
 
   calculateAbsorbFromTargetHp(target: string, vl: number) {
@@ -200,7 +236,8 @@ export class MitigationVisitor implements IEffectVisitor {
             self.calculateAbsorbFromTargetHp(
               hpFromJob || context.targetJobId,
               value || 0
-            )
+            ),
+            context
           );
         }
       },
@@ -208,7 +245,8 @@ export class MitigationVisitor implements IEffectVisitor {
         self.holders.jobs.getAll().forEach((j) => {
           self.addAbsorb(
             j.id,
-            self.calculateAbsorbFromTargetHp(hpFromJob || j.id, value || 0)
+            self.calculateAbsorbFromTargetHp(hpFromJob || j.id, value || 0),
+            context
           );
         });
       },
@@ -216,7 +254,8 @@ export class MitigationVisitor implements IEffectVisitor {
         if (context.targetJobId) {
           self.addAbsorb(
             context.targetJobId,
-            self.calculateAbsorbFromPotency(context, value)
+            self.calculateAbsorbFromPotency(context, value),
+            context
           );
         }
       },
@@ -227,7 +266,8 @@ export class MitigationVisitor implements IEffectVisitor {
             self.calculateAbsorbFromPotency(
               { ...context, targetJobId: j.id },
               value
-            )
+            ),
+            context
           );
         });
       },

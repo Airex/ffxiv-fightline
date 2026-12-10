@@ -9,7 +9,9 @@ import {
   jobs,
   play,
   shared,
+  shieldsCarryOver,
   target,
+  tb,
   untargetable,
 } from "../../tests/testFunctions";
 import { DamageType, IBossAbility } from "../Models";
@@ -145,6 +147,82 @@ describe("death", () => {
 
     expect(of(result, "WAR").shield).toBe(0);
     expect(of(result, "WAR").absorb).toBe(0);
+  });
+});
+
+describe("shields carried over between hits", () => {
+  // BLM Manaward: a barrier of 10% of max HP, 10 000 here, for 20 s
+  const manaward = jobs.BLM("0:00", "Manaward");
+  const blm = job("BLM", hp(100000));
+  const absorbAt = (result: Result) => of(result, "BLM").absorb;
+
+  it("counts every shield in full at every hit while the setting is off", () => {
+    const plan = play(
+      blm, manaward,
+      boss("0:05", "first", damage(6000), aoe),
+      boss("0:10", "second", damage(6000), aoe)
+    );
+    expect(absorbAt(plan.mitigate("first"))).toBe(10000);
+    expect(absorbAt(plan.mitigate("second"))).toBe(10000);
+  });
+
+  it("leaves what the first of two raidwides 5 s apart did not take", () => {
+    const plan = play(
+      shieldsCarryOver, blm, manaward,
+      boss("0:05", "first", damage(6000), aoe),
+      boss("0:10", "second", damage(6000), aoe),
+      boss("0:15", "third", damage(6000), aoe)
+    );
+    expect(absorbAt(plan.mitigate("first"))).toBe(10000);
+    expect(absorbAt(plan.mitigate("second"))).toBe(4000);
+    // drained by the second hit: gone before it runs out
+    expect(absorbAt(plan.mitigate("third"))).toBe(0);
+  });
+
+  it("drains the shield that runs out first, first", () => {
+    // SCH Succor: 10% of max HP for 30 s, so it outlasts Manaward
+    const plan = play(
+      shieldsCarryOver, blm, manaward,
+      job("SCH", hp(100000)),
+      jobs.SCH("0:00", "Succor"),
+      boss("0:05", "first", damage(12000), aoe),
+      boss("0:25", "after Manaward", damage(1), aoe)
+    );
+    expect(absorbAt(plan.mitigate("first"))).toBe(20000);
+    // Manaward took 10 000 and Succor the other 2 000
+    expect(absorbAt(plan.mitigate("after Manaward"))).toBe(8000);
+  });
+
+  it("drains only the shields of the players a hit reaches", () => {
+    const plan = play(
+      shieldsCarryOver,
+      job("WAR", hp(100000)),
+      blm,
+      job("SCH", hp(100000)),
+      jobs.SCH("0:00", "Succor"),
+      boss("0:05", "buster", damage(5000), tb),
+      boss("0:10", "raidwide", damage(1), aoe)
+    );
+    const war = of(plan.mitigate("buster"), "WAR");
+    const after = plan.mitigate("raidwide");
+    expect(of(after, "WAR").absorb).toBeCloseTo(10000 - 5000 * (1 - war.mitigation), 0);
+    expect(absorbAt(after)).toBe(10000);
+  });
+
+  it("kills with a hit that only the shield left over no longer covers", () => {
+    const deaths = (...setting: Parameters<typeof play>) =>
+      play(
+        ...setting, blm, manaward,
+        boss("0:05", "first", damage(9000), aoe),
+        boss("0:10", "second", damage(105000), aoe)
+      )
+        .warnings()
+        .filter((w) => w.type === "death" && w.jobId === "BLM");
+
+    // 100 000 HP and the full 10 000 barrier survive 105 000
+    expect(deaths()).toEqual([]);
+    // 100 000 HP and the 1 000 left do not
+    expect(deaths(shieldsCarryOver)).toHaveLength(1);
   });
 });
 

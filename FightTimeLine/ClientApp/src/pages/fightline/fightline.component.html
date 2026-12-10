@@ -49,6 +49,11 @@
     <viewMenu #view (changed)="updateView($event)"></viewMenu>
   </span>
   @if (!planArea.compact) {
+    <span style="margin-left: 10px">
+      <calculationMenu (changed)="fightLineController.setPlanSetting($event.setting, $event.value)"></calculationMenu>
+    </span>
+  }
+  @if (!planArea.compact) {
     <toolsMenu
       [manager]="toolsManager"
       style="margin-left: 10px; flex: 0 1 auto"

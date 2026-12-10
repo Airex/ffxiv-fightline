@@ -25,7 +25,7 @@ import {
   Range,
   intersect,
 } from "./types";
-import { MitigationVisitor } from "./visitors";
+import { MitigationVisitor, ShieldPart } from "./visitors";
 import { calculateDuration, getDurations } from "../Durations/functions";
 
 export type AvailabilityForAbilityResult = ReturnType<
@@ -567,9 +567,89 @@ function getIsTargetAffected(holders: Holders, attack: BossAttackMap) {
   };
 }
 
+/**
+ * What is left of each shield on each player, as the hits so far have drained them.
+ * A shield takes the damage that is left after mitigation; the one that runs out first
+ * takes it first (ties: the one put on first). A drained shield is gone.
+ */
+export class ShieldTracker {
+  private readonly left = new Map<string, number>();
+
+  /** The player's shields at this hit, each with what is left of it. */
+  current(jobId: string, shields: readonly ShieldPart[]): ShieldPart[] {
+    return shields
+      .map((s) => ({ ...s, amount: Math.min(s.amount, this.left.get(this.id(jobId, s)) ?? s.amount) }))
+      .filter((s) => s.amount > 0);
+  }
+
+  /** Takes `damage` out of the player's shields, as given by current(). */
+  drain(jobId: string, shields: readonly ShieldPart[], damage: number): void {
+    // an attack without its damage drains nothing
+    let rest = Number.isFinite(damage) ? Math.max(0, damage) : 0;
+    const order = [...shields].sort((a, b) => a.end - b.end || a.start - b.start);
+    for (const s of order) {
+      const taken = Math.min(s.amount, rest);
+      rest -= taken;
+      this.left.set(this.id(jobId, s), s.amount - taken);
+    }
+  }
+
+  private id(jobId: string, s: ShieldPart): string {
+    return jobId + "|" + s.key;
+  }
+}
+
+/** The boss attacks in the order they hit; attacks at the same time in a fixed order. */
+function attacksInOrder(holders: Holders): BossAttackMap[] {
+  return holders.bossAttacks
+    .getAll()
+    .sort((a, b) => a.startAsNumber - b.startAsNumber || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+}
+
+/**
+ * The mitigation of every boss attack of the plan. With the plan setting "Shields carry
+ * over between hits" a shield is drained by each hit and what is left of it counts for
+ * the next; without it every shield counts in full at every hit.
+ */
+export function calculateMitigationForAllAttacks(holders: Holders): Map<string, MitigationsResult> {
+  const tracker = holders.shieldsCarryOver ? new ShieldTracker() : undefined;
+  const result = new Map<string, MitigationsResult>();
+  for (const attack of attacksInOrder(holders)) {
+    result.set(
+      attack.id,
+      calculateMitigationForAttack(holders, calculateDefsForAttack(holders, attack.id), tracker)
+    );
+  }
+  return result;
+}
+
+/**
+ * The mitigation of one boss attack. With shields carrying over it depends on the hits
+ * before it, which are worked out first.
+ */
+export function mitigationForAttack(holders: Holders, attackId: string): MitigationsResult {
+  if (!holders.shieldsCarryOver) {
+    return calculateMitigationForAttack(holders, calculateDefsForAttack(holders, attackId));
+  }
+  const tracker = new ShieldTracker();
+  let result: MitigationsResult = { mitigations: [], warnings: [] };
+  for (const attack of attacksInOrder(holders)) {
+    result = calculateMitigationForAttack(holders, calculateDefsForAttack(holders, attack.id), tracker);
+    if (attack.id === attackId) {
+      break;
+    }
+  }
+  return result;
+}
+
+/**
+ * @param shields what is left of the shields after the hits before this one; without it
+ * every shield counts in full. The hit drains it.
+ */
 export function calculateMitigationForAttack(
   holders: Holders,
-  defsCalcResult: DefsCalcResult
+  defsCalcResult: DefsCalcResult,
+  shields?: ShieldTracker
 ): MitigationsResult {
   const abs: DefsCalcResultAbility[] = defsCalcResult.defs.flatMap(
     (d) => d.abilities
@@ -667,8 +747,24 @@ export function calculateMitigationForAttack(
       ? attack.damageValue / affectedTargets.length
       : attack.damageValue;
 
+  // what is left of the shields counts, not what they were when put on
+  const shieldsAtHit = new Map<string, ShieldPart[]>();
+  if (shields) {
+    affectedTargets.forEach((m) => {
+      const parts = shields.current(m.id, mitigationVisitor.shields[m.id] || []);
+      shieldsAtHit.set(m.id, parts);
+      const absorb = parts.reduce((sum, p) => sum + p.amount, 0);
+      const hp = holders.jobs.get(m.id)?.stats.hp;
+      m.absorb = Number(absorb.toFixed(3));
+      m.shield = hp ? Number((absorb / hp).toFixed(3)) : 0;
+    });
+  }
+
   // check if mitigation is enough for the attack for each player
   affectedTargets.forEach((m) => {
+    if (shields) {
+      shields.drain(m.id, shieldsAtHit.get(m.id), damagePerTarget * (1 - m.mitigation));
+    }
     const hp = holders.jobs.get(m.id)?.stats.hp || 0;
     if (hp <= 0) {
       // add warning if player hp is not set

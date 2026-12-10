@@ -7,7 +7,7 @@ import { Utils } from "../../core/Utils";
 import {
   calculateAvailDefsForAttack,
   calculateDefsForAttack,
-  calculateMitigationForAttack,
+  mitigationForAttack,
   UnavailableReason,
   unavailableReason,
 } from "../../core/Defensives/functions";
@@ -196,7 +196,7 @@ export class SingleAttackComponent implements OnDestroy, ISidePanelComponent {
       .filter(g => g.abilities.length > 0);
     this.unavailable = this.visStorage.presenter.view?.showUnavailableAbilities === false ? [] : this.unavailableGroups(level, defs);
 
-    const stats = calculateMitigationForAttack(this.holders, defs);
+    const stats = mitigationForAttack(this.holders, this.it.id);
     this.mitigations = stats.mitigations;
     this.warnings = stats.warnings || [];
     this.hasHpIncrease = this.mitigations.some(m => (m.hpIncrease || 0) > 0);

@@ -22,6 +22,11 @@ export class Holders {
   abilityAvailability: AbilityAvailablityHolder;
   warnings: Warning[] = [];
   level: number = 100;
+  /**
+   * Plan setting: a shield is drained by each hit and only what is left of it counts for
+   * the next. Off for a plan saved before the setting existed; a new plan turns it on.
+   */
+  shieldsCarryOver = false;
 
   constructor(
     mainTimeLine: ITimelineContainer,
@@ -57,6 +62,7 @@ export class Holders {
     // the holders outlive a fight: do not carry its boss target and level into the next one
     this.bossTargets.resetInitialBossTarget();
     this.level = 100;
+    this.shieldsCarryOver = false;
   }
 
   isIn(ids: string[]) {

@@ -1,0 +1,24 @@
+<button #trigger nz-button type="button" nz-popover nzPopoverTrigger="click" nzPopoverPlacement="bottomLeft"
+  nzPopoverOverlayClassName="tp-popover" [nzPopoverContent]="panelTemplate" [nzPopoverVisible]="open"
+  (nzPopoverVisibleChange)="onOpenChange($event)" aria-haspopup="dialog" [attr.aria-expanded]="open">
+  <i nz-icon nzType="calculator" theme="twotone" aria-hidden="true"></i><span class="tp-trigger-label">{{ "fightline.toolbar.calculation._" | translate }}</span>
+</button>
+
+<ng-template #panelTemplate>
+  <div #panel class="tp-panel calculation noselect" role="dialog" tabindex="-1"
+    [attr.aria-label]="'fightline.toolbar.calculation._' | translate">
+    <section class="tp-cell calculation-group" aria-labelledby="calculation-title">
+      <h3 class="tp-title" id="calculation-title">{{ "fightline.toolbar.calculation._" | translate }}</h3>
+      <p class="tp-hint intro">{{ "fightline.toolbar.calculation.intro" | translate }}</p>
+      @for (o of options; track trackOption($index, o)) {
+        <button type="button" class="tp-switch-row" role="switch" [attr.aria-checked]="isOn(o)" (click)="toggle(o)">
+          <span class="tp-switch-text">
+            <span class="tp-switch-label">{{ o.labelKey | translate }}</span>
+            <span class="tp-hint">{{ o.hintKey | translate }}</span>
+          </span>
+          <span class="tp-switch" aria-hidden="true"></span>
+        </button>
+      }
+    </section>
+  </div>
+</ng-template>

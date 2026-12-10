@@ -1,7 +1,6 @@
 import {
-  calculateDefsForAttack,
-  calculateMitigationForAttack,
   getTimeGoodAbilityToUse,
+  mitigationForAttack,
   unavailableReason,
 } from "../core/Defensives/functions";
 
@@ -44,6 +43,8 @@ type AbilityPlayData = {
   time: TimeOffset;
   settings?: ISettingData[];
 };
+
+type PlanPlayData = { shieldsCarryOver?: boolean };
 
 type Job = string;
 type PlayData = Record<"boss", BossPlayData[]> | Record<Job, JobPlayData[]>;
@@ -91,6 +92,10 @@ function playRaw(data: PlayData) {
   const c = createController(holders);
 
   for (const [key, value] of Object.entries(data)) {
+    if (key === "plan") {
+      holders.shieldsCarryOver = !!(value as PlanPlayData).shieldsCarryOver;
+      continue;
+    }
     if (key === "boss") {
       for (const boss of value) {
         c.addBossAttack("", {
@@ -130,9 +135,7 @@ function playRaw(data: PlayData) {
   return {
     mitigate(name: string) {
       const atk = holders.bossAttacks.getByName(name)[0];
-      const defs = calculateDefsForAttack(holders, atk.id);
-      const result = calculateMitigationForAttack(holders, defs);
-      return result;
+      return mitigationForAttack(holders, atk.id);
     },
     /** Every warning of the plan, as the warnings panel lists them. */
     warnings() {
@@ -157,6 +160,12 @@ function playRaw(data: PlayData) {
       return Utils.formatTime(time);
     },
   };
+}
+
+/** The plan setting "Shields carry over between hits" is on. */
+export function shieldsCarryOver(data: PlayData) {
+  (data as Record<string, unknown>).plan = { shieldsCarryOver: true } as PlanPlayData;
+  return data;
 }
 
 export function play(...data: PlayFn[]) {

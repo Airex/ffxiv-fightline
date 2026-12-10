@@ -26,6 +26,15 @@ Sous le tableau, **Warnings** (avertissements) liste les problèmes de cette att
 
 Les nombres sont des estimations calculées à partir des statistiques des jobs et des valeurs connues des capacités. Vérifiez-les sur un vrai pull avant de vous y fier.
 
+## Boucliers sur plusieurs coups
+
+**Calcul → Boucliers conservés entre les coups**, dans la barre du haut, décide comment un bouclier compte quand plusieurs attaques tombent pendant qu'il est actif.
+
+- **Activé** : chaque coup use les boucliers des joueurs touchés des dégâts qui restent après atténuation, et le coup suivant ne compte que ce qu'il en reste. Le bouclier qui expire le premier est usé en premier, et un bouclier épuisé disparaît. **Bouclier** indique ce qui reste au moment du coup.
+- **Désactivé** : chaque bouclier compte en entier à chaque coup.
+
+Le réglage est enregistré avec le plan : tous ceux qui l'ouvrent ou planifient avec vous voient les mêmes morts. Les nouveaux plans démarrent avec le réglage activé. Les plans enregistrés avant son existence s'ouvrent avec le réglage désactivé, pour que leurs avertissements ne changent pas.
+
 ## Défenses actives
 
 Les cooldowns actifs pendant l'attaque, regroupés par job, avec le moment où chacun est utilisé. Une flèche et une icône indiquent sur qui une capacité monocible est utilisée. Cliquez sur une capacité pour la sélectionner sur la frise.

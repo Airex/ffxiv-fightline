@@ -26,6 +26,15 @@ Unter der Tabelle listet **Warnings** (Warnungen) Probleme mit diesem Angriff au
 
 Die Zahlen sind Schätzungen aus den Job-Werten und den bekannten Werten der Fähigkeiten. Prüfe sie an einem echten Pull, bevor du dich darauf verlässt.
 
+## Schilde über mehrere Treffer
+
+**Berechnung → Schilde über mehrere Treffer** in der oberen Leiste legt fest, wie ein Schild zählt, wenn mehrere Angriffe treffen, solange er aktiv ist.
+
+- **An**: Jeder Treffer verbraucht die Schilde der getroffenen Spieler um den Schaden, der nach der Reduktion übrig bleibt, und der nächste Treffer zählt nur den Rest. Der Schild, der zuerst ausläuft, wird zuerst verbraucht, und ein verbrauchter Schild ist weg. **Schild** zeigt, was beim Treffer übrig ist.
+- **Aus**: Jeder Schild zählt bei jedem Treffer voll.
+
+Die Einstellung wird mit dem Plan gespeichert, sodass alle, die ihn öffnen oder mit dir planen, dieselben Tode sehen. Neue Pläne starten mit „An“. Pläne, die gespeichert wurden, bevor es die Einstellung gab, öffnen mit „Aus“, damit sich ihre Warnungen nicht ändern.
+
 ## Defensiv-Cooldowns
 
 Die Cooldowns, die während des Angriffs aktiv sind, nach Job gruppiert, mit dem Zeitpunkt jedes Einsatzes. Ein Pfeil und ein Symbol zeigen, auf wen eine Einzelziel-Fähigkeit eingesetzt wird. Klicke auf eine Fähigkeit, um sie auf der Zeitleiste auszuwählen.

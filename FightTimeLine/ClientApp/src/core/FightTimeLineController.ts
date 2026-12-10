@@ -19,6 +19,7 @@ import * as AddDowntimeCommand from "./commands/AddDowntimeCommand";
 import * as ChangeAbilitySettingsCommand from "./commands/ChangeAbilitySettingsCommand";
 import * as ChangeJobStats from "./commands/ChangeJobStats";
 import * as SwitchTargetCommand from "./commands/SwitchTargetCommand";
+import { PlanSetting, SetPlanSettingCommand } from "./commands/SetPlanSettingCommand";
 import * as RemoveAbilityCommand from "./commands/RemoveAbilityCommand";
 import * as AddAbilityCommand from "./commands/AddAbilityCommand";
 import * as AddBatchAttacksCommand from "./commands/AddBatchAttacksCommand";
@@ -234,6 +235,25 @@ export class FightTimeLineController {
   redo() {
     this.commandStorage.redo();
     this.applyFilter();
+  }
+
+  /** Turns a plan setting on or off, for everyone who follows the plan. */
+  setPlanSetting(setting: PlanSetting, value: boolean): void {
+    const prev = !!this.holders[setting];
+    if (prev !== value) {
+      this.commandStorage.execute(new SetPlanSettingCommand(setting, prev, value));
+    }
+  }
+
+  /**
+   * The settings a new plan starts with. They are stored as commands, so everyone who
+   * opens the plan before it is saved gets them too. Plans saved before a setting
+   * existed do not get it: they open with it off.
+   */
+  applyNewPlanDefaults(): void {
+    this.commandStorage.execute(
+      new SetPlanSettingCommand("shieldsCarryOver", !!this.holders.shieldsCarryOver, true, false)
+    );
   }
 
   attachPreset(name, preset) {
@@ -1020,6 +1040,8 @@ export class FightTimeLineController {
 
       this.data.fight = fight;
       this.data.importedFrom = loadedData?.importedFrom;
+      // off for a plan saved before the setting existed; a new plan's command turns it on
+      this.holders.shieldsCarryOver = loadedData?.shieldsCarryOver === true;
 
       this.holders.jobs.clear();
       this.holders.abilities.clear();

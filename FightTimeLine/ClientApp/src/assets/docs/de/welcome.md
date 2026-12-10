@@ -13,7 +13,7 @@ Fight Time Line ist ein Planer für Kämpfe in Final Fantasy XIV. Du legst die A
 
 ## So ist der Bildschirm aufgebaut
 
-- **Obere Leiste.** *Job hinzufügen*, das **Menü** (☰), *Rückgängig*/*Wiederherstellen*, *Filter*, *Ansicht*, *Werkzeuge*, die Personen, die mit dir am Plan arbeiten, und rechts Hilfe, Design, Sprache, Einstellungen und dein Konto.
+- **Obere Leiste.** *Job hinzufügen*, das **Menü** (☰), *Rückgängig*/*Wiederherstellen*, *Filter*, *Ansicht*, *Berechnung*, *Werkzeuge*, die Personen, die mit dir am Plan arbeiten, und rechts Hilfe, Design, Sprache, Einstellungen und dein Konto.
 - **Boss-Zeile.** Der obere Streifen enthält die Angriffe des Bosses und die Phasen des Kampfes.
 - **Partybereich.** Darunter liegt eine Gruppe pro Job, mit einer Zeile pro Fähigkeit.
 - **Seitenleiste.** Klicke auf ein beliebiges Element, um rechts seine Details und Aktionen zu sehen.

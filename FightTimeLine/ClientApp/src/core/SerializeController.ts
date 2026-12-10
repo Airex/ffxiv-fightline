@@ -106,6 +106,7 @@ export class SerializeController {
       importedFrom: this.data.importedFrom,
       view: this.presenter.view,
       level: this.presenter.fightLevel,
+      shieldsCarryOver: this.holders.shieldsCarryOver,
       jobs: this.serializeJobs(),
       abilityMaps: abilitymaps,
       abilities,
@@ -285,6 +286,8 @@ export interface IFightSerializeData {
   view: IView;
   // level of the fight; fights saved by older versions do not have it
   level?: number;
+  /** Plan setting; missing in plans saved before it existed, which have it off. */
+  shieldsCarryOver?: boolean;
   // Id of the last command of the fight that is in the saved data: the commands stored
   // after it are executed on top when the fight is loaded. Fights saved by older versions
   // do not have it: for them it is the commands stored after the time of the save.
