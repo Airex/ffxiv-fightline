@@ -83,6 +83,24 @@ export namespace Warnings {
     };
   }
 
+  /**
+   * A targeted or stack attack that hits nobody, so its damage counts for no one: nobody is
+   * picked (or only players the plan no longer has), or only the boss's target is picked and
+   * the boss has no target when it lands.
+   */
+  export function nobodyHit(attack: BossAttackMap, noBossTarget: boolean): Warning {
+    return {
+      id: `nobody_hit_${attack.id}`,
+      message: noBossTarget
+        ? `Hits nobody: the boss has no target @ ${attack.offset}`
+        : `Hits nobody: pick who it hits @ ${attack.offset}`,
+      category: "Mitigation",
+      type: "warning",
+      icon: "/assets/images/enemy.png",
+      source: attack.id,
+    };
+  }
+
   /** @param results the results of the whole plan, when they are worked out already */
   export function collectWarnings(
     holders: Holders,

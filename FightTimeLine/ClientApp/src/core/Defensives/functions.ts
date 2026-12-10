@@ -765,6 +765,13 @@ export function calculateMitigationForAttack(
     getIsTargetAffected(holders, attack)
   );
 
+  // a targeted or stack attack that hits nobody counts no damage: say so
+  const hit = attack.hit;
+  if (hit.pattern !== "raidwide" && mitigated.length > 0 && affectedTargets.length === 0) {
+    const noBossTarget = hit.targets.includes("@target") && !holders.bossTargets.getTargetAt(attack.start);
+    warnings.push(Warnings.nobodyHit(attack, noBossTarget));
+  }
+
   // shared damage is split evenly between the players it hits
   const damagePerTarget =
     attack.isShareDamage && affectedTargets.length

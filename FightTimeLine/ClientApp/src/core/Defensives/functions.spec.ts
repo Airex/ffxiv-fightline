@@ -257,10 +257,41 @@ describe("hit patterns", () => {
     expect(plan.mitigate("picked").mitigations).toHaveLength(1);
   });
 
-  it("hits nobody and kills nobody when nobody is picked", () => {
+  it("hits nobody and kills nobody when nobody is picked, and says so", () => {
     const plan = play(...party, boss("0:10", "test", damage(1000000), hits("stack")));
     expect(plan.mitigate("test").mitigations).toEqual([]);
     expect(plan.warnings().filter((w) => w.type === "death")).toEqual([]);
+
+    const nobody = plan.warnings().filter((w) => w.id.startsWith("nobody_hit_"));
+    expect(nobody).toHaveLength(1);
+    expect(nobody[0].source).toBe(plan.attackId("test"));
+    expect(nobody[0].message).toMatch(/pick who it hits/);
+  });
+
+  it("says so too for players the plan no longer has", () => {
+    const plan = play(...party, boss("0:10", "test", damage(1000), hits("targeted", "SGE")));
+    expect(plan.warnings().filter((w) => w.id.startsWith("nobody_hit_"))).toHaveLength(1);
+  });
+
+  it("says when the boss has no target for an attack on its target", () => {
+    const plan = play(job("WHM", hp(100000)), job("BLM", hp(100000)), boss("0:10", "test", damage(1000), hits("targeted", "@target")));
+    const nobody = plan.warnings().filter((w) => w.id.startsWith("nobody_hit_"));
+    expect(nobody).toHaveLength(1);
+    expect(nobody[0].message).toMatch(/no target/);
+  });
+
+  it("does not warn about an attack that hits someone, or a raidwide", () => {
+    const plan = play(
+      ...party,
+      boss("0:10", "picked", damage(1000), hits("stack", "@healers")),
+      boss("0:20", "everyone", damage(1000), hits("raidwide"))
+    );
+    expect(plan.warnings().filter((w) => w.id.startsWith("nobody_hit_"))).toEqual([]);
+  });
+
+  it("does not warn in a plan without players", () => {
+    const plan = play(boss("0:10", "test", damage(1000), hits("stack")));
+    expect(plan.warnings().filter((w) => w.id.startsWith("nobody_hit_"))).toEqual([]);
   });
 });
 
