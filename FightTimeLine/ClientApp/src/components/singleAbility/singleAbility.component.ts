@@ -5,6 +5,7 @@ import { TranslateService, TranslatePipe } from "@ngx-translate/core";
 import { Subscription } from "rxjs";
 import * as M from "../../core/Models";
 import { Utils } from "../../core/Utils";
+import { guaranteedCriticalBy } from "../../core/Defensives/critical";
 import { AbilityUsageMap } from "../../core/Maps/AbilityUsageMap";
 import { BossAttackMap } from "../../core/Maps/BossAttackMap";
 import { JobMap } from "../../core/Maps/JobMap";
@@ -45,6 +46,8 @@ export class SingleAbilityComponent implements OnDestroy, ISidePanelComponent {
   /** Something was changed and not saved yet: what the plan has is not put back over it. */
   modified = false;
   covered: BossAttackMap[] = [];
+  /** The use that makes this one critical whatever its setting says (Recitation): its name and time. */
+  criticalBy: { ability: string; time: string } | undefined;
   coveredOgcds: { jobName: string; jobIcon: string; abilities: AbilityUsageMap[] }[] = [];
   items: AbilityUsageMap[];
   private subs = new Subscription();
@@ -103,9 +106,12 @@ export class SingleAbilityComponent implements OnDestroy, ISidePanelComponent {
   }
 
   saveSettings() {
+    // a setting locked by another ability (Critical under Recitation) keeps what the use had
     const settings: M.ISettingData[] = Object.keys(this.form.controls).map(name => ({
       name,
-      value: this.form.controls[name].value,
+      value: this.form.controls[name].disabled
+        ? this.it.getSettingData(name)?.value
+        : this.form.controls[name].value,
     }));
     this.dispatcher.dispatch("abilitySaveSettings", { id: this.it.id, settings });
     this.modified = false;
@@ -126,6 +132,7 @@ export class SingleAbilityComponent implements OnDestroy, ISidePanelComponent {
     }
     this.loadDescription();
     this.jobs = this.visStorage.holders.jobs.getAll();
+    this.lockCritical();
     if (!this.modified) {
       // a change anywhere in the plan put back what the plan has over what was being typed
       this.fillForm();
@@ -184,7 +191,27 @@ export class SingleAbilityComponent implements OnDestroy, ISidePanelComponent {
     this.subs.unsubscribe();
   }
 
+  /** Under Recitation the use is critical whatever its setting: the switch shows it on, locked. */
+  private lockCritical() {
+    const control = this.form.controls[M.SettingsEnum.Critical];
+    if (!control) {
+      return;
+    }
+    const by = guaranteedCriticalBy(this.visStorage.holders, this.it);
+    this.criticalBy = by
+      ? { ability: by.ability.translated || by.ability.ability.name, time: by.offset }
+      : undefined;
+    if (by && control.enabled) {
+      control.disable({ emitEvent: false });
+    } else if (!by && control.disabled && this.editable) {
+      control.enable({ emitEvent: false });
+    }
+  }
+
   private valueOf(setting: M.IAbilitySetting) {
+    if (setting.name === M.SettingsEnum.Critical && this.criticalBy) {
+      return true;
+    }
     const value = this.it.getSettingData(setting.name);
     return value ? value.value : setting.default;
   }

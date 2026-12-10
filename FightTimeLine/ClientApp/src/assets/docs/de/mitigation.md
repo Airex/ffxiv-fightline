@@ -47,6 +47,14 @@ Die Zeile eines Spielers ist der Plan im schlimmsten Fall: Bei einem importierte
 
 Die Einstellung wird mit dem Plan gespeichert, sodass alle, die ihn öffnen oder mit dir planen, dieselben Tode sehen. Neue Pläne starten mit „An“. Pläne, die gespeichert wurden, bevor es die Einstellung gab, öffnen mit „Aus“, damit sich ihre Warnungen nicht ändern.
 
+## Kritische Heilungen
+
+Ein Schild aus einer Heilung, etwa der von Adloquium, ist größer, wenn die Heilung kritisch ist. Schalte **Kritisch** im Seitenbereich des Einsatzes ein.
+
+- Ein kritisches Adloquium oder eine kritische Manifestation gibt außerdem einen zweiten, gleich großen Schild, nur dem Ziel. Dislokation verteilt den ersten Schild, nicht den zweiten.
+- Nach **Raffinesse** ist das erste Adloquium, die erste Manifestation, Konzentration, Unbezwingbarkeit oder Weise Voraussicht von selbst kritisch. Sein Schalter **Kritisch** ist an und lässt sich nicht ändern.
+- Wie viel größer, hängt vom Wert **Critical Hit** des Heilers ab, unter **Heilungen und Schilde** in den Werten des Jobs. Ein Wert unter dem Grundwert der Stufe zählt als Grundwert: Eine kritische Heilung ist dann 1,4-mal so groß wie eine normale.
+
 ## HP über mehrere Treffer
 
 Standardmäßig beginnt jeder Treffer mit vollen HP, als hätten die Heiler dazwischen alle aufgefüllt. Wird ein Spieler vor einem Treffer nicht geheilt, markiere ihn: Dieser Treffer beginnt dann mit den HP, die der vorige Treffer des Spielers übrig ließ, und ein Tod zeigt, wo die HP ausgehen.

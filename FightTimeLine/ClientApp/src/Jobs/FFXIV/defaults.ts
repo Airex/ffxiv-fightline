@@ -4,7 +4,7 @@ export const DefaultRoleStats: Record<Role, IJobStats> = {
   [Role.Tank]: {
     attackMagicPotency: 2900,
     weaponDamage: 126,
-    criticalHit: 0,
+    criticalHit: 430,
     determination: 1806,
     tenacity: 615,
     directHit: 0,
@@ -13,7 +13,7 @@ export const DefaultRoleStats: Record<Role, IJobStats> = {
   [Role.Healer]: {
     attackMagicPotency: 2945,
     weaponDamage: 126,
-    criticalHit: 0,
+    criticalHit: 430,
     determination: 1620,
     directHit: 0,
     hp: 65042,
@@ -21,7 +21,7 @@ export const DefaultRoleStats: Record<Role, IJobStats> = {
   [Role.Caster]: {
     attackMagicPotency: 2945,
     weaponDamage: 126,
-    criticalHit: 0,
+    criticalHit: 430,
     determination: 1382,
     directHit: 0,
     hp: 65042,
@@ -29,7 +29,7 @@ export const DefaultRoleStats: Record<Role, IJobStats> = {
   [Role.Range]: {
     attackMagicPotency: 2949,
     weaponDamage: 126,
-    criticalHit: 0,
+    criticalHit: 430,
     determination: 1721,
     directHit: 0,
     hp: 71603,
@@ -37,7 +37,7 @@ export const DefaultRoleStats: Record<Role, IJobStats> = {
   [Role.Melee]: {
     attackMagicPotency: 2921,
     weaponDamage: 126,
-    criticalHit: 0,
+    criticalHit: 430,
     determination: 1669,
     tenacity: 615,
     directHit: 0,

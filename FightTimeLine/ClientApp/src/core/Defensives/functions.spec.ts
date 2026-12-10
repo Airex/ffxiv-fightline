@@ -581,10 +581,10 @@ describe("healing buffs and shields from heals", () => {
 
   it("applies a buff on the healer to a shield put on somebody else", () => {
     const base = adloquiumOn("WAR");
-    const buffed = adloquiumOn("WAR", jobs.SCH("0:03", "Recitation"));
+    const buffed = adloquiumOn("WAR", jobs.SCH("0:03", "Fey Illumination"));
 
     expect(base).toBeGreaterThan(0);
-    expect(buffed / base).toBeCloseTo(1.2, 1);
+    expect(buffed / base).toBeCloseTo(1.1, 1);
   });
 
   it("applies a buff to healing received only to the player who has it", () => {

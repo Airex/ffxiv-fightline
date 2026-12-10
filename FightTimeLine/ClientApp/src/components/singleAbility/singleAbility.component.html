@@ -47,6 +47,9 @@
             }
             @case ('boolean') {
               <nz-switch [nzId]="'sp-setting-' + f.name" [formControlName]="f.name" nzSize="small"></nz-switch>
+              @if (f.name === 'critical' && criticalBy) {
+                <span class="field-note">{{ 'component.singleAbility.criticalBy' | translate: criticalBy }}</span>
+              }
             }
             @case ('number') {
               <nz-input-number [nzId]="'sp-setting-' + f.name" [formControlName]="f.name" [nzStep]="1" nzSize="small"></nz-input-number>

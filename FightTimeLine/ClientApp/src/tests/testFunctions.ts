@@ -142,6 +142,8 @@ function playRaw(data: PlayData) {
   }
 
   return {
+    /** The plan's data, for a check the methods below do not make. */
+    holders,
     mitigate(name: string) {
       const atk = holders.bossAttacks.getByName(name)[0];
       return mitigationForAttack(holders, atk.id);
@@ -351,6 +353,13 @@ export function target(target: string) {
     ab.settings.push({ name: "target", value: target });
     return ab;
   };
+}
+
+/** The use's Critical setting is on. */
+export function critical(data: PlayData, j: JobPlayData, ab: AbilityPlayData) {
+  ab.settings = ab.settings || [];
+  ab.settings.push({ name: "critical", value: true });
+  return ab;
 }
 
 // Job-specific functions

@@ -8,6 +8,7 @@ import {
   MitigationVisitorContext,
 } from "../Models";
 import { baseHeal } from "./jobValues";
+import { critMultiplier, isCriticalUse } from "./critical";
 import { MitigationForAttack, emptyVisitorContextFunction } from "./types";
 
 export type HealIncreaseContainer = {
@@ -194,9 +195,12 @@ export class MitigationVisitor implements IEffectVisitor {
       );
 
     const normalHeal = baseHeal(jobMap, jobStats, level);
+    // a critical heal gives a bigger barrier: Galvanize and Catalyze are shares of the heal
+    const critical = isCriticalUse(this.holders, ab) ? critMultiplier(jobStats, level) : 1;
 
     return (
       (Number.isNaN(modifier) || !modifier ? 1 : modifier) *
+      critical *
       normalHeal *
       (value / 100) *
       (potency / 100)

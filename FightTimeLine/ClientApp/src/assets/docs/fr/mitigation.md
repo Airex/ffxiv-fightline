@@ -47,6 +47,14 @@ La ligne d'un joueur est le plan, dans le pire des cas : pour une attaque import
 
 Le réglage est enregistré avec le plan : tous ceux qui l'ouvrent ou planifient avec vous voient les mêmes morts. Les nouveaux plans démarrent avec le réglage activé. Les plans enregistrés avant son existence s'ouvrent avec le réglage désactivé, pour que leurs avertissements ne changent pas.
 
+## Soins critiques
+
+Un bouclier qui vient d'un soin, comme celui de Traité du réconfort, est plus grand quand le soin est critique. Activez **Critique** dans le panneau latéral de l'utilisation.
+
+- Un Traité du réconfort ou une Manifestation critique donne aussi un second bouclier de même taille, sur sa cible seulement. Stratagème du déploiement étend le premier, pas le second.
+- Après **Récitation**, le premier Traité du réconfort, Manifestation, Traité de la concentration, Traité de la persévérance ou Traité de l'excogitation est critique de lui-même. Son interrupteur **Critique** est activé et ne peut pas être changé.
+- La taille dépend de la statistique **Coup critique** du soigneur, dans **Soins et boucliers** des statistiques du job. Une valeur sous la base du niveau compte comme la base : un soin critique vaut alors 1,4 fois un soin normal.
+
 ## PV sur plusieurs coups
 
 Par défaut, chaque coup part des PV pleins, comme si les soigneurs remettaient tout le monde au maximum entre deux. Quand un joueur n’est pas soigné avant un coup, marquez-le : ce coup part alors des PV que le coup précédent du joueur a laissés, et une mort montre où les PV s’épuisent.

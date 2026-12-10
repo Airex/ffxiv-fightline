@@ -248,6 +248,11 @@ export interface IAbility {
   source?: string;
   /** The translation key of a note on how FTL approximates it, shown in the help's reference. */
   note?: string;
+  /**
+   * The first use of one of these abilities of the same job while its status lasts is a
+   * critical heal, as after Recitation.
+   */
+  guaranteesCritical?: readonly string[];
   levelAcquired: number;
   levelRemoved?: number;
   statuses?: IAbilityStatus[] | null;

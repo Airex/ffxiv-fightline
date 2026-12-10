@@ -106,13 +106,15 @@ const MAX_WEAPON_DAMAGE = 999;
 
 /**
  * The stats in groups by what the plan does with them. Tenacity is left out for a job that is
- * not a tank: only a tank's tenacity changes its heals. A value the form leaves out is kept.
+ * not a tank: only a tank's tenacity changes its heals. Critical hit sizes critical heals
+ * (Adloquium). A value the form leaves out is kept.
  */
 export function statGroups(role: Role): StatGroup[] {
   const healing: StatField[] = [
     { key: "attackMagicPotency", max: MAX_STAT },
     { key: "weaponDamage", max: MAX_WEAPON_DAMAGE },
     { key: "determination", max: MAX_STAT },
+    { key: "criticalHit", max: MAX_STAT },
   ];
   if (role === Role.Tank) {
     healing.push({ key: "tenacity", max: MAX_STAT });
@@ -122,10 +124,7 @@ export function statGroups(role: Role): StatGroup[] {
     { id: "healing", fields: healing },
     {
       id: "other",
-      fields: [
-        { key: "criticalHit", max: MAX_STAT },
-        { key: "directHit", max: MAX_STAT },
-      ],
+      fields: [{ key: "directHit", max: MAX_STAT }],
     },
   ];
 }

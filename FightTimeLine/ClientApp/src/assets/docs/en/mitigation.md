@@ -47,6 +47,14 @@ A player's line is the plan, at its worst case: for an imported attack, the atta
 
 The setting is kept with the plan, so everyone who opens it or plans with you sees the same deaths. New plans start with it on. Plans saved before it existed open with it off, so their warnings do not change.
 
+## Critical heals
+
+A shield that comes from a heal, such as Adloquium's Galvanize, is bigger when the heal is critical. Turn on **Critical** in the side panel of the ability's use.
+
+- A critical Adloquium or Manifestation also grants Catalyze, a second shield of the same size, on its target only. Deployment Tactics spreads Galvanize, not Catalyze.
+- After **Recitation**, the first Adloquium, Manifestation, Concitation, Indomitability or Excogitation is critical by itself. Its **Critical** switch shows on and cannot be changed.
+- How much bigger depends on the healer's **Critical hit** stat, under **Heals and shields** in the job's stats. A value below the level's base counts as the base: a critical heal is then 1.4 times a normal one.
+
 ## HP across hits
 
 By default every hit starts from full HP, as if the healers topped everyone up in between. When a player is not healed before a hit, mark it: that hit then starts from the HP the player's previous hit left, and a death shows where the HP runs out.
