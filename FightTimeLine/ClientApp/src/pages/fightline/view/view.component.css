@@ -80,6 +80,11 @@
   stroke: var(--dps);
 }
 
+/* the amber of a close call on the HP bars */
+.on .glyph .ring.w {
+  stroke: #f5a524;
+}
+
 /* ---- An option that is a choice: its row, then its values under the text ---- */
 
 .choice-row {

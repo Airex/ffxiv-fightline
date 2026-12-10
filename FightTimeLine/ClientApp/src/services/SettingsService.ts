@@ -127,6 +127,11 @@ export interface IMainSettings {
    * follow-ups no other use of it allows. Off when missing.
    */
   addFollowUps?: boolean;
+  /**
+   * A hit a player survives with less than this percent of max HP left is a close call: it
+   * warns, and View → Close calls marks its HP bar. 10 when missing, none at 0.
+   */
+  closeCallPercent?: number;
 }
 
 // kept so settings saved by older versions still load; nothing is set here any more

@@ -249,6 +249,8 @@ export class FightTimeLineController {
   phoneLayout = false;
   /** Set by the page: the line of an HP bar's tooltip that says what a click does, in the UI language. */
   hpBarHint = "";
+  /** Set by the page: the user's close-call setting as a share of max HP, marked with View → Close calls. */
+  closeCallShare = 0;
   private survival?: ReadonlyMap<string, MitigationsResult>;
   private hpBarsById = new Map<string, HpBar>();
 
@@ -281,12 +283,13 @@ export class FightTimeLineController {
       return;
     }
     const bars = buildHpBars(this.holders, this.survival);
+    const closeShare = this.presenterManager.view?.closeCalls ? this.closeCallShare : 0;
     this.hpBarsById = new Map(bars.map((bar) => [bar.id, bar]));
     const items = bars
       .map((bar) => {
         // a job removed since the results were worked out has no row any more
         const job = this.holders.jobs.get(bar.jobId);
-        return job && hpBarItem(bar, job.actorName || job.translated, this.phoneLayout, this.hpBarHint);
+        return job && hpBarItem(bar, job.actorName || job.translated, this.phoneLayout, this.hpBarHint, closeShare);
       })
       .filter(Boolean);
     this.holders.hpBars.set(items);
@@ -1599,7 +1602,11 @@ export class FightTimeLineController {
       );
     }
 
-    if (this.presenterManager.view.hpBars !== this.viewCopy.hpBars || force) {
+    if (
+      this.presenterManager.view.hpBars !== this.viewCopy.hpBars ||
+      this.presenterManager.view.closeCalls !== this.viewCopy.closeCalls ||
+      force
+    ) {
       this.drawHpBars(!!view.hpBars);
     }
 

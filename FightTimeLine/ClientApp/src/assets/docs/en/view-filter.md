@@ -56,9 +56,10 @@ Each option has a small picture of what it draws. The picture is in color while 
 | **Statuses as rows** | When an ability gives several statuses, draws each one as its own line inside the bar. |
 | **Highlight Loaded** | Marks the ability uses that came from an FFLogs import, so you can tell them from the ones you added. |
 | **HP Bars** | At every hit, a small bar on the row of each player it hits: HP left in green, HP missing in grey (red when the hit kills), the shield left in orange from the left edge, and the damage taken above it. Every bar is the same width, so each part is a share of that player's max HP. Hits in the same second make one bar. Point at a bar for the numbers. On a phone each bar is a dot: green when the player lives, red when they die. Click a bar to mark that the player is not healed before the hit (see [Checking mitigation](#mitigation)). Off at first. |
+| **Close Calls** | Rings in amber the HP bar of a hit that a player survives with little HP left: less than the share set under **Settings → Plan defaults → Warnings** (10% at first). On a phone the dot is amber. The same hits are listed in the warnings. Off at first. |
 | **Lethal Attacks** | Outlines in red, on the timeline and in the tables, each boss attack that kills at least one player, and names who dies in its tooltip. These are the deaths the warnings list shows. On at first. |
 | **Unavailable defensives** | Lists, in the side panel of an attack, the defensives that cannot cover it, and why. On by default. |
 
-The first two are under **Layout**, the next three under **Behind the rows**, the next four under **Ability bars** and the last one under **Side panel**.
+The first three are under **Layout**, the next three under **Behind the rows**, the next seven under **Ability bars** and the last one under **Side panel**.
 
 The default filter and view for new plans are set under **Settings → Plan defaults**.

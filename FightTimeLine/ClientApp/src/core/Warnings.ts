@@ -8,6 +8,7 @@ import { DefsCalcResultAbility, MitigationsResult, Warning } from "./Defensives/
 import { Holders } from "./Holders";
 import { AbilityUsageMap, BossAttackMap } from "./Maps";
 import { Utils } from "./Utils";
+import { hpLeftPercent, isCloseCall } from "./Survival/CloseCalls";
 
 export namespace Warnings {
   export function cantUseOnSelfWarning(a: DefsCalcResultAbility) {
@@ -49,6 +50,38 @@ export namespace Warnings {
       source: attackId,
       jobId,
     };
+  }
+
+  /**
+   * A player who survives an attack with little HP left: one warning for each attack and player,
+   * about the attack, as a death.
+   */
+  export function closeCall(percentLeft: string, icon: string, jobId: string, attackId: string): Warning {
+    return {
+      id: `close_call_${attackId}_${jobId}`,
+      message: `Close call: ${percentLeft}% HP left`,
+      category: "Mitigation",
+      type: "warning",
+      icon,
+      source: attackId,
+      jobId,
+    };
+  }
+
+  /** The close calls of the plan, from its results: the hits that leave less than `share` of max HP. */
+  export function closeCalls(results: ReadonlyMap<string, MitigationsResult>, share: number): Warning[] {
+    const warnings: Warning[] = [];
+    if (!(share > 0)) {
+      return warnings;
+    }
+    for (const [attackId, result] of results) {
+      for (const m of result.mitigations) {
+        if (isCloseCall(m.hpLeft, m.maxHp, share)) {
+          warnings.push(closeCall(hpLeftPercent(m.hpLeft, m.maxHp), m.icon, m.id, attackId));
+        }
+      }
+    }
+    return warnings;
   }
 
   /** A boss debuff used for an attack the boss makes while it cannot be targeted. */
@@ -118,16 +151,24 @@ export namespace Warnings {
     };
   }
 
-  /** @param results the results of the whole plan, when they are worked out already */
+  /**
+   * @param results the results of the whole plan, when they are worked out already
+   * @param closeCallShare the user's close-call setting as a share of max HP (closeCallShare());
+   *   0 lists no close calls
+   */
   export function collectWarnings(
     holders: Holders,
-    results: ReadonlyMap<string, MitigationsResult> = calculateMitigationForAllAttacks(holders)
+    results: ReadonlyMap<string, MitigationsResult> = calculateMitigationForAllAttacks(holders),
+    closeCallShare = 0
   ): Warning[] {
     const warnings: Record<string, Warning> = {};
     for (const mitigations of results.values()) {
       for (const w of mitigations.warnings) {
         warnings[w.id] = w;
       }
+    }
+    for (const w of closeCalls(results, closeCallShare)) {
+      warnings[w.id] = w;
     }
     for (const u of usagesWithoutCharge(holders)) {
       const w = noChargeLeft(u);

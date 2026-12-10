@@ -66,6 +66,7 @@ import {
 import { FightHubService } from "src/services/FightHubService";
 import { FightSyncService } from "src/services/FightSyncService";
 import { calculateMitigationForAllAttacks, getTimeGoodAbilityToUse } from "src/core/Defensives/functions";
+import { closeCallShare } from "src/core/Survival/CloseCalls";
 import { ChangeBossAttackCommand } from "src/core/commands/ChangeBossAttackCommand";
 import { visibleFrameTemplate } from "src/core/Frame";
 import { SettingsSectionId } from "src/dialogs/settingsDialog/settings.model";
@@ -166,7 +167,10 @@ export class FightLineComponent implements OnInit, OnDestroy {
       this.warningsTimer = undefined;
       // worked out once, for the warnings and the HP bars
       const results = calculateMitigationForAllAttacks(this.visStorage.holders);
-      this.visStorage.holders.warnings = Warnings.collectWarnings(this.visStorage.holders, results);
+      // the user's setting, read each time: Settings may have changed it
+      const closeShare = closeCallShare(this.settingsService.load().main?.closeCallPercent);
+      this.visStorage.holders.warnings = Warnings.collectWarnings(this.visStorage.holders, results, closeShare);
+      this.fightLineController.closeCallShare = closeShare;
       this.fightLineController.phoneLayout = !!this.planArea?.compact;
       this.fightLineController.hpBarHint = this.translate.instant(marker("fightline.hpBar.hint"));
       this.fightLineController.setSurvival(results);
@@ -1234,6 +1238,8 @@ export class FightLineComponent implements OnInit, OnDestroy {
         this.settingsService.load().colors;
       applyAttackColors(this.fightLineController.colorSettings);
       this.planArea.refresh();
+      // the close-call setting changes the warnings and the HP bars
+      this.scheduleWarnings();
     });
 
     dispatcher.on("removeJob").subscribe((value) => {

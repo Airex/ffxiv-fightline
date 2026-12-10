@@ -19,6 +19,7 @@ Sous le tableau, **Warnings** (avertissements) liste les problèmes de cette att
 | *attack damage is not set* | Saisissez les **Dégâts bruts** de l'attaque pour obtenir les vérifications de PV. |
 | *hp is not set* | Le joueur n'a pas de PV dans ses statistiques. Voir [Jobs et capacités](#party). |
 | *Death. Overkill: …* | Avec cette atténuation et ces boucliers, le joueur ne survit pas. Les nombres indiquent de combien. |
+| *Close call: …% HP left* | Le joueur survit, avec moins de PV que la part réglée dans **Réglages → Nouveaux plans → Avertissements** (10 % au départ). Les coups varient de quelques pour cent en jeu : c'est une mort évitée de peu. |
 | *Duplicate mitigation* | Le même effet est utilisé deux fois sur la même cible et ne se cumule pas. |
 | *Cant use on self* | La capacité ne peut être utilisée que sur quelqu'un d'autre, mais sa cible est le joueur qui l'utilise. |
 | *No effect: the boss cannot be targeted* | Rétorsion, Restreinte, Embrouillement ou Brise-arme est utilisée pour une attaque marquée **Boss non ciblable**, où elle n'a aucun effet. |

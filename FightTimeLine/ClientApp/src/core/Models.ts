@@ -586,6 +586,8 @@ export interface IView {
   showUnavailableAbilities: boolean;
   /** A bar of HP and shield on each player's row at every hit. */
   hpBars: boolean;
+  /** An amber mark on the HP bars of the hits a player survives with little HP (Settings: close calls). */
+  closeCalls: boolean;
   /** A red outline on the attacks that kill, with the names in their tooltip. */
   lethalAttacks: boolean;
   /** What the dot before a boss attack's name shows. */
@@ -607,6 +609,7 @@ export const defaultView: () => IView = () => ({
   statusesAsRows: false,
   showUnavailableAbilities: true,
   hpBars: false,
+  closeCalls: false,
   lethalAttacks: true,
   attackColorBy: "damageType",
 });

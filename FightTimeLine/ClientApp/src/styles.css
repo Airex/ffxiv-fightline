@@ -640,6 +640,12 @@ planarea .vis-label.boss .vis-inner {
   background: #e5484d;
 }
 
+/* a close call (View → Close calls): an amber ring, as the shield inside is amber too */
+.hpBar .hp-bar.close {
+  outline: 1.5px solid #f5a524;
+  outline-offset: 1px;
+}
+
 .hpBar .hp-left {
   height: 100%;
   background: var(--tl-effect);
@@ -663,6 +669,10 @@ planarea .vis-label.boss .vis-inner {
 
 .hpBar .hp-dot.dead {
   background: #e5484d;
+}
+
+.hpBar .hp-dot.close {
+  background: #f5a524;
 }
 
 .hpBar.notHealed .hp-dot {

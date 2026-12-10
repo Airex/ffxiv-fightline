@@ -19,6 +19,7 @@
 | *attack damage is not set* | 输入该技能的 **裸伤** 即可进行HP检查。 |
 | *hp is not set* | 该玩家的属性中没有HP。请参阅 [职业与技能](#party)。 |
 | *Death. Overkill: …* | 在当前的减伤和护盾下，该玩家无法存活。数字表示超出的伤害量。 |
+| *Close call: …% HP left* | 玩家存活，但剩余HP低于 **设置 → 方案默认设置 → 警告** 中的比例（默认 10%）。游戏中的伤害会有几个百分点的浮动，请视为险些致死。 |
 | *Duplicate mitigation* | 同一效果对同一目标使用了两次，且不能叠加。 |
 | *Cant use on self* | 该技能只能对他人使用，但其目标是使用者本人。 |
 | *No effect: the boss cannot be targeted* | 雪仇、牵制、昏乱或武装解除被用于标记为 **首领无法选中** 的技能，对它无效。 |

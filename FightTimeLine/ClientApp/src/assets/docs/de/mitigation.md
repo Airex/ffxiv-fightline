@@ -19,6 +19,7 @@ Unter der Tabelle listet **Warnings** (Warnungen) Probleme mit diesem Angriff au
 | *attack damage is not set* | Trage beim Angriff **Roher Schaden** ein, um HP-Prüfungen zu bekommen. |
 | *hp is not set* | Der Spieler hat in seinen Werten keine HP. Siehe [Jobs und Fähigkeiten](#party). |
 | *Death. Overkill: …* | Mit dieser Mitigation und diesen Schilden überlebt der Spieler nicht. Die Zahlen zeigen, um wie viel. |
+| *Close call: …% HP left* | Der Spieler überlebt mit weniger HP als dem Anteil unter **Einstellungen → Plan-Standards → Warnungen** (anfangs 10 %). Treffer im Spiel schwanken um einige Prozent: Sieh es als knapp verfehlten Tod. |
 | *Duplicate mitigation* | Derselbe Effekt wird zweimal auf dasselbe Ziel eingesetzt und stapelt sich nicht. |
 | *Cant use on self* | Die Fähigkeit kann nur auf jemand anderen eingesetzt werden, aber ihr Ziel ist der Spieler, der sie einsetzt. |
 | *No effect: the boss cannot be targeted* | Reflexion, Zermürben, Stumpfsinn oder Zerlegen wird für einen Angriff eingesetzt, der als **Boss nicht anvisierbar** markiert ist, und wirkt dort nicht. |

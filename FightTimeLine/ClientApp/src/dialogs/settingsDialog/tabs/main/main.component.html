@@ -74,3 +74,16 @@
     <div class="hint follow-ups-hint" id="settings-follow-ups-hint">{{ "dialog.settings.tabs.main.addFollowUpsHint" | translate }}</div>
   </div>
 </section>
+
+<section class="group">
+  <div class="group-header">
+    <h4 class="group-title" id="settings-warnings">{{ "dialog.settings.tabs.main.warnings" | translate }}</h4>
+  </div>
+  <div class="choice" role="group" aria-labelledby="settings-warnings">
+    <label class="field-label" for="settings-close-call">{{ "dialog.settings.tabs.main.closeCall" | translate }}</label>
+    <nz-input-number nzId="settings-close-call" nzSize="small" [nzMin]="0" [nzMax]="maxCloseCall" [nzStep]="1"
+      [nzPrecision]="0" [(ngModel)]="closeCallPercent" aria-describedby="settings-close-call-hint"></nz-input-number>
+    <span>%</span>
+  </div>
+  <div class="hint" id="settings-close-call-hint">{{ "dialog.settings.tabs.main.closeCallHint" | translate }}</div>
+</section>

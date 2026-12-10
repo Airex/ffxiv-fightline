@@ -152,9 +152,9 @@ function playRaw(data: PlayData) {
     bars() {
       return buildHpBars(holders, calculateMitigationForAllAttacks(holders));
     },
-    /** Every warning of the plan, as the warnings panel lists them. */
-    warnings() {
-      return Warnings.collectWarnings(holders);
+    /** Every warning of the plan, as the warnings panel lists them; close calls below the share of max HP. */
+    warnings(closeCallShare = 0) {
+      return Warnings.collectWarnings(holders, undefined, closeCallShare);
     },
     /** Why the job's ability cannot cover the attack; null when it can. */
     unavailable(job: string, ability: string, name: string) {
