@@ -26,3 +26,8 @@
   gap: 4px 12px;
   margin-top: 10px;
 }
+
+/* under its checkbox, in line with the label */
+.follow-ups-hint {
+  padding-left: 24px;
+}

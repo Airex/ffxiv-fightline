@@ -62,3 +62,15 @@
     </nz-radio-group>
   </div>
 </section>
+
+<section class="group">
+  <div class="group-header">
+    <h4 class="group-title" id="settings-editing">{{ "dialog.settings.tabs.main.editing" | translate }}</h4>
+  </div>
+  <div class="option">
+    <label nz-checkbox [(ngModel)]="main.addFollowUps" aria-describedby="settings-follow-ups-hint">
+      {{ "dialog.settings.tabs.main.addFollowUps" | translate }}
+    </label>
+    <div class="hint follow-ups-hint" id="settings-follow-ups-hint">{{ "dialog.settings.tabs.main.addFollowUpsHint" | translate }}</div>
+  </div>
+</section>

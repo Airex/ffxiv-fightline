@@ -24,6 +24,7 @@ import { buildHpBars, HpBar, hpBarItem } from "./Survival/HpBars";
 import { AttackHit, sameHit, withHit } from "./HitPattern";
 import { lethalPlayerNames, showsLethalAttacks } from "./Survival/Lethal";
 import { MitigationsResult } from "./Defensives/types";
+import { isLevelInRange } from "./Defensives/functions";
 import * as RemoveAbilityCommand from "./commands/RemoveAbilityCommand";
 import * as AddAbilityCommand from "./commands/AddAbilityCommand";
 import * as AddBatchAttacksCommand from "./commands/AddBatchAttacksCommand";
@@ -462,19 +463,110 @@ export class FightTimeLineController {
       });
 
       if (!overlap) {
+        const add = new AddAbilityCommand.AddAbilityCommand(
+          id || this.idgen.getNextId(M.EntryType.AbilityUsage),
+          null,
+          map.job.id,
+          map.ability.name,
+          time,
+          loaded,
+          JSON.parse(settings)
+        );
+        // placed by hand, not loaded from a save or a log: its follow-ups too, as one step to undo
+        const followUps = loaded ? [] : this.followUpsToAdd(map, time);
         this.commandStorage.execute(
-          new AddAbilityCommand.AddAbilityCommand(
-            id || this.idgen.getNextId(M.EntryType.AbilityUsage),
-            null,
-            map.job.id,
-            map.ability.name,
-            time,
-            loaded,
-            JSON.parse(settings)
-          )
+          followUps.length ? new CombinedCommand.CombinedCommand([add, ...followUps]) : add
         );
       }
     }
+  }
+
+  private get addsFollowUps(): boolean {
+    return !!this.settingsService.load().main?.addFollowUps;
+  }
+
+  /** The follow-ups of the job's abilities whose parent is `parent`, at the job's level. */
+  private followUpsOf(parent: AbilityMap): AbilityMap[] {
+    const level = this.presenterManager.fightLevel;
+    return this.holders.abilities
+      .getByParentId(parent.job.id)
+      .filter(
+        (it) =>
+          it.ability?.followUp?.of.toUpperCase() === parent.ability.name.toUpperCase() &&
+          isLevelInRange([it.ability.levelAcquired, it.ability.levelRemoved], level)
+      );
+  }
+
+  /**
+   * With Settings → Add follow-up abilities automatically, the follow-ups of an ability placed
+   * at `time`, each in the middle of its window, unless one is in that window already or it
+   * cannot be placed there.
+   */
+  private followUpsToAdd(parent: AbilityMap, time: Date): AddAbilityCommand.AddAbilityCommand[] {
+    if (!this.addsFollowUps) {
+      return [];
+    }
+    const start = time.valueOf();
+    return this.followUpsOf(parent).flatMap((it) => {
+      const window = it.ability.followUp.window * 1000;
+      const inWindow = this.holders.itemUsages
+        .getByAbility(it.id)
+        .some((u) => u.startAsNumber >= start && u.startAsNumber < start + window);
+      const at = new Date(start + Math.floor(it.ability.followUp.window / 2) * 1000);
+      const overlap = it.ability.overlapStrategy.check({
+        ability: it.ability,
+        globalStart: new Date(startOffsetConst),
+        holders: this.holders,
+        jobAbilityId: it.id,
+        itemUsageId: undefined,
+        start: at,
+        end: new Date(at.valueOf() + it.ability.cooldown * 1000),
+      });
+      if (inWindow || overlap) {
+        return [];
+      }
+      return [
+        new AddAbilityCommand.AddAbilityCommand(
+          this.idgen.getNextId(M.EntryType.AbilityUsage),
+          null,
+          it.job.id,
+          it.ability.name,
+          at,
+          false,
+          null
+        ),
+      ];
+    });
+  }
+
+  /**
+   * With Settings → Add follow-up abilities automatically, the uses of follow-ups that deleting
+   * the uses `removed` leaves without a parent: those in a removed use's window that no use of
+   * the parent left over allows.
+   */
+  private followUpsToRemove(removed: string[]): string[] {
+    if (!this.addsFollowUps) {
+      return [];
+    }
+    const gone = new Set(removed);
+    const result = new Set<string>();
+    for (const usage of this.holders.itemUsages.getByIds(removed)) {
+      const parent = usage.ability;
+      const left = this.holders.itemUsages
+        .getByAbility(parent.id)
+        .filter((u) => !gone.has(u.id))
+        .map((u) => u.startAsNumber);
+      for (const it of this.followUpsOf(parent)) {
+        const window = it.ability.followUp.window * 1000;
+        const covered = (t: number, starts: number[]) => starts.some((p) => p <= t && t < p + window);
+        this.holders.itemUsages
+          .getByAbility(it.id)
+          .filter((u) => !gone.has(u.id))
+          .filter((u) => covered(u.startAsNumber, [usage.startAsNumber]) && !covered(u.startAsNumber, left))
+          .forEach((u) => result.add(u.id));
+      }
+    }
+    return [...result];
   }
 
   addBossAttack(id: string, bossAbility: M.IBossAbility): void {
@@ -1096,7 +1188,7 @@ export class FightTimeLineController {
       ...this.holders.stances.getByIds(selected).map((x) => x.id),
       ...this.holders.bossAttacks.getByIds(selected).map((x) => x.id),
     ];
-    for (const r of toRemove) {
+    for (const r of [...toRemove, ...this.followUpsToRemove(toRemove)]) {
       this.notifyRemove(r, false);
     }
     this.commandBag.evaluate();

@@ -121,6 +121,12 @@ export enum FFLogsImportBossAttacksSource {
 export interface IMainSettings {
   defaultView?: IView;
   defaultFilter?: IFilter;
+  /**
+   * Placing Temperance, Neutral Sect or Summon Seraph by hand adds its follow-up (Divine
+   * Caress, Sun Sign, Consolation) in the middle of its window, and deleting it deletes the
+   * follow-ups no other use of it allows. Off when missing.
+   */
+  addFollowUps?: boolean;
 }
 
 // kept so settings saved by older versions still load; nothing is set here any more
