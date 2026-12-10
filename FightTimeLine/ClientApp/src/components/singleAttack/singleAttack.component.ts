@@ -35,6 +35,8 @@ import { SoloPartyPipe } from "../../helpers/SoloPartyPipe";
 import { HitPickerComponent, HitPickerPlayer } from "../hitPicker/hitPicker.component";
 import { AttackHit, isHitTag } from "../../core/HitPattern";
 import { DamageRow, damageRows, hpPercent, signedAmount } from "../../core/Survival/DamageTaken";
+import { FixSuggestion } from "../../core/Survival/FixSuggestions";
+import { FixSuggestionsComponent } from "../fixSuggestions/fixSuggestions.component";
 
 type JobGroup<T> = { jobId: string; icon: string; name: string; abilities: T[] };
 type UsedDefensive = DefsCalcResultAbility & { time: string; targetIcon?: string };
@@ -73,7 +75,7 @@ export function reasonText(reason: UnavailableReason): { key: string; params: Re
     templateUrl: "./singleAttack.component.html",
     styleUrls: ["./singleAttack.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [ɵNzTransitionPatchDirective, NzIconDirective, NgClass, NgTemplateOutlet, NzTooltipDirective, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, AreaComponent, NzTheadComponent, NzTrDirective, NzTableCellDirective, NzThMeasureDirective, NzTbodyComponent, TranslatePipe, SoloPartyPipe, HitPickerComponent]
+    imports: [ɵNzTransitionPatchDirective, NzIconDirective, NgClass, NgTemplateOutlet, NzTooltipDirective, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, AreaComponent, NzTheadComponent, NzTrDirective, NzTableCellDirective, NzThMeasureDirective, NzTbodyComponent, TranslatePipe, SoloPartyPipe, HitPickerComponent, FixSuggestionsComponent]
 })
 export class SingleAttackComponent implements OnDestroy, ISidePanelComponent {
   used: JobGroup<UsedDefensive>[] = [];
@@ -82,6 +84,8 @@ export class SingleAttackComponent implements OnDestroy, ISidePanelComponent {
   similar: BossAttackMap[] = [];
   mitigations: MitigationForAttack[] = [];
   warnings: Warning[] = [];
+  /** For each death to the attack, what would keep the player alive, from the warnings pass. */
+  fixes = new Map<string, FixSuggestion[]>();
   hasHpIncrease = false;
   /** Damage and HP left of each player hit; for an imported attack, also the pull's. */
   damage: DamageRow[] = [];
@@ -232,6 +236,11 @@ export class SingleAttackComponent implements OnDestroy, ISidePanelComponent {
     const stats = mitigationForAttack(this.holders, this.it.id);
     this.mitigations = stats.mitigations;
     this.warnings = stats.warnings || [];
+    this.fixes = new Map(
+      (this.holders.warnings || [])
+        .filter(w => w.source === this.it.id && !!w.fixes?.length)
+        .map(w => [w.id, w.fixes])
+    );
     this.hasHpIncrease = this.mitigations.some(m => (m.hpIncrease || 0) > 0);
     this.damage = damageRows(this.mitigations, this.it.attack.fflogsData);
     this.hasLogged = this.damage.some(d => d.logged !== undefined);

@@ -1,5 +1,6 @@
 import { IForSidePanel } from "../Holders/BaseHolder";
 import { DamageType, IAbility, IJob } from "../Models";
+import type { FixSuggestion } from "../Survival/FixSuggestions";
 
 export type DefsCalcResultAbility = {
   jobId: string;
@@ -40,6 +41,8 @@ export type Warning = {
   /** The player the warning is about, when it is about one. */
   jobId?: string;
   priority?: number;
+  /** For a death: the defensives that would each keep the player alive, the weakest first. */
+  fixes?: FixSuggestion[];
 };
 
 export type MitigationsResult = {

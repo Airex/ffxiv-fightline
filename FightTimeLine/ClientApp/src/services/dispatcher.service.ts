@@ -42,6 +42,8 @@ export type DispatcherPayloads = {
   availAbilityClick: {
     abilityMap: AbilityMap;
     attackId: string;
+    /** The player to use it on, for an ability used on another player. */
+    target?: string;
   };
   bossTemplateSave: DialogClose & BossTemplateTarget;
   bossTemplateSaveAsNew: DialogClose & BossTemplateTarget;

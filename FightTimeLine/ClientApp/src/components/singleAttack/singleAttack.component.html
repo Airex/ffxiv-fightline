@@ -126,12 +126,17 @@
   @if (warnings.length) {
     <ul class="sp-list warnings" [attr.aria-label]="'component.singleAttack.warnings' | translate">
       @for (w of warnings; track trackById($index, w)) {
-        <li class="sp-row">
-          <span nz-icon nzType="warning" class="warn-icon"></span>
-          @if (w.icon) {
-            <img class="sp-row-icon" [src]="w.icon" alt="" />
+        <li>
+          <div class="sp-row">
+            <span nz-icon nzType="warning" class="warn-icon"></span>
+            @if (w.icon) {
+              <img class="sp-row-icon" [src]="w.icon" alt="" />
+            }
+            <span class="wrap">{{ w.message }}</span>
+          </div>
+          @if (fixes.get(w.id); as f) {
+            <fix-suggestions class="fix" [fixes]="f" [attackId]="it.id" [editable]="editable" />
           }
-          <span class="wrap">{{ w.message }}</span>
         </li>
       }
     </ul>

@@ -66,6 +66,7 @@ import {
 import { FightHubService } from "src/services/FightHubService";
 import { FightSyncService } from "src/services/FightSyncService";
 import { calculateMitigationForAllAttacks, getTimeGoodAbilityToUse } from "src/core/Defensives/functions";
+import { targetSettings } from "src/core/Survival/FixSuggestions";
 import { closeCallShare } from "src/core/Survival/CloseCalls";
 import { ChangeBossAttackCommand } from "src/core/commands/ChangeBossAttackCommand";
 import { visibleFrameTemplate } from "src/core/Frame";
@@ -1318,7 +1319,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
       this.presenterManager.save(this.fightId);
     });
 
-    dispatcher.on("availAbilityClick").subscribe(({ abilityMap, attackId }) => {
+    dispatcher.on("availAbilityClick").subscribe(({ abilityMap, attackId, target }) => {
       const attack = this.visStorage.holders.bossAttacks.get(attackId);
       const at = getTimeGoodAbilityToUse(
         this.visStorage.holders,
@@ -1326,7 +1327,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
         attack
       );
 
-      this.fightLineController.addClassAbility(null, abilityMap, at, false);
+      this.fightLineController.addClassAbility(null, abilityMap, at, false, targetSettings(target));
     });
 
     dispatcher.on("toggleJobAbilityCompactView").subscribe((value) => {

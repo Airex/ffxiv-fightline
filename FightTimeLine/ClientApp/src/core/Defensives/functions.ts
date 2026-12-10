@@ -624,6 +624,13 @@ export class ShieldTracker {
   private id(jobId: string, s: ShieldPart): string {
     return jobId + "|" + s.key;
   }
+
+  /** A copy that the hits it is given do not change this one by, as for a hit tried out. */
+  clone(): ShieldTracker {
+    const copy = new ShieldTracker();
+    this.left.forEach((v, k) => copy.left.set(k, v));
+    return copy;
+  }
 }
 
 /**
@@ -650,6 +657,13 @@ export class HealthTracker {
     const before = goesOn ? clampHp(prev.hp, maxHp) : maxHp;
     this.after.set(jobId, { second, hp: before - Math.max(0, Number.isFinite(taken) ? taken : 0) });
   }
+
+  /** A copy that the hits it is given do not change this one by, as for a hit tried out. */
+  clone(): HealthTracker {
+    const copy = new HealthTracker();
+    this.after.forEach((v, k) => copy.after.set(k, { ...v }));
+    return copy;
+  }
 }
 
 function clampHp(hp: number, maxHp: number): number {
@@ -657,7 +671,7 @@ function clampHp(hp: number, maxHp: number): number {
 }
 
 /** The boss attacks in the order they hit; attacks at the same time in a fixed order. */
-function attacksInOrder(holders: Holders): BossAttackMap[] {
+export function attacksInOrder(holders: Holders): BossAttackMap[] {
   return holders.bossAttacks
     .getAll()
     .sort((a, b) => a.startAsNumber - b.startAsNumber || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));

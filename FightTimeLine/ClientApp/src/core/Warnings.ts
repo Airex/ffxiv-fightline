@@ -9,6 +9,7 @@ import { Holders } from "./Holders";
 import { AbilityUsageMap, BossAttackMap } from "./Maps";
 import { Utils } from "./Utils";
 import { hpLeftPercent, isCloseCall } from "./Survival/CloseCalls";
+import { deathFixes } from "./Survival/FixSuggestions";
 
 export namespace Warnings {
   export function cantUseOnSelfWarning(a: DefsCalcResultAbility) {
@@ -162,9 +163,12 @@ export namespace Warnings {
     closeCallShare = 0
   ): Warning[] {
     const warnings: Record<string, Warning> = {};
+    // what would keep each player who dies alive
+    const fixes = deathFixes(holders, results);
     for (const mitigations of results.values()) {
       for (const w of mitigations.warnings) {
-        warnings[w.id] = w;
+        const f = fixes.get(w.id);
+        warnings[w.id] = f ? { ...w, fixes: f } : w;
       }
     }
     for (const w of closeCalls(results, closeCallShare)) {

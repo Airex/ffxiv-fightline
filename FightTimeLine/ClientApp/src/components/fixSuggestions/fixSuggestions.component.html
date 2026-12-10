@@ -1,0 +1,33 @@
+@if (rows.length) {
+  <div class="fixes">
+    <span class="title" [title]="'component.fixSuggestions.hint' | translate">{{ "component.fixSuggestions.title" | translate }}</span>
+    <ul class="sp-list">
+      @for (r of rows; track r.key) {
+        <li>
+          <button
+            type="button"
+            class="sp-row-btn add"
+            [disabled]="!editable"
+            [title]="'component.fixSuggestions.add' | translate: { name: r.name, time: r.time }"
+            (click)="add(r)"
+          >
+            <img class="sp-row-icon" [src]="r.icon" alt="" />
+            <span class="sp-row-name">{{ r.name }}</span>
+            @if (r.targetIcon) {
+              <img
+                class="sp-row-icon target"
+                [src]="r.targetIcon"
+                [alt]="'component.fixSuggestions.on' | translate: { name: r.targetName }"
+                [title]="'component.fixSuggestions.on' | translate: { name: r.targetName }"
+              />
+            }
+            <span class="left">{{ r.leftKey | translate: { percent: r.percent } }}</span>
+            @if (editable) {
+              <span nz-icon nzType="plus" class="plus"></span>
+            }
+          </button>
+        </li>
+      }
+    </ul>
+  </div>
+}

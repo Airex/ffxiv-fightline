@@ -51,6 +51,7 @@ import {
   getTimeGoodAbilityToUse,
   isAbilityAvailableForAttack,
 } from "../../core/Defensives/functions";
+import { targetSettings } from "../../core/Survival/FixSuggestions";
 import { CdkDrag, CdkDragDrop, CdkDropList, CdkDropListGroup } from "@angular/cdk/drag-drop";
 import { MoveCommand } from "../../core/commands/MoveCommand";
 import { BossAttackAndMitigationAbilities } from "../../core/ExportTemplates/BossAttackAndMitigationAbilities";
@@ -478,7 +479,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
       this.sidepanel.setItems(this.fightLineController.getItems([value]));
     });
 
-    dispatcher.on("availAbilityClick").subscribe(({ abilityMap, attackId }) => {
+    dispatcher.on("availAbilityClick").subscribe(({ abilityMap, attackId, target }) => {
       const attack = this.visStorage.holders.bossAttacks.get(attackId);
       const at = getTimeGoodAbilityToUse(
         this.visStorage.holders,
@@ -486,7 +487,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
         attack
       );
 
-      this.fightLineController.addClassAbility(null, abilityMap, at, false);
+      this.fightLineController.addClassAbility(null, abilityMap, at, false, targetSettings(target));
     });
   }
 

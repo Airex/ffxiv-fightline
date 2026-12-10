@@ -33,3 +33,8 @@
 .message {
   color: var(--ink-soft);
 }
+
+/* under the death's row, in line with its text */
+.fix {
+  padding-left: 30px;
+}

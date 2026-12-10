@@ -18,7 +18,7 @@ Under the table, **Warnings** lists problems with this attack:
 | --- | --- |
 | *attack damage is not set* | Enter the attack's **Raw damage** to get HP checks. |
 | *hp is not set* | The player has no HP in their stats. See [Jobs and abilities](#party). |
-| *Death. Overkill: …* | With this mitigation and these shields, the player does not survive. The numbers show by how much. |
+| *Death. Overkill: …* | With this mitigation and these shields, the player does not survive. The numbers show by how much. Under it, in the warnings and in the attack's side panel, **Would survive with** lists up to three defensives free at the attack that would each keep the player alive alone, the one that saves with the least to spare first, so the big cooldowns stay free for harder hits. Click one to place it, on the player when it is used on someone else. Its HP left is an estimate. |
 | *Close call: …% HP left* | The player survives, with less HP left than the share set under **Settings → Plan defaults → Warnings** (10% at first). Hits in the game vary by a few percent, so treat it as a near miss. |
 | *Duplicate mitigation* | The same effect is used twice on the same target and does not stack. |
 | *Cant use on self* | The ability can only be used on someone else, but its target is the player using it. |

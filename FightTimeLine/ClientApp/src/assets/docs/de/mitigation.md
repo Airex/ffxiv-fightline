@@ -18,7 +18,7 @@ Unter der Tabelle listet **Warnings** (Warnungen) Probleme mit diesem Angriff au
 | --- | --- |
 | *attack damage is not set* | Trage beim Angriff **Roher Schaden** ein, um HP-Prüfungen zu bekommen. |
 | *hp is not set* | Der Spieler hat in seinen Werten keine HP. Siehe [Jobs und Fähigkeiten](#party). |
-| *Death. Overkill: …* | Mit dieser Mitigation und diesen Schilden überlebt der Spieler nicht. Die Zahlen zeigen, um wie viel. |
+| *Death. Overkill: …* | Mit dieser Mitigation und diesen Schilden überlebt der Spieler nicht. Die Zahlen zeigen, um wie viel. Darunter, in den Warnungen und im Seitenpanel des Angriffs, listet **Würde überleben mit** bis zu drei Verteidigungen, die beim Angriff frei sind und den Spieler jede allein am Leben halten, die knappste zuerst, damit die großen Abklingzeiten für härtere Treffer frei bleiben. Ein Klick setzt sie, auf den Spieler, wenn sie auf jemand anderen gewirkt wird. Die übrigen HP sind eine Schätzung. |
 | *Close call: …% HP left* | Der Spieler überlebt mit weniger HP als dem Anteil unter **Einstellungen → Plan-Standards → Warnungen** (anfangs 10 %). Treffer im Spiel schwanken um einige Prozent: Sieh es als knapp verfehlten Tod. |
 | *Duplicate mitigation* | Derselbe Effekt wird zweimal auf dasselbe Ziel eingesetzt und stapelt sich nicht. |
 | *Cant use on self* | Die Fähigkeit kann nur auf jemand anderen eingesetzt werden, aber ihr Ziel ist der Spieler, der sie einsetzt. |

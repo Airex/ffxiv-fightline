@@ -8,6 +8,7 @@ import { ISidePanelComponent, SIDEPANEL_DATA, SidepanelParams } from "../sidepan
 import { ɵNzTransitionPatchDirective } from "ng-zorro-antd/core/transition-patch";
 import { NzIconDirective } from "ng-zorro-antd/icon";
 import { TranslatePipe } from "@ngx-translate/core";
+import { FixSuggestionsComponent } from "../fixSuggestions/fixSuggestions.component";
 
 type Row = Warning & { what: "attack" | "ability" | undefined; at: number; time?: string; name?: string };
 
@@ -17,7 +18,7 @@ type Row = Warning & { what: "attack" | "ability" | undefined; at: number; time?
     templateUrl: "./warnings.component.html",
     styleUrls: ["./warnings.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [ɵNzTransitionPatchDirective, NzIconDirective, TranslatePipe]
+    imports: [ɵNzTransitionPatchDirective, NzIconDirective, TranslatePipe, FixSuggestionsComponent]
 })
 export class WarningsComponent implements OnDestroy, ISidePanelComponent {
   holders: Holders;
@@ -33,6 +34,11 @@ export class WarningsComponent implements OnDestroy, ISidePanelComponent {
     this.holders = visStorage.holders;
     this.sub = this.data.refresh.subscribe(() => this.refresh());
     this.refresh();
+  }
+
+  /** Whether the user can change the plan, as for adding a suggested defensive. */
+  get editable(): boolean {
+    return this.data.mode === "default";
   }
 
   refresh() {

@@ -94,6 +94,11 @@
   color: var(--warn);
 }
 
+/* under the death's row, in line with its text */
+.fix {
+  padding-left: 24px;
+}
+
 .wrap {
   flex: 1;
   min-width: 0;

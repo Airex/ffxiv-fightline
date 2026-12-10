@@ -20,6 +20,9 @@
             <span class="sp-row-time">{{ w.time }}</span>
           }
         </button>
+        @if (w.fixes?.length && w.what === "attack") {
+          <fix-suggestions class="fix" [fixes]="w.fixes" [attackId]="w.source" [editable]="editable" />
+        }
       </li>
     }
   </ul>
