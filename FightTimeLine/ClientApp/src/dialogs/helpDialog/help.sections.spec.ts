@@ -75,8 +75,8 @@ describe.each(HELP_LANGUAGES as string[])("the help in %s", (lang) => {
 
 describe("helpLanguage and helpSectionUrl", () => {
   it("serves a section in the language of the app, or in English", () => {
-    expect(helpSectionUrl("faq", "de")).toBe("assets/docs/de/faq.md");
-    expect(helpSectionUrl("faq")).toBe("assets/docs/en/faq.md");
+    expect(helpSectionUrl("faq", "de")).toBe("assets/docs/de/faq.md?v=2");
+    expect(helpSectionUrl("faq")).toBe("assets/docs/en/faq.md?v=2");
     expect(helpLanguage("pt")).toBe("en");
     expect(helpLanguage(undefined)).toBe("en");
     expect(helpLanguage("cn")).toBe("cn");

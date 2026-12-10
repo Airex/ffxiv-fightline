@@ -25,7 +25,7 @@
             <nz-tag nzColor="green">{{ "dialog.whatsNew.new" | translate }}</nz-tag>
           }
         </h4>
-        <markdown class="note-body" [src]="'./assets/changelog/' + note.key + '.md'"></markdown>
+        <markdown class="note-body" [src]="noteUrl(note.key)"></markdown>
       </section>
     } @empty {
       <p class="empty">{{ "dialog.whatsNew.empty" | translate }}</p>
