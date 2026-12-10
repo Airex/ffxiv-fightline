@@ -56,6 +56,7 @@ import { CdkDrag, CdkDragDrop, CdkDropList, CdkDropListGroup } from "@angular/cd
 import { MoveCommand } from "../../core/commands/MoveCommand";
 import { BossAttackAndMitigationAbilities } from "../../core/ExportTemplates/BossAttackAndMitigationAbilities";
 import { DamageTakenTemplate } from "../../core/ExportTemplates/DamageTakenTemplate";
+import { CooldownUseTemplate } from "../../core/ExportTemplates/CooldownUseTemplate";
 import { Subscription } from "rxjs";
 import { TranslateService, TranslatePipe } from "@ngx-translate/core";
 import { marker } from "@biesbjerg/ngx-translate-extract-marker";
@@ -279,6 +280,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
     mitigations: MitigationsTemplate,
     mitwithabilities: BossAttackAndMitigationAbilities,
     damagetaken: DamageTakenTemplate,
+    cooldownuse: CooldownUseTemplate,
   } as const;
 
   private idgen = new Generators.IdGenerator();

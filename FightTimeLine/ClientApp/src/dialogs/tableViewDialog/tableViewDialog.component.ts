@@ -8,6 +8,7 @@ import {
 import { BossAttackDefensiveTemplateV2 } from "../../core/ExportTemplates/BossAttackDefensiveTemplate";
 import { BossAttackAndMitigationAbilities } from "../../core/ExportTemplates/BossAttackAndMitigationAbilities";
 import { DamageTakenTemplate } from "../../core/ExportTemplates/DamageTakenTemplate";
+import { CooldownUseTemplate } from "../../core/ExportTemplates/CooldownUseTemplate";
 import { DescriptiveTemplate } from "../../core/ExportTemplates/DescriptiveTemplate";
 import { MitigationsTemplate } from "../../core/ExportTemplates/MitigationsTemplate";
 import { IGameService } from "../../services/game.service-interface";
@@ -48,6 +49,7 @@ export class TableViewDialogComponent implements OnInit {
     mitigations: () => new MitigationsTemplate(),
     mitWithAbilities: () => new BossAttackAndMitigationAbilities(),
     damageTaken: () => new DamageTakenTemplate(),
+    cooldownUse: () => new CooldownUseTemplate(),
   };
 
   selected: TableTemplate;

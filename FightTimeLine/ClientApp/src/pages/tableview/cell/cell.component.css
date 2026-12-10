@@ -219,6 +219,11 @@ nz-tag.selected {
   margin-left: 0;
 }
 
+/* a use placed so late that a later one no longer fits */
+.tone-drift {
+  color: var(--tone-shield);
+}
+
 .tone-dmg-dead {
   color: var(--tone-death);
   font-weight: 600;

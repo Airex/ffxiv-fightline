@@ -44,11 +44,11 @@ describe("the menu of a plan", () => {
     expect(MENU_GROUPS[0].items[1].hintKey).toBe("fightline.toolbar.menu.hint.load");
   });
 
-  it("offers the five tables under Open as Table", () => {
+  it("offers the six tables under Open as Table", () => {
     const openTable = MENU_GROUPS.flatMap(g => g.items).find(i => i.id === "openTable")!;
 
     expect(openTable.choices).toBe(TABLE_CHOICES);
-    expect(TABLE_CHOICES.map(c => c.template)).toEqual(["defence", "descriptive", "mitigations", "mitWithAbilities", "damageTaken"]);
+    expect(TABLE_CHOICES.map(c => c.template)).toEqual(["defence", "descriptive", "mitigations", "mitWithAbilities", "damageTaken", "cooldownUse"]);
   });
 });
 
@@ -84,8 +84,8 @@ describe("the menu of a table", () => {
   it("offers the other tables, not the one it is on", () => {
     const switchTable = table().flatMap(g => g.items).find(i => i.id === "openTable")!;
 
-    expect(switchTable.choices!.map(c => c.template)).toEqual(["defence", "descriptive", "mitigations", "damageTaken"]);
-    expect(TABLE_CHOICES).toHaveLength(5);
+    expect(switchTable.choices!.map(c => c.template)).toEqual(["defence", "descriptive", "mitigations", "damageTaken", "cooldownUse"]);
+    expect(TABLE_CHOICES).toHaveLength(6);
   });
 
   it("leaves the FFLogs commands out for a game without reports, and says to sign in", () => {
