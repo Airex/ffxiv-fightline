@@ -250,6 +250,46 @@ export function usagesWithoutCharge(holders: Holders): AbilityUsageMap[] {
     .flatMap((it) => walkCharges(usagesOf(holders, it), it.ability.charges).withoutCharge);
 }
 
+/** A use of a follow-up ability that its parent does not allow (TASKS.md D4). */
+export interface FollowUpProblem {
+  usage: AbilityUsageMap;
+  /** The parent ability's name, as the follow-up's data gives it. */
+  parent: string;
+  window: number;
+  /** "outside": no use of the parent in the window before; "again": the window was spent already. */
+  kind: "outside" | "again";
+}
+
+/**
+ * Every use of a follow-up ability (Divine Caress, Sun Sign, Consolation) with no use of its
+ * parent in the window before it, and, for a follow-up usable once a window, every use after
+ * the first in the same window.
+ */
+export function followUpProblems(holders: Holders): FollowUpProblem[] {
+  const problems: FollowUpProblem[] = [];
+  for (const it of holders.abilities.getAll()) {
+    const followUp = it.ability?.followUp;
+    if (!followUp || it.isStance) continue;
+    const parent = holders.abilities.getByParentAndAbility(it.job.id, followUp.of);
+    const parentStarts = parent ? usagesOf(holders, parent).map((u) => u.startAsNumber) : [];
+    const window = followUp.window * 1000;
+    const spent = new Set<number>();
+    for (const usage of usagesOf(holders, it)) {
+      const t = usage.startAsNumber;
+      // the latest use of the parent whose window holds this use
+      const opened = parentStarts.filter((p) => p <= t && t < p + window).pop();
+      if (opened === undefined) {
+        problems.push({ usage, parent: followUp.of, window: followUp.window, kind: "outside" });
+      } else if (followUp.once && spent.has(opened)) {
+        problems.push({ usage, parent: followUp.of, window: followUp.window, kind: "again" });
+      } else {
+        spent.add(opened);
+      }
+    }
+  }
+  return problems;
+}
+
 export const processChargesAbility = (holders: Holders) => (it: AbilityMap, usageExceptId?: string) => {
   const ranges = walkCharges(usagesOf(holders, it, usageExceptId), it.ability.charges).empty;
 

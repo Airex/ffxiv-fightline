@@ -23,6 +23,8 @@ Under the table, **Warnings** lists problems with this attack:
 | *Cant use on self* | The ability can only be used on someone else, but its target is the player using it. |
 | *No effect: the boss cannot be targeted* | Reprisal, Feint, Addle or Dismantle is used for an attack marked **Boss can't be targeted**, where it does nothing. |
 | *No charge left* | An ability with charges, such as Oblation, is used more often than its charges allow. |
+| *Only within … after …* | A follow-up is used without its parent in the window before it: Divine Caress within 30 s after Temperance, Sun Sign within 30 s after Neutral Sect, Consolation within the Seraph's 22 s. |
+| *Already used after …* | A second Divine Caress or Sun Sign after the same Temperance or Neutral Sect, which allows one. |
 
 The numbers are estimates made from the job stats and the abilities' known values. Check them against a real pull before you rely on them.
 

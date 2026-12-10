@@ -446,6 +446,8 @@ const abilities = [
     cooldown: 30,
     xivDbId: "16546",
     abilityType: AbilityType.PartyHealing | AbilityType.PartyShield,
+    // the Seraph orders it, so only while she is out (22 s); as often as its charges allow
+    followUp: { of: "Summon Seraph", window: 22 },
     charges: {
       count: 2,
       cooldown: 30,

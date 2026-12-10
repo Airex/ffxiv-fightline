@@ -1,5 +1,7 @@
 import {
   calculateMitigationForAllAttacks,
+  followUpProblems,
+  FollowUpProblem,
   usagesWithoutCharge,
 } from "./Defensives/functions";
 import { DefsCalcResultAbility, MitigationsResult, Warning } from "./Defensives/types";
@@ -72,6 +74,21 @@ export namespace Warnings {
     };
   }
 
+  /** A follow-up ability (Divine Caress, Sun Sign, Consolation) its parent does not allow there. */
+  export function followUp(p: FollowUpProblem): Warning {
+    return {
+      id: `follow_up_${p.usage.id}`,
+      message:
+        p.kind === "again"
+          ? `Already used after ${p.parent} @ ${p.usage.offset}`
+          : `Only within ${p.window} s after ${p.parent} @ ${p.usage.offset}`,
+      category: "Mitigation",
+      type: "warning",
+      icon: p.usage.ability.ability.icon,
+      source: p.usage.id,
+    };
+  }
+
   export function attackDamageNotSet(attack: BossAttackMap): Warning {
     return {
       id: `${attack.id}-damage`,
@@ -114,6 +131,10 @@ export namespace Warnings {
     }
     for (const u of usagesWithoutCharge(holders)) {
       const w = noChargeLeft(u);
+      warnings[w.id] = w;
+    }
+    for (const p of followUpProblems(holders)) {
+      const w = followUp(p);
       warnings[w.id] = w;
     }
     const rawWarnings = Object.values(warnings);

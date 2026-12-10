@@ -23,6 +23,8 @@ Unter der Tabelle listet **Warnings** (Warnungen) Probleme mit diesem Angriff au
 | *Cant use on self* | Die Fähigkeit kann nur auf jemand anderen eingesetzt werden, aber ihr Ziel ist der Spieler, der sie einsetzt. |
 | *No effect: the boss cannot be targeted* | Reflexion, Zermürben, Stumpfsinn oder Zerlegen wird für einen Angriff eingesetzt, der als **Boss nicht anvisierbar** markiert ist, und wirkt dort nicht. |
 | *No charge left* | Eine Fähigkeit mit Ladungen, etwa Opfergabe, wird öfter eingesetzt, als ihre Ladungen erlauben. |
+| *Only within … after …* | Eine Folgefähigkeit wird ohne ihre Ausgangsfähigkeit im Zeitfenster davor eingesetzt: Göttliche Liebkosung innerhalb von 30 s nach Linderung, Sonnensiegel innerhalb von 30 s nach Neutral, Seelentrost innerhalb von 22 s nach Seraph-Beschwörung, solange Seraph da ist. |
+| *Already used after …* | Eine zweite Göttliche Liebkosung oder ein zweites Sonnensiegel nach derselben Linderung oder demselben Neutral, das nur eine erlaubt. |
 
 Die Zahlen sind Schätzungen aus den Job-Werten und den bekannten Werten der Fähigkeiten. Prüfe sie an einem echten Pull, bevor du dich darauf verlässt.
 

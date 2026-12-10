@@ -210,6 +210,17 @@ export enum SupportedLanguages {
 
 export type Translation = Record<SupportedLanguages, string>;
 
+/**
+ * An ability usable only within `window` seconds after the job uses `of`: Divine Caress after
+ * Temperance (Divine Grace), Sun Sign after Neutral Sect (Suntouched), Consolation while the
+ * Seraph of Summon Seraph is out. With `once` one use spends the window.
+ */
+export interface IFollowUp {
+  of: string;
+  window: number;
+  once?: boolean;
+}
+
 export interface IAbility {
   name: string;
   cooldown: number;
@@ -231,6 +242,8 @@ export interface IAbility {
   detectStrategy?: IDetectionStrategy;
   overlapStrategy?: IOverlapStrategy;
   charges?: IAbilityCharges;
+  /** Usable only for a while after another ability of the same job (TASKS.md D4). */
+  followUp?: IFollowUp;
   levelAcquired: number;
   levelRemoved?: number;
   statuses?: IAbilityStatus[] | null;

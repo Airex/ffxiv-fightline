@@ -23,6 +23,8 @@ Sous le tableau, **Warnings** (avertissements) liste les problèmes de cette att
 | *Cant use on self* | La capacité ne peut être utilisée que sur quelqu'un d'autre, mais sa cible est le joueur qui l'utilise. |
 | *No effect: the boss cannot be targeted* | Rétorsion, Restreinte, Embrouillement ou Brise-arme est utilisée pour une attaque marquée **Boss non ciblable**, où elle n'a aucun effet. |
 | *No charge left* | Une capacité à charges, comme Oblation, est utilisée plus souvent que ses charges ne le permettent. |
+| *Only within … after …* | Une capacité de suite est utilisée sans sa capacité d'origine dans la fenêtre précédente : Caresse divine dans les 30 s après Tempérance, Signe sol dans les 30 s après Adepte de la neutralité, Dictame dans les 22 s après Invocation Séraphin, tant que Séraphin est là. |
+| *Already used after …* | Une deuxième Caresse divine ou un deuxième Signe sol après la même Tempérance ou le même Adepte de la neutralité, qui n'en permet qu'un. |
 
 Les nombres sont des estimations calculées à partir des statistiques des jobs et des valeurs connues des capacités. Vérifiez-les sur un vrai pull avant de vous y fier.
 
