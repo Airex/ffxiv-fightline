@@ -82,6 +82,11 @@ export const VIEW_GROUPS: readonly ViewGroup[] = [
         labelKey: marker("view.hpBars"),
         hintKey: marker("fightline.toolbar.view.hint.hpBars")
       },
+      {
+        key: "lethalAttacks",
+        labelKey: marker("view.lethalAttacks"),
+        hintKey: marker("fightline.toolbar.view.hint.lethalAttacks")
+      },
     ]
   },
   {

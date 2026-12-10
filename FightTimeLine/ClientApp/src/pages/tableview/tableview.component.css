@@ -286,3 +286,8 @@ th:hover > .tv-job-remove,
     opacity: 0.8;
   }
 }
+
+/* View → Lethal attacks: the name of an attack that kills, outlined in red */
+.tv-cell.lethal {
+  box-shadow: inset 0 0 0 2px #e5484d;
+}

@@ -174,7 +174,8 @@ export class PresenterManager implements Models.IPresenterData {
         this.filter = data.filter;
       }
       if (data.view) {
-        this.view = data.view;
+        // a view kept by an older version has no value for the options added since
+        this.view = { ...Models.defaultView(), ...data.view };
       }
       if (data.jobFilters) {
         this.jobFilters = data.jobFilters;

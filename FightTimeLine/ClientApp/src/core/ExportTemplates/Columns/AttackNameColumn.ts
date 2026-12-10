@@ -7,6 +7,8 @@ import { Holders } from "../../Holders";
 import { BossAttackMap } from "../../Maps";
 import { PresenterManager } from "../../PresentationManager";
 import { BaseColumnTemplate, IColumnTemplate } from "../../TableModels";
+import { lethalPlayerNames, showsLethalAttacks } from "../../Survival/Lethal";
+import { MitigationCache } from "./MitigationsCombinedColumn";
 
 export class AttackNameColumn
   extends BaseColumnTemplate
@@ -19,7 +21,9 @@ export class AttackNameColumn
   constructor(
     private presenter: PresenterManager,
     private useAttackColor?: boolean,
-    private plain = false
+    private plain = false,
+    /** the results of the plan, shared with the other columns of the table that show them */
+    private cache: MitigationCache = new MitigationCache()
   ) {
     super();
   }
@@ -55,27 +59,38 @@ export class AttackNameColumn
       ? attack.attack.color
       : this.getColor(attack.attack);
 
-    if (this.plain) {
-      return this.text({
-        text: attack.attack.name,
-        ignoreShowText: true,
-        // an attack without a colour of its own shows its damage type
-        dot: color || this.getColor(attack.attack),
-        refId: attack.id,
-        tooltip: attack.attack.description,
-        noTag: true,
-      });
-    }
+    // View → Lethal attacks: outlined in red, with who dies in the tooltip
+    const lethal = showsLethalAttacks(this.presenter?.view)
+      ? lethalPlayerNames(data, this.cache.get(data, attack.id))
+      : [];
+    const tooltip =
+      [attack.attack.description, lethal.length ? "☠ " + lethal.join(", ") : ""]
+        .filter(Boolean)
+        .join(" · ") || undefined;
 
-    return this.text({
-      text: attack.attack.name,
-      ignoreShowText: true,
-      color,
-      refId: attack.id,
-      tooltip: attack.attack.description,
-      fullWidth: true,
-      align: "center",
-    });
+    const cell = this.plain
+      ? this.text({
+          text: attack.attack.name,
+          ignoreShowText: true,
+          // an attack without a colour of its own shows its damage type
+          dot: color || this.getColor(attack.attack),
+          refId: attack.id,
+          tooltip,
+          noTag: true,
+        })
+      : this.text({
+          text: attack.attack.name,
+          ignoreShowText: true,
+          color,
+          refId: attack.id,
+          tooltip,
+          fullWidth: true,
+          align: "center",
+        });
+    if (lethal.length) {
+      cell.cellClass = [cell.cellClass, "lethal"].filter(Boolean).join(" ");
+    }
+    return cell;
   }
   getColumns(
     data: Holders,

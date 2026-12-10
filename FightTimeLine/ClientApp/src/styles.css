@@ -732,6 +732,11 @@ planarea .vis-label.boss .vis-inner {
   border-color: var(--ba, var(--tl-attack));
 }
 
+/* View → Lethal attacks: an attack that kills is outlined in red */
+.vis-item.vis-box.bossAttack.lethal {
+  box-shadow: 0 0 0 2px #e5484d;
+}
+
 .vis-item.bossAttack .vis-item-content {
   padding: 1px 6px !important;
   font-size: 11px;

@@ -148,16 +148,18 @@ export class BossAttackAndMitigationAbilities extends AttackRowExportTemplate {
     const ffSource = context.options?.["fflogs"] ? "cast" : "damage";
     const isRow = (attack: BossAttackMap) => attack.isForFfLogs(ffSource);
 
+    // the results of the plan, worked out once for the columns that show them
+    const cache = new MitigationCache();
     const colTemplates: IColumnTemplate<BossAttackMap>[] = [
       columnPresent("time", () => new TimeColumn(true)),
       columnPresent(
         "attack",
-        () => new AttackNameColumn(context.presenter, attackColor, true)
+        () => new AttackNameColumn(context.presenter, attackColor, true, cache)
       ),
       columnPresent("damage", () => new AttackDamageColumn(true)),
       columnPresent(
         "mitigations",
-        () => new MitigationSummaryColumn(new MitigationCache(), t)
+        () => new MitigationSummaryColumn(cache, t)
       ),
       columnPresent("target", () => new BossTargetColumn()),
       columnPresent("tags", () => new AttackTagsColumn()),

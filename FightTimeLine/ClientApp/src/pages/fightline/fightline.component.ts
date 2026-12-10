@@ -789,7 +789,8 @@ export class FightLineComponent implements OnInit, OnDestroy {
               this.presenterManager.filter = loadedData.filter;
             }
             if (loadedData.view) {
-              this.presenterManager.view = loadedData.view;
+              // a plan saved before an option existed opens with the option at its default
+              this.presenterManager.view = { ...M.defaultView(), ...loadedData.view };
             }
             if (loadedData.level) {
               this.presenterManager.fightLevel = loadedData.level;

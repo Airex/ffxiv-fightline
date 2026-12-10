@@ -64,7 +64,7 @@ Do these in order: P3.1 changes the numbers that P3.2 and P3.3 draw.
   - **View option `hpBars`** (group "bars", default off).
   - Must not slow scrolling on a 10-minute plan with 8 players: measure before and after. Measured on 2026-12-10 in headless Edge (8 players, a hit every 5 s for 10 minutes, 820 bars, 228 in a 3-minute window): one scroll step (move the window and redraw) took 0.14 ms with the bars off and 0.88 ms with them on.
   - Phones (`COMPACT_QUERY`): instead of the bar, one dot per player per hit, green if they survive, red if the hit kills.
-- [ ] **P3.3. Kills shown on the boss attack.** A boss attack that kills at least one player gets a red outline on the timeline and in the table view, with the names in its tooltip. Uses the same results as the warnings panel.
+- [x] **P3.3. Kills shown on the boss attack.** A boss attack that kills at least one player gets a red outline on the timeline and in the table view, with the names in its tooltip. Uses the same results as the warnings panel.
   - **View option `lethalAttacks`** (group "bars", default on: it shows what the warnings panel already says).
 - [ ] **P3.4. HP carried over between hits.** By default every hit starts from full HP, as today. On a player's HP bar (P3.2), a click toggles "not healed before this hit": that hit then starts from the HP left after the player's previous hit. A run of such hits is linked by a small chain mark. Stored on the boss attack as a list of player ids, so old plans are unchanged. Ctrl+click marks several bars at once.
   - Needs P3.2 to be visible to edit; the stored flags still count when `hpBars` is off. The side panel of the attack shows them too, so they can be changed with the bars off.

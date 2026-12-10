@@ -8,6 +8,8 @@ import * as _ from "lodash";
 export interface IBossAttackMapData {
   vertical?: boolean;
   attack?: Models.IBossAbility;
+  /** The players the attack kills, when View → Lethal attacks marks it. Never saved. */
+  lethal?: string[];
 }
 
 export class BossAttackMap extends BaseMap<string, DataItem, IBossAttackMapData> implements IMoveable, IForSidePanel {
@@ -22,7 +24,22 @@ export class BossAttackMap extends BaseMap<string, DataItem, IBossAttackMapData>
     if (originalData?.attack?.tags !== undefined) {
       this.attack.tags = originalData.attack.tags && [...originalData.attack.tags];
     }
-    this.setItem(this.createBossAttack(this.id, data.attack, data.vertical));
+    this.setItem(this.createBossAttack(this.id, data.attack, data.vertical, data.lethal));
+  }
+
+  /**
+   * Marks the attack as one that kills these players, or unmarks it with none.
+   * Set here, not merged: applyData would keep the names of a longer list.
+   * @returns whether the item changed
+   */
+  setLethal(names: string[]): boolean {
+    const next = names.length ? [...names] : undefined;
+    if ((this.data.lethal || []).join("\n") === (next || []).join("\n")) {
+      return false;
+    }
+    this.data.lethal = next;
+    this.onDataUpdate(this.data);
+    return true;
   }
 
   /**
@@ -87,8 +104,8 @@ export class BossAttackMap extends BaseMap<string, DataItem, IBossAttackMapData>
 
 
 
-  createBossAttack(id: string, attack: Models.IBossAbility, vertical: boolean): DataItem {
-    const cls = { bossAttack: true, vertical };
+  createBossAttack(id: string, attack: Models.IBossAbility, vertical: boolean, lethal?: string[]): DataItem {
+    const cls = { bossAttack: true, vertical, lethal: !!lethal?.length };
     Object.keys(Models.DamageType).forEach((value) => {
       cls[value] = attack.type === Models.DamageType[value];
     });
@@ -106,7 +123,8 @@ export class BossAttackMap extends BaseMap<string, DataItem, IBossAttackMapData>
       className: this.buildClass(cls),
       selectable: true,
       // comes from saved data and is rendered as HTML
-      title: Utils.escapeHtml(attack.offset)
+      title: Utils.escapeHtml(attack.offset) +
+        (lethal?.length ? "<br>☠ " + lethal.map((n) => Utils.escapeHtml(n)).join(", ") : "")
     } as DataItem;
   }
 

@@ -21,6 +21,7 @@ import * as ChangeJobStats from "./commands/ChangeJobStats";
 import * as SwitchTargetCommand from "./commands/SwitchTargetCommand";
 import { PlanSetting, SetPlanSettingCommand } from "./commands/SetPlanSettingCommand";
 import { buildHpBars, hpBarItem } from "./Survival/HpBars";
+import { lethalPlayerNames, showsLethalAttacks } from "./Survival/Lethal";
 import { MitigationsResult } from "./Defensives/types";
 import * as RemoveAbilityCommand from "./commands/RemoveAbilityCommand";
 import * as AddAbilityCommand from "./commands/AddAbilityCommand";
@@ -250,6 +251,19 @@ export class FightTimeLineController {
   setSurvival(results: ReadonlyMap<string, MitigationsResult>): void {
     this.survival = results;
     this.drawHpBars(!!this.presenterManager.view?.hpBars);
+    this.markLethalAttacks(showsLethalAttacks(this.presenterManager.view));
+  }
+
+  /** Outlines the attacks that kill, as the warnings panel lists the deaths; with `on` false, none. */
+  private markLethalAttacks(on: boolean): void {
+    const changed = this.holders.bossAttacks
+      .getAll()
+      .filter((attack) =>
+        attack.setLethal(on && this.survival ? lethalPlayerNames(this.holders, this.survival.get(attack.id)) : [])
+      );
+    if (changed.length) {
+      this.holders.bossAttacks.update(changed);
+    }
   }
 
   private drawHpBars(on: boolean): void {
@@ -1369,6 +1383,13 @@ export class FightTimeLineController {
 
     if (this.presenterManager.view.hpBars !== this.viewCopy.hpBars || force) {
       this.drawHpBars(!!view.hpBars);
+    }
+
+    if (
+      showsLethalAttacks(this.presenterManager.view) !== showsLethalAttacks(this.viewCopy) ||
+      force
+    ) {
+      this.markLethalAttacks(showsLethalAttacks(view));
     }
 
     this.viewCopy = Object.assign({}, this.presenterManager.view);

@@ -76,6 +76,10 @@
   stroke: var(--healer);
 }
 
+.on .glyph .ring.d {
+  stroke: var(--dps);
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .glyph * {
     transition: fill 0.15s, opacity 0.15s, stroke 0.15s;

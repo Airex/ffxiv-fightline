@@ -537,6 +537,8 @@ export interface IView {
   showUnavailableAbilities: boolean;
   /** A bar of HP and shield on each player's row at every hit. */
   hpBars: boolean;
+  /** A red outline on the attacks that kill, with the names in their tooltip. */
+  lethalAttacks: boolean;
 }
 
 export const defaultView: () => IView = () => ({
@@ -551,6 +553,7 @@ export const defaultView: () => IView = () => ({
   statusesAsRows: false,
   showUnavailableAbilities: true,
   hpBars: false,
+  lethalAttacks: true,
 });
 
 export interface ITools {
