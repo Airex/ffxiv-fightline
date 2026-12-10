@@ -52,6 +52,7 @@ Tasks that change the calculation and draw nothing new (shields used up across h
   - Options, remembered in browser storage: time range (typed, or picked from a phase); label players by job, name or both; show attacks with no mitigation; list each mitigation only at its first hit; header with plan name and party.
   - A pure renderer with a spec matrix covering each option; the dialog only gathers the options. The reference is `src/ui/share-markdown.ts` and its test in the other app.
   - This is an action, not a View option.
+  - Decided 2026-12-10: the digest is in the site's language (ability names from the job data's `translation`; attack names as the plan has them). Use `navigator.clipboard`, not a library (`ngx-clipboard` was removed, unused). The user chose to build S2 first and leave S1 for later.
 - [ ] **S2. Save the table view as a PNG.** A button in the table view saves the visible table as an image file or copies it to the clipboard. Options: a title, hide rows with no mitigation. The image matches what is on screen (hidden columns stay hidden). Use the `html-to-image` package (MIT), loaded with `import()` only when the button is used, and add its chunk to the bundle-size check.
   - This is an action, not a View option.
 
