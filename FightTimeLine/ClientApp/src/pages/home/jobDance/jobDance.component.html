@@ -1,11 +1,32 @@
 <!-- decorative: screen readers skip it; a click skips to the next formation -->
 <div class="stage" #stage aria-hidden="true" [style.--beat]="beat + 'ms'" (click)="skip()">
+  <!-- boss fights: telegraphs on the floor, the boss, then the party, then effects on top -->
+  <div class="floor" #floor></div>
+  <div class="boss gone" #boss>
+    <div class="boss-bar">
+      <span class="boss-name" #bossName></span>
+      <span class="boss-percent" #bossPercent></span>
+      <span class="boss-hp"><span class="lag" #bossLag></span><span class="fill" #bossHp></span></span>
+    </div>
+    <div class="cast" #castBar>
+      <span class="cast-fill" #castFill></span>
+      <span class="cast-name" #castName></span>
+    </div>
+    <div class="boss-frame">
+      <div class="boss-body" #bossBody>
+        <span class="boss-aura"></span>
+        <img class="boss-icon" #bossIcon width="64" height="64" alt="" draggable="false" />
+      </div>
+    </div>
+  </div>
   <!-- tracked by slot: a party swap changes the job of a slot, the dancer stays where it stands -->
   @for (dancer of dancers; track $index; let i = $index) {
     <div class="dancer" #dancer [style.--i]="i" [title]="dancer.name">
       <span class="shadow"></span>
       <span class="burst"></span>
       <img class="icon" width="44" height="44" alt="" draggable="false" [src]="dancer.icon" />
+      <span class="hp"></span>
     </div>
   }
+  <div class="effects" #fx></div>
 </div>
