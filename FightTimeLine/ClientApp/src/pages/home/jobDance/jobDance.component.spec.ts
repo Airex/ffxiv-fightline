@@ -1,4 +1,7 @@
-import { ElementRef, NgZone, QueryList } from "@angular/core";
+import { ElementRef, NgZone, QueryList, Renderer2 } from "@angular/core";
+import { Observable, of, throwError } from "rxjs";
+import { delay } from "rxjs/operators";
+import { Zone } from "../../../core/FFLogs";
 import { IJob, Role } from "../../../core/Models";
 import { JobDanceComponent } from "./jobDance.component";
 import { FORMATIONS } from "./jobDance.model";
@@ -20,11 +23,18 @@ const zone = { runOutsideAngular: (fn: () => unknown) => fn() } as unknown as Ng
 const BEAT = 520;
 const FORMATION_MS = BEAT * 8;
 
-function build(lang = "en"): JobDanceComponent {
-  const gameService = { jobRegistry: { getJobs: () => JOBS } } as never;
-  const translate = { getCurrentLang: () => lang } as never;
+const ZONES = [{
+  id: 62, name: "AAC Light-heavyweight (Savage)", frozen: false, brackets: { min: 7, max: 7.4, bucket: 0.1 }, partitions: [],
+  encounters: [{ id: 93, name: "Black Cat" }, { id: 94, name: "Honey B. Lovely" }],
+}] as Zone[];
+
+const renderer = { createElement: (name: string) => document.createElement(name) } as unknown as Renderer2;
+
+function build(lang = "en", zones: Observable<Zone[]> = of([])): JobDanceComponent {
+  const gameService = { jobRegistry: { getJobs: () => JOBS }, dataService: { getZones: () => zones } } as never;
+  const translate = { getCurrentLang: () => lang, instant: (key: string) => key } as never;
   const cdr = { detectChanges: jest.fn() } as never;
-  return new JobDanceComponent(gameService, translate, zone, cdr);
+  return new JobDanceComponent(gameService, translate, zone, cdr, renderer);
 }
 
 const roleOf = (icon: string) => JOBS.find(j => j.icon === icon).role;
@@ -36,8 +46,39 @@ function attach(component: JobDanceComponent): HTMLElement[] {
   const list = new QueryList<ElementRef<HTMLElement>>();
   list.reset(elements.map(e => new ElementRef(e)));
   component.dancerElements = list;
+  const ref = <T extends HTMLElement>(tag = "div") => new ElementRef(document.createElement(tag) as T);
+  component.floor = ref();
+  component.fx = ref();
+  component.boss = ref();
+  component.bossBody = ref();
+  component.bossIcon = ref<HTMLImageElement>("img");
+  component.bossName = ref();
+  component.bossHp = ref();
+  component.bossLag = ref();
+  component.bossPercent = ref();
+  component.castBar = ref();
+  component.castName = ref();
+  component.castFill = ref();
   return elements;
 }
+
+/** jsdom never loads images: this one loads, or fails, as soon as it is given a source. */
+function fakeImages(load: (src: string) => boolean): () => void {
+  const original = window.Image;
+  class FakeImage {
+    onload: (() => void) | null = null;
+    onerror: (() => void) | null = null;
+    set src(value: string) {
+      const ok = load(value);
+      setTimeout(() => (ok ? this.onload?.() : this.onerror?.()), 10);
+    }
+  }
+  (window as unknown as { Image: unknown }).Image = FakeImage;
+  return () => ((window as unknown as { Image: unknown }).Image = original);
+}
+
+/** The entry, then the formations danced before the first boss comes. */
+const FIRST_FIGHT_MS = 450 + FORMATION_MS * 3 + 100;
 
 describe("JobDanceComponent", () => {
   beforeEach(() => jest.useFakeTimers());
@@ -129,5 +170,134 @@ describe("JobDanceComponent", () => {
     component.skip();
     expect(component.stage.nativeElement.dataset.formation).not.toBe(before);
     component.ngOnDestroy();
+  });
+
+  describe("boss fights", () => {
+    let restore: () => void;
+    afterEach(() => restore?.());
+
+    it("spawns a raid boss of FFLogs after a few formations, then dances on when the fight is over", () => {
+      restore = fakeImages(() => true);
+      const component = build("en", of(ZONES));
+      const elements = attach(component);
+      component.ngAfterViewInit();
+
+      jest.advanceTimersByTime(FIRST_FIGHT_MS);
+      const stage = component.stage.nativeElement;
+      expect(stage.dataset.fight).toBe("on");
+      expect(["Black Cat", "Honey B. Lovely"]).toContain(component.bossName.nativeElement.textContent);
+      expect(component.bossIcon.nativeElement.src).toMatch(/assets\.rpglogs\.com\/img\/ff\/bosses\/9[34]-icon\.jpg$/);
+
+      // a click does not skip the fight, and the dance waits for it
+      const formation = stage.dataset.formation;
+      component.skip();
+      jest.advanceTimersByTime(FORMATION_MS * 3);
+      expect(stage.dataset.formation).toBe(formation);
+      expect(stage.dataset.fight).toBe("on");
+
+      // a fight lasts some 30 to 36 seconds, 12.5 of which have gone
+      let waited = 0;
+      while (stage.dataset.fight && waited < 45_000) {
+        jest.advanceTimersByTime(250);
+        waited += 250;
+      }
+      expect(waited).toBeGreaterThan(10_000);
+      expect(stage.dataset.fight).toBeUndefined();
+      expect(elements.some(e => e.classList.contains("dead"))).toBe(false);
+      expect(component.fx.nativeElement.children).toHaveLength(0);
+      expect(component.floor.nativeElement.children).toHaveLength(0);
+      const afterFight = stage.dataset.formation;
+      expect(["stack", "spread"]).toContain(afterFight);
+      jest.advanceTimersByTime(FORMATION_MS);
+      expect(stage.dataset.formation).not.toBe(afterFight);
+      component.ngOnDestroy();
+    });
+
+    it("summons a boss at once on a flurry of clicks, with a portal while it loads", () => {
+      restore = fakeImages(() => true);
+      const component = build("en", of(ZONES).pipe(delay(1000)));
+      attach(component);
+      component.ngAfterViewInit();
+      jest.advanceTimersByTime(500);
+      const stage = component.stage.nativeElement;
+
+      for (let i = 0; i < 4; i++) {
+        component.skip();
+        jest.advanceTimersByTime(100);
+      }
+      expect(stage.classList.contains("summoning")).toBe(false);
+      component.skip();
+      expect(stage.classList.contains("summoning")).toBe(true);
+      expect(stage.dataset.fight).toBeUndefined();
+
+      // the boss comes once the zones are in and its icon has loaded
+      jest.advanceTimersByTime(1100);
+      expect(stage.dataset.fight).toBe("on");
+      expect(stage.classList.contains("summoning")).toBe(false);
+      component.ngOnDestroy();
+    });
+
+    it("takes a few clicks, or slow ones, as formation skips", () => {
+      restore = fakeImages(() => true);
+      const component = build("en", of(ZONES));
+      attach(component);
+      component.ngAfterViewInit();
+      jest.advanceTimersByTime(500);
+      const stage = component.stage.nativeElement;
+      for (let i = 0; i < 4; i++) {
+        component.skip();
+        jest.advanceTimersByTime(200);
+      }
+      jest.advanceTimersByTime(1000);
+      component.skip();
+      jest.advanceTimersByTime(100);
+      expect(stage.classList.contains("summoning")).toBe(false);
+      expect(stage.dataset.fight).toBeUndefined();
+      // the stage takes clicks for a moment after one, then leaves them to the icons again
+      expect(stage.classList.contains("clicking")).toBe(true);
+      jest.advanceTimersByTime(1500);
+      expect(stage.classList.contains("clicking")).toBe(false);
+      component.ngOnDestroy();
+    });
+
+    it("lets a boss go whose icon does not load, and dances on", () => {
+      restore = fakeImages(() => false);
+      const component = build("en", of(ZONES));
+      attach(component);
+      component.ngAfterViewInit();
+      jest.advanceTimersByTime(FIRST_FIGHT_MS + FORMATION_MS * 2);
+      expect(component.stage.nativeElement.dataset.fight).toBeUndefined();
+      component.ngOnDestroy();
+    });
+
+    it("dances on when the zones cannot be had", () => {
+      restore = fakeImages(() => true);
+      const component = build("en", throwError(() => new Error("offline")));
+      attach(component);
+      component.ngAfterViewInit();
+      jest.advanceTimersByTime(FIRST_FIGHT_MS + FORMATION_MS * 2);
+      expect(component.stage.nativeElement.dataset.fight).toBeUndefined();
+      component.ngOnDestroy();
+    });
+
+    it("ends the fight when the tab is hidden, and when the component goes", () => {
+      restore = fakeImages(() => true);
+      const component = build("en", of(ZONES));
+      attach(component);
+      component.ngAfterViewInit();
+      jest.advanceTimersByTime(FIRST_FIGHT_MS + 3000);
+      const stage = component.stage.nativeElement;
+      expect(stage.dataset.fight).toBe("on");
+
+      Object.defineProperty(document, "hidden", { configurable: true, get: () => true });
+      document.dispatchEvent(new Event("visibilitychange"));
+      delete (document as { hidden?: boolean }).hidden;
+      expect(stage.dataset.fight).toBeUndefined();
+      expect(component.fx.nativeElement.children).toHaveLength(0);
+
+      component.ngOnDestroy();
+      jest.advanceTimersByTime(120_000);
+      expect(stage.dataset.fight).toBeUndefined();
+    });
   });
 });

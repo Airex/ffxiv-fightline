@@ -1,0 +1,728 @@
+/*
+  The boss fight on the dance stage (bossFight.player draws it). Layers, bottom to top:
+  .floor (telegraphs), .boss, the dancers, .effects (shots, numbers, flashes, banners).
+  Effects are made at run time through the renderer, so these rules reach them; their place is
+  set inline and their motion by the Web Animations API.
+*/
+
+/* ---- layers -------------------------------------------------------------------------- */
+
+.floor,
+.boss,
+.effects {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* the arena fades out at its edges instead of ending in a hard line */
+.floor {
+  overflow: hidden;
+  -webkit-mask-image: radial-gradient(ellipse 72% 78% at 50% 50%, #000 72%, transparent 100%);
+  mask-image: radial-gradient(ellipse 72% 78% at 50% 50%, #000 72%, transparent 100%);
+}
+
+.stage[data-fight] .floor {
+  background: radial-gradient(ellipse 62% 66% at 50% 52%, rgb(120 20 40 / 0.16), transparent 72%);
+}
+
+.effects {
+  overflow: clip;
+  overflow-clip-margin: 24px;
+}
+
+.effects > * {
+  position: absolute;
+  pointer-events: none;
+}
+
+/* ---- the boss ------------------------------------------------------------------------ */
+
+/* right after a click the whole stage takes clicks: the dancers it hit have moved on */
+.stage.clicking {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+/* clicked for: a portal swirls where the boss will come while its icon loads */
+.stage.summoning::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: calc(var(--icon) / 2 + (100% - var(--icon)) * 0.28);
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  translate: -50% -50%;
+  background: conic-gradient(#6a00ff, #ff0055, #12002b, #b5179e, #6a00ff);
+  box-shadow: 0 0 24px 6px rgb(138 43 226 / 0.7);
+  filter: blur(2px);
+  pointer-events: none;
+  animation: spin 0.8s linear infinite, summon-in 0.4s ease-out both;
+}
+
+.boss {
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.6s ease, visibility 0.6s;
+}
+
+.stage[data-fight] .boss:not(.gone) {
+  visibility: visible;
+  opacity: 1;
+}
+
+.boss-frame {
+  position: absolute;
+  inset: calc(var(--icon) / 2);
+}
+
+.stage[data-fight] .boss-frame {
+  animation: boss-float 3.2s ease-in-out infinite;
+}
+
+.boss-body {
+  position: absolute;
+  left: var(--bx, 50%);
+  top: var(--by, 28%);
+  width: 64px;
+  height: 64px;
+  transform: translate(-50%, -50%);
+}
+
+.boss-icon {
+  position: relative;
+  display: block;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid rgb(255 96 72);
+  box-shadow: 0 0 0 2px rgb(40 0 10 / 0.6), 0 0 18px 4px rgb(255 40 40 / 0.55);
+  -webkit-user-drag: none;
+}
+
+.stage[data-fight] .boss:not(.gone) .boss-icon {
+  animation: boss-enter 1s cubic-bezier(0.2, 1.4, 0.4, 1) 0.45s both;
+}
+
+.boss-aura {
+  position: absolute;
+  inset: -14px;
+  border-radius: 50%;
+  background: conic-gradient(rgb(255 40 60 / 0.9), transparent 25%, rgb(140 40 255 / 0.8) 50%, transparent 75%, rgb(255 40 60 / 0.9));
+  filter: blur(6px);
+  opacity: 0.75;
+  animation: spin 3s linear infinite;
+}
+
+.boss.casting .boss-aura {
+  inset: -18px;
+  opacity: 1;
+  animation-duration: 1s;
+}
+
+.stage.enraging .boss-aura {
+  inset: -26px;
+  background: conic-gradient(#ff1a1a, #ff8a00 25%, #ff1a1a 50%, #600 75%, #ff1a1a);
+  animation-duration: 0.5s;
+}
+
+.boss.laughing .boss-aura {
+  background: conic-gradient(rgb(140 40 255 / 0.9), transparent 30%, rgb(140 40 255 / 0.9) 60%, transparent);
+}
+
+.boss-bar {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 62%;
+  transform: translateX(-50%);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 6px;
+  padding: 3px 8px 4px;
+  border-radius: 6px;
+  background: rgb(14 14 24 / 0.72);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.3);
+  color: #fff;
+  font: 600 10.5px/1.2 system-ui, sans-serif;
+}
+
+.stage[data-fight] .boss:not(.gone) .boss-bar {
+  animation: bar-enter 0.5s ease-out 0.9s both;
+}
+
+.boss-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.boss-percent {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.85;
+}
+
+.boss-hp {
+  position: relative;
+  grid-column: 1 / -1;
+  height: 5px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: rgb(255 255 255 / 0.15);
+}
+
+.boss-hp .fill,
+.boss-hp .lag {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 100%;
+}
+
+.boss-hp .fill {
+  background: linear-gradient(90deg, #ff2e4d, #ff8a3d);
+  transition: width 0.15s ease-out;
+}
+
+/* the part just lost lingers a moment before it drains */
+.boss-hp .lag {
+  background: rgb(255 240 200 / 0.75);
+  transition: width 0.7s ease 0.3s;
+}
+
+.cast {
+  position: absolute;
+  top: 31px;
+  left: 50%;
+  width: 40%;
+  height: 13px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: rgb(14 14 24 / 0.75);
+  transform: translateX(-50%);
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.cast.on {
+  opacity: 1;
+}
+
+.cast-fill {
+  position: absolute;
+  inset: 0;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  background: linear-gradient(90deg, #a86a12, #ffd166);
+}
+
+.cast.enrage .cast-fill {
+  background: linear-gradient(90deg, #7a0010, #ff3b3b);
+}
+
+.cast-name {
+  position: relative;
+  display: block;
+  padding: 0 4px;
+  overflow: hidden;
+  color: #fff;
+  font: 700 9.5px/13px system-ui, sans-serif;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-shadow: 0 0 2px #000, 0 1px 2px #000, 0 0 4px rgb(0 0 0 / 0.8);
+}
+
+/* ---- the party in a fight ---------------------------------------------------------------- */
+
+/* quick, sure steps instead of the dance's swing */
+.stage[data-fight] .dancer {
+  transition: transform 0.5s cubic-bezier(0.25, 0.8, 0.3, 1);
+  transition-delay: 0s;
+}
+
+[data-move="fight"] .icon {
+  animation-name: fight-idle;
+  animation-duration: calc(var(--beat) * 2);
+}
+
+[data-move="fight"] .shadow {
+  animation-name: none;
+}
+
+.stage[data-move="fight"] .icon:hover {
+  animation: fight-idle calc(var(--beat) * 2) ease-in-out infinite;
+}
+
+/* down where they stood, on their side */
+.stage .dancer.dead .icon {
+  animation: none;
+  transform-origin: 50% 50%;
+  transform: translateY(8px) rotate(-90deg) scale(0.82);
+  filter: grayscale(1) brightness(0.55);
+  opacity: 0.7;
+  transition: transform 0.35s ease-in, filter 0.35s, opacity 0.35s;
+}
+
+.stage .dancer.dead .shadow {
+  animation: none;
+  opacity: 0.4;
+}
+
+.hp {
+  position: absolute;
+  left: -16px;
+  top: calc(var(--icon) / 2 + 6px);
+  width: 32px;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: rgb(0 0 0 / 0.4);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.hp::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #4fd46b;
+  transform: scaleX(var(--hp, 1));
+  transform-origin: 0 50%;
+  transition: transform 0.3s ease-out, background-color 0.3s;
+}
+
+.stage[data-fight] .hp {
+  opacity: 1;
+}
+
+.stage .dancer.dead .hp {
+  opacity: 0;
+}
+
+.dancer.low .hp::after {
+  background: #ff5a4a;
+}
+
+/* markers over a head: the buster, the stack and the spread */
+.mark {
+  position: absolute;
+  left: 0;
+  top: calc(var(--icon) / -2 - 12px);
+  width: 16px;
+  height: 16px;
+  translate: -50% -50%;
+  animation: mark-bob 0.5s ease-in-out infinite alternate;
+}
+
+.mark.buster {
+  border-radius: 3px;
+  background: linear-gradient(135deg, #ff7a7a, #c8102e);
+  box-shadow: 0 0 10px 2px rgb(255 40 60 / 0.8);
+  rotate: 45deg;
+}
+
+.mark.stack {
+  width: 0;
+  height: 0;
+  border: 9px solid transparent;
+  border-top: 12px solid #ffd166;
+  filter: drop-shadow(0 0 5px rgb(255 200 60 / 0.9));
+}
+
+.mark.spread {
+  border: 3px solid #c77dff;
+  border-radius: 50%;
+  box-shadow: 0 0 10px 2px rgb(199 125 255 / 0.8), inset 0 0 6px rgb(199 125 255 / 0.8);
+}
+
+/* auras round a member: a shield, a taunt, a cast, the limit break */
+.aura {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 50%;
+  /* the translate property, not transform: a spinning aura turns round its own middle */
+  translate: -50% -50%;
+  pointer-events: none;
+}
+
+.aura.shield {
+  width: 58px;
+  height: 58px;
+  border: 2px solid rgb(140 220 255 / 0.95);
+  background: radial-gradient(circle, transparent 50%, rgb(140 220 255 / 0.35));
+  box-shadow: 0 0 12px rgb(140 220 255 / 0.8);
+  animation: aura-in 0.3s ease-out both;
+}
+
+.aura.provoke {
+  width: 60px;
+  height: 60px;
+  border: 3px solid #ff3b3b;
+  animation: aura-burst 0.6s ease-out both;
+}
+
+.aura.casting {
+  top: calc(var(--icon) / 2 - 2px);
+  width: 56px;
+  height: 16px;
+  border: 2px solid rgb(255 236 150 / 0.95);
+  box-shadow: 0 0 10px rgb(255 220 120 / 0.9);
+  animation: pulse 0.4s ease-in-out infinite alternate;
+}
+
+.aura.limit-aura {
+  width: 84px;
+  height: 84px;
+  background: conic-gradient(rgb(120 220 255 / 0.9), transparent 30%, rgb(255 230 120 / 0.9) 50%, transparent 80%, rgb(120 220 255 / 0.9));
+  filter: blur(5px);
+  animation: spin 0.6s linear infinite;
+}
+
+/* ---- telegraphs -------------------------------------------------------------------------- */
+
+.tele {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+
+.tele.circle,
+.tele.donut,
+.tele.cone {
+  border-radius: 50%;
+}
+
+.tele.circle {
+  background: radial-gradient(circle, rgb(255 140 66 / 0.16) 0 55%, rgb(255 140 66 / 0.45));
+  box-shadow: inset 0 0 0 2px rgb(255 196 128 / 0.95), 0 0 10px rgb(255 110 40 / 0.6);
+}
+
+/* each telegraph fills as the cast goes on */
+.tele.circle::after,
+.tele.line::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: rgb(255 110 40 / 0.35);
+  animation: tele-fill var(--dur, 2s) linear both;
+}
+
+.tele.donut {
+  background: radial-gradient(circle, transparent calc(var(--hole) - 1px), rgb(255 200 130 / 0.95) var(--hole), rgb(255 140 66 / 0.45) calc(var(--hole) + 5px), rgb(255 140 66 / 0.3));
+  animation: tele-pulse 0.5s ease-in-out infinite alternate;
+}
+
+.tele.cone {
+  background: conic-gradient(from var(--from), rgb(255 140 66 / 0.42) 0 var(--spread), transparent 0);
+  animation: tele-pulse 0.5s ease-in-out infinite alternate;
+}
+
+.tele.line {
+  height: 400px;
+  transform: translateX(-50%);
+  background: linear-gradient(rgb(255 140 66 / 0.5), rgb(255 140 66 / 0.25));
+  box-shadow: inset 0 0 0 2px rgb(255 196 128 / 0.9);
+}
+
+.tele.line::after {
+  transform-origin: 50% 0;
+  animation-name: tele-fill-down;
+}
+
+/* ---- effects ----------------------------------------------------------------------------- */
+
+.fx {
+  transform: translate(-50%, -50%);
+}
+
+.portal {
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: conic-gradient(#6a00ff, #ff0055, #12002b, #b5179e, #6a00ff);
+  box-shadow: 0 0 30px 8px rgb(138 43 226 / 0.7);
+  filter: blur(2px);
+}
+
+.shot.arrow {
+  width: 28px;
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, #fff 45%, #ffe9a8);
+  box-shadow: 0 0 6px #ffd166;
+}
+
+.shot.orb {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.shot.fire {
+  width: 16px;
+  height: 16px;
+  background: radial-gradient(circle, #fff, #ffb703 40%, #fb5607 70%, transparent 72%);
+  box-shadow: 0 0 12px 4px rgb(251 86 7 / 0.8);
+}
+
+.shot.holy {
+  background: radial-gradient(circle, #fff, #fff3b0 50%, transparent 72%);
+  box-shadow: 0 0 10px 3px rgb(255 243 176 / 0.9);
+}
+
+.shot.heal {
+  background: radial-gradient(circle, #effff1, #4fd46b 55%, transparent 72%);
+  box-shadow: 0 0 10px 3px rgb(79 212 107 / 0.8);
+}
+
+.slash,
+.claw {
+  width: 46px;
+  height: 3px;
+  border-radius: 50%;
+  background: linear-gradient(90deg, transparent, #fff, transparent);
+  box-shadow: 0 0 8px #fff;
+}
+
+.claw {
+  width: 34px;
+  background: linear-gradient(90deg, transparent, #ff4d4d, transparent);
+  box-shadow: 0 0 8px #ff4d4d;
+}
+
+.slash.huge {
+  width: 130px;
+  height: 6px;
+  box-shadow: 0 0 14px 3px #bde0fe;
+}
+
+.num {
+  color: #fff;
+  font: 800 12px/1 system-ui, sans-serif;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 0 #000, 0 0 3px #000, 0 0 1px #000;
+}
+
+.num.crit {
+  color: #ffd166;
+  font-size: 15px;
+}
+
+.num.heal {
+  color: #7dff9a;
+}
+
+.num.hurt {
+  color: #ff6b6b;
+}
+
+.num.hurt.big {
+  font-size: 14px;
+}
+
+.num.limit {
+  color: #ffe066;
+  font-size: 22px;
+  font-weight: 900;
+  text-shadow: 0 2px 0 #7a3a00, 0 0 12px #ff9f1c, 0 0 2px #000;
+}
+
+.ring {
+  border: 3px solid #fff;
+  border-radius: 50%;
+}
+
+.ring.red { border-color: #ff3b3b; box-shadow: 0 0 20px #ff3b3b, inset 0 0 20px rgb(255 59 59 / 0.5); }
+.ring.fire { border-color: #ff9f1c; box-shadow: 0 0 16px #ff6a00, inset 0 0 12px rgb(255 106 0 / 0.5); }
+.ring.gold { border-color: #ffd166; box-shadow: 0 0 24px #ffd166, inset 0 0 20px rgb(255 209 102 / 0.6); }
+.ring.white { box-shadow: 0 0 20px #fff; }
+.ring.heal { border-color: #6dff9b; background: radial-gradient(circle, transparent 55%, rgb(109 255 155 / 0.25)); box-shadow: 0 0 16px #4fd46b; }
+.ring.roar { border-color: #b388ff; box-shadow: 0 0 22px #8a2be2; }
+.ring.dark { border-color: #5a189a; box-shadow: 0 0 22px #240046; }
+
+.flash {
+  inset: 0;
+}
+
+.flash.white {
+  background: radial-gradient(closest-side at 50% 45%, rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.6) 55%, transparent);
+}
+
+.flash.red {
+  background: radial-gradient(closest-side at 50% 45%, rgb(255 150 110 / 0.9), rgb(255 30 30 / 0.55) 55%, transparent);
+}
+
+.veil {
+  inset: 0;
+  opacity: 0;
+}
+
+.veil.dark {
+  background: radial-gradient(closest-side at 50% 50%, rgb(12 0 24 / 0.9), rgb(12 0 24 / 0.6) 60%, transparent);
+}
+
+.veil.enrage {
+  background: radial-gradient(closest-side at 50% 50%, transparent 25%, rgb(170 0 0 / 0.65) 70%, transparent);
+  animation: pulse 0.35s ease-in-out infinite alternate;
+}
+
+.banner {
+  left: 50%;
+  top: 50%;
+  font: 900 26px/1 system-ui, sans-serif;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.banner.victory {
+  background: linear-gradient(#fff6c2, #ffd166 45%, #e09f1f);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 0 #6b3d00) drop-shadow(0 0 10px rgb(255 200 80 / 0.8));
+}
+
+.banner.wipe {
+  color: #eee;
+  text-shadow: 0 0 12px #8b0000, 0 2px 0 #300;
+}
+
+.banner.limit {
+  top: 64%;
+  font-size: 18px;
+  background: linear-gradient(#fff, #bde0fe 50%, #4cc9f0);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 0 #023e8a) drop-shadow(0 0 10px rgb(76 201 240 / 0.9));
+}
+
+.shard {
+  width: 10px;
+  height: 14px;
+  background: linear-gradient(135deg, #fff, #ffb3a7 50%, #8b1e3f);
+  clip-path: polygon(50% 0, 100% 60%, 40% 100%, 0 40%);
+}
+
+.confetti {
+  width: 6px;
+  height: 9px;
+  border-radius: 1px;
+}
+
+.meteor {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff, #ffd166 30%, #ff5400 60%, transparent 72%);
+  box-shadow: 0 0 18px 6px rgb(255 84 0 / 0.7);
+}
+
+.meteor.huge {
+  width: 64px;
+  height: 64px;
+  box-shadow: 0 0 40px 16px rgb(255 84 0 / 0.75);
+}
+
+.lb-beam {
+  height: 18px;
+  border-radius: 9px;
+  transform-origin: 0 50%;
+  background: linear-gradient(90deg, rgb(150 220 255 / 0.4), #fff 30%, #bde0fe 70%, #fff);
+  box-shadow: 0 0 18px 6px #4cc9f0, 0 0 40px 10px rgb(76 201 240 / 0.5);
+}
+
+.soul {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff, rgb(180 220 255 / 0.6) 50%, transparent 72%);
+}
+
+.sparkle {
+  width: 8px;
+  height: 8px;
+  background: #d4ffdc;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  filter: drop-shadow(0 0 3px #4fd46b);
+}
+
+.raise-beam {
+  width: 34px;
+  height: 160px;
+  transform-origin: 50% 100%;
+  background: linear-gradient(to top, rgb(255 236 150 / 0.95), rgb(255 255 255 / 0.5) 60%, transparent);
+  filter: blur(1px);
+}
+
+/* ---- keyframes ----------------------------------------------------------------------------- */
+
+@keyframes spin {
+  to { rotate: 360deg; }
+}
+
+@keyframes pulse {
+  from { opacity: 0.55; }
+  to { opacity: 1; }
+}
+
+@keyframes summon-in {
+  from { scale: 0; opacity: 0; }
+  to { scale: 1; opacity: 1; }
+}
+
+@keyframes boss-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+@keyframes boss-enter {
+  from { transform: scale(0) rotate(-200deg); opacity: 0; filter: brightness(4); }
+  60% { opacity: 1; }
+  to { transform: scale(1) rotate(0); opacity: 1; filter: none; }
+}
+
+@keyframes bar-enter {
+  from { transform: translate(-50%, -14px); opacity: 0; }
+  to { transform: translate(-50%, 0); opacity: 1; }
+}
+
+@keyframes fight-idle {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-3px) scale(1.03); }
+}
+
+@keyframes mark-bob {
+  from { margin-top: 0; }
+  to { margin-top: -4px; }
+}
+
+@keyframes aura-in {
+  from { scale: 0.4; opacity: 0; }
+  to { scale: 1; opacity: 1; }
+}
+
+@keyframes aura-burst {
+  from { scale: 0.3; opacity: 1; }
+  to { scale: 1.3; opacity: 0; }
+}
+
+@keyframes tele-fill {
+  from { transform: scale(0); }
+  to { transform: scale(1); }
+}
+
+@keyframes tele-fill-down {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+
+@keyframes tele-pulse {
+  from { opacity: 0.7; }
+  to { opacity: 1; }
+}
