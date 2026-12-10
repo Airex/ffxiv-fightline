@@ -1,6 +1,6 @@
 import { boss, damage, jobs, play } from "./testFunctions";
 
-// TASKS.md D4. Windows from the official job guides, Patch 7.5: Divine Grace (Temperance) and
+// Follow-up abilities. Windows from the official job guides, Patch 7.5: Divine Grace (Temperance) and
 // Suntouched (Neutral Sect) last 30 s, the Seraph 22 s
 describe("Follow-up abilities", () => {
   const followUps = (...data: Parameters<typeof play>) =>

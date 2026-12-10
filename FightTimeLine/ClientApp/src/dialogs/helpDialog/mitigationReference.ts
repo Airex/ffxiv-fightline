@@ -3,7 +3,7 @@ import { DamageType, EffectInfo, IAbility, IAbilityStatus, IJob, SettingsEnum } 
 import { SharedOverlapStrategy } from "../../core/Overlap";
 
 /**
- * The help section "Mitigation reference" (TASKS.md D5): a table per job built from the ability
+ * The help section "Mitigation reference": a table per job built from the ability
  * data the plan calculates with, so it cannot drift from the code. Its markdown file holds only
  * the introduction; these tables follow it.
  */

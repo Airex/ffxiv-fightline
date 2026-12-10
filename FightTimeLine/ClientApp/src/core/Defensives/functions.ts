@@ -250,7 +250,7 @@ export function usagesWithoutCharge(holders: Holders): AbilityUsageMap[] {
     .flatMap((it) => walkCharges(usagesOf(holders, it), it.ability.charges).withoutCharge);
 }
 
-/** A use of a follow-up ability that its parent does not allow (TASKS.md D4). */
+/** A use of a follow-up ability that its parent does not allow, such as Divine Caress after Temperance. */
 export interface FollowUpProblem {
   usage: AbilityUsageMap;
   /** The parent ability's name, as the follow-up's data gives it. */

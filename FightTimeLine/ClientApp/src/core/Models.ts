@@ -242,7 +242,7 @@ export interface IAbility {
   detectStrategy?: IDetectionStrategy;
   overlapStrategy?: IOverlapStrategy;
   charges?: IAbilityCharges;
-  /** Usable only for a while after another ability of the same job (TASKS.md D4). */
+  /** Usable only for a while after another ability of the same job, such as Divine Caress after Temperance. */
   followUp?: IFollowUp;
   /** A better source for its values than the job's official guide, linked in the help's reference. */
   source?: string;
@@ -331,7 +331,7 @@ export function runEffectVisitor<T extends IEffectVisitor>(
   return visitor;
 }
 
-/** What an effect does, for the mitigation reference in the help (TASKS.md D5). */
+/** What an effect does, for the mitigation reference in the help. */
 export interface EffectInfo {
   kind: "mitigation" | "shield" | "shieldFromHeal" | "healingIncrease" | "incomingHealingIncrease" | "hpIncrease" | "delay";
   value: number;
