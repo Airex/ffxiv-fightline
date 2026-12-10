@@ -54,6 +54,7 @@ Each option has a small picture of what it draws. The picture is in color while 
 | **Colorful Durations** | Colours the effect part of each bar by its type (shield, mitigation, buff…). You can pick the colours under **Settings → Colors**. |
 | **Statuses as rows** | When an ability gives several statuses, draws each one as its own line inside the bar. |
 | **Highlight Loaded** | Marks the ability uses that came from an FFLogs import, so you can tell them from the ones you added. |
+| **HP Bars** | At every hit, a small bar on the row of each player it hits: HP left in green, HP missing in grey (red when the hit kills), the shield left in orange from the left edge, and the damage taken above it. Every bar is the same width, so each part is a share of that player's max HP. Hits in the same second make one bar. Point at a bar for the numbers. On a phone each bar is a dot: green when the player lives, red when they die. Off at first. |
 | **Unavailable defensives** | Lists, in the side panel of an attack, the defensives that cannot cover it, and why. On by default. |
 
 The first two are under **Layout**, the next three under **Behind the rows**, the next four under **Ability bars** and the last one under **Side panel**.

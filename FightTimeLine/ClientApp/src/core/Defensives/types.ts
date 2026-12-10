@@ -18,6 +18,12 @@ export type MitigationForAttack = {
   absorb: number;
   hpIncrease: number;
   icon: string;
+  /** Max HP with the HP buffs; set for a player the attack hits who has HP. */
+  maxHp?: number;
+  /** The damage the player takes after mitigation, before shields. */
+  damage?: number;
+  /** HP left after the hit, shields used first; 0 or less is a death. */
+  hpLeft?: number;
 };
 
 export type Warning = {

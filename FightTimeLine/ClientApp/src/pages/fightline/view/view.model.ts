@@ -77,6 +77,11 @@ export const VIEW_GROUPS: readonly ViewGroup[] = [
         labelKey: marker("view.highlightLoaded"),
         hintKey: marker("fightline.toolbar.view.hint.highlightLoaded")
       },
+      {
+        key: "hpBars",
+        labelKey: marker("view.hpBars"),
+        hintKey: marker("fightline.toolbar.view.hint.hpBars")
+      },
     ]
   },
   {

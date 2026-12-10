@@ -1,4 +1,5 @@
 import {
+  calculateMitigationForAllAttacks,
   getTimeGoodAbilityToUse,
   mitigationForAttack,
   unavailableReason,
@@ -23,6 +24,7 @@ import { LocalStorageService } from "../services/LocalStorageService";
 import { SettingsService } from "../services/SettingsService";
 import { Warnings } from "../core/Warnings";
 import { Utils } from "../core/Utils";
+import { buildHpBars } from "../core/Survival/HpBars";
 
 type BossPlayData = {
   name?: string;
@@ -136,6 +138,10 @@ function playRaw(data: PlayData) {
     mitigate(name: string) {
       const atk = holders.bossAttacks.getByName(name)[0];
       return mitigationForAttack(holders, atk.id);
+    },
+    /** The HP bars of the plan, as View → HP Bars draws them. */
+    bars() {
+      return buildHpBars(holders, calculateMitigationForAllAttacks(holders));
     },
     /** Every warning of the plan, as the warnings panel lists them. */
     warnings() {

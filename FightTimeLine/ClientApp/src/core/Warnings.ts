@@ -2,7 +2,7 @@ import {
   calculateMitigationForAllAttacks,
   usagesWithoutCharge,
 } from "./Defensives/functions";
-import { DefsCalcResultAbility, Warning } from "./Defensives/types";
+import { DefsCalcResultAbility, MitigationsResult, Warning } from "./Defensives/types";
 import { Holders } from "./Holders";
 import { AbilityUsageMap, BossAttackMap } from "./Maps";
 import { Utils } from "./Utils";
@@ -83,9 +83,13 @@ export namespace Warnings {
     };
   }
 
-  export function collectWarnings(holders: Holders): Warning[] {
+  /** @param results the results of the whole plan, when they are worked out already */
+  export function collectWarnings(
+    holders: Holders,
+    results: ReadonlyMap<string, MitigationsResult> = calculateMitigationForAllAttacks(holders)
+  ): Warning[] {
     const warnings: Record<string, Warning> = {};
-    for (const mitigations of calculateMitigationForAllAttacks(holders).values()) {
+    for (const mitigations of results.values()) {
       for (const w of mitigations.warnings) {
         warnings[w.id] = w;
       }

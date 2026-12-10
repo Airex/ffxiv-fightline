@@ -68,7 +68,7 @@ import {
 } from "src/services";
 import { FightHubService } from "src/services/FightHubService";
 import { FightSyncService } from "src/services/FightSyncService";
-import { getTimeGoodAbilityToUse } from "src/core/Defensives/functions";
+import { calculateMitigationForAllAttacks, getTimeGoodAbilityToUse } from "src/core/Defensives/functions";
 import { ChangeBossAttackCommand } from "src/core/commands/ChangeBossAttackCommand";
 import { visibleFrameTemplate } from "src/core/Frame";
 import { SettingsSectionId } from "src/dialogs/settingsDialog/settings.model";
@@ -158,7 +158,11 @@ export class FightLineComponent implements OnInit, OnDestroy {
     clearTimeout(this.warningsTimer);
     this.warningsTimer = setTimeout(() => {
       this.warningsTimer = undefined;
-      this.visStorage.holders.warnings = Warnings.collectWarnings(this.visStorage.holders);
+      // worked out once, for the warnings and the HP bars
+      const results = calculateMitigationForAllAttacks(this.visStorage.holders);
+      this.visStorage.holders.warnings = Warnings.collectWarnings(this.visStorage.holders, results);
+      this.fightLineController.phoneLayout = !!this.planArea?.compact;
+      this.fightLineController.setSurvival(results);
       this.sidepanel?.refresh();
     }, WARNINGS_DELAY_MS);
   }

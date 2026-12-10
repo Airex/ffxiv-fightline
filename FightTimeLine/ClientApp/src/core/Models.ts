@@ -535,6 +535,8 @@ export interface IView {
   colorfulDurations: boolean;
   /** The attack's side panel also lists the defensives that cannot cover it, with why. */
   showUnavailableAbilities: boolean;
+  /** A bar of HP and shield on each player's row at every hit. */
+  hpBars: boolean;
 }
 
 export const defaultView: () => IView = () => ({
@@ -548,6 +550,7 @@ export const defaultView: () => IView = () => ({
   colorfulDurations: false,
   statusesAsRows: false,
   showUnavailableAbilities: true,
+  hpBars: false,
 });
 
 export interface ITools {

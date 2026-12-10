@@ -784,6 +784,11 @@ export function calculateMitigationForAttack(
       hp * (m.hpIncrease + 1) +
       m.absorb -
       damagePerTarget * (1 - m.mitigation);
+    if (Number.isFinite(hpLeft)) {
+      m.maxHp = hp * (m.hpIncrease + 1);
+      m.damage = damagePerTarget * (1 - m.mitigation);
+      m.hpLeft = hpLeft;
+    }
     if (hpLeft <= 0) {
       const overkill = Math.abs(hpLeft).toFixed(0);
       const overkillPercent = Math.abs((hpLeft / hp) * 100).toFixed(0);

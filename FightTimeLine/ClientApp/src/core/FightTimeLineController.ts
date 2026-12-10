@@ -20,6 +20,8 @@ import * as ChangeAbilitySettingsCommand from "./commands/ChangeAbilitySettingsC
 import * as ChangeJobStats from "./commands/ChangeJobStats";
 import * as SwitchTargetCommand from "./commands/SwitchTargetCommand";
 import { PlanSetting, SetPlanSettingCommand } from "./commands/SetPlanSettingCommand";
+import { buildHpBars, hpBarItem } from "./Survival/HpBars";
+import { MitigationsResult } from "./Defensives/types";
 import * as RemoveAbilityCommand from "./commands/RemoveAbilityCommand";
 import * as AddAbilityCommand from "./commands/AddAbilityCommand";
 import * as AddBatchAttacksCommand from "./commands/AddBatchAttacksCommand";
@@ -235,6 +237,34 @@ export class FightTimeLineController {
   redo() {
     this.commandStorage.redo();
     this.applyFilter();
+  }
+
+  /** Set by the page: on a phone the HP bars are drawn as dots. */
+  phoneLayout = false;
+  private survival?: ReadonlyMap<string, MitigationsResult>;
+
+  /**
+   * The results of the whole plan, worked out with the warnings once the plan stops changing.
+   * The HP bars are drawn from them: the timeline works nothing out itself.
+   */
+  setSurvival(results: ReadonlyMap<string, MitigationsResult>): void {
+    this.survival = results;
+    this.drawHpBars(!!this.presenterManager.view?.hpBars);
+  }
+
+  private drawHpBars(on: boolean): void {
+    if (!on || !this.survival) {
+      this.holders.hpBars.clear();
+      return;
+    }
+    const items = buildHpBars(this.holders, this.survival)
+      .map((bar) => {
+        // a job removed since the results were worked out has no row any more
+        const job = this.holders.jobs.get(bar.jobId);
+        return job && hpBarItem(bar, job.actorName || job.translated, this.phoneLayout);
+      })
+      .filter(Boolean);
+    this.holders.hpBars.set(items);
   }
 
   /** Turns a plan setting on or off, for everyone who follows the plan. */
@@ -1040,6 +1070,9 @@ export class FightTimeLineController {
 
       this.data.fight = fight;
       this.data.importedFrom = loadedData?.importedFrom;
+      // the bars of the plan that was here: the new one's are drawn once it is worked out
+      this.survival = undefined;
+      this.holders.hpBars.clear();
       // off for a plan saved before the setting existed; a new plan's command turns it on
       this.holders.shieldsCarryOver = loadedData?.shieldsCarryOver === true;
 
@@ -1332,6 +1365,10 @@ export class FightTimeLineController {
       this.availabilityController.setAbilityAvailabilityView(
         view.showAbilityAvailablity
       );
+    }
+
+    if (this.presenterManager.view.hpBars !== this.viewCopy.hpBars || force) {
+      this.drawHpBars(!!view.hpBars);
     }
 
     this.viewCopy = Object.assign({}, this.presenterManager.view);

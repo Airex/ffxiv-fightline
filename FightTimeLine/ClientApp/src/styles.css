@@ -564,6 +564,76 @@ planarea .vis-label.boss .vis-inner {
   background-color: var(--tl-buff);
 }
 
+/* HP bars (View → HP Bars): what each player has left after a hit, on the player's row.
+   The box is only the bar: its line to the axis and its dot are not drawn. */
+
+.vis-item.vis-box.hpBar {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  cursor: default;
+}
+
+.vis-item.vis-box.hpBar .vis-item-content {
+  padding: 0;
+}
+
+.vis-item.vis-line.hpBar,
+.vis-item.vis-dot.hpBar {
+  display: none;
+}
+
+.hpBar .hp {
+  width: 30px;
+  line-height: 1;
+}
+
+.hpBar .hp-num {
+  color: var(--tl-muted);
+  font-size: 9px;
+  text-align: center;
+  margin-bottom: 1px;
+  font-variant-numeric: tabular-nums;
+}
+
+.hpBar .hp-bar {
+  position: relative;
+  height: 6px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: var(--tl-grid-major);
+}
+
+.hpBar .hp-bar.dead {
+  background: #e5484d;
+}
+
+.hpBar .hp-left {
+  height: 100%;
+  background: var(--tl-effect);
+}
+
+/* the shield left, from the left edge, on the lower half so the HP under it shows */
+.hpBar .hp-shield {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 50%;
+  background: #f5a524;
+}
+
+.hpBar .hp-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--tl-effect);
+}
+
+.hpBar .hp-dot.dead {
+  background: #e5484d;
+}
+
 /* the cooldown bar of a use: the offset, then the effects, then the rest of the cooldown */
 
 .progress-wrapper-fl {

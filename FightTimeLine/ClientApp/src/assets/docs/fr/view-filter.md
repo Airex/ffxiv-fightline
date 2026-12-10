@@ -54,6 +54,7 @@ Chaque option a une petite image de ce qu'elle dessine. L'image est en couleur t
 | **Durées colorées** | Colore la partie effet de chaque barre selon son type (bouclier, atténuation, buff…). Vous pouvez choisir les couleurs dans **Réglages → Couleurs**. |
 | **Statuts en lignes** | Quand une capacité donne plusieurs statuts, dessine chacun sur sa propre ligne à l'intérieur de la barre. |
 | **Surligner les imports** | Marque les utilisations de capacités issues d'un import FFLogs, pour les distinguer de celles que vous avez ajoutées. |
+| **Barres de PV** | À chaque coup, une petite barre sur la ligne de chaque joueur touché : les PV restants en vert, les PV manquants en gris (en rouge si le coup tue), le bouclier restant en orange depuis le bord gauche, et les dégâts subis au-dessus. Toutes les barres ont la même largeur, chaque partie est donc une part des PV max de ce joueur. Les coups de la même seconde forment une seule barre. Survolez une barre pour voir les nombres. Sur téléphone, chaque barre est un point : vert si le joueur survit, rouge s'il meurt. Désactivé au départ. |
 | **Défenses non disponibles** | Liste, dans le panneau latéral d'une attaque, les défenses qui ne peuvent pas la couvrir, et pourquoi. Activée par défaut. |
 
 Les deux premières sont sous **Disposition**, les trois suivantes sous **Derrière les lignes**, les quatre suivantes sous **Barres des capacités** et la dernière sous **Panneau latéral**.
