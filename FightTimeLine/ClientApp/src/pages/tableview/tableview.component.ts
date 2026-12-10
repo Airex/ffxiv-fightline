@@ -8,7 +8,8 @@ import {
   QueryList,
   ViewChildren,
   ElementRef,
-  ChangeDetectionStrategy
+  ChangeDetectionStrategy,
+  ChangeDetectorRef
 } from "@angular/core";
 import { ActivatedRoute, Router } from "@angular/router";
 import { SettingsService } from "../../services/SettingsService";
@@ -98,6 +99,18 @@ import { NzInputDirective } from "ng-zorro-antd/input";
 import { FormsModule } from "@angular/forms";
 import { CellComponent } from "./cell/cell.component";
 import { NzMenuDirective, NzMenuGroupComponent, NzMenuItemComponent, NzSubMenuComponent, NzMenuDividerDirective } from "ng-zorro-antd/menu";
+import { NzPopoverDirective } from "ng-zorro-antd/popover";
+import { NzCheckboxComponent } from "ng-zorro-antd/checkbox";
+import { calculateMitigationForAllAttacks } from "../../core/Defensives/functions";
+import {
+  canCopyImage,
+  copyImage,
+  download,
+  imageFileName,
+  renderPng,
+  rowsForImage,
+  TableImageOptions,
+} from "./tableImage";
 
 type DropData = {
   row: RowView;
@@ -140,7 +153,7 @@ type Editing = {
     templateUrl: "./tableview.component.html",
     styleUrls: ["./tableview.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [ToolbarComponent, TableViewOptionsComponent, AddJobComponent, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, NzIconDirective, NzSpaceCompactComponent, PingComponent, NgStyle, NgClass, NzTableComponent, NzTheadComponent, NzTrDirective, NzTableCellDirective, NzThMeasureDirective, NzCellAlignDirective, NzThAddOnComponent, NzCellFixedDirective, NzTbodyComponent, CdkDropListGroup, CdkDropList, NzInputDirective, FormsModule, CellComponent, NzDropdownMenuComponent, NzMenuDirective, NzMenuGroupComponent, NzMenuItemComponent, NzSubMenuComponent, NzMenuDividerDirective, SidepanelComponent, NgProgressRef, NgProgressbar, TranslatePipe]
+    imports: [ToolbarComponent, TableViewOptionsComponent, AddJobComponent, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, NzIconDirective, NzSpaceCompactComponent, PingComponent, NgStyle, NgClass, NzTableComponent, NzTheadComponent, NzTrDirective, NzTableCellDirective, NzThMeasureDirective, NzCellAlignDirective, NzThAddOnComponent, NzCellFixedDirective, NzTbodyComponent, CdkDropListGroup, CdkDropList, NzInputDirective, FormsModule, CellComponent, NzDropdownMenuComponent, NzMenuDirective, NzMenuGroupComponent, NzMenuItemComponent, NzSubMenuComponent, NzMenuDividerDirective, NzPopoverDirective, NzCheckboxComponent, SidepanelComponent, NgProgressRef, NgProgressbar, TranslatePipe]
 })
 export class TableViewComponent implements OnInit, OnDestroy {
   fightId: string;
@@ -155,6 +168,8 @@ export class TableViewComponent implements OnInit, OnDestroy {
   @ViewChild("progressBar", { static: true, read: NgProgressRef }) progressBar: NgProgressRef;
   @ViewChild("actionMenu", { static: true }) actionMenu: NzDropdownMenuComponent;
   @ViewChildren(PingComponent) pings: QueryList<PingComponent>;
+  /** what the picture of the table is made of: the legend and the table */
+  @ViewChild("capture") capture: ElementRef<HTMLElement>;
 
   /** focuses the text box of the cell being edited once it is drawn */
   @ViewChild("editInput") set editInput(ref: ElementRef<HTMLInputElement>) {
@@ -177,6 +192,18 @@ export class TableViewComponent implements OnInit, OnDestroy {
 
   rows: RowView[] = [];
   filtered: RowView[] = [];
+
+  /** the choices of the picture of the table */
+  image: TableImageOptions = { title: "", hideUnmitigated: false };
+  imageOpen = false;
+  private imageTitled = false;
+  /** a picture is being made */
+  imageBusy = false;
+  /** while the picture is made the table is drawn whole: these are its rows */
+  captureRows: RowView[] | null = null;
+  readonly canCopyImage = canCopyImage();
+  /** the table drawn for a picture scrolls neither way: it is all in it */
+  readonly captureScroll = { x: null, y: null };
   pagesize = Number.MAX_VALUE;
   private lvl: number;
   private ff: boolean;
@@ -248,7 +275,8 @@ export class TableViewComponent implements OnInit, OnDestroy {
     private settingsService: SettingsService,
     private translate: TranslateService,
     private contextMenu: NzContextMenuService,
-    private recentService: RecentActivityService
+    private recentService: RecentActivityService,
+    private changeDetector: ChangeDetectorRef
   ) {
     this.recentAfterChange = new RecentAfterChange(recentService);
     const page = this;
@@ -928,6 +956,70 @@ export class TableViewComponent implements OnInit, OnDestroy {
 
   runTableAction(action: TableAction) {
     action.run({}, this.host);
+  }
+
+  // ---------------------------------------------------------------------------
+  // picture of the table
+
+  /** The title starts as the name of the plan; what is typed is kept for the next picture. */
+  imageOpenChange(open: boolean): void {
+    this.imageOpen = open;
+    if (open && !this.imageTitled) {
+      this.imageTitled = true;
+      this.image = { ...this.image, title: this.fightLineController?.data.fight?.name || "" };
+    }
+  }
+
+  saveImage(): void {
+    const title = this.image.title;
+    this.makeImage()
+      .then((png) => download(png, imageFileName(title)))
+      .catch((error) => this.imageFailed(error));
+  }
+
+  copyImage(): void {
+    // the clipboard is written to in the click: the picture follows when it is made
+    copyImage(this.makeImage())
+      .then(() => this.notification.success(this.translate.instant("tableview.image.copied")))
+      .catch((error) => this.imageFailed(error));
+  }
+
+  private imageFailed(error: unknown): void {
+    console.error(error);
+    this.notification.error(this.translate.instant("tableview.image.failed"));
+  }
+
+  /**
+   * The table as a PNG: drawn whole for a moment (no scrolling, the rows chosen, the title
+   * above it, nothing selected), then as it was.
+   */
+  private async makeImage(): Promise<Blob> {
+    if (this.imageBusy || !this.capture) {
+      throw new Error("A picture of the table is being made.");
+    }
+    this.imageBusy = true;
+    this.imageOpen = false;
+    const selected = { id: this.selectedId, target: this.selectedTarget };
+    try {
+      const mitigation = this.image.hideUnmitigated
+        ? calculateMitigationForAllAttacks(this.visStorage.holders)
+        : undefined;
+      this.captureRows = rowsForImage(this.filtered, this.image.hideUnmitigated, (id) =>
+        mitigation?.get(id)
+      );
+      this.selectedId = null;
+      this.selectedTarget = {};
+      this.changeDetector.detectChanges();
+      // the table measures its columns once it is drawn
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      return await renderPng(this.capture.nativeElement);
+    } finally {
+      this.captureRows = null;
+      this.selectedId = selected.id;
+      this.selectedTarget = selected.target;
+      this.imageBusy = false;
+      this.changeDetector.detectChanges();
+    }
   }
 
   /** What the boss attack dialog needs to know of the plan. */

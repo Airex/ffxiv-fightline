@@ -47,6 +47,7 @@ Jede Option hat ein kleines Bild von dem, was sie zeichnet. Das Bild ist farbig,
 | --- | --- |
 | **Kompakte Ansicht** | Zeichnet jede Fähigkeitszeile schmaler, damit mehr auf den Bildschirm passt. |
 | **Vertikale Boss-Angriffe** | Schreibt die Angriffsnamen des Bosses senkrecht, was hilft, wenn viele Angriffe dicht beieinander liegen. |
+| **Angriffsfarben** | Was der Punkt vor dem Namen eines Boss-Angriffs zeigt: **Schadensart** (rot für physisch, blau für magisch, wie bisher), **Trifft** (ganze Gruppe, gezielt oder sammeln, siehe [Boss-Angriffe und Phasen](#boss-attacks)) oder **Keine**. Die Farben legst du unter **Einstellungen → Farben** fest. Anfangs Schadensart. |
 | **Phasen im Partybereich** | Zeichnet die Phasenbänder auch hinter den Zeilen der Party, nicht nur auf der Boss-Zeile. |
 | **Schadens-Buffs-Heatmap** | Schattiert den Hintergrund, wo Schadens-Buffs der Party aktiv sind. Wo sich mehrere überlagern, ist die Schattierung dunkler, sodass du siehst, wo deine Buffs zusammenfallen. |
 | **Verfügbarkeitskarte der Fähigkeiten** | Markiert in jeder Fähigkeitszeile, wann die Fähigkeit einsatzbereit ist. |
@@ -54,7 +55,10 @@ Jede Option hat ein kleines Bild von dem, was sie zeichnet. Das Bild ist farbig,
 | **Farbige Wirkdauern** | Färbt den Effektteil jedes Balkens nach seinem Typ (Schild, Mitigation, Buff …). Die Farben kannst du unter **Einstellungen → Farben** wählen. |
 | **Status als Zeilen** | Wenn eine Fähigkeit mehrere Status vergibt, wird jeder als eigene Linie innerhalb des Balkens gezeichnet. |
 | **Geladene hervorheben** | Markiert die Fähigkeitseinsätze, die aus einem FFLogs-Import stammen, damit du sie von denen unterscheiden kannst, die du hinzugefügt hast. |
+| **HP-Balken** | Bei jedem Treffer ein kleiner Balken in der Zeile jedes getroffenen Spielers: verbleibende HP in Grün, fehlende HP in Grau (rot, wenn der Treffer tötet), der verbleibende Schild in Orange vom linken Rand und darüber der erlittene Schaden. Alle Balken sind gleich breit, jeder Teil ist also ein Anteil an den maximalen HP dieses Spielers. Treffer in derselben Sekunde ergeben einen Balken. Zeige auf einen Balken, um die Zahlen zu sehen. Auf dem Handy ist jeder Balken ein Punkt: grün, wenn der Spieler überlebt, rot, wenn er stirbt. Klicke auf einen Balken, um zu markieren, dass der Spieler vor dem Treffer nicht geheilt wird (siehe [Mitigation prüfen](#mitigation)). Anfangs aus. |
+| **Tödliche Angriffe** | Umrandet auf der Zeitleiste und in den Tabellen jeden Boss-Angriff rot, der mindestens einen Spieler tötet, und nennt im Tooltip, wer stirbt. Es sind dieselben Tode, die die Liste der Warnungen zeigt. Anfangs an. |
+| **Nicht verfügbare Defensiv-Cooldowns** | Listet in der Seitenleiste eines Angriffs die Defensiv-Cooldowns, die ihn nicht abdecken können, und warum. Standardmäßig an. |
 
-Die ersten beiden stehen unter **Layout**, die nächsten drei unter **Hinter den Zeilen** und die letzten vier unter **Fähigkeitsbalken**.
+Die ersten beiden stehen unter **Layout**, die nächsten drei unter **Hinter den Zeilen**, die nächsten vier unter **Fähigkeitsbalken** und die letzte unter **Seitenleiste**.
 
 Den Standardfilter und die Standardansicht für neue Pläne legst du unter **Einstellungen → Plan-Standards** fest.

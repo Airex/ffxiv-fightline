@@ -1,5 +1,5 @@
 import { Injectable } from "@angular/core";
-import { IView, IFilter, DefaultTags, AbilityType } from "../core/Models";
+import { IView, IFilter, DefaultTags, AbilityType, defaultView } from "../core/Models";
 import { LocalStorageService } from "./LocalStorageService";
 
 /** The settings a browser starts with. A new object every call, so a caller may change it. */
@@ -38,17 +38,7 @@ export function defaultSettings(): ISettings {
           keywords: []
         }
       },
-      defaultView: {
-        buffmap: false,
-        compactView: false,
-        highlightLoaded: false,
-        ogcdAsPoints: false,
-        showAbilityAvailablity: false,
-        showDowntimesInPartyArea: false,
-        verticalBossAttacks: false,
-        colorfulDurations: false,
-        statusesAsRows: false
-      }
+      defaultView: defaultView()
     },
     tableview: {},
     teamwork: {
@@ -69,7 +59,13 @@ export function defaultSettings(): ISettings {
       PartyHealingBuff: "",
       Damage: "",
       Enmity: "",
-      Utility: ""
+      Utility: "",
+      // the dot of a boss attack: the damage type colours are those it always had
+      AttackPhysical: "#e8383d",
+      AttackMagical: "#2f5ff0",
+      AttackRaidwide: "#8a63d2",
+      AttackTargeted: "#ee8a00",
+      AttackStack: "#2ea03b"
     }
   };
 }
@@ -125,6 +121,12 @@ export enum FFLogsImportBossAttacksSource {
 export interface IMainSettings {
   defaultView?: IView;
   defaultFilter?: IFilter;
+  /**
+   * Placing Temperance, Neutral Sect or Summon Seraph by hand adds its follow-up (Divine
+   * Caress, Sun Sign, Consolation) in the middle of its window, and deleting it deletes the
+   * follow-ups no other use of it allows. Off when missing.
+   */
+  addFollowUps?: boolean;
 }
 
 // kept so settings saved by older versions still load; nothing is set here any more
@@ -135,7 +137,12 @@ export interface ITableViewSettings {
 // -readonly: a mapped type over the enum object would keep its read-only members
 export type IColorsSettings = {
   -readonly [t in keyof typeof AbilityType]?: string;
+} & {
+  [t in AttackColorKey]?: string;
 };
+
+/** The colours of the dot before a boss attack's name (View → Attack colors). */
+export type AttackColorKey = "AttackPhysical" | "AttackMagical" | "AttackRaidwide" | "AttackTargeted" | "AttackStack";
 
 export interface ITeamworkSettings {
   displayName?: string;

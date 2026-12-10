@@ -16,6 +16,7 @@
   "private": true,
   "jest": {
     "preset": "jest-preset-angular",
+    "maxWorkers": 4,
     "moduleNameMapper": {
       "^src/(.*)$": "<rootDir>/src/$1"
     },
@@ -44,13 +45,13 @@
     "client-app": "file:",
     "core-js": "3.38.1",
     "hammerjs": "^2.0.8",
+    "html-to-image": "1.11.13",
     "keycharm": "^0.4.0",
     "lodash": "^4.17.21",
     "marked": "^18.4.1",
     "moment": "^2.30.1",
     "ng-zorro-antd": "^22.2.1",
     "ngx-captcha": "^14.0.0",
-    "ngx-clipboard": "^16.0.0",
     "ngx-markdown": "^22.1.1",
     "ngx-progressbar": "^14.0.0",
     "ngx-vis": "^5.0.0",

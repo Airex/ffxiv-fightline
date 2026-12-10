@@ -65,3 +65,25 @@
 .color-actions {
   display: inline-flex;
 }
+
+/* a boss attack chip with its dot before the name */
+.preview-dot {
+  align-items: center;
+  background: rgba(128, 128, 128, 0.15);
+  border: 1px solid rgba(128, 128, 128, 0.35);
+  border-radius: 4px;
+  display: flex;
+  height: 14px;
+  padding: 0 5px;
+}
+
+.preview-dot .dot {
+  border-radius: 50%;
+  display: block;
+  height: 6px;
+  width: 6px;
+}
+
+.preview-dot .dot.empty {
+  visibility: hidden;
+}

@@ -6,11 +6,11 @@ Klicke auf einen Boss-Angriff, um in der Seitenleiste zu sehen, wie gut deine Pa
 
 Eine Tabelle mit einer Zeile pro Spieler, den der Angriff trifft:
 
-- **Reduktion**: die gesamte Schadensreduktion aller Effekte, die aktiv sind, wenn der Angriff trifft;
+- **Mitigation**: die gesamte Mitigation aller Effekte, die aktiv sind, wenn der Angriff trifft;
 - **Schild**: Schilde auf diesem Spieler, als Anteil seiner HP;
 - **HP-Zuwachs**: zusätzliche maximale HP durch Effekte, falls vorhanden.
 
-Wen der Angriff trifft, hängt von seinen Tags ab. **Tank Buster** trifft das aktuelle Ziel des Bosses, **Share Damage** trifft die Tanks und **AoE** trifft alle. Siehe [Boss-Angriffe und Phasen](#boss-attacks).
+Wen der Angriff trifft, legst du unter **Trifft** fest, im Dialog des Angriffs oder oben in seiner Seitenleiste: alle, die gewählten Spieler oder Sammeln, geteilt von den gewählten Spielern. Siehe [Boss-Angriffe und Phasen](#boss-attacks).
 
 Unter der Tabelle listet **Warnings** (Warnungen) Probleme mit diesem Angriff auf:
 
@@ -21,8 +21,30 @@ Unter der Tabelle listet **Warnings** (Warnungen) Probleme mit diesem Angriff au
 | *Death. Overkill: …* | Mit dieser Mitigation und diesen Schilden überlebt der Spieler nicht. Die Zahlen zeigen, um wie viel. |
 | *Duplicate mitigation* | Derselbe Effekt wird zweimal auf dasselbe Ziel eingesetzt und stapelt sich nicht. |
 | *Cant use on self* | Die Fähigkeit kann nur auf jemand anderen eingesetzt werden, aber ihr Ziel ist der Spieler, der sie einsetzt. |
+| *No effect: the boss cannot be targeted* | Reflexion, Zermürben, Stumpfsinn oder Zerlegen wird für einen Angriff eingesetzt, der als **Boss nicht anvisierbar** markiert ist, und wirkt dort nicht. |
+| *No charge left* | Eine Fähigkeit mit Ladungen, etwa Opfergabe, wird öfter eingesetzt, als ihre Ladungen erlauben. |
+| *Only within … after …* | Eine Folgefähigkeit wird ohne ihre Ausgangsfähigkeit im Zeitfenster davor eingesetzt: Göttliche Liebkosung innerhalb von 30 s nach Linderung, Sonnensiegel innerhalb von 30 s nach Neutral, Seelentrost innerhalb von 22 s nach Seraph-Beschwörung, solange Seraph da ist. |
+| *Already used after …* | Eine zweite Göttliche Liebkosung oder ein zweites Sonnensiegel nach derselben Linderung oder demselben Neutral, das nur eine erlaubt. |
 
 Die Zahlen sind Schätzungen aus den Job-Werten und den bekannten Werten der Fähigkeiten. Prüfe sie an einem echten Pull, bevor du dich darauf verlässt.
+
+## Schilde über mehrere Treffer
+
+**Berechnung → Schilde über mehrere Treffer** in der oberen Leiste legt fest, wie ein Schild zählt, wenn mehrere Angriffe treffen, solange er aktiv ist.
+
+- **An**: Jeder Treffer verbraucht die Schilde der getroffenen Spieler um den Schaden, der nach der Mitigation übrig bleibt, und der nächste Treffer zählt nur den Rest. Der Schild, der zuerst ausläuft, wird zuerst verbraucht, und ein verbrauchter Schild ist weg. **Schild** zeigt, was beim Treffer übrig ist.
+- **Aus**: Jeder Schild zählt bei jedem Treffer voll.
+
+Die Einstellung wird mit dem Plan gespeichert, sodass alle, die ihn öffnen oder mit dir planen, dieselben Tode sehen. Neue Pläne starten mit „An“. Pläne, die gespeichert wurden, bevor es die Einstellung gab, öffnen mit „Aus“, damit sich ihre Warnungen nicht ändern.
+
+## HP über mehrere Treffer
+
+Standardmäßig beginnt jeder Treffer mit vollen HP, als hätten die Heiler dazwischen alle aufgefüllt. Wird ein Spieler vor einem Treffer nicht geheilt, markiere ihn: Dieser Treffer beginnt dann mit den HP, die der vorige Treffer des Spielers übrig ließ, und ein Tod zeigt, wo die HP ausgehen.
+
+- Mit **Ansicht → HP-Balken** klickst du auf den Balken eines Spielers, um den Treffer zu markieren, und noch einmal, um die Markierung zu entfernen. Strg+Klick markiert den Treffer für alle, die er erreicht. Eine kleine Kette verbindet einen markierten Balken mit dem davor.
+- In der Seitenleiste des Angriffs macht die Ketten-Schaltfläche neben jedem Spieler unter **Mitigation** dasselbe, auch ohne die Balken.
+
+Die Markierungen werden mit dem Angriff im Plan gespeichert und zählen, ob die Balken angezeigt werden oder nicht. Boss-Vorlagen werden ohne sie gespeichert.
 
 ## Defensiv-Cooldowns
 
@@ -33,6 +55,10 @@ Die Cooldowns, die während des Angriffs aktiv sind, nach Job gruppiert, mit dem
 Die Cooldowns, die zu diesem Zeitpunkt **nicht im Recast** sind und noch eingesetzt werden könnten. Klicke auf einen, um ihn zu einem passenden Zeitpunkt vor dem Angriff zu platzieren.
 
 **solo** und **Party** über jeder Liste zeigen Einzelziel- und partyweite Fähigkeiten. Schalte eines davon aus, um die Liste kürzer zu machen.
+
+## Nicht verfügbar
+
+Die Defensiv-Cooldowns, die diesen Angriff nicht abdecken können, ausgegraut und jeweils mit dem Grund: im Recast und bereit zu einer bestimmten Zeit, keine Ladung mehr übrig oder eine Abklingzeit, die mit einer anderen Fähigkeit geteilt wird (etwa Urimpuls und Urflackern). **solo** und **Party** von *Verfügbare Defensiv-Cooldowns* filtern auch diese Liste. Schalte sie mit **Ansicht → Nicht verfügbare Defensiv-Cooldowns** aus.
 
 ## Alle Warnungen auf einmal
 

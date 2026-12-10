@@ -27,7 +27,7 @@ Trage den Namen und Server deines Charakters unter **Einstellungen → FFLogs** 
 ## Nach dem Import
 
 - Importierte Angriffe können nach den Casts des Bosses oder nach dem Schaden, den deine Party erlitten hat, getimt werden. Wechsle zwischen beiden unter **Filter → Angriffszeiten aus FFLogs**. Siehe [Optionen für Filter und Ansicht](#view-filter).
-- Klicke auf einen Angriff, um unter **FFLogs-Daten** den Schaden zu sehen, den jeder Spieler wirklich erlitten hat.
+- Klicke auf einen Angriff, um unter **FFLogs-Daten** den Schaden zu sehen, den jeder Spieler wirklich erlitten hat. Treffer desselben Angriffs innerhalb einer Sekunde ergeben einen Angriff: Die Treffer jedes Spielers werden zusammengezählt, und *hits* sagt, wie viele es waren. Sein Schaden ist, was der am härtesten getroffene Spieler insgesamt erlitten hat, und die Tags *AoE* und *Tank Buster* richten sich danach, wie viele Spieler er traf.
 - **Ansicht → Geladene hervorheben** markiert die Fähigkeitseinsätze, die aus dem Log stammen, damit du sie von denen unterscheiden kannst, die du hinzufügst.
 - Du kannst alles bearbeiten, wie in jedem anderen Plan.
 

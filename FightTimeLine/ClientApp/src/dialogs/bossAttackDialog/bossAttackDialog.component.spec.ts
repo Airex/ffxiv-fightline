@@ -11,7 +11,11 @@ describe("BossAttackDialogComponent", () => {
   const open = (attack: IBossAbility, data: Partial<BossAttackDialogData> = {}) =>
     new BossAttackDialogComponent(dialogRef as unknown as NzModalRef, {
       attack,
-      tags: ["Tank Buster", "AoE", "Share Damage"],
+      tags: ["Raid"],
+      players: [
+        { id: "j1", name: "Paladin", icon: "", role: 0 },
+        { id: "j2", name: "White Mage", icon: "", role: 1 },
+      ],
       attackNames: ["Akh Morn", "Gigaflare"],
       phases: [],
       sameName: attack.name ? 1 : 0,
@@ -206,5 +210,25 @@ describe("BossAttackDialogComponent", () => {
 
     expect(dialogRef.destroy).toHaveBeenCalled();
     expect(dialogRef.close).not.toHaveBeenCalled();
+  });
+  it("saves who the attack hits as picked", () => {
+    const dialog = open(akhMorn);
+    expect(dialog.hit).toEqual({ pattern: "stack", targets: ["@tanks"] });
+
+    dialog.setHit({ pattern: "targeted", targets: ["j2"] });
+    dialog.save();
+
+    expect(dialogRef.close).toHaveBeenCalledWith({
+      updateAllWithSameName: false,
+      data: expect.objectContaining({ hitPattern: "targeted", hitTargets: ["j2"], tags: [] }),
+    });
+  });
+
+  it("closes with nothing when an old attack is saved with its hit unchanged", () => {
+    const dialog = open(akhMorn);
+
+    dialog.save();
+
+    expect(dialogRef.close).toHaveBeenCalledWith(undefined);
   });
 });

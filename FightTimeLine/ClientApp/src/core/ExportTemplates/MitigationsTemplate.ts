@@ -43,7 +43,7 @@ export class MitigationsTemplate extends AttackRowExportTemplate {
 
     return [
       new TimeColumn(),
-      new AttackNameColumn(context.presenter),
+      new AttackNameColumn(context.presenter, undefined, false, cache),
       new BossTargetColumn(),
       ...[partyJob, ...jobs].map((j) => new MitigationColumn(j, cache)),
     ];

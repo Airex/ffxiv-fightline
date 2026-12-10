@@ -205,7 +205,7 @@ describe("summarize", () => {
           { id: "a", mitigation: 0.2, shield: 0.1 },
           { id: "b", mitigation: 0.1, shield: 0.3 },
         ],
-        warnings: [{ id: "death_b", source: "b" }, { id: "other", source: "a" }],
+        warnings: [{ id: "death_x_b", type: "death", source: "x", jobId: "b" }, { id: "other", type: "warning", source: "a" }],
       } as any,
       true
     );

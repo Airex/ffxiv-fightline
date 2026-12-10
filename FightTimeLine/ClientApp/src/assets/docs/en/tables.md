@@ -54,3 +54,13 @@ The **Options** button of the table lets you change what the table shows. The op
 - **Cell Options** and **Icon Size**: show icons, names, times and targets in each cell, and choose how big the icons are.
 
 In a table opened in its own tab, click a column header or a cell to see its details in the side panel, as on the timeline.
+
+## Saving the table as an image
+
+The **Image** button makes a picture of the table, to post where a link is not enough, as in a chat.
+
+- **Title**: written above the table. It starts as the name of the plan; leave it empty for none.
+- **Hide attacks without mitigation or shield**: leaves out the rows of attacks that nobody they hit mitigates or shields.
+- **Save PNG** downloads the picture. **Copy** puts it on the clipboard, to paste it straight into a chat; browsers that cannot copy pictures do not show it.
+
+The picture shows the table as it is on the screen: the same columns, filters and options. It is drawn whole, with every row, even those you would have to scroll to. The buttons for editing are left out.

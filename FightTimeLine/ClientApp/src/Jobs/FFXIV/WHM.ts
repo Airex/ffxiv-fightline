@@ -278,7 +278,9 @@ const abilities: IAbility[] = [
     cooldown: 1,
     xivDbId: 37011,
     abilityType: AbilityType.PartyShield,
-    levelAcquired: 64,
+    // Divine Grace, 30 s; I believe a use spends it, so one Divine Caress per Temperance
+    followUp: { of: "Temperance", window: 30, once: true },
+    levelAcquired: 100,
     statuses: [statuses.divineCaress],
   },
 ];

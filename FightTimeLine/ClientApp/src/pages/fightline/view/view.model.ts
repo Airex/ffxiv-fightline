@@ -6,10 +6,24 @@ export interface ViewOption {
   labelKey: string;
   /** One line on what the option draws. */
   hintKey: string;
+  /** For an option that is a choice rather than on or off: the values offered. */
+  choices?: readonly ViewChoice[];
 }
 
+export interface ViewChoice {
+  value: string;
+  labelKey: string;
+}
+
+/** What the dot before a boss attack's name can show. */
+export const ATTACK_COLOR_CHOICES: readonly ViewChoice[] = [
+  { value: "damageType", labelKey: marker("view.attackColorBy.damageType") },
+  { value: "hitPattern", labelKey: marker("view.attackColorBy.hitPattern") },
+  { value: "none", labelKey: marker("view.attackColorBy.none") },
+];
+
 export interface ViewGroup {
-  id: "layout" | "background" | "bars";
+  id: "layout" | "background" | "bars" | "panel";
   titleKey: string;
   options: readonly ViewOption[];
 }
@@ -29,6 +43,12 @@ export const VIEW_GROUPS: readonly ViewGroup[] = [
         key: "verticalBossAttacks",
         labelKey: marker("view.verticalBossAttacks"),
         hintKey: marker("fightline.toolbar.view.hint.verticalBossAttacks")
+      },
+      {
+        key: "attackColorBy",
+        labelKey: marker("view.attackColorBy._"),
+        hintKey: marker("fightline.toolbar.view.hint.attackColorBy"),
+        choices: ATTACK_COLOR_CHOICES
       },
     ]
   },
@@ -77,6 +97,27 @@ export const VIEW_GROUPS: readonly ViewGroup[] = [
         labelKey: marker("view.highlightLoaded"),
         hintKey: marker("fightline.toolbar.view.hint.highlightLoaded")
       },
+      {
+        key: "hpBars",
+        labelKey: marker("view.hpBars"),
+        hintKey: marker("fightline.toolbar.view.hint.hpBars")
+      },
+      {
+        key: "lethalAttacks",
+        labelKey: marker("view.lethalAttacks"),
+        hintKey: marker("fightline.toolbar.view.hint.lethalAttacks")
+      },
+    ]
+  },
+  {
+    id: "panel",
+    titleKey: marker("fightline.toolbar.view.group.panel"),
+    options: [
+      {
+        key: "showUnavailableAbilities",
+        labelKey: marker("view.showUnavailableAbilities"),
+        hintKey: marker("fightline.toolbar.view.hint.showUnavailableAbilities")
+      },
     ]
   },
 ];
@@ -85,6 +126,6 @@ export const VIEW_GROUPS: readonly ViewGroup[] = [
  * The view with one option set. A view kept by an older version has no value for the options
  * added since: they get their default.
  */
-export function setViewOption(view: IView | undefined, key: keyof IView, value: boolean): IView {
+export function setViewOption<K extends keyof IView>(view: IView | undefined, key: K, value: IView[K]): IView {
   return { ...defaultView(), ...view, [key]: value };
 }

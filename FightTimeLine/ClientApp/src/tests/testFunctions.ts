@@ -1,7 +1,8 @@
 import {
-  calculateDefsForAttack,
-  calculateMitigationForAttack,
+  calculateMitigationForAllAttacks,
   getTimeGoodAbilityToUse,
+  mitigationForAttack,
+  unavailableReason,
 } from "../core/Defensives/functions";
 
 import { Holders } from "../core/Holders";
@@ -21,7 +22,10 @@ import { FFXIVGameService } from "../services/game-ffxiv.service";
 import { PresenterManager } from "../core/PresentationManager";
 import { LocalStorageService } from "../services/LocalStorageService";
 import { SettingsService } from "../services/SettingsService";
+import { Warnings } from "../core/Warnings";
 import { Utils } from "../core/Utils";
+import { buildHpBars } from "../core/Survival/HpBars";
+import { HitPattern } from "../core/HitPattern";
 
 type BossPlayData = {
   name?: string;
@@ -29,6 +33,10 @@ type BossPlayData = {
   damage?: number;
   type: DamageType;
   tags: string[];
+  untargetable?: boolean;
+  notHealed?: string[];
+  hitPattern?: HitPattern;
+  hitTargets?: string[];
 };
 
 type JobPlayData = {
@@ -41,6 +49,8 @@ type AbilityPlayData = {
   time: TimeOffset;
   settings?: ISettingData[];
 };
+
+type PlanPlayData = { shieldsCarryOver?: boolean };
 
 type Job = string;
 type PlayData = Record<"boss", BossPlayData[]> | Record<Job, JobPlayData[]>;
@@ -88,6 +98,10 @@ function playRaw(data: PlayData) {
   const c = createController(holders);
 
   for (const [key, value] of Object.entries(data)) {
+    if (key === "plan") {
+      holders.shieldsCarryOver = !!(value as PlanPlayData).shieldsCarryOver;
+      continue;
+    }
     if (key === "boss") {
       for (const boss of value) {
         c.addBossAttack("", {
@@ -95,6 +109,11 @@ function playRaw(data: PlayData) {
           type: boss.type,
           rawDamage: boss.damage,
           name: boss.name,
+          tags: boss.tags,
+          untargetable: boss.untargetable,
+          notHealed: boss.notHealed,
+          hitPattern: boss.hitPattern,
+          hitTargets: boss.hitTargets,
         });
       }
     } else {
@@ -125,9 +144,23 @@ function playRaw(data: PlayData) {
   return {
     mitigate(name: string) {
       const atk = holders.bossAttacks.getByName(name)[0];
-      const defs = calculateDefsForAttack(holders, atk.id);
-      const result = calculateMitigationForAttack(holders, defs);
-      return result;
+      return mitigationForAttack(holders, atk.id);
+    },
+    /** The HP bars of the plan, as View → HP Bars draws them. */
+    bars() {
+      return buildHpBars(holders, calculateMitigationForAllAttacks(holders));
+    },
+    /** Every warning of the plan, as the warnings panel lists them. */
+    warnings() {
+      return Warnings.collectWarnings(holders);
+    },
+    /** Why the job's ability cannot cover the attack; null when it can. */
+    unavailable(job: string, ability: string, name: string) {
+      const atk = holders.bossAttacks.getByName(name)[0];
+      return unavailableReason(holders, holders.abilities.getByParentAndAbility(job, ability), atk);
+    },
+    attackId(name: string) {
+      return holders.bossAttacks.getByName(name)[0].id;
     },
     getGoodTimeForAbility(job: string, ability: string, name: string) {
       const atk = holders.bossAttacks.getByName(name)[0];
@@ -140,6 +173,12 @@ function playRaw(data: PlayData) {
       return Utils.formatTime(time);
     },
   };
+}
+
+/** The plan setting "Shields carry over between hits" is on. */
+export function shieldsCarryOver(data: PlayData) {
+  (data as Record<string, unknown>).plan = { shieldsCarryOver: true } as PlanPlayData;
+  return data;
 }
 
 export function play(...data: PlayFn[]) {
@@ -179,6 +218,29 @@ export function tag(value: string) {
 export function type(value: DamageType) {
   return (data: PlayData, boss: BossPlayData) => {
     boss.type = value;
+    return boss;
+  };
+}
+
+/** The boss cannot be targeted when the attack lands. */
+export function untargetable(data: PlayData, boss: BossPlayData) {
+  boss.untargetable = true;
+  return boss;
+}
+
+/** These players are not healed before the attack: it hits them from what the hit before left. */
+export function notHealed(...jobIds: string[]) {
+  return (data: PlayData, boss: BossPlayData) => {
+    boss.notHealed = jobIds;
+    return boss;
+  };
+}
+
+/** Who the attack hits: job ids (the job names in specs) and groups such as "@tanks". */
+export function hits(pattern: HitPattern, ...targets: string[]) {
+  return (data: PlayData, boss: BossPlayData) => {
+    boss.hitPattern = pattern;
+    boss.hitTargets = targets;
     return boss;
   };
 }

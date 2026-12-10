@@ -48,6 +48,9 @@
 
   <article #content class="help-content" customScroll (click)="onContentClick($event)">
     <markdown [src]="url" (error)="onMarkdownError()"></markdown>
+    @if (section === referenceSection) {
+      <markdown class="help-reference" [data]="reference"></markdown>
+    }
 
     <div class="help-pager">
       @if (previous) {

@@ -26,8 +26,8 @@ import { FormsModule } from "@angular/forms";
 import { NzPopconfirmDirective } from "ng-zorro-antd/popconfirm";
 import { NzTooltipDirective } from "ng-zorro-antd/tooltip";
 import { NzRadioComponent } from "ng-zorro-antd/radio";
-import { NzInputNumberComponent } from "ng-zorro-antd/input-number";
 import { NzSelectComponent, NzOptionComponent } from "ng-zorro-antd/select";
+import { AmountInputComponent } from "../../../../components/amountInput/amountInput.component";
 import { DecimalPipe, DatePipe } from "@angular/common";
 
 /** A job as the section lists it. */
@@ -47,7 +47,7 @@ export interface JobOption {
     templateUrl: "./parties.component.html",
     styleUrls: ["../settings-section.css", "./parties.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [
+    imports: [AmountInputComponent, 
         NzSpaceCompactItemDirective,
         NzButtonComponent,
         NzWaveDirective,
@@ -59,7 +59,6 @@ export interface JobOption {
         NzPopconfirmDirective,
         NzTooltipDirective,
         NzRadioComponent,
-        NzInputNumberComponent,
         NzSelectComponent,
         NzOptionComponent,
         DecimalPipe,

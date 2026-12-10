@@ -1,7 +1,4 @@
-import {
-  calculateDefsForAttack,
-  calculateMitigationForAttack,
-} from "../../Defensives/functions";
+import { calculateMitigationForAllAttacks } from "../../Defensives/functions";
 import { MitigationForAttack, MitigationsResult } from "../../Defensives/types";
 import {
   IExportColumn,
@@ -17,16 +14,12 @@ import { BaseColumnTemplate, IColumnTemplate } from "../../TableModels";
  * parts of it: without this each of them works it all out again for every row.
  */
 export class MitigationCache {
-  private readonly byAttack = new Map<string, MitigationsResult>();
+  private byAttack?: Map<string, MitigationsResult>;
 
   get(data: Holders, attackId: string): MitigationsResult {
-    let result = this.byAttack.get(attackId);
-    if (!result) {
-      const defs = calculateDefsForAttack(data, attackId);
-      result = calculateMitigationForAttack(data, defs);
-      this.byAttack.set(attackId, result);
-    }
-    return result;
+    // every attack at once: with shields carrying over, each one depends on those before it
+    this.byAttack ||= calculateMitigationForAllAttacks(data);
+    return this.byAttack.get(attackId) ?? { mitigations: [], warnings: [] };
   }
 }
 

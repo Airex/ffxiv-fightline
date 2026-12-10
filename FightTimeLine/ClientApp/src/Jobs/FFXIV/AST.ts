@@ -293,6 +293,8 @@ const abilities = [
     cooldown: 1,
     xivDbId: 37031,
     abilityType: AbilityType.PartyDefense,
+    // Suntouched, 30 s; I believe a use spends it, so one Sun Sign per Neutral Sect
+    followUp: { of: "Neutral Sect", window: 30, once: true },
     statuses: [statuses.sunSign],
     levelAcquired: 100,
   },

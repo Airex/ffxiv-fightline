@@ -102,6 +102,18 @@
       </div>
 
       <div class="field">
+        <span class="label" id="boss-attack-hit-label">{{ "dialog.bossAttack.hit" | translate }}</span>
+        <hitPicker idPrefix="boss-attack-hit" [hit]="hit" [players]="data.players" (hitChange)="setHit($event)"></hitPicker>
+      </div>
+
+      <div class="field">
+        <label nz-checkbox [(ngModel)]="form.untargetable" aria-describedby="boss-attack-untargetable-hint">
+          {{ "dialog.bossAttack.untargetable" | translate }}
+        </label>
+        <p class="hint" id="boss-attack-untargetable-hint">{{ "dialog.bossAttack.untargetableHint" | translate }}</p>
+      </div>
+
+      <div class="field">
         <label class="label" for="boss-attack-tags">{{ "dialog.bossAttack.tags" | translate }}</label>
         <nz-select nzId="boss-attack-tags" nzMode="tags" [nzTokenSeparators]="[',']"
           [nzPlaceHolder]="'dialog.bossAttack.tagsPlaceholder' | translate" [(ngModel)]="form.tags">
@@ -120,8 +132,8 @@
         </div>
         <div class="field damage">
           <label class="label" for="boss-attack-damage">{{ "dialog.bossAttack.rawDamage" | translate }}</label>
-          <nz-input-number class="damage-input" nzId="boss-attack-damage" [nzMin]="0" [nzStep]="1000" [nzPrecision]="0"
-            [nzPlaceHolder]="'dialog.bossAttack.notSet' | translate" [(ngModel)]="form.rawDamage"></nz-input-number>
+          <amount-input class="damage-input" inputId="boss-attack-damage"
+            [placeholder]="'dialog.bossAttack.notSet' | translate" [(ngModel)]="form.rawDamage"></amount-input>
         </div>
       </div>
 

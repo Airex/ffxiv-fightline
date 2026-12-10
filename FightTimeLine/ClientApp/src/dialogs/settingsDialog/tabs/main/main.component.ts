@@ -15,6 +15,8 @@ import { ɵNzTransitionPatchDirective } from "ng-zorro-antd/core/transition-patc
 import { NzCheckboxComponent } from "ng-zorro-antd/checkbox";
 import { FormsModule } from "@angular/forms";
 import { TranslatePipe } from "@ngx-translate/core";
+import { NzRadioComponent, NzRadioGroupComponent } from "ng-zorro-antd/radio";
+import { ATTACK_COLOR_CHOICES } from "../../../../pages/fightline/view/view.model";
 
 /** The filter and the view that new and imported plans start with. */
 @Component({
@@ -22,7 +24,7 @@ import { TranslatePipe } from "@ngx-translate/core";
     templateUrl: "./main.component.html",
     styleUrls: ["../settings-section.css", "./main.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [NzSpaceCompactItemDirective, NzButtonComponent, ɵNzTransitionPatchDirective, NzCheckboxComponent, FormsModule, TranslatePipe]
+    imports: [NzSpaceCompactItemDirective, NzButtonComponent, ɵNzTransitionPatchDirective, NzCheckboxComponent, NzRadioGroupComponent, NzRadioComponent, FormsModule, TranslatePipe]
 })
 export class SettingsDialogMainTabComponent {
   @Input({ required: true }) main: IMainSettings;
@@ -30,6 +32,7 @@ export class SettingsDialogMainTabComponent {
   readonly abilityGroups = ABILITY_FILTER_GROUPS;
   readonly damageTypes = DAMAGE_TYPES;
   readonly viewOptions = VIEW_OPTIONS;
+  readonly attackColorChoices = ATTACK_COLOR_CHOICES;
 
   // the settings service fills these from the defaults, so they are always there
   get abilities(): IAbilityFilter {

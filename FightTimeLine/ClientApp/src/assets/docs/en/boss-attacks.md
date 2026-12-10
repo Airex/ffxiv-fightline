@@ -8,11 +8,13 @@ Double-click an empty spot of the boss row to add an attack, or double-click an 
 | --- | --- |
 | **Attack name** | Shown on the timeline. Attacks with the same name are listed as *Similar*. |
 | **Damage type** | *Physical*, *Magical* or *Unaspected*. Mitigation that works only on one type is counted only for that type. |
+| **Hits** | Who the attack hits. **Raidwide**: everyone takes the full damage. **Targeted**: each player picked takes the full damage. **Stack**: the players picked share the damage evenly. Pick players, or groups: **Boss's target** (the tank the boss targets when the attack lands, *Provoke* included), **Tanks**, **Healers** and **DPS**. A boss template keeps the groups but not the players, who are the plan's own. An attack with nobody picked hits no one, and is listed under the warnings (the red ⚠ button), as is an attack on the boss's target when the boss has none. |
+| **Boss can't be targeted** | Tick it for an attack the boss makes while it cannot be targeted, as during an intermission. Reprisal, Feint, Addle and Dismantle do nothing against it, and a use of them for it is warned about. |
 | **Time** | `mm:ss` from the pull; `m:ss` or a number of seconds works too. Scroll the mouse wheel over the field to change it by 1 second. Hold **Shift** to change it by 10 seconds, or **Ctrl** to change it by 1 minute. |
 | **Color** | Colours the attack on the timeline and in tables. The crossed-out circle takes the colour away. |
-| **Tags** | Labels you can filter by. Type any tag you like. Three tags also decide **who the attack hits** when mitigation is calculated: **Tank Buster** hits the boss's current target, **Share Damage** hits the tanks, and **AoE** hits everyone. |
+| **Tags** | Labels you can filter by. Type any tag you like. Who the attack hits is set under **Hits**. In plans from before **Hits** existed, the tags **Tank Buster**, **Share Damage** and **AoE** still decide it until you change **Hits**, and they are kept in step with it for older versions of the site. |
 | **Attack source** | Which enemy uses it, for fights with several enemies. |
-| **Raw damage** | Damage before mitigation. Needed for death warnings and HP numbers. |
+| **Raw damage** | Damage before mitigation. Needed for death warnings and HP numbers. Type it as `120000`, `120,000`, `300k` or `1.5k`. |
 | **Description** | Notes for your party, shown in the side panel and in tables. |
 
 - **Add** (for a new attack) or **Save** saves this attack. **Enter** in a field does the same. Saving an attack you did not change adds nothing to undo.

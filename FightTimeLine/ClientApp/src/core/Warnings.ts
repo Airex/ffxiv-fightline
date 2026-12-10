@@ -1,10 +1,12 @@
 import {
-  calculateDefsForAttack,
-  calculateMitigationForAttack,
+  calculateMitigationForAllAttacks,
+  followUpProblems,
+  FollowUpProblem,
+  usagesWithoutCharge,
 } from "./Defensives/functions";
-import { DefsCalcResultAbility, Warning } from "./Defensives/types";
+import { DefsCalcResultAbility, MitigationsResult, Warning } from "./Defensives/types";
 import { Holders } from "./Holders";
-import { BossAttackMap } from "./Maps";
+import { AbilityUsageMap, BossAttackMap } from "./Maps";
 import { Utils } from "./Utils";
 
 export namespace Warnings {
@@ -30,19 +32,60 @@ export namespace Warnings {
     } as Warning;
   }
 
+  /** A player who dies to an attack: one warning for each attack and player. */
   export function deathWarning(
     overkill: string,
     overkillPercent: string,
     icon: string,
-    source: string
+    jobId: string,
+    attackId: string
   ): Warning {
     return {
-      id: `death_${source}`,
+      id: `death_${attackId}_${jobId}`,
       message: `Death. Overkill: ${overkill} (${overkillPercent}%)`,
       category: "Mitigation",
-      type: "warning",
+      type: "death",
       icon,
-      source,
+      source: attackId,
+      jobId,
+    };
+  }
+
+  /** A boss debuff used for an attack the boss makes while it cannot be targeted. */
+  export function bossUntargetable(a: DefsCalcResultAbility, attack: BossAttackMap): Warning {
+    return {
+      id: `untargetable_${a.id}_${attack.id}`,
+      message: `No effect: the boss cannot be targeted @ ${attack.offset}`,
+      category: "Mitigation",
+      type: "warning",
+      icon: a.ability.icon,
+      source: a.id,
+    };
+  }
+
+  export function noChargeLeft(u: AbilityUsageMap): Warning {
+    return {
+      id: `no_charge_${u.id}`,
+      message: `No charge left @ ${u.offset}`,
+      category: "Mitigation",
+      type: "warning",
+      icon: u.ability.ability.icon,
+      source: u.id,
+    };
+  }
+
+  /** A follow-up ability (Divine Caress, Sun Sign, Consolation) its parent does not allow there. */
+  export function followUp(p: FollowUpProblem): Warning {
+    return {
+      id: `follow_up_${p.usage.id}`,
+      message:
+        p.kind === "again"
+          ? `Already used after ${p.parent} @ ${p.usage.offset}`
+          : `Only within ${p.window} s after ${p.parent} @ ${p.usage.offset}`,
+      category: "Mitigation",
+      type: "warning",
+      icon: p.usage.ability.ability.icon,
+      source: p.usage.id,
     };
   }
 
@@ -57,21 +100,44 @@ export namespace Warnings {
     };
   }
 
-  export function collectWarnings(holders: Holders): Warning[] {
-    const warnings = holders.bossAttacks.getAll().reduce((acc, it) => {
-      const defs = calculateDefsForAttack(holders, it.id);
-      const mitigations = calculateMitigationForAttack(holders, defs);
-      return mitigations.warnings.reduce((acc1, w) => {
-        acc[w.id] = w;
-        return acc1;
-      }, acc);
-    }, {} as Record<string, Warning>);
+  /**
+   * A targeted or stack attack that hits nobody, so its damage counts for no one: nobody is
+   * picked (or only players the plan no longer has), or only the boss's target is picked and
+   * the boss has no target when it lands.
+   */
+  export function nobodyHit(attack: BossAttackMap, noBossTarget: boolean): Warning {
+    return {
+      id: `nobody_hit_${attack.id}`,
+      message: noBossTarget
+        ? `Hits nobody: the boss has no target @ ${attack.offset}`
+        : `Hits nobody: pick who it hits @ ${attack.offset}`,
+      category: "Mitigation",
+      type: "warning",
+      icon: "/assets/images/enemy.png",
+      source: attack.id,
+    };
+  }
+
+  /** @param results the results of the whole plan, when they are worked out already */
+  export function collectWarnings(
+    holders: Holders,
+    results: ReadonlyMap<string, MitigationsResult> = calculateMitigationForAllAttacks(holders)
+  ): Warning[] {
+    const warnings: Record<string, Warning> = {};
+    for (const mitigations of results.values()) {
+      for (const w of mitigations.warnings) {
+        warnings[w.id] = w;
+      }
+    }
+    for (const u of usagesWithoutCharge(holders)) {
+      const w = noChargeLeft(u);
+      warnings[w.id] = w;
+    }
+    for (const p of followUpProblems(holders)) {
+      const w = followUp(p);
+      warnings[w.id] = w;
+    }
     const rawWarnings = Object.values(warnings);
-    // console.log(
-    //   rawWarnings
-    //     .map((w) => w.message)
-    //     .join("\n")
-    // );
 
     return rawWarnings;
   }

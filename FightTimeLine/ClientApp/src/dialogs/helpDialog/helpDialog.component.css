@@ -189,3 +189,15 @@
     padding: 0 0 8px;
   }
 }
+
+/* the generated mitigation reference: small icons before the ability names */
+.help-content ::ng-deep .help-reference td img {
+  height: 20px;
+  margin-right: 4px;
+  vertical-align: -5px;
+  width: 20px;
+}
+
+.help-content ::ng-deep .help-reference td:nth-child(2) {
+  text-align: right;
+}

@@ -1,3 +1,4 @@
+import { marker } from "@biesbjerg/ngx-translate-extract-marker";
 import Effects from "../../core/Defensives/effects";
 import { SharedOverlapStrategy } from "../../core/Overlap";
 import {
@@ -16,6 +17,8 @@ import { withTankSharedAbilities } from "./shared";
 import { abilityRemovedTrait, abilityTrait } from "./traits";
 
 class ShakeItOffMitigationModifier implements IMitigator {
+  /** Shown in the help's mitigation reference. */
+  static readonly noteKey = marker("help.reference.note.shakeItOff");
   constructor(private value: number) {}
 
   apply(context: MitigationVisitorContext) {
@@ -46,6 +49,8 @@ class ShakeItOffMitigationModifier implements IMitigator {
 }
 
 class ShakeItOffAbilityConsumedModifier implements IMitigatorOverride {
+  /** Shown in the help's mitigation reference. */
+  static readonly noteKey = marker("help.reference.note.endedByShakeItOff");
   apply(context: MitigationVisitorContext, original: IMitigator) {
     const orig = context.holders.itemUsages.get(context.sourceAbilityId);
     const ab = context.holders.abilities.getByParentAndAbility(

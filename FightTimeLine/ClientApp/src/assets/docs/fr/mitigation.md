@@ -10,7 +10,7 @@ Un tableau avec une ligne par joueur touché par l'attaque :
 - **Bouclier** : les boucliers sur ce joueur, en part de ses PV ;
 - **Hausse PV** : les PV max supplémentaires apportés par des effets, s'il y en a.
 
-Qui est touché dépend des étiquettes de l'attaque. **Tank Buster** touche la cible actuelle du boss, **Share Damage** touche les tanks, et **AoE** touche tout le monde. Voir [Attaques du boss et phases](#boss-attacks).
+Qui est touché se règle sous **Cibles**, dans la fenêtre de l’attaque ou en haut de son panneau latéral : tout le monde, les joueurs choisis, ou un package partagé par les joueurs choisis. Voir [Attaques du boss et phases](#boss-attacks).
 
 Sous le tableau, **Warnings** (avertissements) liste les problèmes de cette attaque :
 
@@ -21,8 +21,30 @@ Sous le tableau, **Warnings** (avertissements) liste les problèmes de cette att
 | *Death. Overkill: …* | Avec cette atténuation et ces boucliers, le joueur ne survit pas. Les nombres indiquent de combien. |
 | *Duplicate mitigation* | Le même effet est utilisé deux fois sur la même cible et ne se cumule pas. |
 | *Cant use on self* | La capacité ne peut être utilisée que sur quelqu'un d'autre, mais sa cible est le joueur qui l'utilise. |
+| *No effect: the boss cannot be targeted* | Rétorsion, Restreinte, Embrouillement ou Brise-arme est utilisée pour une attaque marquée **Boss non ciblable**, où elle n'a aucun effet. |
+| *No charge left* | Une capacité à charges, comme Oblation, est utilisée plus souvent que ses charges ne le permettent. |
+| *Only within … after …* | Une capacité de suite est utilisée sans sa capacité d'origine dans la fenêtre précédente : Caresse divine dans les 30 s après Tempérance, Signe sol dans les 30 s après Adepte de la neutralité, Dictame dans les 22 s après Invocation Séraphin, tant que Séraphin est là. |
+| *Already used after …* | Une deuxième Caresse divine ou un deuxième Signe sol après la même Tempérance ou le même Adepte de la neutralité, qui n'en permet qu'un. |
 
 Les nombres sont des estimations calculées à partir des statistiques des jobs et des valeurs connues des capacités. Vérifiez-les sur un vrai pull avant de vous y fier.
+
+## Boucliers sur plusieurs coups
+
+**Calcul → Boucliers conservés entre les coups**, dans la barre du haut, décide comment un bouclier compte quand plusieurs attaques tombent pendant qu'il est actif.
+
+- **Activé** : chaque coup use les boucliers des joueurs touchés des dégâts qui restent après atténuation, et le coup suivant ne compte que ce qu'il en reste. Le bouclier qui expire le premier est usé en premier, et un bouclier épuisé disparaît. **Bouclier** indique ce qui reste au moment du coup.
+- **Désactivé** : chaque bouclier compte en entier à chaque coup.
+
+Le réglage est enregistré avec le plan : tous ceux qui l'ouvrent ou planifient avec vous voient les mêmes morts. Les nouveaux plans démarrent avec le réglage activé. Les plans enregistrés avant son existence s'ouvrent avec le réglage désactivé, pour que leurs avertissements ne changent pas.
+
+## PV sur plusieurs coups
+
+Par défaut, chaque coup part des PV pleins, comme si les soigneurs remettaient tout le monde au maximum entre deux. Quand un joueur n’est pas soigné avant un coup, marquez-le : ce coup part alors des PV que le coup précédent du joueur a laissés, et une mort montre où les PV s’épuisent.
+
+- Avec **Affichage → Barres de PV**, cliquez sur la barre d’un joueur pour marquer le coup, et cliquez à nouveau pour retirer la marque. Ctrl+clic marque le coup pour tous ceux qu’il atteint. Une petite chaîne relie une barre marquée à la précédente.
+- Dans le panneau latéral de l’attaque, le bouton chaîne à côté de chaque joueur dans **Atténuations** fait de même, y compris sans les barres.
+
+Les marques sont gardées avec l’attaque dans le plan et comptent que les barres soient affichées ou non. Les modèles de boss sont enregistrés sans elles.
 
 ## Défenses actives
 
@@ -33,6 +55,10 @@ Les cooldowns actifs pendant l'attaque, regroupés par job, avec le moment où c
 Les cooldowns qui **ne sont pas en recharge** à ce moment et qui pourraient encore être utilisés. Cliquez sur l'un d'eux pour le placer à un bon moment avant l'attaque.
 
 **Solo** et **Groupe** au-dessus de chaque liste affichent les capacités monocibles et les capacités de groupe. Désactivez l'un ou l'autre pour raccourcir la liste.
+
+## Non disponibles
+
+Les défenses qui ne peuvent pas couvrir cette attaque, grisées, chacune avec la raison : en recharge et prête à une heure donnée, plus de charge, ou une recharge partagée avec une autre capacité (comme Intuition fougueuse et Exaltation naissante). **Solo** et **Groupe** de *Défenses disponibles* filtrent aussi cette liste. Désactivez-la avec **Affichage → Défenses non disponibles**.
 
 ## Tous les avertissements d'un coup
 

@@ -19,6 +19,12 @@ import * as AddDowntimeCommand from "./commands/AddDowntimeCommand";
 import * as ChangeAbilitySettingsCommand from "./commands/ChangeAbilitySettingsCommand";
 import * as ChangeJobStats from "./commands/ChangeJobStats";
 import * as SwitchTargetCommand from "./commands/SwitchTargetCommand";
+import { PlanSetting, SetPlanSettingCommand } from "./commands/SetPlanSettingCommand";
+import { buildHpBars, HpBar, hpBarItem } from "./Survival/HpBars";
+import { AttackHit, sameHit, withHit } from "./HitPattern";
+import { lethalPlayerNames, showsLethalAttacks } from "./Survival/Lethal";
+import { MitigationsResult } from "./Defensives/types";
+import { isLevelInRange } from "./Defensives/functions";
 import * as RemoveAbilityCommand from "./commands/RemoveAbilityCommand";
 import * as AddAbilityCommand from "./commands/AddAbilityCommand";
 import * as AddBatchAttacksCommand from "./commands/AddBatchAttacksCommand";
@@ -89,6 +95,12 @@ export class FightTimeLineController {
 
   canUndoChanged = new EventEmitter<void>();
 
+  /**
+   * Something in the plan may have changed: a command here, undo, redo, a change of
+   * another client, a load. For what is worked out from the whole plan, like warnings.
+   */
+  planChanged = new EventEmitter<void>();
+
   canRedoChanged = new EventEmitter<void>();
 
   constructor(
@@ -121,6 +133,7 @@ export class FightTimeLineController {
       this.canRedoChanged.emit();
       this.canUndoChanged.emit();
       this.hasChanges = true;
+      this.planChanged.emit();
     });
     this.commandStorage.executed.subscribe((op: ILocalOp) => {
       this.commandExecuted.emit(op);
@@ -229,6 +242,124 @@ export class FightTimeLineController {
     this.applyFilter();
   }
 
+  /** Set by the page: on a phone the HP bars are drawn as dots. */
+  phoneLayout = false;
+  /** Set by the page: the line of an HP bar's tooltip that says what a click does, in the UI language. */
+  hpBarHint = "";
+  private survival?: ReadonlyMap<string, MitigationsResult>;
+  private hpBarsById = new Map<string, HpBar>();
+
+  /**
+   * The results of the whole plan, worked out with the warnings once the plan stops changing.
+   * The HP bars are drawn from them: the timeline works nothing out itself.
+   */
+  setSurvival(results: ReadonlyMap<string, MitigationsResult>): void {
+    this.survival = results;
+    this.drawHpBars(!!this.presenterManager.view?.hpBars);
+    this.markLethalAttacks(showsLethalAttacks(this.presenterManager.view));
+  }
+
+  /** Outlines the attacks that kill, as the warnings panel lists the deaths; with `on` false, none. */
+  private markLethalAttacks(on: boolean): void {
+    const changed = this.holders.bossAttacks
+      .getAll()
+      .filter((attack) =>
+        attack.setLethal(on && this.survival ? lethalPlayerNames(this.holders, this.survival.get(attack.id)) : [])
+      );
+    if (changed.length) {
+      this.holders.bossAttacks.update(changed);
+    }
+  }
+
+  private drawHpBars(on: boolean): void {
+    if (!on || !this.survival) {
+      this.hpBarsById.clear();
+      this.holders.hpBars.clear();
+      return;
+    }
+    const bars = buildHpBars(this.holders, this.survival);
+    this.hpBarsById = new Map(bars.map((bar) => [bar.id, bar]));
+    const items = bars
+      .map((bar) => {
+        // a job removed since the results were worked out has no row any more
+        const job = this.holders.jobs.get(bar.jobId);
+        return job && hpBarItem(bar, job.actorName || job.translated, this.phoneLayout, this.hpBarHint);
+      })
+      .filter(Boolean);
+    this.holders.hpBars.set(items);
+  }
+
+  /**
+   * A click on an HP bar: marks its player as not healed before the bar's first hit, or
+   * takes the mark away. With `wholeHit` (Ctrl+click) every player the hit reaches is
+   * marked the same way.
+   */
+  clickHpBar(barId: string, wholeHit: boolean): void {
+    const bar = this.hpBarsById.get(barId);
+    if (!bar) {
+      return;
+    }
+    const attackId = bar.attackIds[0];
+    const reached = this.survival?.get(attackId)?.mitigations.map((m) => m.id);
+    const jobIds = wholeHit && reached?.length ? reached : [bar.jobId];
+    this.setNotHealed(attackId, jobIds, !bar.notHealed);
+  }
+
+  /** Who the attack hits, as one undoable change of the attack; its tags are set to match. */
+  setAttackHit(attackId: string, hit: AttackHit): void {
+    const attack = this.holders.bossAttacks.get(attackId);
+    if (!attack || sameHit(attack.hit, hit)) {
+      return;
+    }
+    this.commandStorage.execute(
+      new ChangeBossAttackCommand.ChangeBossAttackCommand(attackId, withHit(attack.attack, hit), false, true)
+    );
+  }
+
+  /** Whether the player is healed before the attack, as one undoable change of the attack. */
+  setNotHealed(attackId: string, jobIds: string[], notHealed: boolean): void {
+    const attack = this.holders.bossAttacks.get(attackId);
+    if (!attack) {
+      return;
+    }
+    const current = attack.attack.notHealed || [];
+    const next = notHealed
+      ? current.concat(jobIds.filter((id, i) => !current.includes(id) && jobIds.indexOf(id) === i))
+      : current.filter((id) => !jobIds.includes(id));
+    if (next.length === current.length && next.every((id, i) => id === current[i])) {
+      return;
+    }
+    // the attack is replaced: merged into it, a shorter list would keep the old names
+    const { notHealed: _, ...rest } = attack.attack;
+    this.commandStorage.execute(
+      new ChangeBossAttackCommand.ChangeBossAttackCommand(
+        attackId,
+        next.length ? { ...rest, notHealed: next } : rest,
+        false,
+        true
+      )
+    );
+  }
+
+  /** Turns a plan setting on or off, for everyone who follows the plan. */
+  setPlanSetting(setting: PlanSetting, value: boolean): void {
+    const prev = !!this.holders[setting];
+    if (prev !== value) {
+      this.commandStorage.execute(new SetPlanSettingCommand(setting, prev, value));
+    }
+  }
+
+  /**
+   * The settings a new plan starts with. They are stored as commands, so everyone who
+   * opens the plan before it is saved gets them too. Plans saved before a setting
+   * existed do not get it: they open with it off.
+   */
+  applyNewPlanDefaults(): void {
+    this.commandStorage.execute(
+      new SetPlanSettingCommand("shieldsCarryOver", !!this.holders.shieldsCarryOver, true, false)
+    );
+  }
+
   attachPreset(name, preset) {
     this.commandStorage.execute(
       new AttachPresetCommand.AttachPresetCommand(name, preset)
@@ -332,19 +463,110 @@ export class FightTimeLineController {
       });
 
       if (!overlap) {
+        const add = new AddAbilityCommand.AddAbilityCommand(
+          id || this.idgen.getNextId(M.EntryType.AbilityUsage),
+          null,
+          map.job.id,
+          map.ability.name,
+          time,
+          loaded,
+          JSON.parse(settings)
+        );
+        // placed by hand, not loaded from a save or a log: its follow-ups too, as one step to undo
+        const followUps = loaded ? [] : this.followUpsToAdd(map, time);
         this.commandStorage.execute(
-          new AddAbilityCommand.AddAbilityCommand(
-            id || this.idgen.getNextId(M.EntryType.AbilityUsage),
-            null,
-            map.job.id,
-            map.ability.name,
-            time,
-            loaded,
-            JSON.parse(settings)
-          )
+          followUps.length ? new CombinedCommand.CombinedCommand([add, ...followUps]) : add
         );
       }
     }
+  }
+
+  private get addsFollowUps(): boolean {
+    return !!this.settingsService.load().main?.addFollowUps;
+  }
+
+  /** The follow-ups of the job's abilities whose parent is `parent`, at the job's level. */
+  private followUpsOf(parent: AbilityMap): AbilityMap[] {
+    const level = this.presenterManager.fightLevel;
+    return this.holders.abilities
+      .getByParentId(parent.job.id)
+      .filter(
+        (it) =>
+          it.ability?.followUp?.of.toUpperCase() === parent.ability.name.toUpperCase() &&
+          isLevelInRange([it.ability.levelAcquired, it.ability.levelRemoved], level)
+      );
+  }
+
+  /**
+   * With Settings → Add follow-up abilities automatically, the follow-ups of an ability placed
+   * at `time`, each in the middle of its window, unless one is in that window already or it
+   * cannot be placed there.
+   */
+  private followUpsToAdd(parent: AbilityMap, time: Date): AddAbilityCommand.AddAbilityCommand[] {
+    if (!this.addsFollowUps) {
+      return [];
+    }
+    const start = time.valueOf();
+    return this.followUpsOf(parent).flatMap((it) => {
+      const window = it.ability.followUp.window * 1000;
+      const inWindow = this.holders.itemUsages
+        .getByAbility(it.id)
+        .some((u) => u.startAsNumber >= start && u.startAsNumber < start + window);
+      const at = new Date(start + Math.floor(it.ability.followUp.window / 2) * 1000);
+      const overlap = it.ability.overlapStrategy.check({
+        ability: it.ability,
+        globalStart: new Date(startOffsetConst),
+        holders: this.holders,
+        jobAbilityId: it.id,
+        itemUsageId: undefined,
+        start: at,
+        end: new Date(at.valueOf() + it.ability.cooldown * 1000),
+      });
+      if (inWindow || overlap) {
+        return [];
+      }
+      return [
+        new AddAbilityCommand.AddAbilityCommand(
+          this.idgen.getNextId(M.EntryType.AbilityUsage),
+          null,
+          it.job.id,
+          it.ability.name,
+          at,
+          false,
+          null
+        ),
+      ];
+    });
+  }
+
+  /**
+   * With Settings → Add follow-up abilities automatically, the uses of follow-ups that deleting
+   * the uses `removed` leaves without a parent: those in a removed use's window that no use of
+   * the parent left over allows.
+   */
+  private followUpsToRemove(removed: string[]): string[] {
+    if (!this.addsFollowUps) {
+      return [];
+    }
+    const gone = new Set(removed);
+    const result = new Set<string>();
+    for (const usage of this.holders.itemUsages.getByIds(removed)) {
+      const parent = usage.ability;
+      const left = this.holders.itemUsages
+        .getByAbility(parent.id)
+        .filter((u) => !gone.has(u.id))
+        .map((u) => u.startAsNumber);
+      for (const it of this.followUpsOf(parent)) {
+        const window = it.ability.followUp.window * 1000;
+        const covered = (t: number, starts: number[]) => starts.some((p) => p <= t && t < p + window);
+        this.holders.itemUsages
+          .getByAbility(it.id)
+          .filter((u) => !gone.has(u.id))
+          .filter((u) => covered(u.startAsNumber, [usage.startAsNumber]) && !covered(u.startAsNumber, left))
+          .forEach((u) => result.add(u.id));
+      }
+    }
+    return [...result];
   }
 
   addBossAttack(id: string, bossAbility: M.IBossAbility): void {
@@ -966,7 +1188,7 @@ export class FightTimeLineController {
       ...this.holders.stances.getByIds(selected).map((x) => x.id),
       ...this.holders.bossAttacks.getByIds(selected).map((x) => x.id),
     ];
-    for (const r of toRemove) {
+    for (const r of [...toRemove, ...this.followUpsToRemove(toRemove)]) {
       this.notifyRemove(r, false);
     }
     this.commandBag.evaluate();
@@ -1013,6 +1235,11 @@ export class FightTimeLineController {
 
       this.data.fight = fight;
       this.data.importedFrom = loadedData?.importedFrom;
+      // the bars of the plan that was here: the new one's are drawn once it is worked out
+      this.survival = undefined;
+      this.holders.hpBars.clear();
+      // off for a plan saved before the setting existed; a new plan's command turns it on
+      this.holders.shieldsCarryOver = loadedData?.shieldsCarryOver === true;
 
       this.holders.jobs.clear();
       this.holders.abilities.clear();
@@ -1280,6 +1507,10 @@ export class FightTimeLineController {
       this.holders.bossAttacks.setVertical(view.verticalBossAttacks);
     }
 
+    if (this.presenterManager.view.attackColorBy !== this.viewCopy.attackColorBy || force) {
+      this.holders.bossAttacks.redraw();
+    }
+
     if (
       this.presenterManager.view.compactView !== this.viewCopy.compactView ||
       force
@@ -1303,6 +1534,17 @@ export class FightTimeLineController {
       this.availabilityController.setAbilityAvailabilityView(
         view.showAbilityAvailablity
       );
+    }
+
+    if (this.presenterManager.view.hpBars !== this.viewCopy.hpBars || force) {
+      this.drawHpBars(!!view.hpBars);
+    }
+
+    if (
+      showsLethalAttacks(this.presenterManager.view) !== showsLethalAttacks(this.viewCopy) ||
+      force
+    ) {
+      this.markLethalAttacks(showsLethalAttacks(view));
     }
 
     this.viewCopy = Object.assign({}, this.presenterManager.view);
@@ -1378,6 +1620,7 @@ export class FightTimeLineController {
     if (command) {
       this.commandStorage.executeRemote(command);
       this.hasChanges = true;
+      this.planChanged.emit();
     }
     return true;
   }

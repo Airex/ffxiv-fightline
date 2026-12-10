@@ -4,10 +4,13 @@ import { Utils } from "../Utils";
 import * as Models from "../Models";
 import { IForSidePanel, IMoveable } from "../Holders/BaseHolder";
 import * as _ from "lodash";
+import { AttackHit, HIT_PATTERNS, hitOf } from "../HitPattern";
 
 export interface IBossAttackMapData {
   vertical?: boolean;
   attack?: Models.IBossAbility;
+  /** The players the attack kills, when View → Lethal attacks marks it. Never saved. */
+  lethal?: string[];
 }
 
 export class BossAttackMap extends BaseMap<string, DataItem, IBossAttackMapData> implements IMoveable, IForSidePanel {
@@ -22,7 +25,26 @@ export class BossAttackMap extends BaseMap<string, DataItem, IBossAttackMapData>
     if (originalData?.attack?.tags !== undefined) {
       this.attack.tags = originalData.attack.tags && [...originalData.attack.tags];
     }
-    this.setItem(this.createBossAttack(this.id, data.attack, data.vertical));
+    // the same for the players and groups the attack hits
+    if (originalData?.attack?.hitTargets !== undefined) {
+      this.attack.hitTargets = originalData.attack.hitTargets && [...originalData.attack.hitTargets];
+    }
+    this.setItem(this.createBossAttack(this.id, data.attack, data.vertical, data.lethal));
+  }
+
+  /**
+   * Marks the attack as one that kills these players, or unmarks it with none.
+   * Set here, not merged: applyData would keep the names of a longer list.
+   * @returns whether the item changed
+   */
+  setLethal(names: string[]): boolean {
+    const next = names.length ? [...names] : undefined;
+    if ((this.data.lethal || []).join("\n") === (next || []).join("\n")) {
+      return false;
+    }
+    this.data.lethal = next;
+    this.onDataUpdate(this.data);
+    return true;
   }
 
   /**
@@ -87,8 +109,17 @@ export class BossAttackMap extends BaseMap<string, DataItem, IBossAttackMapData>
 
 
 
-  createBossAttack(id: string, attack: Models.IBossAbility, vertical: boolean): DataItem {
-    const cls = { bossAttack: true, vertical };
+  createBossAttack(id: string, attack: Models.IBossAbility, vertical: boolean, lethal?: string[]): DataItem {
+    const cls = { bossAttack: true, vertical, lethal: !!lethal?.length };
+    // the dot before the name: its damage type (the default, as before), its hit pattern, or none
+    // (every class is set either way: the item keeps the classes it had before)
+    const colorBy = this.presenter?.view?.attackColorBy || "damageType";
+    const pattern = hitOf(attack).pattern;
+    cls["colorBy-hitPattern"] = colorBy === "hitPattern";
+    cls["colorBy-none"] = colorBy === "none";
+    HIT_PATTERNS.forEach((p) => {
+      cls["hit-" + p] = colorBy === "hitPattern" && pattern === p;
+    });
     Object.keys(Models.DamageType).forEach((value) => {
       cls[value] = attack.type === Models.DamageType[value];
     });
@@ -106,7 +137,8 @@ export class BossAttackMap extends BaseMap<string, DataItem, IBossAttackMapData>
       className: this.buildClass(cls),
       selectable: true,
       // comes from saved data and is rendered as HTML
-      title: Utils.escapeHtml(attack.offset)
+      title: Utils.escapeHtml(attack.offset) +
+        (lethal?.length ? "<br>☠ " + lethal.map((n) => Utils.escapeHtml(n)).join(", ") : "")
     } as DataItem;
   }
 
@@ -122,16 +154,20 @@ export class BossAttackMap extends BaseMap<string, DataItem, IBossAttackMapData>
     return true;
   }
 
+  /** Who the attack hits: its hit pattern, or for an older attack what its tags say. */
+  public get hit(): AttackHit {
+    return hitOf(this.attack);
+  }
+
+  /** The attack hits the boss's target, as a tank buster does. */
   public get isTankBuster(): boolean {
-    return this.attack.tags && this.attack.tags.indexOf(Models.DefaultTags[0]) >= 0;
+    const hit = this.hit;
+    return hit.pattern !== "raidwide" && hit.targets.includes("@target");
   }
 
-  public get isAoe(): boolean {
-    return this.attack.tags && this.attack.tags.indexOf(Models.DefaultTags[1]) >= 0;
-  }
-
+  /** The players it hits share the damage. */
   public get isShareDamage(): boolean {
-    return this.attack.tags && this.attack.tags.indexOf(Models.DefaultTags[2]) >= 0;
+    return this.hit.pattern === "stack";
   }
 
   canMove(overlapData: IOverlapCheckData): boolean {

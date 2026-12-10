@@ -34,7 +34,7 @@ function targetName(data: Holders, id: string): string {
 
 export function summarize(result: MitigationsResult, damageKnown: boolean): MitigationSummary {
   const dead = new Set(
-    result.warnings.filter((w) => w.id?.startsWith("death_")).map((w) => w.source)
+    result.warnings.filter((w) => w.type === "death").map((w) => w.jobId)
   );
   const targets = result.mitigations.map((m) => ({
     id: m.id,

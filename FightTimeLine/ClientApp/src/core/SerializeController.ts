@@ -3,6 +3,7 @@ import { Utils } from "./Utils";
 import * as Holders from "./Holders";
 import { JobMap, BossAttackMap, AbilityUsageMap } from "./Maps";
 import { ExportAbility, ExportData, ExportDataData } from "./ExportModels";
+import { templateTargets } from "./HitPattern";
 
 export class SerializeController {
   constructor(
@@ -106,6 +107,7 @@ export class SerializeController {
       importedFrom: this.data.importedFrom,
       view: this.presenter.view,
       level: this.presenter.fightLevel,
+      shieldsCarryOver: this.holders.shieldsCarryOver,
       jobs: this.serializeJobs(),
       abilityMaps: abilitymaps,
       abilities,
@@ -129,7 +131,11 @@ export class SerializeController {
     } as IFight;
   }
 
-  serializeBoss(): IBoss {
+  /**
+   * @param template for a boss template: what only this plan has (who is not healed
+   * before an attack, the players an attack hits) is left out; the groups it hits are kept.
+   */
+  serializeBoss(template = false): IBoss {
 
     // every attack, also those the current filter hides: the filter decides
     // what is shown, saving only what is shown would delete the rest
@@ -149,6 +155,12 @@ export class SerializeController {
             description: ab.attack.description,
             color: ab.attack.color,
             rawDamage: ab.attack.rawDamage,
+            untargetable: ab.attack.untargetable,
+            hitPattern: ab.attack.hitPattern,
+            hitTargets: template
+              ? templateTargets(ab.attack.hitTargets)
+              : ab.attack.hitTargets?.length ? [...ab.attack.hitTargets] : undefined,
+            notHealed: template || !ab.attack.notHealed?.length ? undefined : [...ab.attack.notHealed],
             pinned: ab.attack.pinned,
             fflogsAttackSource: ab.attack.fflogsAttackSource,
           } as IBossAbility
@@ -285,6 +297,8 @@ export interface IFightSerializeData {
   view: IView;
   // level of the fight; fights saved by older versions do not have it
   level?: number;
+  /** Plan setting; missing in plans saved before it existed, which have it off. */
+  shieldsCarryOver?: boolean;
   // Id of the last command of the fight that is in the saved data: the commands stored
   // after it are executed on top when the fight is loaded. Fights saved by older versions
   // do not have it: for them it is the commands stored after the time of the save.

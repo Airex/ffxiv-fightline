@@ -4,7 +4,7 @@ Fight Time Line ist ein Planer für Kämpfe in Final Fantasy XIV. Du legst die A
 
 ## Wofür es gut ist
 
-- **Mitigation-Pläne.** Für jeden Boss-Angriff siehst du, welche Mitigations und Schilde ihn abdecken und wie hoch die gesamte Reduktion ist. Du bekommst eine Warnung, wenn jemand sterben würde.
+- **Mitigation-Pläne.** Für jeden Boss-Angriff siehst du, welche Mitigations und Schilde ihn abdecken und wie hoch die gesamte Mitigation ist. Du bekommst eine Warnung, wenn jemand sterben würde.
 - **Cooldown-Rotationen für Heiler und Tanks.** Jede Fähigkeit hat ihre eigene Zeile. Der Balken zeigt, wie lange der Effekt anhält und wie lange der Recast dauert. So siehst du, wann sie wieder bereit ist.
 - **Raid-Buffs abstimmen.** Schalte die *Schadens-Buffs-Heatmap* ein, um zu sehen, wo sich die Schadens-Buffs der Party überlagern.
 - **Aus einem echten Pull lernen.** Importiere einen Kampf aus FFLogs: Du bekommst die Boss-Angriffe und jede Fähigkeit, die deine Party tatsächlich eingesetzt hat, mit den echten Zeitpunkten.
@@ -13,7 +13,7 @@ Fight Time Line ist ein Planer für Kämpfe in Final Fantasy XIV. Du legst die A
 
 ## So ist der Bildschirm aufgebaut
 
-- **Obere Leiste.** *Job hinzufügen*, das **Menü** (☰), *Rückgängig*/*Wiederherstellen*, *Filter*, *Ansicht*, *Werkzeuge*, die Personen, die mit dir am Plan arbeiten, und rechts Hilfe, Design, Sprache, Einstellungen und dein Konto.
+- **Obere Leiste.** *Job hinzufügen*, das **Menü** (☰), *Rückgängig*/*Wiederherstellen*, *Filter*, *Ansicht*, *Berechnung*, *Werkzeuge*, die Personen, die mit dir am Plan arbeiten, und rechts Hilfe, Design, Sprache, Einstellungen und dein Konto.
 - **Boss-Zeile.** Der obere Streifen enthält die Angriffe des Bosses und die Phasen des Kampfes.
 - **Partybereich.** Darunter liegt eine Gruppe pro Job, mit einer Zeile pro Fähigkeit.
 - **Seitenleiste.** Klicke auf ein beliebiges Element, um rechts seine Details und Aktionen zu sehen.

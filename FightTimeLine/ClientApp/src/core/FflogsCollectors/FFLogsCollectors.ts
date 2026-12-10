@@ -125,7 +125,7 @@ export class BossAttacksCollector extends BaseCollector {
   getAttackGroup(data: FF.AbilityEvent): string {
     const key = `${data.ability.name}_${data.type}`;
 
-    let tk = this.attackTimestamps[key] || data.timestamp;
+    let tk = this.attackTimestamps[key] ?? data.timestamp;
 
     if (data.timestamp - tk > 1000) {
       tk = data.timestamp;
@@ -169,62 +169,58 @@ export class BossAttacksCollector extends BaseCollector {
   }
 
   process(): void {
-    const tbs = Object.values(this.bossAttacks)
+    const groups = Object.values(this.bossAttacks).filter((attacks) => attacks.length > 0);
+    const summed = new Map(groups.map((attacks) => [attacks, sumHits(attacks)] as const));
+
+    // a tank buster hits one or two players for most of their HP; then every attack of that name is one
+    const tbs = groups
       .filter((attacks) => {
-        return attacks.some((it) => {
-          if (FF.isDamageEvent(it)) {
-            return (
-              it.unmitigatedAmount > 0.8 * it.targetResources.maxHitPoints &&
-              attacks.length <= 2
-            );
-          }
-          return false;
-        });
+        const targets = summed.get(attacks);
+        return (
+          targets.size > 0 &&
+          targets.size <= 2 &&
+          [...targets.values()].some((t) => t.unmitigated > 0.8 * t.maxHp)
+        );
       })
       .map((it) => it[0].ability.name);
 
     const commands: AddBossAttackCommand[] = [];
 
-    Object.values(this.bossAttacks).forEach((attacks) => {
+    groups.forEach((attacks) => {
       const attack = attacks[0];
-
-      if (!attack) return;
+      const targets = summed.get(attacks);
       const date = Utils.getDateFromOffset(
         (attack.timestamp - this.context.parser.fight.start_time) / 1000
       );
       const tags: string[] = [];
 
-      if (attacks.length > 2) {
+      // the players hit, not the hits: an attack hitting one player three times is not an AoE.
+      // Casts have no damage, so for them it is the casts
+      const spread = targets.size > 0 ? targets.size : attacks.length;
+      if (spread > 2) {
         tags.push(M.DefaultTags[1]); // aoe tag
       }
       if (tbs.indexOf(attack.ability.name) >= 0) {
         tags.push(M.DefaultTags[0]); // tb tag
       }
 
-      const fflogsData = attacks.reduce((jobs, at) => {
-        if (FF.isDamageEvent(at)) {
-          const foundJob = this.context.parser.players.find(
-            (it1) => it1.id === at.targetID
-          );
-          if (foundJob) {
-            jobs[foundJob.rid] = {
-              amount: at.amount,
-              unmitigated: at.unmitigatedAmount,
-              mitigated: at.mitigated,
-              absorbed: at.absorbed,
-              multiplier: at.multiplier,
-            };
-          }
+      const fflogsData = {} as BossAttackFFlogs;
+      targets.forEach((t, targetId) => {
+        const foundJob = this.context.parser.players.find((it1) => it1.id === targetId);
+        if (foundJob) {
+          fflogsData[foundJob.rid] = {
+            amount: t.amount,
+            unmitigated: t.unmitigated,
+            mitigated: t.mitigated,
+            absorbed: t.absorbed,
+            multiplier: t.multiplier,
+            ...(t.hits > 1 ? { hits: t.hits } : {}),
+          };
         }
-        return jobs;
-      }, {} as BossAttackFFlogs);
+      });
 
-      const maxUnmitigated = attacks.reduce((max, at) => {
-        if (FF.isDamageEvent(at)) {
-          return Math.max(max, at.unmitigatedAmount);
-        }
-        return max;
-      }, 0);
+      // what the hardest hit player took in all, so several quick hits count as much as they hurt
+      const maxUnmitigated = [...targets.values()].reduce((max, t) => Math.max(max, t.unmitigated), 0);
 
       commands.push(
         new AddBossAttackCommand(
@@ -256,4 +252,51 @@ export class BossAttacksCollector extends BaseCollector {
         return M.DamageType.None;
     }
   }
+}
+
+/** What the hits of one attack did to one target, added up. */
+export interface TargetHits {
+  hits: number;
+  amount: number;
+  unmitigated: number;
+  mitigated?: number;
+  absorbed?: number;
+  /** The first hit's: the mitigation it had. */
+  multiplier?: number;
+  maxHp: number;
+}
+
+/**
+ * The damage events of one attack (its hits within a second), added up for each target.
+ * An attack that hits a player several times in that second counts all the hits, not the last.
+ */
+export function sumHits(events: FF.AbilityEvent[]): Map<number, TargetHits> {
+  const result = new Map<number, TargetHits>();
+  for (const e of events) {
+    if (!FF.isDamageEvent(e)) continue;
+    const t = result.get(e.targetID);
+    if (!t) {
+      result.set(e.targetID, {
+        hits: 1,
+        amount: e.amount || 0,
+        unmitigated: e.unmitigatedAmount || 0,
+        mitigated: e.mitigated,
+        absorbed: e.absorbed,
+        multiplier: e.multiplier,
+        maxHp: e.targetResources?.maxHitPoints || 0,
+      });
+      continue;
+    }
+    t.hits++;
+    t.amount += e.amount || 0;
+    t.unmitigated += e.unmitigatedAmount || 0;
+    t.mitigated = addOptional(t.mitigated, e.mitigated);
+    t.absorbed = addOptional(t.absorbed, e.absorbed);
+    t.maxHp = Math.max(t.maxHp, e.targetResources?.maxHitPoints || 0);
+  }
+  return result;
+}
+
+function addOptional(a: number | undefined, b: number | undefined): number | undefined {
+  return a === undefined && b === undefined ? undefined : (a || 0) + (b || 0);
 }

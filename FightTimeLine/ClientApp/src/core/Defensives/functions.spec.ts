@@ -4,9 +4,17 @@ import {
   createHolders,
   damage,
   aoe,
+  hp,
+  hits,
+  job,
   jobs,
+  notHealed,
   play,
+  shared,
+  shieldsCarryOver,
   target,
+  tb,
+  untargetable,
 } from "../../tests/testFunctions";
 import { DamageType, IBossAbility } from "../Models";
 import { Utils } from "../Utils";
@@ -16,6 +24,8 @@ import {
   getAvailabilitiesForAbility,
   getAvailableRangesForAbility,
   isLevelInRange,
+  usagesWithoutCharge,
+  walkCharges,
 } from "./functions";
 
 type Result = ReturnType<ReturnType<typeof play>["mitigate"]>;
@@ -87,6 +97,431 @@ describe("max HP increase", () => {
     // 1.2 * 1.1 = 1.32
     expect(of(result, "GNB").hpIncrease).toBe(0.32);
     expect(of(result, "SCH").hpIncrease).toBe(0);
+  });
+});
+
+describe("death", () => {
+  const isDead = (result: Result, job: string) =>
+    result.warnings.some((w) => w.type === "death" && w.jobId === job);
+
+  // a raidwide hit on a WAR under SCH Protraction (+10% max HP) and WHM Divine Caress (barrier)
+  const hit = (value: number) =>
+    play(
+      job("WAR", hp(100000)),
+      jobs.SCH("0:05", "Protraction", target("WAR")),
+      jobs.WHM("0:05", "Divine Caress"),
+      boss("0:10", "test", damage(value), aoe)
+    ).mitigate("test");
+
+  it("adds the barrier to the buffed max HP without scaling it by the buff", () => {
+    const war = of(hit(1), "WAR");
+    expect(war.hpIncrease).toBe(0.1);
+    expect(war.absorb).toBeGreaterThan(0);
+
+    // the most damage the WAR survives: 110 000 HP plus the barrier, before mitigation
+    const lethal = (100000 * 1.1 + war.absorb) / (1 - war.mitigation);
+
+    expect(isDead(hit(Math.floor(lethal * 0.999)), "WAR")).toBe(false);
+    expect(isDead(hit(Math.ceil(lethal * 1.001)), "WAR")).toBe(true);
+  });
+
+  it("splits shared damage between the tanks it hits", () => {
+    const hit = (value: number) =>
+      play(
+        job("WAR", hp(60000)),
+        job("PLD", hp(60000)),
+        job("WHM", hp(1000)),
+        boss("0:10", "test", damage(value), shared)
+      ).mitigate("test");
+
+    // 100 000 split in two is 50 000 for each tank (Tank Mastery is not modelled)
+    expect(isDead(hit(100000), "WAR")).toBe(false);
+    expect(isDead(hit(100000), "PLD")).toBe(false);
+    expect(isDead(hit(130000), "WAR")).toBe(true);
+    expect(hit(100000).mitigations.map((m) => m.id).sort()).toEqual(["PLD", "WAR"]);
+  });
+
+  it("gives no shield to a player without a barrier", () => {
+    const result = play(
+      job("WAR", hp(100)),
+      boss("0:10", "test", damage(1), aoe)
+    ).mitigate("test");
+
+    expect(of(result, "WAR").shield).toBe(0);
+    expect(of(result, "WAR").absorb).toBe(0);
+  });
+});
+
+describe("shields carried over between hits", () => {
+  // BLM Manaward: a barrier of 10% of max HP, 10 000 here, for 20 s
+  const manaward = jobs.BLM("0:00", "Manaward");
+  const blm = job("BLM", hp(100000));
+  const absorbAt = (result: Result) => of(result, "BLM").absorb;
+
+  it("counts every shield in full at every hit while the setting is off", () => {
+    const plan = play(
+      blm, manaward,
+      boss("0:05", "first", damage(6000), aoe),
+      boss("0:10", "second", damage(6000), aoe)
+    );
+    expect(absorbAt(plan.mitigate("first"))).toBe(10000);
+    expect(absorbAt(plan.mitigate("second"))).toBe(10000);
+  });
+
+  it("leaves what the first of two raidwides 5 s apart did not take", () => {
+    const plan = play(
+      shieldsCarryOver, blm, manaward,
+      boss("0:05", "first", damage(6000), aoe),
+      boss("0:10", "second", damage(6000), aoe),
+      boss("0:15", "third", damage(6000), aoe)
+    );
+    expect(absorbAt(plan.mitigate("first"))).toBe(10000);
+    expect(absorbAt(plan.mitigate("second"))).toBe(4000);
+    // drained by the second hit: gone before it runs out
+    expect(absorbAt(plan.mitigate("third"))).toBe(0);
+  });
+
+  it("drains the shield that runs out first, first", () => {
+    // SCH Succor: 10% of max HP for 30 s, so it outlasts Manaward
+    const plan = play(
+      shieldsCarryOver, blm, manaward,
+      job("SCH", hp(100000)),
+      jobs.SCH("0:00", "Succor"),
+      boss("0:05", "first", damage(12000), aoe),
+      boss("0:25", "after Manaward", damage(1), aoe)
+    );
+    expect(absorbAt(plan.mitigate("first"))).toBe(20000);
+    // Manaward took 10 000 and Succor the other 2 000
+    expect(absorbAt(plan.mitigate("after Manaward"))).toBe(8000);
+  });
+
+  it("drains only the shields of the players a hit reaches", () => {
+    const plan = play(
+      shieldsCarryOver,
+      job("WAR", hp(100000)),
+      blm,
+      job("SCH", hp(100000)),
+      jobs.SCH("0:00", "Succor"),
+      boss("0:05", "buster", damage(5000), tb),
+      boss("0:10", "raidwide", damage(1), aoe)
+    );
+    const war = of(plan.mitigate("buster"), "WAR");
+    const after = plan.mitigate("raidwide");
+    expect(of(after, "WAR").absorb).toBeCloseTo(10000 - 5000 * (1 - war.mitigation), 0);
+    expect(absorbAt(after)).toBe(10000);
+  });
+
+  it("kills with a hit that only the shield left over no longer covers", () => {
+    const deaths = (...setting: Parameters<typeof play>) =>
+      play(
+        ...setting, blm, manaward,
+        boss("0:05", "first", damage(9000), aoe),
+        boss("0:10", "second", damage(105000), aoe)
+      )
+        .warnings()
+        .filter((w) => w.type === "death" && w.jobId === "BLM");
+
+    // 100 000 HP and the full 10 000 barrier survive 105 000
+    expect(deaths()).toEqual([]);
+    // 100 000 HP and the 1 000 left do not
+    expect(deaths(shieldsCarryOver)).toHaveLength(1);
+  });
+});
+
+describe("hit patterns", () => {
+  const party = [job("PLD", hp(100000)), job("WAR", hp(100000)), job("WHM", hp(100000)), job("BLM", hp(100000))];
+  const hitIds = (result: Result) => result.mitigations.map((m) => m.id).sort();
+
+  it("hits everyone with a raidwide, whatever the tags say", () => {
+    const result = play(...party, boss("0:10", "test", damage(1000), tb, hits("raidwide"))).mitigate("test");
+    expect(hitIds(result)).toEqual(["BLM", "PLD", "WAR", "WHM"]);
+  });
+
+  it("hits each player picked with the full damage", () => {
+    const result = play(...party, boss("0:10", "test", damage(30000), hits("targeted", "WHM", "BLM"))).mitigate("test");
+
+    expect(hitIds(result)).toEqual(["BLM", "WHM"]);
+    expect(of(result, "BLM").damage).toBe(30000);
+  });
+
+  it("shares a stack evenly between the players picked, groups included", () => {
+    const result = play(...party, boss("0:10", "test", damage(30000), hits("stack", "@tanks", "WHM"))).mitigate("test");
+
+    expect(hitIds(result)).toEqual(["PLD", "WAR", "WHM"]);
+    expect(of(result, "WHM").damage).toBe(10000);
+  });
+
+  it("hits the boss's target, as a tank buster did", () => {
+    const plan = play(...party, boss("0:10", "picked", damage(1000), hits("targeted", "@target")), boss("0:20", "tagged", damage(1000), tb));
+    expect(hitIds(plan.mitigate("picked"))).toEqual(hitIds(plan.mitigate("tagged")));
+    expect(plan.mitigate("picked").mitigations).toHaveLength(1);
+  });
+
+  it("hits nobody and kills nobody when nobody is picked, and says so", () => {
+    const plan = play(...party, boss("0:10", "test", damage(1000000), hits("stack")));
+    expect(plan.mitigate("test").mitigations).toEqual([]);
+    expect(plan.warnings().filter((w) => w.type === "death")).toEqual([]);
+
+    const nobody = plan.warnings().filter((w) => w.id.startsWith("nobody_hit_"));
+    expect(nobody).toHaveLength(1);
+    expect(nobody[0].source).toBe(plan.attackId("test"));
+    expect(nobody[0].message).toMatch(/pick who it hits/);
+  });
+
+  it("says so too for players the plan no longer has", () => {
+    const plan = play(...party, boss("0:10", "test", damage(1000), hits("targeted", "SGE")));
+    expect(plan.warnings().filter((w) => w.id.startsWith("nobody_hit_"))).toHaveLength(1);
+  });
+
+  it("says when the boss has no target for an attack on its target", () => {
+    const plan = play(job("WHM", hp(100000)), job("BLM", hp(100000)), boss("0:10", "test", damage(1000), hits("targeted", "@target")));
+    const nobody = plan.warnings().filter((w) => w.id.startsWith("nobody_hit_"));
+    expect(nobody).toHaveLength(1);
+    expect(nobody[0].message).toMatch(/no target/);
+  });
+
+  it("does not warn about an attack that hits someone, or a raidwide", () => {
+    const plan = play(
+      ...party,
+      boss("0:10", "picked", damage(1000), hits("stack", "@healers")),
+      boss("0:20", "everyone", damage(1000), hits("raidwide"))
+    );
+    expect(plan.warnings().filter((w) => w.id.startsWith("nobody_hit_"))).toEqual([]);
+  });
+
+  it("does not warn in a plan without players", () => {
+    const plan = play(boss("0:10", "test", damage(1000), hits("stack")));
+    expect(plan.warnings().filter((w) => w.id.startsWith("nobody_hit_"))).toEqual([]);
+  });
+});
+
+describe("HP carried over between hits", () => {
+  const blm = job("BLM", hp(100000));
+  const at = (result: Result, jobId = "BLM") => of(result, jobId);
+
+  it("starts every hit from full HP when no hit is marked", () => {
+    const plan = play(
+      blm,
+      boss("0:05", "first", damage(30000), aoe),
+      boss("0:10", "second", damage(30000), aoe)
+    );
+    expect(at(plan.mitigate("second")).startHp).toBe(100000);
+    expect(at(plan.mitigate("second")).hpLeft).toBe(70000);
+    expect(at(plan.mitigate("second")).notHealed).toBeUndefined();
+  });
+
+  it("starts a marked hit from what the previous hit left", () => {
+    const plan = play(
+      blm,
+      boss("0:05", "first", damage(30000), aoe),
+      boss("0:10", "second", damage(30000), aoe, notHealed("BLM"))
+    );
+    const second = at(plan.mitigate("second"));
+    expect(second.notHealed).toBe(true);
+    expect(second.startHp).toBe(70000);
+    expect(second.hpLeft).toBe(40000);
+  });
+
+  it("goes on through a run of marked hits", () => {
+    const plan = play(
+      blm,
+      boss("0:05", "first", damage(30000), aoe),
+      boss("0:10", "second", damage(30000), aoe, notHealed("BLM")),
+      boss("0:15", "third", damage(30000), aoe, notHealed("BLM")),
+      boss("0:20", "healed", damage(30000), aoe)
+    );
+    expect(at(plan.mitigate("third")).hpLeft).toBe(10000);
+    // the run ends with a hit that is not marked
+    expect(at(plan.mitigate("healed")).startHp).toBe(100000);
+  });
+
+  it("kills with a hit only a player not healed dies to", () => {
+    const deaths = (...mods: Parameters<typeof boss>[2][]) =>
+      play(
+        blm,
+        boss("0:05", "first", damage(60000), aoe),
+        boss("0:10", "second", damage(60000), aoe, ...mods)
+      )
+        .warnings()
+        .filter((w) => w.type === "death" && w.jobId === "BLM");
+
+    expect(deaths()).toEqual([]);
+    expect(deaths(notHealed("BLM"))).toHaveLength(1);
+  });
+
+  it("leaves the players that are not marked at full HP", () => {
+    const plan = play(
+      blm,
+      job("SMN", hp(100000)),
+      boss("0:05", "first", damage(30000), aoe),
+      boss("0:10", "second", damage(30000), aoe, notHealed("SMN"))
+    );
+    const second = plan.mitigate("second");
+    expect(at(second, "SMN").startHp).toBe(70000);
+    expect(at(second, "BLM").startHp).toBe(100000);
+  });
+
+  it("goes on from a player's own previous hit, past hits that miss them", () => {
+    const plan = play(
+      job("WAR", hp(100000)),
+      blm,
+      boss("0:05", "raidwide", damage(30000), aoe),
+      boss("0:10", "buster", damage(50000), tb),
+      boss("0:15", "next", damage(1), aoe, notHealed("BLM"))
+    );
+    expect(at(plan.mitigate("next")).startHp).toBe(70000);
+  });
+
+  it("starts from full HP when a shield took the previous hit", () => {
+    const plan = play(
+      blm,
+      jobs.BLM("0:00", "Manaward"),
+      boss("0:05", "first", damage(6000), aoe),
+      boss("0:10", "second", damage(6000), aoe, notHealed("BLM"))
+    );
+    expect(at(plan.mitigate("second")).startHp).toBe(100000);
+  });
+
+  it("starts the first hit of a player from full HP, marked or not", () => {
+    const plan = play(blm, boss("0:05", "first", damage(30000), aoe, notHealed("BLM")));
+    expect(at(plan.mitigate("first")).startHp).toBe(100000);
+  });
+
+  it("takes the hits of one second as one, as the HP bars do", () => {
+    const plan = play(
+      blm,
+      boss("0:05", "a", damage(20000), aoe),
+      boss("0:05", "b", damage(20000), aoe),
+      boss("0:10", "next", damage(1), aoe, notHealed("BLM"))
+    );
+    expect(at(plan.mitigate("next")).startHp).toBe(60000);
+  });
+
+  it("works the same for one attack as for the whole plan", () => {
+    const plan = play(
+      blm,
+      boss("0:05", "first", damage(30000), aoe),
+      boss("0:10", "second", damage(30000), aoe, notHealed("BLM"))
+    );
+    const bar = plan.bars().find((b) => b.attacks.includes("second"));
+    expect(bar.startHp).toBe(at(plan.mitigate("second")).startHp);
+  });
+});
+
+describe("boss debuffs against an untargetable boss", () => {
+  const debuffs = (...mods: Parameters<typeof boss>[2][]) =>
+    play(
+      jobs.WAR("0:05", "Reprisal"),
+      jobs.DRG("0:05", "Feint"),
+      jobs.BLM("0:05", "Addle"),
+      boss("0:10", "test", damage(100000), aoe, ...mods)
+    ).mitigate("test");
+
+  it("count while the boss can be targeted", () => {
+    expect(of(debuffs(), "WAR").mitigation).toBeGreaterThan(0.2);
+  });
+
+  it("do not count, and each says so, while it cannot", () => {
+    const result = debuffs(untargetable);
+
+    expect(of(result, "WAR").mitigation).toBe(0);
+    expect(result.warnings.filter((w) => w.id.startsWith("untargetable_"))).toHaveLength(3);
+  });
+
+  it("leave other mitigation alone", () => {
+    const result = play(
+      jobs.WAR("0:05", "Rampart"),
+      jobs.WAR("0:06", "Reprisal"),
+      boss("0:10", "test", damage(100000), aoe, untargetable)
+    ).mitigate("test");
+
+    expect(of(result, "WAR").mitigation).toBe(0.2);
+  });
+});
+
+describe("unavailableReason", () => {
+  const time = (d?: Date) => (d ? Utils.formatTime(d) : undefined);
+
+  it("is null for an ability that can cover the attack", () => {
+    const p = play(jobs.WAR("0:05", "Rampart"), boss("2:00", "test", damage(1)));
+    expect(p.unavailable("WAR", "Rampart", "test")).toBeNull();
+  });
+
+  it("says when an ability on its cooldown is ready again", () => {
+    const p = play(jobs.WAR("0:05", "Rampart"), boss("0:40", "test", damage(1)));
+    const reason = p.unavailable("WAR", "Rampart", "test");
+
+    expect(reason.kind).toBe("cooldown");
+    expect(time(reason.readyAt)).toBe("01:35");
+  });
+
+  it("names the ability it shares its cooldown with", () => {
+    const p = play(
+      job("PLD"),
+      jobs.WAR("0:05", "Nascent Flash", target("PLD")),
+      boss("0:15", "test", damage(1))
+    );
+    const reason = p.unavailable("WAR", "Bloodwhetting", "test");
+
+    expect(reason.kind).toBe("shared");
+    expect(reason.kind === "shared" && reason.with.map((a) => a.ability.name)).toEqual(["Nascent Flash"]);
+    expect(time(reason.readyAt)).toBe("00:30");
+  });
+
+  it("says no charge is left for an ability with charges", () => {
+    const p = play(
+      jobs.DRK("0:05", "Oblation"),
+      jobs.DRK("0:06", "Oblation"),
+      boss("0:10", "test", damage(1))
+    );
+    expect(p.unavailable("DRK", "Oblation", "test").kind).toBe("charges");
+  });
+});
+
+describe("warnings of the whole plan", () => {
+  it("lists a death for each attack and player, pointing at the attack", () => {
+    const p = play(
+      job("WAR", hp(1000)),
+      job("WHM", hp(1000)),
+      boss("0:10", "first", damage(5000), aoe),
+      boss("0:30", "second", damage(5000), aoe)
+    );
+    const deaths = p.warnings().filter((w) => w.type === "death");
+
+    expect(deaths.map((w) => [w.source, w.jobId]).sort()).toEqual(
+      [
+        [p.attackId("first"), "WAR"],
+        [p.attackId("first"), "WHM"],
+        [p.attackId("second"), "WAR"],
+        [p.attackId("second"), "WHM"],
+      ].sort()
+    );
+  });
+});
+
+describe("walkCharges", () => {
+  const at = (s: number) => ({ start: new Date(startOffset + s * 1000), s });
+  const startOffset = Date.UTC(2020, 0, 1);
+
+  it("puts aside a use that finds no charge, without taking one", () => {
+    // two charges, 60 s each: the third use at 0:20 finds none, the one at 1:00 has the first back
+    const uses = [at(0), at(10), at(20), at(60)];
+    const { withoutCharge } = walkCharges(uses, { count: 2, cooldown: 60 });
+
+    expect(withoutCharge.map((u) => u.s)).toEqual([20]);
+  });
+
+  it("finds every use with a charge when they are far enough apart", () => {
+    // charges come back one at a time: 1:00 for the first, 2:00 for the second
+    const uses = [at(0), at(30), at(60), at(120)];
+    expect(walkCharges(uses, { count: 2, cooldown: 60 }).withoutCharge).toEqual([]);
+  });
+
+  it("starts from the initial count when the ability starts with fewer charges", () => {
+    const uses = [at(0), at(10)];
+    const { withoutCharge } = walkCharges(uses, { count: 2, initialCount: 1, cooldown: 60 });
+
+    expect(withoutCharge.map((u) => u.s)).toEqual([10]);
   });
 });
 
@@ -323,10 +758,7 @@ describe("availability of abilities with charges", () => {
       const check = createFightLine(job, name);
       seconds.forEach(check.use);
       expect(check.holders.itemUsages.getAll().length).toBe(seconds.length);
-      getAvailabilitiesForAbility(check.holders)(check.oblation);
-      return check.holders.itemUsages
-        .getAll()
-        .filter((u) => (u as any).data.warning)
+      return usagesWithoutCharge(check.holders)
         .map((u) => u.offset)
         .sort()
         .join();
@@ -390,12 +822,11 @@ describe("availability of abilities with charges", () => {
     fightLine.use(recharge); // the first charge is back at this very moment
     fightLine.use(recharge + 10); // no charge left for this one
 
-    getAvailabilitiesForAbility(fightLine.holders)(fightLine.oblation);
-
+    const without = new Set(usagesWithoutCharge(fightLine.holders));
     const warnings = fightLine.holders.itemUsages
       .getAll()
       .sort((a, b) => a.startAsNumber - b.startAsNumber)
-      .map((u) => !!(u as any).data.warning);
+      .map((u) => without.has(u));
     expect(warnings).toEqual([false, false, false, true]);
   });
 });

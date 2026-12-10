@@ -5,6 +5,8 @@ import { RemoveAbilityCommand } from "../../commands/RemoveAbilityCommand";
 import {
   AvailabilityForAbilityResult,
   getTimeGoodAbilityToUse,
+  UnavailableReason,
+  unavailableReason,
 } from "../../Defensives/functions";
 import {
   IExportCell,
@@ -138,12 +140,19 @@ export class CheckBoxColumn
     );
   }
 
-  private tooltip(state: UseState, usage: AbilityUsageMap | undefined): string {
+  private tooltip(state: UseState, usage: AbilityUsageMap | undefined, reason?: UnavailableReason | null): string {
     const params = {
       ability: this.abilityMap?.translated || this.ability.name,
       time: usage ? shortTime(usage.startAsNumber) : "",
-      ready: usage ? shortTime(usage.endAsNumber) : "",
+      ready: usage ? shortTime(usage.endAsNumber) : reason?.readyAt ? shortTime(reason.readyAt) : "",
+      with: reason?.kind === "shared" ? reason.with.map((a) => a.translated).join(", ") : "",
     };
+    if (state === "blocked" && reason?.readyAt && reason.kind === "charges") {
+      return this.t(marker("tableview.use.noCharge"), params);
+    }
+    if (state === "blocked" && reason?.readyAt && reason.kind === "shared") {
+      return this.t(marker("tableview.use.shared"), params);
+    }
     switch (state) {
       case "covered":
       case "continued":
@@ -170,7 +179,7 @@ export class CheckBoxColumn
       checked,
       state,
       label: state === "covered" ? shortTime(usage.startAsNumber) : undefined,
-      tooltip: this.tooltip(state, usage),
+      tooltip: this.tooltip(state, usage, state === "blocked" ? unavailableReason(data, ability, attackMap) : null),
       id: `${attackMap.id}/${ability.id}`,
       disabled: !(checked || state === "available"),
       onChanged: (_id, check) => {

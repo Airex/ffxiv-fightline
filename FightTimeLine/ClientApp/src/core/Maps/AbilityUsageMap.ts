@@ -12,7 +12,6 @@ export interface IAbilityUsageMapData {
   loaded?: boolean;
   showLoaded?: boolean;
   cooldown?: number;
-  warning?: boolean;
 }
 
 export class AbilityUsageMap

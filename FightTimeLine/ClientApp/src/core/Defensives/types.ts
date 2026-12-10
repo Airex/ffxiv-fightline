@@ -18,6 +18,16 @@ export type MitigationForAttack = {
   absorb: number;
   hpIncrease: number;
   icon: string;
+  /** Max HP with the HP buffs; set for a player the attack hits who has HP. */
+  maxHp?: number;
+  /** The damage the player takes after mitigation, before shields. */
+  damage?: number;
+  /** HP left after the hit, shields used first; 0 or less is a death. */
+  hpLeft?: number;
+  /** HP before the hit: max HP, or what the previous hit left when the player was not healed. */
+  startHp?: number;
+  /** The player is not healed before this hit: it starts from what the previous hit left. */
+  notHealed?: boolean;
 };
 
 export type Warning = {
@@ -27,6 +37,8 @@ export type Warning = {
   category?: string;
   icon?: string;
   source?: string;
+  /** The player the warning is about, when it is about one. */
+  jobId?: string;
   priority?: number;
 };
 

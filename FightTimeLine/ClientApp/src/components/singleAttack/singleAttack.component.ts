@@ -7,7 +7,9 @@ import { Utils } from "../../core/Utils";
 import {
   calculateAvailDefsForAttack,
   calculateDefsForAttack,
-  calculateMitigationForAttack,
+  mitigationForAttack,
+  UnavailableReason,
+  unavailableReason,
 } from "../../core/Defensives/functions";
 import {
   DefsCalcResult,
@@ -30,24 +32,60 @@ import { AreaComponent } from "../area/area.component";
 import { NzTheadComponent, NzTrDirective, NzTableCellDirective, NzThMeasureDirective, NzTbodyComponent } from "ng-zorro-antd/table";
 import { TranslatePipe } from "@ngx-translate/core";
 import { SoloPartyPipe } from "../../helpers/SoloPartyPipe";
+import { HitPickerComponent, HitPickerPlayer } from "../hitPicker/hitPicker.component";
+import { AttackHit, isHitTag } from "../../core/HitPattern";
 
 type JobGroup<T> = { jobId: string; icon: string; name: string; abilities: T[] };
 type UsedDefensive = DefsCalcResultAbility & { time: string; targetIcon?: string };
+/** A defensive that cannot cover the attack, with why: a text key and its values. */
+type UnavailableDefensive = {
+  id: string;
+  jobId: string;
+  jobName: string;
+  ability: M.IAbility;
+  name: string;
+  reasonKey: string;
+  reasonParams: Record<string, string>;
+};
+
+/** The text that says why an ability cannot cover an attack. */
+export function reasonText(reason: UnavailableReason): { key: string; params: Record<string, string> } {
+  if (!reason.readyAt) {
+    return { key: "component.singleAttack.unavailable.never", params: {} };
+  }
+  const ready = Utils.formatTime(reason.readyAt);
+  switch (reason.kind) {
+    case "charges":
+      return { key: "component.singleAttack.unavailable.charges", params: { ready } };
+    case "shared":
+      return {
+        key: "component.singleAttack.unavailable.shared",
+        params: { ready, with: reason.with.map((a) => a.translated).join(", ") },
+      };
+    default:
+      return { key: "component.singleAttack.unavailable.cooldown", params: { ready } };
+  }
+}
 
 @Component({
     selector: "[singleAttack]",
     templateUrl: "./singleAttack.component.html",
     styleUrls: ["./singleAttack.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [ɵNzTransitionPatchDirective, NzIconDirective, NgClass, NzTooltipDirective, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, AreaComponent, NzTheadComponent, NzTrDirective, NzTableCellDirective, NzThMeasureDirective, NzTbodyComponent, TranslatePipe, SoloPartyPipe]
+    imports: [ɵNzTransitionPatchDirective, NzIconDirective, NgClass, NzTooltipDirective, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, AreaComponent, NzTheadComponent, NzTrDirective, NzTableCellDirective, NzThMeasureDirective, NzTbodyComponent, TranslatePipe, SoloPartyPipe, HitPickerComponent]
 })
 export class SingleAttackComponent implements OnDestroy, ISidePanelComponent {
   used: JobGroup<UsedDefensive>[] = [];
   available: JobGroup<DefsCalcResultAbility>[] = [];
+  unavailable: JobGroup<UnavailableDefensive>[] = [];
   similar: BossAttackMap[] = [];
   mitigations: MitigationForAttack[] = [];
   warnings: Warning[] = [];
   hasHpIncrease = false;
+  hit: AttackHit = { pattern: "raidwide", targets: [] };
+  hitPlayers: HitPickerPlayer[] = [];
+  /** The tags shown: the three that decided who is hit are under Hits. */
+  tags: string[] = [];
   ff: { icon: string; name: string; data: { name: string; value: string }[] }[] = [];
 
   items: BossAttackMap[];
@@ -118,6 +156,19 @@ export class SingleAttackComponent implements OnDestroy, ISidePanelComponent {
     this.dispatcher.dispatch("toggleAttackPin", this.it.id);
   }
 
+  setHit(hit: AttackHit) {
+    this.dispatcher.dispatch("setAttackHit", { attackId: this.it.id, hit });
+  }
+
+  /** The player is not healed before the attack: it hits from what the previous hit left. */
+  isNotHealed(jobId: string): boolean {
+    return !!this.it.attack.notHealed?.includes(jobId);
+  }
+
+  toggleNotHealed(jobId: string) {
+    this.dispatcher.dispatch("setNotHealed", { attackId: this.it.id, jobId, notHealed: !this.isNotHealed(jobId) });
+  }
+
   similarClick(attack: BossAttackMap) {
     this.dispatcher.dispatch("similarClick", attack.id);
   }
@@ -162,8 +213,17 @@ export class SingleAttackComponent implements OnDestroy, ISidePanelComponent {
         abilities: g.abilities.filter(a => !(a.ability.levelAcquired > level) && !(a.ability.levelRemoved <= level)),
       }))
       .filter(g => g.abilities.length > 0);
+    this.unavailable = this.visStorage.presenter.view?.showUnavailableAbilities === false ? [] : this.unavailableGroups(level, defs);
 
-    const stats = calculateMitigationForAttack(this.holders, defs);
+    this.hit = this.it.hit;
+    this.tags = (this.it.attack.tags || []).filter(t => !isHitTag(t));
+    this.hitPlayers = this.holders.jobs.getAll().map(j => ({
+      id: j.id,
+      name: j.actorName || j.translated || j.job.name,
+      icon: j.job.icon,
+    }));
+
+    const stats = mitigationForAttack(this.holders, this.it.id);
     this.mitigations = stats.mitigations;
     this.warnings = stats.warnings || [];
     this.hasHpIncrease = this.mitigations.some(m => (m.hpIncrease || 0) > 0);
@@ -202,6 +262,37 @@ export class SingleAttackComponent implements OnDestroy, ISidePanelComponent {
           abilities: d.abilities.map(map),
         };
       });
+  }
+
+  /** The defensives of each job that cannot cover the attack, with why. */
+  private unavailableGroups(level: number, used: DefsCalcResult): JobGroup<UnavailableDefensive>[] {
+    const atLevel = (a: M.IAbility) => !(a.levelAcquired > level) && !(a.levelRemoved <= level);
+    // an ability already used for the attack is under Defensives
+    const covering = new Set(used.defs.flatMap(d => d.abilities.map(ab => d.jobId + "/" + ab.ability.name)));
+    return this.holders.jobs
+      .getAll()
+      .map(job => ({
+        jobId: job.id,
+        icon: job.job.icon,
+        name: job.actorName || job.translated || job.job.name,
+        abilities: this.holders.abilities
+          .filter(a => a.isDef && a.job.id === job.id && atLevel(a.ability) && !covering.has(job.id + "/" + a.ability.name))
+          .map(a => ({ a, reason: unavailableReason(this.holders, a, this.it) }))
+          .filter(({ reason }) => !!reason)
+          .map(({ a, reason }) => {
+            const text = reasonText(reason);
+            return {
+              id: a.id,
+              jobId: job.id,
+              jobName: job.job.name,
+              ability: a.ability,
+              name: a.translated,
+              reasonKey: text.key,
+              reasonParams: text.params,
+            };
+          }),
+      }))
+      .filter(g => g.abilities.length > 0);
   }
 
   private targetIcon(ab: DefsCalcResultAbility): string | undefined {

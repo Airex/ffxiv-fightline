@@ -9,10 +9,11 @@ import {
 } from "../Maps";
 import {
   AbilityType,
+  IAbilityCharges,
   SettingsEnum,
-  Role,
   MitigationCalculateContext,
 } from "../Models";
+import { playersHit } from "../HitPattern";
 import { Utils, addSeconds, startOffsetConst } from "../Utils";
 import { Warnings } from "../../core/Warnings";
 import {
@@ -24,7 +25,7 @@ import {
   Range,
   intersect,
 } from "./types";
-import { MitigationVisitor } from "./visitors";
+import { MitigationVisitor, ShieldPart } from "./visitors";
 import { calculateDuration, getDurations } from "../Durations/functions";
 
 export type AvailabilityForAbilityResult = ReturnType<
@@ -55,7 +56,6 @@ export const getAvailabilitiesForAbility =
 export const getAvailableRangesForAbility =
   (holders: Holders, usageExceptId: string | undefined = undefined) =>
   (it: AbilityMap): AvailabilityForAbilityResult => {
-    // for an ability with charges this also marks the uses left without a charge
     const ranges = getAvailabilitiesForAbility(holders, usageExceptId)(it);
     if (!ranges || !it.ability.charges) {
       return ranges;
@@ -187,25 +187,28 @@ function getInsertableRanges(
   return ranges;
 }
 
-export const processChargesAbility = (holders: Holders) => (it: AbilityMap, usageExceptId?: string) => {
-  const usages = [
-    // ...this.getDependencies(deps, it.job),
-    ...holders.itemUsages
-      .getByAbility(it.id)
-      .filter((f) => f.id !== usageExceptId),
-  ].sort((a, b) => a.startAsNumber - b.startAsNumber);
-
-  const maxCharges = it.ability.charges.count;
-  let chargesCount = it.ability.charges.initialCount || maxCharges;
-  const cooldown = it.ability.charges.cooldown;
+/**
+ * Walks the uses of an ability with charges in time order. A use that finds no charge
+ * left is put aside and takes none; the others take one each, and charges come back one
+ * at a time, `cooldown` seconds apart.
+ * @returns the ranges in which no charge is left, and the uses that found none
+ */
+export function walkCharges<T extends { start: Date }>(
+  uses: readonly T[],
+  charges: IAbilityCharges
+): { empty: Range[]; withoutCharge: T[] } {
+  const maxCharges = charges.count;
+  let chargesCount = charges.initialCount || maxCharges;
+  const cooldown = charges.cooldown;
 
   let nextIncreaseDate: Date = null;
 
-  const ranges: Range[] = [];
+  const empty: Range[] = [];
+  const withoutCharge: T[] = [];
 
-  usages.forEach((u) => {
+  uses.forEach((u) => {
     if (chargesCount === 0 && u.start < nextIncreaseDate) {
-      u.applyData({ warning: true });
+      withoutCharge.push(u);
       return;
     }
 
@@ -225,9 +228,70 @@ export const processChargesAbility = (holders: Holders) => (it: AbilityMap, usag
     }
 
     if (chargesCount === 0) {
-      ranges.push({ start: u.start, end: nextIncreaseDate });
+      empty.push({ start: u.start, end: nextIncreaseDate });
     }
   });
+
+  return { empty, withoutCharge };
+}
+
+/** The uses of the ability in time order. */
+const usagesOf = (holders: Holders, it: AbilityMap, usageExceptId?: string) =>
+  holders.itemUsages
+    .getByAbility(it.id)
+    .filter((f) => f.id !== usageExceptId)
+    .sort((a, b) => a.startAsNumber - b.startAsNumber);
+
+/** Every use of an ability with charges that finds no charge left. */
+export function usagesWithoutCharge(holders: Holders): AbilityUsageMap[] {
+  return holders.abilities
+    .getAll()
+    .filter((it) => !it.isStance && it.ability.charges)
+    .flatMap((it) => walkCharges(usagesOf(holders, it), it.ability.charges).withoutCharge);
+}
+
+/** A use of a follow-up ability that its parent does not allow (TASKS.md D4). */
+export interface FollowUpProblem {
+  usage: AbilityUsageMap;
+  /** The parent ability's name, as the follow-up's data gives it. */
+  parent: string;
+  window: number;
+  /** "outside": no use of the parent in the window before; "again": the window was spent already. */
+  kind: "outside" | "again";
+}
+
+/**
+ * Every use of a follow-up ability (Divine Caress, Sun Sign, Consolation) with no use of its
+ * parent in the window before it, and, for a follow-up usable once a window, every use after
+ * the first in the same window.
+ */
+export function followUpProblems(holders: Holders): FollowUpProblem[] {
+  const problems: FollowUpProblem[] = [];
+  for (const it of holders.abilities.getAll()) {
+    const followUp = it.ability?.followUp;
+    if (!followUp || it.isStance) continue;
+    const parent = holders.abilities.getByParentAndAbility(it.job.id, followUp.of);
+    const parentStarts = parent ? usagesOf(holders, parent).map((u) => u.startAsNumber) : [];
+    const window = followUp.window * 1000;
+    const spent = new Set<number>();
+    for (const usage of usagesOf(holders, it)) {
+      const t = usage.startAsNumber;
+      // the latest use of the parent whose window holds this use
+      const opened = parentStarts.filter((p) => p <= t && t < p + window).pop();
+      if (opened === undefined) {
+        problems.push({ usage, parent: followUp.of, window: followUp.window, kind: "outside" });
+      } else if (followUp.once && spent.has(opened)) {
+        problems.push({ usage, parent: followUp.of, window: followUp.window, kind: "again" });
+      } else {
+        spent.add(opened);
+      }
+    }
+  }
+  return problems;
+}
+
+export const processChargesAbility = (holders: Holders) => (it: AbilityMap, usageExceptId?: string) => {
+  const ranges = walkCharges(usagesOf(holders, it, usageExceptId), it.ability.charges).empty;
 
   const result = ranges.map((value) => {
     // const id = this.idgen.getNextId(M.EntryType.AbilityAvailability);
@@ -387,6 +451,52 @@ export function isAbilityAvailableForAttack(
   return availableRanges.some((r) => !!intersect(r.data as Range, targetRange));
 }
 
+/** Why an ability cannot be used for an attack, and when it is ready again. */
+export type UnavailableReason =
+  | { kind: "charges"; readyAt?: Date }
+  | { kind: "cooldown"; readyAt?: Date }
+  /** Its own uses leave it ready, but an ability it shares its cooldown with does not. */
+  | { kind: "shared"; with: AbilityMap[]; readyAt?: Date };
+
+/**
+ * Why the ability cannot be used so that it covers the attack; null when it can.
+ * `readyAt` is the first moment after the attack's window when it can be used again,
+ * missing when it cannot be used again in the fight.
+ */
+export function unavailableReason(
+  holders: Holders,
+  ability: AbilityMap,
+  attack: BossAttackMap,
+  usageExceptId?: string
+): UnavailableReason | null {
+  if (ability.isStance || isAbilityAvailableForAttack(holders, ability, attack, usageExceptId)) {
+    return null;
+  }
+  const ranges = getAvailableRangesForAbility(holders, usageExceptId)(ability) || [];
+  const from = attack.startAsNumber - calculateDuration(ability.ability) * 1000;
+  const readyAt = ranges
+    .map((r) => (r.data as Range).start)
+    .filter((start) => start.valueOf() > from)
+    .sort((a, b) => a.valueOf() - b.valueOf())[0];
+
+  if (ability.ability.charges) {
+    return { kind: "charges", readyAt };
+  }
+  const deps = ability.ability.overlapStrategy?.getDependencies() || [];
+  if (deps.length) {
+    const own = processStandardAbility(holders)(ability, [], usageExceptId);
+    const window = { start: new Date(from), end: new Date(attack.startAsNumber) };
+    const ownAllows = !own || own.some((r) => !!intersect(r.data as Range, window));
+    if (ownAllows) {
+      const partners = deps
+        .map((name) => holders.abilities.getByParentAndAbility(ability.job.id, name))
+        .filter(Boolean);
+      return { kind: "shared", with: partners, readyAt };
+    }
+  }
+  return { kind: "cooldown", readyAt };
+}
+
 export function calculateAvailDefsForAttack(
   holders: Holders,
   attackId: string,
@@ -477,29 +587,133 @@ export function getTimeGoodAbilityToUse(
   // return at;
 }
 
+/** Whether the attack hits a player, as its hit pattern says (see HitPattern). */
 function getIsTargetAffected(holders: Holders, attack: BossAttackMap) {
-  return function (m: MitigationForAttack) {
-    const tankTarget = holders.bossTargets.getTargetAt(attack.start);
-    const isTankBuster = attack.isTankBuster;
-    const isAoe = attack.isAoe;
-    const isShared = attack.isShareDamage;
-
-    if (isAoe) {
-      return true;
-    }
-    if (isShared) {
-      return holders.jobs.get(m.id)?.job?.role === Role.Tank;
-    }
-    if (isTankBuster) {
-      return m.id === tankTarget;
-    }
-    return true;
-  };
+  const players = holders.jobs.getAll().map((j) => ({ id: j.id, role: j.job?.role }));
+  const hit = playersHit(attack.hit, players, holders.bossTargets.getTargetAt(attack.start));
+  return (m: MitigationForAttack) => hit.has(m.id);
 }
 
+/**
+ * What is left of each shield on each player, as the hits so far have drained them.
+ * A shield takes the damage that is left after mitigation; the one that runs out first
+ * takes it first (ties: the one put on first). A drained shield is gone.
+ */
+export class ShieldTracker {
+  private readonly left = new Map<string, number>();
+
+  /** The player's shields at this hit, each with what is left of it. */
+  current(jobId: string, shields: readonly ShieldPart[]): ShieldPart[] {
+    return shields
+      .map((s) => ({ ...s, amount: Math.min(s.amount, this.left.get(this.id(jobId, s)) ?? s.amount) }))
+      .filter((s) => s.amount > 0);
+  }
+
+  /** Takes `damage` out of the player's shields, as given by current(). */
+  drain(jobId: string, shields: readonly ShieldPart[], damage: number): void {
+    // an attack without its damage drains nothing
+    let rest = Number.isFinite(damage) ? Math.max(0, damage) : 0;
+    const order = [...shields].sort((a, b) => a.end - b.end || a.start - b.start);
+    for (const s of order) {
+      const taken = Math.min(s.amount, rest);
+      rest -= taken;
+      this.left.set(this.id(jobId, s), s.amount - taken);
+    }
+  }
+
+  private id(jobId: string, s: ShieldPart): string {
+    return jobId + "|" + s.key;
+  }
+}
+
+/**
+ * The HP each player has after the hits so far, for a hit the player is not healed before
+ * (the attack's notHealed). Hits of the same second count as one, as the HP bars show them:
+ * what the next hit starts from is what the whole second left.
+ */
+export class HealthTracker {
+  private readonly after = new Map<string, { second: number; hp: number }>();
+
+  /**
+   * The HP the player has before a hit. Full (maxHp) unless `notHealed` and the player was
+   * hit before; never more than maxHp, never less than 0.
+   */
+  start(jobId: string, maxHp: number, notHealed: boolean): number {
+    const prev = this.after.get(jobId);
+    return notHealed && prev ? clampHp(prev.hp, maxHp) : maxHp;
+  }
+
+  /** Records a hit: `taken` is the damage that got through the shields. */
+  hit(jobId: string, second: number, maxHp: number, notHealed: boolean, taken: number): void {
+    const prev = this.after.get(jobId);
+    const goesOn = !!prev && (notHealed || prev.second === second);
+    const before = goesOn ? clampHp(prev.hp, maxHp) : maxHp;
+    this.after.set(jobId, { second, hp: before - Math.max(0, Number.isFinite(taken) ? taken : 0) });
+  }
+}
+
+function clampHp(hp: number, maxHp: number): number {
+  return Math.min(maxHp, Math.max(0, hp));
+}
+
+/** The boss attacks in the order they hit; attacks at the same time in a fixed order. */
+function attacksInOrder(holders: Holders): BossAttackMap[] {
+  return holders.bossAttacks
+    .getAll()
+    .sort((a, b) => a.startAsNumber - b.startAsNumber || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+}
+
+/**
+ * The mitigation of every boss attack of the plan. With the plan setting "Shields carry
+ * over between hits" a shield is drained by each hit and what is left of it counts for
+ * the next; without it every shield counts in full at every hit. A player not healed
+ * before a hit (the attack's notHealed) takes it from what the hits before left.
+ */
+export function calculateMitigationForAllAttacks(holders: Holders): Map<string, MitigationsResult> {
+  const tracker = holders.shieldsCarryOver ? new ShieldTracker() : undefined;
+  const health = new HealthTracker();
+  const result = new Map<string, MitigationsResult>();
+  for (const attack of attacksInOrder(holders)) {
+    result.set(
+      attack.id,
+      calculateMitigationForAttack(holders, calculateDefsForAttack(holders, attack.id), tracker, health)
+    );
+  }
+  return result;
+}
+
+/**
+ * The mitigation of one boss attack. With shields carrying over, or a player not healed
+ * between hits, it depends on the hits before it, which are worked out first.
+ */
+export function mitigationForAttack(holders: Holders, attackId: string): MitigationsResult {
+  const anyNotHealed = holders.bossAttacks.getAll().some((a) => !!a.attack.notHealed?.length);
+  if (!holders.shieldsCarryOver && !anyNotHealed) {
+    return calculateMitigationForAttack(holders, calculateDefsForAttack(holders, attackId));
+  }
+  const tracker = holders.shieldsCarryOver ? new ShieldTracker() : undefined;
+  const health = new HealthTracker();
+  let result: MitigationsResult = { mitigations: [], warnings: [] };
+  for (const attack of attacksInOrder(holders)) {
+    result = calculateMitigationForAttack(holders, calculateDefsForAttack(holders, attack.id), tracker, health);
+    if (attack.id === attackId) {
+      break;
+    }
+  }
+  return result;
+}
+
+/**
+ * @param shields what is left of the shields after the hits before this one; without it
+ * every shield counts in full. The hit drains it.
+ * @param health the HP the hits before left; without it every hit starts from full HP.
+ * The hit is recorded in it.
+ */
 export function calculateMitigationForAttack(
   holders: Holders,
-  defsCalcResult: DefsCalcResult
+  defsCalcResult: DefsCalcResult,
+  shields?: ShieldTracker,
+  health?: HealthTracker
 ): MitigationsResult {
   const abs: DefsCalcResultAbility[] = defsCalcResult.defs.flatMap(
     (d) => d.abilities
@@ -539,6 +753,12 @@ export function calculateMitigationForAttack(
       level: holders.level || 100,
       holders: holders,
     } as MitigationCalculateContext;
+
+    // a debuff on the boss cannot land while the boss cannot be targeted
+    if (a.ability.bossDebuff && attack.attack.untargetable) {
+      warnings.push(Warnings.bossUntargetable(a, attack));
+      return;
+    }
 
     if (a.ability.cantUseOnSelf && target === a.jobId) {
       warnings.push(Warnings.cantUseOnSelfWarning(a));
@@ -585,8 +805,37 @@ export function calculateMitigationForAttack(
     getIsTargetAffected(holders, attack)
   );
 
+  // a targeted or stack attack that hits nobody counts no damage: say so
+  const hit = attack.hit;
+  if (hit.pattern !== "raidwide" && mitigated.length > 0 && affectedTargets.length === 0) {
+    const noBossTarget = hit.targets.includes("@target") && !holders.bossTargets.getTargetAt(attack.start);
+    warnings.push(Warnings.nobodyHit(attack, noBossTarget));
+  }
+
+  // shared damage is split evenly between the players it hits
+  const damagePerTarget =
+    attack.isShareDamage && affectedTargets.length
+      ? attack.damageValue / affectedTargets.length
+      : attack.damageValue;
+
+  // what is left of the shields counts, not what they were when put on
+  const shieldsAtHit = new Map<string, ShieldPart[]>();
+  if (shields) {
+    affectedTargets.forEach((m) => {
+      const parts = shields.current(m.id, mitigationVisitor.shields[m.id] || []);
+      shieldsAtHit.set(m.id, parts);
+      const absorb = parts.reduce((sum, p) => sum + p.amount, 0);
+      const hp = holders.jobs.get(m.id)?.stats.hp;
+      m.absorb = Number(absorb.toFixed(3));
+      m.shield = hp ? Number((absorb / hp).toFixed(3)) : 0;
+    });
+  }
+
   // check if mitigation is enough for the attack for each player
   affectedTargets.forEach((m) => {
+    if (shields) {
+      shields.drain(m.id, shieldsAtHit.get(m.id), damagePerTarget * (1 - m.mitigation));
+    }
     const hp = holders.jobs.get(m.id)?.stats.hp || 0;
     if (hp <= 0) {
       // add warning if player hp is not set
@@ -601,14 +850,27 @@ export function calculateMitigationForAttack(
       return;
     }
 
-    const hpLeft =
-      hp * (m.hpIncrease + 1) * (m.shield + 1) -
-      attack.damageValue * (1 - m.mitigation); // calculate hp left after attack
+    // the barrier sits on top of the (buffed) max HP: a max HP buff does not make it bigger
+    const maxHp = hp * (m.hpIncrease + 1);
+    const damage = damagePerTarget * (1 - m.mitigation);
+    const notHealed = !!attack.attack.notHealed?.includes(m.id);
+    const startHp = health ? health.start(m.id, maxHp, notHealed) : maxHp;
+    const hpLeft = startHp + m.absorb - damage;
+    if (Number.isFinite(hpLeft)) {
+      m.maxHp = maxHp;
+      m.damage = damage;
+      m.hpLeft = hpLeft;
+      m.startHp = startHp;
+      health?.hit(m.id, Math.floor(attack.startAsNumber / 1000), maxHp, notHealed, damage - m.absorb);
+    }
+    if (notHealed) {
+      m.notHealed = true;
+    }
     if (hpLeft <= 0) {
       const overkill = Math.abs(hpLeft).toFixed(0);
       const overkillPercent = Math.abs((hpLeft / hp) * 100).toFixed(0);
       warnings.push(
-        Warnings.deathWarning(overkill, overkillPercent, m.icon, m.id)
+        Warnings.deathWarning(overkill, overkillPercent, m.icon, m.id, attack.id)
       );
     }
   });

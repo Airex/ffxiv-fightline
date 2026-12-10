@@ -1,7 +1,8 @@
 import { Component, Input, ChangeDetectionStrategy, TemplateRef } from "@angular/core";
 import type { NzPresetColor } from "ng-zorro-antd/color-picker";
 import { IColorsSettings } from "src/services/SettingsService";
-import { COLOR_PRESETS_KEY, COLOR_TYPES, LabeledKey, presetColors } from "../../settings.model";
+import { ATTACK_COLOR_TYPES, COLOR_PRESETS_KEY, COLOR_TYPES, LabeledKey, presetColors } from "../../settings.model";
+import { marker } from "@biesbjerg/ngx-translate-extract-marker";
 import { NzColorPickerComponent } from "ng-zorro-antd/color-picker";
 import { NzSpaceCompactItemDirective } from "ng-zorro-antd/space";
 import { NzButtonComponent } from "ng-zorro-antd/button";
@@ -10,7 +11,10 @@ import { NzTooltipDirective } from "ng-zorro-antd/tooltip";
 import { NzIconDirective } from "ng-zorro-antd/icon";
 import { TranslatePipe } from "@ngx-translate/core";
 
-/** The colours of effect durations, used when View → Colorful Durations is on. */
+/**
+ * The colours of effect durations, used when View → Colorful Durations is on, and of the dot
+ * before a boss attack's name (View → Attack colors).
+ */
 @Component({
     selector: "settingsColorsTab",
     templateUrl: "./colors.component.html",
@@ -22,7 +26,10 @@ export class SettingsDialogColorTabComponent {
   @Input({ required: true }) colors: IColorsSettings;
   @Input({ required: true }) defaults: IColorsSettings;
 
-  readonly types = COLOR_TYPES;
+  readonly groups = [
+    { id: "effects", titleKey: marker("dialog.settings.tabs.colors.group.effects"), types: COLOR_TYPES, dot: false },
+    { id: "attacks", titleKey: marker("dialog.settings.tabs.colors.group.attacks"), types: ATTACK_COLOR_TYPES, dot: true },
+  ];
   readonly presetsKey = COLOR_PRESETS_KEY;
 
   private presetCache?: { defaults: IColorsSettings; label: TemplateRef<void>; presets: NzPresetColor[] };

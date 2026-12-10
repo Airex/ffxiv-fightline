@@ -1,0 +1,108 @@
+/* Neutral greys with transparency, so the picker reads in the dialog and the side panel,
+   in the light and the dark theme. */
+
+:host {
+  --hp-line: var(--line, rgba(128, 128, 128, 0.3));
+  --hp-accent: var(--accent, #1890ff);
+  --hp-accent-soft: color-mix(in srgb, var(--hp-accent) 14%, transparent);
+  display: block;
+}
+
+button {
+  background: none;
+  border: 1px solid var(--hp-line);
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--hp-accent);
+  outline-offset: 1px;
+}
+
+.patterns {
+  display: inline-flex;
+}
+
+.pattern {
+  font-size: 13px;
+  line-height: 22px;
+  margin-left: -1px;
+  padding: 2px 12px;
+}
+
+.pattern:first-child {
+  border-radius: 6px 0 0 6px;
+  margin-left: 0;
+}
+
+.pattern:last-child {
+  border-radius: 0 6px 6px 0;
+}
+
+.pattern.on {
+  background: var(--hp-accent);
+  border-color: var(--hp-accent);
+  color: #fff;
+  position: relative;
+}
+
+.pattern:disabled:not(.on) {
+  opacity: 0.5;
+}
+
+.picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.pick {
+  align-items: center;
+  border-radius: 999px;
+  display: inline-flex;
+  font-size: 12px;
+  gap: 4px;
+  line-height: 20px;
+  opacity: 0.8;
+  padding: 0 9px;
+}
+
+.pick img {
+  height: 16px;
+  margin-left: -4px;
+  width: 16px;
+}
+
+.pick.group {
+  border-style: dashed;
+}
+
+.pick.on {
+  background: var(--hp-accent-soft);
+  border-color: var(--hp-accent);
+  border-style: solid;
+  color: var(--hp-accent);
+  opacity: 1;
+}
+
+.pick:disabled:not(.on) {
+  display: none;
+}
+
+.hint {
+  font-size: 12px;
+  margin: 6px 0 0;
+  opacity: 0.7;
+}
+
+.hint.warn {
+  color: #d4380d;
+  opacity: 1;
+}

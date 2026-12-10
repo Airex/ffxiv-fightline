@@ -25,8 +25,8 @@ import { NzWaveDirective } from "ng-zorro-antd/core/wave";
 import { ɵNzTransitionPatchDirective } from "ng-zorro-antd/core/transition-patch";
 import { NzIconDirective } from "ng-zorro-antd/icon";
 import { NzCheckboxComponent } from "ng-zorro-antd/checkbox";
-import { NzInputNumberComponent } from "ng-zorro-antd/input-number";
 import { DecimalPipe } from "@angular/common";
+import { AmountInputComponent } from "../../components/amountInput/amountInput.component";
 import { TranslatePipe } from "@ngx-translate/core";
 
 /**
@@ -39,7 +39,7 @@ import { TranslatePipe } from "@ngx-translate/core";
     templateUrl: "./character-dialog.component.html",
     styleUrls: ["./character-dialog.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [NzSpaceCompactItemDirective, NzSelectComponent, FormsModule, NzOptionGroupComponent, NzOptionComponent, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, NzIconDirective, NzCheckboxComponent, NzInputNumberComponent, NzModalFooterDirective, DecimalPipe, TranslatePipe]
+    imports: [AmountInputComponent, NzSpaceCompactItemDirective, NzSelectComponent, FormsModule, NzOptionGroupComponent, NzOptionComponent, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, NzIconDirective, NzCheckboxComponent, NzModalFooterDirective, DecimalPipe, TranslatePipe]
 })
 export class CharacterDialogComponent {
   readonly groups: StatGroup[];

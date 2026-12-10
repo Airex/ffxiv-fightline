@@ -46,6 +46,29 @@
   min-width: 0;
 }
 
+/* not healed before the attack: at the end of the player's name, faint until it is on */
+.not-healed {
+  flex: none;
+  height: 22px;
+  margin-left: auto;
+  width: 22px;
+}
+
+.not-healed:not(.on) {
+  opacity: 0.45;
+}
+
+.not-healed:not(.on):hover,
+.not-healed:not(.on):focus-visible {
+  opacity: 1;
+}
+
+.not-healed-mark {
+  color: var(--accent);
+  flex: none;
+  margin-left: auto;
+}
+
 .bar {
   background: var(--surface-sunk);
   border-radius: 2px;
@@ -145,4 +168,35 @@
   font-variant-numeric: tabular-nums;
   margin: 0;
   text-align: right;
+}
+
+/* a defensive that cannot cover the attack: shown, not offered */
+.unavailable .sp-row-icon {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+
+.unavailable .text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.unavailable .sp-row-name {
+  color: var(--ink-soft);
+}
+
+.unavailable .reason {
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
+.sp-visually-hidden {
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
 }

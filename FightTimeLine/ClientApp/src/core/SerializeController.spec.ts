@@ -185,6 +185,85 @@ describe("SerializeController and the boss attack filter", () => {
   });
 });
 
+describe("SerializeController and the plan setting \"Shields carry over between hits\"", () => {
+  afterEach(() => {
+    localStorage.clear();
+  });
+
+  it("saves the setting and opens the plan with it", () => {
+    const { controller, holders } = createFightLineWithUsage("en");
+    holders.shieldsCarryOver = true;
+    const fight = controller.createSerializer().serializeFight();
+    const data = JSON.parse(fight.data) as IFightSerializeData;
+
+    expect(data.shieldsCarryOver).toBe(true);
+    expect(load("en", fight, data).shieldsCarryOver).toBe(true);
+  });
+
+  it("opens a plan saved before the setting existed with it off", () => {
+    const { fight, data } = serialize("en");
+    delete data.shieldsCarryOver;
+
+    // the page had a plan with the setting on before
+    const { controller, holders } = createFightLine("en");
+    holders.shieldsCarryOver = true;
+    controller.loadFight(fight, data);
+
+    expect(holders.shieldsCarryOver).toBe(false);
+  });
+});
+
+describe("SerializeController and what only the plan knows of a boss attack", () => {
+  afterEach(() => {
+    localStorage.clear();
+  });
+
+  const withMarkedAttack = () => {
+    const fightLine = createFightLineWithUsage("en");
+    fightLine.controller.addBossAttack("", {
+      offset: "0:20",
+      type: DamageType.All,
+      name: "Raidwide",
+      tags: [DefaultTags[1]],
+      untargetable: true,
+      notHealed: [jobName],
+      hitPattern: "stack",
+      hitTargets: [jobName, "@healers"],
+    } as IBossAbility);
+    return fightLine;
+  };
+
+  it("saves who is not healed before an attack, and the boss that cannot be targeted, with the plan", () => {
+    const { controller } = withMarkedAttack();
+    const fight = controller.createSerializer().serializeFight();
+    const data = JSON.parse(fight.data) as IFightSerializeData;
+    const saved = (JSON.parse(data.boss.data) as IBossSerializeData).attacks[0].ability;
+
+    expect(saved.notHealed).toEqual([jobName]);
+    expect(saved.untargetable).toBe(true);
+    expect(saved.hitPattern).toBe("stack");
+    expect(saved.hitTargets).toEqual([jobName, "@healers"]);
+
+    const loaded = createFightLine("en");
+    loaded.controller.loadFight(fight, data);
+    const attack = loaded.holders.bossAttacks.getByName("Raidwide")[0].attack;
+    expect(attack.notHealed).toEqual([jobName]);
+    expect(attack.untargetable).toBe(true);
+  });
+
+  it("leaves the players out of a boss template", () => {
+    const { controller } = withMarkedAttack();
+    const saved = (JSON.parse(controller.createSerializer().serializeBoss(true).data) as IBossSerializeData)
+      .attacks[0].ability;
+
+    expect(saved.notHealed).toBeUndefined();
+    expect(saved.untargetable).toBe(true);
+    // the groups mean the same in every plan, the players do not
+    expect(saved.hitPattern).toBe("stack");
+    expect(saved.hitTargets).toEqual(["@healers"]);
+  });
+});
+
 describe("SerializeController and the fight level", () => {
   afterEach(() => {
     localStorage.clear();

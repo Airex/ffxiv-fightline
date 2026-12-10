@@ -172,6 +172,12 @@ export class BossAttacksHolder extends BaseHolder<
     });
   }
 
+  /** Draws every attack again, as the view says now. */
+  redraw(): void {
+    this.values.forEach((it) => it.applyData({}));
+    this.update(this.values);
+  }
+
   setVertical(verticalBossAttacks: boolean): void {
     this.values.forEach((it) => {
       it.applyData({ vertical: verticalBossAttacks });

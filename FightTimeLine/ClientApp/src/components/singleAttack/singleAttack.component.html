@@ -7,7 +7,7 @@
       @if (it.attack.source) {
         <span class="sp-chip sp-chip-source">{{ it.attack.source }}</span>
       }
-      @for (t of it.attack.tags; track t) {
+      @for (t of tags; track t) {
         <span class="sp-chip">{{ t }}</span>
       }
       @if (it.damageValue) {
@@ -55,6 +55,11 @@
   </div>
 }
 
+<sidepanel-area name="attack.hit" [header]="'component.singleAttack.hit' | translate">
+  <span class="sp-visually-hidden" id="sp-attack-hit-label">{{ "component.singleAttack.hit" | translate }}</span>
+  <hitPicker idPrefix="sp-attack-hit" [hit]="hit" [players]="hitPlayers" [editable]="editable" (hitChange)="setHit($event)"></hitPicker>
+</sidepanel-area>
+
 <sidepanel-area name="attack.mitigations" [header]="'component.singleAttack.mitigations' | translate">
   @if (!mitigations.length) {
     <p class="sp-empty">{{ "component.singleAttack.noMitigations" | translate }}</p>
@@ -80,6 +85,29 @@
                   <img class="sp-row-icon" [src]="d.icon" alt="" />
                 }
                 <span class="sp-row-name">{{ d.name }}</span>
+                @if (editable) {
+                  <button
+                    type="button"
+                    class="sp-icon-btn not-healed"
+                    [class.on]="isNotHealed(d.id)"
+                    [attr.aria-pressed]="isNotHealed(d.id)"
+                    nz-tooltip
+                    [nzTooltipTitle]="'component.singleAttack.notHealed' | translate"
+                    [attr.aria-label]="'component.singleAttack.notHealed' | translate"
+                    (click)="toggleNotHealed(d.id)"
+                    >
+                    <span nz-icon nzType="link"></span>
+                  </button>
+                } @else if (isNotHealed(d.id)) {
+                  <span
+                    nz-icon
+                    nzType="link"
+                    class="not-healed-mark"
+                    nz-tooltip
+                    [nzTooltipTitle]="'component.singleAttack.notHealed' | translate"
+                    [attr.aria-label]="'component.singleAttack.notHealed' | translate"
+                  ></span>
+                }
               </span>
             </th>
             <td class="num">
@@ -179,6 +207,32 @@
                   <span class="sp-row-name">{{ ab.ability.name }}</span>
                   <span nz-icon nzType="plus" class="plus"></span>
                 </button>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+    </div>
+  </sidepanel-area>
+}
+
+@if (unavailable.length) {
+  <sidepanel-area
+    name="attack.unavailable"
+    [header]="'component.singleAttack.unavailableDefensives' | translate"
+    >
+    <div class="jobs">
+      @for (g of unavailable; track trackByJob($index, g)) {
+        <div class="sp-group">
+          <div class="sp-group-head"><img [src]="g.icon" alt="" />{{ g.name }}</div>
+          <ul class="sp-list">
+            @for (ab of g.abilities | soloparty: [defSoloAv, defPartyAv]; track trackById($index, ab)) {
+              <li class="sp-row unavailable">
+                <img class="sp-row-icon" [src]="ab.ability.icon" alt="" />
+                <span class="text">
+                  <span class="sp-row-name">{{ ab.name }}</span>
+                  <span class="reason">{{ ab.reasonKey | translate: ab.reasonParams }}</span>
+                </span>
               </li>
             }
           </ul>

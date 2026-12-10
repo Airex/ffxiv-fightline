@@ -1,3 +1,4 @@
+import type { HitPattern } from "./HitPattern";
 import * as FFLogs from "./FFLogs";
 import * as FFLogsCollectors from "./FflogsCollectors/FFLogsCollectors";
 import { Holders } from "./Holders";
@@ -209,10 +210,26 @@ export enum SupportedLanguages {
 
 export type Translation = Record<SupportedLanguages, string>;
 
+/**
+ * An ability usable only within `window` seconds after the job uses `of`: Divine Caress after
+ * Temperance (Divine Grace), Sun Sign after Neutral Sect (Suntouched), Consolation while the
+ * Seraph of Summon Seraph is out. With `once` one use spends the window.
+ */
+export interface IFollowUp {
+  of: string;
+  window: number;
+  once?: boolean;
+}
+
 export interface IAbility {
   name: string;
   cooldown: number;
   requiresBossTarget?: boolean;
+  /**
+   * The ability works by putting a debuff on the boss (Reprisal, Feint, Addle, Dismantle):
+   * it does nothing against an attack the boss makes while it cannot be targeted.
+   */
+  bossDebuff?: boolean;
   iconPrefix?: string;
   icon?: string;
   xivDbId?: string | number;
@@ -225,6 +242,12 @@ export interface IAbility {
   detectStrategy?: IDetectionStrategy;
   overlapStrategy?: IOverlapStrategy;
   charges?: IAbilityCharges;
+  /** Usable only for a while after another ability of the same job (TASKS.md D4). */
+  followUp?: IFollowUp;
+  /** A better source for its values than the job's official guide, linked in the help's reference. */
+  source?: string;
+  /** The translation key of a note on how FTL approximates it, shown in the help's reference. */
+  note?: string;
   levelAcquired: number;
   levelRemoved?: number;
   statuses?: IAbilityStatus[] | null;
@@ -308,8 +331,20 @@ export function runEffectVisitor<T extends IEffectVisitor>(
   return visitor;
 }
 
+/** What an effect does, for the mitigation reference in the help (TASKS.md D5). */
+export interface EffectInfo {
+  kind: "mitigation" | "shield" | "shieldFromHeal" | "healingIncrease" | "incomingHealingIncrease" | "hpIncrease" | "delay";
+  value: number;
+  damageType?: DamageType;
+  /** solo: the ability's target, or its user when it has none; owner and self: its user. */
+  target?: "solo" | "party" | "owner" | "self";
+  /** The translation key of what makes the value depend on other abilities, from its modifier. */
+  noteKey?: string;
+}
+
 export interface IAbilityEffect {
   potency?: number;
+  describe?(): EffectInfo;
   visit(
     visitor: IEffectVisitor,
     targetContext: MitigationCalculateContext
@@ -382,6 +417,8 @@ export type BossAttackFFlogsData = {
   mitigated?: number;
   absorbed?: number;
   multiplier?: number;
+  /** How many times the attack hit the player in the second it is drawn at, when more than once. */
+  hits?: number;
 };
 
 export type BossAttackFFlogs = {
@@ -399,6 +436,20 @@ export interface IBossAbility {
   description?: string;
   source?: string;
   rawDamage?: number;
+  /** The boss cannot be targeted when the attack lands: boss debuffs do not count against it. */
+  untargetable?: boolean;
+  /**
+   * Who the attack hits (see HitPattern). Missing in attacks saved before hit patterns:
+   * those are read from their tags.
+   */
+  hitPattern?: HitPattern;
+  /** The players (job ids) and groups a targeted or stack attack hits. */
+  hitTargets?: string[];
+  /**
+   * The players (job ids) not healed before the attack: it hits them from the HP the
+   * previous hit left, not from full HP.
+   */
+  notHealed?: string[];
   pinned?: boolean;
   color?: string;
   fflogsData?: BossAttackFFlogs;
@@ -526,7 +577,18 @@ export interface IView {
   highlightLoaded: boolean;
   showAbilityAvailablity: boolean;
   colorfulDurations: boolean;
+  /** The attack's side panel also lists the defensives that cannot cover it, with why. */
+  showUnavailableAbilities: boolean;
+  /** A bar of HP and shield on each player's row at every hit. */
+  hpBars: boolean;
+  /** A red outline on the attacks that kill, with the names in their tooltip. */
+  lethalAttacks: boolean;
+  /** What the dot before a boss attack's name shows. */
+  attackColorBy: AttackColorBy;
 }
+
+/** What the dot before a boss attack's name shows: its damage type, its hit pattern, or nothing. */
+export type AttackColorBy = "damageType" | "hitPattern" | "none";
 
 export const defaultView: () => IView = () => ({
   buffmap: false,
@@ -537,7 +599,11 @@ export const defaultView: () => IView = () => ({
   highlightLoaded: false,
   showAbilityAvailablity: false,
   colorfulDurations: false,
-  statusesAsRows: false
+  statusesAsRows: false,
+  showUnavailableAbilities: true,
+  hpBars: false,
+  lethalAttacks: true,
+  attackColorBy: "damageType",
 });
 
 export interface ITools {

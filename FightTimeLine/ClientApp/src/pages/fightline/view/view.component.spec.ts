@@ -39,6 +39,42 @@ describe("ViewComponent", () => {
     expect(emitted).toHaveLength(2);
   });
 
+  it("chooses what the dot of a boss attack shows, damage type first", () => {
+    const component = create();
+    expect(component.valueOf("attackColorBy")).toBe("damageType");
+
+    component.choose("attackColorBy", "hitPattern");
+    expect(presenter.view.attackColorBy).toBe("hitPattern");
+    expect(emitted).toHaveLength(1);
+
+    // choosing what is chosen changes nothing
+    component.choose("attackColorBy", "hitPattern");
+    expect(emitted).toHaveLength(1);
+  });
+
+  it("gives a view kept by an older version the default choice", () => {
+    const component = create();
+    const { attackColorBy: _, ...old } = defaultView();
+    presenter.view = old as IView;
+
+    expect(component.valueOf("attackColorBy")).toBe("damageType");
+  });
+
+  it("moves between the values of a choice with the arrow keys", () => {
+    const component = create();
+    const option = component.groups.flatMap(g => g.options).find(o => o.key === "attackColorBy")!;
+    const group = document.createElement("div");
+    const buttons = [0, 1, 2].map(() => group.appendChild(Object.assign(document.createElement("button"), { role: "radio" })));
+    buttons.forEach(b => b.setAttribute("role", "radio"));
+    const event = new KeyboardEvent("keydown", { key: "ArrowLeft", cancelable: true });
+    Object.defineProperty(event, "currentTarget", { value: buttons[0] });
+
+    component.onChoiceKey(event, option, 0);
+
+    expect(presenter.view.attackColorBy).toBe("none");
+    expect(event.defaultPrevented).toBe(true);
+  });
+
   // a preset or the settings may hold the view that was there
   it("leaves the view it started from as it was", () => {
     const component = create();

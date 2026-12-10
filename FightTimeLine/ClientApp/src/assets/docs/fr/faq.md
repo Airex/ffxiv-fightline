@@ -23,7 +23,7 @@ Elle est peut-être masquée ou filtrée. Cliquez sur le nom du job et regardez 
 ### Les valeurs d'atténuation semblent fausses.
 
 - Vérifiez le **Type de dégâts** de l'attaque. Certaines atténuations ne fonctionnent que sur les dégâts physiques ou magiques.
-- Vérifiez les étiquettes de l'attaque. **Tank Buster**, **Share Damage** et **AoE** décident qui est touché.
+- Vérifiez les **Cibles** de l’attaque : qui elle touche, et pour un package, qui se partage les dégâts.
 - Pour un tankbuster, vérifiez qui le boss cible. Double-cliquez sur la ligne d'un tank pour définir la première cible, et utilisez *Provocation* pour la changer.
 - Saisissez les **Dégâts bruts** et les **Statistiques** des joueurs pour obtenir les vérifications de PV.
 

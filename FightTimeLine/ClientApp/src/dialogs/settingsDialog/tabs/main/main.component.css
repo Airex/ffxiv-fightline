@@ -17,3 +17,17 @@
   flex-wrap: wrap;
   gap: 8px 4px;
 }
+
+/* a view option that is a choice, under the ones that are on or off */
+.choice {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 10px;
+}
+
+/* under its checkbox, in line with the label */
+.follow-ups-hint {
+  padding-left: 24px;
+}

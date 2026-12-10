@@ -68,13 +68,14 @@ import {
 } from "src/services";
 import { FightHubService } from "src/services/FightHubService";
 import { FightSyncService } from "src/services/FightSyncService";
-import { getTimeGoodAbilityToUse } from "src/core/Defensives/functions";
+import { calculateMitigationForAllAttacks, getTimeGoodAbilityToUse } from "src/core/Defensives/functions";
 import { ChangeBossAttackCommand } from "src/core/commands/ChangeBossAttackCommand";
 import { visibleFrameTemplate } from "src/core/Frame";
 import { SettingsSectionId } from "src/dialogs/settingsDialog/settings.model";
 import { exportFileName, MenuCommand } from "./menu/menu.model";
 import { TranslateService, TranslatePipe } from "@ngx-translate/core";
 import { marker } from "@biesbjerg/ngx-translate-extract-marker";
+import { applyAttackColors } from "../../helpers/attackColors";
 import { firstValueFrom } from "rxjs";
 import { bossIconUrl } from "../../dialogs/ffLogsImportDialog/ffLogsImport.model";
 import { contentsOf, suggestName } from "../../dialogs/bossSaveDialog/bossSave.model";
@@ -88,15 +89,20 @@ import { ɵNzTransitionPatchDirective } from "ng-zorro-antd/core/transition-patc
 import { NzIconDirective } from "ng-zorro-antd/icon";
 import { FilterComponent } from "./filter/filter.component";
 import { ViewComponent } from "./view/view.component";
+import { CalculationComponent } from "./calculation/calculation.component";
 import { ToolsComponent } from "./tools/tools.component";
 import { NzTooltipDirective } from "ng-zorro-antd/tooltip";
+import { Warnings } from "../../core/Warnings";
+
+/** How long the plan has to stay as it is before its warnings are worked out again. */
+const WARNINGS_DELAY_MS = 400;
 
 @Component({
     selector: "fightline",
     templateUrl: "./fightline.component.html",
     styleUrls: ["./fightline.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [ToolbarComponent, AddJobComponent, MenuComponent, NzSpaceCompactComponent, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, NzIconDirective, FilterComponent, ViewComponent, ToolsComponent, PingComponent, NgStyle, NzTooltipDirective, PlanAreaComponent, SidepanelComponent, NgProgressRef, NgProgressbar, TranslatePipe]
+    imports: [ToolbarComponent, AddJobComponent, MenuComponent, NzSpaceCompactComponent, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, NzIconDirective, FilterComponent, ViewComponent, CalculationComponent, ToolsComponent, PingComponent, NgStyle, NzTooltipDirective, PlanAreaComponent, SidepanelComponent, NgProgressRef, NgProgressbar, TranslatePipe]
 })
 export class FightLineComponent implements OnInit, OnDestroy {
   fightId: string;
@@ -118,7 +124,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
   private presenterManager: PresenterManager;
   jobs = this.gameService.jobRegistry.getJobs();
   private recentAfterChange = new RecentAfterChange(this.recent);
-  private worker: Worker;
+  private warningsTimer: ReturnType<typeof setTimeout> | undefined;
   private reloading = false;
 
   public constructor(
@@ -143,26 +149,24 @@ export class FightLineComponent implements OnInit, OnDestroy {
     private translate: TranslateService
   ) {
     this.presenterManager = visStorage.presenter;
-
-    if (typeof Worker !== "undefined") {
-      // Create a new
-      this.worker = new Worker(
-        new URL("../../app/warnings.worker", import.meta.url)
-      );
-      this.worker.onmessage = ({ data }) => {
-        this.visStorage.holders.warnings = data.warnings;
-      };
-      this.processWarnings();
-    } else {
-      // Web workers are not supported in this environment.
-      // You should add a fallback so that your program still executes correctly.
-    }
   }
 
-  processWarnings() {
-    if (this.worker) {
-      this.worker.postMessage({});
-    }
+  /**
+   * Works the warnings out again a moment after the plan stops changing, so that a
+   * burst of changes (a load, a drag, a paste) costs one pass.
+   */
+  private scheduleWarnings() {
+    clearTimeout(this.warningsTimer);
+    this.warningsTimer = setTimeout(() => {
+      this.warningsTimer = undefined;
+      // worked out once, for the warnings and the HP bars
+      const results = calculateMitigationForAllAttacks(this.visStorage.holders);
+      this.visStorage.holders.warnings = Warnings.collectWarnings(this.visStorage.holders, results);
+      this.fightLineController.phoneLayout = !!this.planArea?.compact;
+      this.fightLineController.hpBarHint = this.translate.instant(marker("fightline.hpBar.hint"));
+      this.fightLineController.setSurvival(results);
+      this.sidepanel?.refresh();
+    }, WARNINGS_DELAY_MS);
   }
 
   onAction(event: Action) {
@@ -187,6 +191,11 @@ export class FightLineComponent implements OnInit, OnDestroy {
 
   showWarnings() {
     this.setSidePanel("warnings");
+  }
+
+  /** A click on an HP bar: not healed before its hit; with Ctrl, for everyone the hit reaches. */
+  onHpBarClick(source: EventSource, event: { id: string; multi: boolean }) {
+    this.fightLineController.clickHpBar(event.id, event.multi);
   }
 
   onClickGroup(source: EventSource, event) {
@@ -367,6 +376,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
   updateView($data?: M.IView): void {
     this.fightLineController.applyView($data);
     this.presenterManager.save(this.fightId);
+    this.sidepanel.refresh();
     setTimeout(() => this.planArea.refresh());
   }
 
@@ -526,6 +536,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
                   const settings = this.settingsService.load();
 
                   try {
+                    this.fightLineController.applyNewPlanDefaults();
                     this.presenterManager.setSettings(settings);
                     this.fightLineController.importFromFFLogs(
                       code + ":" + enc,
@@ -749,9 +760,11 @@ export class FightLineComponent implements OnInit, OnDestroy {
             source: ActivitySource.Timeline,
             id: value.id.toLowerCase(),
           });
-          this.startSession(value.seq).finally(() => {
-            ref.close();
-          });
+          this.startSession(value.seq)
+            .then(() => this.fightLineController.applyNewPlanDefaults())
+            .finally(() => {
+              ref.close();
+            });
         },
         (error) => {
           console.log(error);
@@ -783,7 +796,8 @@ export class FightLineComponent implements OnInit, OnDestroy {
               this.presenterManager.filter = loadedData.filter;
             }
             if (loadedData.view) {
-              this.presenterManager.view = loadedData.view;
+              // a plan saved before an option existed opens with the option at its default
+              this.presenterManager.view = { ...M.defaultView(), ...loadedData.view };
             }
             if (loadedData.level) {
               this.presenterManager.fightLevel = loadedData.level;
@@ -934,6 +948,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
                 this.presenterManager.setSettings(settings);
 
                 this.fightLineController.fraction = fraction;
+                this.fightLineController.applyNewPlanDefaults();
                 this.fightLineController.applyView(settings.main.defaultView);
                 this.fightLineController.applyFilter(
                   settings.main.defaultFilter
@@ -982,6 +997,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.visStorage.clear();
+    applyAttackColors(this.settingsService.load().colors);
     // the registry is shared between pages: start from the level a new presenter state has
     this.gameService.jobRegistry.setLevel(100);
     this.fightLineController = new FightTimeLineController(
@@ -1003,6 +1019,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
     this.fightLineController.commandExecuted.subscribe((op: ILocalOp) => {
       this.onCommand(op);
     });
+    this.fightLineController.planChanged.subscribe(() => this.scheduleWarnings());
 
     this.subscribeToDispatcher(this.dispatcher);
 
@@ -1138,6 +1155,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
       this.describePlan();
     }
     this.subs.forEach((s) => s.unsubscribe());
+    clearTimeout(this.warningsTimer);
     this.stopSession();
     this.dispatcher.destroy();
   }
@@ -1217,7 +1235,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
     dispatcher.on("bossTemplateSave").subscribe((value) => {
       const bossData = this.fightLineController
         .createSerializer()
-        .serializeBoss();
+        .serializeBoss(true);
 
       if (!bossData.id) {
         // the plan has no template of its own to save over
@@ -1279,13 +1297,22 @@ export class FightLineComponent implements OnInit, OnDestroy {
       this.fightLineController.toggleBossAttackPin(value);
     });
 
+    dispatcher.on("setAttackHit").subscribe((value) => {
+      this.fightLineController.setAttackHit(value.attackId, value.hit);
+    });
+
+    dispatcher.on("setNotHealed").subscribe((value) => {
+      this.fightLineController.setNotHealed(value.attackId, [value.jobId], value.notHealed);
+    });
+
     dispatcher.on("bossTemplateSaveAsNew").subscribe((value) =>
-      this.saveTemplateAsNew(value, this.fightLineController.createSerializer().serializeBoss())
+      this.saveTemplateAsNew(value, this.fightLineController.createSerializer().serializeBoss(true))
     );
 
     dispatcher.on("updateSettings").subscribe(() => {
       this.fightLineController.colorSettings =
         this.settingsService.load().colors;
+      applyAttackColors(this.fightLineController.colorSettings);
       this.planArea.refresh();
     });
 

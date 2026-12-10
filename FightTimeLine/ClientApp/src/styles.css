@@ -564,6 +564,111 @@ planarea .vis-label.boss .vis-inner {
   background-color: var(--tl-buff);
 }
 
+/* HP bars (View → HP Bars): what each player has left after a hit, on the player's row.
+   The box is only the bar: its line to the axis and its dot are not drawn. */
+
+.vis-item.vis-box.hpBar {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.vis-item.vis-box.hpBar .vis-item-content {
+  padding: 0;
+}
+
+.vis-item.vis-line.hpBar,
+.vis-item.vis-dot.hpBar {
+  display: none;
+}
+
+.hpBar .hp {
+  position: relative;
+  width: 30px;
+  line-height: 1;
+}
+
+/* not healed before the hit (a click on the bar): two links of a chain just left of the
+   bar, joining it to the one before */
+.hpBar .hp-link {
+  position: absolute;
+  left: -11px;
+  bottom: 0.5px;
+  width: 9px;
+  height: 5px;
+}
+
+.hpBar .hp-link::before,
+.hpBar .hp-link::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  width: 5px;
+  height: 5px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--tl-muted);
+  border-radius: 2.5px;
+}
+
+.hpBar .hp-link::before {
+  left: 0;
+}
+
+.hpBar .hp-link::after {
+  left: 3.5px;
+}
+
+.hpBar .hp-num {
+  color: var(--tl-muted);
+  font-size: 9px;
+  text-align: center;
+  margin-bottom: 1px;
+  font-variant-numeric: tabular-nums;
+}
+
+.hpBar .hp-bar {
+  position: relative;
+  height: 6px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: var(--tl-grid-major);
+}
+
+.hpBar .hp-bar.dead {
+  background: #e5484d;
+}
+
+.hpBar .hp-left {
+  height: 100%;
+  background: var(--tl-effect);
+}
+
+/* the shield left, from the left edge, on the lower half so the HP under it shows */
+.hpBar .hp-shield {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 50%;
+  background: #f5a524;
+}
+
+.hpBar .hp-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--tl-effect);
+}
+
+.hpBar .hp-dot.dead {
+  background: #e5484d;
+}
+
+.hpBar.notHealed .hp-dot {
+  box-shadow: 0 0 0 1.5px var(--tl-muted);
+}
+
 /* the cooldown bar of a use: the offset, then the effects, then the rest of the cooldown */
 
 .progress-wrapper-fl {
@@ -662,6 +767,11 @@ planarea .vis-label.boss .vis-inner {
   border-color: var(--ba, var(--tl-attack));
 }
 
+/* View → Lethal attacks: an attack that kills is outlined in red */
+.vis-item.vis-box.bossAttack.lethal {
+  box-shadow: 0 0 0 2px #e5484d;
+}
+
 .vis-item.bossAttack .vis-item-content {
   padding: 1px 6px !important;
   font-size: 11px;
@@ -694,12 +804,34 @@ planarea .vis-label.boss .vis-inner {
 
 .bossAttack.Physical.vis-box.vis-item .marker {
   display: block;
-  background-color: #e8383d;
+  background-color: var(--atk-physical, #e8383d);
 }
 
 .bossAttack.Magical.vis-box.vis-item .marker {
   display: block;
-  background-color: #2f5ff0;
+  background-color: var(--atk-magical, #2f5ff0);
+}
+
+/* View → Attack colors: the dot shows the hit pattern instead, or nothing. The colours are
+   those of Settings → Colors (helpers/attackColors.ts). */
+.vis-item.vis-box.bossAttack.colorBy-hitPattern .marker {
+  display: block;
+}
+
+.vis-item.vis-box.bossAttack.colorBy-hitPattern.hit-raidwide .marker {
+  background-color: var(--atk-raidwide, #8a63d2);
+}
+
+.vis-item.vis-box.bossAttack.colorBy-hitPattern.hit-targeted .marker {
+  background-color: var(--atk-targeted, #ee8a00);
+}
+
+.vis-item.vis-box.bossAttack.colorBy-hitPattern.hit-stack .marker {
+  background-color: var(--atk-stack, #2ea03b);
+}
+
+.vis-item.vis-box.bossAttack.colorBy-none .marker {
+  display: none;
 }
 
 .vis-item.notCovered .name {

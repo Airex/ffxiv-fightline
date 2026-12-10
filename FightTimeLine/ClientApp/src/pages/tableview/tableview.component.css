@@ -286,3 +286,53 @@ th:hover > .tv-job-remove,
     opacity: 0.8;
   }
 }
+
+/* View → Lethal attacks: the name of an attack that kills, outlined in red */
+.tv-cell.lethal {
+  box-shadow: inset 0 0 0 2px #e5484d;
+}
+
+/* the picture of the table: its button, and the choices it opens */
+.tv-image-bar {
+  display: inline-flex;
+  margin-left: 10px;
+}
+
+.tv-image-bar .ant-btn,
+.tv-image-buttons .ant-btn {
+  padding: 4px 15px;
+}
+
+.tv-image-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 280px;
+}
+
+.tv-image-form .ant-input {
+  padding: 4px 11px;
+}
+
+/* follows the theme: a fixed grey could not be read on the dark one */
+.tv-image-hint {
+  opacity: 0.6;
+  font-size: 12px;
+}
+
+.tv-image-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+/* while a picture is made the table is drawn whole, as wide as its columns */
+.tv-capturing {
+  width: max-content;
+  padding: 8px;
+}
+
+.tv-image-title {
+  margin: 0 0 8px;
+  font-size: 18px;
+  font-weight: 600;
+}

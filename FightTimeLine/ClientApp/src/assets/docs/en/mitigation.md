@@ -10,7 +10,7 @@ A table with one line per player hit by the attack:
 - **Shield**: shields on that player, as a share of their HP;
 - **HP inc.**: extra max HP from effects, if any.
 
-Who is hit depends on the attack's tags. **Tank Buster** hits the boss's current target, **Share Damage** hits the tanks, and **AoE** hits everyone. See [Boss attacks and phases](#boss-attacks).
+Who is hit is set under **Hits**, in the dialog of the attack or at the top of its side panel: everyone, the players picked, or a stack shared by the players picked. See [Boss attacks and phases](#boss-attacks).
 
 Under the table, **Warnings** lists problems with this attack:
 
@@ -21,8 +21,30 @@ Under the table, **Warnings** lists problems with this attack:
 | *Death. Overkill: …* | With this mitigation and these shields, the player does not survive. The numbers show by how much. |
 | *Duplicate mitigation* | The same effect is used twice on the same target and does not stack. |
 | *Cant use on self* | The ability can only be used on someone else, but its target is the player using it. |
+| *No effect: the boss cannot be targeted* | Reprisal, Feint, Addle or Dismantle is used for an attack marked **Boss can't be targeted**, where it does nothing. |
+| *No charge left* | An ability with charges, such as Oblation, is used more often than its charges allow. |
+| *Only within … after …* | A follow-up is used without its parent in the window before it: Divine Caress within 30 s after Temperance, Sun Sign within 30 s after Neutral Sect, Consolation within the Seraph's 22 s. |
+| *Already used after …* | A second Divine Caress or Sun Sign after the same Temperance or Neutral Sect, which allows one. |
 
 The numbers are estimates made from the job stats and the abilities' known values. Check them against a real pull before you rely on them.
+
+## Shields across hits
+
+**Calculation → Shields carry over between hits**, in the top bar, decides how a shield counts when several attacks hit while it is on.
+
+- **On**: each hit drains the shields of the players it hits by the damage left after mitigation, and the next hit counts only what is left. The shield that runs out first is drained first, and a drained shield is gone. **Shield** shows what is left at the hit.
+- **Off**: every shield counts in full at every hit.
+
+The setting is kept with the plan, so everyone who opens it or plans with you sees the same deaths. New plans start with it on. Plans saved before it existed open with it off, so their warnings do not change.
+
+## HP across hits
+
+By default every hit starts from full HP, as if the healers topped everyone up in between. When a player is not healed before a hit, mark it: that hit then starts from the HP the player's previous hit left, and a death shows where the HP runs out.
+
+- With **View → HP Bars** on, click a player's bar to mark the hit, and click it again to take the mark away. Ctrl+click marks the hit for everyone it reaches. A small chain links a marked bar to the one before.
+- In the side panel of the attack, the chain button next to each player in **Mitigations** does the same, also with the bars off.
+
+The marks are kept with the attack in the plan, and count whether the bars are shown or not. Boss templates are saved without them.
 
 ## Defensives
 
@@ -33,6 +55,10 @@ The cooldowns that are active during the attack, grouped by job, with the time e
 The cooldowns that are **not on recast** at this time and could still be used. Click one to place it at a good time before the attack.
 
 **solo** and **party** above each list show single-target and party-wide abilities. Turn either off to make the list shorter.
+
+## Not available
+
+The defensives that cannot cover this attack, greyed out, each with why: on recast and ready at a given time, no charge left, or a recast shared with another ability (such as Bloodwhetting and Nascent Flash). **solo** and **party** of *Available defensives* filter this list too. Turn it off with **View → Unavailable defensives**.
 
 ## All warnings at once
 

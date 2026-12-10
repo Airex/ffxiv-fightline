@@ -47,6 +47,7 @@ Chaque option a une petite image de ce qu'elle dessine. L'image est en couleur t
 | --- | --- |
 | **Vue compacte** | Dessine toutes les lignes de capacités plus fines, pour en faire tenir davantage à l'écran. |
 | **Attaques du boss verticales** | Écrit les noms des attaques du boss à la verticale, ce qui aide quand beaucoup d'attaques sont proches les unes des autres. |
+| **Couleurs des attaques** | Ce que montre le point devant le nom d’une attaque du boss : **Type de dégâts** (rouge pour physique, bleu pour magique, comme avant), **Cibles** (toute l’équipe, ciblée ou package, voir [Attaques du boss et phases](#boss-attacks)) ou **Aucune**. Les couleurs se règlent dans **Réglages → Couleurs**. Type de dégâts au départ. |
 | **Phases dans la zone du groupe** | Dessine les bandes de phase aussi derrière les lignes du groupe, pas seulement sur la ligne du boss. |
 | **Carte thermique des buffs de dégâts** | Ombre le fond là où des buffs de dégâts de groupe sont actifs. Là où plusieurs se chevauchent, l'ombre est plus foncée : vous voyez où vos buffs s'alignent. |
 | **Carte de disponibilité des capacités** | Marque sur chaque ligne de capacité les moments où la capacité est prête à être utilisée. |
@@ -54,7 +55,10 @@ Chaque option a une petite image de ce qu'elle dessine. L'image est en couleur t
 | **Durées colorées** | Colore la partie effet de chaque barre selon son type (bouclier, atténuation, buff…). Vous pouvez choisir les couleurs dans **Réglages → Couleurs**. |
 | **Statuts en lignes** | Quand une capacité donne plusieurs statuts, dessine chacun sur sa propre ligne à l'intérieur de la barre. |
 | **Surligner les imports** | Marque les utilisations de capacités issues d'un import FFLogs, pour les distinguer de celles que vous avez ajoutées. |
+| **Barres de PV** | À chaque coup, une petite barre sur la ligne de chaque joueur touché : les PV restants en vert, les PV manquants en gris (en rouge si le coup tue), le bouclier restant en orange depuis le bord gauche, et les dégâts subis au-dessus. Toutes les barres ont la même largeur, chaque partie est donc une part des PV max de ce joueur. Les coups de la même seconde forment une seule barre. Survolez une barre pour voir les nombres. Sur téléphone, chaque barre est un point : vert si le joueur survit, rouge s'il meurt. Cliquez sur une barre pour marquer que le joueur n’est pas soigné avant le coup (voir [Vérifier l'atténuation](#mitigation)). Désactivé au départ. |
+| **Attaques mortelles** | Entoure en rouge, sur la frise et dans les tableaux, chaque attaque du boss qui tue au moins un joueur, et nomme les morts dans son infobulle. Ce sont les morts de la liste des avertissements. Activé au départ. |
+| **Défenses non disponibles** | Liste, dans le panneau latéral d'une attaque, les défenses qui ne peuvent pas la couvrir, et pourquoi. Activée par défaut. |
 
-Les deux premières sont sous **Disposition**, les trois suivantes sous **Derrière les lignes** et les quatre dernières sous **Barres des capacités**.
+Les deux premières sont sous **Disposition**, les trois suivantes sous **Derrière les lignes**, les quatre suivantes sous **Barres des capacités** et la dernière sous **Panneau latéral**.
 
 Le filtre et l'affichage par défaut des nouveaux plans se règlent dans **Réglages → Nouveaux plans**.

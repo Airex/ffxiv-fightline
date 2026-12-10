@@ -24,6 +24,7 @@ describe("HelpDialogComponent", () => {
         getCurrentLang: () => language,
         onLangChange: langChange,
         get: (key: string) => of(key),
+        instant: (key: string) => key,
       } as unknown as TranslateService,
       cdr as unknown as ChangeDetectorRef,
       null);
@@ -52,6 +53,16 @@ describe("HelpDialogComponent", () => {
     answerAll();
 
     expect(cdr.markForCheck).toHaveBeenCalledTimes(1);
+  });
+
+  // the reference is made from the job data, not a file: its tables are searched too
+  it("finds an ability in the mitigation reference", () => {
+    const dialog = open();
+    answerAll();
+
+    dialog.search("Holy Sheltron");
+
+    expect(dialog.groups.flatMap((g) => g.sections.map((s) => s.id))).toEqual(["mitigation-reference"]);
   });
 
   it("marks the view when a section falls back to English", () => {

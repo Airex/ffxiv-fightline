@@ -13,7 +13,7 @@ Fight Time Line is a planner for Final Fantasy XIV fights. You lay out the boss'
 
 ## How the screen is laid out
 
-- **Top bar.** *Add Job*, the **Menu** (☰), *Undo*/*Redo*, *Filter*, *View*, *Tools*, the people working on the plan with you, and on the right Help, theme, language, settings and your account.
+- **Top bar.** *Add Job*, the **Menu** (☰), *Undo*/*Redo*, *Filter*, *View*, *Calculation*, *Tools*, the people working on the plan with you, and on the right Help, theme, language, settings and your account.
 - **Boss row.** The upper strip holds the boss's attacks and the fight's phases.
 - **Party area.** Below it is one group per job, with a row per ability.
 - **Side panel.** Click anything to see its details and actions on the right.

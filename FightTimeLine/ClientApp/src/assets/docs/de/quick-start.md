@@ -23,7 +23,7 @@ Ziehe einen Balken, um ihn zu verschieben. Wähle ihn aus und drücke **Delete**
 
 ## 4. Jeden Angriff prüfen
 
-Klicke auf einen Boss-Angriff. Die Seitenleiste listet die Mitigations und Schilde, die ihn abdecken, und die gesamte Reduktion. Sie listet auch die Cooldowns, die noch dafür eingesetzt werden könnten. Klicke auf einen davon, um ihn zu einem passenden Zeitpunkt hinzuzufügen. Siehe [Mitigation prüfen](#mitigation).
+Klicke auf einen Boss-Angriff. Die Seitenleiste listet die Mitigations und Schilde, die ihn abdecken, und die gesamte Mitigation. Sie listet auch die Cooldowns, die noch dafür eingesetzt werden könnten. Klicke auf einen davon, um ihn zu einem passenden Zeitpunkt hinzuzufügen. Siehe [Mitigation prüfen](#mitigation).
 
 > Trage beim Angriff **Roher Schaden** ein (doppelklicke dazu auf den Angriff), um eine Warnung zu bekommen, wenn jemand sterben würde.
 

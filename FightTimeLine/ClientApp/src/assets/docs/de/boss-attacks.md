@@ -8,11 +8,13 @@ Doppelklicke auf eine leere Stelle der Boss-Zeile, um einen Angriff hinzuzufüge
 | --- | --- |
 | **Angriffsname** | Wird auf der Zeitleiste angezeigt. Angriffe mit demselben Namen werden unter *Ähnliche* aufgelistet. |
 | **Schadensart** | *Physisch*, *Magisch* oder *Elementlos*. Mitigation, die nur gegen eine Art wirkt, wird nur für diese Art angerechnet. |
+| **Trifft** | Wen der Angriff trifft. **Ganze Gruppe**: Alle erleiden den vollen Schaden. **Gezielt**: Jeder gewählte Spieler erleidet den vollen Schaden. **Sammeln**: Die gewählten Spieler teilen sich den Schaden zu gleichen Teilen. Wähle Spieler oder Gruppen: **Ziel des Bosses** (der Tank, den der Boss beim Treffer anvisiert, *Herausforderung* eingeschlossen), **Tanks**, **Heiler** und **DPS**. Eine Boss-Vorlage behält die Gruppen, aber nicht die Spieler, die zum Plan gehören. Ein Angriff ohne gewählte Spieler trifft niemanden und erscheint bei den Warnungen (rote ⚠-Schaltfläche), ebenso ein Angriff auf das Ziel des Bosses, wenn der Boss keines hat. |
+| **Boss nicht anvisierbar** | Setze den Haken bei einem Angriff, den der Boss einsetzt, während er nicht anvisiert werden kann, etwa in einer Zwischenphase. Reflexion, Zermürben, Stumpfsinn und Zerlegen wirken dann nicht dagegen, und ein Einsatz dafür wird als Warnung gemeldet. |
 | **Zeit** | `mm:ss` ab dem Pull; `m:ss` oder eine Zahl von Sekunden geht auch. Drehe das Mausrad über dem Feld, um sie um 1 Sekunde zu ändern. Halte **Shift** gedrückt, um sie um 10 Sekunden zu ändern, oder **Ctrl**, um sie um 1 Minute zu ändern. |
 | **Farbe** | Färbt den Angriff auf der Zeitleiste und in Tabellen. Der durchgestrichene Kreis nimmt die Farbe weg. |
-| **Tags** | Begriffe, nach denen du filtern kannst. Gib beliebige Tags ein. Drei Tags bestimmen außerdem, **wen der Angriff trifft**, wenn die Mitigation berechnet wird: **Tank Buster** trifft das aktuelle Ziel des Bosses, **Share Damage** trifft die Tanks und **AoE** trifft alle. |
+| **Tags** | Begriffe, nach denen du filtern kannst. Gib beliebige Tags ein. Wen der Angriff trifft, legst du unter **Trifft** fest. In Plänen von vor **Trifft** bestimmen die Tags **Tank Buster**, **Share Damage** und **AoE** das weiterhin, bis du **Trifft** änderst, und sie werden für ältere Versionen der Seite passend gehalten. |
 | **Angriffsquelle** | Welcher Gegner ihn einsetzt, bei Kämpfen mit mehreren Gegnern. |
-| **Roher Schaden** | Schaden vor Mitigation. Nötig für Todeswarnungen und HP-Werte. |
+| **Roher Schaden** | Schaden vor Mitigation. Nötig für Todeswarnungen und HP-Werte. Gib ihn als `120000`, `120.000`, `300k` oder `1,5k` ein. |
 | **Beschreibung** | Notizen für deine Party, angezeigt in der Seitenleiste und in Tabellen. |
 
 - **Hinzufügen** (bei einem neuen Angriff) oder **Speichern** speichert diesen Angriff. **Enter** in einem Feld tut dasselbe. Speicherst du einen Angriff, ohne ihn zu ändern, entsteht kein Schritt zum Rückgängigmachen.

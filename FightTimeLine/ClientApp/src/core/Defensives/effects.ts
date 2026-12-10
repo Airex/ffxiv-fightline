@@ -1,5 +1,6 @@
 import {
   DamageType,
+  EffectInfo,
   IAbilityEffect,
   IEffectVisitor,
   IMitigator,
@@ -15,6 +16,18 @@ export enum AbilityTarget {
   Self,
 }
 
+const TARGETS: Record<AbilityTarget, EffectInfo["target"]> = {
+  [AbilityTarget.Solo]: "solo",
+  [AbilityTarget.Party]: "party",
+  [AbilityTarget.Owner]: "owner",
+  [AbilityTarget.Self]: "self",
+};
+
+/** The note of a modifier: a class with a static `noteKey` says what the value depends on. */
+function noteOf(modifier: unknown): string | undefined {
+  return (modifier as { constructor?: { noteKey?: string } } | undefined)?.constructor?.noteKey;
+}
+
 function asKeysIfDefined<T>(obj: T): T {
   return Object.keys(obj).reduce((acc, key) => {
     if (obj[key] !== undefined) acc[key] = key;
@@ -23,6 +36,9 @@ function asKeysIfDefined<T>(obj: T): T {
 }
 
 class MitigationEffect implements IAbilityEffect, IMitigator {
+  describe(): EffectInfo {
+    return { kind: "mitigation", value: this.value, damageType: this.damageType, target: TARGETS[this.targetType], noteKey: noteOf(this.modifier) };
+  }
   constructor(
     private damageType: DamageType,
     private value: number,
@@ -56,6 +72,9 @@ class MitigationEffect implements IAbilityEffect, IMitigator {
 }
 
 class ShieldEffect implements IAbilityEffect, IMitigator {
+  describe(): EffectInfo {
+    return { kind: "shield", value: this.value, target: TARGETS[this.targetType], noteKey: noteOf(this.modifier) };
+  }
   constructor(
     private value: number,
     private targetType: AbilityTarget = AbilityTarget.Solo
@@ -90,6 +109,9 @@ class ShieldEffect implements IAbilityEffect, IMitigator {
 }
 
 class ShieldFromHealEffect implements IAbilityEffect, IMitigator {
+  describe(): EffectInfo {
+    return { kind: "shieldFromHeal", value: this.value, target: TARGETS[this.targetType], noteKey: noteOf(this.modifier) };
+  }
   constructor(
     private value: number,
     private targetType: AbilityTarget = AbilityTarget.Solo
@@ -124,6 +146,11 @@ class ShieldFromHealEffect implements IAbilityEffect, IMitigator {
 }
 
 class HealingIncreaseEffect implements IAbilityEffect, IMitigator {
+  describe(): EffectInfo {
+    // the healing its owner receives (incomingHealingIncrease), or the healing done
+    const kind = this.targetType === AbilityTarget.Owner ? "incomingHealingIncrease" : "healingIncrease";
+    return { kind, value: this.value, target: TARGETS[this.targetType], noteKey: noteOf(this.modifier) };
+  }
   constructor(
     private value: number,
     private targetType: AbilityTarget = AbilityTarget.Solo
@@ -164,6 +191,9 @@ class HealingIncreaseEffect implements IAbilityEffect, IMitigator {
 }
 
 class DelayEffect implements IAbilityEffect {
+  describe(): EffectInfo {
+    return { kind: "delay", value: this.value };
+  }
   constructor(private value: number) {}
   visit(visitor: IEffectVisitor, targetContext: MitigationCalculateContext) {
     visitor.delay(this.value);
@@ -171,6 +201,9 @@ class DelayEffect implements IAbilityEffect {
 }
 
 class HpIncreaseEffect implements IAbilityEffect, IMitigator {
+  describe(): EffectInfo {
+    return { kind: "hpIncrease", value: this.value, target: TARGETS[this.target], noteKey: noteOf(this.modifier) };
+  }
   private modifier: IMitigatorOverride;
   constructor(private value: number, private target: AbilityTarget) {}
   apply(context: MitigationVisitorContext): void {

@@ -16,7 +16,7 @@ Eine Tabelle zeigt den Plan als Liste der Boss-Angriffe, jeweils mit dem, was de
 | **Verteidigung** (*Defensive cooldowns*) | Für jeden Angriff die defensiven Cooldowns, die jeder Job aktiv hat. |
 | **Zeitleiste** (*Descriptive*) | Jeden Angriff mit Zeit, Tags und Beschreibung, als lesbare Zeitleiste des Kampfes. |
 | **Mitigation** | Für jeden Angriff die gesamte Mitigation und die Schilde pro Spieler. |
-| **Mitigation mit Fähigkeiten** (*Defensive abilities*) | Eine Zeile pro Angriff mit Zeit, Schaden und **Reduktion**: die niedrigste Reduktion und der kleinste Schild der getroffenen Spieler und in Rot, wie viele von ihnen sterben. Zeige darauf, um jeden Spieler zu sehen. Dann eine Spalte pro defensiver Fähigkeit, nach Job gruppiert. Jede Zelle zeigt die Fähigkeit bei diesem Angriff: **grün mit einer Zeit** – für den Angriff zu dieser Zeit eingesetzt; **hellgrün** – noch aktiv von einem früheren Einsatz; **schraffiert** – in Abklingzeit; **gestrichelt** – bereit. Zeit, Angriff, Schaden und Reduktion bleiben sichtbar, wenn du seitlich scrollst. Du kannst **den Plan hier bearbeiten**: Klicke auf eine Zelle, um die Fähigkeit einzusetzen oder den Einsatz zu entfernen. |
+| **Mitigation mit Fähigkeiten** (*Defensive abilities*) | Eine Zeile pro Angriff mit Zeit, Schaden und **Mitigation**: die niedrigste Mitigation und der kleinste Schild der getroffenen Spieler und in Rot, wie viele von ihnen sterben. Zeige darauf, um jeden Spieler zu sehen. Dann eine Spalte pro defensiver Fähigkeit, nach Job gruppiert. Jede Zelle zeigt die Fähigkeit bei diesem Angriff: **grün mit einer Zeit** – für den Angriff zu dieser Zeit eingesetzt; **hellgrün** – noch aktiv von einem früheren Einsatz; **schraffiert** – in Abklingzeit; **gestrichelt** – bereit. Zeit, Angriff, Schaden und Mitigation bleiben sichtbar, wenn du seitlich scrollst. Du kannst **den Plan hier bearbeiten**: Klicke auf eine Zelle, um die Fähigkeit einzusetzen oder den Einsatz zu entfernen. |
 
 ## In einer Tabelle bearbeiten
 
@@ -54,3 +54,13 @@ Mit der Schaltfläche **Optionen** der Tabelle änderst du, was die Tabelle zeig
 - **Cell Options** und **Icon Size**: zeigen Symbole, Namen, Zeiten und Ziele in jeder Zelle und legen fest, wie groß die Symbole sind.
 
 In einer Tabelle, die in einem eigenen Tab geöffnet ist, klicke auf einen Spaltenkopf oder eine Zelle, um die Details in der Seitenleiste zu sehen, wie auf der Zeitleiste.
+
+## Die Tabelle als Bild speichern
+
+Die Schaltfläche **Bild** erstellt ein Bild der Tabelle, um es dort zu posten, wo ein Link nicht reicht, etwa in einem Chat.
+
+- **Titel**: steht über der Tabelle. Er ist zuerst der Name des Plans; lass ihn leer, wenn du keinen willst.
+- **Angriffe ohne Mitigation oder Schild ausblenden**: lässt die Zeilen der Angriffe weg, bei denen niemand, den sie treffen, Mitigation oder einen Schild hat.
+- **PNG speichern** lädt das Bild herunter. **Kopieren** legt es in die Zwischenablage, um es direkt in einen Chat einzufügen; Browser, die keine Bilder kopieren können, zeigen diese Schaltfläche nicht.
+
+Das Bild zeigt die Tabelle wie auf dem Bildschirm: mit denselben Spalten, Filtern und Optionen. Es zeigt die ganze Tabelle mit allen Zeilen, auch denen, zu denen du scrollen müsstest. Die Schaltflächen zum Bearbeiten fehlen darin.

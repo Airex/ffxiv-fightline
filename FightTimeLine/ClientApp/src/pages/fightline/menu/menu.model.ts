@@ -133,7 +133,7 @@ export function menuGroups(options: MenuOptions, groups: readonly MenuGroup[] = 
 const UNSAFE_IN_FILE_NAME = /[\\/:*?"<>|\u0000-\u001f\u007f]+/g;
 
 /** The name of the file a plan is exported to: the name of the plan, or `plan` when it has none. */
-export function exportFileName(planName: string | null | undefined): string {
+export function exportFileName(planName: string | null | undefined, extension = ".json"): string {
   const name = (planName || "")
     .replace(UNSAFE_IN_FILE_NAME, " ")
     .replace(/\s+/g, " ")
@@ -142,5 +142,5 @@ export function exportFileName(planName: string | null | undefined): string {
     .replace(/^\.+/, "")
     .slice(0, 80)
     .trim();
-  return (name || "plan") + ".json";
+  return (name || "plan") + extension;
 }
