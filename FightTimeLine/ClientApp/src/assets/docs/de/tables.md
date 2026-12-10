@@ -17,6 +17,7 @@ Eine Tabelle zeigt den Plan als Liste der Boss-Angriffe, jeweils mit dem, was de
 | **Zeitleiste** (*Descriptive*) | Jeden Angriff mit Zeit, Tags und Beschreibung, als lesbare Zeitleiste des Kampfes. |
 | **Mitigation** | Für jeden Angriff die gesamte Mitigation und die Schilde pro Spieler. |
 | **Mitigation mit Fähigkeiten** (*Defensive abilities*) | Eine Zeile pro Angriff mit Zeit, Schaden und **Mitigation**: die niedrigste Mitigation und der kleinste Schild der getroffenen Spieler und in Rot, wie viele von ihnen sterben. Zeige darauf, um jeden Spieler zu sehen. Dann eine Spalte pro defensiver Fähigkeit, nach Job gruppiert. Jede Zelle zeigt die Fähigkeit bei diesem Angriff: **grün mit einer Zeit** – für den Angriff zu dieser Zeit eingesetzt; **hellgrün** – noch aktiv von einem früheren Einsatz; **schraffiert** – in Abklingzeit; **gestrichelt** – bereit. Zeit, Angriff, Schaden und Mitigation bleiben sichtbar, wenn du seitlich scrollst. Du kannst **den Plan hier bearbeiten**: Klicke auf eine Zelle, um die Fähigkeit einzusetzen oder den Einsatz zu entfernen. |
+| **Erlittener Schaden** | Eine Zeile pro Angriff mit Zeit, Name und Schaden, dann eine Spalte pro Spieler: der Schaden, den der Spieler nach Mitigation und vor Schilden erleidet, und die HP, die übrig bleiben, mit ihrem Anteil an den max. HP (`90k → 30k 25%`). Ein tödlicher Treffer ist rot, mit ☠ und dem Overkill. Bei einem aus FFLogs importierten Angriff steht darunter **Dieser Pull**, dasselbe aus dem Schaden, den dieser Spieler im Pull erlitten hat, und **Geloggt**, was FFLogs aufgezeichnet hat. Zeige auf eine Zelle für die Details. Das sind Schätzungen, der Plan im schlimmsten Fall, wie im Seitenbereich des Angriffs. |
 
 ## In einer Tabelle bearbeiten
 
@@ -37,6 +38,7 @@ In den Tabellen, die mit **Als Tabelle öffnen** geöffnet wurden, kannst du den
 **Cooldowns**
 
 - Zeige in der Tabelle **Verteidigung** auf die Zelle eines Jobs und klicke auf **+**: Es listet die Defensiv-Cooldowns dieses Jobs auf, die den Angriff abdecken können. Der gewählte wird zu einem passenden Zeitpunkt vor dem Angriff eingesetzt.
+- Zeige in der Tabelle **Erlittener Schaden** auf die Zelle eines Spielers und klicke auf **+**, um ebenso eine seiner Defensiven hinzuzufügen. Die Zeile zeigt sofort die neuen Zahlen.
 - Klicke mit der rechten Maustaste auf einen Cooldown und wähle **Cooldown entfernen**, oder klicke ihn an und drücke **Delete**.
 - Ziehe das Symbol eines Cooldowns aus der Zeile eines Angriffs in die Zeile eines anderen Angriffs, in derselben Job-Spalte. Die Zeilen, in die es passt, werden grün. Wenn du es loslässt, wird der Cooldown auf einen passenden Zeitpunkt vor diesem Angriff verschoben.
 - In **Mitigation mit Fähigkeiten** klickst du auf eine bereite Zelle, um die Fähigkeit vor dem Angriff einzusetzen, oder auf eine grüne, um den Einsatz zu entfernen. Zeige auf eine Zelle, um zu sehen, wann die Fähigkeit eingesetzt wurde und wann sie wieder bereit ist.
@@ -61,6 +63,7 @@ Mit der Schaltfläche **Optionen** der Tabelle änderst du, was die Tabelle zeig
 - **Show Healing**: bezieht Heilfähigkeiten ein. **Healing Detect Range** legt dann fest, wie viele Sekunden vor und nach einem Angriff eine Heilung für ihn zählt;
 - **Filter by Ability**: Die Spaltenfilter listen Fähigkeitsnamen statt *solo* und *party*;
 - **Add Solo Mitigations**: fügt den Spalten Einzelziel-Mitigation hinzu;
+- **Angriffe ausblenden, die niemanden treffen** und **Diesen Pull und geloggten Schaden zeigen**, in **Erlittener Schaden**: lassen die Zeilen von Angriffen weg, die keinen Spieler treffen, und zeigen oder verbergen die Zeilen aus FFLogs.
 - **Cell Options** und **Icon Size**: zeigen Symbole, Namen, Zeiten und Ziele in jeder Zelle und legen fest, wie groß die Symbole sind.
 
 In einer Tabelle, die in einem eigenen Tab geöffnet ist, klicke auf einen Spaltenkopf oder eine Zelle, um die Details in der Seitenleiste zu sehen, wie auf der Zeitleiste.

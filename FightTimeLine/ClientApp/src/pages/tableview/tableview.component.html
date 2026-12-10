@@ -135,8 +135,8 @@
                   <i class="tv-legend-swatch" [ngClass]="'tv-legend-' + entry.state"></i>{{ entry.labelKey | translate }}
                 </span>
               }
-              @if (actions.length) {
-                <span class="tv-legend-hint">{{ "tableview.legend.hint" | translate }}</span>
+              @if (actions.length && legendHint) {
+                <span class="tv-legend-hint">{{ legendHint | translate }}</span>
               }
             </div>
           }

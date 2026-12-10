@@ -54,6 +54,7 @@ import {
 import { CdkDrag, CdkDragDrop, CdkDropList, CdkDropListGroup } from "@angular/cdk/drag-drop";
 import { MoveCommand } from "../../core/commands/MoveCommand";
 import { BossAttackAndMitigationAbilities } from "../../core/ExportTemplates/BossAttackAndMitigationAbilities";
+import { DamageTakenTemplate } from "../../core/ExportTemplates/DamageTakenTemplate";
 import { Subscription } from "rxjs";
 import { TranslateService, TranslatePipe } from "@ngx-translate/core";
 import { marker } from "@biesbjerg/ngx-translate-extract-marker";
@@ -247,6 +248,8 @@ export class TableViewComponent implements OnInit, OnDestroy {
 
   /** what the states of the cells mean, when the table has some */
   legend: ExportModels.ITableLegendEntry[] = [];
+  /** how to use the cells, after the legend */
+  legendHint: string | undefined;
   /** a table with columns kept at the left scrolls sideways on its own */
   scrollX: string | null = null;
   /** The width of each column, for a table with grouped columns. */
@@ -263,6 +266,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
     descriptive: DescriptiveTemplate,
     mitigations: MitigationsTemplate,
     mitwithabilities: BossAttackAndMitigationAbilities,
+    damagetaken: DamageTakenTemplate,
   } as const;
 
   private idgen = new Generators.IdGenerator();
@@ -765,6 +769,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
                   );
                 }
                 this.legend = this.tpl.getLegend();
+                this.legendHint = this.tpl.getLegendHint();
                 this.resizeHandler();
                 this.tplExecutedSub = this.tpl.onExecuted.subscribe((data) => {
                   this.fightLineController.combineAndExecute([data]);

@@ -1,3 +1,4 @@
+import { marker } from "@biesbjerg/ngx-translate-extract-marker";
 import { Utils } from "./Utils";
 import {
   IExportCell,
@@ -61,6 +62,11 @@ export abstract class TableViewTemplate<RowType = any> {
   /** What the states of its cells mean, shown above the table. None by default. */
   public getLegend(): ITableLegendEntry[] {
     return [];
+  }
+
+  /** The translation key of how to use its cells, shown after the legend where the table is edited. */
+  public getLegendHint(): string | undefined {
+    return marker("tableview.legend.hint");
   }
 
   offsetCompareFn(a: string, b: string): number {

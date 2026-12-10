@@ -1,7 +1,7 @@
 import { marker } from "@biesbjerg/ngx-translate-extract-marker";
 
 /** The tables a plan can be opened as in a tab of its own, by the name they have in the link. */
-export type TableTemplate = "defence" | "descriptive" | "mitigations" | "mitWithAbilities";
+export type TableTemplate = "defence" | "descriptive" | "mitigations" | "mitWithAbilities" | "damageTaken";
 
 export type MenuCommandId =
   | "new" | "load" | "save" | "export" | "bossTemplates"
@@ -42,6 +42,7 @@ export const TABLE_CHOICES: readonly TableChoice[] = [
   { template: "descriptive", labelKey: marker("fightline.toolbar.menu.openAsTable.timeline") },
   { template: "mitigations", labelKey: marker("fightline.toolbar.menu.openAsTable.mitigations") },
   { template: "mitWithAbilities", labelKey: marker("fightline.toolbar.menu.openAsTable.mitigationsWithAbilities") },
+  { template: "damageTaken", labelKey: marker("fightline.toolbar.menu.openAsTable.damageTaken") },
 ];
 
 /** The commands of the Plan group after New, which is not the same on a table. */

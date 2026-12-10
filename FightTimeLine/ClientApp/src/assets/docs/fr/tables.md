@@ -17,6 +17,7 @@ Un tableau présente le plan comme une liste d'attaques du boss, avec ce que vot
 | **Chronologie** (*Descriptive*) | Chaque attaque avec son temps, ses étiquettes et sa description, comme une frise lisible du combat. |
 | **Atténuations** | Pour chaque attaque, l'atténuation totale et les boucliers par joueur. |
 | **Atténuations avec capacités** (*Defensive abilities*) | Une ligne par attaque avec son temps, ses dégâts et l'**Atténuation** : l'atténuation et le bouclier les plus faibles parmi les joueurs touchés, et en rouge le nombre de morts. Survolez-la pour voir chaque joueur. Puis une colonne par capacité défensive, groupées par job, où chaque cellule montre la capacité à cette attaque : **vert avec un temps**, utilisée pour l'attaque à ce moment ; **vert clair**, encore active depuis une utilisation antérieure ; **hachuré**, en recharge ; **en pointillés**, prête. Le temps, l'attaque, les dégâts et l'atténuation restent visibles quand vous faites défiler sur le côté. Vous pouvez **modifier le plan ici** : cliquez sur une cellule pour utiliser la capacité ou retirer l'utilisation. |
+| **Dégâts subis** | Une ligne par attaque avec son temps, son nom et ses dégâts, puis une colonne par joueur : les dégâts que le joueur subit après atténuation, avant boucliers, et les PV qui lui restent avec leur part des PV max (`90k → 30k 25%`). Un coup mortel est en rouge, avec ☠ et l'excédent. Pour une attaque importée de FFLogs, **Ce pull** en dessous fait de même à partir des dégâts subis par ce joueur dans le pull, et **Logs** montre ce que FFLogs a enregistré. Survolez une cellule pour les détails. Ce sont des estimations, le plan dans le pire des cas, comme dans le panneau latéral de l'attaque. |
 
 ## Modifier dans un tableau
 
@@ -37,6 +38,7 @@ Dans les tableaux ouverts avec **Ouvrir en tableau**, vous pouvez modifier le pl
 **Cooldowns**
 
 - Dans le tableau **Défense**, pointez la cellule d'un job et cliquez sur **+** : la liste montre les défenses de ce job qui peuvent couvrir l'attaque. Celle que vous choisissez est utilisée à un bon moment avant l'attaque.
+- Dans le tableau **Dégâts subis**, pointez la cellule d'un joueur et cliquez sur **+** pour ajouter de la même façon une de ses défensives. La ligne montre aussitôt les nouveaux nombres.
 - Faites un clic droit sur un cooldown et choisissez **Retirer la compétence**, ou cliquez dessus et appuyez sur **Delete**.
 - Faites glisser l'icône d'un cooldown de la ligne d'une attaque vers la ligne d'une autre attaque, dans la colonne du même job. Les lignes où il peut aller deviennent vertes. Quand vous le déposez, le cooldown est déplacé à un bon moment avant cette attaque.
 - Dans **Atténuations avec capacités**, cliquez sur une cellule prête pour utiliser la capacité avant l'attaque, ou sur une cellule verte pour retirer l'utilisation. Survolez une cellule pour voir quand la capacité a été utilisée et quand elle est de nouveau prête.
@@ -61,6 +63,7 @@ Le bouton **Options** du tableau vous permet de changer ce que le tableau affich
 - **Show Healing** (afficher les soins) : inclut les capacités de soin. **Healing Detect Range** (plage de détection des soins) règle alors combien de secondes avant et après une attaque un soin compte pour elle ;
 - **Filter by Ability** (filtrer par capacité) : les filtres de colonnes listent les noms des capacités, au lieu de *solo* et *party* ;
 - **Add Solo Mitigations** (ajouter les atténuations solo) : ajoute les atténuations monocibles aux colonnes ;
+- **Masquer les attaques qui ne touchent personne** et **Afficher ce pull et les dégâts des logs**, dans **Dégâts subis** : retirent les lignes des attaques qui ne touchent aucun joueur, et affichent ou masquent les lignes venant de FFLogs.
 - **Cell Options** et **Icon Size** (options des cellules, taille des icônes) : affichez les icônes, les noms, les temps et les cibles dans chaque cellule, et choisissez la taille des icônes.
 
 Dans un tableau ouvert dans son propre onglet, cliquez sur un en-tête de colonne ou sur une cellule pour voir ses détails dans le panneau latéral, comme sur la frise.

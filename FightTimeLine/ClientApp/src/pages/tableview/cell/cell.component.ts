@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy } from "@angular/core";
+import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy, HostBinding } from "@angular/core";
 import { IExportCell, IExportItemCheckbox, IExportItemCommon, isExportItemCheckbox, isExportItemCommon } from "../../../core/ExportModels";
 import { NgClass } from "@angular/common";
 import { NzCheckboxComponent } from "ng-zorro-antd/checkbox";
@@ -31,6 +31,12 @@ export class CellComponent {
   @Input() editable = true;
   @Output() selected = new EventEmitter<string>();
   @Output() dragStarted = new EventEmitter<string>();
+
+  /** Its plain items one under another, as the lines of a player's damage taken. */
+  @HostBinding("class.lines")
+  get lines(): boolean {
+    return !!this.input?.lines;
+  }
 
   isExportItemCommon(item: any): item is IExportItemCommon {
     return isExportItemCommon(item);

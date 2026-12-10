@@ -124,6 +124,8 @@ export interface IExportCell {
   bgRefIdFn?: (data: any) => string;
   /** its items are drawn as plain text, not as tags */
   noTag?: boolean;
+  /** its plain items are drawn one under another, not side by side */
+  lines?: boolean;
   /** classes of the table cell */
   cellClass?: string;
 }
