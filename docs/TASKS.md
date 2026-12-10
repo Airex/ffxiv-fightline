@@ -97,7 +97,7 @@ Check every number against the game or the wiki before changing it. The other ap
 
 ## Phase 6: engineering
 
-- [ ] **E1. Tests on every pull request.** The only workflow today, `.github/workflows/docker-image.yml`, builds the Docker image. Add a workflow that runs `jest`, `ng build` and `dotnet test FightTimeLine.Tests` on pull requests.
+- [x] **E1. Tests on every pull request.** The only workflow today, `.github/workflows/docker-image.yml`, builds the Docker image. Add a workflow that runs `jest`, `ng build` and `dotnet test FightTimeLine.Tests` on pull requests. Done: `.github/workflows/tests.yml`, on pushes to master only (the user's choice: they commit to master directly, without pull requests). Client: Node 24, `npm ci`, `jest --ci`, production build (as the Docker image; it also checks budgets). Server: .NET 11, `dotnet test -c Release` (Debug would run npm install). Actions pinned to release commits, read-only token. Checked locally: jest in UTC, no import case mismatches, production build, 154 server tests.
 - [ ] **E2. A glossary.** A short `CONTEXT.md` with one word for each concept (boss attack, ability, defensive, mitigation, downtime, phase) and the words to avoid. It keeps code, help pages and translations consistent.
 
 ## Decisions (2026-12-10)

@@ -1,0 +1,68 @@
+name: Tests
+
+# Runs the client specs, the production build of the client and the server tests.
+# The Docker image (docker-image.yml) is still built only from the release branch.
+# master only: changes are committed to master directly, without pull requests
+on:
+  push:
+    branches:
+      - master
+
+# reading the code is all the jobs need
+permissions:
+  contents: read
+
+# a newer push makes the older run pointless
+concurrency:
+  group: tests-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  client:
+    name: Client (jest, production build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: FightTimeLine/ClientApp
+    steps:
+      # actions are pinned to the commit of their release, so a moved tag cannot change what runs
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          # the version of the Docker image (node:24) and of local development
+          node-version: 24
+          cache: npm
+          cache-dependency-path: FightTimeLine/ClientApp/package-lock.json
+
+      # .npmrc sets legacy-peer-deps, as the Docker build installs
+      - name: Install
+        run: npm ci
+
+      - name: Specs
+        run: npx jest --ci
+
+      # the configuration the Docker image is built with; it also checks the bundle budgets
+      - name: Production build
+        run: npm run ng-high-memory -- --configuration production
+
+  server:
+    name: Server (dotnet test)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          # the projects target net11.0, as the Docker image (sdk:11.0)
+          dotnet-version: 11.0.x
+
+      # Release: in Debug the web project runs npm install when ClientApp has no node_modules
+      - name: Tests
+        run: dotnet test FightTimeLine.Tests/FightTimeLine.Tests.csproj -c Release
