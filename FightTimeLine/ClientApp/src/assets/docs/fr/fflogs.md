@@ -27,7 +27,7 @@ Saisissez le nom et le serveur de votre personnage dans **Réglages → FFLogs**
 ## Après l'import
 
 - Les attaques importées peuvent être placées d'après les incantations du boss ou d'après les dégâts subis par votre groupe. Basculez entre les deux dans **Filtre → Moment des attaques FFLogs**. Voir [Options Filtre et Affichage](#view-filter).
-- Cliquez sur une attaque pour voir les dégâts réellement subis par chaque joueur, sous **Données FFLogs**.
+- Cliquez sur une attaque pour voir les dégâts réellement subis par chaque joueur, sous **Données FFLogs**. Les coups d'une même attaque en moins d'une seconde forment une seule attaque : les coups de chaque joueur sont additionnés, et *hits* indique leur nombre. Ses dégâts sont ce que le joueur le plus touché a subi au total, et les tags *AoE* et *Tank Buster* dépendent du nombre de joueurs touchés.
 - **Affichage → Surligner les imports** marque les utilisations de capacités issues du log, pour les distinguer de celles que vous ajoutez.
 - Vous pouvez tout modifier, comme dans n'importe quel autre plan.
 

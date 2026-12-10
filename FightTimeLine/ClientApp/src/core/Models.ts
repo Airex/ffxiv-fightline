@@ -388,6 +388,8 @@ export type BossAttackFFlogsData = {
   mitigated?: number;
   absorbed?: number;
   multiplier?: number;
+  /** How many times the attack hit the player in the second it is drawn at, when more than once. */
+  hits?: number;
 };
 
 export type BossAttackFFlogs = {
