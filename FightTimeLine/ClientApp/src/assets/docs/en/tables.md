@@ -41,6 +41,16 @@ In the tables opened with **Open as Table**, you can change the plan. Every chan
 - Drag a cooldown's icon from one attack's row to another attack's row, in the same job's column. The rows where it can go turn green. When you drop it, the cooldown moves to a good time before that attack.
 - In **Mitigations with abilities**, click a ready cell to use the ability before the attack, or a green one to remove the use. Point at a cell to see when the ability was used and when it is ready again.
 
+## The menu of a table
+
+A table opened in its own tab has the **Menu** button (☰) of the timeline, at the left of the top bar. Its commands work as on the timeline, for the table:
+
+- **Plan**: **New** starts an empty plan in the same table. **Load**, **Save**, **Export** and **Boss Templates** work as on the timeline. A plan saved as a copy opens in the same table.
+- **Tables**: **Open on Timeline** shows the plan on the timeline, and **Switch Table** shows it as another table, both in the same tab. **Image** saves or copies the table as a picture (see below).
+- **FFLogs**: **Import** starts a new plan from a fight of a report and shows it in the same table. **Import Boss Attacks** replaces the boss attacks of the plan with those of a report, as one step to undo: the party and its abilities stay.
+
+On a phone the menu is left out, as the other buttons that change the plan.
+
 ## Options
 
 The **Options** button of the table lets you change what the table shows. The options depend on the table and include:
@@ -57,7 +67,7 @@ In a table opened in its own tab, click a column header or a cell to see its det
 
 ## Saving the table as an image
 
-The **Image** button makes a picture of the table, to post where a link is not enough, as in a chat.
+**Menu → Image** makes a picture of the table, to post where a link is not enough, as in a chat.
 
 - **Title**: written above the table. It starts as the name of the plan; leave it empty for none.
 - **Hide attacks without mitigation or shield**: leaves out the rows of attacks that nobody they hit mitigates or shields.

@@ -15,16 +15,13 @@ import {
   ActivatedRouteSnapshot,
   Router,
 } from "@angular/router";
-import * as _ from "lodash";
 import { FightTimeLineController } from "../../core/FightTimeLineController";
 import * as M from "../../core/Models";
 import { baseHeal } from "../../core/Defensives/jobValues";
 import { defaultStats } from "../../Jobs/FFXIV/defaults";
 import { JobToAdd, loadParties, saveParties, setMemberJob, updateMember } from "../../core/Parties";
 import { partyChoices } from "../../dialogs/character-dialog/character.model";
-import * as FF from "../../core/FFLogs";
 import { NgProgressRef, NgProgressbar } from "ngx-progressbar";
-import { process } from "../../core/BossAttackProcessors";
 import { SidepanelComponent } from "../../components/sidepanel/sidepanel.component";
 import {
   PlanAreaComponent,
@@ -72,13 +69,18 @@ import { calculateMitigationForAllAttacks, getTimeGoodAbilityToUse } from "src/c
 import { ChangeBossAttackCommand } from "src/core/commands/ChangeBossAttackCommand";
 import { visibleFrameTemplate } from "src/core/Frame";
 import { SettingsSectionId } from "src/dialogs/settingsDialog/settings.model";
-import { exportFileName, MenuCommand } from "./menu/menu.model";
+import { MenuCommand } from "./menu/menu.model";
+import {
+  BossTemplatesHost,
+  exportPlan,
+  handleBossTemplates,
+  importBossAttacks,
+  prepareSave,
+  serializeForSave,
+} from "./planCommands";
 import { TranslateService, TranslatePipe } from "@ngx-translate/core";
 import { marker } from "@biesbjerg/ngx-translate-extract-marker";
 import { applyAttackColors } from "../../helpers/attackColors";
-import { firstValueFrom } from "rxjs";
-import { bossIconUrl } from "../../dialogs/ffLogsImportDialog/ffLogsImport.model";
-import { contentsOf, suggestName } from "../../dialogs/bossSaveDialog/bossSave.model";
 import { ToolbarComponent } from "../../components/toolbar/toolbar.component";
 import { AddJobComponent } from "./addJob/addJob.component";
 import { MenuComponent } from "./menu/menu.component";
@@ -395,48 +397,6 @@ export class FightLineComponent implements OnInit, OnDestroy {
     setTimeout(() => this.planArea.refresh());
   }
 
-  /**
-   * Names the plan's boss attacks and phases as a new template of the boss and saves them. The
-   * templates dialog closes once it is saved; a cancelled name goes back to it.
-   */
-  private saveTemplateAsNew(value: DispatcherPayloads["bossTemplateSaveAsNew"], bossData: M.IBoss): void {
-    const existing = value.existing || [];
-    this.dialogService
-      .openSaveBoss({
-        boss: value.name,
-        zone: value.zone,
-        icon: value.reference ? bossIconUrl(value.reference) : undefined,
-        name: suggestName(value.name, existing),
-        existing,
-        contents: contentsOf(bossData.data),
-        save: (name) =>
-          firstValueFrom(
-            this.fightService.saveBoss({
-              ...bossData,
-              id: null,
-              name,
-              // a new template belongs to whoever saves it, not to the author of the
-              // template the plan was loaded from
-              userName: this.authenticationService.username,
-              // the encounter chosen in the dialog, which opens at the plan's own
-              ref: value.reference || bossData.ref,
-              isPrivate: bossData.isPrivate || value.isPrivate,
-              game: this.gameService.name,
-            })
-          ).then((saved) => this.templateSaved(saved)),
-      })
-      .then((name) => {
-        if (name) {
-          value.close();
-        }
-      });
-  }
-
-  private templateSaved(saved: M.IBoss): void {
-    this.fightLineController.updateBoss(saved);
-    this.notification.success(this.translate.instant(marker("dialog.bossSave.saved"), { name: saved.name }));
-  }
-
   openBossAttackAddDialog(
     bossAbility: M.IBossAbility,
     callBack: (b: any) => void
@@ -575,37 +535,23 @@ export class FightLineComponent implements OnInit, OnDestroy {
   }
 
   replaceBossFFLogsData(code: string, enc: number) {
-    const stop = (ref: { close: () => void }) => {
-      this.progressBar.complete();
-      ref.close();
-    };
+    importBossAttacks(this.importHost, code, enc);
+  }
 
-    this.dialogService.executeWithLoading(marker("system.importing"), (ref) => {
-      this.progressBar.start();
-      this.gameService.dataService
-        .getEvents(code, enc, { bossAttacksOnly: true }, (percentage) =>
-          this.progressBar.set(percentage * 100)
-        )
-        .then((parser) => {
-          try {
-            this.fightLineController.importAttacksFromFFLogs(
-              code + ":" + enc,
-              parser
-            );
-            this.planArea.refresh();
-          } catch (error) {
-            this.notification.error(
-              "We are unable to load this fight. Dev team is already informed about this case"
-            );
-          }
-          stop(ref);
-        })
-        .catch((error) => {
-          console.error(error);
-          this.notification.showUnableToImport();
-          stop(ref);
-        });
-    });
+  /** What taking the boss's attacks from a report or a template needs of this page. */
+  private get importHost(): BossTemplatesHost {
+    return {
+      controller: () => this.fightLineController,
+      gameService: this.gameService,
+      dialogService: this.dialogService,
+      notification: this.notification,
+      progress: this.progressBar,
+      done: () => this.planArea.refresh(),
+      idgen: this.idgen,
+      fightService: this.fightService,
+      translate: this.translate,
+      username: () => this.authenticationService.username,
+    };
   }
 
   onNew() {
@@ -624,20 +570,9 @@ export class FightLineComponent implements OnInit, OnDestroy {
       .openSaveFight(
         () => this.serializeForSave(),
         // The save tells which commands are in it. For that every change made here
-        // needs its place among those of the others, which the server gives.
-        async () => {
-          if (!session) {
-            return true;
-          }
-          if (!(await session.settled(3000))) {
-            return false;
-          }
-          // Saved under a new id, the page goes on with the new fight, which has nothing of
-          // what others do from now on: that is stored for this fight only. The page stays
-          // as it is taken for saving until the dialog is closed.
-          session.hold();
-          return true;
-        },
+        // needs its place among those of the others, which the server gives. The page
+        // stays as it is taken for saving until the dialog is closed.
+        () => prepareSave(session),
         this.authenticationService.username
       )
       .then((result) => {
@@ -717,16 +652,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
    * executes the commands stored after that place on top of it.
    */
   private serializeForSave(): M.IFight {
-    const session = this.sync.session;
-    const position =
-      session && session.started
-        ? {
-            seq: session.watermark,
-            own: { o: session.origin, n: session.lastOwn },
-            sessions: session.included,
-          }
-        : undefined;
-    return this.fightLineController.createSerializer().serializeFight(position);
+    return serializeForSave(this.fightLineController, this.sync.session);
   }
 
   // Undo and redo are for what was done on this page. The others get what they
@@ -1179,22 +1105,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
 
   /** Downloads the plan as a JSON file that has the name of the plan. */
   exportData(): void {
-    const serializer = this.fightLineController.createSerializer();
-    const exported = serializer.serializeForDownload();
-    const blob = new Blob([JSON.stringify(exported, null, 2)], {
-      type: "application/json",
-    });
-
-    const link = document.createElement("a");
-    const url = window.URL.createObjectURL(blob);
-    link.style.display = "none";
-    link.href = url;
-    link.download = exportFileName(this.fightLineController.data.fight?.name);
-    document.body.appendChild(link);
-    link.click();
-    // the link was left in the page after every export
-    link.remove();
-    window.URL.revokeObjectURL(url);
+    exportPlan(this.fightLineController);
   }
 
   private subscribeToDispatcher(
@@ -1230,28 +1141,6 @@ export class FightLineComponent implements OnInit, OnDestroy {
             );
           })
       );
-    });
-
-    dispatcher.on("bossTemplateSave").subscribe((value) => {
-      const bossData = this.fightLineController
-        .createSerializer()
-        .serializeBoss(true);
-
-      if (!bossData.id) {
-        // the plan has no template of its own to save over
-        this.saveTemplateAsNew(value, bossData);
-        return;
-      }
-      this.fightService.saveBoss(bossData).subscribe({
-        next: (saved) => {
-          this.templateSaved(saved);
-          value.close();
-        },
-        error: (err) => {
-          console.error(err);
-          this.notification.error(this.translate.instant(marker("dialog.bossSave.failed")));
-        },
-      });
     });
 
     dispatcher.on("changeJobStats").subscribe((value) => {
@@ -1304,10 +1193,6 @@ export class FightLineComponent implements OnInit, OnDestroy {
     dispatcher.on("setNotHealed").subscribe((value) => {
       this.fightLineController.setNotHealed(value.attackId, [value.jobId], value.notHealed);
     });
-
-    dispatcher.on("bossTemplateSaveAsNew").subscribe((value) =>
-      this.saveTemplateAsNew(value, this.fightLineController.createSerializer().serializeBoss(true))
-    );
 
     dispatcher.on("updateSettings").subscribe(() => {
       this.fightLineController.colorSettings =
@@ -1436,76 +1321,6 @@ export class FightLineComponent implements OnInit, OnDestroy {
       });
     });
 
-    dispatcher.on("bossTemplatesLoad").subscribe(async (value) => {
-      this.dialogService.executeWithLoading(marker("system.loading"), async (ref) => {
-        const stop = (dialog: { close: () => void }) => {
-          value.close();
-          this.progressBar.complete();
-          dialog.close();
-        };
-
-        this.progressBar.start();
-        try {
-          const source = this.fightLineController.data.importedFrom;
-          if (source) {
-            const [code, fight] = source.split(":");
-            const parser = await this.gameService.dataService.getEvents(
-              code,
-              +fight,
-              { bossAttacksOnly: true },
-              (percentage) => this.progressBar.set(percentage * 100)
-            );
-
-            const enemyAttacks = parser.events.filter((it: FF.AbilityEvent) => {
-              return (
-                !it.sourceIsFriendly &&
-                it.ability &&
-                it.ability.name.toLowerCase() !== "attack" &&
-                it.ability.name.trim() !== "" &&
-                it.ability.name.indexOf("Unknown_") < 0
-              );
-            });
-            const g = _.groupBy(
-              enemyAttacks as FF.AbilityEvent[],
-              (d) => d.ability.name + "_" + Math.trunc(d.timestamp / 1000)
-            );
-            const attacks: FF.AbilityEvent[] = Object.keys(g).map((k: string) => {
-              return g[k][0];
-            });
-
-            const bossData = JSON.parse(
-              value.boss.data
-            ) as SerializeController.IBossSerializeData;
-            const result = process(
-              attacks,
-              parser.fight.start_time,
-              bossData.attacks.map((it) => it.ability),
-              bossData.downTimes
-            );
-            bossData.attacks = result.map(
-              (it) =>
-                ({
-                  ability: it,
-                  id: this.idgen.getNextId(M.EntryType.BossAttack),
-                } as SerializeController.IBossAbilityUsageData)
-            );
-            value.boss.data = JSON.stringify(bossData);
-            this.fightLineController.loadBoss(value.boss);
-            stop(ref);
-          } else {
-            this.fightLineController.loadBoss(value.boss);
-            stop(ref);
-          }
-        } catch (error) {
-          // the loading dialog cannot be closed by the user: without this
-          // a failed FFLogs request or a broken template would leave it open
-          console.error(error);
-          this.notification.showUnableToImport();
-          this.progressBar.complete();
-          ref.close();
-          value.failed?.();
-        }
-      });
-    });
+    handleBossTemplates(dispatcher, this.importHost);
   }
 }

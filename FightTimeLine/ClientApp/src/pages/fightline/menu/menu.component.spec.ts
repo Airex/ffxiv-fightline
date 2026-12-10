@@ -31,6 +31,29 @@ describe("MenuComponent", () => {
     expect(item(component, "save").hintKey).toBe("fightline.toolbar.menu.hint.saveSignedOut");
   });
 
+  it("lists the commands of the table it is on", () => {
+    const component = create();
+    component.table = "defence";
+
+    component.onOpenChange(true);
+
+    expect(item(component, "openTimeline")).toBeDefined();
+    expect(item(component, "tableView")).toBeUndefined();
+    expect(item(component, "openTable").choices!.map(c => c.template)).not.toContain("defence");
+  });
+
+  it("does not ask the page for a command that cannot be used now", () => {
+    const component = create();
+    component.table = "defence";
+    component.disabled = ["image"];
+    component.onOpenChange(true);
+
+    component.run(item(component, "image"));
+
+    expect(commands).toEqual([]);
+    expect(component.open).toBe(true);
+  });
+
   it("follows a sign-in the next time it opens", () => {
     const component = create(false);
     component.onOpenChange(true);

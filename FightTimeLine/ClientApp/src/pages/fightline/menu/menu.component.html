@@ -16,7 +16,7 @@
         @for (i of g.items; track trackItem($index, i)) {
           @if (!i.choices) {
             <button type="button" class="tp-command" role="menuitem" data-command
-              (click)="run(i)">
+              [attr.aria-disabled]="i.disabled ? 'true' : null" (click)="run(i)">
               <i nz-icon [nzType]="i.icon" class="tp-command-icon" aria-hidden="true"></i>
               <span class="tp-command-text">
                 <span class="tp-command-label">{{ i.labelKey | translate }}</span>

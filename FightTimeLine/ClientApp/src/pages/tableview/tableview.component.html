@@ -1,28 +1,33 @@
 <toolbar #toolbar [showHome]="true" (langChanged)="langChanged()">
+  <!-- the menu of the timeline, for this table; left out on a phone, where the table is read -->
+  @if (editable) {
+    <span class="tv-menu-slot">
+      <planMenu
+        [showImport]="gameService.showImport"
+        [signedIn]="authenticationService.authenticated"
+        [table]="tableTemplate"
+        [disabled]="menuDisabled"
+        (command)="onMenu($event)"
+      ></planMenu>
+      <!-- Menu → Image: its form opens under the menu button; a click elsewhere closes it -->
+      <span
+        class="tv-image-anchor"
+        nz-popover
+        nzPopoverTrigger="click"
+        nzPopoverPlacement="bottomLeft"
+        [nzPopoverContent]="imageTemplate"
+        [nzPopoverVisible]="imageOpen"
+        (nzPopoverVisibleChange)="imageOpenChange($event)"
+      ></span>
+    </span>
+  }
   <span style="margin-left: 10px">
     <tableviewoptions
       [settings]="options"
       (changed)="optionsChanged($event)"
     ></tableviewoptions>
   </span>
-  <!-- a picture of the table, to share it where a link is not enough -->
-  <span class="tv-image-bar">
-    <button
-      nz-button
-      nz-popover
-      nzPopoverTrigger="click"
-      nzPopoverPlacement="bottomLeft"
-      [nzPopoverContent]="imageTemplate"
-      [nzPopoverVisible]="imageOpen"
-      (nzPopoverVisibleChange)="imageOpenChange($event)"
-      [nzLoading]="imageBusy"
-      [disabled]="!filtered.length"
-      >
-      @if (!imageBusy) {
-        <i nz-icon nzType="picture"></i>
-      }<span>{{ "tableview.image.button" | translate }}</span>
-    </button>
-  </span>
+  <!-- a picture of the table, to share it where a link is not enough (Menu → Image) -->
   <ng-template #imageTemplate>
     <div class="tv-image-form noselect">
       <label class="tv-image-label" for="tv-image-title">{{ "tableview.image.title" | translate }}</label>

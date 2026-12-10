@@ -136,3 +136,13 @@ export function mergeJobsFilter(
   }
   return now.filter((id) => chosen.includes(id) || !before.includes(id));
 }
+
+/** The link of a plan in a table. */
+export function tableLink(fightId: string, template: string): string {
+  return "/table/" + encodeURIComponent(fightId) + "/" + encodeURIComponent(template);
+}
+
+/** The link that makes a new plan from a fight of a report, in a table. */
+export function fflogsTableLink(code: string, fight: string | number, template: string): string {
+  return "/table/fflogs/" + [code, String(fight), template].map(encodeURIComponent).join("/");
+}

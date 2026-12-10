@@ -1,6 +1,6 @@
 import { Component, ElementRef, EventEmitter, HostListener, Input, Output, ViewChild, ChangeDetectionStrategy } from "@angular/core";
 import { moveInList } from "../panel-keys";
-import { MenuCommand, MenuGroup, menuGroups, MenuItem, TableChoice } from "./menu.model";
+import { MenuCommand, MenuCommandId, MenuGroup, menuGroups, MenuItem, TableChoice, TableTemplate } from "./menu.model";
 import { NzSpaceCompactItemDirective } from "ng-zorro-antd/space";
 import { NzButtonComponent } from "ng-zorro-antd/button";
 import { NzWaveDirective } from "ng-zorro-antd/core/wave";
@@ -12,7 +12,8 @@ import { TranslatePipe } from "@ngx-translate/core";
 
 /**
  * The menu button of the plan toolbar and its panel: what is done with the plan as a whole.
- * Every command says in a line what it does. The page does it.
+ * Every command says in a line what it does. The page does it. A table page has the same menu,
+ * for the table it is on.
  */
 @Component({
     selector: "planMenu",
@@ -26,6 +27,10 @@ export class MenuComponent {
   @Input() showImport = false;
   /** Someone is signed in: plans can be saved to an account and opened from it. */
   @Input() signedIn = false;
+  /** The table the menu is on; none on the timeline. */
+  @Input() table?: TableTemplate;
+  /** The commands that cannot be used now; read when the menu opens. */
+  @Input() disabled: readonly MenuCommandId[] = [];
   @Output() command: EventEmitter<MenuCommand> = new EventEmitter();
 
   open = false;
@@ -36,7 +41,12 @@ export class MenuComponent {
 
   onOpenChange(open: boolean): void {
     if (open) {
-      this.groups = menuGroups({ showImport: this.showImport, signedIn: this.signedIn });
+      this.groups = menuGroups({
+        showImport: this.showImport,
+        signedIn: this.signedIn,
+        table: this.table,
+        disabled: this.disabled,
+      });
       // keyboard users land in the panel, which is drawn outside the toolbar
       setTimeout(() => this.panel?.nativeElement.focus());
     } else if (this.open && this.panel?.nativeElement.contains(document.activeElement)) {
@@ -66,7 +76,7 @@ export class MenuComponent {
   }
 
   run(item: MenuItem): void {
-    if (item.id !== "openTable") {
+    if (item.id !== "openTable" && !item.disabled) {
       this.send({ id: item.id });
     }
   }

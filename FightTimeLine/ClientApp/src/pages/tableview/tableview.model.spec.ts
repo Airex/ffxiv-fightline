@@ -12,6 +12,8 @@ import {
   keyOf,
   mergeJobsFilter,
   REDO_KEYS,
+  fflogsTableLink,
+  tableLink,
   UNDO_KEYS,
 } from "./tableview.model";
 
@@ -140,5 +142,22 @@ describe("tableview.model", () => {
     it("shows every job when nothing was chosen", () => {
       expect(mergeJobsFilter(undefined, [], ["0", "1"])).toEqual(["0", "1"]);
     });
+  });
+});
+
+describe("the links of a table", () => {
+  it("open a plan in a table", () => {
+    expect(tableLink("abc", "mitWithAbilities")).toBe("/table/abc/mitWithAbilities");
+    expect(tableLink("new", "defence")).toBe("/table/new/defence");
+  });
+
+  it("make a new plan from a fight of a report, in a table", () => {
+    expect(fflogsTableLink("aBc123", 7, "mitWithAbilities")).toBe("/table/fflogs/aBc123/7/mitWithAbilities");
+    expect(fflogsTableLink("aBc123", "12", "defence")).toBe("/table/fflogs/aBc123/12/defence");
+  });
+
+  // a code typed in the import dialog is not trusted to be a single part of the link
+  it("keep each part to itself", () => {
+    expect(fflogsTableLink("a/b?c", 1, "defence")).toBe("/table/fflogs/a%2Fb%3Fc/1/defence");
   });
 });
