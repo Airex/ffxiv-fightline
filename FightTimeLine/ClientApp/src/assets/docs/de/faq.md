@@ -23,7 +23,7 @@ Sie ist vielleicht ausgeblendet oder herausgefiltert. Klicke auf den Namen des J
 ### Die Mitigation-Werte sehen falsch aus.
 
 - Prüfe die **Schadensart** des Angriffs. Manche Mitigation wirkt nur gegen physischen oder magischen Schaden.
-- Prüfe die Tags des Angriffs. **Tank Buster**, **Share Damage** und **AoE** bestimmen, wer getroffen wird.
+- Prüfe **Trifft** beim Angriff: wen er trifft und bei Sammeln, wer sich den Schaden teilt.
 - Prüfe bei einem Tankbuster, wen der Boss anvisiert. Doppelklicke auf die Zeile eines Tanks, um das erste Ziel festzulegen, und nutze *Herausforderung* (Provoke), um es zu wechseln.
 - Trage **Roher Schaden** und die **Werte** der Spieler ein, um HP-Prüfungen zu bekommen.
 

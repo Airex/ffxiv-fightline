@@ -25,6 +25,7 @@ import { SettingsService } from "../services/SettingsService";
 import { Warnings } from "../core/Warnings";
 import { Utils } from "../core/Utils";
 import { buildHpBars } from "../core/Survival/HpBars";
+import { HitPattern } from "../core/HitPattern";
 
 type BossPlayData = {
   name?: string;
@@ -34,6 +35,8 @@ type BossPlayData = {
   tags: string[];
   untargetable?: boolean;
   notHealed?: string[];
+  hitPattern?: HitPattern;
+  hitTargets?: string[];
 };
 
 type JobPlayData = {
@@ -109,6 +112,8 @@ function playRaw(data: PlayData) {
           tags: boss.tags,
           untargetable: boss.untargetable,
           notHealed: boss.notHealed,
+          hitPattern: boss.hitPattern,
+          hitTargets: boss.hitTargets,
         });
       }
     } else {
@@ -227,6 +232,15 @@ export function untargetable(data: PlayData, boss: BossPlayData) {
 export function notHealed(...jobIds: string[]) {
   return (data: PlayData, boss: BossPlayData) => {
     boss.notHealed = jobIds;
+    return boss;
+  };
+}
+
+/** Who the attack hits: job ids (the job names in specs) and groups such as "@tanks". */
+export function hits(pattern: HitPattern, ...targets: string[]) {
+  return (data: PlayData, boss: BossPlayData) => {
+    boss.hitPattern = pattern;
+    boss.hitTargets = targets;
     return boss;
   };
 }

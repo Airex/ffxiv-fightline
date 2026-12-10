@@ -10,7 +10,7 @@ A table with one line per player hit by the attack:
 - **Shield**: shields on that player, as a share of their HP;
 - **HP inc.**: extra max HP from effects, if any.
 
-Who is hit depends on the attack's tags. **Tank Buster** hits the boss's current target, **Share Damage** hits the tanks and splits the damage evenly between them, and **AoE** hits everyone. See [Boss attacks and phases](#boss-attacks).
+Who is hit is set under **Hits**, in the dialog of the attack or at the top of its side panel: everyone, the players picked, or a stack shared by the players picked. See [Boss attacks and phases](#boss-attacks).
 
 Under the table, **Warnings** lists problems with this attack:
 

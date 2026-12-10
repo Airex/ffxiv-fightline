@@ -22,6 +22,7 @@ import { Utils } from "../core/Utils";
 import { TranslateService } from "@ngx-translate/core";
 import { marker } from "@biesbjerg/ngx-translate-extract-marker";
 import { loadPageStyles } from "../helpers/pageStyles";
+import { isHitTag } from "../core/HitPattern";
 
 // Each dialog is loaded when it is first opened, with the styles of the ng-zorro components of
 // pages and dialogs: none of them is needed to show the home page.
@@ -59,7 +60,13 @@ const bossAttackDialogData = (attack: IBossAbility, plan: BossAttackDialogPlan):
   const names = attacks.map((a) => a.attack.name).filter(Boolean);
   return {
     attack,
-    tags: [...plan.presenter.tags],
+    tags: plan.presenter.tags.filter((t) => !isHitTag(t)),
+    players: plan.holders.jobs.getAll().map((j) => ({
+      id: j.id,
+      name: j.actorName || j.translated || j.job.name,
+      icon: j.job.icon,
+      role: j.job.role,
+    })),
     attackNames: [...new Set(names)].sort((a, b) => a.localeCompare(b)),
     phases: plan.holders.bossDownTime.getAll().map((d) => {
       const [start, end] = d.start <= d.end ? [d.start, d.end] : [d.end, d.start];

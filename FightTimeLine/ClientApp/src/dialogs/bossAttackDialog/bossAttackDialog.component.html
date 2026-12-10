@@ -102,6 +102,11 @@
       </div>
 
       <div class="field">
+        <span class="label" id="boss-attack-hit-label">{{ "dialog.bossAttack.hit" | translate }}</span>
+        <hitPicker idPrefix="boss-attack-hit" [hit]="hit" [players]="data.players" (hitChange)="setHit($event)"></hitPicker>
+      </div>
+
+      <div class="field">
         <label nz-checkbox [(ngModel)]="form.untargetable" aria-describedby="boss-attack-untargetable-hint">
           {{ "dialog.bossAttack.untargetable" | translate }}
         </label>

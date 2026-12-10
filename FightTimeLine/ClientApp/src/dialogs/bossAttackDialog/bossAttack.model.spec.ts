@@ -85,13 +85,59 @@ describe("bossAttack.model", () => {
     });
 
     it("tidies the name, time and tags", () => {
-      const form = { ...toForm(attack), name: " Akh Morn ", time: "5:3", tags: ["AoE", " AoE", "", "Raid"] };
+      const form = { ...toForm(attack), name: " Akh Morn ", time: "5:3", tags: ["Raid", " Raid", ""] };
 
       const result = fromForm(form, attack, undefined);
 
       expect(result.name).toBe("Akh Morn");
       expect(result.offset).toBe("05:03");
-      expect(result.tags).toEqual(["AoE", "Raid"]);
+      expect(result.tags).toEqual(["Tank Buster", "Raid"]);
+    });
+
+    describe("who the attack hits", () => {
+      it("reads an attack saved before hit patterns from its tags, and offers the other tags only", () => {
+        const form = toForm({ ...attack, tags: ["Raid", "Tank Buster"] });
+
+        expect(form.hitPattern).toBe("targeted");
+        expect(form.hitTargets).toEqual(["@target"]);
+        expect(form.tags).toEqual(["Raid"]);
+      });
+
+      it("leaves such an attack as it was while its hit is not changed", () => {
+        const old = { ...attack, tags: ["Raid", "Tank Buster", "Other"] };
+
+        const result = fromForm(toForm(old), old, undefined);
+
+        expect(result.tags).toEqual(["Raid", "Tank Buster", "Other"]);
+        expect(result.hitPattern).toBeUndefined();
+        expect(sameAttack(result, old)).toBe(true);
+      });
+
+      it("stores a changed hit, with the tag an older version reads it by", () => {
+        const form = { ...toForm(attack), hitPattern: "stack" as const, hitTargets: ["@tanks", "j1"] };
+
+        const result = fromForm(form, attack, undefined);
+
+        expect(result.hitPattern).toBe("stack");
+        expect(result.hitTargets).toEqual(["@tanks", "j1"]);
+        expect(result.tags).toEqual(["Share Damage"]);
+      });
+
+      it("takes the picks away from a raidwide with null, as the plan merges the change", () => {
+        const stacked = { ...attack, hitPattern: "stack" as const, hitTargets: ["j1"], tags: ["Share Damage"] };
+
+        const result = fromForm({ ...toForm(stacked), hitPattern: "raidwide" }, stacked, undefined);
+
+        expect(result.hitPattern).toBe("raidwide");
+        expect(result.hitTargets).toBeNull();
+        expect(result.tags).toEqual(["AoE"]);
+      });
+
+      it("saves an attack with a hit unchanged as it was", () => {
+        const stacked = { ...attack, hitPattern: "stack" as const, hitTargets: ["j1", "@tanks"], tags: ["Share Damage", "Raid"] };
+
+        expect(sameAttack(fromForm(toForm(stacked), stacked, undefined), stacked)).toBe(true);
+      });
     });
 
     it("leaves the sync fields alone when they were not shown", () => {

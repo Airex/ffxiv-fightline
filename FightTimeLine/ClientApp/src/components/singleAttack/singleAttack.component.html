@@ -7,7 +7,7 @@
       @if (it.attack.source) {
         <span class="sp-chip sp-chip-source">{{ it.attack.source }}</span>
       }
-      @for (t of it.attack.tags; track t) {
+      @for (t of tags; track t) {
         <span class="sp-chip">{{ t }}</span>
       }
       @if (it.damageValue) {
@@ -54,6 +54,11 @@
     </button>
   </div>
 }
+
+<sidepanel-area name="attack.hit" [header]="'component.singleAttack.hit' | translate">
+  <span class="sp-visually-hidden" id="sp-attack-hit-label">{{ "component.singleAttack.hit" | translate }}</span>
+  <hitPicker idPrefix="sp-attack-hit" [hit]="hit" [players]="hitPlayers" [editable]="editable" (hitChange)="setHit($event)"></hitPicker>
+</sidepanel-area>
 
 <sidepanel-area name="attack.mitigations" [header]="'component.singleAttack.mitigations' | translate">
   @if (!mitigations.length) {

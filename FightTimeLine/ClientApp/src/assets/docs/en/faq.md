@@ -23,7 +23,7 @@ It may be hidden, or filtered out. Click the job's name and look under **Hidden 
 ### The mitigation numbers look wrong.
 
 - Check the attack's **Damage type**. Some mitigation works only on physical or magical damage.
-- Check the attack's tags. **Tank Buster**, **Share Damage** and **AoE** decide who is hit.
+- Check the attack's **Hits**: who it hits, and for a stack who shares the damage.
 - For a tank buster, check who the boss is targeting. Double-click a tank's row to set the first target, and use *Provoke* to switch it.
 - Enter **Raw damage** and the players' **Stats** for HP checks.
 

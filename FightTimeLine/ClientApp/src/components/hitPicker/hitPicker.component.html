@@ -1,0 +1,38 @@
+<div class="patterns" role="radiogroup" [attr.aria-labelledby]="idPrefix + '-label'">
+  @for (p of patterns; track p; let i = $index) {
+    <button
+      type="button"
+      role="radio"
+      class="pattern"
+      [class.on]="hit.pattern === p"
+      [attr.aria-checked]="hit.pattern === p"
+      [attr.tabindex]="hit.pattern === p ? 0 : -1"
+      [disabled]="!editable && hit.pattern !== p"
+      (click)="setPattern(p)"
+      (keydown)="onPatternKey($event, i)"
+      >
+      {{ "hitPicker.pattern." + p | translate }}
+    </button>
+  }
+</div>
+
+@if (picksShown) {
+  <div class="picks" role="group" [attr.aria-label]="'hitPicker.who' | translate">
+    @for (g of groups; track g) {
+      <button type="button" class="pick group" [class.on]="isPicked(g)" [attr.aria-pressed]="isPicked(g)"
+        [disabled]="!editable" (click)="toggle(g)">
+        {{ groupKey(g) | translate }}
+      </button>
+    }
+    @for (p of players; track p.id) {
+      <button type="button" class="pick" [class.on]="isPicked(p.id)" [attr.aria-pressed]="isPicked(p.id)"
+        [disabled]="!editable" (click)="toggle(p.id)">
+        @if (p.icon) {
+          <img [src]="p.icon" alt="" />
+        }
+        {{ p.name }}
+      </button>
+    }
+  </div>
+}
+<p class="hint" [class.warn]="nobody">{{ hintKey | translate }}</p>

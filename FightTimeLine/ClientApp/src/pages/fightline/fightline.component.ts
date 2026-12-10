@@ -1295,6 +1295,10 @@ export class FightLineComponent implements OnInit, OnDestroy {
       this.fightLineController.toggleBossAttackPin(value);
     });
 
+    dispatcher.on("setAttackHit").subscribe((value) => {
+      this.fightLineController.setAttackHit(value.attackId, value.hit);
+    });
+
     dispatcher.on("setNotHealed").subscribe((value) => {
       this.fightLineController.setNotHealed(value.attackId, [value.jobId], value.notHealed);
     });

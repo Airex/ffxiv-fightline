@@ -32,6 +32,8 @@ import { AreaComponent } from "../area/area.component";
 import { NzTheadComponent, NzTrDirective, NzTableCellDirective, NzThMeasureDirective, NzTbodyComponent } from "ng-zorro-antd/table";
 import { TranslatePipe } from "@ngx-translate/core";
 import { SoloPartyPipe } from "../../helpers/SoloPartyPipe";
+import { HitPickerComponent, HitPickerPlayer } from "../hitPicker/hitPicker.component";
+import { AttackHit, isHitTag } from "../../core/HitPattern";
 
 type JobGroup<T> = { jobId: string; icon: string; name: string; abilities: T[] };
 type UsedDefensive = DefsCalcResultAbility & { time: string; targetIcon?: string };
@@ -70,7 +72,7 @@ export function reasonText(reason: UnavailableReason): { key: string; params: Re
     templateUrl: "./singleAttack.component.html",
     styleUrls: ["./singleAttack.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [ɵNzTransitionPatchDirective, NzIconDirective, NgClass, NzTooltipDirective, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, AreaComponent, NzTheadComponent, NzTrDirective, NzTableCellDirective, NzThMeasureDirective, NzTbodyComponent, TranslatePipe, SoloPartyPipe]
+    imports: [ɵNzTransitionPatchDirective, NzIconDirective, NgClass, NzTooltipDirective, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, AreaComponent, NzTheadComponent, NzTrDirective, NzTableCellDirective, NzThMeasureDirective, NzTbodyComponent, TranslatePipe, SoloPartyPipe, HitPickerComponent]
 })
 export class SingleAttackComponent implements OnDestroy, ISidePanelComponent {
   used: JobGroup<UsedDefensive>[] = [];
@@ -80,6 +82,10 @@ export class SingleAttackComponent implements OnDestroy, ISidePanelComponent {
   mitigations: MitigationForAttack[] = [];
   warnings: Warning[] = [];
   hasHpIncrease = false;
+  hit: AttackHit = { pattern: "raidwide", targets: [] };
+  hitPlayers: HitPickerPlayer[] = [];
+  /** The tags shown: the three that decided who is hit are under Hits. */
+  tags: string[] = [];
   ff: { icon: string; name: string; data: { name: string; value: string }[] }[] = [];
 
   items: BossAttackMap[];
@@ -150,6 +156,10 @@ export class SingleAttackComponent implements OnDestroy, ISidePanelComponent {
     this.dispatcher.dispatch("toggleAttackPin", this.it.id);
   }
 
+  setHit(hit: AttackHit) {
+    this.dispatcher.dispatch("setAttackHit", { attackId: this.it.id, hit });
+  }
+
   /** The player is not healed before the attack: it hits from what the previous hit left. */
   isNotHealed(jobId: string): boolean {
     return !!this.it.attack.notHealed?.includes(jobId);
@@ -204,6 +214,14 @@ export class SingleAttackComponent implements OnDestroy, ISidePanelComponent {
       }))
       .filter(g => g.abilities.length > 0);
     this.unavailable = this.visStorage.presenter.view?.showUnavailableAbilities === false ? [] : this.unavailableGroups(level, defs);
+
+    this.hit = this.it.hit;
+    this.tags = (this.it.attack.tags || []).filter(t => !isHitTag(t));
+    this.hitPlayers = this.holders.jobs.getAll().map(j => ({
+      id: j.id,
+      name: j.actorName || j.translated || j.job.name,
+      icon: j.job.icon,
+    }));
 
     const stats = mitigationForAttack(this.holders, this.it.id);
     this.mitigations = stats.mitigations;

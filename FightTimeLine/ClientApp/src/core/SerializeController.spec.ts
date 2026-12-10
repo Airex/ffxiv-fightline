@@ -227,6 +227,8 @@ describe("SerializeController and what only the plan knows of a boss attack", ()
       tags: [DefaultTags[1]],
       untargetable: true,
       notHealed: [jobName],
+      hitPattern: "stack",
+      hitTargets: [jobName, "@healers"],
     } as IBossAbility);
     return fightLine;
   };
@@ -239,6 +241,8 @@ describe("SerializeController and what only the plan knows of a boss attack", ()
 
     expect(saved.notHealed).toEqual([jobName]);
     expect(saved.untargetable).toBe(true);
+    expect(saved.hitPattern).toBe("stack");
+    expect(saved.hitTargets).toEqual([jobName, "@healers"]);
 
     const loaded = createFightLine("en");
     loaded.controller.loadFight(fight, data);
@@ -254,6 +258,9 @@ describe("SerializeController and what only the plan knows of a boss attack", ()
 
     expect(saved.notHealed).toBeUndefined();
     expect(saved.untargetable).toBe(true);
+    // the groups mean the same in every plan, the players do not
+    expect(saved.hitPattern).toBe("stack");
+    expect(saved.hitTargets).toEqual(["@healers"]);
   });
 });
 

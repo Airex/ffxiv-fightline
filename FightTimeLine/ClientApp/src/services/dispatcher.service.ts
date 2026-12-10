@@ -3,6 +3,7 @@ import { Subject, Observable } from "rxjs";
 import { filter, map } from "rxjs/operators";
 import { AbilityMap, AbilityUsageMap } from "../core/Maps";
 import { IBoss, IJobStats } from "../core/Models";
+import { AttackHit } from "../core/HitPattern";
 
 type EventName<T> = Extract<keyof T, string>;
 
@@ -52,6 +53,11 @@ export type DispatcherPayloads = {
   };
   removeJob: string;
   toggleAttackPin: string;
+  /** Who the attack hits. */
+  setAttackHit: {
+    attackId: string;
+    hit: AttackHit;
+  };
   /** The player is (not) healed before the attack: it hits from what the previous hit left. */
   setNotHealed: {
     attackId: string;

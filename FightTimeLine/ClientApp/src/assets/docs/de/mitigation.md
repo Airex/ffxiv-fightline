@@ -10,7 +10,7 @@ Eine Tabelle mit einer Zeile pro Spieler, den der Angriff trifft:
 - **Schild**: Schilde auf diesem Spieler, als Anteil seiner HP;
 - **HP-Zuwachs**: zusätzliche maximale HP durch Effekte, falls vorhanden.
 
-Wen der Angriff trifft, hängt von seinen Tags ab. **Tank Buster** trifft das aktuelle Ziel des Bosses, **Share Damage** trifft die Tanks und teilt den Schaden gleichmäßig unter ihnen auf und **AoE** trifft alle. Siehe [Boss-Angriffe und Phasen](#boss-attacks).
+Wen der Angriff trifft, legst du unter **Trifft** fest, im Dialog des Angriffs oder oben in seiner Seitenleiste: alle, die gewählten Spieler oder Sammeln, geteilt von den gewählten Spielern. Siehe [Boss-Angriffe und Phasen](#boss-attacks).
 
 Unter der Tabelle listet **Warnings** (Warnungen) Probleme mit diesem Angriff auf:
 

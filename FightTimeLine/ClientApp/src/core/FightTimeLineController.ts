@@ -21,6 +21,7 @@ import * as ChangeJobStats from "./commands/ChangeJobStats";
 import * as SwitchTargetCommand from "./commands/SwitchTargetCommand";
 import { PlanSetting, SetPlanSettingCommand } from "./commands/SetPlanSettingCommand";
 import { buildHpBars, HpBar, hpBarItem } from "./Survival/HpBars";
+import { AttackHit, sameHit, withHit } from "./HitPattern";
 import { lethalPlayerNames, showsLethalAttacks } from "./Survival/Lethal";
 import { MitigationsResult } from "./Defensives/types";
 import * as RemoveAbilityCommand from "./commands/RemoveAbilityCommand";
@@ -301,6 +302,17 @@ export class FightTimeLineController {
     const reached = this.survival?.get(attackId)?.mitigations.map((m) => m.id);
     const jobIds = wholeHit && reached?.length ? reached : [bar.jobId];
     this.setNotHealed(attackId, jobIds, !bar.notHealed);
+  }
+
+  /** Who the attack hits, as one undoable change of the attack; its tags are set to match. */
+  setAttackHit(attackId: string, hit: AttackHit): void {
+    const attack = this.holders.bossAttacks.get(attackId);
+    if (!attack || sameHit(attack.hit, hit)) {
+      return;
+    }
+    this.commandStorage.execute(
+      new ChangeBossAttackCommand.ChangeBossAttackCommand(attackId, withHit(attack.attack, hit), false, true)
+    );
   }
 
   /** Whether the player is healed before the attack, as one undoable change of the attack. */

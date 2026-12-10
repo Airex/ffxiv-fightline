@@ -1,3 +1,4 @@
+import type { HitPattern } from "./HitPattern";
 import * as FFLogs from "./FFLogs";
 import * as FFLogsCollectors from "./FflogsCollectors/FFLogsCollectors";
 import { Holders } from "./Holders";
@@ -406,6 +407,13 @@ export interface IBossAbility {
   rawDamage?: number;
   /** The boss cannot be targeted when the attack lands: boss debuffs do not count against it. */
   untargetable?: boolean;
+  /**
+   * Who the attack hits (see HitPattern). Missing in attacks saved before hit patterns:
+   * those are read from their tags.
+   */
+  hitPattern?: HitPattern;
+  /** The players (job ids) and groups a targeted or stack attack hits. */
+  hitTargets?: string[];
   /**
    * The players (job ids) not healed before the attack: it hits them from the HP the
    * previous hit left, not from full HP.

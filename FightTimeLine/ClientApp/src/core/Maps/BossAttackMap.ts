@@ -4,6 +4,7 @@ import { Utils } from "../Utils";
 import * as Models from "../Models";
 import { IForSidePanel, IMoveable } from "../Holders/BaseHolder";
 import * as _ from "lodash";
+import { AttackHit, hitOf } from "../HitPattern";
 
 export interface IBossAttackMapData {
   vertical?: boolean;
@@ -23,6 +24,10 @@ export class BossAttackMap extends BaseMap<string, DataItem, IBossAttackMapData>
     // The copy keeps attacks updated together from sharing one array.
     if (originalData?.attack?.tags !== undefined) {
       this.attack.tags = originalData.attack.tags && [...originalData.attack.tags];
+    }
+    // the same for the players and groups the attack hits
+    if (originalData?.attack?.hitTargets !== undefined) {
+      this.attack.hitTargets = originalData.attack.hitTargets && [...originalData.attack.hitTargets];
     }
     this.setItem(this.createBossAttack(this.id, data.attack, data.vertical, data.lethal));
   }
@@ -140,16 +145,20 @@ export class BossAttackMap extends BaseMap<string, DataItem, IBossAttackMapData>
     return true;
   }
 
+  /** Who the attack hits: its hit pattern, or for an older attack what its tags say. */
+  public get hit(): AttackHit {
+    return hitOf(this.attack);
+  }
+
+  /** The attack hits the boss's target, as a tank buster does. */
   public get isTankBuster(): boolean {
-    return this.attack.tags && this.attack.tags.indexOf(Models.DefaultTags[0]) >= 0;
+    const hit = this.hit;
+    return hit.pattern !== "raidwide" && hit.targets.includes("@target");
   }
 
-  public get isAoe(): boolean {
-    return this.attack.tags && this.attack.tags.indexOf(Models.DefaultTags[1]) >= 0;
-  }
-
+  /** The players it hits share the damage. */
   public get isShareDamage(): boolean {
-    return this.attack.tags && this.attack.tags.indexOf(Models.DefaultTags[2]) >= 0;
+    return this.hit.pattern === "stack";
   }
 
   canMove(overlapData: IOverlapCheckData): boolean {

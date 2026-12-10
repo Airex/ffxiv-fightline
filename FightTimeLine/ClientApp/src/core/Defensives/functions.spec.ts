@@ -5,6 +5,7 @@ import {
   damage,
   aoe,
   hp,
+  hits,
   job,
   jobs,
   notHealed,
@@ -224,6 +225,42 @@ describe("shields carried over between hits", () => {
     expect(deaths()).toEqual([]);
     // 100 000 HP and the 1 000 left do not
     expect(deaths(shieldsCarryOver)).toHaveLength(1);
+  });
+});
+
+describe("hit patterns", () => {
+  const party = [job("PLD", hp(100000)), job("WAR", hp(100000)), job("WHM", hp(100000)), job("BLM", hp(100000))];
+  const hitIds = (result: Result) => result.mitigations.map((m) => m.id).sort();
+
+  it("hits everyone with a raidwide, whatever the tags say", () => {
+    const result = play(...party, boss("0:10", "test", damage(1000), tb, hits("raidwide"))).mitigate("test");
+    expect(hitIds(result)).toEqual(["BLM", "PLD", "WAR", "WHM"]);
+  });
+
+  it("hits each player picked with the full damage", () => {
+    const result = play(...party, boss("0:10", "test", damage(30000), hits("targeted", "WHM", "BLM"))).mitigate("test");
+
+    expect(hitIds(result)).toEqual(["BLM", "WHM"]);
+    expect(of(result, "BLM").damage).toBe(30000);
+  });
+
+  it("shares a stack evenly between the players picked, groups included", () => {
+    const result = play(...party, boss("0:10", "test", damage(30000), hits("stack", "@tanks", "WHM"))).mitigate("test");
+
+    expect(hitIds(result)).toEqual(["PLD", "WAR", "WHM"]);
+    expect(of(result, "WHM").damage).toBe(10000);
+  });
+
+  it("hits the boss's target, as a tank buster did", () => {
+    const plan = play(...party, boss("0:10", "picked", damage(1000), hits("targeted", "@target")), boss("0:20", "tagged", damage(1000), tb));
+    expect(hitIds(plan.mitigate("picked"))).toEqual(hitIds(plan.mitigate("tagged")));
+    expect(plan.mitigate("picked").mitigations).toHaveLength(1);
+  });
+
+  it("hits nobody and kills nobody when nobody is picked", () => {
+    const plan = play(...party, boss("0:10", "test", damage(1000000), hits("stack")));
+    expect(plan.mitigate("test").mitigations).toEqual([]);
+    expect(plan.warnings().filter((w) => w.type === "death")).toEqual([]);
   });
 });
 

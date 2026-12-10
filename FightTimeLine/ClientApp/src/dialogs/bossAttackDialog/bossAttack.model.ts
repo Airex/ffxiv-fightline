@@ -1,10 +1,13 @@
-import { DamageType, IBossAbility, ISyncData, ISyncSetting, ISyncSettingGroup, isSetting, isSettingGroup, SyncOperation, Combined } from "../../core/Models";
+import { DamageType, IBossAbility, ISyncData, ISyncSetting, ISyncSettingGroup, isSetting, isSettingGroup, SyncOperation, Combined, Role } from "../../core/Models";
+import { AttackHit, HitPattern, hitOf, isHitTag, sameHit, tagsForHit } from "../../core/HitPattern";
 
 /** What the boss attack dialog is opened with. */
 export interface BossAttackDialogData {
   attack: IBossAbility;
-  /** The tags to offer: the ones the plan uses and the three that decide who is hit. */
+  /** The tags to offer: the ones the plan uses. The three that decided who is hit are left out: Hits says it. */
   tags: string[];
+  /** The plan's players, to pick who a targeted or stack attack hits. */
+  players: HitPlayerOption[];
   /** The names of the plan's attacks, offered for the conditions of the FFLogs sync rule. */
   attackNames: string[];
   /** The phases of the plan, to link the attack to. */
@@ -19,6 +22,14 @@ export interface BossAttackDialogData {
 export interface BossAttackDialogResult {
   updateAllWithSameName: boolean;
   data: IBossAbility;
+}
+
+/** A player of the plan, as the dialog offers it to be hit. */
+export interface HitPlayerOption {
+  id: string;
+  name: string;
+  icon: string;
+  role: Role;
 }
 
 export interface PhaseOption {
@@ -71,6 +82,9 @@ export interface AttackForm {
   source: string;
   rawDamage: number | null;
   untargetable: boolean;
+  hitPattern: HitPattern;
+  /** Players (job ids) and groups; kept while the pattern is raidwide, so switching back keeps them. */
+  hitTargets: string[];
   color: string | null;
   description: string;
   syncDowntime: string | null;
@@ -81,10 +95,12 @@ export const toForm = (attack: IBossAbility): AttackForm => ({
   name: attack.name || "",
   time: attack.offset || "",
   type: attack.type ?? DamageType.None,
-  tags: [...(attack.tags || [])],
+  tags: (attack.tags || []).filter((t) => !isHitTag(t)),
   source: attack.source || "",
   rawDamage: typeof attack.rawDamage === "number" && attack.rawDamage > 0 ? attack.rawDamage : null,
   untargetable: !!attack.untargetable,
+  hitPattern: hitOf(attack).pattern,
+  hitTargets: hitOf(attack).targets,
   color: attack.color || null,
   description: attack.description || "",
   syncDowntime: attack.syncDowntime || null,
@@ -106,12 +122,13 @@ const orNull = (s: string): string | null => s.trim() || null;
  * only null takes the old value away.
  */
 export const fromForm = (form: AttackForm, original: IBossAbility, syncSettings: string | null | undefined): IBossAbility => {
+  const hit = formHit(form);
   const result: IBossAbility = {
     ...original,
     name: form.name.trim(),
     offset: (parseTime(form.time) || form.time) as IBossAbility["offset"],
     type: form.type,
-    tags: form.tags.map((t) => t.trim()).filter((t, i, all) => t && all.indexOf(t) === i),
+    ...hitFields(form, original, hit),
     source: orNull(form.source),
     description: orNull(form.description),
     rawDamage: typeof form.rawDamage === "number" && form.rawDamage > 0 ? Math.round(form.rawDamage) : null,
@@ -125,6 +142,35 @@ export const fromForm = (form: AttackForm, original: IBossAbility, syncSettings:
   }
   return result;
 };
+
+/** The hit the form says; a raidwide picks nobody. */
+export const formHit = (form: AttackForm): AttackHit => ({
+  pattern: form.hitPattern,
+  targets: form.hitPattern === "raidwide" ? [] : [...new Set(form.hitTargets)],
+});
+
+/**
+ * The tags and hit of the attack. An attack saved before hit patterns whose hit is not
+ * changed keeps following its tags, untouched, so Save does not change it; otherwise the
+ * hit is stored, and the three tags that decided who is hit are set to match it for older
+ * versions of the site.
+ */
+function hitFields(form: AttackForm, original: IBossAbility, hit: AttackHit): Partial<IBossAbility> {
+  const typed = form.tags.map((t) => t.trim()).filter((t, i, all) => t && !isHitTag(t) && all.indexOf(t) === i);
+  const keepTags = !original.hitPattern && sameHit(hit, hitOf(original));
+  // the tags kept in their place, then the new ones
+  const base = (original.tags || []).filter((t) => isHitTag(t) || typed.includes(t));
+  const tags = [...base, ...typed.filter((t) => !base.includes(t))];
+  if (keepTags) {
+    return { tags };
+  }
+  return {
+    tags: tagsForHit(tags, hit),
+    hitPattern: hit.pattern,
+    // null takes the players away: the plan merges the change into the attack
+    hitTargets: hit.targets.length ? hit.targets : null,
+  };
+}
 
 const comparable = (a: IBossAbility) => {
   const empty = (v: unknown) => v === null || v === undefined || v === "" || (Array.isArray(v) && v.length === 0);

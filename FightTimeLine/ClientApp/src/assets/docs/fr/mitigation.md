@@ -10,7 +10,7 @@ Un tableau avec une ligne par joueur touché par l'attaque :
 - **Bouclier** : les boucliers sur ce joueur, en part de ses PV ;
 - **Hausse PV** : les PV max supplémentaires apportés par des effets, s'il y en a.
 
-Qui est touché dépend des étiquettes de l'attaque. **Tank Buster** touche la cible actuelle du boss, **Share Damage** touche les tanks et répartit les dégâts également entre eux, et **AoE** touche tout le monde. Voir [Attaques du boss et phases](#boss-attacks).
+Qui est touché se règle sous **Cibles**, dans la fenêtre de l’attaque ou en haut de son panneau latéral : tout le monde, les joueurs choisis, ou un package partagé par les joueurs choisis. Voir [Attaques du boss et phases](#boss-attacks).
 
 Sous le tableau, **Warnings** (avertissements) liste les problèmes de cette attaque :
 

@@ -52,6 +52,8 @@ import { NzPopconfirmDirective } from "ng-zorro-antd/popconfirm";
 import { NzCheckboxComponent } from "ng-zorro-antd/checkbox";
 import { AmountInputComponent } from "../../components/amountInput/amountInput.component";
 import { NzAutocompleteTriggerDirective, NzAutocompleteComponent, NzAutocompleteOptionComponent } from "ng-zorro-antd/auto-complete";
+import { HitPickerComponent } from "../../components/hitPicker/hitPicker.component";
+import { AttackHit } from "../../core/HitPattern";
 
 /** The tabs of the dialog, in order. */
 export type BossAttackTab = "attack" | "sync" | "phases";
@@ -65,7 +67,7 @@ export type BossAttackTab = "attack" | "sync" | "phases";
     templateUrl: "./bossAttackDialog.component.html",
     styleUrls: ["./bossAttackDialog.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [AmountInputComponent, NgClass, ɵNzTransitionPatchDirective, NzIconDirective, NzTabsComponent, NzTabComponent, NgTemplateOutlet, NzSpaceCompactItemDirective, NzInputDirective, FormsModule, OffsetWheelDirective, NzRadioGroupComponent, NzRadioComponent, NzSelectComponent, NzOptionComponent, NzInputNumberComponent, NzTooltipDirective, CdkTextareaAutosize, NzButtonComponent, NzWaveDirective, NzPopconfirmDirective, NzInputSuffixDirective, NzAutocompleteTriggerDirective, NzAutocompleteComponent, NzAutocompleteOptionComponent, NzModalFooterDirective, NzCheckboxComponent, TranslatePipe]
+    imports: [AmountInputComponent, NgClass, ɵNzTransitionPatchDirective, NzIconDirective, NzTabsComponent, NzTabComponent, NgTemplateOutlet, NzSpaceCompactItemDirective, NzInputDirective, FormsModule, OffsetWheelDirective, NzRadioGroupComponent, NzRadioComponent, NzSelectComponent, NzOptionComponent, NzInputNumberComponent, NzTooltipDirective, CdkTextareaAutosize, NzButtonComponent, NzWaveDirective, NzPopconfirmDirective, NzInputSuffixDirective, NzAutocompleteTriggerDirective, NzAutocompleteComponent, NzAutocompleteOptionComponent, NzModalFooterDirective, NzCheckboxComponent, HitPickerComponent, TranslatePipe]
 })
 export class BossAttackDialogComponent implements AfterViewInit {
   readonly damageTypes = DAMAGE_TYPES;
@@ -120,6 +122,16 @@ export class BossAttackDialogComponent implements AfterViewInit {
   /** "Save to all" makes sense when there is another attack with the name. */
   get canSaveAll(): boolean {
     return !this.isNew && this.data.sameName > 1;
+  }
+
+  /** Who the attack hits, as the form has it: the picks stay while it is a raidwide. */
+  get hit(): AttackHit {
+    return { pattern: this.form.hitPattern, targets: this.form.hitTargets };
+  }
+
+  setHit(hit: AttackHit): void {
+    this.form.hitPattern = hit.pattern;
+    this.form.hitTargets = hit.targets;
   }
 
   setColor(color: string | null): void {

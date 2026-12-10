@@ -25,3 +25,48 @@ describe("ChangeBossAttackCommand to all attacks with the same name", () => {
     expect(first.attack.notHealed).toEqual(["WHM"]);
   });
 });
+
+describe("ChangeBossAttackCommand and who an attack hits", () => {
+  const setUp = () => {
+    const holders = createHolders();
+    const controller = createController(holders);
+    controller.addBossAttack("", {
+      offset: "0:10", type: DamageType.All, name: "Stack", tags: ["Share Damage"],
+      hitPattern: "stack", hitTargets: ["a", "b", "c"],
+    } as IBossAbility);
+    return { holders, controller, attack: holders.bossAttacks.getByName("Stack")[0] };
+  };
+
+  it("replaces the picks as a whole when merged, as the dialog saves them", () => {
+    const { controller, attack } = setUp();
+
+    (controller as any).commandStorage.execute(new ChangeBossAttackCommand(attack.id, { ...attack.attack, hitTargets: ["c"] }, false));
+    expect(attack.attack.hitTargets).toEqual(["c"]);
+
+    (controller as any).commandStorage.execute(new ChangeBossAttackCommand(attack.id, { ...attack.attack, hitPattern: "raidwide", hitTargets: null }, false));
+    expect(attack.attack.hitTargets).toBeNull();
+    expect(attack.hit).toEqual({ pattern: "raidwide", targets: [] });
+  });
+
+  it("is set from the side panel as one step to undo, with its tags", () => {
+    const { controller, attack } = setUp();
+
+    controller.setAttackHit(attack.id, { pattern: "targeted", targets: ["@target"] });
+    expect(attack.hit).toEqual({ pattern: "targeted", targets: ["@target"] });
+    expect(attack.attack.tags).toEqual(["Tank Buster"]);
+    expect(attack.isTankBuster).toBe(true);
+
+    controller.undo();
+    expect(attack.hit).toEqual({ pattern: "stack", targets: ["a", "b", "c"] });
+    expect(attack.attack.tags).toEqual(["Share Damage"]);
+  });
+
+  it("adds no step for a hit that does not change", () => {
+    const { controller, attack } = setUp();
+    const storage = (controller as any).commandStorage;
+    const before = storage.undoCommands.length;
+
+    controller.setAttackHit(attack.id, { pattern: "stack", targets: ["c", "b", "a"] });
+    expect(storage.undoCommands.length).toBe(before);
+  });
+});

@@ -11,9 +11,9 @@ import {
   AbilityType,
   IAbilityCharges,
   SettingsEnum,
-  Role,
   MitigationCalculateContext,
 } from "../Models";
+import { playersHit } from "../HitPattern";
 import { Utils, addSeconds, startOffsetConst } from "../Utils";
 import { Warnings } from "../../core/Warnings";
 import {
@@ -547,24 +547,11 @@ export function getTimeGoodAbilityToUse(
   // return at;
 }
 
+/** Whether the attack hits a player, as its hit pattern says (see HitPattern). */
 function getIsTargetAffected(holders: Holders, attack: BossAttackMap) {
-  return function (m: MitigationForAttack) {
-    const tankTarget = holders.bossTargets.getTargetAt(attack.start);
-    const isTankBuster = attack.isTankBuster;
-    const isAoe = attack.isAoe;
-    const isShared = attack.isShareDamage;
-
-    if (isAoe) {
-      return true;
-    }
-    if (isShared) {
-      return holders.jobs.get(m.id)?.job?.role === Role.Tank;
-    }
-    if (isTankBuster) {
-      return m.id === tankTarget;
-    }
-    return true;
-  };
+  const players = holders.jobs.getAll().map((j) => ({ id: j.id, role: j.job?.role }));
+  const hit = playersHit(attack.hit, players, holders.bossTargets.getTargetAt(attack.start));
+  return (m: MitigationForAttack) => hit.has(m.id);
 }
 
 /**

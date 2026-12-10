@@ -3,6 +3,7 @@ import { Utils } from "./Utils";
 import * as Holders from "./Holders";
 import { JobMap, BossAttackMap, AbilityUsageMap } from "./Maps";
 import { ExportAbility, ExportData, ExportDataData } from "./ExportModels";
+import { templateTargets } from "./HitPattern";
 
 export class SerializeController {
   constructor(
@@ -132,7 +133,7 @@ export class SerializeController {
 
   /**
    * @param template for a boss template: what only this plan has (who is not healed
-   * before an attack, by the plan's players) is left out.
+   * before an attack, the players an attack hits) is left out; the groups it hits are kept.
    */
   serializeBoss(template = false): IBoss {
 
@@ -155,6 +156,10 @@ export class SerializeController {
             color: ab.attack.color,
             rawDamage: ab.attack.rawDamage,
             untargetable: ab.attack.untargetable,
+            hitPattern: ab.attack.hitPattern,
+            hitTargets: template
+              ? templateTargets(ab.attack.hitTargets)
+              : ab.attack.hitTargets?.length ? [...ab.attack.hitTargets] : undefined,
             notHealed: template || !ab.attack.notHealed?.length ? undefined : [...ab.attack.notHealed],
             pinned: ab.attack.pinned,
             fflogsAttackSource: ab.attack.fflogsAttackSource,
