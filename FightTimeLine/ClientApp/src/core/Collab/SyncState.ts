@@ -210,6 +210,9 @@ export function diffSyncState(from: ISyncState, to: ISyncState): ICommandData[] 
     if (was.pet !== job.pet) {
       command("setJobPet", { id, pet: job.pet });
     }
+    if ((was.actor || "") !== (job.actor || "")) {
+      command("setJobActor", { id, actorName: job.actor || null });
+    }
   });
 
   // Boss

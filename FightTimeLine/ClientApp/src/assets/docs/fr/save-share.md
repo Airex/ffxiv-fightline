@@ -41,3 +41,5 @@ Quand plusieurs personnes ont le même plan ouvert, les modifications de chacun 
 ## Recommencer
 
 **Menu → Nouveau** démarre un plan vide avec un nouveau lien. Le plan dans lequel vous étiez n'est pas modifié.
+
+**Menu → Effacer les utilisations** retire, après confirmation, chaque utilisation de capacité du plan, postures comprises. Les jobs, leurs statistiques, les attaques du boss et les phases restent, pour replanifier le combat depuis une page blanche. **Annuler** remet les utilisations.

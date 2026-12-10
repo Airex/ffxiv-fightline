@@ -72,6 +72,7 @@ import { SettingsSectionId } from "src/dialogs/settingsDialog/settings.model";
 import { MenuCommand } from "./menu/menu.model";
 import {
   BossTemplatesHost,
+  clearAbilityUses,
   exportPlan,
   handleBossTemplates,
   importBossAttacks,
@@ -432,6 +433,9 @@ export class FightLineComponent implements OnInit, OnDestroy {
         return this.exportData();
       case "bossTemplates":
         return this.openBossTemplates();
+      case "clearUses":
+        clearAbilityUses(this.fightLineController, this.dialogService, this.notification, this.translate);
+        return;
       case "tableView":
         return this.showAsTable();
       case "openTable":
@@ -617,6 +621,12 @@ export class FightLineComponent implements OnInit, OnDestroy {
   /** Adds members of a saved party, with their names and stats, as one step to undo. */
   addPartyMembers(jobs: JobToAdd[]): void {
     this.fightLineController.addJobs(jobs);
+  }
+
+  /** Puts a saved party in place of the plan's, as one step to undo. */
+  replaceParty(jobs: JobToAdd[]): void {
+    this.fightLineController.replaceParty(jobs);
+    this.setSidePanel(null);
   }
 
   /** Removes the jobs of a party member clicked again in Add Job, as one step to undo. */

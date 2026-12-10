@@ -11,6 +11,8 @@ import * as AttachPresetCommand from "./commands/AttachPresetCommand";
 import * as MoveStanceCommand from "./commands/MoveStanceCommand";
 import * as RemoveStanceCommand from "./commands/RemoveStanceCommand";
 import * as SetJobPetCommand from "./commands/SetJobPetCommand";
+import { SetJobActorCommand } from "./commands/SetJobActorCommand";
+import { JobToAdd, PartyReplacement, replacePartyOf } from "./Parties";
 import * as RemoveDownTimeCommand from "./commands/RemoveDownTimeCommand";
 import * as ChangeDowntimeCommentCommand from "./commands/ChangeDowntimeCommentCommand";
 import * as ChangeDowntimeColorCommand from "./commands/ChangeDowntimeColorCommand";
@@ -427,6 +429,55 @@ export class FightTimeLineController {
 
   removeJob(id: string): void {
     this.commandStorage.execute(new RemoveJobCommand.RemoveJobCommand(id));
+  }
+
+  /**
+   * Puts a saved party in place of the plan's, as one step to undo: a job a member plays is kept
+   * with its uses and takes the member's name and stats; the other jobs go with their uses, and
+   * the members left are added. Returns what it did.
+   */
+  replaceParty(members: readonly JobToAdd[]): PartyReplacement {
+    const registry = this.gameService.jobRegistry;
+    const known = members.filter((m) => !!registry.getJob(m.name));
+    const plan = this.holders.jobs.getAll().map((j) => ({ id: j.id, job: j.job.name, actorName: j.actorName }));
+    const change = replacePartyOf(known, plan);
+
+    const commands: Command[] = change.remove.map((id) => new RemoveJobCommand.RemoveJobCommand(id));
+    change.keep.forEach(({ id, member }) => {
+      const job = this.holders.jobs.get(id);
+      if ((member.actorName || "") !== job.actorName) {
+        commands.push(new SetJobActorCommand(id, member.actorName));
+      }
+      if (member.stats) {
+        commands.push(new ChangeJobStats.ChangeJobStats(id, { ...defaultStats(job.job), ...member.stats }));
+      }
+    });
+    change.add.forEach((m) => {
+      const rid = this.idgen.getNextId(M.EntryType.Job);
+      commands.push(
+        new AddJobCommand.AddJobCommand(rid, m.name, m.actorName, this.holders.bossTargets.initialBossTarget, true, undefined, false),
+        new ChangeJobStats.ChangeJobStats(rid, { ...defaultStats(registry.getJob(m.name)), ...(m.stats || {}) })
+      );
+    });
+    if (commands.length) {
+      this.combineAndExecute(commands);
+      this.applyFilter();
+    }
+    return change;
+  }
+
+  /** How many ability and stance uses the plan has: what Clear ability uses removes. */
+  get abilityUseCount(): number {
+    return this.holders.itemUsages.getAll().length + this.holders.stances.getAll().length;
+  }
+
+  /** Removes every ability and stance use, as one step to undo. Jobs, attacks and phases stay. */
+  clearAbilityUses(): number {
+    const ids = [...this.holders.itemUsages.getAll().map((u) => u.id), ...this.holders.stances.getAll().map((s) => s.id)];
+    if (ids.length) {
+      this.handleDelete(ids);
+    }
+    return ids.length;
   }
 
   /** Removes several jobs as one step to undo, as the jobs of a party member. */

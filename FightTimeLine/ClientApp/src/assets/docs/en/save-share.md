@@ -41,3 +41,5 @@ When several people have the same plan open, everyone's changes show up for the 
 ## Starting over
 
 **Menu → New** starts an empty plan with a new link. The plan you were in is not changed.
+
+**Menu → Clear ability uses** removes every ability use of the plan, stances included, after asking. The jobs, their stats, the boss attacks and the phases stay, so you can plan the fight again from a blank sheet. **Undo** brings the uses back.

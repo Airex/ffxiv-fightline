@@ -31,6 +31,35 @@ export interface PageProgress {
 }
 
 /** Downloads the plan as a JSON file that has the name of the plan. */
+/**
+ * Menu → Clear ability uses: asks, then removes every ability and stance use as one step to
+ * undo. Jobs, their stats, the boss attacks and the phases stay.
+ */
+export async function clearAbilityUses(
+  controller: FightTimeLineController,
+  dialogs: Pick<DialogService, "confirm">,
+  notification: Pick<ScreenNotificationsService, "info">,
+  translate: Pick<TranslateService, "instant">
+): Promise<number> {
+  const count = controller.abilityUseCount;
+  if (!count) {
+    notification.info(translate.instant(marker("fightline.clearUses.none")));
+    return 0;
+  }
+  const ok = await dialogs.confirm(
+    marker("fightline.clearUses.title"),
+    marker("fightline.clearUses.content"),
+    marker("fightline.clearUses.ok"),
+    { count }
+  );
+  if (!ok) {
+    return 0;
+  }
+  const cleared = controller.clearAbilityUses();
+  notification.info(translate.instant(marker("fightline.clearUses.done"), { count: cleared }));
+  return cleared;
+}
+
 export function exportPlan(controller: FightTimeLineController): void {
   const exported = controller.createSerializer().serializeForDownload();
   const blob = new Blob([JSON.stringify(exported, null, 2)], {

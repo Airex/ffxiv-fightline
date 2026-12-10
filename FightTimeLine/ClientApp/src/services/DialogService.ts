@@ -283,6 +283,26 @@ export class DialogService {
     });
   }
 
+  /**
+   * Asks before a change of the whole plan, as clearing its ability uses. Resolves to true when
+   * the user goes on; closing the question is a no.
+   * @param params the values of the texts' placeholders
+   */
+  confirm(titleKey: string, contentKey: string, okKey: string, params?: Record<string, unknown>): Promise<boolean> {
+    return new Promise((resolve) => {
+      const ref = this.dialogs.confirm({
+        nzTitle: this.translate.instant(titleKey, params),
+        nzContent: this.translate.instant(contentKey, params),
+        nzOkText: this.translate.instant(okKey, params),
+        nzOkDanger: true,
+        nzCancelText: this.translate.instant(marker("dialog.cancel")),
+        nzOnOk: () => resolve(true),
+      });
+      // the first answer counts: after OK this changes nothing
+      ref.afterClose.subscribe(() => resolve(false));
+    });
+  }
+
   /** @param text the key of the text shown under the spinner */
   executeWithLoading(text: string, action: (ref: { close(): void }) => void) {
     setTimeout(async () => {

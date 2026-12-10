@@ -94,6 +94,7 @@ import { MenuComponent } from "../fightline/menu/menu.component";
 import { MenuCommand, MenuCommandId, TableTemplate, tableTemplateOf } from "../fightline/menu/menu.model";
 import {
   BossTemplatesHost,
+  clearAbilityUses,
   exportPlan,
   handleBossTemplates,
   importBossAttacks,
@@ -582,6 +583,9 @@ export class TableViewComponent implements OnInit, OnDestroy {
         return exportPlan(this.fightLineController);
       case "bossTemplates":
         return this.dialogService.openBossTemplates(true, this.fightLineController.data.boss);
+      case "clearUses":
+        clearAbilityUses(this.fightLineController, this.dialogService, this.notification, this.translate);
+        return;
       case "openTimeline":
         return this.fightId ? this.go("/" + encodeURIComponent(this.fightId)) : undefined;
       case "openTable":
@@ -703,6 +707,16 @@ export class TableViewComponent implements OnInit, OnDestroy {
   /** Adds members of a saved party, with their names and stats, as one step to undo. */
   addPartyMembers(jobs: JobToAdd[]): void {
     this.fightLineController.addJobs(jobs);
+  }
+
+  /** Puts a saved party in place of the plan's, as one step to undo. */
+  replaceParty(jobs: JobToAdd[]): void {
+    if (!this.editable) {
+      return;
+    }
+    this.fightLineController.replaceParty(jobs);
+    this.clearSelection();
+    this.sidepanel.setSidePanel(null);
   }
 
   /** Removes the jobs of a party member clicked again in Add Job, as one step to undo. */

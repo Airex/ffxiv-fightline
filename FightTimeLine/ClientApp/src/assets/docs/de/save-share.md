@@ -41,3 +41,5 @@ Wenn mehrere Personen denselben Plan geöffnet haben, sehen alle die Änderungen
 ## Neu anfangen
 
 **Menü → Neu** beginnt einen leeren Plan mit neuem Link. Der Plan, in dem du warst, wird nicht verändert.
+
+**Menü → Fähigkeiten-Einsätze leeren** entfernt nach einer Rückfrage jeden Einsatz einer Fähigkeit im Plan, Haltungen eingeschlossen. Die Jobs, ihre Werte, die Boss-Angriffe und die Phasen bleiben, sodass du den Kampf neu planen kannst. **Rückgängig** holt die Einsätze zurück.

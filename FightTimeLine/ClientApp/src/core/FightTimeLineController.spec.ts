@@ -658,3 +658,85 @@ describe("FightTimeLineController.addJobs", () => {
     expect(holders.jobs.getAll().length).toBe(0);
   });
 });
+
+describe("FightTimeLineController party and uses", () => {
+  const jobs = (fightLine: ReturnType<typeof createFightLine>) =>
+    fightLine.holders.jobs.getAll().map((j) => `${j.job.name}:${j.actorName}:${j.stats.hp ?? ""}`);
+
+  it("clears every ability and stance use as one step to undo, and keeps jobs and attacks", () => {
+    const fightLine = createFightLine();
+    fightLine.controller.addJob("war", "WAR");
+    fightLine.controller.addJob("whm", "WHM");
+    addUsage(fightLine, "war", "Rampart", "0:05");
+    addUsage(fightLine, "whm", "Temperance", "0:08");
+    addAttack(fightLine, { name: "Raidwide" });
+    const ability = fightLine.holders.abilities.getByParentId("war")[0];
+    fightLine.holders.stances.add(new JobStanceMap(ability.presenter, "s1", ability, ability.ability, {
+      start: Utils.getDateFromOffset("0:10"),
+      end: Utils.getDateFromOffset("0:40"),
+    }));
+    expect(fightLine.controller.abilityUseCount).toBe(3);
+
+    expect(fightLine.controller.clearAbilityUses()).toBe(3);
+
+    expect(fightLine.holders.itemUsages.getAll()).toEqual([]);
+    expect(fightLine.holders.stances.getAll()).toEqual([]);
+    expect(fightLine.holders.jobs.getAll().length).toBe(2);
+    expect(fightLine.holders.bossAttacks.getAll().length).toBe(1);
+
+    fightLine.controller.undo();
+
+    expect(fightLine.controller.abilityUseCount).toBe(3);
+  });
+
+  it("clears nothing, and adds no step to undo, in a plan without uses", () => {
+    const fightLine = createFightLine();
+    fightLine.controller.addJob("war", "WAR");
+    const canUndo = fightLine.controller.canUndo;
+
+    expect(fightLine.controller.clearAbilityUses()).toBe(0);
+    expect(fightLine.controller.canUndo).toBe(canUndo);
+  });
+
+  it("replaces the party: keeps the jobs members play with their uses, as one step to undo", () => {
+    const fightLine = createFightLine();
+    fightLine.controller.addJobs([
+      { name: "WAR", actorName: "Bob", stats: { hp: 110000 } },
+      { name: "WHM" },
+      { name: "BLM", actorName: "Cid" },
+    ]);
+    const [war] = fightLine.holders.jobs.getAll();
+    const use = addUsage(fightLine, war.id, "Rampart", "0:05");
+    const before = jobs(fightLine);
+
+    const change = fightLine.controller.replaceParty([
+      { name: "WAR", actorName: "Alice", stats: { hp: 124000 } },
+      { name: "WHM", actorName: "Dan" },
+      { name: "SGE", actorName: "Eve" },
+    ]);
+
+    expect(change.remove.length).toBe(1);
+    expect(change.add.map((m) => m.actorName)).toEqual(["Eve"]);
+    expect(jobs(fightLine)).toEqual(expect.arrayContaining(["WAR:Alice:124000", "SGE:Eve:" + fightLine.holders.jobs.getAll().find((j) => j.job.name === "SGE").stats.hp]));
+    expect(fightLine.holders.jobs.getAll().map((j) => j.job.name).sort()).toEqual(["SGE", "WAR", "WHM"]);
+    expect(fightLine.holders.jobs.getAll().find((j) => j.job.name === "WHM").actorName).toBe("Dan");
+    // the warrior is the same job, with its use
+    expect(fightLine.holders.itemUsages.get(use.id)).toBeTruthy();
+
+    fightLine.controller.undo();
+
+    expect(jobs(fightLine).sort()).toEqual(before.sort());
+    expect(fightLine.holders.itemUsages.get(use.id)).toBeTruthy();
+  });
+
+  it("gives the name back to a job that had none, on undo", () => {
+    const fightLine = createFightLine();
+    fightLine.controller.addJobs([{ name: "WHM" }]);
+
+    fightLine.controller.replaceParty([{ name: "WHM", actorName: "Dan" }]);
+    expect(fightLine.holders.jobs.getAll()[0].actorName).toBe("Dan");
+
+    fightLine.controller.undo();
+    expect(fightLine.holders.jobs.getAll()[0].actorName).toBe("");
+  });
+});
