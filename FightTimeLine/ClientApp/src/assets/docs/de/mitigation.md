@@ -6,7 +6,7 @@ Klicke auf einen Boss-Angriff, um in der Seitenleiste zu sehen, wie gut deine Pa
 
 Eine Tabelle mit einer Zeile pro Spieler, den der Angriff trifft:
 
-- **Reduktion**: die gesamte Schadensreduktion aller Effekte, die aktiv sind, wenn der Angriff trifft;
+- **Mitigation**: die gesamte Mitigation aller Effekte, die aktiv sind, wenn der Angriff trifft;
 - **Schild**: Schilde auf diesem Spieler, als Anteil seiner HP;
 - **HP-Zuwachs**: zusätzliche maximale HP durch Effekte, falls vorhanden.
 
@@ -32,7 +32,7 @@ Die Zahlen sind Schätzungen aus den Job-Werten und den bekannten Werten der Fä
 
 **Berechnung → Schilde über mehrere Treffer** in der oberen Leiste legt fest, wie ein Schild zählt, wenn mehrere Angriffe treffen, solange er aktiv ist.
 
-- **An**: Jeder Treffer verbraucht die Schilde der getroffenen Spieler um den Schaden, der nach der Reduktion übrig bleibt, und der nächste Treffer zählt nur den Rest. Der Schild, der zuerst ausläuft, wird zuerst verbraucht, und ein verbrauchter Schild ist weg. **Schild** zeigt, was beim Treffer übrig ist.
+- **An**: Jeder Treffer verbraucht die Schilde der getroffenen Spieler um den Schaden, der nach der Mitigation übrig bleibt, und der nächste Treffer zählt nur den Rest. Der Schild, der zuerst ausläuft, wird zuerst verbraucht, und ein verbrauchter Schild ist weg. **Schild** zeigt, was beim Treffer übrig ist.
 - **Aus**: Jeder Schild zählt bei jedem Treffer voll.
 
 Die Einstellung wird mit dem Plan gespeichert, sodass alle, die ihn öffnen oder mit dir planen, dieselben Tode sehen. Neue Pläne starten mit „An“. Pläne, die gespeichert wurden, bevor es die Einstellung gab, öffnen mit „Aus“, damit sich ihre Warnungen nicht ändern.

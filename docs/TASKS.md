@@ -6,7 +6,7 @@ Ordered by phase; within a phase, top to bottom. Tick a box when the task is mer
 
 ## Status
 
-- **2026-12-10: Phases 0, 1 and 3 are committed to master. Phase 2 is skipped for now; next is Phase 4.** P3.4 also fixed the "Boss can't be targeted" mark of Phase 1, which was not saved with the plan.
+- **2026-12-10: Phases 0, 1 and 3–6 are committed to master; Phase 2 (sharing) is skipped for now. Open: D6 (a Chinese ability name) and Phase 2.** P3.4 also fixed the "Boss can't be targeted" mark of Phase 1, which was not saved with the plan.
 - **Phase 0 and Phase 1:** Specs, type check, production build and a check in headless Edge all pass. Found and fixed on the way:
   - The warnings panel never filled: `warnings.worker.ts` always posted an empty list. The page now works the warnings out itself, 400 ms after the plan stops changing (`FightTimeLineController.planChanged`), and the worker is gone.
   - Death warnings had the id `death_<job>`, so a player's deaths in different attacks were merged into one, and clicking it selected nothing. Now there is one per attack and player, pointing at the attack (`Warning.jobId` names the player).
@@ -20,7 +20,7 @@ Anything that changes what the timeline or table draws gets an on/off option. Ch
 1. A key in `IView` and a default in `defaultView()` (`src/core/Models.ts`).
 2. An entry in `VIEW_GROUPS` (`src/pages/fightline/view/view.model.ts`) with a label and a one-line hint, so it shows in the toolbar's View panel.
 3. An entry in the Settings default-view list (`src/dialogs/settingsDialog/settings.model.ts`, next to `colorfulDurations`), so users can set their own default.
-4. Texts in all six files under `src/assets/i18n` (including `template.json`).
+4. Texts in all six files under `src/assets/i18n` (including `template.json`), with the words of the glossary in [`CONTEXT.md`](../CONTEXT.md).
 5. The View help page under `src/assets/docs/<en|de|fr|ja|cn>/`, and a line in the newest file of `src/assets/changelog`.
 6. Specs: the option off draws exactly what the app drew before the feature; the option on draws the feature.
 
@@ -98,7 +98,7 @@ Check every number against the game or the wiki before changing it. The other ap
 ## Phase 6: engineering
 
 - [x] **E1. Tests on every pull request.** The only workflow today, `.github/workflows/docker-image.yml`, builds the Docker image. Add a workflow that runs `jest`, `ng build` and `dotnet test FightTimeLine.Tests` on pull requests. Done: `.github/workflows/tests.yml`, on pushes to master only (the user's choice: they commit to master directly, without pull requests). Client: Node 24, `npm ci`, `jest --ci`, production build (as the Docker image; it also checks budgets). Server: .NET 11, `dotnet test -c Release` (Debug would run npm install). Actions pinned to release commits, read-only token. Checked locally: jest in UTC, no import case mismatches, production build, 154 server tests.
-- [ ] **E2. A glossary.** A short `CONTEXT.md` with one word for each concept (boss attack, ability, defensive, mitigation, downtime, phase) and the words to avoid. It keeps code, help pages and translations consistent.
+- [x] **E2. A glossary.** A short `CONTEXT.md` with one word for each concept (boss attack, ability, defensive, mitigation, downtime, phase) and the words to avoid. It keeps code, help pages and translations consistent. Done: `CONTEXT.md` at the root: the word to say for each concept, its name in the code (the code's `fight` is the help's plan, `downtime` is phase), words to avoid, and the main words in de/fr/ja/cn as the UI uses them. Writing it found strings of this session that did not follow it (German "Schadensreduktion", Chinese "Boss" and "Boss模板"); they were fixed. German "Reduktion" in the side panel and table view became "Mitigation", as everywhere else (the user's choice).
 
 ## Decisions (2026-12-10)
 
