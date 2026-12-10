@@ -240,3 +240,82 @@ describe("Ability placement in availability zone", () => {
     expect(result).toBe("02:57");
   });
 });
+
+// Values from the official job guides, Patch 7.5 (na.finalfantasyxiv.com/jobguide): each of these
+// abilities gives a second, shorter status, so its first 4 s mitigate more (TASKS.md D1, D2)
+describe("Stronger first window", () => {
+  const on = (result: { mitigations: { id: string; mitigation: number }[] }, job: string) =>
+    result.mitigations.find((m) => m.id === job).mitigation;
+  // two mitigations multiply: 15% and 15% leave 0.85 × 0.85 of the damage
+  const both = (a: number, b: number) => 1 - (1 - a) * (1 - b);
+
+  it("Holy Sheltron: 15% for 8 s, and Knight's Resolve 15% more for the first 4 s", () => {
+    const early = play(jobs.PLD("0:05", "Holy Sheltron"), boss("0:08", "test", damage(120000))).mitigate("test");
+    const late = play(jobs.PLD("0:05", "Holy Sheltron"), boss("0:11", "test", damage(120000))).mitigate("test");
+
+    expect(on(early, "PLD")).toBeCloseTo(both(0.15, 0.15));
+    expect(on(late, "PLD")).toBeCloseTo(0.15);
+  });
+
+  it("Heart of Corundum: 15% for 8 s, and Clarity of Corundum 15% more for the first 4 s", () => {
+    const early = play(jobs.GNB("0:05", "Heart of Corundum", target("WAR")), boss("0:08", "test", damage(120000))).mitigate("test");
+    const late = play(jobs.GNB("0:05", "Heart of Corundum", target("WAR")), boss("0:11", "test", damage(120000))).mitigate("test");
+
+    expect(on(early, "WAR")).toBeCloseTo(both(0.15, 0.15));
+    expect(on(late, "WAR")).toBeCloseTo(0.15);
+  });
+
+  it("Bloodwhetting: 10% for 8 s, and Stem the Flow 10% more for the first 4 s", () => {
+    const early = play(jobs.WAR("0:05", "Bloodwhetting"), boss("0:08", "test", damage(120000))).mitigate("test");
+    const late = play(jobs.WAR("0:05", "Bloodwhetting"), boss("0:11", "test", damage(120000))).mitigate("test");
+
+    expect(on(early, "WAR")).toBeCloseTo(both(0.1, 0.1));
+    expect(on(late, "WAR")).toBeCloseTo(0.1);
+  });
+
+  it("Nascent Flash: Nascent Glint 10% for 8 s, and Stem the Flow 10% more for the first 4 s", () => {
+    const early = play(jobs.WAR("0:05", "Nascent Flash", target("PLD")), boss("0:08", "test", damage(120000))).mitigate("test");
+    const late = play(jobs.WAR("0:05", "Nascent Flash", target("PLD")), boss("0:11", "test", damage(120000))).mitigate("test");
+
+    expect(on(early, "PLD")).toBeCloseTo(both(0.1, 0.1));
+    expect(on(late, "PLD")).toBeCloseTo(0.1);
+  });
+
+  it("Intervention: 10% for 8 s and Knight's Resolve 10% for the first 4 s", () => {
+    const early = play(jobs.PLD("0:05", "Intervention", target("WAR")), boss("0:08", "test", damage(120000))).mitigate("test");
+    const late = play(jobs.PLD("0:05", "Intervention", target("WAR")), boss("0:11", "test", damage(120000))).mitigate("test");
+
+    expect(on(early, "WAR")).toBeCloseTo(both(0.1, 0.1));
+    expect(on(late, "WAR")).toBeCloseTo(0.1);
+  });
+
+  // "Increases damage reduction by an additional 10% if Rampart or Guardian are active": Intervention's
+  // own 10%, not Knight's Resolve
+  it("Intervention cast under the paladin's Rampart or Guardian: 20%, Knight's Resolve stays 10%", () => {
+    for (const cd of ["Rampart", "Guardian"]) {
+      const early = play(
+        jobs.PLD("0:03", cd),
+        jobs.PLD("0:05", "Intervention", target("WAR")),
+        boss("0:08", "test", damage(120000))
+      ).mitigate("test");
+      const late = play(
+        jobs.PLD("0:03", cd),
+        jobs.PLD("0:05", "Intervention", target("WAR")),
+        boss("0:11", "test", damage(120000))
+      ).mitigate("test");
+
+      expect(on(early, "WAR")).toBeCloseTo(both(0.2, 0.1));
+      expect(on(late, "WAR")).toBeCloseTo(0.2);
+    }
+  });
+
+  it("Intervention cast before Rampart: no bonus", () => {
+    const result = play(
+      jobs.PLD("0:05", "Intervention", target("WAR")),
+      jobs.PLD("0:06", "Rampart"),
+      boss("0:11", "test", damage(120000))
+    ).mitigate("test");
+
+    expect(on(result, "WAR")).toBeCloseTo(0.1);
+  });
+});

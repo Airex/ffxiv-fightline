@@ -349,7 +349,7 @@ const abilities = [
       fr: "Schiltron sacr\u00E9",
       cn: "圣盾阵",
     },
-    cooldown: 8,
+    cooldown: 5,
     xivDbId: "25746",
     requiresBossTarget: true,
     statuses: [statuses.holySheltron, statuses.holySheltronResolve],
