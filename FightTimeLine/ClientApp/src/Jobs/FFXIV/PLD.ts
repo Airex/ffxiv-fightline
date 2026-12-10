@@ -1,3 +1,4 @@
+import { marker } from "@biesbjerg/ngx-translate-extract-marker";
 import Effects from "../../core/Defensives/effects";
 import {
   Role,
@@ -16,6 +17,8 @@ import { withTankSharedAbilities } from "./shared";
 import { abilityRemovedTrait, abilityTrait } from "./traits";
 
 class InterventionMitigationModifier implements IMitigator {
+  /** Shown in the help's mitigation reference. */
+  static readonly noteKey = marker("help.reference.note.intervention");
   constructor(private value: number, private damageType: DamageType) {}
   apply(context: MitigationVisitorContext) {
     const original = context.holders.itemUsages.get(context.sourceAbilityId);
@@ -50,6 +53,8 @@ class InterventionMitigationModifier implements IMitigator {
 }
 
 class DivineVeilMitigationModifier implements IMitigator {
+  /** Shown in the help's mitigation reference. */
+  static readonly noteKey = marker("help.reference.note.divineVeil");
   constructor(private value: number) {}
   apply(context: MitigationVisitorContext) {
     return context.addShieldForParty(this.value, context.sourceJobId);
@@ -57,6 +62,8 @@ class DivineVeilMitigationModifier implements IMitigator {
 }
 
 class CoverMitigationModifier implements IMitigator {
+  /** Shown in the help's mitigation reference. */
+  static readonly noteKey = marker("help.reference.note.cover");
   constructor(private value: number, private damageType: DamageType) {}
   apply(context: MitigationVisitorContext) {
     const original = context.holders.itemUsages.get(context.sourceAbilityId);

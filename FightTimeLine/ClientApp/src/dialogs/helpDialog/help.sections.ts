@@ -30,6 +30,7 @@ export const HELP_SECTIONS: readonly HelpSection[] = [
   { id: "templates", title: "Boss templates", titleKey: marker("help.section.templates"), group: GROUP_DATA },
   { id: "tables", title: "Table views", titleKey: marker("help.section.tables"), group: GROUP_DATA },
   { id: "save-share", title: "Saving, sharing and co-op", titleKey: marker("help.section.save-share"), group: GROUP_DATA },
+  { id: "mitigation-reference", title: "Mitigation reference", titleKey: marker("help.section.mitigation-reference"), group: GROUP_REFERENCE },
   { id: "settings", title: "Settings", titleKey: marker("help.section.settings"), group: GROUP_REFERENCE },
   { id: "shortcuts", title: "Mouse and keyboard", titleKey: marker("help.section.shortcuts"), group: GROUP_REFERENCE },
   { id: "faq", title: "FAQ and troubleshooting", titleKey: marker("help.section.faq"), group: GROUP_REFERENCE },

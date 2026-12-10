@@ -1,3 +1,4 @@
+import { marker } from "@biesbjerg/ngx-translate-extract-marker";
 import Effects from "../../core/Defensives/effects";
 import {
   Role,
@@ -14,6 +15,8 @@ import { getAbilitiesFrom, withRangeSharedAbilities } from "./shared";
 import { abilityTrait } from "./traits";
 
 class ImprovisationFinishModifier implements IMitigator {
+  /** Shown in the help's mitigation reference. */
+  static readonly noteKey = marker("help.reference.note.improvisationFinish");
   constructor(private value: number) {}
   apply(context: MitigationVisitorContext) {
     const current = context.holders.itemUsages.get(context.sourceAbilityId);

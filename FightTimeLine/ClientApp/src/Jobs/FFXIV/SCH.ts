@@ -1,3 +1,4 @@
+import { marker } from "@biesbjerg/ngx-translate-extract-marker";
 import Effects from "../../core/Defensives/effects";
 import {
   Role,
@@ -16,6 +17,8 @@ import { abilityTrait, updateCooldown } from "./traits";
 import { AllowOverlapStrategy } from "../../core/Overlap";
 
 class DeploymentTacticsModifier implements IMitigator {
+  /** Shown in the help's mitigation reference. */
+  static readonly noteKey = marker("help.reference.note.deploymentTactics");
   constructor(private value: number) {}
   apply(context: MitigationVisitorContext) {
     // console.log("DT Modifier");

@@ -28,6 +28,8 @@ import { MarkdownComponent, provideMarkdown } from "ngx-markdown";
 import { HttpClient } from "@angular/common/http";
 import { NzButtonComponent } from "ng-zorro-antd/button";
 import { NzWaveDirective } from "ng-zorro-antd/core/wave";
+import { buildMitigationReference, MITIGATION_REFERENCE_SECTION, REFERENCE_LEVEL } from "./mitigationReference";
+import { FFXIVJobRegistryService } from "../../services/jobregistry-ffxiv.service";
 
 export interface IHelpDialogData {
   /** The section to open with, one of HELP_SECTIONS. */
@@ -48,6 +50,7 @@ export class HelpDialogComponent implements OnInit, OnDestroy {
   @ViewChild("content", { static: true }) content: ElementRef<HTMLElement>;
 
   section: string;
+  readonly referenceSection = MITIGATION_REFERENCE_SECTION;
   query = "";
   groups = groupHelpSections(HELP_SECTIONS);
   matches = HELP_SECTIONS.length;
@@ -97,6 +100,21 @@ export class HelpDialogComponent implements OnInit, OnDestroy {
 
   get next(): HelpSection | undefined {
     return adjacentHelpSection(this.section, 1);
+  }
+
+  private referenceCache?: { language: string; text: string };
+
+  /** The tables of the mitigation reference, built from the job data in the help's language. */
+  get reference(): string {
+    if (this.referenceCache?.language !== this.language) {
+      const registry = new FFXIVJobRegistryService();
+      registry.setLevel(REFERENCE_LEVEL);
+      const text = buildMitigationReference(registry.getJobs(), this.language, (key, params) =>
+        this.translate.instant(key, params)
+      );
+      this.referenceCache = { language: this.language, text };
+    }
+    return this.referenceCache.text;
   }
 
   get url(): string {
@@ -174,7 +192,10 @@ export class HelpDialogComponent implements OnInit, OnDestroy {
           // a section that does not load at all is only left out of the search
           catchError(() => of("")),
           switchMap((text) =>
-            this.translate.get(s.titleKey).pipe(map((title: string) => [s.id, title + "\n" + text] as const))
+            this.translate.get(s.titleKey).pipe(
+              // the reference is searched in its tables too
+              map((title: string) => [s.id, title + "\n" + text + (s.id === MITIGATION_REFERENCE_SECTION ? "\n" + this.reference : "")] as const)
+            )
           )
         )
       )

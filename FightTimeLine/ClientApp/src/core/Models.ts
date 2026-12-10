@@ -244,6 +244,10 @@ export interface IAbility {
   charges?: IAbilityCharges;
   /** Usable only for a while after another ability of the same job (TASKS.md D4). */
   followUp?: IFollowUp;
+  /** A better source for its values than the job's official guide, linked in the help's reference. */
+  source?: string;
+  /** The translation key of a note on how FTL approximates it, shown in the help's reference. */
+  note?: string;
   levelAcquired: number;
   levelRemoved?: number;
   statuses?: IAbilityStatus[] | null;
@@ -327,8 +331,20 @@ export function runEffectVisitor<T extends IEffectVisitor>(
   return visitor;
 }
 
+/** What an effect does, for the mitigation reference in the help (TASKS.md D5). */
+export interface EffectInfo {
+  kind: "mitigation" | "shield" | "shieldFromHeal" | "healingIncrease" | "incomingHealingIncrease" | "hpIncrease" | "delay";
+  value: number;
+  damageType?: DamageType;
+  /** solo: the ability's target, or its user when it has none; owner and self: its user. */
+  target?: "solo" | "party" | "owner" | "self";
+  /** The translation key of what makes the value depend on other abilities, from its modifier. */
+  noteKey?: string;
+}
+
 export interface IAbilityEffect {
   potency?: number;
+  describe?(): EffectInfo;
   visit(
     visitor: IEffectVisitor,
     targetContext: MitigationCalculateContext
