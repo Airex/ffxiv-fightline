@@ -594,6 +594,9 @@ function getIsTargetAffected(holders: Holders, attack: BossAttackMap) {
   return (m: MitigationForAttack) => hit.has(m.id);
 }
 
+/** A shield on a player that a hit met: its key is the ShieldPart's. */
+export type ShieldLeftover = { jobId: string; key: string; amount: number; left: number };
+
 /**
  * What is left of each shield on each player, as the hits so far have drained them.
  * A shield takes the damage that is left after mitigation; the one that runs out first
@@ -601,9 +604,17 @@ function getIsTargetAffected(holders: Holders, attack: BossAttackMap) {
  */
 export class ShieldTracker {
   private readonly left = new Map<string, number>();
+  /** Each shield a hit has met, as big as it was put on. */
+  private readonly met = new Map<string, ShieldLeftover>();
 
   /** The player's shields at this hit, each with what is left of it. */
   current(jobId: string, shields: readonly ShieldPart[]): ShieldPart[] {
+    for (const s of shields) {
+      const id = this.id(jobId, s);
+      if (!this.met.has(id)) {
+        this.met.set(id, { jobId, key: s.key, amount: s.amount, left: s.amount });
+      }
+    }
     return shields
       .map((s) => ({ ...s, amount: Math.min(s.amount, this.left.get(this.id(jobId, s)) ?? s.amount) }))
       .filter((s) => s.amount > 0);
@@ -625,10 +636,16 @@ export class ShieldTracker {
     return jobId + "|" + s.key;
   }
 
+  /** Each shield the hits so far have met: how big it was and what is left of it. */
+  leftovers(): ShieldLeftover[] {
+    return [...this.met.entries()].map(([id, m]) => ({ ...m, left: this.left.get(id) ?? m.amount }));
+  }
+
   /** A copy that the hits it is given do not change this one by, as for a hit tried out. */
   clone(): ShieldTracker {
     const copy = new ShieldTracker();
     this.left.forEach((v, k) => copy.left.set(k, v));
+    this.met.forEach((v, k) => copy.met.set(k, v));
     return copy;
   }
 }

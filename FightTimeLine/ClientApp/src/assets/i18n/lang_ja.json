@@ -105,6 +105,8 @@
 	"component.singleAttack.selectAll": "すべて選択",
 	"component.singleAttack.fflogsData": "FFLogsデータ",
 	"component.warnings.none": "警告はありません。",
+	"component.warnings.wasted": "無駄な軽減",
+	"component.warnings.wastedHint": "すべてのプランでのヒント：攻撃を受ける誰も守らない使用、半分以上残ったまま切れるバリア（「バリアを次の攻撃に持ち越す」がオンのとき）、なくても対象全員が耐えられる軽減。それでも理由があって使っている場合もあります。",
 	"component.fixSuggestions.title": "これで耐えられます（見積もり）：",
 	"component.fixSuggestions.hint": "それぞれ単独で、クリックで配置される時点に使った場合で試算しています。実際のダメージは数パーセント変動し、被ダメージ上昇のスタックは含まれません。",
 	"component.fixSuggestions.left": "残りHP ≈{{percent}}%",

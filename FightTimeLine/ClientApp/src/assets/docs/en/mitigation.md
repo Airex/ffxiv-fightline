@@ -20,6 +20,9 @@ Under the table, **Warnings** lists problems with this attack:
 | *hp is not set* | The player has no HP in their stats. See [Jobs and abilities](#party). |
 | *Death. Overkill: …* | With this mitigation and these shields, the player does not survive. The numbers show by how much. Under it, in the warnings and in the attack's side panel, **Would survive with** lists up to three defensives free at the attack that would each keep the player alive alone, the one that saves with the least to spare first, so the big cooldowns stay free for harder hits. Click one to place it, on the player when it is used on someone else. Its HP left is an estimate. |
 | *Close call: …% HP left* | The player survives, with less HP left than the share set under **Settings → Plan defaults → Warnings** (10% at first). Hits in the game vary by a few percent, so treat it as a near miss. |
+| *Wasted: no hit on anyone it protects* | A hint, listed only after you turn on **Wasted mitigation** at the top of the warnings (for every plan). While the use is on, no boss attack hits anyone it protects. |
+| *Wasted: shield ends with …% left* | A hint, as above, with **Shields carry over between hits** on: more than half of the use's shields is left when they end. |
+| *Maybe not needed: all it covers survive without it* | A hint, as above: without this use, everyone it covers survives each hit it covers with more HP left than the close-call share (10% when close calls are off). Each use is tried alone, so two that overlap can both show. A use may still be there for a later hit, damage that varies, or a mistake. |
 | *Duplicate mitigation* | The same effect is used twice on the same target and does not stack. |
 | *Cant use on self* | The ability can only be used on someone else, but its target is the player using it. |
 | *No effect: the boss cannot be targeted* | Reprisal, Feint, Addle or Dismantle is used for an attack marked **Boss can't be targeted**, where it does nothing. |

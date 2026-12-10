@@ -105,6 +105,8 @@
 	"component.singleAttack.selectAll": "select all",
 	"component.singleAttack.fflogsData": "FFLogs data",
 	"component.warnings.none": "No warnings.",
+	"component.warnings.wasted": "Wasted mitigation",
+	"component.warnings.wastedHint": "Hints, for every plan: uses that protect no one a hit lands on, shields that end more than half full (with Shields carry over between hits on), and mitigation everyone it covers survives without. A use may still be there for a reason.",
 	"component.fixSuggestions.title": "Would survive with (estimates):",
 	"component.fixSuggestions.hint": "Each was tried alone, used where a click places it. A hit varies by a few percent, and vulnerability stacks are not counted.",
 	"component.fixSuggestions.left": "≈{{percent}}% HP left",

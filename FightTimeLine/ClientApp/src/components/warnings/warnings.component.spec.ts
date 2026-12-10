@@ -15,7 +15,8 @@ describe("WarningsComponent", () => {
       itemUsages: { get: (id: string) => (id === "use" ? { startAsNumber: 30, offset: "00:30", ability: { translated: "Reprisal" } } : undefined) },
     };
     const data = { items: [], mode: "default", refresh: new Subject<void>() } as unknown as SidepanelParams;
-    const component = new WarningsComponent({ holders } as never, { dispatch } as never, data);
+    const settings = { load: () => ({ main: {} }), save: jest.fn() };
+    const component = new WarningsComponent({ holders } as never, { dispatch } as never, data, settings as never);
 
     expect(component.warnings.map(w => [w.id, w.what])).toEqual([["3", "ability"], ["1", "attack"], ["2", undefined]]);
 

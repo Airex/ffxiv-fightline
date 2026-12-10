@@ -105,6 +105,8 @@
 	"component.singleAttack.selectAll": "component.singleAttack.selectAll",
 	"component.singleAttack.fflogsData": "component.singleAttack.fflogsData",
 	"component.warnings.none": "component.warnings.none",
+	"component.warnings.wasted": "component.warnings.wasted",
+	"component.warnings.wastedHint": "component.warnings.wastedHint",
 	"component.fixSuggestions.title": "component.fixSuggestions.title",
 	"component.fixSuggestions.hint": "component.fixSuggestions.hint",
 	"component.fixSuggestions.left": "component.fixSuggestions.left",

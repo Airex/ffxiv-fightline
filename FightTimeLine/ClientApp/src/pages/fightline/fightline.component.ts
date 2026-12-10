@@ -169,8 +169,14 @@ export class FightLineComponent implements OnInit, OnDestroy {
       // worked out once, for the warnings and the HP bars
       const results = calculateMitigationForAllAttacks(this.visStorage.holders);
       // the user's setting, read each time: Settings may have changed it
-      const closeShare = closeCallShare(this.settingsService.load().main?.closeCallPercent);
-      this.visStorage.holders.warnings = Warnings.collectWarnings(this.visStorage.holders, results, closeShare);
+      const main = this.settingsService.load().main;
+      const closeShare = closeCallShare(main?.closeCallPercent);
+      this.visStorage.holders.warnings = Warnings.collectWarnings(
+        this.visStorage.holders,
+        results,
+        closeShare,
+        !!main?.showWasted
+      );
       this.fightLineController.closeCallShare = closeShare;
       this.fightLineController.phoneLayout = !!this.planArea?.compact;
       this.fightLineController.hpBarHint = this.translate.instant(marker("fightline.hpBar.hint"));

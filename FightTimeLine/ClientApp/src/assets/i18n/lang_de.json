@@ -105,6 +105,8 @@
 	"component.singleAttack.selectAll": "Alle auswählen",
 	"component.singleAttack.fflogsData": "FFLogs-Daten",
 	"component.warnings.none": "Keine Warnungen.",
+	"component.warnings.wasted": "Verschwendete Mitigation",
+	"component.warnings.wastedHint": "Hinweise, für jeden Plan: Einsätze, die niemanden schützen, den ein Treffer erreicht, Schilde, die mehr als halb voll enden (mit „Schilde über mehrere Treffer“ an), und Mitigation, ohne die alle Abgedeckten überleben. Ein Einsatz kann trotzdem einen Grund haben.",
 	"component.fixSuggestions.title": "Würde überleben mit (Schätzungen):",
 	"component.fixSuggestions.hint": "Jede wurde einzeln getestet, an der Stelle, an die ein Klick sie setzt. Ein Treffer schwankt um einige Prozent, und Verwundbarkeits-Stapel werden nicht berücksichtigt.",
 	"component.fixSuggestions.left": "≈{{percent}} % HP übrig",

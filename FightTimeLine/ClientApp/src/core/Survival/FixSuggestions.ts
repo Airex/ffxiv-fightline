@@ -14,6 +14,7 @@ import {
   ShieldTracker,
 } from "../Defensives/functions";
 import { MitigationsResult } from "../Defensives/types";
+import { planWith } from "./WhatIf";
 
 /** A defensive that, used alone, keeps a player alive through a hit the player dies to. */
 export interface FixSuggestion {
@@ -147,18 +148,6 @@ function tryUse(
   const use = new AbilityUsageMap(ability.presenter, TRIED_USE_ID, ability, targetSettingData(target), {
     start: at,
   } as IAbilityUsageMapData);
-  const withUse = holdersWith(holders, use);
+  const withUse = planWith(holders, use);
   return calculateMitigationForAttack(withUse, calculateDefsForAttack(withUse, attack.id), shields, health);
-}
-
-/**
- * The plan's data with one more use, for the calculation only: the plan's own uses, and its
- * timeline, are not changed.
- */
-function holdersWith(holders: Holders, use: AbilityUsageMap): Holders {
-  const usages = Object.create(holders.itemUsages);
-  usages.items = { ...(holders.itemUsages as unknown as { items: Record<string, AbilityUsageMap> }).items, [use.id]: use };
-  const copy = Object.create(holders) as Holders;
-  copy.itemUsages = usages;
-  return copy;
 }

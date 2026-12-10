@@ -132,6 +132,8 @@ export interface IMainSettings {
    * warns, and View → Close calls marks its HP bar. 10 when missing, none at 0.
    */
   closeCallPercent?: number;
+  /** The warnings panel lists the uses that look wasted (Warnings.wasted). Off when missing. */
+  showWasted?: boolean;
 }
 
 // kept so settings saved by older versions still load; nothing is set here any more

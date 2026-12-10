@@ -105,6 +105,8 @@
 	"component.singleAttack.selectAll": "全选",
 	"component.singleAttack.fflogsData": "FFLogs数据",
 	"component.warnings.none": "没有警告。",
+	"component.warnings.wasted": "浪费的减伤",
+	"component.warnings.wastedHint": "提示，适用于所有方案：没有保护到任何被攻击者的使用、结束时剩余一半以上的护盾（开启“护盾在多次攻击间延续”时），以及即使没有它所覆盖的人也都能存活的减伤。某次使用仍可能有其原因。",
 	"component.fixSuggestions.title": "使用以下技能可存活（估算）：",
 	"component.fixSuggestions.hint": "每个技能都单独试算，时间为点击后放置的位置。实际伤害会有几个百分点的浮动，且不计算易伤层数。",
 	"component.fixSuggestions.left": "剩余HP ≈{{percent}}%",

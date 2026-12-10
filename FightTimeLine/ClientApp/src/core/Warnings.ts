@@ -10,6 +10,7 @@ import { AbilityUsageMap, BossAttackMap } from "./Maps";
 import { Utils } from "./Utils";
 import { hpLeftPercent, isCloseCall } from "./Survival/CloseCalls";
 import { deathFixes } from "./Survival/FixSuggestions";
+import { WastedUse, wastedUses } from "./Survival/Wasted";
 
 export namespace Warnings {
   export function cantUseOnSelfWarning(a: DefsCalcResultAbility) {
@@ -85,6 +86,24 @@ export namespace Warnings {
     return warnings;
   }
 
+  /** A use that looks wasted (see wastedUses): a hint, as it may be there for a reason. */
+  export function wasted(use: AbilityUsageMap, w: WastedUse): Warning {
+    const at = use.offset;
+    return {
+      id: `wasted_${use.id}`,
+      message:
+        w.kind === "noHit"
+          ? `Wasted: no hit on anyone it protects @ ${at}`
+          : w.kind === "shieldLeft"
+            ? `Wasted: shield ends with ${w.percentLeft}% left @ ${at}`
+            : `Maybe not needed: all it covers survive without it @ ${at}`,
+      category: "Mitigation",
+      type: "wasted",
+      icon: use.ability.ability.icon,
+      source: use.id,
+    };
+  }
+
   /** A boss debuff used for an attack the boss makes while it cannot be targeted. */
   export function bossUntargetable(a: DefsCalcResultAbility, attack: BossAttackMap): Warning {
     return {
@@ -156,11 +175,13 @@ export namespace Warnings {
    * @param results the results of the whole plan, when they are worked out already
    * @param closeCallShare the user's close-call setting as a share of max HP (closeCallShare());
    *   0 lists no close calls
+   * @param showWasted the user's switch in the warnings panel: list the uses that look wasted
    */
   export function collectWarnings(
     holders: Holders,
     results: ReadonlyMap<string, MitigationsResult> = calculateMitigationForAllAttacks(holders),
-    closeCallShare = 0
+    closeCallShare = 0,
+    showWasted = false
   ): Warning[] {
     const warnings: Record<string, Warning> = {};
     // what would keep each player who dies alive
@@ -181,6 +202,16 @@ export namespace Warnings {
     for (const p of followUpProblems(holders)) {
       const w = followUp(p);
       warnings[w.id] = w;
+    }
+    if (showWasted) {
+      for (const u of wastedUses(holders, closeCallShare)) {
+        const use = holders.itemUsages.get(u.usageId);
+        // a use that also has a real problem shows that one
+        if (use && !Object.values(warnings).some((w) => w.source === use.id)) {
+          const w = wasted(use, u);
+          warnings[w.id] = w;
+        }
+      }
     }
     const rawWarnings = Object.values(warnings);
 

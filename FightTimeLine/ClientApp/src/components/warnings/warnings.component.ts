@@ -3,6 +3,7 @@ import { Subscription } from "rxjs";
 import { Holders } from "../../core/Holders";
 import { Warning } from "../../core/Defensives/types";
 import { VisStorageService } from "../../services/VisStorageService";
+import { SettingsService } from "../../services/SettingsService";
 import { DispatcherPayloads, DispatcherService } from "../../services/dispatcher.service";
 import { ISidePanelComponent, SIDEPANEL_DATA, SidepanelParams } from "../sidepanel/ISidePanelComponent";
 import { ɵNzTransitionPatchDirective } from "ng-zorro-antd/core/transition-patch";
@@ -29,7 +30,8 @@ export class WarningsComponent implements OnDestroy, ISidePanelComponent {
     visStorage: VisStorageService,
     @Inject("DispatcherPayloads")
     private dispatcher: DispatcherService<DispatcherPayloads>,
-    @Inject(SIDEPANEL_DATA) public data: SidepanelParams
+    @Inject(SIDEPANEL_DATA) public data: SidepanelParams,
+    private settings: SettingsService
   ) {
     this.holders = visStorage.holders;
     this.sub = this.data.refresh.subscribe(() => this.refresh());
@@ -39,6 +41,19 @@ export class WarningsComponent implements OnDestroy, ISidePanelComponent {
   /** Whether the user can change the plan, as for adding a suggested defensive. */
   get editable(): boolean {
     return this.data.mode === "default";
+  }
+
+  /** The user's switch: the list has the uses that look wasted. */
+  get showWasted(): boolean {
+    return !!this.settings.load().main?.showWasted;
+  }
+
+  /** Turns the wasted-use hints on or off for every plan, and works the warnings out again. */
+  toggleWasted() {
+    const s = this.settings.load();
+    s.main = { ...s.main, showWasted: !this.showWasted };
+    this.settings.save(s);
+    this.dispatcher.dispatch("updateSettings");
   }
 
   refresh() {

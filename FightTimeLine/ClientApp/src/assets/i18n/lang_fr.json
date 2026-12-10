@@ -105,6 +105,8 @@
 	"component.singleAttack.selectAll": "Tout sélectionner",
 	"component.singleAttack.fflogsData": "Données FFLogs",
 	"component.warnings.none": "Aucun avertissement.",
+	"component.warnings.wasted": "Atténuation gaspillée",
+	"component.warnings.wastedHint": "Indices, pour tous les plans : les utilisations qui ne protègent personne qu'un coup touche, les boucliers qui finissent à plus de moitié pleins (avec « Boucliers conservés entre les coups » activé), et l'atténuation sans laquelle tous ceux qu'elle couvre survivent. Une utilisation peut quand même avoir une raison.",
 	"component.fixSuggestions.title": "Survivrait avec (estimations) :",
 	"component.fixSuggestions.hint": "Chacune a été essayée seule, là où un clic la place. Un coup varie de quelques pour cent, et les cumuls de vulnérabilité ne sont pas comptés.",
 	"component.fixSuggestions.left": "≈{{percent}} % de PV restants",

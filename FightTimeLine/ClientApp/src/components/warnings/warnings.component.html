@@ -1,4 +1,11 @@
 <div class="list">
+  <div class="wasted-switch">
+    <button type="button" class="sp-pill" [attr.aria-pressed]="showWasted" (click)="toggleWasted()">
+      <span nz-icon nzType="bulb" aria-hidden="true"></span>
+      {{ "component.warnings.wasted" | translate }}
+    </button>
+    <span class="sp-hint">{{ "component.warnings.wastedHint" | translate }}</span>
+  </div>
   @if (!warnings.length) {
     <p class="sp-empty">{{ "component.warnings.none" | translate }}</p>
   }
@@ -6,7 +13,11 @@
     @for (w of warnings; track trackById($index, w)) {
       <li>
         <button type="button" class="sp-row-btn warning" [disabled]="!w.what" (click)="open(w)">
-          <span nz-icon nzType="warning" class="icon"></span>
+          @if (w.type === "wasted") {
+            <span nz-icon nzType="bulb" class="icon hint"></span>
+          } @else {
+            <span nz-icon nzType="warning" class="icon"></span>
+          }
           @if (w.icon) {
             <img class="sp-row-icon" [src]="w.icon" alt="" />
           }
