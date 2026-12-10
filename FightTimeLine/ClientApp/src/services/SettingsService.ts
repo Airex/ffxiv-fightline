@@ -59,7 +59,13 @@ export function defaultSettings(): ISettings {
       PartyHealingBuff: "",
       Damage: "",
       Enmity: "",
-      Utility: ""
+      Utility: "",
+      // the dot of a boss attack: the damage type colours are those it always had
+      AttackPhysical: "#e8383d",
+      AttackMagical: "#2f5ff0",
+      AttackRaidwide: "#8a63d2",
+      AttackTargeted: "#ee8a00",
+      AttackStack: "#2ea03b"
     }
   };
 }
@@ -125,7 +131,12 @@ export interface ITableViewSettings {
 // -readonly: a mapped type over the enum object would keep its read-only members
 export type IColorsSettings = {
   -readonly [t in keyof typeof AbilityType]?: string;
+} & {
+  [t in AttackColorKey]?: string;
 };
+
+/** The colours of the dot before a boss attack's name (View → Attack colors). */
+export type AttackColorKey = "AttackPhysical" | "AttackMagical" | "AttackRaidwide" | "AttackTargeted" | "AttackStack";
 
 export interface ITeamworkSettings {
   displayName?: string;

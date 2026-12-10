@@ -552,7 +552,12 @@ export interface IView {
   hpBars: boolean;
   /** A red outline on the attacks that kill, with the names in their tooltip. */
   lethalAttacks: boolean;
+  /** What the dot before a boss attack's name shows. */
+  attackColorBy: AttackColorBy;
 }
+
+/** What the dot before a boss attack's name shows: its damage type, its hit pattern, or nothing. */
+export type AttackColorBy = "damageType" | "hitPattern" | "none";
 
 export const defaultView: () => IView = () => ({
   buffmap: false,
@@ -567,6 +572,7 @@ export const defaultView: () => IView = () => ({
   showUnavailableAbilities: true,
   hpBars: false,
   lethalAttacks: true,
+  attackColorBy: "damageType",
 });
 
 export interface ITools {

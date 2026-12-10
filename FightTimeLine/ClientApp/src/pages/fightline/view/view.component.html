@@ -11,6 +11,31 @@
       <section class="tp-cell view-group" [attr.aria-labelledby]="'view-' + g.id">
         <h3 class="tp-title view-title" [id]="'view-' + g.id">{{ g.titleKey | translate }}</h3>
         @for (o of g.options; track trackOption($index, o)) {
+          @if (o.choices) {
+          <div class="tp-switch-row choice-row" [class.on]="valueOf(o.key) !== 'none'">
+            <!-- three attacks with the dot the choice gives them -->
+            <svg class="glyph" [attr.data-value]="valueOf(o.key)" viewBox="0 0 40 24" aria-hidden="true">
+              <g>
+                <rect class="r" x="2" y="2" width="17" height="7" rx="2" /><circle class="dot a" cx="6" cy="5.5" r="1.8" />
+                <rect class="r" x="21" y="8.5" width="17" height="7" rx="2" /><circle class="dot b" cx="25" cy="12" r="1.8" />
+                <rect class="r" x="6" y="15" width="17" height="7" rx="2" /><circle class="dot c" cx="10" cy="18.5" r="1.8" />
+              </g>
+            </svg>
+            <span class="tp-switch-text">
+              <span class="tp-switch-label" [id]="'view-option-' + o.key">{{ o.labelKey | translate }}</span>
+              <span class="tp-hint">{{ o.hintKey | translate }}</span>
+            </span>
+          </div>
+          <div class="choices" role="radiogroup" [attr.aria-labelledby]="'view-option-' + o.key">
+            @for (c of o.choices; track c.value; let i = $index) {
+              <button type="button" role="radio" class="choice" [class.on]="valueOf(o.key) === c.value"
+                [attr.aria-checked]="valueOf(o.key) === c.value" [attr.tabindex]="valueOf(o.key) === c.value ? 0 : -1"
+                (click)="choose(o.key, c.value)" (keydown)="onChoiceKey($event, o, i)">
+                {{ c.labelKey | translate }}
+              </button>
+            }
+          </div>
+          } @else {
           <button type="button" class="tp-switch-row" role="switch"
             [class.on]="view[o.key]" [attr.aria-checked]="!!view[o.key]" (click)="toggle(o.key)">
             <!-- what the option draws, as it looks on the timeline -->
@@ -110,6 +135,7 @@
             </span>
             <span class="tp-switch" aria-hidden="true"></span>
           </button>
+          }
         }
       </section>
     }

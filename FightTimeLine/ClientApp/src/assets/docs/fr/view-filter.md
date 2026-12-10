@@ -47,6 +47,7 @@ Chaque option a une petite image de ce qu'elle dessine. L'image est en couleur t
 | --- | --- |
 | **Vue compacte** | Dessine toutes les lignes de capacités plus fines, pour en faire tenir davantage à l'écran. |
 | **Attaques du boss verticales** | Écrit les noms des attaques du boss à la verticale, ce qui aide quand beaucoup d'attaques sont proches les unes des autres. |
+| **Couleurs des attaques** | Ce que montre le point devant le nom d’une attaque du boss : **Type de dégâts** (rouge pour physique, bleu pour magique, comme avant), **Cibles** (toute l’équipe, ciblée ou package, voir [Attaques du boss et phases](#boss-attacks)) ou **Aucune**. Les couleurs se règlent dans **Réglages → Couleurs**. Type de dégâts au départ. |
 | **Phases dans la zone du groupe** | Dessine les bandes de phase aussi derrière les lignes du groupe, pas seulement sur la ligne du boss. |
 | **Carte thermique des buffs de dégâts** | Ombre le fond là où des buffs de dégâts de groupe sont actifs. Là où plusieurs se chevauchent, l'ombre est plus foncée : vous voyez où vos buffs s'alignent. |
 | **Carte de disponibilité des capacités** | Marque sur chaque ligne de capacité les moments où la capacité est prête à être utilisée. |

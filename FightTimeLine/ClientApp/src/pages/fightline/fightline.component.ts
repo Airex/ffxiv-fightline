@@ -75,6 +75,7 @@ import { SettingsSectionId } from "src/dialogs/settingsDialog/settings.model";
 import { exportFileName, MenuCommand } from "./menu/menu.model";
 import { TranslateService, TranslatePipe } from "@ngx-translate/core";
 import { marker } from "@biesbjerg/ngx-translate-extract-marker";
+import { applyAttackColors } from "../../helpers/attackColors";
 import { firstValueFrom } from "rxjs";
 import { bossIconUrl } from "../../dialogs/ffLogsImportDialog/ffLogsImport.model";
 import { contentsOf, suggestName } from "../../dialogs/bossSaveDialog/bossSave.model";
@@ -996,6 +997,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.visStorage.clear();
+    applyAttackColors(this.settingsService.load().colors);
     // the registry is shared between pages: start from the level a new presenter state has
     this.gameService.jobRegistry.setLevel(100);
     this.fightLineController = new FightTimeLineController(
@@ -1310,6 +1312,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
     dispatcher.on("updateSettings").subscribe(() => {
       this.fightLineController.colorSettings =
         this.settingsService.load().colors;
+      applyAttackColors(this.fightLineController.colorSettings);
       this.planArea.refresh();
     });
 

@@ -1,9 +1,11 @@
 import { AbilityType, IPresetTemplate, defaultView } from "../../core/Models";
 import { defaultSettings } from "../../services/SettingsService";
+import { ATTACK_COLOR_VARS } from "../../helpers/attackColors";
 import {
   ABILITY_FILTER_GROUPS,
   applyPresetEdits,
   checkState,
+  ATTACK_COLOR_TYPES,
   COLOR_TYPES,
   dataCenters,
   findServerOption,
@@ -39,8 +41,9 @@ describe("settings sections", () => {
     expect(keys).toEqual(Object.keys(defaultSettings().main!.defaultFilter!.abilities).sort());
   });
 
+  // attackColorBy is a choice, offered under the options that are on or off
   it("offer every option of the default view", () => {
-    expect(VIEW_OPTIONS.map(v => v.key).sort()).toEqual(Object.keys(defaultView()).sort());
+    expect(VIEW_OPTIONS.map(v => v.key).concat("attackColorBy").sort()).toEqual(Object.keys(defaultView()).sort());
   });
 
   // the icons were missing from the source for years: the roles of the import order had broken images
@@ -55,7 +58,16 @@ describe("settings sections", () => {
     const types = Object.keys(AbilityType).filter(k => isNaN(Number(k)) && k !== "Pet").sort();
 
     expect(COLOR_TYPES.map(c => c.key).sort()).toEqual(types);
-    expect(Object.keys(defaultSettings().colors!).sort()).toEqual(types);
+    expect(Object.keys(defaultSettings().colors!).filter(k => !k.startsWith("Attack")).sort()).toEqual(types);
+  });
+
+  it("offer a colour for the dot of a boss attack, each with a default", () => {
+    const keys = ATTACK_COLOR_TYPES.map(c => c.key);
+    const colors = defaultSettings().colors!;
+
+    expect(keys.sort()).toEqual(Object.keys(colors).filter(k => k.startsWith("Attack")).sort());
+    expect(keys.every(k => /^#[0-9a-f]{6}$/.test(colors[k]))).toBe(true);
+    expect(keys.sort()).toEqual(Object.keys(ATTACK_COLOR_VARS).sort());
   });
 });
 

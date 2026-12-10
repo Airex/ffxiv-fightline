@@ -8,7 +8,7 @@ Open the settings with the ⚙ button at the top right and pick a section on the
 | --- | --- |
 | **Plan defaults** | The [filter and view](#view-filter) that new and imported plans start with: the ability types (grouped, with **All** and **None**), the boss attack damage types and the view options. Plans you have opened before keep their own. |
 | **FFLogs import** | **Boss Attack Source** (*Cast* or *Damage*), the **Sort Order After Import** of the roles (drag them, or use the arrows), your **Character** name and server for *Your latest parses*, and **Translate**. **Clear Caches** forgets the FFLogs data kept in this browser. Use it if a report shows old or wrong data. See [Importing from FFLogs](#fflogs). |
-| **Colors** | The colors of the effect types (shields, mitigation, damage buffs, healing…) used by **View → Colorful Durations**. Each one can have no color, or go back to its default. |
+| **Colors** | The colors of the effect types (shields, mitigation, damage buffs, healing…) used by **View → Colorful Durations**. Each one can have no color, or go back to its default. The dot before a boss attack's name (**View → Attack colors**) has its colors here too: physical, magical, raidwide, targeted and stack. |
 | **Presets** | The [presets](#view-filter) saved in this browser. Rename them or delete them; the changes are made when you save, and **Undo** brings a deleted one back until then. |
 | **Teamwork** | **Display name**: the name others see when you work on a plan together. Left empty, your account name is used. See [Saving, sharing and co-op](#save-share). |
 

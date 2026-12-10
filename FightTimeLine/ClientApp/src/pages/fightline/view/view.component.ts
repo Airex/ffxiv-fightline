@@ -1,5 +1,5 @@
 import { Component, ElementRef, EventEmitter, HostListener, Output, ViewChild, ChangeDetectionStrategy } from "@angular/core";
-import { IView } from "../../../core/Models";
+import { defaultView, IView } from "../../../core/Models";
 import { PresenterManager } from "../../../core/PresentationManager";
 import { VisStorageService } from "../../../services/VisStorageService";
 import { setViewOption, VIEW_GROUPS, ViewOption } from "./view.model";
@@ -66,8 +66,37 @@ export class ViewComponent {
   }
 
   toggle(key: keyof IView): void {
-    this.presenterManager.view = setViewOption(this.view, key, !this.view?.[key]);
+    this.presenterManager.view = setViewOption(this.view, key, !this.view?.[key] as never);
     this.changed.emit(this.presenterManager.view);
+  }
+
+  /** The value of an option that is a choice; an older view has none and takes the default. */
+  valueOf(key: keyof IView): unknown {
+    return this.view?.[key] ?? defaultView()[key];
+  }
+
+  choose(key: keyof IView, value: string): void {
+    if (this.valueOf(key) === value) {
+      return;
+    }
+    this.presenterManager.view = setViewOption(this.view, key, value as never);
+    this.changed.emit(this.presenterManager.view);
+  }
+
+  /** Left and right arrows move between the values of a choice, as in a radio group. */
+  onChoiceKey(event: KeyboardEvent, option: ViewOption, index: number): void {
+    const step = event.key === "ArrowRight" || event.key === "ArrowDown" ? 1 : event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 0;
+    const choices = option.choices;
+    if (!step || !choices) {
+      return;
+    }
+    // the timeline would move what is selected with the arrows
+    event.preventDefault();
+    event.stopPropagation();
+    const next = (index + step + choices.length) % choices.length;
+    this.choose(option.key, choices[next].value);
+    const buttons = (event.currentTarget as HTMLElement).parentElement?.querySelectorAll<HTMLElement>("[role=radio]");
+    buttons?.[next]?.focus();
   }
 
   trackOption(_: number, option: ViewOption): string {

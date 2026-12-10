@@ -804,12 +804,34 @@ planarea .vis-label.boss .vis-inner {
 
 .bossAttack.Physical.vis-box.vis-item .marker {
   display: block;
-  background-color: #e8383d;
+  background-color: var(--atk-physical, #e8383d);
 }
 
 .bossAttack.Magical.vis-box.vis-item .marker {
   display: block;
-  background-color: #2f5ff0;
+  background-color: var(--atk-magical, #2f5ff0);
+}
+
+/* View → Attack colors: the dot shows the hit pattern instead, or nothing. The colours are
+   those of Settings → Colors (helpers/attackColors.ts). */
+.vis-item.vis-box.bossAttack.colorBy-hitPattern .marker {
+  display: block;
+}
+
+.vis-item.vis-box.bossAttack.colorBy-hitPattern.hit-raidwide .marker {
+  background-color: var(--atk-raidwide, #8a63d2);
+}
+
+.vis-item.vis-box.bossAttack.colorBy-hitPattern.hit-targeted .marker {
+  background-color: var(--atk-targeted, #ee8a00);
+}
+
+.vis-item.vis-box.bossAttack.colorBy-hitPattern.hit-stack .marker {
+  background-color: var(--atk-stack, #2ea03b);
+}
+
+.vis-item.vis-box.bossAttack.colorBy-none .marker {
+  display: none;
 }
 
 .vis-item.notCovered .name {

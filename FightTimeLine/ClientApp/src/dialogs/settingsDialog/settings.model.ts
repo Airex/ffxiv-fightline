@@ -137,6 +137,15 @@ export const COLOR_TYPES: readonly LabeledKey<keyof IColorsSettings>[] = [
 ];
 
 /** The title of the presets of the colour picker: the default colours. */
+/** The colours of the dot before a boss attack's name, in the order the dialog lists them. */
+export const ATTACK_COLOR_TYPES: readonly LabeledKey<keyof IColorsSettings>[] = [
+  { key: "AttackPhysical", labelKey: marker("damageType.physical") },
+  { key: "AttackMagical", labelKey: marker("damageType.magical") },
+  { key: "AttackRaidwide", labelKey: marker("hitPicker.pattern.raidwide") },
+  { key: "AttackTargeted", labelKey: marker("hitPicker.pattern.targeted") },
+  { key: "AttackStack", labelKey: marker("hitPicker.pattern.stack") },
+];
+
 export const COLOR_PRESETS_KEY = marker("dialog.settings.tabs.colors.defaults");
 
 /** The default colours, each once and in the order of the types, to offer in the colour picker. */

@@ -52,4 +52,13 @@
       </div>
     }
   </div>
+  <div class="choice">
+    <span class="field-label" id="settings-view-attack-colors">{{ "view.attackColorBy._" | translate }}</span>
+    <nz-radio-group nzSize="small" nzButtonStyle="solid" aria-labelledby="settings-view-attack-colors"
+      [(ngModel)]="view.attackColorBy">
+      @for (c of attackColorChoices; track c.value) {
+        <label nz-radio-button [nzValue]="c.value">{{ c.labelKey | translate }}</label>
+      }
+    </nz-radio-group>
+  </div>
 </section>

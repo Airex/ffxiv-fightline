@@ -4,7 +4,7 @@ import { Utils } from "../Utils";
 import * as Models from "../Models";
 import { IForSidePanel, IMoveable } from "../Holders/BaseHolder";
 import * as _ from "lodash";
-import { AttackHit, hitOf } from "../HitPattern";
+import { AttackHit, HIT_PATTERNS, hitOf } from "../HitPattern";
 
 export interface IBossAttackMapData {
   vertical?: boolean;
@@ -111,6 +111,15 @@ export class BossAttackMap extends BaseMap<string, DataItem, IBossAttackMapData>
 
   createBossAttack(id: string, attack: Models.IBossAbility, vertical: boolean, lethal?: string[]): DataItem {
     const cls = { bossAttack: true, vertical, lethal: !!lethal?.length };
+    // the dot before the name: its damage type (the default, as before), its hit pattern, or none
+    // (every class is set either way: the item keeps the classes it had before)
+    const colorBy = this.presenter?.view?.attackColorBy || "damageType";
+    const pattern = hitOf(attack).pattern;
+    cls["colorBy-hitPattern"] = colorBy === "hitPattern";
+    cls["colorBy-none"] = colorBy === "none";
+    HIT_PATTERNS.forEach((p) => {
+      cls["hit-" + p] = colorBy === "hitPattern" && pattern === p;
+    });
     Object.keys(Models.DamageType).forEach((value) => {
       cls[value] = attack.type === Models.DamageType[value];
     });

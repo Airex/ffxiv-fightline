@@ -80,6 +80,70 @@
   stroke: var(--dps);
 }
 
+/* ---- An option that is a choice: its row, then its values under the text ---- */
+
+.choice-row {
+  cursor: default;
+}
+
+.choice-row:hover {
+  background: none;
+}
+
+.choices {
+  display: flex;
+  margin: 0 0 4px 70px;
+}
+
+.choice {
+  background: none;
+  border: 1px solid var(--line);
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  line-height: 20px;
+  margin-left: -1px;
+  padding: 1px 10px;
+}
+
+.choice:first-child {
+  border-radius: 6px 0 0 6px;
+  margin-left: 0;
+}
+
+.choice:last-child {
+  border-radius: 0 6px 6px 0;
+}
+
+.choice.on {
+  background: var(--accent, #1890ff);
+  border-color: var(--accent, #1890ff);
+  color: #fff;
+  position: relative;
+}
+
+.choice:focus-visible {
+  outline: 2px solid var(--accent, #1890ff);
+  outline-offset: 1px;
+}
+
+/* the dots of the picture: grey while nothing is shown, else the colours of the choice */
+.glyph .dot {
+  opacity: 1;
+}
+
+.glyph[data-value="none"] .dot {
+  display: none;
+}
+
+.on .glyph[data-value="damageType"] .dot.a { fill: var(--atk-physical, #e8383d); }
+.on .glyph[data-value="damageType"] .dot.b { fill: var(--atk-magical, #2f5ff0); }
+.on .glyph[data-value="damageType"] .dot.c { display: none; }
+.on .glyph[data-value="hitPattern"] .dot.a { fill: var(--atk-raidwide, #8a63d2); }
+.on .glyph[data-value="hitPattern"] .dot.b { fill: var(--atk-targeted, #ee8a00); }
+.on .glyph[data-value="hitPattern"] .dot.c { fill: var(--atk-stack, #2ea03b); }
+
 @media (prefers-reduced-motion: no-preference) {
   .glyph * {
     transition: fill 0.15s, opacity 0.15s, stroke 0.15s;

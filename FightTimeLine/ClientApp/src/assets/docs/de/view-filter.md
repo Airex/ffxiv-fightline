@@ -47,6 +47,7 @@ Jede Option hat ein kleines Bild von dem, was sie zeichnet. Das Bild ist farbig,
 | --- | --- |
 | **Kompakte Ansicht** | Zeichnet jede Fähigkeitszeile schmaler, damit mehr auf den Bildschirm passt. |
 | **Vertikale Boss-Angriffe** | Schreibt die Angriffsnamen des Bosses senkrecht, was hilft, wenn viele Angriffe dicht beieinander liegen. |
+| **Angriffsfarben** | Was der Punkt vor dem Namen eines Boss-Angriffs zeigt: **Schadensart** (rot für physisch, blau für magisch, wie bisher), **Trifft** (ganze Gruppe, gezielt oder sammeln, siehe [Boss-Angriffe und Phasen](#boss-attacks)) oder **Keine**. Die Farben legst du unter **Einstellungen → Farben** fest. Anfangs Schadensart. |
 | **Phasen im Partybereich** | Zeichnet die Phasenbänder auch hinter den Zeilen der Party, nicht nur auf der Boss-Zeile. |
 | **Schadens-Buffs-Heatmap** | Schattiert den Hintergrund, wo Schadens-Buffs der Party aktiv sind. Wo sich mehrere überlagern, ist die Schattierung dunkler, sodass du siehst, wo deine Buffs zusammenfallen. |
 | **Verfügbarkeitskarte der Fähigkeiten** | Markiert in jeder Fähigkeitszeile, wann die Fähigkeit einsatzbereit ist. |

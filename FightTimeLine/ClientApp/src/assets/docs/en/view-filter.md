@@ -47,6 +47,7 @@ Each option has a small picture of what it draws. The picture is in color while 
 | --- | --- |
 | **Compact View** | Draws every ability row thinner, to fit more on the screen. |
 | **Vertical Boss Attacks** | Writes the boss's attack names vertically, which helps when many attacks are close together. |
+| **Attack colors** | What the dot before a boss attack's name shows: **Damage type** (red for physical, blue for magical, as before), **Hits** (raidwide, targeted or stack, see [Boss attacks and phases](#boss-attacks)) or **None**. The colors are set in **Settings → Colors**. Damage type at first. |
 | **Phases in party area** | Draws the phase bands behind the party's rows too, not only on the boss row. |
 | **Damage Buffs Heatmap** | Shades the background where party damage buffs are active. Where several overlap, the shade is darker, so you can see where your buffs line up. |
 | **Abilities Availability Map** | Marks on each ability row when the ability is ready to use. |

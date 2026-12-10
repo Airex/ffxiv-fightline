@@ -1415,6 +1415,10 @@ export class FightTimeLineController {
       this.holders.bossAttacks.setVertical(view.verticalBossAttacks);
     }
 
+    if (this.presenterManager.view.attackColorBy !== this.viewCopy.attackColorBy || force) {
+      this.holders.bossAttacks.redraw();
+    }
+
     if (
       this.presenterManager.view.compactView !== this.viewCopy.compactView ||
       force
