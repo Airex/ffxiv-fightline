@@ -6,7 +6,7 @@ Ordered by phase; within a phase, top to bottom. Tick a box when the task is mer
 
 ## Status
 
-- **2026-12-10: Phases 0, 1 and 3–6 are committed to master; Phase 2 (sharing) is skipped for now. Open: D6 (a Chinese ability name) and Phase 2.** P3.4 also fixed the "Boss can't be targeted" mark of Phase 1, which was not saved with the plan.
+- **2026-12-10: Phases 0, 1 and 3–6 are committed to master, and S2 of Phase 2. Open: S1 (left for later) and D6 (a Chinese ability name).** P3.4 also fixed the "Boss can't be targeted" mark of Phase 1, which was not saved with the plan.
 - **Phase 0 and Phase 1:** Specs, type check, production build and a check in headless Edge all pass. Found and fixed on the way:
   - The warnings panel never filled: `warnings.worker.ts` always posted an empty list. The page now works the warnings out itself, 400 ms after the plan stops changing (`FightTimeLineController.planChanged`), and the worker is gone.
   - Death warnings had the id `death_<job>`, so a player's deaths in different attacks were merged into one, and clicking it selected nothing. Now there is one per attack and player, pointing at the attack (`Warning.jobId` names the player).
@@ -46,14 +46,15 @@ Tasks that change the calculation and draw nothing new (shields used up across h
 
 ## Phase 2: sharing
 
-- [ ] **S1. Copy as Discord text.** A new "Share" entry in the plan menu opens a dialog that builds a text digest and copies it to the clipboard (`ngx-clipboard` is already a dependency).
+- [ ] **S1. Copy as Discord text.** A new "Share" entry in the plan menu opens a dialog that builds a text digest and copies it to the clipboard (with `navigator.clipboard`, as S2 does).
   - One line per boss attack, grouped by phase: time, name, optional damage type and damage, then the mitigations active at that hit and who presses them.
   - Use lists, not tables: Discord does not render markdown tables.
   - Options, remembered in browser storage: time range (typed, or picked from a phase); label players by job, name or both; show attacks with no mitigation; list each mitigation only at its first hit; header with plan name and party.
   - A pure renderer with a spec matrix covering each option; the dialog only gathers the options. The reference is `src/ui/share-markdown.ts` and its test in the other app.
   - This is an action, not a View option.
   - Decided 2026-12-10: the digest is in the site's language (ability names from the job data's `translation`; attack names as the plan has them). Use `navigator.clipboard`, not a library (`ngx-clipboard` was removed, unused). The user chose to build S2 first and leave S1 for later.
-- [ ] **S2. Save the table view as a PNG.** A button in the table view saves the visible table as an image file or copies it to the clipboard. Options: a title, hide rows with no mitigation. The image matches what is on screen (hidden columns stay hidden). Use the `html-to-image` package (MIT), loaded with `import()` only when the button is used, and add its chunk to the bundle-size check.
+- [x] **S2. Save the table view as a PNG.** A button in the table view saves the visible table as an image file or copies it to the clipboard. Options: a title, hide rows with no mitigation. The image matches what is on screen (hidden columns stay hidden). Use the `html-to-image` package (MIT), loaded with `import()` only when the button is used, and add its chunk to the bundle-size check.
+  - Done: **Image** in the table view's top bar (shown on phones and read-only tables too) opens a popover with a title (the plan's name at first), "Hide attacks without mitigation or shield" (an attack is kept when anyone it hits has mitigation or a shield, from `calculateMitigationForAllAttacks`), **Save PNG** and **Copy** (only where `ClipboardItem` exists). The table is drawn whole for a moment (no scroll, rows chosen, nothing selected) and the edit controls and filter icons are left out. Code in `src/pages/tableview/tableImage.ts` with a spec; `html-to-image` 1.11.13 is pinned and builds as its own 15 kB chunk, and a spec fails if any file imports it statically. Angular's budgets cannot watch a lazy chunk by name, so that spec is the check. A full-width tag in a cell lost the 8 px right margin of tags, which made the picture's columns wider than the screen's.
   - This is an action, not a View option.
 
 ## Phase 3: survival on the timeline

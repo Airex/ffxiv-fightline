@@ -54,3 +54,13 @@ Le bouton **Options** du tableau vous permet de changer ce que le tableau affich
 - **Cell Options** et **Icon Size** (options des cellules, taille des icônes) : affichez les icônes, les noms, les temps et les cibles dans chaque cellule, et choisissez la taille des icônes.
 
 Dans un tableau ouvert dans son propre onglet, cliquez sur un en-tête de colonne ou sur une cellule pour voir ses détails dans le panneau latéral, comme sur la frise.
+
+## Enregistrer le tableau en image
+
+Le bouton **Image** crée une image du tableau, à publier là où un lien ne suffit pas, comme dans un chat.
+
+- **Titre** : écrit au-dessus du tableau. Il reprend d'abord le nom du plan ; laissez-le vide pour ne pas en avoir.
+- **Masquer les attaques sans atténuation ni bouclier** : retire les lignes des attaques pour lesquelles aucun joueur touché n'a d'atténuation ni de bouclier.
+- **Enregistrer en PNG** télécharge l'image. **Copier** la place dans le presse-papiers, pour la coller directement dans un chat ; les navigateurs qui ne savent pas copier d'images n'affichent pas ce bouton.
+
+L'image montre le tableau tel qu'il est à l'écran : mêmes colonnes, mêmes filtres et mêmes options. Le tableau y est entier, avec toutes ses lignes, même celles qu'il faudrait faire défiler. Les boutons d'édition n'y figurent pas.

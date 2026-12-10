@@ -5,6 +5,50 @@
       (changed)="optionsChanged($event)"
     ></tableviewoptions>
   </span>
+  <!-- a picture of the table, to share it where a link is not enough -->
+  <span class="tv-image-bar">
+    <button
+      nz-button
+      nz-popover
+      nzPopoverTrigger="click"
+      nzPopoverPlacement="bottomLeft"
+      [nzPopoverContent]="imageTemplate"
+      [nzPopoverVisible]="imageOpen"
+      (nzPopoverVisibleChange)="imageOpenChange($event)"
+      [nzLoading]="imageBusy"
+      [disabled]="!filtered.length"
+      >
+      @if (!imageBusy) {
+        <i nz-icon nzType="picture"></i>
+      }<span>{{ "tableview.image.button" | translate }}</span>
+    </button>
+  </span>
+  <ng-template #imageTemplate>
+    <div class="tv-image-form noselect">
+      <label class="tv-image-label" for="tv-image-title">{{ "tableview.image.title" | translate }}</label>
+      <input
+        nz-input
+        id="tv-image-title"
+        [(ngModel)]="image.title"
+        [placeholder]="'tableview.image.titlePlaceholder' | translate"
+        maxlength="120"
+        />
+      <label nz-checkbox [(ngModel)]="image.hideUnmitigated">{{
+        "tableview.image.hideUnmitigated" | translate
+      }}</label>
+      <div class="tv-image-hint">{{ "tableview.image.hint" | translate }}</div>
+      <div class="tv-image-buttons">
+        <button nz-button nzType="primary" (click)="saveImage()">
+          <i nz-icon nzType="download"></i><span>{{ "tableview.image.save" | translate }}</span>
+        </button>
+        @if (canCopyImage) {
+          <button nz-button (click)="copyImage()">
+            <i nz-icon nzType="copy"></i><span>{{ "tableview.image.copy" | translate }}</span>
+          </button>
+        }
+      </div>
+    </div>
+  </ng-template>
   <!-- what the table lets change; left out on a phone, where the table is read -->
   @if (actions.length) {
     <span class="tv-edit-bar">
@@ -73,6 +117,11 @@
           </span>
         </toolbar>
         <div class="content noselect" (click)="select(null, $event)">
+          <!-- the legend and the table: what a picture of the table shows -->
+          <div #capture class="tv-capture" [class.tv-capturing]="!!captureRows">
+          @if (captureRows && image.title.trim()) {
+            <h2 class="tv-image-title">{{ image.title.trim() }}</h2>
+          }
           <!-- what the states of the cells mean, for a table that has some -->
           @if (legend.length) {
             <div class="tv-legend">
@@ -88,12 +137,12 @@
           }
           <nz-table
             #table
-            [nzData]="filtered"
+            [nzData]="captureRows || filtered"
             [nzBordered]="true"
             [nzShowPagination]="false"
             [nzPageSize]="pagesize"
-            [ngStyle]="{ width: '99.0%' }"
-            [nzScroll]="{ x: scrollX, y: tableHeight }"
+            [ngStyle]="{ width: captureRows ? 'max-content' : '99.0%' }"
+            [nzScroll]="captureRows ? captureScroll : { x: scrollX, y: tableHeight }"
             [nzWidthConfig]="widthConfig"
             nzSize="small"
             [nzNoResult]="noRows"
@@ -149,7 +198,7 @@
               }
             </thead>
             <tbody cdkDropListGroup>
-              @for (row of filtered; track trackByRow($index, row)) {
+              @for (row of captureRows || filtered; track trackByRow($index, row)) {
                 <tr
                   class="tv-row"
                   [class.tv-row-selected]="isRowSelected(row)"
@@ -234,6 +283,7 @@
               }
             </tbody>
           </nz-table>
+          </div>
           <ng-template #noRows>
             <!-- a new plan: what to add first -->
             <div class="tv-empty">

@@ -54,3 +54,13 @@ Mit der Schaltfläche **Optionen** der Tabelle änderst du, was die Tabelle zeig
 - **Cell Options** und **Icon Size**: zeigen Symbole, Namen, Zeiten und Ziele in jeder Zelle und legen fest, wie groß die Symbole sind.
 
 In einer Tabelle, die in einem eigenen Tab geöffnet ist, klicke auf einen Spaltenkopf oder eine Zelle, um die Details in der Seitenleiste zu sehen, wie auf der Zeitleiste.
+
+## Die Tabelle als Bild speichern
+
+Die Schaltfläche **Bild** erstellt ein Bild der Tabelle, um es dort zu posten, wo ein Link nicht reicht, etwa in einem Chat.
+
+- **Titel**: steht über der Tabelle. Er ist zuerst der Name des Plans; lass ihn leer, wenn du keinen willst.
+- **Angriffe ohne Mitigation oder Schild ausblenden**: lässt die Zeilen der Angriffe weg, bei denen niemand, den sie treffen, Mitigation oder einen Schild hat.
+- **PNG speichern** lädt das Bild herunter. **Kopieren** legt es in die Zwischenablage, um es direkt in einen Chat einzufügen; Browser, die keine Bilder kopieren können, zeigen diese Schaltfläche nicht.
+
+Das Bild zeigt die Tabelle wie auf dem Bildschirm: mit denselben Spalten, Filtern und Optionen. Es zeigt die ganze Tabelle mit allen Zeilen, auch denen, zu denen du scrollen müsstest. Die Schaltflächen zum Bearbeiten fehlen darin.

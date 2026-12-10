@@ -10,8 +10,11 @@ nz-tag {
   opacity: 0.4
 }
 
+/* as wide as its cell: without the margin of a tag, which made the cell overflow
+   (unseen on the page, but a picture of the table drew those columns wider) */
 .fullwidth {
-  width: 100%;  
+  width: 100%;
+  margin-right: 0;
 }
 
 .tooltip {
