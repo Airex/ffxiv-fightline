@@ -90,6 +90,10 @@ import { FilterComponent } from "./filter/filter.component";
 import { ViewComponent } from "./view/view.component";
 import { ToolsComponent } from "./tools/tools.component";
 import { NzTooltipDirective } from "ng-zorro-antd/tooltip";
+import { Warnings } from "../../core/Warnings";
+
+/** How long the plan has to stay as it is before its warnings are worked out again. */
+const WARNINGS_DELAY_MS = 400;
 
 @Component({
     selector: "fightline",
@@ -118,7 +122,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
   private presenterManager: PresenterManager;
   jobs = this.gameService.jobRegistry.getJobs();
   private recentAfterChange = new RecentAfterChange(this.recent);
-  private worker: Worker;
+  private warningsTimer: ReturnType<typeof setTimeout> | undefined;
   private reloading = false;
 
   public constructor(
@@ -143,26 +147,19 @@ export class FightLineComponent implements OnInit, OnDestroy {
     private translate: TranslateService
   ) {
     this.presenterManager = visStorage.presenter;
-
-    if (typeof Worker !== "undefined") {
-      // Create a new
-      this.worker = new Worker(
-        new URL("../../app/warnings.worker", import.meta.url)
-      );
-      this.worker.onmessage = ({ data }) => {
-        this.visStorage.holders.warnings = data.warnings;
-      };
-      this.processWarnings();
-    } else {
-      // Web workers are not supported in this environment.
-      // You should add a fallback so that your program still executes correctly.
-    }
   }
 
-  processWarnings() {
-    if (this.worker) {
-      this.worker.postMessage({});
-    }
+  /**
+   * Works the warnings out again a moment after the plan stops changing, so that a
+   * burst of changes (a load, a drag, a paste) costs one pass.
+   */
+  private scheduleWarnings() {
+    clearTimeout(this.warningsTimer);
+    this.warningsTimer = setTimeout(() => {
+      this.warningsTimer = undefined;
+      this.visStorage.holders.warnings = Warnings.collectWarnings(this.visStorage.holders);
+      this.sidepanel?.refresh();
+    }, WARNINGS_DELAY_MS);
   }
 
   onAction(event: Action) {
@@ -367,6 +364,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
   updateView($data?: M.IView): void {
     this.fightLineController.applyView($data);
     this.presenterManager.save(this.fightId);
+    this.sidepanel.refresh();
     setTimeout(() => this.planArea.refresh());
   }
 
@@ -1003,6 +1001,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
     this.fightLineController.commandExecuted.subscribe((op: ILocalOp) => {
       this.onCommand(op);
     });
+    this.fightLineController.planChanged.subscribe(() => this.scheduleWarnings());
 
     this.subscribeToDispatcher(this.dispatcher);
 
@@ -1138,6 +1137,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
       this.describePlan();
     }
     this.subs.forEach((s) => s.unsubscribe());
+    clearTimeout(this.warningsTimer);
     this.stopSession();
     this.dispatcher.destroy();
   }

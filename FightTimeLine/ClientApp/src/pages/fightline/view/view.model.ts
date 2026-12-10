@@ -9,7 +9,7 @@ export interface ViewOption {
 }
 
 export interface ViewGroup {
-  id: "layout" | "background" | "bars";
+  id: "layout" | "background" | "bars" | "panel";
   titleKey: string;
   options: readonly ViewOption[];
 }
@@ -76,6 +76,17 @@ export const VIEW_GROUPS: readonly ViewGroup[] = [
         key: "highlightLoaded",
         labelKey: marker("view.highlightLoaded"),
         hintKey: marker("fightline.toolbar.view.hint.highlightLoaded")
+      },
+    ]
+  },
+  {
+    id: "panel",
+    titleKey: marker("fightline.toolbar.view.group.panel"),
+    options: [
+      {
+        key: "showUnavailableAbilities",
+        labelKey: marker("view.showUnavailableAbilities"),
+        hintKey: marker("fightline.toolbar.view.hint.showUnavailableAbilities")
       },
     ]
   },

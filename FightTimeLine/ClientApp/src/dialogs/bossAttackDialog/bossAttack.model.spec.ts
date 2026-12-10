@@ -75,6 +75,15 @@ describe("bossAttack.model", () => {
       expect(result).toEqual(expect.objectContaining({ color: null, source: null, description: null, rawDamage: null }));
     });
 
+    it("keeps whether the boss can be targeted, and clears it with null", () => {
+      const marked = fromForm({ ...toForm(attack), untargetable: true }, attack, undefined);
+      expect(marked.untargetable).toBe(true);
+      expect(toForm(marked).untargetable).toBe(true);
+
+      const cleared = fromForm({ ...toForm(marked), untargetable: false }, marked, undefined);
+      expect(cleared.untargetable).toBeNull();
+    });
+
     it("tidies the name, time and tags", () => {
       const form = { ...toForm(attack), name: " Akh Morn ", time: "5:3", tags: ["AoE", " AoE", "", "Raid"] };
 

@@ -10,7 +10,7 @@ Un tableau avec une ligne par joueur touché par l'attaque :
 - **Bouclier** : les boucliers sur ce joueur, en part de ses PV ;
 - **Hausse PV** : les PV max supplémentaires apportés par des effets, s'il y en a.
 
-Qui est touché dépend des étiquettes de l'attaque. **Tank Buster** touche la cible actuelle du boss, **Share Damage** touche les tanks, et **AoE** touche tout le monde. Voir [Attaques du boss et phases](#boss-attacks).
+Qui est touché dépend des étiquettes de l'attaque. **Tank Buster** touche la cible actuelle du boss, **Share Damage** touche les tanks et répartit les dégâts également entre eux, et **AoE** touche tout le monde. Voir [Attaques du boss et phases](#boss-attacks).
 
 Sous le tableau, **Warnings** (avertissements) liste les problèmes de cette attaque :
 
@@ -21,6 +21,8 @@ Sous le tableau, **Warnings** (avertissements) liste les problèmes de cette att
 | *Death. Overkill: …* | Avec cette atténuation et ces boucliers, le joueur ne survit pas. Les nombres indiquent de combien. |
 | *Duplicate mitigation* | Le même effet est utilisé deux fois sur la même cible et ne se cumule pas. |
 | *Cant use on self* | La capacité ne peut être utilisée que sur quelqu'un d'autre, mais sa cible est le joueur qui l'utilise. |
+| *No effect: the boss cannot be targeted* | Rétorsion, Restreinte, Embrouillement ou Brise-arme est utilisée pour une attaque marquée **Boss non ciblable**, où elle n'a aucun effet. |
+| *No charge left* | Une capacité à charges, comme Oblation, est utilisée plus souvent que ses charges ne le permettent. |
 
 Les nombres sont des estimations calculées à partir des statistiques des jobs et des valeurs connues des capacités. Vérifiez-les sur un vrai pull avant de vous y fier.
 
@@ -33,6 +35,10 @@ Les cooldowns actifs pendant l'attaque, regroupés par job, avec le moment où c
 Les cooldowns qui **ne sont pas en recharge** à ce moment et qui pourraient encore être utilisés. Cliquez sur l'un d'eux pour le placer à un bon moment avant l'attaque.
 
 **Solo** et **Groupe** au-dessus de chaque liste affichent les capacités monocibles et les capacités de groupe. Désactivez l'un ou l'autre pour raccourcir la liste.
+
+## Non disponibles
+
+Les défenses qui ne peuvent pas couvrir cette attaque, grisées, chacune avec la raison : en recharge et prête à une heure donnée, plus de charge, ou une recharge partagée avec une autre capacité (comme Intuition fougueuse et Exaltation naissante). **Solo** et **Groupe** de *Défenses disponibles* filtrent aussi cette liste. Désactivez-la avec **Affichage → Défenses non disponibles**.
 
 ## Tous les avertissements d'un coup
 

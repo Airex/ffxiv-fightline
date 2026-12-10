@@ -201,6 +201,7 @@ const abilities = [
     xivDbId: "2887",
     statuses: [statuses.dismantle],
     abilityType: AbilityType.PartyDefense,
+    bossDebuff: true,
     levelAcquired: 62,
   },
   {

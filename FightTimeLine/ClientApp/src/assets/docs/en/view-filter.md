@@ -54,7 +54,8 @@ Each option has a small picture of what it draws. The picture is in color while 
 | **Colorful Durations** | Colours the effect part of each bar by its type (shield, mitigation, buff…). You can pick the colours under **Settings → Colors**. |
 | **Statuses as rows** | When an ability gives several statuses, draws each one as its own line inside the bar. |
 | **Highlight Loaded** | Marks the ability uses that came from an FFLogs import, so you can tell them from the ones you added. |
+| **Unavailable defensives** | Lists, in the side panel of an attack, the defensives that cannot cover it, and why. On by default. |
 
-The first two are under **Layout**, the next three under **Behind the rows** and the last four under **Ability bars**.
+The first two are under **Layout**, the next three under **Behind the rows**, the next four under **Ability bars** and the last one under **Side panel**.
 
 The default filter and view for new plans are set under **Settings → Plan defaults**.

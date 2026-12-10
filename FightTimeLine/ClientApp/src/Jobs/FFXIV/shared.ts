@@ -81,6 +81,7 @@ const tankSharedAbilities: IAbilities = {
     iconPrefix: "tank",
     abilityType: AbilityType.PartyDefense,
     requiresBossTarget: false,
+    bossDebuff: true,
     translation: {
       de: "Reflexion",
       en: "Reprisal",
@@ -235,6 +236,7 @@ const meleeSharedAbilities: IAbilities = {
     iconPrefix: "melee",
     abilityType: AbilityType.PartyDefense,
     requiresBossTarget: true,
+    bossDebuff: true,
     levelAcquired: 2,
     statuses: [
       {
@@ -280,6 +282,7 @@ const casterSharedAbilities: IAbilities = {
     iconPrefix: "mrange",
     abilityType: AbilityType.PartyDefense,
     requiresBossTarget: true,
+    bossDebuff: true,
     levelAcquired: 8,
     statuses: [
       {

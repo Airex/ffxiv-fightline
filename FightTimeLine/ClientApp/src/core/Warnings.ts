@@ -1,10 +1,11 @@
 import {
   calculateDefsForAttack,
   calculateMitigationForAttack,
+  usagesWithoutCharge,
 } from "./Defensives/functions";
 import { DefsCalcResultAbility, Warning } from "./Defensives/types";
 import { Holders } from "./Holders";
-import { BossAttackMap } from "./Maps";
+import { AbilityUsageMap, BossAttackMap } from "./Maps";
 import { Utils } from "./Utils";
 
 export namespace Warnings {
@@ -30,19 +31,45 @@ export namespace Warnings {
     } as Warning;
   }
 
+  /** A player who dies to an attack: one warning for each attack and player. */
   export function deathWarning(
     overkill: string,
     overkillPercent: string,
     icon: string,
-    source: string
+    jobId: string,
+    attackId: string
   ): Warning {
     return {
-      id: `death_${source}`,
+      id: `death_${attackId}_${jobId}`,
       message: `Death. Overkill: ${overkill} (${overkillPercent}%)`,
       category: "Mitigation",
-      type: "warning",
+      type: "death",
       icon,
-      source,
+      source: attackId,
+      jobId,
+    };
+  }
+
+  /** A boss debuff used for an attack the boss makes while it cannot be targeted. */
+  export function bossUntargetable(a: DefsCalcResultAbility, attack: BossAttackMap): Warning {
+    return {
+      id: `untargetable_${a.id}_${attack.id}`,
+      message: `No effect: the boss cannot be targeted @ ${attack.offset}`,
+      category: "Mitigation",
+      type: "warning",
+      icon: a.ability.icon,
+      source: a.id,
+    };
+  }
+
+  export function noChargeLeft(u: AbilityUsageMap): Warning {
+    return {
+      id: `no_charge_${u.id}`,
+      message: `No charge left @ ${u.offset}`,
+      category: "Mitigation",
+      type: "warning",
+      icon: u.ability.ability.icon,
+      source: u.id,
     };
   }
 
@@ -66,12 +93,11 @@ export namespace Warnings {
         return acc1;
       }, acc);
     }, {} as Record<string, Warning>);
+    for (const u of usagesWithoutCharge(holders)) {
+      const w = noChargeLeft(u);
+      warnings[w.id] = w;
+    }
     const rawWarnings = Object.values(warnings);
-    // console.log(
-    //   rawWarnings
-    //     .map((w) => w.message)
-    //     .join("\n")
-    // );
 
     return rawWarnings;
   }

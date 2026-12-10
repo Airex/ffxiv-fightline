@@ -27,6 +27,8 @@ export type Warning = {
   category?: string;
   icon?: string;
   source?: string;
+  /** The player the warning is about, when it is about one. */
+  jobId?: string;
   priority?: number;
 };
 

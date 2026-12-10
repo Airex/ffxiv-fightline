@@ -8,6 +8,8 @@ import {
   calculateAvailDefsForAttack,
   calculateDefsForAttack,
   calculateMitigationForAttack,
+  UnavailableReason,
+  unavailableReason,
 } from "../../core/Defensives/functions";
 import {
   DefsCalcResult,
@@ -33,6 +35,35 @@ import { SoloPartyPipe } from "../../helpers/SoloPartyPipe";
 
 type JobGroup<T> = { jobId: string; icon: string; name: string; abilities: T[] };
 type UsedDefensive = DefsCalcResultAbility & { time: string; targetIcon?: string };
+/** A defensive that cannot cover the attack, with why: a text key and its values. */
+type UnavailableDefensive = {
+  id: string;
+  jobId: string;
+  jobName: string;
+  ability: M.IAbility;
+  name: string;
+  reasonKey: string;
+  reasonParams: Record<string, string>;
+};
+
+/** The text that says why an ability cannot cover an attack. */
+export function reasonText(reason: UnavailableReason): { key: string; params: Record<string, string> } {
+  if (!reason.readyAt) {
+    return { key: "component.singleAttack.unavailable.never", params: {} };
+  }
+  const ready = Utils.formatTime(reason.readyAt);
+  switch (reason.kind) {
+    case "charges":
+      return { key: "component.singleAttack.unavailable.charges", params: { ready } };
+    case "shared":
+      return {
+        key: "component.singleAttack.unavailable.shared",
+        params: { ready, with: reason.with.map((a) => a.translated).join(", ") },
+      };
+    default:
+      return { key: "component.singleAttack.unavailable.cooldown", params: { ready } };
+  }
+}
 
 @Component({
     selector: "[singleAttack]",
@@ -44,6 +75,7 @@ type UsedDefensive = DefsCalcResultAbility & { time: string; targetIcon?: string
 export class SingleAttackComponent implements OnDestroy, ISidePanelComponent {
   used: JobGroup<UsedDefensive>[] = [];
   available: JobGroup<DefsCalcResultAbility>[] = [];
+  unavailable: JobGroup<UnavailableDefensive>[] = [];
   similar: BossAttackMap[] = [];
   mitigations: MitigationForAttack[] = [];
   warnings: Warning[] = [];
@@ -162,6 +194,7 @@ export class SingleAttackComponent implements OnDestroy, ISidePanelComponent {
         abilities: g.abilities.filter(a => !(a.ability.levelAcquired > level) && !(a.ability.levelRemoved <= level)),
       }))
       .filter(g => g.abilities.length > 0);
+    this.unavailable = this.visStorage.presenter.view?.showUnavailableAbilities === false ? [] : this.unavailableGroups(level, defs);
 
     const stats = calculateMitigationForAttack(this.holders, defs);
     this.mitigations = stats.mitigations;
@@ -202,6 +235,37 @@ export class SingleAttackComponent implements OnDestroy, ISidePanelComponent {
           abilities: d.abilities.map(map),
         };
       });
+  }
+
+  /** The defensives of each job that cannot cover the attack, with why. */
+  private unavailableGroups(level: number, used: DefsCalcResult): JobGroup<UnavailableDefensive>[] {
+    const atLevel = (a: M.IAbility) => !(a.levelAcquired > level) && !(a.levelRemoved <= level);
+    // an ability already used for the attack is under Defensives
+    const covering = new Set(used.defs.flatMap(d => d.abilities.map(ab => d.jobId + "/" + ab.ability.name)));
+    return this.holders.jobs
+      .getAll()
+      .map(job => ({
+        jobId: job.id,
+        icon: job.job.icon,
+        name: job.actorName || job.translated || job.job.name,
+        abilities: this.holders.abilities
+          .filter(a => a.isDef && a.job.id === job.id && atLevel(a.ability) && !covering.has(job.id + "/" + a.ability.name))
+          .map(a => ({ a, reason: unavailableReason(this.holders, a, this.it) }))
+          .filter(({ reason }) => !!reason)
+          .map(({ a, reason }) => {
+            const text = reasonText(reason);
+            return {
+              id: a.id,
+              jobId: job.id,
+              jobName: job.job.name,
+              ability: a.ability,
+              name: a.translated,
+              reasonKey: text.key,
+              reasonParams: text.params,
+            };
+          }),
+      }))
+      .filter(g => g.abilities.length > 0);
   }
 
   private targetIcon(ab: DefsCalcResultAbility): string | undefined {

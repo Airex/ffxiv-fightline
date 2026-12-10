@@ -117,9 +117,9 @@
                   @for (f of fields(j); track trackKey($index, f)) {
                     <label class="stat">
                       <span class="stat-label">{{ "component.job.stat." + f.key | translate }}</span>
-                      <nz-input-number nzSize="small" [nzMin]="0" [nzMax]="f.max" [nzStep]="1" [nzPrecision]="0"
-                        [nzPlaceHolder]="placeholder(j, f.key)" [ngModel]="m.jobs[j].stats[f.key]"
-                        (ngModelChange)="setStat(m.jobs[j], f.key, $event)"></nz-input-number>
+                      <amount-input size="small" [max]="f.max" [ariaLabel]="'component.job.stat.' + f.key | translate"
+                        [placeholder]="placeholder(j, f.key)" [ngModel]="m.jobs[j].stats[f.key]"
+                        (ngModelChange)="setStat(m.jobs[j], f.key, $event)"></amount-input>
                     </label>
                   }
                 </div>

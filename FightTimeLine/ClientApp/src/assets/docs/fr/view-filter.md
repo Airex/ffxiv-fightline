@@ -54,7 +54,8 @@ Chaque option a une petite image de ce qu'elle dessine. L'image est en couleur t
 | **Durées colorées** | Colore la partie effet de chaque barre selon son type (bouclier, atténuation, buff…). Vous pouvez choisir les couleurs dans **Réglages → Couleurs**. |
 | **Statuts en lignes** | Quand une capacité donne plusieurs statuts, dessine chacun sur sa propre ligne à l'intérieur de la barre. |
 | **Surligner les imports** | Marque les utilisations de capacités issues d'un import FFLogs, pour les distinguer de celles que vous avez ajoutées. |
+| **Défenses non disponibles** | Liste, dans le panneau latéral d'une attaque, les défenses qui ne peuvent pas la couvrir, et pourquoi. Activée par défaut. |
 
-Les deux premières sont sous **Disposition**, les trois suivantes sous **Derrière les lignes** et les quatre dernières sous **Barres des capacités**.
+Les deux premières sont sous **Disposition**, les trois suivantes sous **Derrière les lignes**, les quatre suivantes sous **Barres des capacités** et la dernière sous **Panneau latéral**.
 
 Le filtre et l'affichage par défaut des nouveaux plans se règlent dans **Réglages → Nouveaux plans**.

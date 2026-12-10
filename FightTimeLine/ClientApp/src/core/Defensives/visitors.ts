@@ -254,7 +254,8 @@ export class MitigationVisitor implements IEffectVisitor {
         agg?.mitigation === undefined ? 1 : agg?.mitigation;
 
       const mitigation = 1 - Math.abs(mitigationValue);
-      const shield = (agg?.absorbed || 1) / jobMap?.stats.hp || 0;
+      const hp = jobMap?.stats.hp;
+      const shield = hp ? (agg?.absorbed ?? 0) / hp : 0;
 
       return {
         id: jobMap.id,

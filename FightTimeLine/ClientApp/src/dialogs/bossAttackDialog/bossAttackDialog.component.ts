@@ -49,6 +49,8 @@ import { CdkTextareaAutosize } from "@angular/cdk/text-field";
 import { NzButtonComponent } from "ng-zorro-antd/button";
 import { NzWaveDirective } from "ng-zorro-antd/core/wave";
 import { NzPopconfirmDirective } from "ng-zorro-antd/popconfirm";
+import { NzCheckboxComponent } from "ng-zorro-antd/checkbox";
+import { AmountInputComponent } from "../../components/amountInput/amountInput.component";
 import { NzAutocompleteTriggerDirective, NzAutocompleteComponent, NzAutocompleteOptionComponent } from "ng-zorro-antd/auto-complete";
 
 /** The tabs of the dialog, in order. */
@@ -63,7 +65,7 @@ export type BossAttackTab = "attack" | "sync" | "phases";
     templateUrl: "./bossAttackDialog.component.html",
     styleUrls: ["./bossAttackDialog.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [NgClass, ɵNzTransitionPatchDirective, NzIconDirective, NzTabsComponent, NzTabComponent, NgTemplateOutlet, NzSpaceCompactItemDirective, NzInputDirective, FormsModule, OffsetWheelDirective, NzRadioGroupComponent, NzRadioComponent, NzSelectComponent, NzOptionComponent, NzInputNumberComponent, NzTooltipDirective, CdkTextareaAutosize, NzButtonComponent, NzWaveDirective, NzPopconfirmDirective, NzInputSuffixDirective, NzAutocompleteTriggerDirective, NzAutocompleteComponent, NzAutocompleteOptionComponent, NzModalFooterDirective, TranslatePipe]
+    imports: [AmountInputComponent, NgClass, ɵNzTransitionPatchDirective, NzIconDirective, NzTabsComponent, NzTabComponent, NgTemplateOutlet, NzSpaceCompactItemDirective, NzInputDirective, FormsModule, OffsetWheelDirective, NzRadioGroupComponent, NzRadioComponent, NzSelectComponent, NzOptionComponent, NzInputNumberComponent, NzTooltipDirective, CdkTextareaAutosize, NzButtonComponent, NzWaveDirective, NzPopconfirmDirective, NzInputSuffixDirective, NzAutocompleteTriggerDirective, NzAutocompleteComponent, NzAutocompleteOptionComponent, NzModalFooterDirective, NzCheckboxComponent, TranslatePipe]
 })
 export class BossAttackDialogComponent implements AfterViewInit {
   readonly damageTypes = DAMAGE_TYPES;

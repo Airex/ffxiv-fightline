@@ -213,6 +213,11 @@ export interface IAbility {
   name: string;
   cooldown: number;
   requiresBossTarget?: boolean;
+  /**
+   * The ability works by putting a debuff on the boss (Reprisal, Feint, Addle, Dismantle):
+   * it does nothing against an attack the boss makes while it cannot be targeted.
+   */
+  bossDebuff?: boolean;
   iconPrefix?: string;
   icon?: string;
   xivDbId?: string | number;
@@ -399,6 +404,8 @@ export interface IBossAbility {
   description?: string;
   source?: string;
   rawDamage?: number;
+  /** The boss cannot be targeted when the attack lands: boss debuffs do not count against it. */
+  untargetable?: boolean;
   pinned?: boolean;
   color?: string;
   fflogsData?: BossAttackFFlogs;
@@ -526,6 +533,8 @@ export interface IView {
   highlightLoaded: boolean;
   showAbilityAvailablity: boolean;
   colorfulDurations: boolean;
+  /** The attack's side panel also lists the defensives that cannot cover it, with why. */
+  showUnavailableAbilities: boolean;
 }
 
 export const defaultView: () => IView = () => ({
@@ -537,7 +546,8 @@ export const defaultView: () => IView = () => ({
   highlightLoaded: false,
   showAbilityAvailablity: false,
   colorfulDurations: false,
-  statusesAsRows: false
+  statusesAsRows: false,
+  showUnavailableAbilities: true,
 });
 
 export interface ITools {

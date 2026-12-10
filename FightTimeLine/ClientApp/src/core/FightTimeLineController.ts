@@ -89,6 +89,12 @@ export class FightTimeLineController {
 
   canUndoChanged = new EventEmitter<void>();
 
+  /**
+   * Something in the plan may have changed: a command here, undo, redo, a change of
+   * another client, a load. For what is worked out from the whole plan, like warnings.
+   */
+  planChanged = new EventEmitter<void>();
+
   canRedoChanged = new EventEmitter<void>();
 
   constructor(
@@ -121,6 +127,7 @@ export class FightTimeLineController {
       this.canRedoChanged.emit();
       this.canUndoChanged.emit();
       this.hasChanges = true;
+      this.planChanged.emit();
     });
     this.commandStorage.executed.subscribe((op: ILocalOp) => {
       this.commandExecuted.emit(op);
@@ -1378,6 +1385,7 @@ export class FightTimeLineController {
     if (command) {
       this.commandStorage.executeRemote(command);
       this.hasChanges = true;
+      this.planChanged.emit();
     }
     return true;
   }

@@ -2,6 +2,7 @@ import {
   calculateDefsForAttack,
   calculateMitigationForAttack,
   getTimeGoodAbilityToUse,
+  unavailableReason,
 } from "../core/Defensives/functions";
 
 import { Holders } from "../core/Holders";
@@ -21,6 +22,7 @@ import { FFXIVGameService } from "../services/game-ffxiv.service";
 import { PresenterManager } from "../core/PresentationManager";
 import { LocalStorageService } from "../services/LocalStorageService";
 import { SettingsService } from "../services/SettingsService";
+import { Warnings } from "../core/Warnings";
 import { Utils } from "../core/Utils";
 
 type BossPlayData = {
@@ -29,6 +31,7 @@ type BossPlayData = {
   damage?: number;
   type: DamageType;
   tags: string[];
+  untargetable?: boolean;
 };
 
 type JobPlayData = {
@@ -95,6 +98,8 @@ function playRaw(data: PlayData) {
           type: boss.type,
           rawDamage: boss.damage,
           name: boss.name,
+          tags: boss.tags,
+          untargetable: boss.untargetable,
         });
       }
     } else {
@@ -128,6 +133,18 @@ function playRaw(data: PlayData) {
       const defs = calculateDefsForAttack(holders, atk.id);
       const result = calculateMitigationForAttack(holders, defs);
       return result;
+    },
+    /** Every warning of the plan, as the warnings panel lists them. */
+    warnings() {
+      return Warnings.collectWarnings(holders);
+    },
+    /** Why the job's ability cannot cover the attack; null when it can. */
+    unavailable(job: string, ability: string, name: string) {
+      const atk = holders.bossAttacks.getByName(name)[0];
+      return unavailableReason(holders, holders.abilities.getByParentAndAbility(job, ability), atk);
+    },
+    attackId(name: string) {
+      return holders.bossAttacks.getByName(name)[0].id;
     },
     getGoodTimeForAbility(job: string, ability: string, name: string) {
       const atk = holders.bossAttacks.getByName(name)[0];
@@ -181,6 +198,12 @@ export function type(value: DamageType) {
     boss.type = value;
     return boss;
   };
+}
+
+/** The boss cannot be targeted when the attack lands. */
+export function untargetable(data: PlayData, boss: BossPlayData) {
+  boss.untargetable = true;
+  return boss;
 }
 
 export const aoe = tag(DefaultTags[1]);

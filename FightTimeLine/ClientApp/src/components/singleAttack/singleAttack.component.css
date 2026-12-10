@@ -146,3 +146,24 @@
   margin: 0;
   text-align: right;
 }
+
+/* a defensive that cannot cover the attack: shown, not offered */
+.unavailable .sp-row-icon {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+
+.unavailable .text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.unavailable .sp-row-name {
+  color: var(--ink-soft);
+}
+
+.unavailable .reason {
+  color: var(--ink-soft);
+  font-size: 12px;
+}

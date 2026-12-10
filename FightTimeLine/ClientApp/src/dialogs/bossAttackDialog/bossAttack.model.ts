@@ -70,6 +70,7 @@ export interface AttackForm {
   tags: string[];
   source: string;
   rawDamage: number | null;
+  untargetable: boolean;
   color: string | null;
   description: string;
   syncDowntime: string | null;
@@ -83,6 +84,7 @@ export const toForm = (attack: IBossAbility): AttackForm => ({
   tags: [...(attack.tags || [])],
   source: attack.source || "",
   rawDamage: typeof attack.rawDamage === "number" && attack.rawDamage > 0 ? attack.rawDamage : null,
+  untargetable: !!attack.untargetable,
   color: attack.color || null,
   description: attack.description || "",
   syncDowntime: attack.syncDowntime || null,
@@ -113,6 +115,7 @@ export const fromForm = (form: AttackForm, original: IBossAbility, syncSettings:
     source: orNull(form.source),
     description: orNull(form.description),
     rawDamage: typeof form.rawDamage === "number" && form.rawDamage > 0 ? Math.round(form.rawDamage) : null,
+    untargetable: form.untargetable || null,
     color: form.color || null,
   };
   if (syncSettings !== undefined) {

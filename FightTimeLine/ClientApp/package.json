@@ -16,6 +16,7 @@
   "private": true,
   "jest": {
     "preset": "jest-preset-angular",
+    "maxWorkers": 4,
     "moduleNameMapper": {
       "^src/(.*)$": "<rootDir>/src/$1"
     },

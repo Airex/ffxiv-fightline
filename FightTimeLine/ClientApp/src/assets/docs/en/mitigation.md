@@ -10,7 +10,7 @@ A table with one line per player hit by the attack:
 - **Shield**: shields on that player, as a share of their HP;
 - **HP inc.**: extra max HP from effects, if any.
 
-Who is hit depends on the attack's tags. **Tank Buster** hits the boss's current target, **Share Damage** hits the tanks, and **AoE** hits everyone. See [Boss attacks and phases](#boss-attacks).
+Who is hit depends on the attack's tags. **Tank Buster** hits the boss's current target, **Share Damage** hits the tanks and splits the damage evenly between them, and **AoE** hits everyone. See [Boss attacks and phases](#boss-attacks).
 
 Under the table, **Warnings** lists problems with this attack:
 
@@ -21,6 +21,8 @@ Under the table, **Warnings** lists problems with this attack:
 | *Death. Overkill: …* | With this mitigation and these shields, the player does not survive. The numbers show by how much. |
 | *Duplicate mitigation* | The same effect is used twice on the same target and does not stack. |
 | *Cant use on self* | The ability can only be used on someone else, but its target is the player using it. |
+| *No effect: the boss cannot be targeted* | Reprisal, Feint, Addle or Dismantle is used for an attack marked **Boss can't be targeted**, where it does nothing. |
+| *No charge left* | An ability with charges, such as Oblation, is used more often than its charges allow. |
 
 The numbers are estimates made from the job stats and the abilities' known values. Check them against a real pull before you rely on them.
 
@@ -33,6 +35,10 @@ The cooldowns that are active during the attack, grouped by job, with the time e
 The cooldowns that are **not on recast** at this time and could still be used. Click one to place it at a good time before the attack.
 
 **solo** and **party** above each list show single-target and party-wide abilities. Turn either off to make the list shorter.
+
+## Not available
+
+The defensives that cannot cover this attack, greyed out, each with why: on recast and ready at a given time, no charge left, or a recast shared with another ability (such as Bloodwhetting and Nascent Flash). **solo** and **party** of *Available defensives* filter this list too. Turn it off with **View → Unavailable defensives**.
 
 ## All warnings at once
 

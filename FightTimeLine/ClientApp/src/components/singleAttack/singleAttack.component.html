@@ -188,6 +188,32 @@
   </sidepanel-area>
 }
 
+@if (unavailable.length) {
+  <sidepanel-area
+    name="attack.unavailable"
+    [header]="'component.singleAttack.unavailableDefensives' | translate"
+    >
+    <div class="jobs">
+      @for (g of unavailable; track trackByJob($index, g)) {
+        <div class="sp-group">
+          <div class="sp-group-head"><img [src]="g.icon" alt="" />{{ g.name }}</div>
+          <ul class="sp-list">
+            @for (ab of g.abilities | soloparty: [defSoloAv, defPartyAv]; track trackById($index, ab)) {
+              <li class="sp-row unavailable">
+                <img class="sp-row-icon" [src]="ab.ability.icon" alt="" />
+                <span class="text">
+                  <span class="sp-row-name">{{ ab.name }}</span>
+                  <span class="reason">{{ ab.reasonKey | translate: ab.reasonParams }}</span>
+                </span>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+    </div>
+  </sidepanel-area>
+}
+
 <ng-template #selectAll>
   @if (editable) {
     <button type="button" class="sp-link" (click)="similarAllClick()">

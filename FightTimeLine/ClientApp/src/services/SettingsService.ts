@@ -1,5 +1,5 @@
 import { Injectable } from "@angular/core";
-import { IView, IFilter, DefaultTags, AbilityType } from "../core/Models";
+import { IView, IFilter, DefaultTags, AbilityType, defaultView } from "../core/Models";
 import { LocalStorageService } from "./LocalStorageService";
 
 /** The settings a browser starts with. A new object every call, so a caller may change it. */
@@ -38,17 +38,7 @@ export function defaultSettings(): ISettings {
           keywords: []
         }
       },
-      defaultView: {
-        buffmap: false,
-        compactView: false,
-        highlightLoaded: false,
-        ogcdAsPoints: false,
-        showAbilityAvailablity: false,
-        showDowntimesInPartyArea: false,
-        verticalBossAttacks: false,
-        colorfulDurations: false,
-        statusesAsRows: false
-      }
+      defaultView: defaultView()
     },
     tableview: {},
     teamwork: {

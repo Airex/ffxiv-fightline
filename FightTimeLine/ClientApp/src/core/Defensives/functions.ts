@@ -9,6 +9,7 @@ import {
 } from "../Maps";
 import {
   AbilityType,
+  IAbilityCharges,
   SettingsEnum,
   Role,
   MitigationCalculateContext,
@@ -55,7 +56,6 @@ export const getAvailabilitiesForAbility =
 export const getAvailableRangesForAbility =
   (holders: Holders, usageExceptId: string | undefined = undefined) =>
   (it: AbilityMap): AvailabilityForAbilityResult => {
-    // for an ability with charges this also marks the uses left without a charge
     const ranges = getAvailabilitiesForAbility(holders, usageExceptId)(it);
     if (!ranges || !it.ability.charges) {
       return ranges;
@@ -187,25 +187,28 @@ function getInsertableRanges(
   return ranges;
 }
 
-export const processChargesAbility = (holders: Holders) => (it: AbilityMap, usageExceptId?: string) => {
-  const usages = [
-    // ...this.getDependencies(deps, it.job),
-    ...holders.itemUsages
-      .getByAbility(it.id)
-      .filter((f) => f.id !== usageExceptId),
-  ].sort((a, b) => a.startAsNumber - b.startAsNumber);
-
-  const maxCharges = it.ability.charges.count;
-  let chargesCount = it.ability.charges.initialCount || maxCharges;
-  const cooldown = it.ability.charges.cooldown;
+/**
+ * Walks the uses of an ability with charges in time order. A use that finds no charge
+ * left is put aside and takes none; the others take one each, and charges come back one
+ * at a time, `cooldown` seconds apart.
+ * @returns the ranges in which no charge is left, and the uses that found none
+ */
+export function walkCharges<T extends { start: Date }>(
+  uses: readonly T[],
+  charges: IAbilityCharges
+): { empty: Range[]; withoutCharge: T[] } {
+  const maxCharges = charges.count;
+  let chargesCount = charges.initialCount || maxCharges;
+  const cooldown = charges.cooldown;
 
   let nextIncreaseDate: Date = null;
 
-  const ranges: Range[] = [];
+  const empty: Range[] = [];
+  const withoutCharge: T[] = [];
 
-  usages.forEach((u) => {
+  uses.forEach((u) => {
     if (chargesCount === 0 && u.start < nextIncreaseDate) {
-      u.applyData({ warning: true });
+      withoutCharge.push(u);
       return;
     }
 
@@ -225,9 +228,30 @@ export const processChargesAbility = (holders: Holders) => (it: AbilityMap, usag
     }
 
     if (chargesCount === 0) {
-      ranges.push({ start: u.start, end: nextIncreaseDate });
+      empty.push({ start: u.start, end: nextIncreaseDate });
     }
   });
+
+  return { empty, withoutCharge };
+}
+
+/** The uses of the ability in time order. */
+const usagesOf = (holders: Holders, it: AbilityMap, usageExceptId?: string) =>
+  holders.itemUsages
+    .getByAbility(it.id)
+    .filter((f) => f.id !== usageExceptId)
+    .sort((a, b) => a.startAsNumber - b.startAsNumber);
+
+/** Every use of an ability with charges that finds no charge left. */
+export function usagesWithoutCharge(holders: Holders): AbilityUsageMap[] {
+  return holders.abilities
+    .getAll()
+    .filter((it) => !it.isStance && it.ability.charges)
+    .flatMap((it) => walkCharges(usagesOf(holders, it), it.ability.charges).withoutCharge);
+}
+
+export const processChargesAbility = (holders: Holders) => (it: AbilityMap, usageExceptId?: string) => {
+  const ranges = walkCharges(usagesOf(holders, it, usageExceptId), it.ability.charges).empty;
 
   const result = ranges.map((value) => {
     // const id = this.idgen.getNextId(M.EntryType.AbilityAvailability);
@@ -387,6 +411,52 @@ export function isAbilityAvailableForAttack(
   return availableRanges.some((r) => !!intersect(r.data as Range, targetRange));
 }
 
+/** Why an ability cannot be used for an attack, and when it is ready again. */
+export type UnavailableReason =
+  | { kind: "charges"; readyAt?: Date }
+  | { kind: "cooldown"; readyAt?: Date }
+  /** Its own uses leave it ready, but an ability it shares its cooldown with does not. */
+  | { kind: "shared"; with: AbilityMap[]; readyAt?: Date };
+
+/**
+ * Why the ability cannot be used so that it covers the attack; null when it can.
+ * `readyAt` is the first moment after the attack's window when it can be used again,
+ * missing when it cannot be used again in the fight.
+ */
+export function unavailableReason(
+  holders: Holders,
+  ability: AbilityMap,
+  attack: BossAttackMap,
+  usageExceptId?: string
+): UnavailableReason | null {
+  if (ability.isStance || isAbilityAvailableForAttack(holders, ability, attack, usageExceptId)) {
+    return null;
+  }
+  const ranges = getAvailableRangesForAbility(holders, usageExceptId)(ability) || [];
+  const from = attack.startAsNumber - calculateDuration(ability.ability) * 1000;
+  const readyAt = ranges
+    .map((r) => (r.data as Range).start)
+    .filter((start) => start.valueOf() > from)
+    .sort((a, b) => a.valueOf() - b.valueOf())[0];
+
+  if (ability.ability.charges) {
+    return { kind: "charges", readyAt };
+  }
+  const deps = ability.ability.overlapStrategy?.getDependencies() || [];
+  if (deps.length) {
+    const own = processStandardAbility(holders)(ability, [], usageExceptId);
+    const window = { start: new Date(from), end: new Date(attack.startAsNumber) };
+    const ownAllows = !own || own.some((r) => !!intersect(r.data as Range, window));
+    if (ownAllows) {
+      const partners = deps
+        .map((name) => holders.abilities.getByParentAndAbility(ability.job.id, name))
+        .filter(Boolean);
+      return { kind: "shared", with: partners, readyAt };
+    }
+  }
+  return { kind: "cooldown", readyAt };
+}
+
 export function calculateAvailDefsForAttack(
   holders: Holders,
   attackId: string,
@@ -540,6 +610,12 @@ export function calculateMitigationForAttack(
       holders: holders,
     } as MitigationCalculateContext;
 
+    // a debuff on the boss cannot land while the boss cannot be targeted
+    if (a.ability.bossDebuff && attack.attack.untargetable) {
+      warnings.push(Warnings.bossUntargetable(a, attack));
+      return;
+    }
+
     if (a.ability.cantUseOnSelf && target === a.jobId) {
       warnings.push(Warnings.cantUseOnSelfWarning(a));
       return;
@@ -585,6 +661,12 @@ export function calculateMitigationForAttack(
     getIsTargetAffected(holders, attack)
   );
 
+  // shared damage is split evenly between the players it hits
+  const damagePerTarget =
+    attack.isShareDamage && affectedTargets.length
+      ? attack.damageValue / affectedTargets.length
+      : attack.damageValue;
+
   // check if mitigation is enough for the attack for each player
   affectedTargets.forEach((m) => {
     const hp = holders.jobs.get(m.id)?.stats.hp || 0;
@@ -601,14 +683,16 @@ export function calculateMitigationForAttack(
       return;
     }
 
+    // the barrier sits on top of the (buffed) max HP: a max HP buff does not make it bigger
     const hpLeft =
-      hp * (m.hpIncrease + 1) * (m.shield + 1) -
-      attack.damageValue * (1 - m.mitigation); // calculate hp left after attack
+      hp * (m.hpIncrease + 1) +
+      m.absorb -
+      damagePerTarget * (1 - m.mitigation);
     if (hpLeft <= 0) {
       const overkill = Math.abs(hpLeft).toFixed(0);
       const overkillPercent = Math.abs((hpLeft / hp) * 100).toFixed(0);
       warnings.push(
-        Warnings.deathWarning(overkill, overkillPercent, m.icon, m.id)
+        Warnings.deathWarning(overkill, overkillPercent, m.icon, m.id, attack.id)
       );
     }
   });
