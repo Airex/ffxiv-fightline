@@ -41,6 +41,16 @@ In den Tabellen, die mit **Als Tabelle öffnen** geöffnet wurden, kannst du den
 - Ziehe das Symbol eines Cooldowns aus der Zeile eines Angriffs in die Zeile eines anderen Angriffs, in derselben Job-Spalte. Die Zeilen, in die es passt, werden grün. Wenn du es loslässt, wird der Cooldown auf einen passenden Zeitpunkt vor diesem Angriff verschoben.
 - In **Mitigation mit Fähigkeiten** klickst du auf eine bereite Zelle, um die Fähigkeit vor dem Angriff einzusetzen, oder auf eine grüne, um den Einsatz zu entfernen. Zeige auf eine Zelle, um zu sehen, wann die Fähigkeit eingesetzt wurde und wann sie wieder bereit ist.
 
+## Das Menü einer Tabelle
+
+Eine Tabelle in einem eigenen Tab hat die **Menü**-Schaltfläche (☰) der Zeitleiste, links in der oberen Leiste. Ihre Befehle funktionieren wie auf der Zeitleiste, für die Tabelle:
+
+- **Plan**: **Neu** beginnt einen leeren Plan in derselben Tabelle. **Laden**, **Speichern**, **Exportieren** und **Boss-Vorlagen** funktionieren wie auf der Zeitleiste. Ein als Kopie gespeicherter Plan öffnet sich in derselben Tabelle.
+- **Tabellen**: **Auf der Zeitleiste öffnen** zeigt den Plan auf der Zeitleiste, und **Tabelle wechseln** zeigt ihn als andere Tabelle, beides im selben Tab. **Bild** speichert oder kopiert die Tabelle als Bild (siehe unten).
+- **FFLogs**: **Importieren** beginnt einen neuen Plan aus einem Kampf eines Berichts und zeigt ihn in derselben Tabelle. **Boss-Angriffe importieren** ersetzt die Boss-Angriffe des Plans durch die eines Berichts, als ein Schritt zum Rückgängigmachen: Die Party und ihre Fähigkeiten bleiben.
+
+Auf einem Handy fehlt das Menü, wie die anderen Schaltflächen, die den Plan ändern.
+
 ## Optionen
 
 Mit der Schaltfläche **Optionen** der Tabelle änderst du, was die Tabelle zeigt. Die Optionen hängen von der Tabelle ab, unter anderem:
@@ -57,7 +67,7 @@ In einer Tabelle, die in einem eigenen Tab geöffnet ist, klicke auf einen Spalt
 
 ## Die Tabelle als Bild speichern
 
-Die Schaltfläche **Bild** erstellt ein Bild der Tabelle, um es dort zu posten, wo ein Link nicht reicht, etwa in einem Chat.
+**Menü → Bild** erstellt ein Bild der Tabelle, um es dort zu posten, wo ein Link nicht reicht, etwa in einem Chat.
 
 - **Titel**: steht über der Tabelle. Er ist zuerst der Name des Plans; lass ihn leer, wenn du keinen willst.
 - **Angriffe ohne Mitigation oder Schild ausblenden**: lässt die Zeilen der Angriffe weg, bei denen niemand, den sie treffen, Mitigation oder einen Schild hat.

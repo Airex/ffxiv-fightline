@@ -1,3 +1,4 @@
+import { textAssetUrl } from "../../helpers/textAssets";
 import { marker } from "@biesbjerg/ngx-translate-extract-marker";
 
 /**
@@ -46,7 +47,7 @@ export function helpLanguage(lang: string | null | undefined): string {
 }
 
 export function helpSectionUrl(id: string, lang?: string): string {
-  return "assets/docs/" + helpLanguage(lang) + "/" + id + ".md";
+  return textAssetUrl("assets/docs/" + helpLanguage(lang) + "/" + id + ".md");
 }
 
 export function findHelpSection(id: string | null | undefined): HelpSection | undefined {

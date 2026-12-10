@@ -5,7 +5,7 @@ export type TableTemplate = "defence" | "descriptive" | "mitigations" | "mitWith
 
 export type MenuCommandId =
   | "new" | "load" | "save" | "export" | "bossTemplates"
-  | "tableView" | "fflogsImport" | "fflogsBossAttacks";
+  | "tableView" | "openTimeline" | "image" | "fflogsImport" | "fflogsBossAttacks";
 
 /** What the menu asks the page to do. */
 export type MenuCommand = { id: MenuCommandId } | { id: "openTable"; template: TableTemplate };
@@ -24,6 +24,10 @@ export interface MenuItem {
   hintKey: string;
   /** The line for someone who is not signed in, when the command needs an account. */
   signedOutHintKey?: string;
+  /** The line for when the command cannot be used now. */
+  disabledHintKey?: string;
+  /** Set by `menuGroups` for a command that cannot be used now. */
+  disabled?: boolean;
   choices?: readonly TableChoice[];
 }
 
@@ -40,6 +44,38 @@ export const TABLE_CHOICES: readonly TableChoice[] = [
   { template: "mitWithAbilities", labelKey: marker("fightline.toolbar.menu.openAsTable.mitigationsWithAbilities") },
 ];
 
+/** The commands of the Plan group after New, which is not the same on a table. */
+const PLAN_COMMANDS: readonly MenuItem[] = [
+  {
+    id: "load", icon: "folder-open",
+    labelKey: marker("fightline.toolbar.menu.load"),
+    hintKey: marker("fightline.toolbar.menu.hint.load"),
+    signedOutHintKey: marker("fightline.toolbar.menu.hint.loadSignedOut")
+  },
+  {
+    id: "save", icon: "save",
+    labelKey: marker("fightline.toolbar.menu.save"),
+    hintKey: marker("fightline.toolbar.menu.hint.save"),
+    signedOutHintKey: marker("fightline.toolbar.menu.hint.saveSignedOut")
+  },
+  {
+    id: "export", icon: "download",
+    labelKey: marker("fightline.toolbar.menu.export._"),
+    hintKey: marker("fightline.toolbar.menu.hint.export")
+  },
+  {
+    id: "bossTemplates", icon: "profile",
+    labelKey: marker("fightline.toolbar.menu.bossTemplates"),
+    hintKey: marker("fightline.toolbar.menu.hint.bossTemplates")
+  },
+];
+
+const BOSS_ATTACKS_IMPORT: MenuItem = {
+  id: "fflogsBossAttacks", icon: "swap",
+  labelKey: marker("fightline.toolbar.menu.fflogs.importBossAttacks"),
+  hintKey: marker("fightline.toolbar.menu.hint.fflogsBossAttacks")
+};
+
 /** Every command of the plan menu. The help names them by these groups and labels. */
 export const MENU_GROUPS: readonly MenuGroup[] = [
   {
@@ -51,28 +87,7 @@ export const MENU_GROUPS: readonly MenuGroup[] = [
         labelKey: marker("fightline.toolbar.menu.new"),
         hintKey: marker("fightline.toolbar.menu.hint.new")
       },
-      {
-        id: "load", icon: "folder-open",
-        labelKey: marker("fightline.toolbar.menu.load"),
-        hintKey: marker("fightline.toolbar.menu.hint.load"),
-        signedOutHintKey: marker("fightline.toolbar.menu.hint.loadSignedOut")
-      },
-      {
-        id: "save", icon: "save",
-        labelKey: marker("fightline.toolbar.menu.save"),
-        hintKey: marker("fightline.toolbar.menu.hint.save"),
-        signedOutHintKey: marker("fightline.toolbar.menu.hint.saveSignedOut")
-      },
-      {
-        id: "export", icon: "download",
-        labelKey: marker("fightline.toolbar.menu.export._"),
-        hintKey: marker("fightline.toolbar.menu.hint.export")
-      },
-      {
-        id: "bossTemplates", icon: "profile",
-        labelKey: marker("fightline.toolbar.menu.bossTemplates"),
-        hintKey: marker("fightline.toolbar.menu.hint.bossTemplates")
-      },
+      ...PLAN_COMMANDS,
     ]
   },
   {
@@ -101,31 +116,107 @@ export const MENU_GROUPS: readonly MenuGroup[] = [
         labelKey: marker("fightline.toolbar.menu.fflogs.import"),
         hintKey: marker("fightline.toolbar.menu.hint.fflogsImport")
       },
-      {
-        id: "fflogsBossAttacks", icon: "swap",
-        labelKey: marker("fightline.toolbar.menu.fflogs.importBossAttacks"),
-        hintKey: marker("fightline.toolbar.menu.hint.fflogsBossAttacks")
-      },
+      BOSS_ATTACKS_IMPORT,
     ]
   },
 ];
+
+/**
+ * The menu of a plan opened as a table: the same commands, for the table. New and the FFLogs
+ * import start the new plan in the table the menu is on, and the tables group moves the plan to
+ * the timeline or to another table, in the same tab.
+ */
+export const TABLE_MENU_GROUPS: readonly MenuGroup[] = [
+  {
+    id: "plan",
+    titleKey: marker("fightline.toolbar.menu.group.plan"),
+    items: [
+      {
+        id: "new", icon: "file-add",
+        labelKey: marker("fightline.toolbar.menu.new"),
+        hintKey: marker("fightline.toolbar.menu.hint.newTable")
+      },
+      ...PLAN_COMMANDS,
+    ]
+  },
+  {
+    id: "tables",
+    titleKey: marker("fightline.toolbar.menu.group.tables"),
+    items: [
+      {
+        id: "openTimeline", icon: "field-time",
+        labelKey: marker("fightline.toolbar.menu.openTimeline"),
+        hintKey: marker("fightline.toolbar.menu.hint.openTimeline")
+      },
+      {
+        id: "openTable", icon: "table",
+        labelKey: marker("fightline.toolbar.menu.switchTable"),
+        hintKey: marker("fightline.toolbar.menu.hint.switchTable"),
+        choices: TABLE_CHOICES
+      },
+      {
+        id: "image", icon: "picture",
+        labelKey: marker("fightline.toolbar.menu.image"),
+        hintKey: marker("fightline.toolbar.menu.hint.image"),
+        disabledHintKey: marker("fightline.toolbar.menu.hint.imageEmpty")
+      },
+    ]
+  },
+  {
+    id: "fflogs",
+    titleKey: marker("fightline.toolbar.menu.fflogs._"),
+    items: [
+      {
+        id: "fflogsImport", icon: "cloud-download",
+        labelKey: marker("fightline.toolbar.menu.fflogs.import"),
+        hintKey: marker("fightline.toolbar.menu.hint.fflogsImportTable")
+      },
+      BOSS_ATTACKS_IMPORT,
+    ]
+  },
+];
+
+/** The table of a link, whatever its case (`mitwithabilities` opens Mitigations with abilities). */
+export function tableTemplateOf(name: string | null | undefined): TableTemplate | undefined {
+  const lower = (name || "").toLowerCase();
+  return TABLE_CHOICES.find(c => c.template.toLowerCase() === lower)?.template;
+}
 
 export interface MenuOptions {
   /** The game has reports to import from. */
   showImport: boolean;
   signedIn: boolean;
+  /** The table the menu is on; none on the timeline. */
+  table?: TableTemplate;
+  /** The commands that cannot be used now, as Image for a table without rows. */
+  disabled?: readonly MenuCommandId[];
 }
 
 /**
  * The menu for the plan as it is: without the FFLogs commands for a game that has no reports,
- * and with the lines that say to sign in for someone who is not.
+ * with the lines that say to sign in for someone who is not, the commands that cannot be used
+ * now greyed out, and on a table without the table it is on among those to switch to.
  */
-export function menuGroups(options: MenuOptions, groups: readonly MenuGroup[] = MENU_GROUPS): MenuGroup[] {
+export function menuGroups(
+  options: MenuOptions,
+  groups: readonly MenuGroup[] = options.table ? TABLE_MENU_GROUPS : MENU_GROUPS
+): MenuGroup[] {
   return groups
     .filter(g => g.id !== "fflogs" || options.showImport)
     .map(g => ({
       ...g,
-      items: g.items.map(i => (!options.signedIn && i.signedOutHintKey ? { ...i, hintKey: i.signedOutHintKey } : i))
+      items: g.items.map(i => {
+        if (!options.signedIn && i.signedOutHintKey) {
+          i = { ...i, hintKey: i.signedOutHintKey };
+        }
+        if (i.id !== "openTable" && options.disabled?.includes(i.id)) {
+          i = { ...i, disabled: true, hintKey: i.disabledHintKey || i.hintKey };
+        }
+        if (i.choices && options.table) {
+          i = { ...i, choices: i.choices.filter(c => c.template !== options.table) };
+        }
+        return i;
+      })
     }));
 }
 

@@ -1,0 +1,275 @@
+import * as _ from "lodash";
+import { firstValueFrom, Subscription } from "rxjs";
+import { marker } from "@biesbjerg/ngx-translate-extract-marker";
+import { TranslateService } from "@ngx-translate/core";
+import { FightTimeLineController } from "../../core/FightTimeLineController";
+import * as M from "../../core/Models";
+import * as FF from "../../core/FFLogs";
+import * as SerializeController from "../../core/SerializeController";
+import { process } from "../../core/BossAttackProcessors";
+import { IdGenerator } from "../../core/Generators";
+import { FightSyncSession } from "../../core/Collab/FightSyncSession";
+import { IGameService } from "../../services/game.service-interface";
+import { DispatcherPayloads, DispatcherService } from "../../services/dispatcher.service";
+import type { DialogService } from "../../services/DialogService";
+import type { IFightService } from "../../services/fight/fight.service-interface";
+import type { ScreenNotificationsService } from "../../services/ScreenNotificationsService";
+import { bossIconUrl } from "../../dialogs/ffLogsImportDialog/ffLogsImport.model";
+import { contentsOf, suggestName } from "../../dialogs/bossSaveDialog/bossSave.model";
+import { exportFileName } from "./menu/menu.model";
+
+/*
+ * What the plan page and the table page both do with a plan from their menu: export it, save it,
+ * take the boss's attacks from a report or from a boss template.
+ */
+
+/** The progress bar at the top of the page. */
+export interface PageProgress {
+  start(): void;
+  set(n: number): void;
+  complete(): void;
+}
+
+/** Downloads the plan as a JSON file that has the name of the plan. */
+export function exportPlan(controller: FightTimeLineController): void {
+  const exported = controller.createSerializer().serializeForDownload();
+  const blob = new Blob([JSON.stringify(exported, null, 2)], {
+    type: "application/json",
+  });
+
+  const link = document.createElement("a");
+  const url = window.URL.createObjectURL(blob);
+  link.style.display = "none";
+  link.href = url;
+  link.download = exportFileName(controller.data.fight?.name);
+  document.body.appendChild(link);
+  link.click();
+  // the link was left in the page after every export
+  link.remove();
+  window.URL.revokeObjectURL(url);
+}
+
+/**
+ * The fight as it is saved, with the place it has among its commands: loading it
+ * executes the commands stored after that place on top of it.
+ */
+export function serializeForSave(controller: FightTimeLineController, session: FightSyncSession | null): M.IFight {
+  const position =
+    session && session.started
+      ? {
+          seq: session.watermark,
+          own: { o: session.origin, n: session.lastOwn },
+          sessions: session.included,
+        }
+      : undefined;
+  return controller.createSerializer().serializeFight(position);
+}
+
+/**
+ * Before a save: every change made here needs its place among those of the others, which the
+ * server gives. The session is then held until the save dialog closes (release it then): saved
+ * under a new id, the page goes on with the new fight, which has nothing of what others do from
+ * now on.
+ */
+export async function prepareSave(session: FightSyncSession | null): Promise<boolean> {
+  if (!session) {
+    return true;
+  }
+  if (!(await session.settled(3000))) {
+    return false;
+  }
+  session.hold();
+  return true;
+}
+
+/** What taking attacks from a report or a template needs of the page. */
+export interface PlanImportHost {
+  controller: () => FightTimeLineController;
+  gameService: IGameService;
+  dialogService: DialogService;
+  notification: ScreenNotificationsService;
+  progress: PageProgress;
+  /** after the attacks are in the plan */
+  done?: () => void;
+}
+
+/** Replaces the boss's attacks with those of a fight of a report, as one step to undo. */
+export function importBossAttacks(host: PlanImportHost, code: string, enc: number): void {
+  host.dialogService.executeWithLoading(marker("system.importing"), (ref) => {
+    const stop = () => {
+      host.progress.complete();
+      ref.close();
+    };
+    host.progress.start();
+    host.gameService.dataService
+      .getEvents(code, enc, { bossAttacksOnly: true }, (percentage) => host.progress.set(percentage * 100))
+      .then((parser) => {
+        try {
+          host.controller().importAttacksFromFFLogs(code + ":" + enc, parser);
+          host.done?.();
+        } catch (error) {
+          console.error(error);
+          host.notification.error(
+            "We are unable to load this fight. Dev team is already informed about this case"
+          );
+        }
+        stop();
+      })
+      .catch((error) => {
+        console.error(error);
+        host.notification.showUnableToImport();
+        stop();
+      });
+  });
+}
+
+/** What the boss templates dialog needs of the page it is opened on. */
+export interface BossTemplatesHost extends PlanImportHost {
+  idgen: IdGenerator;
+  fightService: IFightService;
+  translate: TranslateService;
+  username: () => string;
+}
+
+/**
+ * Does what the boss templates dialog asks of the plan: save the plan's attacks as a template
+ * (over its own, or as a new one) and load a template's attacks into the plan. A plan imported
+ * from FFLogs takes the template's attacks at the times of its report.
+ */
+export function handleBossTemplates(
+  dispatcher: DispatcherService<DispatcherPayloads>,
+  host: BossTemplatesHost
+): Subscription[] {
+  const templateSaved = (saved: M.IBoss) => {
+    host.controller().updateBoss(saved);
+    host.notification.success(host.translate.instant(marker("dialog.bossSave.saved"), { name: saved.name }));
+  };
+
+  const saveAsNew = (value: DispatcherPayloads["bossTemplateSaveAsNew"], bossData: M.IBoss) => {
+    const existing = value.existing || [];
+    host.dialogService
+      .openSaveBoss({
+        boss: value.name,
+        zone: value.zone,
+        icon: value.reference ? bossIconUrl(value.reference) : undefined,
+        name: suggestName(value.name, existing),
+        existing,
+        contents: contentsOf(bossData.data),
+        save: (name) =>
+          firstValueFrom(
+            host.fightService.saveBoss({
+              ...bossData,
+              id: null,
+              name,
+              // a new template belongs to whoever saves it, not to the author of the
+              // template the plan was loaded from
+              userName: host.username(),
+              // the encounter chosen in the dialog, which opens at the plan's own
+              ref: value.reference || bossData.ref,
+              isPrivate: bossData.isPrivate || value.isPrivate,
+              game: host.gameService.name,
+            })
+          ).then((saved) => templateSaved(saved)),
+      })
+      .then((name) => {
+        if (name) {
+          value.close();
+        }
+      });
+  };
+
+  return [
+    dispatcher.on("bossTemplateSave").subscribe((value) => {
+      const bossData = host.controller().createSerializer().serializeBoss(true);
+
+      if (!bossData.id) {
+        // the plan has no template of its own to save over
+        saveAsNew(value, bossData);
+        return;
+      }
+      host.fightService.saveBoss(bossData).subscribe({
+        next: (saved) => {
+          templateSaved(saved);
+          value.close();
+        },
+        error: (err) => {
+          console.error(err);
+          host.notification.error(host.translate.instant(marker("dialog.bossSave.failed")));
+        },
+      });
+    }),
+
+    dispatcher.on("bossTemplateSaveAsNew").subscribe((value) =>
+      saveAsNew(value, host.controller().createSerializer().serializeBoss(true))
+    ),
+
+    dispatcher.on("bossTemplatesLoad").subscribe((value) => {
+      host.dialogService.executeWithLoading(marker("system.loading"), async (ref) => {
+        const stop = (dialog: { close: () => void }) => {
+          value.close();
+          host.progress.complete();
+          dialog.close();
+        };
+
+        host.progress.start();
+        try {
+          const controller = host.controller();
+          const source = controller.data.importedFrom;
+          if (source) {
+            const [code, fight] = source.split(":");
+            const parser = await host.gameService.dataService.getEvents(
+              code,
+              +fight,
+              { bossAttacksOnly: true },
+              (percentage) => host.progress.set(percentage * 100)
+            );
+
+            const enemyAttacks = parser.events.filter((it: FF.AbilityEvent) => {
+              return (
+                !it.sourceIsFriendly &&
+                it.ability &&
+                it.ability.name.toLowerCase() !== "attack" &&
+                it.ability.name.trim() !== "" &&
+                it.ability.name.indexOf("Unknown_") < 0
+              );
+            });
+            const g = _.groupBy(
+              enemyAttacks as FF.AbilityEvent[],
+              (d) => d.ability.name + "_" + Math.trunc(d.timestamp / 1000)
+            );
+            const attacks: FF.AbilityEvent[] = Object.keys(g).map((k: string) => {
+              return g[k][0];
+            });
+
+            const bossData = JSON.parse(value.boss.data) as SerializeController.IBossSerializeData;
+            const result = process(
+              attacks,
+              parser.fight.start_time,
+              bossData.attacks.map((it) => it.ability),
+              bossData.downTimes
+            );
+            bossData.attacks = result.map(
+              (it) =>
+                ({
+                  ability: it,
+                  id: host.idgen.getNextId(M.EntryType.BossAttack),
+                } as SerializeController.IBossAbilityUsageData)
+            );
+            value.boss.data = JSON.stringify(bossData);
+          }
+          controller.loadBoss(value.boss);
+          host.done?.();
+          stop(ref);
+        } catch (error) {
+          // the loading dialog cannot be closed by the user: without this
+          // a failed FFLogs request or a broken template would leave it open
+          console.error(error);
+          host.notification.showUnableToImport();
+          host.progress.complete();
+          ref.close();
+          value.failed?.();
+        }
+      });
+    }),
+  ];
+}

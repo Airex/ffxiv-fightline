@@ -111,6 +111,32 @@ namespace FightTimeLine
           public static bool IsCompressible(PathString path) =>
                !path.StartsWithSegments("/api") && !path.StartsWithSegments("/fighthub");
 
+          /// <summary>
+          /// How long a browser may keep a file of the site. The texts that keep their name from release
+          /// to release (help, What's new, translations) and the page itself are asked for each time: the
+          /// server answers 304 when they did not change. Before, they were kept for 30 days, and a
+          /// release's new texts did not show without a hard refresh. Bundles, whose names change with
+          /// their content, pictures and icons are kept for 30 days.
+          /// </summary>
+          public static Microsoft.Net.Http.Headers.CacheControlHeaderValue CacheControlFor(PathString path)
+          {
+               if (path.StartsWithSegments("/assets/docs", StringComparison.OrdinalIgnoreCase)
+                   || path.StartsWithSegments("/assets/changelog", StringComparison.OrdinalIgnoreCase)
+                   || path.StartsWithSegments("/assets/i18n", StringComparison.OrdinalIgnoreCase)
+                   || path.Equals("/index.html", StringComparison.OrdinalIgnoreCase))
+               {
+                    return Revalidate();
+               }
+               return new Microsoft.Net.Http.Headers.CacheControlHeaderValue
+               {
+                    Public = true,
+                    MaxAge = TimeSpan.FromDays(30)
+               };
+          }
+
+          private static Microsoft.Net.Http.Headers.CacheControlHeaderValue Revalidate() =>
+               new Microsoft.Net.Http.Headers.CacheControlHeaderValue { NoCache = true };
+
           // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.
           public void Configure(IApplicationBuilder app, IWebHostEnvironment env)
           {
@@ -136,27 +162,13 @@ namespace FightTimeLine
                {
                     HttpsCompression = HttpsCompressionMode.Compress,
                     OnPrepareResponse = context =>
-                    {
-                         var headers = context.Context.Response.GetTypedHeaders();
-                         headers.CacheControl = new Microsoft.Net.Http.Headers.CacheControlHeaderValue
-                         {
-                              Public = true,
-                              MaxAge = TimeSpan.FromDays(30)
-                         };
-                    }
+                         context.Context.Response.GetTypedHeaders().CacheControl = CacheControlFor(context.Context.Request.Path)
                });
                app.UseSpaStaticFiles(new StaticFileOptions()
                {
                     HttpsCompression = HttpsCompressionMode.Compress,
                     OnPrepareResponse = context =>
-                    {
-                         var headers = context.Context.Response.GetTypedHeaders();
-                         headers.CacheControl = new Microsoft.Net.Http.Headers.CacheControlHeaderValue
-                         {
-                              Public = true,
-                              MaxAge = TimeSpan.FromDays(30)
-                         };
-                    }
+                         context.Context.Response.GetTypedHeaders().CacheControl = CacheControlFor(context.Context.Request.Path)
                });
 
                app.UseCors();
@@ -186,6 +198,13 @@ namespace FightTimeLine
                     // see https://go.microsoft.com/fwlink/?linkid=864501
                
                     spa.Options.SourcePath = "ClientApp";
+                    // the page of every link of the site: it names the bundles of the release, so a
+                    // browser asks for it each time instead of starting an older release
+                    spa.Options.DefaultPageStaticFileOptions = new StaticFileOptions()
+                    {
+                         OnPrepareResponse = context =>
+                              context.Context.Response.GetTypedHeaders().CacheControl = Revalidate()
+                    };
 
                     if (env.IsDevelopment())
                     {

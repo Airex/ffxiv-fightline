@@ -84,9 +84,21 @@ import {
   mergeJobsFilter,
   MenuGroup,
   REDO_KEYS,
+  fflogsTableLink,
+  tableLink,
   UNDO_KEYS,
 } from "./tableview.model";
 import { ToolbarComponent } from "../../components/toolbar/toolbar.component";
+import { MenuComponent } from "../fightline/menu/menu.component";
+import { MenuCommand, MenuCommandId, TableTemplate, tableTemplateOf } from "../fightline/menu/menu.model";
+import {
+  BossTemplatesHost,
+  exportPlan,
+  handleBossTemplates,
+  importBossAttacks,
+  prepareSave,
+  serializeForSave,
+} from "../fightline/planCommands";
 import { TableViewOptionsComponent } from "../../components/tableviewoptions/tableviewoptions.component";
 import { AddJobComponent } from "../fightline/addJob/addJob.component";
 import { NzSpaceCompactItemDirective, NzSpaceCompactComponent } from "ng-zorro-antd/space";
@@ -153,11 +165,13 @@ type Editing = {
     templateUrl: "./tableview.component.html",
     styleUrls: ["./tableview.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [ToolbarComponent, TableViewOptionsComponent, AddJobComponent, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, NzIconDirective, NzSpaceCompactComponent, PingComponent, NgStyle, NgClass, NzTableComponent, NzTheadComponent, NzTrDirective, NzTableCellDirective, NzThMeasureDirective, NzCellAlignDirective, NzThAddOnComponent, NzCellFixedDirective, NzTbodyComponent, CdkDropListGroup, CdkDropList, NzInputDirective, FormsModule, CellComponent, NzDropdownMenuComponent, NzMenuDirective, NzMenuGroupComponent, NzMenuItemComponent, NzSubMenuComponent, NzMenuDividerDirective, NzPopoverDirective, NzCheckboxComponent, SidepanelComponent, NgProgressRef, NgProgressbar, TranslatePipe]
+    imports: [ToolbarComponent, MenuComponent, TableViewOptionsComponent, AddJobComponent, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, NzIconDirective, NzSpaceCompactComponent, PingComponent, NgStyle, NgClass, NzTableComponent, NzTheadComponent, NzTrDirective, NzTableCellDirective, NzThMeasureDirective, NzCellAlignDirective, NzThAddOnComponent, NzCellFixedDirective, NzTbodyComponent, CdkDropListGroup, CdkDropList, NzInputDirective, FormsModule, CellComponent, NzDropdownMenuComponent, NzMenuDirective, NzMenuGroupComponent, NzMenuItemComponent, NzSubMenuComponent, NzMenuDividerDirective, NzPopoverDirective, NzCheckboxComponent, SidepanelComponent, NgProgressRef, NgProgressbar, TranslatePipe]
 })
 export class TableViewComponent implements OnInit, OnDestroy {
   fightId: string;
   template: string;
+  /** the table of the page, as the menu names it */
+  tableTemplate: TableTemplate;
   tableHeight: string = window.innerHeight - 100 + "px";
   fightLineController: FightTimeLineController.FightTimeLineController;
   options: ExportModels.ITableOptionSettings;
@@ -202,6 +216,8 @@ export class TableViewComponent implements OnInit, OnDestroy {
   /** while the picture is made the table is drawn whole: these are its rows */
   captureRows: RowView[] | null = null;
   readonly canCopyImage = canCopyImage();
+  /** what the menu cannot do now: there is no picture of a table without rows */
+  menuDisabled: MenuCommandId[] = [];
   /** the table drawn for a picture scrolls neither way: it is all in it */
   readonly captureScroll = { x: null, y: null };
   pagesize = Number.MAX_VALUE;
@@ -261,7 +277,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
     @Inject(S.fightServiceToken) private fightService: S.IFightService,
     @Inject(S.authenticationServiceToken)
     public authenticationService: S.IAuthenticationService,
-    @Inject(gameServiceToken) private gameService: IGameService,
+    @Inject(gameServiceToken) public gameService: IGameService,
     private visStorage: VisStorageService,
     private notification: S.ScreenNotificationsService,
     private route: ActivatedRoute,
@@ -341,6 +357,10 @@ export class TableViewComponent implements OnInit, OnDestroy {
 
       return visible;
     });
+    const imageReady = this.filtered.length > 0;
+    if (imageReady !== !this.menuDisabled.length) {
+      this.menuDisabled = imageReady ? [] : ["image"];
+    }
   }
 
   createCellFilter() {
@@ -406,11 +426,17 @@ export class TableViewComponent implements OnInit, OnDestroy {
 
     this.subscribeToDispatcher(this.dispatcher);
 
+    // the page is made anew for another plan or table (see pageReuse.ts)
     this.route.params.subscribe((r) => {
       const id = r.fightId as string;
       const template = r.template as string;
+      this.template = template;
+      this.tableTemplate = tableTemplateOf(template);
+      if (r.code && r.fight && template) {
+        this.startFromFFLogs(template, r.code, +r.fight);
+        return;
+      }
       if (id && template) {
-        this.template = template;
         if (id.toLowerCase() === "new") {
           this.startNew(template);
           return;
@@ -433,6 +459,8 @@ export class TableViewComponent implements OnInit, OnDestroy {
     });
 
     dispatcher.on("removeJob").subscribe((id) => this.removeJob(id));
+
+    handleBossTemplates(dispatcher, this.importHost);
 
     dispatcher.on("abilityClick").subscribe((value) => {
       this.sidepanel.setItems(this.fightLineController.getItems([value]));
@@ -472,7 +500,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
     this.fightService.newFight("").subscribe({
       next: (fight) => {
         const id = fight.id.toLowerCase();
-        const url = "/table/" + id + "/" + template;
+        const url = tableLink(id, template);
         this.location.replaceState(url);
         this.fightId = id;
         // listed once a change of it is stored: an empty plan is of no use on the home page
@@ -484,6 +512,172 @@ export class TableViewComponent implements OnInit, OnDestroy {
         this.notification.showUnableToLoadFight(() => {});
       },
     });
+  }
+
+  /**
+   * A new plan made from a fight of a report, shown in this table: the report is read, the fight
+   * is made, the address becomes its own, and the report goes into it once it is loaded.
+   */
+  private startFromFFLogs(template: string, code: string, enc: number): void {
+    this.dialogService.executeWithLoading(marker("system.loading"), (ref) => {
+      const stop = () => {
+        this.progressBar.complete();
+        ref.close();
+      };
+      this.progressBar.start();
+      this.gameService.dataService
+        .getEvents(code, enc, {}, (percentage) => this.progressBar.set(percentage * 100))
+        .then((parser) => {
+          stop();
+          this.fightService.newFight("").subscribe({
+            next: (fight) => {
+              const id = fight.id.toLowerCase();
+              const url = tableLink(id, template);
+              this.location.replaceState(url);
+              this.fightId = id;
+              this.recentService.register({
+                name: parser.fight.name,
+                boss: parser.fight.boss,
+                source: ActivitySource.FFLogs,
+                timestamp: new Date(),
+                url,
+                id,
+              });
+              this.load(id, () => {
+                this.fightLineController.applyNewPlanDefaults();
+                this.fightLineController.importFromFFLogs(code + ":" + enc, parser);
+              });
+            },
+            error: (error) => {
+              console.error(error);
+              this.notification.showUnableToLoadFight(() => {});
+            },
+          });
+        })
+        .catch((error) => {
+          console.error(error);
+          this.notification.showUnableToImport();
+          stop();
+        });
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // the menu
+
+  /** What the menu of the top bar asks for. Going to another plan or table makes the page anew. */
+  onMenu(command: MenuCommand): void {
+    switch (command.id) {
+      case "new":
+        return this.go(tableLink("new", this.template));
+      case "load":
+        return this.openLoad();
+      case "save":
+        return this.save();
+      case "export":
+        return exportPlan(this.fightLineController);
+      case "bossTemplates":
+        return this.dialogService.openBossTemplates(true, this.fightLineController.data.boss);
+      case "openTimeline":
+        return this.fightId ? this.go("/" + encodeURIComponent(this.fightId)) : undefined;
+      case "openTable":
+        return this.fightId ? this.go(tableLink(this.fightId, command.template)) : undefined;
+      case "image":
+        // once the menu is gone: the click that chose Image would close the form again
+        setTimeout(() => this.imageOpenChange(true));
+        return;
+      case "fflogsImport":
+        return this.importFromFFLogs();
+      case "fflogsBossAttacks":
+        return this.importBossAttacksFromFFLogs();
+    }
+  }
+
+  // the link the router last went to may be this one: a new plan is made again all the same
+  private go(url: string): void {
+    this.router.navigateByUrl(url, { onSameUrlNavigation: "reload" });
+  }
+
+  private openLoad(): void {
+    if (!this.authenticationService.authenticated) {
+      // plans are saved to an account: the menu says so, and this is where to sign in
+      this.dialogService.openLogin();
+      return;
+    }
+    this.dialogService.openLoad();
+  }
+
+  /**
+   * Names the plan and keeps it in the account, as on the timeline. Saved as a copy, the page
+   * goes on with the copy, in this table.
+   */
+  private save(): void {
+    if (!this.authenticationService.authenticated) {
+      this.dialogService.openLogin();
+      return;
+    }
+    const session = this.sync.session;
+    this.dialogService
+      .openSaveFight(
+        () => serializeForSave(this.fightLineController, session),
+        () => prepareSave(session),
+        this.authenticationService.username
+      )
+      .then((result) => {
+        if (result === null || result === undefined) {
+          return;
+        }
+        const id = result.id.toLowerCase();
+        const url = tableLink(id, this.template);
+        this.recentAfterChange.cancel();
+        this.recentService.register({ name: result.name, url, source: ActivitySource.Table, id });
+        this.fightLineController.updateFight(result);
+        this.notification.showFightSaved();
+        if (id !== (this.fightId || "").toLowerCase()) {
+          this.go(url);
+        } else {
+          this.describePlan();
+        }
+      })
+      .catch((reason) => {
+        console.log(reason);
+        this.notification.showFightNotSaved();
+      })
+      // still the fight of the page: what others did meanwhile is executed now
+      .finally(() => session?.release());
+  }
+
+  /** A new plan from a report, in this table. */
+  private importFromFFLogs(): void {
+    this.dialogService.openImportFromFFLogs(null).then((result) => {
+      if (result) {
+        this.go(fflogsTableLink(result.reportId, result.fightId, this.template));
+      }
+    });
+  }
+
+  /** The boss's attacks of this plan replaced by those of a report, as one step to undo. */
+  private importBossAttacksFromFFLogs(): void {
+    this.dialogService.openImportFromFFLogs(null).then((result) => {
+      if (result) {
+        importBossAttacks(this.importHost, result.reportId, parseInt(result.fightId, 10));
+      }
+    });
+  }
+
+  /** What taking the boss's attacks from a report or a template needs of this page. */
+  private get importHost(): BossTemplatesHost {
+    return {
+      controller: () => this.fightLineController,
+      gameService: this.gameService,
+      dialogService: this.dialogService,
+      notification: this.notification,
+      progress: this.progressBar,
+      idgen: this.idgen,
+      fightService: this.fightService,
+      translate: this.translate,
+      username: () => this.authenticationService.username,
+    };
   }
 
   /** "Add job" of the top bar: a table builds a party as the plan does. */
@@ -521,7 +715,8 @@ export class TableViewComponent implements OnInit, OnDestroy {
     this.dialogService.openSettings(section);
   }
 
-  load(id: string) {
+  /** Loads the plan and builds the table; `loaded` changes the plan once it is in. */
+  load(id: string, loaded?: () => void) {
     this.dialogService.executeWithLoading(marker("system.loading"), (ref) => {
       this.fightService.getFight(id).subscribe(
         (fight: M.IFight) => {
@@ -575,6 +770,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
                   this.fightLineController.combineAndExecute([data]);
                 });
                 this.loadTable();
+                loaded?.();
                 this.describePlan();
                 ref.close();
               },
@@ -999,6 +1195,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
     }
     this.imageBusy = true;
     this.imageOpen = false;
+    this.progressBar.start();
     const selected = { id: this.selectedId, target: this.selectedTarget };
     try {
       const mitigation = this.image.hideUnmitigated
@@ -1018,6 +1215,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
       this.selectedId = selected.id;
       this.selectedTarget = selected.target;
       this.imageBusy = false;
+      this.progressBar.complete();
       this.changeDetector.detectChanges();
     }
   }

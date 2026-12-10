@@ -12,6 +12,7 @@ import { NzSpaceCompactItemDirective } from "ng-zorro-antd/space";
 import { NzButtonComponent } from "ng-zorro-antd/button";
 import { NzWaveDirective } from "ng-zorro-antd/core/wave";
 import { DatePipe } from "@angular/common";
+import { textAssetUrl } from "../../helpers/textAssets";
 
 /** The latest update first; earlier ones on request, a few at a time. */
 @Component({
@@ -53,6 +54,11 @@ export class WhatsNewDialogComponent implements AfterViewInit {
   ngAfterViewInit(): void {
     // the markdown arrives after the dialog opens: the latest update is read from its top
     setTimeout(() => this.scroller && (this.scroller.nativeElement.scrollTop = 0));
+  }
+
+  /** The notes of a release, as the browser is to ask for them. */
+  noteUrl(key: string): string {
+    return textAssetUrl("./assets/changelog/" + key + ".md");
   }
 
   more(): void {

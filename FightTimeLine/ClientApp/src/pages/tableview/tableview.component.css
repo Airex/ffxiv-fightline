@@ -293,12 +293,20 @@ th:hover > .tv-job-remove,
 }
 
 /* the picture of the table: its button, and the choices it opens */
-.tv-image-bar {
-  display: inline-flex;
-  margin-left: 10px;
+/* the form of Menu → Image opens from here, under the menu button */
+.tv-menu-slot {
+  display: inline-block;
+  position: relative;
 }
 
-.tv-image-bar .ant-btn,
+.tv-image-anchor {
+  bottom: 0;
+  height: 0;
+  left: 0;
+  position: absolute;
+  width: 32px;
+}
+
 .tv-image-buttons .ant-btn {
   padding: 4px 15px;
 }

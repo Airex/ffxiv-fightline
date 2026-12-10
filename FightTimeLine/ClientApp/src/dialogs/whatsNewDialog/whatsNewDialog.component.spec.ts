@@ -27,6 +27,11 @@ describe("WhatsNewDialogComponent", () => {
     expect(dialog.remaining).toBe(12);
   });
 
+  // the notes were kept by browsers for 30 days: a new address leaves those copies unused
+  it("asks for the notes of a release at an address of this release", () => {
+    expect(open(notes).noteUrl("8.12.2026")).toBe("./assets/changelog/8.12.2026.md?v=2");
+  });
+
   it("shows ten earlier updates at a time", () => {
     const dialog = open(notes);
 

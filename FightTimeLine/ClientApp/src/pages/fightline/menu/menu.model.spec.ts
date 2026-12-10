@@ -1,4 +1,4 @@
-import { exportFileName, MENU_GROUPS, menuGroups, TABLE_CHOICES } from "./menu.model";
+import { exportFileName, MENU_GROUPS, menuGroups, TABLE_CHOICES, TABLE_MENU_GROUPS, tableTemplateOf } from "./menu.model";
 
 const ids = (groups: { items: readonly { id: string }[] }[]) => groups.flatMap(g => g.items.map(i => i.id));
 
@@ -49,6 +49,81 @@ describe("the menu of a plan", () => {
 
     expect(openTable.choices).toBe(TABLE_CHOICES);
     expect(TABLE_CHOICES.map(c => c.template)).toEqual(["defence", "descriptive", "mitigations", "mitWithAbilities"]);
+  });
+});
+
+describe("the menu of a table", () => {
+  const table = (options: { showImport?: boolean; signedIn?: boolean } = {}) =>
+    menuGroups({ showImport: true, signedIn: true, table: "mitWithAbilities", ...options });
+
+  it("has the commands of the timeline, with Open on timeline, the tables to switch to and Image", () => {
+    expect(ids(table())).toEqual([
+      "new", "load", "save", "export", "bossTemplates",
+      "openTimeline", "openTable", "image",
+      "fflogsImport", "fflogsBossAttacks",
+    ]);
+  });
+
+  it("gives every command a name and a line of its own", () => {
+    const items = TABLE_MENU_GROUPS.flatMap(g => g.items);
+
+    expect(new Set(items.map(i => i.labelKey)).size).toBe(items.length);
+    expect(new Set(items.map(i => i.hintKey)).size).toBe(items.length);
+    expect(items.every(i => !!i.icon)).toBe(true);
+  });
+
+  // New and the import make the plan in the table, not on the timeline
+  it("says that a new plan opens in the table", () => {
+    const hint = (id: string) => table().flatMap(g => g.items).find(i => i.id === id)!.hintKey;
+
+    expect(hint("new")).toBe("fightline.toolbar.menu.hint.newTable");
+    expect(hint("fflogsImport")).toBe("fightline.toolbar.menu.hint.fflogsImportTable");
+    expect(hint("fflogsBossAttacks")).toBe("fightline.toolbar.menu.hint.fflogsBossAttacks");
+  });
+
+  it("offers the other tables, not the one it is on", () => {
+    const switchTable = table().flatMap(g => g.items).find(i => i.id === "openTable")!;
+
+    expect(switchTable.choices!.map(c => c.template)).toEqual(["defence", "descriptive", "mitigations"]);
+    expect(TABLE_CHOICES).toHaveLength(4);
+  });
+
+  it("leaves the FFLogs commands out for a game without reports, and says to sign in", () => {
+    const groups = table({ showImport: false, signedIn: false });
+
+    expect(groups.map(g => g.id)).toEqual(["plan", "tables"]);
+    expect(groups[0].items.find(i => i.id === "save")!.hintKey).toBe("fightline.toolbar.menu.hint.saveSignedOut");
+  });
+
+  // there is no picture of a table without rows: Image says so instead of making an empty one
+  it("greys out a command that cannot be used now, and says why", () => {
+    const image = (disabled: ("image" | "export")[]) =>
+      menuGroups({ showImport: true, signedIn: true, table: "defence", disabled }).flatMap(g => g.items).find(i => i.id === "image")!;
+
+    expect(image([]).disabled).toBeUndefined();
+    expect(image([]).hintKey).toBe("fightline.toolbar.menu.hint.image");
+    expect(image(["image"]).disabled).toBe(true);
+    expect(image(["image"]).hintKey).toBe("fightline.toolbar.menu.hint.imageEmpty");
+    expect(image(["export"]).disabled).toBeUndefined();
+  });
+
+  it("is not the menu of the timeline", () => {
+    expect(ids(menuGroups({ showImport: true, signedIn: true }))).toContain("tableView");
+    expect(ids(table())).not.toContain("tableView");
+    expect(ids(menuGroups({ showImport: true, signedIn: true }))).not.toContain("image");
+  });
+});
+
+describe("the table of a link", () => {
+  it("is found whatever the case", () => {
+    expect(tableTemplateOf("mitWithAbilities")).toBe("mitWithAbilities");
+    expect(tableTemplateOf("mitwithabilities")).toBe("mitWithAbilities");
+    expect(tableTemplateOf("DEFENCE")).toBe("defence");
+  });
+
+  it("is none for a name that is not a table", () => {
+    expect(tableTemplateOf("chart")).toBeUndefined();
+    expect(tableTemplateOf(undefined)).toBeUndefined();
   });
 });
 

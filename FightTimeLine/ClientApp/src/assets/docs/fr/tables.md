@@ -41,6 +41,16 @@ Dans les tableaux ouverts avec **Ouvrir en tableau**, vous pouvez modifier le pl
 - Faites glisser l'icône d'un cooldown de la ligne d'une attaque vers la ligne d'une autre attaque, dans la colonne du même job. Les lignes où il peut aller deviennent vertes. Quand vous le déposez, le cooldown est déplacé à un bon moment avant cette attaque.
 - Dans **Atténuations avec capacités**, cliquez sur une cellule prête pour utiliser la capacité avant l'attaque, ou sur une cellule verte pour retirer l'utilisation. Survolez une cellule pour voir quand la capacité a été utilisée et quand elle est de nouveau prête.
 
+## Le menu d'un tableau
+
+Un tableau ouvert dans son propre onglet a le bouton **Menu** (☰) de la frise, à gauche de la barre du haut. Ses commandes fonctionnent comme dans la frise, pour le tableau :
+
+- **Plan** : **Nouveau** commence un plan vide dans le même tableau. **Charger**, **Enregistrer**, **Exporter** et **Modèles de boss** fonctionnent comme dans la frise. Un plan enregistré en copie s'ouvre dans le même tableau.
+- **Tableaux** : **Ouvrir dans la frise** affiche le plan dans la frise, et **Changer de tableau** l'affiche dans un autre tableau, les deux dans le même onglet. **Image** enregistre ou copie le tableau en image (voir plus bas).
+- **FFLogs** : **Importer** commence un nouveau plan à partir d'un combat d'un rapport et l'affiche dans le même tableau. **Importer les attaques du boss** remplace les attaques du boss du plan par celles d'un rapport, en une seule étape à annuler : le groupe et ses capacités restent.
+
+Sur un téléphone, le menu n'est pas affiché, comme les autres boutons qui modifient le plan.
+
 ## Options
 
 Le bouton **Options** du tableau vous permet de changer ce que le tableau affiche. Les options dépendent du tableau et comprennent :
@@ -57,7 +67,7 @@ Dans un tableau ouvert dans son propre onglet, cliquez sur un en-tête de colonn
 
 ## Enregistrer le tableau en image
 
-Le bouton **Image** crée une image du tableau, à publier là où un lien ne suffit pas, comme dans un chat.
+**Menu → Image** crée une image du tableau, à publier là où un lien ne suffit pas, comme dans un chat.
 
 - **Titre** : écrit au-dessus du tableau. Il reprend d'abord le nom du plan ; laissez-le vide pour ne pas en avoir.
 - **Masquer les attaques sans atténuation ni bouclier** : retire les lignes des attaques pour lesquelles aucun joueur touché n'a d'atténuation ni de bouclier.
