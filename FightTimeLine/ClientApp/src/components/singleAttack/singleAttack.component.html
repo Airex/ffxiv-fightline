@@ -80,6 +80,29 @@
                   <img class="sp-row-icon" [src]="d.icon" alt="" />
                 }
                 <span class="sp-row-name">{{ d.name }}</span>
+                @if (editable) {
+                  <button
+                    type="button"
+                    class="sp-icon-btn not-healed"
+                    [class.on]="isNotHealed(d.id)"
+                    [attr.aria-pressed]="isNotHealed(d.id)"
+                    nz-tooltip
+                    [nzTooltipTitle]="'component.singleAttack.notHealed' | translate"
+                    [attr.aria-label]="'component.singleAttack.notHealed' | translate"
+                    (click)="toggleNotHealed(d.id)"
+                    >
+                    <span nz-icon nzType="link"></span>
+                  </button>
+                } @else if (isNotHealed(d.id)) {
+                  <span
+                    nz-icon
+                    nzType="link"
+                    class="not-healed-mark"
+                    nz-tooltip
+                    [nzTooltipTitle]="'component.singleAttack.notHealed' | translate"
+                    [attr.aria-label]="'component.singleAttack.notHealed' | translate"
+                  ></span>
+                }
               </span>
             </th>
             <td class="num">

@@ -42,7 +42,10 @@ export type ActionName =
   | "visibleFrameTemplate"
   | "itemTooltip"
   | "keyMove"
-  | "groupOrderSwap";
+  | "groupOrderSwap"
+  | "hpBarClick";
+/** An HP bar of View → HP Bars (see core/Survival/HpBars). */
+export const isHpBarId = (id: unknown): boolean => typeof id === "string" && id.startsWith("hpbar_");
 export type EventSource = "player" | "boss" | "user";
 export type Action = { name: ActionName; source?: EventSource; payload?: any };
 
@@ -516,6 +519,11 @@ export class PlanAreaComponent
           eventData[1].what === null
         ) {
           this.emitAction("clickEmpty", source, eventData[1]);
+        } else if (eventData[1].what === "item" && isHpBarId(eventData[1].item)) {
+          const e = eventData[1].event;
+          const src = e?.srcEvent || e;
+          const multi = !!(src?.ctrlKey || src?.metaKey);
+          this.ngZone.run(() => this.emitAction("hpBarClick", source, { id: eventData[1].item, multi }));
         }
       })
     );

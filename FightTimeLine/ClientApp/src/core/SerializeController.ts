@@ -130,7 +130,11 @@ export class SerializeController {
     } as IFight;
   }
 
-  serializeBoss(): IBoss {
+  /**
+   * @param template for a boss template: what only this plan has (who is not healed
+   * before an attack, by the plan's players) is left out.
+   */
+  serializeBoss(template = false): IBoss {
 
     // every attack, also those the current filter hides: the filter decides
     // what is shown, saving only what is shown would delete the rest
@@ -150,6 +154,8 @@ export class SerializeController {
             description: ab.attack.description,
             color: ab.attack.color,
             rawDamage: ab.attack.rawDamage,
+            untargetable: ab.attack.untargetable,
+            notHealed: template || !ab.attack.notHealed?.length ? undefined : [...ab.attack.notHealed],
             pinned: ab.attack.pinned,
             fflogsAttackSource: ab.attack.fflogsAttackSource,
           } as IBossAbility

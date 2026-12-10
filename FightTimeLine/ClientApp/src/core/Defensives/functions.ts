@@ -599,6 +599,36 @@ export class ShieldTracker {
   }
 }
 
+/**
+ * The HP each player has after the hits so far, for a hit the player is not healed before
+ * (the attack's notHealed). Hits of the same second count as one, as the HP bars show them:
+ * what the next hit starts from is what the whole second left.
+ */
+export class HealthTracker {
+  private readonly after = new Map<string, { second: number; hp: number }>();
+
+  /**
+   * The HP the player has before a hit. Full (maxHp) unless `notHealed` and the player was
+   * hit before; never more than maxHp, never less than 0.
+   */
+  start(jobId: string, maxHp: number, notHealed: boolean): number {
+    const prev = this.after.get(jobId);
+    return notHealed && prev ? clampHp(prev.hp, maxHp) : maxHp;
+  }
+
+  /** Records a hit: `taken` is the damage that got through the shields. */
+  hit(jobId: string, second: number, maxHp: number, notHealed: boolean, taken: number): void {
+    const prev = this.after.get(jobId);
+    const goesOn = !!prev && (notHealed || prev.second === second);
+    const before = goesOn ? clampHp(prev.hp, maxHp) : maxHp;
+    this.after.set(jobId, { second, hp: before - Math.max(0, Number.isFinite(taken) ? taken : 0) });
+  }
+}
+
+function clampHp(hp: number, maxHp: number): number {
+  return Math.min(maxHp, Math.max(0, hp));
+}
+
 /** The boss attacks in the order they hit; attacks at the same time in a fixed order. */
 function attacksInOrder(holders: Holders): BossAttackMap[] {
   return holders.bossAttacks
@@ -609,32 +639,36 @@ function attacksInOrder(holders: Holders): BossAttackMap[] {
 /**
  * The mitigation of every boss attack of the plan. With the plan setting "Shields carry
  * over between hits" a shield is drained by each hit and what is left of it counts for
- * the next; without it every shield counts in full at every hit.
+ * the next; without it every shield counts in full at every hit. A player not healed
+ * before a hit (the attack's notHealed) takes it from what the hits before left.
  */
 export function calculateMitigationForAllAttacks(holders: Holders): Map<string, MitigationsResult> {
   const tracker = holders.shieldsCarryOver ? new ShieldTracker() : undefined;
+  const health = new HealthTracker();
   const result = new Map<string, MitigationsResult>();
   for (const attack of attacksInOrder(holders)) {
     result.set(
       attack.id,
-      calculateMitigationForAttack(holders, calculateDefsForAttack(holders, attack.id), tracker)
+      calculateMitigationForAttack(holders, calculateDefsForAttack(holders, attack.id), tracker, health)
     );
   }
   return result;
 }
 
 /**
- * The mitigation of one boss attack. With shields carrying over it depends on the hits
- * before it, which are worked out first.
+ * The mitigation of one boss attack. With shields carrying over, or a player not healed
+ * between hits, it depends on the hits before it, which are worked out first.
  */
 export function mitigationForAttack(holders: Holders, attackId: string): MitigationsResult {
-  if (!holders.shieldsCarryOver) {
+  const anyNotHealed = holders.bossAttacks.getAll().some((a) => !!a.attack.notHealed?.length);
+  if (!holders.shieldsCarryOver && !anyNotHealed) {
     return calculateMitigationForAttack(holders, calculateDefsForAttack(holders, attackId));
   }
-  const tracker = new ShieldTracker();
+  const tracker = holders.shieldsCarryOver ? new ShieldTracker() : undefined;
+  const health = new HealthTracker();
   let result: MitigationsResult = { mitigations: [], warnings: [] };
   for (const attack of attacksInOrder(holders)) {
-    result = calculateMitigationForAttack(holders, calculateDefsForAttack(holders, attack.id), tracker);
+    result = calculateMitigationForAttack(holders, calculateDefsForAttack(holders, attack.id), tracker, health);
     if (attack.id === attackId) {
       break;
     }
@@ -645,11 +679,14 @@ export function mitigationForAttack(holders: Holders, attackId: string): Mitigat
 /**
  * @param shields what is left of the shields after the hits before this one; without it
  * every shield counts in full. The hit drains it.
+ * @param health the HP the hits before left; without it every hit starts from full HP.
+ * The hit is recorded in it.
  */
 export function calculateMitigationForAttack(
   holders: Holders,
   defsCalcResult: DefsCalcResult,
-  shields?: ShieldTracker
+  shields?: ShieldTracker,
+  health?: HealthTracker
 ): MitigationsResult {
   const abs: DefsCalcResultAbility[] = defsCalcResult.defs.flatMap(
     (d) => d.abilities
@@ -780,14 +817,20 @@ export function calculateMitigationForAttack(
     }
 
     // the barrier sits on top of the (buffed) max HP: a max HP buff does not make it bigger
-    const hpLeft =
-      hp * (m.hpIncrease + 1) +
-      m.absorb -
-      damagePerTarget * (1 - m.mitigation);
+    const maxHp = hp * (m.hpIncrease + 1);
+    const damage = damagePerTarget * (1 - m.mitigation);
+    const notHealed = !!attack.attack.notHealed?.includes(m.id);
+    const startHp = health ? health.start(m.id, maxHp, notHealed) : maxHp;
+    const hpLeft = startHp + m.absorb - damage;
     if (Number.isFinite(hpLeft)) {
-      m.maxHp = hp * (m.hpIncrease + 1);
-      m.damage = damagePerTarget * (1 - m.mitigation);
+      m.maxHp = maxHp;
+      m.damage = damage;
       m.hpLeft = hpLeft;
+      m.startHp = startHp;
+      health?.hit(m.id, Math.floor(attack.startAsNumber / 1000), maxHp, notHealed, damage - m.absorb);
+    }
+    if (notHealed) {
+      m.notHealed = true;
     }
     if (hpLeft <= 0) {
       const overkill = Math.abs(hpLeft).toFixed(0);

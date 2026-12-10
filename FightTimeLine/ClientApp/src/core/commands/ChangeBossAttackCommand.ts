@@ -72,6 +72,8 @@ export class ChangeBossAttackCommand extends Command {
           it.applyData({
             attack: {
               ...this.bossAbility,
+              // who is not healed before it is told for each attack, not for its name
+              notHealed: it.attack.notHealed,
               fflogsAttackSource: it.attack.fflogsAttackSource,
               fflogsData: it.attack.fflogsData,
               offset: it.attack.offset

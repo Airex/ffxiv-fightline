@@ -33,6 +33,7 @@ type BossPlayData = {
   type: DamageType;
   tags: string[];
   untargetable?: boolean;
+  notHealed?: string[];
 };
 
 type JobPlayData = {
@@ -107,6 +108,7 @@ function playRaw(data: PlayData) {
           name: boss.name,
           tags: boss.tags,
           untargetable: boss.untargetable,
+          notHealed: boss.notHealed,
         });
       }
     } else {
@@ -219,6 +221,14 @@ export function type(value: DamageType) {
 export function untargetable(data: PlayData, boss: BossPlayData) {
   boss.untargetable = true;
   return boss;
+}
+
+/** These players are not healed before the attack: it hits them from what the hit before left. */
+export function notHealed(...jobIds: string[]) {
+  return (data: PlayData, boss: BossPlayData) => {
+    boss.notHealed = jobIds;
+    return boss;
+  };
 }
 
 export const aoe = tag(DefaultTags[1]);

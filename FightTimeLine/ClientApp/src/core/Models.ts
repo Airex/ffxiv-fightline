@@ -406,6 +406,11 @@ export interface IBossAbility {
   rawDamage?: number;
   /** The boss cannot be targeted when the attack lands: boss debuffs do not count against it. */
   untargetable?: boolean;
+  /**
+   * The players (job ids) not healed before the attack: it hits them from the HP the
+   * previous hit left, not from full HP.
+   */
+  notHealed?: string[];
   pinned?: boolean;
   color?: string;
   fflogsData?: BossAttackFFlogs;

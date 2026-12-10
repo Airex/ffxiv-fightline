@@ -10,6 +10,10 @@ export interface HpBar {
   start: Date;
   /** Max HP with the HP buffs. */
   maxHp: number;
+  /** HP before the first hit: max HP, or what the hits before left when not healed. */
+  startHp: number;
+  /** The player is not healed before the first hit (its notHealed): it goes on from the bar before. */
+  notHealed: boolean;
   /** The shields on the player before the hits. */
   shield: number;
   /** The damage after mitigation, of every hit of the second. */
@@ -19,6 +23,8 @@ export interface HpBar {
   dies: boolean;
   /** The names of the attacks, in the order they hit. */
   attacks: string[];
+  /** The ids of the attacks, in the order they hit: a click marks the first. */
+  attackIds: string[];
 }
 
 /**
@@ -48,19 +54,23 @@ export function buildHpBars(holders: Holders, results: ReadonlyMap<string, Mitig
           jobId: m.id,
           start: attack.start,
           maxHp: m.maxHp,
+          startHp: m.startHp ?? m.maxHp,
+          notHealed: !!m.notHealed,
           shield: m.absorb,
           damage: m.damage,
           hpLeft: m.hpLeft,
           dies,
           attacks: [attack.attack.name],
+          attackIds: [attack.id],
         });
         continue;
       }
       // the shields are those before the first hit: what the next hits find is less
       bar.damage += m.damage;
-      bar.hpLeft = bar.maxHp + bar.shield - bar.damage;
+      bar.hpLeft = bar.startHp + bar.shield - bar.damage;
       bar.dies = bar.dies || dies || bar.hpLeft <= 0;
       bar.attacks.push(attack.attack.name);
+      bar.attackIds.push(attack.id);
     }
   }
   return Array.from(bars.values());
@@ -72,7 +82,7 @@ export function hpBarParts(bar: HpBar): { hp: number; shield: number } {
     return { hp: 0, shield: 0 };
   }
   const shieldLeft = Math.max(0, bar.shield - bar.damage);
-  const hpAfter = bar.maxHp - Math.max(0, bar.damage - bar.shield);
+  const hpAfter = bar.startHp - Math.max(0, bar.damage - bar.shield);
   return {
     hp: clamp(hpAfter / bar.maxHp),
     shield: clamp(shieldLeft / bar.maxHp),
@@ -94,13 +104,15 @@ export function shortAmount(value: number): string {
 
 /**
  * The timeline item of a bar, on the row of its player. On a phone it is a dot: green when the
- * player lives, red when the hits kill.
+ * player lives, red when the hits kill. A bar not healed before is linked to the one before
+ * by a chain mark.
  */
-export function hpBarItem(bar: HpBar, playerName: string, phone: boolean): DataItem {
+export function hpBarItem(bar: HpBar, playerName: string, phone: boolean, hint = ""): DataItem {
   const parts = hpBarParts(bar);
+  const link = bar.notHealed ? `<span class="hp-link" aria-hidden="true"></span>` : "";
   const content = phone
     ? `<div class="hp-dot${bar.dies ? " dead" : ""}"></div>`
-    : `<div class="hp"><div class="hp-num">${shortAmount(bar.damage)}</div>` +
+    : `<div class="hp">${link}<div class="hp-num">${shortAmount(bar.damage)}</div>` +
       `<div class="hp-bar${bar.dies ? " dead" : ""}">` +
       `<div class="hp-left" style="width:${percent(parts.hp)}"></div>` +
       `<div class="hp-shield" style="width:${percent(parts.shield)}"></div>` +
@@ -110,25 +122,31 @@ export function hpBarItem(bar: HpBar, playerName: string, phone: boolean): DataI
     group: bar.jobId,
     start: bar.start,
     type: "box",
-    className: "hpBar",
+    className: bar.notHealed ? "hpBar notHealed" : "hpBar",
     content,
-    title: hpBarTitle(bar, playerName),
+    title: hpBarTitle(bar, playerName, hint),
     selectable: false,
     editable: false,
   } as DataItem;
 }
 
-function hpBarTitle(bar: HpBar, playerName: string): string {
+function hpBarTitle(bar: HpBar, playerName: string, hint: string): string {
   const left = Math.max(0, bar.hpLeft);
   const lines = [
     `<b>${escapeHtml(playerName)}</b> · ${bar.attacks.map(escapeHtml).join(", ")}`,
     `−${shortAmount(bar.damage)} → HP ${shortAmount(left)} / ${shortAmount(bar.maxHp)}`,
   ];
+  if (bar.notHealed) {
+    lines.push(`⛓ HP ${shortAmount(bar.startHp)} / ${shortAmount(bar.maxHp)}`);
+  }
   if (bar.shield > 0) {
     lines.push(`🛡 ${shortAmount(bar.shield)} → ${shortAmount(Math.max(0, bar.shield - bar.damage))}`);
   }
   if (bar.dies) {
     lines.push(`☠ ${shortAmount(-bar.hpLeft)}`);
+  }
+  if (hint) {
+    lines.push(`<i>${escapeHtml(hint)}</i>`);
   }
   return lines.join("<br>");
 }

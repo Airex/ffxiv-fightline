@@ -20,7 +20,7 @@ import * as ChangeAbilitySettingsCommand from "./commands/ChangeAbilitySettingsC
 import * as ChangeJobStats from "./commands/ChangeJobStats";
 import * as SwitchTargetCommand from "./commands/SwitchTargetCommand";
 import { PlanSetting, SetPlanSettingCommand } from "./commands/SetPlanSettingCommand";
-import { buildHpBars, hpBarItem } from "./Survival/HpBars";
+import { buildHpBars, HpBar, hpBarItem } from "./Survival/HpBars";
 import { lethalPlayerNames, showsLethalAttacks } from "./Survival/Lethal";
 import { MitigationsResult } from "./Defensives/types";
 import * as RemoveAbilityCommand from "./commands/RemoveAbilityCommand";
@@ -242,7 +242,10 @@ export class FightTimeLineController {
 
   /** Set by the page: on a phone the HP bars are drawn as dots. */
   phoneLayout = false;
+  /** Set by the page: the line of an HP bar's tooltip that says what a click does, in the UI language. */
+  hpBarHint = "";
   private survival?: ReadonlyMap<string, MitigationsResult>;
+  private hpBarsById = new Map<string, HpBar>();
 
   /**
    * The results of the whole plan, worked out with the warnings once the plan stops changing.
@@ -268,17 +271,61 @@ export class FightTimeLineController {
 
   private drawHpBars(on: boolean): void {
     if (!on || !this.survival) {
+      this.hpBarsById.clear();
       this.holders.hpBars.clear();
       return;
     }
-    const items = buildHpBars(this.holders, this.survival)
+    const bars = buildHpBars(this.holders, this.survival);
+    this.hpBarsById = new Map(bars.map((bar) => [bar.id, bar]));
+    const items = bars
       .map((bar) => {
         // a job removed since the results were worked out has no row any more
         const job = this.holders.jobs.get(bar.jobId);
-        return job && hpBarItem(bar, job.actorName || job.translated, this.phoneLayout);
+        return job && hpBarItem(bar, job.actorName || job.translated, this.phoneLayout, this.hpBarHint);
       })
       .filter(Boolean);
     this.holders.hpBars.set(items);
+  }
+
+  /**
+   * A click on an HP bar: marks its player as not healed before the bar's first hit, or
+   * takes the mark away. With `wholeHit` (Ctrl+click) every player the hit reaches is
+   * marked the same way.
+   */
+  clickHpBar(barId: string, wholeHit: boolean): void {
+    const bar = this.hpBarsById.get(barId);
+    if (!bar) {
+      return;
+    }
+    const attackId = bar.attackIds[0];
+    const reached = this.survival?.get(attackId)?.mitigations.map((m) => m.id);
+    const jobIds = wholeHit && reached?.length ? reached : [bar.jobId];
+    this.setNotHealed(attackId, jobIds, !bar.notHealed);
+  }
+
+  /** Whether the player is healed before the attack, as one undoable change of the attack. */
+  setNotHealed(attackId: string, jobIds: string[], notHealed: boolean): void {
+    const attack = this.holders.bossAttacks.get(attackId);
+    if (!attack) {
+      return;
+    }
+    const current = attack.attack.notHealed || [];
+    const next = notHealed
+      ? current.concat(jobIds.filter((id, i) => !current.includes(id) && jobIds.indexOf(id) === i))
+      : current.filter((id) => !jobIds.includes(id));
+    if (next.length === current.length && next.every((id, i) => id === current[i])) {
+      return;
+    }
+    // the attack is replaced: merged into it, a shorter list would keep the old names
+    const { notHealed: _, ...rest } = attack.attack;
+    this.commandStorage.execute(
+      new ChangeBossAttackCommand.ChangeBossAttackCommand(
+        attackId,
+        next.length ? { ...rest, notHealed: next } : rest,
+        false,
+        true
+      )
+    );
   }
 
   /** Turns a plan setting on or off, for everyone who follows the plan. */

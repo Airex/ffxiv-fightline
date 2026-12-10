@@ -35,6 +35,15 @@ Die Zahlen sind Schätzungen aus den Job-Werten und den bekannten Werten der Fä
 
 Die Einstellung wird mit dem Plan gespeichert, sodass alle, die ihn öffnen oder mit dir planen, dieselben Tode sehen. Neue Pläne starten mit „An“. Pläne, die gespeichert wurden, bevor es die Einstellung gab, öffnen mit „Aus“, damit sich ihre Warnungen nicht ändern.
 
+## HP über mehrere Treffer
+
+Standardmäßig beginnt jeder Treffer mit vollen HP, als hätten die Heiler dazwischen alle aufgefüllt. Wird ein Spieler vor einem Treffer nicht geheilt, markiere ihn: Dieser Treffer beginnt dann mit den HP, die der vorige Treffer des Spielers übrig ließ, und ein Tod zeigt, wo die HP ausgehen.
+
+- Mit **Ansicht → HP-Balken** klickst du auf den Balken eines Spielers, um den Treffer zu markieren, und noch einmal, um die Markierung zu entfernen. Strg+Klick markiert den Treffer für alle, die er erreicht. Eine kleine Kette verbindet einen markierten Balken mit dem davor.
+- In der Seitenleiste des Angriffs macht die Ketten-Schaltfläche neben jedem Spieler unter **Mitigation** dasselbe, auch ohne die Balken.
+
+Die Markierungen werden mit dem Angriff im Plan gespeichert und zählen, ob die Balken angezeigt werden oder nicht. Boss-Vorlagen werden ohne sie gespeichert.
+
 ## Defensiv-Cooldowns
 
 Die Cooldowns, die während des Angriffs aktiv sind, nach Job gruppiert, mit dem Zeitpunkt jedes Einsatzes. Ein Pfeil und ein Symbol zeigen, auf wen eine Einzelziel-Fähigkeit eingesetzt wird. Klicke auf eine Fähigkeit, um sie auf der Zeitleiste auszuwählen.

@@ -35,6 +35,15 @@ The numbers are estimates made from the job stats and the abilities' known value
 
 The setting is kept with the plan, so everyone who opens it or plans with you sees the same deaths. New plans start with it on. Plans saved before it existed open with it off, so their warnings do not change.
 
+## HP across hits
+
+By default every hit starts from full HP, as if the healers topped everyone up in between. When a player is not healed before a hit, mark it: that hit then starts from the HP the player's previous hit left, and a death shows where the HP runs out.
+
+- With **View → HP Bars** on, click a player's bar to mark the hit, and click it again to take the mark away. Ctrl+click marks the hit for everyone it reaches. A small chain links a marked bar to the one before.
+- In the side panel of the attack, the chain button next to each player in **Mitigations** does the same, also with the bars off.
+
+The marks are kept with the attack in the plan, and count whether the bars are shown or not. Boss templates are saved without them.
+
 ## Defensives
 
 The cooldowns that are active during the attack, grouped by job, with the time each is used. An arrow and an icon show who a single-target ability is used on. Click an ability to select it on the timeline.

@@ -6,7 +6,8 @@ Ordered by phase; within a phase, top to bottom. Tick a box when the task is mer
 
 ## Status
 
-- **2026-12-10: Phase 0 and Phase 1 are committed to master. Phase 2 is skipped for now; next is Phase 3.** Specs, type check, production build and a check in headless Edge all pass. Found and fixed on the way:
+- **2026-12-10: Phases 0, 1 and 3 are committed to master. Phase 2 is skipped for now; next is Phase 4.** P3.4 also fixed the "Boss can't be targeted" mark of Phase 1, which was not saved with the plan.
+- **Phase 0 and Phase 1:** Specs, type check, production build and a check in headless Edge all pass. Found and fixed on the way:
   - The warnings panel never filled: `warnings.worker.ts` always posted an empty list. The page now works the warnings out itself, 400 ms after the plan stops changing (`FightTimeLineController.planChanged`), and the worker is gone.
   - Death warnings had the id `death_<job>`, so a player's deaths in different attacks were merged into one, and clicking it selected nothing. Now there is one per attack and player, pointing at the attack (`Warning.jobId` names the player).
   - The spec helper `play()` dropped the attack tags, so `aoe`, `tb` and `shared` in specs had no effect.
@@ -66,8 +67,9 @@ Do these in order: P3.1 changes the numbers that P3.2 and P3.3 draw.
   - Phones (`COMPACT_QUERY`): instead of the bar, one dot per player per hit, green if they survive, red if the hit kills.
 - [x] **P3.3. Kills shown on the boss attack.** A boss attack that kills at least one player gets a red outline on the timeline and in the table view, with the names in its tooltip. Uses the same results as the warnings panel.
   - **View option `lethalAttacks`** (group "bars", default on: it shows what the warnings panel already says).
-- [ ] **P3.4. HP carried over between hits.** By default every hit starts from full HP, as today. On a player's HP bar (P3.2), a click toggles "not healed before this hit": that hit then starts from the HP left after the player's previous hit. A run of such hits is linked by a small chain mark. Stored on the boss attack as a list of player ids, so old plans are unchanged. Ctrl+click marks several bars at once.
+- [x] **P3.4. HP carried over between hits.** By default every hit starts from full HP, as today. On a player's HP bar (P3.2), a click toggles "not healed before this hit": that hit then starts from the HP left after the player's previous hit. A run of such hits is linked by a small chain mark. Stored on the boss attack as a list of player ids, so old plans are unchanged. Ctrl+click marks several bars at once.
   - Needs P3.2 to be visible to edit; the stored flags still count when `hpBars` is off. The side panel of the attack shows them too, so they can be changed with the bars off.
+  - Done as `IBossAbility.notHealed` (job ids). Ctrl+click is read as "mark this hit for everyone it reaches". Hits of one second count as one, as the HP bars draw them, so a marked hit goes on from what the whole second before left. Boss templates are saved without the marks; "save to all with the same name" keeps each attack's own.
 
 ## Phase 4: how an attack hits
 

@@ -572,7 +572,7 @@ planarea .vis-label.boss .vis-inner {
   border: 0;
   border-radius: 0;
   padding: 0;
-  cursor: default;
+  cursor: pointer;
 }
 
 .vis-item.vis-box.hpBar .vis-item-content {
@@ -585,8 +585,39 @@ planarea .vis-label.boss .vis-inner {
 }
 
 .hpBar .hp {
+  position: relative;
   width: 30px;
   line-height: 1;
+}
+
+/* not healed before the hit (a click on the bar): two links of a chain just left of the
+   bar, joining it to the one before */
+.hpBar .hp-link {
+  position: absolute;
+  left: -11px;
+  bottom: 0.5px;
+  width: 9px;
+  height: 5px;
+}
+
+.hpBar .hp-link::before,
+.hpBar .hp-link::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  width: 5px;
+  height: 5px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--tl-muted);
+  border-radius: 2.5px;
+}
+
+.hpBar .hp-link::before {
+  left: 0;
+}
+
+.hpBar .hp-link::after {
+  left: 3.5px;
 }
 
 .hpBar .hp-num {
@@ -632,6 +663,10 @@ planarea .vis-label.boss .vis-inner {
 
 .hpBar .hp-dot.dead {
   background: #e5484d;
+}
+
+.hpBar.notHealed .hp-dot {
+  box-shadow: 0 0 0 1.5px var(--tl-muted);
 }
 
 /* the cooldown bar of a use: the offset, then the effects, then the rest of the cooldown */

@@ -46,6 +46,29 @@
   min-width: 0;
 }
 
+/* not healed before the attack: at the end of the player's name, faint until it is on */
+.not-healed {
+  flex: none;
+  height: 22px;
+  margin-left: auto;
+  width: 22px;
+}
+
+.not-healed:not(.on) {
+  opacity: 0.45;
+}
+
+.not-healed:not(.on):hover,
+.not-healed:not(.on):focus-visible {
+  opacity: 1;
+}
+
+.not-healed-mark {
+  color: var(--accent);
+  flex: none;
+  margin-left: auto;
+}
+
 .bar {
   background: var(--surface-sunk);
   border-radius: 2px;

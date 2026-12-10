@@ -52,6 +52,12 @@ export type DispatcherPayloads = {
   };
   removeJob: string;
   toggleAttackPin: string;
+  /** The player is (not) healed before the attack: it hits from what the previous hit left. */
+  setNotHealed: {
+    attackId: string;
+    jobId: string;
+    notHealed: boolean;
+  };
   attackCopy: string[];
   attackEdit: string;
   attacksSetColor:{

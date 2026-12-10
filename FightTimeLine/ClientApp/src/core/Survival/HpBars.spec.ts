@@ -1,4 +1,4 @@
-import { aoe, boss, createController, createHolders, damage, hp, job, jobs, play, tb } from "../../tests/testFunctions";
+import { aoe, boss, createController, createHolders, damage, hp, job, jobs, notHealed, play, tb } from "../../tests/testFunctions";
 import { calculateMitigationForAllAttacks } from "../Defensives/functions";
 import { DamageType, DefaultTags } from "../Models";
 import { HpBar, hpBarItem, hpBarParts, shortAmount } from "./HpBars";
@@ -12,11 +12,14 @@ const bar = (values: Partial<HpBar>): HpBar => ({
   jobId: "WAR",
   start: new Date(0),
   maxHp: 100000,
+  startHp: 100000,
+  notHealed: false,
   shield: 0,
   damage: 0,
   hpLeft: 100000,
   dies: false,
   attacks: ["Raidwide"],
+  attackIds: ["a"],
   ...values,
 });
 
@@ -88,6 +91,10 @@ describe("hpBarParts", () => {
     expect(hpBarParts(bar({ shield: 20000, damage: 30000, hpLeft: 90000 }))).toEqual({ hp: 0.9, shield: 0 });
   });
 
+  it("starts from the HP before the hit, for a player not healed", () => {
+    expect(hpBarParts(bar({ startHp: 60000, damage: 20000, hpLeft: 40000 }))).toEqual({ hp: 0.4, shield: 0 });
+  });
+
   it("stays within the bar", () => {
     expect(hpBarParts(bar({ damage: 150000, hpLeft: -50000 }))).toEqual({ hp: 0, shield: 0 });
     expect(hpBarParts(bar({ shield: 300000, hpLeft: 400000 })).shield).toBe(1);
@@ -120,6 +127,24 @@ describe("hpBarItem", () => {
     expect(hpBarItem(bar({ dies: true, hpLeft: -1 }), "Warrior", false).content).toContain('hp-bar dead');
     const dot = hpBarItem(bar({ dies: true, hpLeft: -1 }), "Warrior", true).content as string;
     expect(dot).toBe('<div class="hp-dot dead"></div>');
+  });
+
+  it("links a bar not healed before to the one before, and says from what HP it starts", () => {
+    const item = hpBarItem(bar({ notHealed: true, startHp: 60000, damage: 20000, hpLeft: 40000 }), "Warrior", false);
+
+    expect(item.className).toBe("hpBar notHealed");
+    expect(item.content).toContain('class="hp-link"');
+    expect(item.title).toContain("⛓ HP 60k / 100k");
+    expect(hpBarItem(bar({}), "Warrior", false).content).not.toContain("hp-link");
+    // a dot is ringed by its class
+    expect(hpBarItem(bar({ notHealed: true }), "Warrior", true).content).toBe('<div class="hp-dot"></div>');
+  });
+
+  it("ends its title with what a click does", () => {
+    const item = hpBarItem(bar({}), "Warrior", false, "Click <here>");
+
+    expect((item.title as string).endsWith("<i>Click &lt;here&gt;</i>")).toBe(true);
+    expect(hpBarItem(bar({}), "Warrior", false).title).not.toContain("<i>");
   });
 
   // the timeline shows the title as HTML
@@ -158,5 +183,94 @@ describe("View → HP Bars", () => {
     presenter.view = { ...presenter.view, hpBars: false };
     controller.applyView(presenter.view);
     expect(holders.hpBars.count).toBe(0);
+  });
+});
+
+describe("not healed before a hit", () => {
+  const raidwide = (offset: string, name: string) =>
+    ({ offset, type: DamageType.All, rawDamage: 30000, name, tags: [DefaultTags[1]] }) as any;
+
+  const setUp = () => {
+    const holders = createHolders();
+    const controller = createController(holders);
+    controller.addJob("WHM", "WHM");
+    controller.addJob("SCH", "SCH");
+    controller.setJobStats("WHM", { ...holders.jobs.get("WHM").stats, hp: 100000 });
+    controller.setJobStats("SCH", { ...holders.jobs.get("SCH").stats, hp: 100000 });
+    controller.addBossAttack("", raidwide("0:05", "first"));
+    controller.addBossAttack("", raidwide("0:10", "second"));
+    const presenter = (controller as any).presenterManager;
+    presenter.view = { ...presenter.view, hpBars: true };
+    controller.applyView(presenter.view);
+    const second = holders.bossAttacks.getByName("second")[0];
+    const redraw = () => controller.setSurvival(calculateMitigationForAllAttacks(holders));
+    const barOf = (jobId: string) => `hpbar_${jobId}_${Math.floor(second.startAsNumber / 1000)}`;
+    redraw();
+    return { holders, controller, second, redraw, barOf };
+  };
+
+  it("is marked by a click on the player's bar, and unmarked by another", () => {
+    const { controller, second, redraw, barOf } = setUp();
+
+    controller.clickHpBar(barOf("WHM"), false);
+    expect(second.attack.notHealed).toEqual(["WHM"]);
+
+    redraw();
+    controller.clickHpBar(barOf("WHM"), false);
+    // the list is gone, not left empty: the attack is as it was
+    expect("notHealed" in second.attack).toBe(false);
+  });
+
+  it("is marked for everyone the hit reaches with Ctrl+click", () => {
+    const { controller, second, barOf } = setUp();
+
+    controller.clickHpBar(barOf("SCH"), true);
+    expect([...second.attack.notHealed].sort()).toEqual(["SCH", "WHM"]);
+  });
+
+  it("is one step to undo", () => {
+    const { controller, second, barOf } = setUp();
+
+    controller.clickHpBar(barOf("WHM"), false);
+    controller.undo();
+    expect(second.attack.notHealed).toBeUndefined();
+  });
+
+  it("is set from the side panel, also with the bars off", () => {
+    const { holders, controller, second, redraw } = setUp();
+    const presenter = (controller as any).presenterManager;
+    presenter.view = { ...presenter.view, hpBars: false };
+    controller.applyView(presenter.view);
+
+    controller.setNotHealed(second.id, ["SCH"], true);
+    redraw();
+    expect(holders.hpBars.count).toBe(0);
+    const sch = calculateMitigationForAllAttacks(holders).get(second.id).mitigations.find((m) => m.id === "SCH");
+    expect(sch.startHp).toBeLessThan(100000);
+
+    controller.setNotHealed(second.id, ["SCH"], false);
+    expect(second.attack.notHealed).toBeUndefined();
+  });
+
+  it("does nothing for a bar it does not know", () => {
+    const { controller, second } = setUp();
+
+    controller.clickHpBar("hpbar_WHM_999", false);
+    expect(second.attack.notHealed).toBeUndefined();
+  });
+});
+
+describe("HP bars of hits not healed before", () => {
+  it("start from what the bar before left", () => {
+    const bars = play(
+      job("WAR", hp(100000)),
+      boss("0:05", "first", damage(30000), aoe),
+      boss("0:10", "second", damage(30000), aoe, notHealed("WAR"))
+    ).bars();
+    const second = bars.find((b) => b.attacks.includes("second"));
+
+    expect(second.notHealed).toBe(true);
+    expect(second.startHp).toBe(70000);
+    expect(hpBarParts(second).hp).toBeCloseTo(0.4, 5);
   });
 });

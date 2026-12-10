@@ -24,6 +24,10 @@ export type MitigationForAttack = {
   damage?: number;
   /** HP left after the hit, shields used first; 0 or less is a death. */
   hpLeft?: number;
+  /** HP before the hit: max HP, or what the previous hit left when the player was not healed. */
+  startHp?: number;
+  /** The player is not healed before this hit: it starts from what the previous hit left. */
+  notHealed?: boolean;
 };
 
 export type Warning = {

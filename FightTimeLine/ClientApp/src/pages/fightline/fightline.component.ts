@@ -162,6 +162,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
       const results = calculateMitigationForAllAttacks(this.visStorage.holders);
       this.visStorage.holders.warnings = Warnings.collectWarnings(this.visStorage.holders, results);
       this.fightLineController.phoneLayout = !!this.planArea?.compact;
+      this.fightLineController.hpBarHint = this.translate.instant(marker("fightline.hpBar.hint"));
       this.fightLineController.setSurvival(results);
       this.sidepanel?.refresh();
     }, WARNINGS_DELAY_MS);
@@ -189,6 +190,11 @@ export class FightLineComponent implements OnInit, OnDestroy {
 
   showWarnings() {
     this.setSidePanel("warnings");
+  }
+
+  /** A click on an HP bar: not healed before its hit; with Ctrl, for everyone the hit reaches. */
+  onHpBarClick(source: EventSource, event: { id: string; multi: boolean }) {
+    this.fightLineController.clickHpBar(event.id, event.multi);
   }
 
   onClickGroup(source: EventSource, event) {
@@ -1227,7 +1233,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
     dispatcher.on("bossTemplateSave").subscribe((value) => {
       const bossData = this.fightLineController
         .createSerializer()
-        .serializeBoss();
+        .serializeBoss(true);
 
       if (!bossData.id) {
         // the plan has no template of its own to save over
@@ -1289,8 +1295,12 @@ export class FightLineComponent implements OnInit, OnDestroy {
       this.fightLineController.toggleBossAttackPin(value);
     });
 
+    dispatcher.on("setNotHealed").subscribe((value) => {
+      this.fightLineController.setNotHealed(value.attackId, [value.jobId], value.notHealed);
+    });
+
     dispatcher.on("bossTemplateSaveAsNew").subscribe((value) =>
-      this.saveTemplateAsNew(value, this.fightLineController.createSerializer().serializeBoss())
+      this.saveTemplateAsNew(value, this.fightLineController.createSerializer().serializeBoss(true))
     );
 
     dispatcher.on("updateSettings").subscribe(() => {

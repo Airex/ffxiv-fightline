@@ -7,6 +7,7 @@ import {
   hp,
   job,
   jobs,
+  notHealed,
   play,
   shared,
   shieldsCarryOver,
@@ -223,6 +224,119 @@ describe("shields carried over between hits", () => {
     expect(deaths()).toEqual([]);
     // 100 000 HP and the 1 000 left do not
     expect(deaths(shieldsCarryOver)).toHaveLength(1);
+  });
+});
+
+describe("HP carried over between hits", () => {
+  const blm = job("BLM", hp(100000));
+  const at = (result: Result, jobId = "BLM") => of(result, jobId);
+
+  it("starts every hit from full HP when no hit is marked", () => {
+    const plan = play(
+      blm,
+      boss("0:05", "first", damage(30000), aoe),
+      boss("0:10", "second", damage(30000), aoe)
+    );
+    expect(at(plan.mitigate("second")).startHp).toBe(100000);
+    expect(at(plan.mitigate("second")).hpLeft).toBe(70000);
+    expect(at(plan.mitigate("second")).notHealed).toBeUndefined();
+  });
+
+  it("starts a marked hit from what the previous hit left", () => {
+    const plan = play(
+      blm,
+      boss("0:05", "first", damage(30000), aoe),
+      boss("0:10", "second", damage(30000), aoe, notHealed("BLM"))
+    );
+    const second = at(plan.mitigate("second"));
+    expect(second.notHealed).toBe(true);
+    expect(second.startHp).toBe(70000);
+    expect(second.hpLeft).toBe(40000);
+  });
+
+  it("goes on through a run of marked hits", () => {
+    const plan = play(
+      blm,
+      boss("0:05", "first", damage(30000), aoe),
+      boss("0:10", "second", damage(30000), aoe, notHealed("BLM")),
+      boss("0:15", "third", damage(30000), aoe, notHealed("BLM")),
+      boss("0:20", "healed", damage(30000), aoe)
+    );
+    expect(at(plan.mitigate("third")).hpLeft).toBe(10000);
+    // the run ends with a hit that is not marked
+    expect(at(plan.mitigate("healed")).startHp).toBe(100000);
+  });
+
+  it("kills with a hit only a player not healed dies to", () => {
+    const deaths = (...mods: Parameters<typeof boss>[2][]) =>
+      play(
+        blm,
+        boss("0:05", "first", damage(60000), aoe),
+        boss("0:10", "second", damage(60000), aoe, ...mods)
+      )
+        .warnings()
+        .filter((w) => w.type === "death" && w.jobId === "BLM");
+
+    expect(deaths()).toEqual([]);
+    expect(deaths(notHealed("BLM"))).toHaveLength(1);
+  });
+
+  it("leaves the players that are not marked at full HP", () => {
+    const plan = play(
+      blm,
+      job("SMN", hp(100000)),
+      boss("0:05", "first", damage(30000), aoe),
+      boss("0:10", "second", damage(30000), aoe, notHealed("SMN"))
+    );
+    const second = plan.mitigate("second");
+    expect(at(second, "SMN").startHp).toBe(70000);
+    expect(at(second, "BLM").startHp).toBe(100000);
+  });
+
+  it("goes on from a player's own previous hit, past hits that miss them", () => {
+    const plan = play(
+      job("WAR", hp(100000)),
+      blm,
+      boss("0:05", "raidwide", damage(30000), aoe),
+      boss("0:10", "buster", damage(50000), tb),
+      boss("0:15", "next", damage(1), aoe, notHealed("BLM"))
+    );
+    expect(at(plan.mitigate("next")).startHp).toBe(70000);
+  });
+
+  it("starts from full HP when a shield took the previous hit", () => {
+    const plan = play(
+      blm,
+      jobs.BLM("0:00", "Manaward"),
+      boss("0:05", "first", damage(6000), aoe),
+      boss("0:10", "second", damage(6000), aoe, notHealed("BLM"))
+    );
+    expect(at(plan.mitigate("second")).startHp).toBe(100000);
+  });
+
+  it("starts the first hit of a player from full HP, marked or not", () => {
+    const plan = play(blm, boss("0:05", "first", damage(30000), aoe, notHealed("BLM")));
+    expect(at(plan.mitigate("first")).startHp).toBe(100000);
+  });
+
+  it("takes the hits of one second as one, as the HP bars do", () => {
+    const plan = play(
+      blm,
+      boss("0:05", "a", damage(20000), aoe),
+      boss("0:05", "b", damage(20000), aoe),
+      boss("0:10", "next", damage(1), aoe, notHealed("BLM"))
+    );
+    expect(at(plan.mitigate("next")).startHp).toBe(60000);
+  });
+
+  it("works the same for one attack as for the whole plan", () => {
+    const plan = play(
+      blm,
+      boss("0:05", "first", damage(30000), aoe),
+      boss("0:10", "second", damage(30000), aoe, notHealed("BLM"))
+    );
+    const bar = plan.bars().find((b) => b.attacks.includes("second"));
+    expect(bar.startHp).toBe(at(plan.mitigate("second")).startHp);
   });
 });
 

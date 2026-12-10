@@ -150,6 +150,15 @@ export class SingleAttackComponent implements OnDestroy, ISidePanelComponent {
     this.dispatcher.dispatch("toggleAttackPin", this.it.id);
   }
 
+  /** The player is not healed before the attack: it hits from what the previous hit left. */
+  isNotHealed(jobId: string): boolean {
+    return !!this.it.attack.notHealed?.includes(jobId);
+  }
+
+  toggleNotHealed(jobId: string) {
+    this.dispatcher.dispatch("setNotHealed", { attackId: this.it.id, jobId, notHealed: !this.isNotHealed(jobId) });
+  }
+
   similarClick(attack: BossAttackMap) {
     this.dispatcher.dispatch("similarClick", attack.id);
   }
