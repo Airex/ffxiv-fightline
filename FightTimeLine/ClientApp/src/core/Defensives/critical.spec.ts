@@ -148,3 +148,29 @@ describe("Recitation", () => {
     expect(recitedFirst).toBeCloseTo(base, 0);
   });
 });
+
+describe("a critical Eukrasian Diagnosis", () => {
+  it("is put on its target", () => {
+    expect(shieldAt("WAR", jobs.SGE("0:05", "Eukrasian Diagnosis", target("WAR")))).toBeGreaterThan(0);
+    expect(shieldAt("SGE", jobs.SGE("0:05", "Eukrasian Diagnosis", target("WAR")))).toBe(0);
+  });
+
+  it("gives a bigger shield plus Differential Diagnosis, each 180% of the heal", () => {
+    const base = shieldAt("WAR", jobs.SGE("0:05", "Eukrasian Diagnosis", target("WAR")));
+    const crit = shieldAt("WAR", jobs.SGE("0:05", "Eukrasian Diagnosis", target("WAR"), critical));
+
+    expect(crit / base).toBeCloseTo(2 * 1.4, 2);
+  });
+
+  // Recitation is the Scholar's: it does nothing for the Sage
+  it("is not made critical by a Scholar's Recitation", () => {
+    const base = shieldAt("WAR", jobs.SGE("0:05", "Eukrasian Diagnosis", target("WAR")));
+    const withRecitation = shieldAt(
+      "WAR",
+      jobs.SCH("0:03", "Recitation"),
+      jobs.SGE("0:05", "Eukrasian Diagnosis", target("WAR"))
+    );
+
+    expect(withRecitation).toBeCloseTo(base, 0);
+  });
+});

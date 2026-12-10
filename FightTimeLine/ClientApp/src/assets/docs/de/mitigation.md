@@ -47,13 +47,15 @@ Die Zeile eines Spielers ist der Plan im schlimmsten Fall: Bei einem importierte
 
 Die Einstellung wird mit dem Plan gespeichert, sodass alle, die ihn öffnen oder mit dir planen, dieselben Tode sehen. Neue Pläne starten mit „An“. Pläne, die gespeichert wurden, bevor es die Einstellung gab, öffnen mit „Aus“, damit sich ihre Warnungen nicht ändern.
 
-## Kritische Heilungen
+## Schilde von Gelehrtem und Weisen
 
-Ein Schild aus einer Heilung, etwa der von Adloquium, ist größer, wenn die Heilung kritisch ist. Schalte **Kritisch** im Seitenbereich des Einsatzes ein.
+Ein Schild aus einer Heilung ist ein Anteil dieser Heilung: Er wächst mit den Werten des Heilers und mit Heilungs-Buffs.
 
-- Ein kritisches Adloquium oder eine kritische Manifestation gibt außerdem einen zweiten, gleich großen Schild, nur dem Ziel. Dislokation verteilt den ersten Schild, nicht den zweiten.
-- Nach **Raffinesse** ist das erste Adloquium, die erste Manifestation, Konzentration, Unbezwingbarkeit oder Weise Voraussicht von selbst kritisch. Sein Schalter **Kritisch** ist an und lässt sich nicht ändern.
-- Wie viel größer, hängt vom Wert **Critical Hit** des Heilers ab, unter **Heilungen und Schilde** in den Werten des Jobs. Ein Wert unter dem Grundwert der Stufe zählt als Grundwert: Eine kritische Heilung ist dann 1,4-mal so groß wie eine normale.
+- **Spreadlo**: Setze Dislokation des Gelehrten nach ein Adloquium, solange dessen Schild noch besteht (30 s). Die Gruppe bekommt denselben Schild, von Dislokation bis zum Ende des Schilds von Adloquium. Der Plan verteilt ihn für die Treffer nach Dislokation auf alle Spieler.
+- **Critlo**: Ein kritisches Adloquium (oder Manifestation unter Seraphismus) gibt einen größeren Schild und dazu einen zweiten, gleich großen Schild, nur dem Ziel. Dislokation verteilt den ersten, nicht den zweiten. Schalte **Kritisch** im Seitenbereich des Adloquium ein.
+- **Raffinesse**: Das erste Adloquium, die erste Manifestation, Konzentration, Unbezwingbarkeit oder Weise Voraussicht danach ist von selbst kritisch. Sein Schalter **Kritisch** ist an und lässt sich nicht ändern.
+- **Weiser**: Eine kritische Eukratische Diagnose gibt einen größeren Schild und dazu einen zweiten, gleich großen Schild. Wähle ihr **Ziel** und schalte **Kritisch** in ihrem Seitenbereich ein.
+- Wie viel größer eine kritische Heilung ist, hängt vom Wert **Critical Hit** des Heilers ab, unter **Heilungen und Schilde** in den Werten des Jobs. Ein Wert unter dem Grundwert der Stufe zählt als Grundwert: Eine kritische Heilung ist dann 1,4-mal so groß wie eine normale.
 
 ## HP über mehrere Treffer
 

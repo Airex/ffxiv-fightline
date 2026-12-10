@@ -15,7 +15,7 @@ import {
 import { withHealerSharedAbilities } from "./shared";
 import { abilityTrait, updateCooldown } from "./traits";
 import { AllowOverlapStrategy } from "../../core/Overlap";
-import { isCriticalUse } from "../../core/Defensives/critical";
+import { CriticalShieldModifier } from "../../core/Defensives/critical";
 
 class DeploymentTacticsModifier implements IMitigator {
   /** Shown in the help's mitigation reference. */
@@ -50,16 +50,9 @@ class DeploymentTacticsModifier implements IMitigator {
  * Catalyze: a critical Adloquium (or Manifestation) grants a second barrier of 180% of the heal,
  * on its target only. Deployment Tactics spreads Galvanize, not Catalyze (Patch 7.5 job guide).
  */
-class CatalyzeModifier implements IMitigator {
+class CatalyzeModifier extends CriticalShieldModifier {
   /** Shown in the help's mitigation reference. */
   static readonly noteKey = marker("help.reference.note.catalyze");
-  constructor(private value: number) {}
-  apply(context: MitigationVisitorContext) {
-    const use = context.holders.itemUsages.get(context.sourceAbilityId);
-    if (isCriticalUse(context.holders, use)) {
-      context.addAbsorbFromAbilityForTarget(this.value);
-    }
-  }
 }
 
 /** The abilities Recitation makes critical (Patch 7.5 job guide; Manifestation is Seraphism's Adloquium). */

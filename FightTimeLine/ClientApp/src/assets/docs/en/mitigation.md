@@ -47,13 +47,15 @@ A player's line is the plan, at its worst case: for an imported attack, the atta
 
 The setting is kept with the plan, so everyone who opens it or plans with you sees the same deaths. New plans start with it on. Plans saved before it existed open with it off, so their warnings do not change.
 
-## Critical heals
+## Scholar and Sage shields
 
-A shield that comes from a heal, such as Adloquium's Galvanize, is bigger when the heal is critical. Turn on **Critical** in the side panel of the ability's use.
+A shield that comes from a heal is a share of that heal, so it grows with the healer's stats and with healing buffs.
 
-- A critical Adloquium or Manifestation also grants Catalyze, a second shield of the same size, on its target only. Deployment Tactics spreads Galvanize, not Catalyze.
-- After **Recitation**, the first Adloquium, Manifestation, Concitation, Indomitability or Excogitation is critical by itself. Its **Critical** switch shows on and cannot be changed.
-- How much bigger depends on the healer's **Critical hit** stat, under **Heals and shields** in the job's stats. A value below the level's base counts as the base: a critical heal is then 1.4 times a normal one.
+- **Spreadlo**: place Scholar Deployment Tactics after an Adloquium, while its Galvanize is still on (30 s). The party gets the same Galvanize, from Deployment Tactics until the Adloquium's shield ends. The plan spreads it to every player for the hits after Deployment Tactics.
+- **Critlo**: a critical Adloquium (or Manifestation, under Seraphism) gives a bigger Galvanize, plus Catalyze, a second shield of the same size, on its target only. Deployment Tactics spreads Galvanize, not Catalyze. Turn on **Critical** in the side panel of the Adloquium.
+- **Recitation**: the first Adloquium, Manifestation, Concitation, Indomitability or Excogitation after it is critical by itself. Its **Critical** switch shows on and cannot be changed.
+- **Sage**: a critical Eukrasian Diagnosis gives a bigger shield, plus Differential Diagnosis, a second shield of the same size. Pick its **Target** and turn on **Critical** in its side panel.
+- How much bigger a critical heal is depends on the healer's **Critical hit** stat, under **Heals and shields** in the job's stats. A value below the level's base counts as the base: a critical heal is then 1.4 times a normal one.
 
 ## HP across hits
 

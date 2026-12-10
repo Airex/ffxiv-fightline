@@ -1,6 +1,6 @@
 import { Holders } from "../Holders";
 import { AbilityUsageMap } from "../Maps";
-import { IJobStats, SettingsEnum } from "../Models";
+import { IJobStats, IMitigator, MitigationVisitorContext, SettingsEnum } from "../Models";
 import { levelModifiers } from "./jobValues";
 
 /*
@@ -65,4 +65,19 @@ export function isCriticalUse(holders: Holders, usage: AbilityUsageMap | undefin
   }
   const setting = usage.getSettingData(SettingsEnum.Critical)?.value;
   return setting === true || setting === "true" || !!guaranteedCriticalBy(holders, usage);
+}
+
+/**
+ * The second barrier a critical heal grants, as Scholar Catalyze or Sage Differential Diagnosis:
+ * a share of the (critical) heal, on the use's target only, and nothing when the use is not
+ * critical. A job's subclass gives it the note the help's reference shows.
+ */
+export class CriticalShieldModifier implements IMitigator {
+  constructor(private value: number) {}
+  apply(context: MitigationVisitorContext) {
+    const use = context.holders.itemUsages.get(context.sourceAbilityId);
+    if (isCriticalUse(context.holders, use)) {
+      context.addAbsorbFromAbilityForTarget(this.value);
+    }
+  }
 }

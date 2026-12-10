@@ -47,13 +47,15 @@ La ligne d'un joueur est le plan, dans le pire des cas : pour une attaque import
 
 Le réglage est enregistré avec le plan : tous ceux qui l'ouvrent ou planifient avec vous voient les mêmes morts. Les nouveaux plans démarrent avec le réglage activé. Les plans enregistrés avant son existence s'ouvrent avec le réglage désactivé, pour que leurs avertissements ne changent pas.
 
-## Soins critiques
+## Boucliers de l'érudit et du sage
 
-Un bouclier qui vient d'un soin, comme celui de Traité du réconfort, est plus grand quand le soin est critique. Activez **Critique** dans le panneau latéral de l'utilisation.
+Un bouclier qui vient d'un soin est une part de ce soin : il grandit avec les statistiques du soigneur et avec les bonus de soin.
 
-- Un Traité du réconfort ou une Manifestation critique donne aussi un second bouclier de même taille, sur sa cible seulement. Stratagème du déploiement étend le premier, pas le second.
-- Après **Récitation**, le premier Traité du réconfort, Manifestation, Traité de la concentration, Traité de la persévérance ou Traité de l'excogitation est critique de lui-même. Son interrupteur **Critique** est activé et ne peut pas être changé.
-- La taille dépend de la statistique **Coup critique** du soigneur, dans **Soins et boucliers** des statistiques du job. Une valeur sous la base du niveau compte comme la base : un soin critique vaut alors 1,4 fois un soin normal.
+- **Spreadlo** : placez Stratagème du déploiement de l'érudit après un Traité du réconfort, tant que son bouclier est actif (30 s). Le groupe reçoit le même bouclier, de Stratagème du déploiement jusqu'à la fin de celui du Traité du réconfort. Le plan l'étend à chaque joueur pour les coups après Stratagème du déploiement.
+- **Critlo** : un Traité du réconfort critique (ou Manifestation, sous Séraphisme) donne un bouclier plus grand, et un second de même taille, sur sa cible seulement. Stratagème du déploiement étend le premier, pas le second. Activez **Critique** dans le panneau latéral du Traité du réconfort.
+- **Récitation** : le premier Traité du réconfort, Manifestation, Traité de la concentration, Traité de la persévérance ou Traité de l'excogitation après elle est critique de lui-même. Son interrupteur **Critique** est activé et ne peut pas être changé.
+- **Sage** : une Diagnosis eucrasique critique donne un bouclier plus grand, et un second de même taille. Choisissez sa **Cible** et activez **Critique** dans son panneau latéral.
+- La taille d'un soin critique dépend de la statistique **Coup critique** du soigneur, dans **Soins et boucliers** des statistiques du job. Une valeur sous la base du niveau compte comme la base : un soin critique vaut alors 1,4 fois un soin normal.
 
 ## PV sur plusieurs coups
 
