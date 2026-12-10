@@ -20,7 +20,9 @@ Pour vous connecter ou créer un compte, cliquez sur **Se connecter** en haut à
 
 ## Partager un plan
 
-Copiez le lien depuis la barre d'adresse et envoyez-le.
+**Menu → Copier le lien** met le lien du plan dans le presse-papiers : envoyez-le à votre groupe. Dans un tableau, il copie le lien de ce tableau. Vous pouvez aussi copier le lien depuis la barre d'adresse.
+
+Un nouveau plan reçoit un autre lien la première fois qu'il est enregistré : **Copier le lien** est donc grisé jusque-là. Enregistrez d'abord le plan, pour que les personnes à qui vous envoyez le lien restent dans le même plan que vous.
 
 > **Toute personne qui a le lien peut ouvrir le plan et le modifier.** Gardez-le au sein de votre groupe. Pour partager une version que les autres ne doivent pas modifier, utilisez d'abord **Enregistrer une copie** et partagez le lien de la copie.
 

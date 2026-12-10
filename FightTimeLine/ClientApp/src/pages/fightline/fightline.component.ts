@@ -69,13 +69,15 @@ import { calculateMitigationForAllAttacks, getTimeGoodAbilityToUse } from "src/c
 import { ChangeBossAttackCommand } from "src/core/commands/ChangeBossAttackCommand";
 import { visibleFrameTemplate } from "src/core/Frame";
 import { SettingsSectionId } from "src/dialogs/settingsDialog/settings.model";
-import { MenuCommand } from "./menu/menu.model";
+import { MenuCommand, MenuCommandId, unavailableCommands } from "./menu/menu.model";
 import {
   BossTemplatesHost,
   clearAbilityUses,
+  copyPlanLink,
   exportPlan,
   handleBossTemplates,
   importBossAttacks,
+  planLink,
   prepareSave,
   serializeForSave,
 } from "./planCommands";
@@ -421,6 +423,15 @@ export class FightLineComponent implements OnInit, OnDestroy {
   }
 
   /** What the menu of the top bar asks for. */
+  /**
+   * What the menu cannot do now: Copy link until the plan has the link it keeps. A new plan
+   * gets another one when it is saved the first time, so the link of the draft would leave
+   * the others behind.
+   */
+  get menuDisabled(): readonly MenuCommandId[] {
+    return unavailableCommands({ linkReady: !!(this.fightId && this.fightLineController?.data.fight?.id) });
+  }
+
   onMenu(command: MenuCommand): void {
     switch (command.id) {
       case "new":
@@ -429,6 +440,9 @@ export class FightLineComponent implements OnInit, OnDestroy {
         return this.load();
       case "save":
         return this.saveFight();
+      case "copyLink":
+        copyPlanLink(planLink(location.origin, this.fightId), navigator.clipboard, this.notification, this.translate);
+        return;
       case "export":
         return this.exportData();
       case "bossTemplates":

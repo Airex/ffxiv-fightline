@@ -91,13 +91,15 @@ import {
 } from "./tableview.model";
 import { ToolbarComponent } from "../../components/toolbar/toolbar.component";
 import { MenuComponent } from "../fightline/menu/menu.component";
-import { MenuCommand, MenuCommandId, TableTemplate, tableTemplateOf } from "../fightline/menu/menu.model";
+import { MenuCommand, MenuCommandId, TableTemplate, tableTemplateOf, unavailableCommands } from "../fightline/menu/menu.model";
 import {
   BossTemplatesHost,
   clearAbilityUses,
+  copyPlanLink,
   exportPlan,
   handleBossTemplates,
   importBossAttacks,
+  planLink,
   prepareSave,
   serializeForSave,
 } from "../fightline/planCommands";
@@ -218,8 +220,16 @@ export class TableViewComponent implements OnInit, OnDestroy {
   /** while the picture is made the table is drawn whole: these are its rows */
   captureRows: RowView[] | null = null;
   readonly canCopyImage = canCopyImage();
-  /** what the menu cannot do now: there is no picture of a table without rows */
-  menuDisabled: MenuCommandId[] = [];
+  /** there is no picture of a table without rows */
+  private imageReady = false;
+
+  /** What the menu cannot do now: Copy link before the plan has its link, Image without rows. */
+  get menuDisabled(): readonly MenuCommandId[] {
+    return unavailableCommands({
+      linkReady: !!(this.fightId && this.fightLineController?.data.fight?.id),
+      imageReady: this.imageReady,
+    });
+  }
   /** the table drawn for a picture scrolls neither way: it is all in it */
   readonly captureScroll = { x: null, y: null };
   pagesize = Number.MAX_VALUE;
@@ -362,10 +372,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
 
       return visible;
     });
-    const imageReady = this.filtered.length > 0;
-    if (imageReady !== !this.menuDisabled.length) {
-      this.menuDisabled = imageReady ? [] : ["image"];
-    }
+    this.imageReady = this.filtered.length > 0;
   }
 
   createCellFilter() {
@@ -579,6 +586,11 @@ export class TableViewComponent implements OnInit, OnDestroy {
         return this.openLoad();
       case "save":
         return this.save();
+      case "copyLink":
+        if (this.fightId) {
+          copyPlanLink(planLink(location.origin, this.fightId, this.template), navigator.clipboard, this.notification, this.translate);
+        }
+        return;
       case "export":
         return exportPlan(this.fightLineController);
       case "bossTemplates":

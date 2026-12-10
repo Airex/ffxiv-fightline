@@ -2,8 +2,10 @@ import { of, throwError } from "rxjs";
 import { DispatcherPayloads, DispatcherService } from "../../services/dispatcher.service";
 import {
   BossTemplatesHost,
+  copyPlanLink,
   handleBossTemplates,
   importBossAttacks,
+  planLink,
   prepareSave,
   serializeForSave,
 } from "./planCommands";
@@ -187,5 +189,51 @@ describe("planCommands", () => {
       expect(close).not.toHaveBeenCalled();
       expect(loadingClosed).toHaveBeenCalled();
     });
+  });
+});
+
+describe("the link of a plan", () => {
+  it("opens the timeline, or the table the plan is open as", () => {
+    expect(planLink("https://ftl.example", "3f2a")).toBe("https://ftl.example/3f2a");
+    expect(planLink("https://ftl.example", "3f2a", "damageTaken")).toBe("https://ftl.example/table/3f2a/damageTaken");
+  });
+
+  it("keeps an id that is not a plain word in one piece", () => {
+    expect(planLink("https://ftl.example", "a/b")).toBe("https://ftl.example/a%2Fb");
+  });
+});
+
+describe("Copy link", () => {
+  const translate = { instant: (key: string) => key };
+  let notification: { info: jest.Mock; warn: jest.Mock };
+
+  beforeEach(() => {
+    notification = { info: jest.fn(), warn: jest.fn() };
+  });
+
+  it("puts the link on the clipboard and says that whoever opens it can change the plan", async () => {
+    const clipboard = { writeText: jest.fn(() => Promise.resolve()) };
+
+    expect(await copyPlanLink("https://ftl.example/3f2a", clipboard, notification, translate)).toBe(true);
+
+    expect(clipboard.writeText).toHaveBeenCalledWith("https://ftl.example/3f2a");
+    expect(notification.info).toHaveBeenCalledWith("fightline.copyLink.done", expect.any(Number));
+    expect(notification.warn).not.toHaveBeenCalled();
+  });
+
+  it("says to copy the link from the address bar when the browser does not allow it", async () => {
+    const clipboard = { writeText: jest.fn(() => Promise.reject(new Error("denied"))) };
+
+    expect(await copyPlanLink("https://ftl.example/3f2a", clipboard, notification, translate)).toBe(false);
+
+    expect(notification.warn).toHaveBeenCalledWith("fightline.copyLink.failed", expect.any(Number));
+    expect(notification.info).not.toHaveBeenCalled();
+  });
+
+  // an address that is not https, where browsers have no clipboard for pages
+  it("says the same where the browser has no clipboard", async () => {
+    expect(await copyPlanLink("http://ftl.example/3f2a", undefined, notification, translate)).toBe(false);
+
+    expect(notification.warn).toHaveBeenCalledWith("fightline.copyLink.failed", expect.any(Number));
   });
 });

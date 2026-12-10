@@ -4,7 +4,7 @@ import { marker } from "@biesbjerg/ngx-translate-extract-marker";
 export type TableTemplate = "defence" | "descriptive" | "mitigations" | "mitWithAbilities" | "damageTaken";
 
 export type MenuCommandId =
-  | "new" | "load" | "save" | "export" | "bossTemplates" | "clearUses"
+  | "new" | "load" | "save" | "copyLink" | "export" | "bossTemplates" | "clearUses"
   | "tableView" | "openTimeline" | "image" | "fflogsImport" | "fflogsBossAttacks";
 
 /** What the menu asks the page to do. */
@@ -58,6 +58,12 @@ const PLAN_COMMANDS: readonly MenuItem[] = [
     labelKey: marker("fightline.toolbar.menu.save"),
     hintKey: marker("fightline.toolbar.menu.hint.save"),
     signedOutHintKey: marker("fightline.toolbar.menu.hint.saveSignedOut")
+  },
+  {
+    id: "copyLink", icon: "link",
+    labelKey: marker("fightline.toolbar.menu.copyLink"),
+    hintKey: marker("fightline.toolbar.menu.hint.copyLink"),
+    disabledHintKey: marker("fightline.toolbar.menu.hint.copyLinkUnsaved")
   },
   {
     id: "export", icon: "download",
@@ -224,6 +230,28 @@ export function menuGroups(
         return i;
       })
     }));
+}
+
+const unavailable = new Map<string, readonly MenuCommandId[]>();
+
+/**
+ * The commands greyed out for the state of the page: Copy link until the plan has the link it
+ * keeps, Image for a table without rows. The same state gives the same list, so a page can
+ * hand it to the menu on every check of its template.
+ */
+export function unavailableCommands(state: { linkReady: boolean; imageReady?: boolean }): readonly MenuCommandId[] {
+  const ids: MenuCommandId[] = [];
+  if (!state.linkReady) {
+    ids.push("copyLink");
+  }
+  if (state.imageReady === false) {
+    ids.push("image");
+  }
+  const key = ids.join();
+  if (!unavailable.has(key)) {
+    unavailable.set(key, ids);
+  }
+  return unavailable.get(key);
 }
 
 // characters a file name cannot have on one system or another, and those that are not shown

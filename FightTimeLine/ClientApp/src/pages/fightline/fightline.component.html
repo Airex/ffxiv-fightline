@@ -3,6 +3,7 @@
     <planMenu
       [showImport]="gameService.showImport"
       [signedIn]="authenticationService.authenticated"
+      [disabled]="menuDisabled"
       (command)="onMenu($event)"
     ></planMenu>
   </span>
