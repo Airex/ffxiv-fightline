@@ -905,5 +905,8 @@
 	"tableview.image.failed": "The image could not be made. Try again, or with fewer rows.",
 	"tableview.actions.removeJob": "Remove job",
 	"fightline.toolbar.addjob.party.removeMember": "In the plan. Click to remove {{name}}",
-	"fightline.toolbar.addjob.party.removed": "Member removed: {{name}}."
+	"fightline.toolbar.addjob.party.removed": "Member removed: {{name}}.",
+	"fightline.toolbar.addAttack": "Attack",
+	"fightline.toolbar.addAttack.hint": "Add a boss attack, 10 seconds after the last one",
+	"fightline.bossArea.emptyHint": "No boss attacks yet. Double-click the boss row at the time of an attack to add it, or click + Attack in the top bar."
 }

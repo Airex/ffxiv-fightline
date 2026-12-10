@@ -80,6 +80,14 @@ export class BaseHolder<TK, TI, T extends IBaseHolderItem<TK>> {
     return this.values;
   }
 
+  /** True when the holder has no items. */
+  get isEmpty(): boolean {
+    for (const _ in this.items) {
+      return false;
+    }
+    return true;
+  }
+
   getIds(): TK[] {
     return Object.keys(this.items) as any[];
   }

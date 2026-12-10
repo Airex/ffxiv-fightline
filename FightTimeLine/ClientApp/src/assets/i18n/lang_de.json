@@ -905,5 +905,8 @@
 	"tableview.image.failed": "Das Bild konnte nicht erstellt werden. Versuche es erneut oder mit weniger Zeilen.",
 	"tableview.actions.removeJob": "Job entfernen",
 	"fightline.toolbar.addjob.party.removeMember": "Im Plan. Klicke, um {{name}} zu entfernen",
-	"fightline.toolbar.addjob.party.removed": "Entferntes Mitglied: {{name}}."
+	"fightline.toolbar.addjob.party.removed": "Entferntes Mitglied: {{name}}.",
+	"fightline.toolbar.addAttack": "Angriff",
+	"fightline.toolbar.addAttack.hint": "Fügt einen Boss-Angriff hinzu, 10 Sekunden nach dem letzten",
+	"fightline.bossArea.emptyHint": "Noch keine Boss-Angriffe. Doppelklicke auf die Boss-Zeile zur Zeit eines Angriffs, um ihn hinzuzufügen, oder klicke oben auf + Angriff."
 }

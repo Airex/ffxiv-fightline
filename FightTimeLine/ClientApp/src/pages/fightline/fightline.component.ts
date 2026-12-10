@@ -408,6 +408,17 @@ export class FightLineComponent implements OnInit, OnDestroy {
     );
   }
 
+  /** "+ Attack" of the top bar: the attack dialog, then the new attack selected and in view. */
+  newBossAttack(): void {
+    this.fightLineController.newBossAttack(undefined, (id) =>
+      // after the timeline has drawn the new item
+      setTimeout(() => {
+        this.planArea.selectBossAttacks([id]);
+        this.sidepanel.setItems(this.fightLineController.getItems([id]));
+      })
+    );
+  }
+
   /** What the menu of the top bar asks for. */
   onMenu(command: MenuCommand): void {
     switch (command.id) {

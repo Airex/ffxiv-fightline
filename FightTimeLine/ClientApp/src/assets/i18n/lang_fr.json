@@ -905,5 +905,8 @@
 	"tableview.image.failed": "L'image n'a pas pu être créée. Réessayez, ou avec moins de lignes.",
 	"tableview.actions.removeJob": "Retirer le job",
 	"fightline.toolbar.addjob.party.removeMember": "Dans le plan. Cliquez pour retirer {{name}}",
-	"fightline.toolbar.addjob.party.removed": "Membre retiré : {{name}}."
+	"fightline.toolbar.addjob.party.removed": "Membre retiré : {{name}}.",
+	"fightline.toolbar.addAttack": "Attaque",
+	"fightline.toolbar.addAttack.hint": "Ajoute une attaque du boss, 10 secondes après la dernière",
+	"fightline.bossArea.emptyHint": "Pas encore d’attaque du boss. Double-cliquez sur la ligne du boss au moment d’une attaque pour l’ajouter, ou cliquez sur + Attaque en haut."
 }

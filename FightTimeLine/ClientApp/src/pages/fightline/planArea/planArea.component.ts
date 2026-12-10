@@ -27,6 +27,7 @@ import {
 } from "./planArea.model";
 import { KeyHandlerDirective } from "../../../helpers/keyHandler.directive";
 import { NzSplitterComponent, NzSplitterPanelComponent } from "ng-zorro-antd/splitter";
+import { TranslatePipe } from "@ngx-translate/core";
 
 export type ActionName =
   | "delete"
@@ -63,7 +64,7 @@ export interface ICustomTimeActions {
     changeDetection: ChangeDetectionStrategy.Eager,
     // one registry of timelines per page: no other code reaches them
     providers: [VisTimelineService],
-    imports: [KeyHandlerDirective, NzSplitterComponent, NzSplitterPanelComponent, VisTimelineDirective]
+    imports: [KeyHandlerDirective, NzSplitterComponent, NzSplitterPanelComponent, VisTimelineDirective, TranslatePipe]
 })
 export class PlanAreaComponent
   implements OnInit, OnDestroy, ICustomTimeActions
@@ -89,6 +90,12 @@ export class PlanAreaComponent
     ? BOSS_AREA_SIZE.compact
     : BOSS_AREA_SIZE.regular;
   subs: any[] = [];
+
+  /** A plan with no boss attacks says in the boss row how to add one (not on a phone, where the plan is read). */
+  get showEmptyBossHint(): boolean {
+    return !this.compact && !!this.visStorage.holders?.bossAttacks.isEmpty;
+  }
+
   visTimeline = "timeLineMain";
   visTimelineBoss = "timeLineBoss";
   playerContainer: ITimelineContainer;

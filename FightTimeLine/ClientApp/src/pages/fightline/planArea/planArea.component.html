@@ -1,7 +1,7 @@
 <div class="main-content" keyHandler (command)="onCommand($event)">
   <nz-splitter nzLayout="vertical" class="plan-split">
     <nz-splitter-panel [nzDefaultSize]="bossAreaSize + '%'" nzMin="10%" nzMax="50%">
-      <div style="width: 100%; height: 100%">
+      <div class="boss-area">
         <div
           class="boss-timeline"
           [visTimeline]="visTimelineBoss"
@@ -11,6 +11,12 @@
           [visTimelineOptions]="optionsBoss"
           (initialized)="timelineBossInitialized()"
         ></div>
+        <!-- Says how to add the first attack. It lets clicks through to the timeline under it -->
+        @if (showEmptyBossHint) {
+          <div class="boss-empty-hint noselect" aria-live="polite">
+            {{ "fightline.bossArea.emptyHint" | translate }}
+          </div>
+        }
       </div>
     </nz-splitter-panel>
     <nz-splitter-panel nzMin="50%">

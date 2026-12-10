@@ -2,7 +2,7 @@
 
 ## Adding and editing an attack
 
-Double-click an empty spot of the boss row to add an attack, or double-click an existing attack to edit it. The **Attack** tab of the dialog has (the cursor starts in the name):
+Double-click an empty spot of the boss row to add an attack, or double-click an existing attack to edit it. **+ Attack** in the top bar adds one 10 seconds after the last attack, then selects it. While the plan has no attacks, the boss row says how to add the first. The **Attack** tab of the dialog has (the cursor starts in the name):
 
 | Field | Meaning |
 | --- | --- |

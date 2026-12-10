@@ -34,6 +34,28 @@
   background: var(--accent, #1677ff);
 }
 
+/* The boss row, with the hint of an empty plan over it */
+.boss-area {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+/* Over the time area of the boss row, right of its label column (173px, see styles.css) */
+.boss-empty-hint {
+  position: absolute;
+  top: 50%;
+  left: 173px;
+  right: 0;
+  transform: translateY(-50%);
+  padding: 0 16px;
+  text-align: center;
+  color: var(--tl-muted, rgba(0, 0, 0, 0.45));
+  font-size: 13px;
+  pointer-events: none;
+  z-index: 1;
+}
+
 .example-container {
   min-width: 100% !important;
   width: 100% !important;

@@ -905,5 +905,8 @@
 	"tableview.image.failed": "无法生成图片。请重试，或减少行数。",
 	"tableview.actions.removeJob": "移除职业",
 	"fightline.toolbar.addjob.party.removeMember": "已在方案中。点击即可移除{{name}}",
-	"fightline.toolbar.addjob.party.removed": "已移除成员：{{name}}。"
+	"fightline.toolbar.addjob.party.removed": "已移除成员：{{name}}。",
+	"fightline.toolbar.addAttack": "技能",
+	"fightline.toolbar.addAttack.hint": "在最后一个BOSS技能的10秒后添加BOSS技能",
+	"fightline.bossArea.emptyHint": "还没有BOSS技能。在技能的时间处双击BOSS行即可添加，或点击顶部的“+ 技能”。"
 }

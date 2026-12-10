@@ -183,6 +183,78 @@ describe("FightTimeLineController boss attacks", () => {
   });
 });
 
+describe("FightTimeLineController.newBossAttack", () => {
+  /** A plan whose attack dialog returns `answer` and records the attack it was opened with. */
+  function withDialog(answer: Partial<IBossAbility> | undefined) {
+    const fightLine = createFightLine();
+    const opened: IBossAbility[] = [];
+    (fightLine.controller as any).dialogCallBacks = {
+      openBossAttackAddDialog: (attack: IBossAbility, cb: (r: any) => void) => {
+        opened.push(attack);
+        cb(answer && { data: { ...attack, type: DamageType.Physical, ...answer } });
+      },
+    };
+    return { ...fightLine, opened };
+  }
+
+  it("opens the dialog at the pull when the plan has no attacks, and adds the attack as one undo step", () => {
+    const fightLine = withDialog({ name: "Opener" });
+    const added: string[] = [];
+    expect(fightLine.holders.bossAttacks.isEmpty).toBe(true);
+
+    fightLine.controller.newBossAttack(undefined, (id) => added.push(id));
+
+    expect(fightLine.opened.map((a) => a.offset)).toEqual(["00:00"]);
+    expect(added).toHaveLength(1);
+    expect(fightLine.holders.bossAttacks.get(added[0]).attack.name).toBe("Opener");
+    expect(fightLine.holders.bossAttacks.isEmpty).toBe(false);
+
+    fightLine.controller.undo();
+    expect(fightLine.holders.bossAttacks.isEmpty).toBe(true);
+  });
+
+  it("opens the dialog 10 seconds after the last attack", () => {
+    const fightLine = withDialog(undefined);
+    addAttack(fightLine, { offset: "1:05" as any });
+    addAttack(fightLine, { offset: "0:30" as any });
+
+    fightLine.controller.newBossAttack();
+
+    expect(fightLine.opened.map((a) => a.offset)).toEqual(["01:15"]);
+  });
+
+  it("adds nothing when the dialog is cancelled", () => {
+    const fightLine = withDialog(undefined);
+    const added: string[] = [];
+
+    fightLine.controller.newBossAttack(undefined, (id) => added.push(id));
+
+    expect(added).toEqual([]);
+    expect(fightLine.holders.bossAttacks.isEmpty).toBe(true);
+  });
+
+  it("uses the time it is given, without its milliseconds, and opens nothing before the pull", () => {
+    const fightLine = withDialog(undefined);
+    const at = Utils.getDateFromOffset("0:42");
+    at.setMilliseconds(600);
+
+    fightLine.controller.newBossAttack(at);
+    fightLine.controller.newBossAttack(Utils.getDateFromOffset("-0:05"));
+
+    expect(fightLine.opened.map((a) => a.offset)).toEqual(["00:42"]);
+    expect(at.getMilliseconds()).toBe(600);
+  });
+
+  it("is what a double click on an empty spot of the boss row opens", () => {
+    const fightLine = withDialog({ name: "Clicked" });
+
+    fightLine.controller.notifyDoubleClick(undefined, undefined, Utils.getDateFromOffset("0:20"));
+
+    expect(fightLine.opened.map((a) => a.offset)).toEqual(["00:20"]);
+    expect(fightLine.holders.bossAttacks.getAll().map((a) => a.attack.name)).toEqual(["Clicked"]);
+  });
+});
+
 describe("FightTimeLineController ability usages", () => {
   it("undoes an arrow key move of a usage", () => {
     const fightLine = createFightLine();

@@ -49,6 +49,7 @@ import {
   UndoRedoController,
 } from "./UndoRedo";
 import { Utils, addSeconds, startOffsetConst } from "./Utils";
+import { timeForNewAttack } from "./TableActions";
 import { Holders } from "./Holders";
 import {
   AbilityMap,
@@ -578,6 +579,29 @@ export class FightTimeLineController {
     );
   }
 
+  /**
+   * Opens the dialog for a new boss attack and adds what it returns, as one step to undo.
+   * The attack starts at `time`; without one, 10 seconds after the last attack, or at the pull.
+   * Nothing opens for a time before the pull. `added` gets the id of the new attack.
+   */
+  newBossAttack(time?: Date, added?: (id: string) => void): void {
+    const at = new Date(time ?? timeForNewAttack(this.holders));
+    at.setMilliseconds(0);
+    if (at < new Date(startOffsetConst)) {
+      return;
+    }
+    this.dialogCallBacks.openBossAttackAddDialog(
+      { offset: Utils.formatTime(at) },
+      (result) => {
+        if (result) {
+          const id = this.idgen.getNextId(M.EntryType.BossAttack);
+          this.addBossAttack(id, result.data);
+          added?.(id);
+        }
+      }
+    );
+  }
+
   /** The boss, party and attacks of the plan, for its recent entry. */
   summary(): IPlanSummary {
     return summarizePlan({
@@ -651,19 +675,7 @@ export class FightTimeLineController {
     time.setMilliseconds(0);
 
     if (group === this.bossGroup || !group) {
-      if (time >= new Date(startOffsetConst)) {
-        this.dialogCallBacks.openBossAttackAddDialog(
-          { offset: Utils.formatTime(time) },
-          (result) => {
-            if (result) {
-              this.addBossAttack(
-                this.idgen.getNextId(M.EntryType.BossAttack),
-                result.data
-              );
-            }
-          }
-        );
-      }
+      this.newBossAttack(time);
     } else {
       const map = this.holders.abilities.get(group);
       if (map) {

@@ -2,7 +2,7 @@
 
 ## Einen Angriff hinzufügen und bearbeiten
 
-Doppelklicke auf eine leere Stelle der Boss-Zeile, um einen Angriff hinzuzufügen, oder doppelklicke auf einen vorhandenen Angriff, um ihn zu bearbeiten. Der Reiter **Angriff** des Dialogs enthält (der Cursor steht im Namen):
+Doppelklicke auf eine leere Stelle der Boss-Zeile, um einen Angriff hinzuzufügen, oder doppelklicke auf einen vorhandenen Angriff, um ihn zu bearbeiten. **+ Angriff** oben fügt einen Angriff 10 Sekunden nach dem letzten hinzu und wählt ihn aus. Solange der Plan keine Angriffe hat, sagt die Boss-Zeile, wie du den ersten hinzufügst. Der Reiter **Angriff** des Dialogs enthält (der Cursor steht im Namen):
 
 | Feld | Bedeutung |
 | --- | --- |

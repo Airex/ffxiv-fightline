@@ -905,5 +905,8 @@
 	"tableview.image.failed": "画像を作成できませんでした。もう一度、または行を減らして試してください。",
 	"tableview.actions.removeJob": "ジョブを削除",
 	"fightline.toolbar.addjob.party.removeMember": "プランに追加済み。クリックで{{name}}を削除",
-	"fightline.toolbar.addjob.party.removed": "削除したメンバー：{{name}}。"
+	"fightline.toolbar.addjob.party.removed": "削除したメンバー：{{name}}。",
+	"fightline.toolbar.addAttack": "攻撃",
+	"fightline.toolbar.addAttack.hint": "最後の攻撃の10秒後にボスの攻撃を追加",
+	"fightline.bossArea.emptyHint": "ボスの攻撃はまだありません。攻撃の時刻でボス行をダブルクリックして追加するか、上部の「+ 攻撃」をクリックしてください。"
 }

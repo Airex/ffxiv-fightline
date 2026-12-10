@@ -1,10 +1,4 @@
 <toolbar #toolbar [showHome]="true">
-  <!-- On a phone the plan is read: the controls that change it are left out (see planArea.model.ts) -->
-  @if (!planArea.compact) {
-    <span>
-      <addJob (added)="addJob($event)" (addMembers)="addPartyMembers($event)" (removeJobs)="removeJobs($event)" (manageParties)="openSettings('parties')"></addJob>
-    </span>
-  }
   <span>
     <planMenu
       [showImport]="gameService.showImport"
@@ -12,6 +6,24 @@
       (command)="onMenu($event)"
     ></planMenu>
   </span>
+  <!-- On a phone the plan is read: the controls that change it are left out (see planArea.model.ts) -->
+  @if (!planArea.compact) {
+    <span style="margin-left: 10px">
+      <addJob (added)="addJob($event)" (addMembers)="addPartyMembers($event)" (removeJobs)="removeJobs($event)" (manageParties)="openSettings('parties')"></addJob>
+    </span>
+    <span style="margin-left: 10px">
+      <button
+        nz-button
+        type="button"
+        nz-tooltip
+        [nzTooltipTitle]="'fightline.toolbar.addAttack.hint' | translate"
+        nzTooltipPlacement="bottom"
+        (click)="newBossAttack()"
+        >
+        <i nz-icon nzType="plus"></i><span>{{ "fightline.toolbar.addAttack" | translate }}</span>
+      </button>
+    </span>
+  }
   @if (!planArea.compact) {
     <span style="margin-left: 10px">
       <nz-space-compact>

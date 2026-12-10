@@ -905,5 +905,8 @@
 	"tableview.image.failed": "tableview.image.failed",
 	"tableview.actions.removeJob": "tableview.actions.removeJob",
 	"fightline.toolbar.addjob.party.removeMember": "fightline.toolbar.addjob.party.removeMember",
-	"fightline.toolbar.addjob.party.removed": "fightline.toolbar.addjob.party.removed"
+	"fightline.toolbar.addjob.party.removed": "fightline.toolbar.addjob.party.removed",
+	"fightline.toolbar.addAttack": "fightline.toolbar.addAttack",
+	"fightline.toolbar.addAttack.hint": "fightline.toolbar.addAttack.hint",
+	"fightline.bossArea.emptyHint": "fightline.bossArea.emptyHint"
 }
