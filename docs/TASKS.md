@@ -6,7 +6,7 @@ Ordered by phase; within a phase, top to bottom. Tick a box when the task is mer
 
 ## Status
 
-- **2026-12-10: Phases 0, 1 and 3–6 are committed to master, and S2 of Phase 2. Open: S1 (left for later) and D6 (a Chinese ability name).** P3.4 also fixed the "Boss can't be targeted" mark of Phase 1, which was not saved with the plan.
+- **2026-12-10: Phases 0, 1 and 3–6 are committed to master, and S2 of Phase 2. S1 and D6 were closed without being done (not important, the user's decision). Nothing is open.** P3.4 also fixed the "Boss can't be targeted" mark of Phase 1, which was not saved with the plan.
 - **Phase 0 and Phase 1:** Specs, type check, production build and a check in headless Edge all pass. Found and fixed on the way:
   - The warnings panel never filled: `warnings.worker.ts` always posted an empty list. The page now works the warnings out itself, 400 ms after the plan stops changing (`FightTimeLineController.planChanged`), and the worker is gone.
   - Death warnings had the id `death_<job>`, so a player's deaths in different attacks were merged into one, and clicking it selected nothing. Now there is one per attack and player, pointing at the attack (`Warning.jobId` names the player).
@@ -46,7 +46,7 @@ Tasks that change the calculation and draw nothing new (shields used up across h
 
 ## Phase 2: sharing
 
-- [ ] **S1. Copy as Discord text.** A new "Share" entry in the plan menu opens a dialog that builds a text digest and copies it to the clipboard (with `navigator.clipboard`, as S2 does).
+- [x] **S1. Copy as Discord text.** *Closed 2026-12-10, not done: not important (the user's decision).* A new "Share" entry in the plan menu opens a dialog that builds a text digest and copies it to the clipboard (with `navigator.clipboard`, as S2 does).
   - One line per boss attack, grouped by phase: time, name, optional damage type and damage, then the mitigations active at that hit and who presses them.
   - Use lists, not tables: Discord does not render markdown tables.
   - Options, remembered in browser storage: time range (typed, or picked from a phase); label players by job, name or both; show attacks with no mitigation; list each mitigation only at its first hit; header with plan name and party.
@@ -95,7 +95,7 @@ Check every number against the game or the wiki before changing it. The other ap
   - [x] Then, optionally: placing the parent adds the follow-up in the middle of its window, and deleting the parent deletes it. **Switch in Settings: "Add follow-up abilities automatically"**, default off. Done: `IMainSettings.addFollowUps` (Settings → Plan defaults → Editing). Only uses placed by hand (`loaded` false), not loads or imports or pastes; one undo step for both. Deleting removes the follow-ups in the deleted use's window that no other use of the parent covers, so nothing is stored to link them.
 - [x] **D5. Mitigation reference in Help.** A help page per job, built from the ability data in `src/Jobs/FFXIV/*.ts`: cooldown, duration, mitigation % by damage type, shield, who it covers, charges, shared cooldowns. Generated, never typed by hand, so it can't drift from the code. Add a source link per ability in the data (the other app keeps a `wiki_url` and short notes on approximations). Done: Help → Mitigation reference, generated at runtime by `dialogs/helpDialog/mitigationReference.ts` from the job registry at level 100 (effects describe themselves with `describe()`; a modifier class's static `noteKey` gives its note). The user chose every ability, and one official job guide link per job, with optional per-ability `source` and `note` fields in the data.
 
-- [ ] **D6. Chinese name of Damnation.** The job data has the English name for Warrior Damnation in Chinese (`cn: "Damnation"`). The official Chinese site could not be read automatically; check the name in the Chinese client or job guide and fix `WAR.ts` and the note `help.reference.note.shakeItOff` in lang_cn.json.
+- [x] **D6. Chinese name of Damnation.** *Closed 2026-12-10, not done: not important (the user's decision).* The job data has the English name for Warrior Damnation in Chinese (`cn: "Damnation"`). The official Chinese site could not be read automatically; check the name in the Chinese client or job guide and fix `WAR.ts` and the note `help.reference.note.shakeItOff` in lang_cn.json.
 
 ## Phase 6: engineering
 
