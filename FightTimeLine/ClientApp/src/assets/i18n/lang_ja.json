@@ -806,7 +806,7 @@
 	"help.reference.target.self": "自分",
 	"help.reference.target.target": "対象",
 	"help.reference.target.party": "パーティ",
-	"help.reference.note.intervention": "使用時にナイトのランパートかガーヌが有効なら+10%。",
+	"help.reference.note.intervention": "使用時にナイトのランパートかエクストリームガードが有効なら+10%。",
 	"help.reference.note.divineVeil": "バリアはナイトの最大HPの10%です。",
 	"help.reference.note.cover": "ほかのプレイヤーに使ったときのみ。",
 	"help.reference.note.deploymentTactics": "被弾前に展開戦術を使うとパーティに広がります。",

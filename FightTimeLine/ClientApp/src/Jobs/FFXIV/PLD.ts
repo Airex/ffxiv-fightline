@@ -239,7 +239,7 @@ const abilities = [
     name: "Guardian",
     translation: {
       de: "W\u00E4chter",
-      ja: "\u30AC\u30FC\u30CC",
+      ja: "エクストリームガード", // the official Japanese job guide (Patch 7.5)
       en: "Guardian",
       fr: "Gardien",
       cn: "守护",
