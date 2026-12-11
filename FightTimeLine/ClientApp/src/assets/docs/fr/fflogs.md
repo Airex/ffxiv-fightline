@@ -26,7 +26,7 @@ L'import s'ouvre comme un **nouveau plan** avec son propre lien. Le rapport n'es
 
 ## Vos derniers logs
 
-Vos derniers logs sont listés dans la fenêtre d'import une fois FFLogs connecté, et vous pouvez en importer un d'un clic sans chercher le lien. Ce sont ceux du personnage choisi dans **Réglages → FFLogs** parmi les personnages revendiqués sur votre compte FFLogs, ou du nom et du serveur saisis à cet endroit ; sinon, ceux du premier personnage de votre compte.
+Vos derniers logs sont listés dans la fenêtre d'import une fois FFLogs connecté, et vous pouvez en importer un d'un clic sans chercher le lien. Ce sont ceux du premier personnage revendiqué sur votre compte FFLogs ; si le compte en a plusieurs, choisissez-en un autre dans **Réglages → FFLogs**.
 
 ## Remplacer seulement les attaques du boss
 
@@ -53,7 +53,7 @@ Dans **Réglages → FFLogs**, vous pouvez régler :
 
 - **Source des attaques du boss** : si les nouveaux imports affichent d'abord les attaques par *Incantation* ou par *Dégâts* ;
 - **Ordre après import** : faites glisser les jobs dans l'ordre qu'ils doivent avoir dans les plans importés ;
-- **Personnage**, depuis votre compte FFLogs ou par nom et serveur, pour *Vos derniers logs* ;
+- **Personnage**, si votre compte FFLogs en a plusieurs, pour *Vos derniers logs* ;
 - **Traduire** : demande à FFLogs les noms des capacités en anglais. Activez-le si le log a été enregistré avec un client du jeu dans une autre langue.
 
 Si un rapport ne se charge pas, voir [FAQ et dépannage](#faq).

@@ -193,13 +193,9 @@ export class FFLogsService implements IDataService {
   }
 
   getParses(character: ParsesCharacter): Observable<Parse[]> {
-    const query = "id" in character
-      ? `characterId=${encodeURIComponent(character.id)}`
-      : `name=${encodeURIComponent(character.name)}&server=${encodeURIComponent(character.server)}`
-        + `&region=${encodeURIComponent(character.region)}`;
     // the parses have the fields of v1's the dialog reads
     return from(this.call(() => firstValueFrom(this.httpClient.get<Parse[]>(
-      `${FFLOGS_API}parses?${query}`, { headers: FFLOGS_HEADERS }))));
+      `${FFLOGS_API}parses?characterId=${encodeURIComponent(character.id)}`, { headers: FFLOGS_HEADERS }))));
   }
 
   getCharacters(): Observable<FFLogsCharacter[]> {

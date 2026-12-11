@@ -7,18 +7,14 @@ import {
   checkState,
   ATTACK_COLOR_TYPES,
   COLOR_TYPES,
-  dataCenters,
-  findServerOption,
   moveItem,
   normalizeRoleOrder,
-  parseServerValue,
   presetEdits,
   presetNameError,
   presetsChanged,
   renamedPreset,
   ROLES,
   sameSettings,
-  serverValue,
   VIEW_OPTIONS
 } from "./settings.model";
 
@@ -68,39 +64,6 @@ describe("settings sections", () => {
     expect(keys.sort()).toEqual(Object.keys(colors).filter(k => k.startsWith("Attack")).sort());
     expect(keys.every(k => /^#[0-9a-f]{6}$/.test(colors[k]))).toBe(true);
     expect(keys.sort()).toEqual(Object.keys(ATTACK_COLOR_VARS).sort());
-  });
-});
-
-describe("servers", () => {
-  const dcs = dataCenters();
-
-  it("round-trip through the select value", () => {
-    expect(parseServerValue(serverValue("Odin", "EU"))).toEqual({ server: "Odin", region: "EU" });
-  });
-
-  it("parse an empty or broken value as no server", () => {
-    expect(parseServerValue("")).toEqual({ server: "", region: "" });
-    expect(parseServerValue("Odin")).toEqual({ server: "", region: "" });
-    expect(serverValue("", "EU")).toBe("");
-  });
-
-  it("are listed once each", () => {
-    const values = dcs.flatMap(dc => dc.servers.map(s => s.value));
-
-    expect(new Set(values).size).toBe(values.length);
-  });
-
-  it("find the stored server without case", () => {
-    expect(findServerOption("odin", "EU", dcs)?.value).toBe("Odin|EU");
-  });
-
-  it("find a server stored with the old spelling of the list", () => {
-    expect(findServerOption("Tonbery", "JP", dcs)?.value).toBe("Tonberry|JP");
-  });
-
-  it("find nothing for an unknown or empty server", () => {
-    expect(findServerOption("Nowhere", "EU", dcs)).toBeNull();
-    expect(findServerOption("", "", dcs)).toBeNull();
   });
 });
 

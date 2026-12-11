@@ -7,7 +7,7 @@ export type GetEventsOptions = {
 };
 
 /** Whose parses: a character of the FFLogs account by its id, or any by name, server and region. */
-export type ParsesCharacter = { id: number } | { name: string; server: string; region: string };
+export type ParsesCharacter = { id: number };
 
 /** A character claimed on the connected FFLogs account. */
 export interface FFLogsCharacter {

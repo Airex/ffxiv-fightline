@@ -127,7 +127,7 @@ export class HomeComponent implements OnInit, OnDestroy {
     this.reload();
     const settings = this.settingsService.load();
     const fflogs = settings.fflogsImport;
-    if (fflogs && fflogs.characterRegion && fflogs.characterName && fflogs.characterServer) {
+    if (fflogs?.characterId && fflogs.characterRegion && fflogs.characterName && fflogs.characterServer) {
       this.fflogsExtraPath = `character/${fflogs.characterRegion}/${fflogs.characterServer}/${encodeURIComponent(fflogs.characterName)}`;
     }
   }
