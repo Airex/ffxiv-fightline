@@ -189,19 +189,6 @@ export class FightTimeLineController {
 
   // ---- passed on to the parts (see the class comment) ----
 
-  addBossAttack(id: string, bossAbility: M.IBossAbility): void { this.attacks.addBossAttack(id, bossAbility); }
-  newBossAttack(time?: Date, added?: (id: string) => void): void { this.attacks.newBossAttack(time, added); }
-  updateBossAttack(itemid: string): void { this.attacks.updateBossAttack(itemid); }
-  toggleBossAttackPin(id: string): void { this.attacks.toggleBossAttackPin(id); }
-  setAttackHit(attackId: string, hit: AttackHit): void { this.attacks.setAttackHit(attackId, hit); }
-  setNotHealed(attackId: string, jobIds: string[], notHealed: boolean): void {
-    this.attacks.setNotHealed(attackId, jobIds, notHealed);
-  }
-  getLatestBossAttackTime(): Date | null { return this.attacks.getLatestBossAttackTime(); }
-  copy(ids: string[]): void { this.attacks.copy(ids); }
-  get copiedAttacks(): number { return this.attacks.copiedAttacks; }
-  paste(time: any): void { this.attacks.paste(time); }
-
   addDownTime(window: { start: Date; startId: string; end: Date; endId: string }, color: string, comment = ""): void {
     this.downtimes.addDownTime(window, color, comment);
   }

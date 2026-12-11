@@ -9,8 +9,8 @@ describe("View → Attack colors on the timeline", () => {
   const setUp = () => {
     const holders = createHolders();
     const controller = createController(holders);
-    controller.addBossAttack("", { offset: "0:10", type: DamageType.Physical, name: "Buster", tags: ["Tank Buster"] } as IBossAbility);
-    controller.addBossAttack("", { offset: "0:20", type: DamageType.Magical, name: "Stack", hitPattern: "stack", hitTargets: ["@dps"] } as IBossAbility);
+    controller.attacks.addBossAttack("", { offset: "0:10", type: DamageType.Physical, name: "Buster", tags: ["Tank Buster"] } as IBossAbility);
+    controller.attacks.addBossAttack("", { offset: "0:20", type: DamageType.Magical, name: "Stack", hitPattern: "stack", hitTargets: ["@dps"] } as IBossAbility);
     const presenter = (controller as any).presenterManager;
     controller.view.applyView(presenter.view);
     const classes = (name: string) =>

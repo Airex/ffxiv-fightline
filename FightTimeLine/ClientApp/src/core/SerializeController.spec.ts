@@ -106,13 +106,13 @@ describe("SerializeController and the boss attack filter", () => {
 
   function createFightLineWithHiddenAttack() {
     const fightLine = createFightLine("en");
-    fightLine.controller.addBossAttack("", {
+    fightLine.controller.attacks.addBossAttack("", {
       name: "Buster",
       offset: "0:10",
       type: DamageType.Physical,
       tags: [DefaultTags[0]],
     } as IBossAbility);
-    fightLine.controller.addBossAttack("", {
+    fightLine.controller.attacks.addBossAttack("", {
       name: "Raidwide",
       offset: "0:20",
       type: DamageType.Magical,
@@ -220,7 +220,7 @@ describe("SerializeController and what only the plan knows of a boss attack", ()
 
   const withMarkedAttack = () => {
     const fightLine = createFightLineWithUsage("en");
-    fightLine.controller.addBossAttack("", {
+    fightLine.controller.attacks.addBossAttack("", {
       offset: "0:20",
       type: DamageType.All,
       name: "Raidwide",

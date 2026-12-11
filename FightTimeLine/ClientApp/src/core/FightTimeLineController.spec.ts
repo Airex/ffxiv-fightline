@@ -17,7 +17,7 @@ function addAttack(
   attack: Partial<IBossAbility>
 ) {
   const before = new Set(fightLine.holders.bossAttacks.getAll().map((a) => a.id));
-  fightLine.controller.addBossAttack("", {
+  fightLine.controller.attacks.addBossAttack("", {
     offset: "0:10",
     type: DamageType.Physical,
     ...attack,
@@ -143,7 +143,7 @@ describe("FightTimeLineController boss attacks", () => {
     const attack = addAttack(fightLine, { name: "Buster" });
     expect(attack.pinned).toBe(false);
 
-    fightLine.controller.toggleBossAttackPin(attack.id);
+    fightLine.controller.attacks.toggleBossAttackPin(attack.id);
     expect(attack.pinned).toBe(true);
 
     fightLine.controller.history.undo();
@@ -201,7 +201,7 @@ describe("FightTimeLineController.newBossAttack", () => {
     const added: string[] = [];
     expect(fightLine.holders.bossAttacks.isEmpty).toBe(true);
 
-    fightLine.controller.newBossAttack(undefined, (id) => added.push(id));
+    fightLine.controller.attacks.newBossAttack(undefined, (id) => added.push(id));
 
     expect(fightLine.opened.map((a) => a.offset)).toEqual(["00:00"]);
     expect(added).toHaveLength(1);
@@ -217,7 +217,7 @@ describe("FightTimeLineController.newBossAttack", () => {
     addAttack(fightLine, { offset: "1:05" as any });
     addAttack(fightLine, { offset: "0:30" as any });
 
-    fightLine.controller.newBossAttack();
+    fightLine.controller.attacks.newBossAttack();
 
     expect(fightLine.opened.map((a) => a.offset)).toEqual(["01:15"]);
   });
@@ -226,7 +226,7 @@ describe("FightTimeLineController.newBossAttack", () => {
     const fightLine = withDialog(undefined);
     const added: string[] = [];
 
-    fightLine.controller.newBossAttack(undefined, (id) => added.push(id));
+    fightLine.controller.attacks.newBossAttack(undefined, (id) => added.push(id));
 
     expect(added).toEqual([]);
     expect(fightLine.holders.bossAttacks.isEmpty).toBe(true);
@@ -237,8 +237,8 @@ describe("FightTimeLineController.newBossAttack", () => {
     const at = Utils.getDateFromOffset("0:42");
     at.setMilliseconds(600);
 
-    fightLine.controller.newBossAttack(at);
-    fightLine.controller.newBossAttack(Utils.getDateFromOffset("-0:05"));
+    fightLine.controller.attacks.newBossAttack(at);
+    fightLine.controller.attacks.newBossAttack(Utils.getDateFromOffset("-0:05"));
 
     expect(fightLine.opened.map((a) => a.offset)).toEqual(["00:42"]);
     expect(at.getMilliseconds()).toBe(600);

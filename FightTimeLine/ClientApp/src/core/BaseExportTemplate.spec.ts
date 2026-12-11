@@ -47,7 +47,7 @@ describe("AttackRowExportTemplate", () => {
     holders = createHolders();
     const c = createController(holders);
     for (const [offset, name] of [["00:30", "B"], ["00:10", "A"], ["01:00", "C"]]) {
-      c.addBossAttack(null, { offset: offset as TimeOffset, name } as IBossAbility);
+      c.attacks.addBossAttack(null, { offset: offset as TimeOffset, name } as IBossAbility);
     }
     context = { holders, options: {}, presenter: null, jobRegistry: null };
   });

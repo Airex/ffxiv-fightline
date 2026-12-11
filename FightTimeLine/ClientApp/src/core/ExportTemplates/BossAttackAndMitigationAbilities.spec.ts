@@ -33,7 +33,7 @@ describe("BossAttackAndMitigationAbilities", () => {
   let executed: Command[];
 
   const addAttack = (offset: string, name: string, rawDamage = 50000) =>
-    c.addBossAttack(null, { offset: offset as TimeOffset, name, rawDamage } as IBossAbility);
+    c.attacks.addBossAttack(null, { offset: offset as TimeOffset, name, rawDamage } as IBossAbility);
   const use = (job: string, ability: string, offset: string) =>
     c.uses.addClassAbility(
       null,

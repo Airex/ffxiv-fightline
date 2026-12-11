@@ -450,7 +450,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
 
   /** "+ Attack" of the top bar: the attack dialog, then the new attack selected and in view. */
   newBossAttack(): void {
-    this.fightLineController.newBossAttack(undefined, (id) =>
+    this.fightLineController.attacks.newBossAttack(undefined, (id) =>
       // after the timeline has drawn the new item
       setTimeout(() => {
         this.planArea.selectBossAttacks([id]);
@@ -980,7 +980,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
                 }
                 // after the fight is loaded: the window ends at its last boss attack
                 this.planArea.setInitialWindow(
-                  this.fightLineController.getLatestBossAttackTime(),
+                  this.fightLineController.attacks.getLatestBossAttackTime(),
                   2
                 );
                 this.planArea.refresh();
@@ -1057,7 +1057,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
 
                 this.fightLineController.loader.loadBoss(bossData);
                 this.planArea.setInitialWindow(
-                  this.fightLineController.getLatestBossAttackTime(),
+                  this.fightLineController.attacks.getLatestBossAttackTime(),
                   2
                 );
                 this.planArea.refresh();
@@ -1362,15 +1362,15 @@ export class FightLineComponent implements OnInit, OnDestroy {
     });
 
     dispatcher.on("toggleAttackPin").subscribe((value) => {
-      this.fightLineController.toggleBossAttackPin(value);
+      this.fightLineController.attacks.toggleBossAttackPin(value);
     });
 
     dispatcher.on("setAttackHit").subscribe((value) => {
-      this.fightLineController.setAttackHit(value.attackId, value.hit);
+      this.fightLineController.attacks.setAttackHit(value.attackId, value.hit);
     });
 
     dispatcher.on("setNotHealed").subscribe((value) => {
-      this.fightLineController.setNotHealed(value.attackId, [value.jobId], value.notHealed);
+      this.fightLineController.attacks.setNotHealed(value.attackId, [value.jobId], value.notHealed);
     });
 
     dispatcher.on("updateSettings").subscribe(() => {
@@ -1388,12 +1388,12 @@ export class FightLineComponent implements OnInit, OnDestroy {
     });
 
     dispatcher.on("attackCopy").subscribe((value) => {
-      this.fightLineController.copy(value);
+      this.fightLineController.attacks.copy(value);
       this.toolsManager.setActive("Copy & Paste");
     });
 
     dispatcher.on("attackEdit").subscribe((value) => {
-      this.fightLineController.updateBossAttack(value);
+      this.fightLineController.attacks.updateBossAttack(value);
     });
 
     dispatcher.on("updateFilter").subscribe((value) => {

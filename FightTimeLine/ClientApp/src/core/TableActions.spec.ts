@@ -32,7 +32,7 @@ describe("TableActions", () => {
   const at = (offset: string) => Utils.getDateFromOffset(offset);
   const attack = (name: string) => holders.bossAttacks.getByName(name)[0];
   const addAttack = (offset: string, name: string) =>
-    c.addBossAttack(null, { offset: offset as TimeOffset, name } as IBossAbility);
+    c.attacks.addBossAttack(null, { offset: offset as TimeOffset, name } as IBossAbility);
   const names = () =>
     holders.bossAttacks
       .getAll()
@@ -50,7 +50,7 @@ describe("TableActions", () => {
       idgen: (c as any).ctx.idgen,
       level: 100,
       get copiedAttacks() {
-        return c.copiedAttacks;
+        return c.attacks.copiedAttacks;
       },
       execute: (commands) => c.history.combineAndExecute(commands),
       editAttack: (id) => calls.push("edit " + id),
@@ -58,8 +58,8 @@ describe("TableActions", () => {
       addAbility: (ability, time) =>
         c.uses.addClassAbility(null, ability, time, false),
       remove: (ids) => c.handleDelete(ids),
-      copyAttacks: (ids) => c.copy(ids),
-      pasteAttacks: (time) => c.paste(time),
+      copyAttacks: (ids) => c.attacks.copy(ids),
+      pasteAttacks: (time) => c.attacks.paste(time),
       autoPlan: (ids) => calls.push("autoPlan " + ids.join(",")),
     };
   });

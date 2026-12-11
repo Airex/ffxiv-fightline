@@ -18,7 +18,7 @@ describe("DamageTakenTemplate", () => {
   let tpl: DamageTakenTemplate;
 
   const addAttack = (offset: string, name: string, rawDamage: number, more: Partial<IBossAbility> = {}) =>
-    c.addBossAttack(null, { offset: offset as TimeOffset, name, rawDamage, tags: ["AoE"], ...more } as IBossAbility);
+    c.attacks.addBossAttack(null, { offset: offset as TimeOffset, name, rawDamage, tags: ["AoE"], ...more } as IBossAbility);
   const imported = (fflogsData: BossAttackFFlogs): Partial<IBossAbility> => ({
     fflogsAttackSource: "damage",
     fflogsData,

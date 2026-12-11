@@ -680,7 +680,7 @@ describe("availability of abilities with charges", () => {
         false
       );
     const addAttack = (seconds: number) => {
-      controller.addBossAttack("", {
+      controller.attacks.addBossAttack("", {
         offset: Utils.formatTime(Utils.getDateFromOffset(seconds)),
         type: DamageType.Physical,
         name: "attack" + seconds,

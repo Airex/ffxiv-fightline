@@ -80,7 +80,7 @@ class FightClient {
 
   attack(name: string, offset: string): string {
     const before = new Set(this.holders.bossAttacks.getAll().map((it) => it.id));
-    this.controller.addBossAttack(null, {
+    this.controller.attacks.addBossAttack(null, {
       name,
       offset,
       type: DamageType.Physical,
@@ -391,7 +391,7 @@ describe("Undo with others in the fight", () => {
     const id = a.attack("Buster", "0:15");
     await together(a, b);
 
-    a.controller.toggleBossAttackPin(id);
+    a.controller.attacks.toggleBossAttackPin(id);
     await together(a, b);
     expect(b.holders.bossAttacks.get(id).pinned).toBe(true);
 
@@ -527,7 +527,7 @@ describe("Clients that follow one fight, whatever happens in between", () => {
         new ChangeBossAttackCommand(attack.id, { ...attack.attack, color: pick(colors) }, rnd() < 0.3),
       ]);
     } else if (roll < 0.83 && attacks.length) {
-      c.toggleBossAttackPin(pick(attacks).id);
+      c.attacks.toggleBossAttackPin(pick(attacks).id);
     } else if (roll < 0.86 && attacks.length) {
       client.remove(pick(attacks).id);
     } else if (roll < 0.89) {

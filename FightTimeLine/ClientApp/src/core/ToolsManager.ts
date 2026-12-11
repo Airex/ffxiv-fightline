@@ -154,7 +154,7 @@ export class CopyPasteTool implements ITool {
 
   /** How many boss attacks are copied. */
   get count(): number {
-    return this.fightLineController.copiedAttacks;
+    return this.fightLineController.attacks.copiedAttacks;
   }
 
   /** `empty` while there is nothing to paste. */
@@ -164,7 +164,7 @@ export class CopyPasteTool implements ITool {
 
   handleAction(action: Action): boolean {
     if (action.source === "boss" && action.name === "doubleClickEmpty") {
-      this.fightLineController.paste(new Date(action.payload.time));
+      this.fightLineController.attacks.paste(new Date(action.payload.time));
       return true;
     }
     return false;

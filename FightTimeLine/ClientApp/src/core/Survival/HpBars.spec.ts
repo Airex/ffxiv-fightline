@@ -161,7 +161,7 @@ describe("View → HP Bars", () => {
     const holders = createHolders();
     const controller = createController(holders);
     controller.party.addJob("WHM", "WHM");
-    controller.addBossAttack("", {
+    controller.attacks.addBossAttack("", {
       offset: "0:10",
       type: DamageType.All,
       rawDamage: 1000,
@@ -197,8 +197,8 @@ describe("not healed before a hit", () => {
     controller.party.addJob("SCH", "SCH");
     controller.party.setJobStats("WHM", { ...holders.jobs.get("WHM").stats, hp: 100000 });
     controller.party.setJobStats("SCH", { ...holders.jobs.get("SCH").stats, hp: 100000 });
-    controller.addBossAttack("", raidwide("0:05", "first"));
-    controller.addBossAttack("", raidwide("0:10", "second"));
+    controller.attacks.addBossAttack("", raidwide("0:05", "first"));
+    controller.attacks.addBossAttack("", raidwide("0:10", "second"));
     const presenter = (controller as any).presenterManager;
     presenter.view = { ...presenter.view, hpBars: true };
     controller.view.applyView(presenter.view);
@@ -242,13 +242,13 @@ describe("not healed before a hit", () => {
     presenter.view = { ...presenter.view, hpBars: false };
     controller.view.applyView(presenter.view);
 
-    controller.setNotHealed(second.id, ["SCH"], true);
+    controller.attacks.setNotHealed(second.id, ["SCH"], true);
     redraw();
     expect(holders.hpBars.count).toBe(0);
     const sch = calculateMitigationForAllAttacks(holders).get(second.id).mitigations.find((m) => m.id === "SCH");
     expect(sch.startHp).toBeLessThan(100000);
 
-    controller.setNotHealed(second.id, ["SCH"], false);
+    controller.attacks.setNotHealed(second.id, ["SCH"], false);
     expect(second.attack.notHealed).toBeUndefined();
   });
 

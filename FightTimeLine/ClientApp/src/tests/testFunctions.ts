@@ -105,7 +105,7 @@ function playRaw(data: PlayData) {
     }
     if (key === "boss") {
       for (const boss of value) {
-        c.addBossAttack("", {
+        c.attacks.addBossAttack("", {
           offset: boss.time,
           type: boss.type,
           rawDamage: boss.damage,

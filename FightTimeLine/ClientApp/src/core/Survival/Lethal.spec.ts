@@ -17,14 +17,14 @@ function plan() {
   controller.party.addJob("WHM", "WHM");
   controller.party.setJobStats("WAR", { hp: 100000 });
   controller.party.setJobStats("WHM", { hp: 50000 });
-  controller.addBossAttack("", {
+  controller.attacks.addBossAttack("", {
     offset: "0:10",
     type: DamageType.All,
     rawDamage: 80000,
     name: "Big",
     tags: [DefaultTags[1]],
   } as any);
-  controller.addBossAttack("", {
+  controller.attacks.addBossAttack("", {
     offset: "0:20",
     type: DamageType.All,
     rawDamage: 1000,

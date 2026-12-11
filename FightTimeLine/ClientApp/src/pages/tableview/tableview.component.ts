@@ -329,10 +329,10 @@ export class TableViewComponent implements OnInit, OnDestroy {
         return page.currentOptions?.l || page.visStorage.presenter.fightLevel;
       },
       get copiedAttacks() {
-        return page.fightLineController?.copiedAttacks || 0;
+        return page.fightLineController?.attacks.copiedAttacks || 0;
       },
       execute: (commands) => this.fightLineController.history.combineAndExecute(commands),
-      editAttack: (id) => this.fightLineController.updateBossAttack(id),
+      editAttack: (id) => this.fightLineController.attacks.updateBossAttack(id),
       newAttack: (offset) => this.openNewAttack(offset),
       addAbility: (ability, at) =>
         this.fightLineController.uses.addClassAbility(null, ability, at, false),
@@ -343,14 +343,14 @@ export class TableViewComponent implements OnInit, OnDestroy {
         }
       },
       copyAttacks: (ids) => {
-        this.fightLineController.copy(ids);
+        this.fightLineController.attacks.copy(ids);
         this.notification.info(
           this.translate.instant(marker("tableview.actions.copied"), {
             count: ids.length,
           })
         );
       },
-      pasteAttacks: (at) => this.fightLineController.paste(at),
+      pasteAttacks: (at) => this.fightLineController.attacks.paste(at),
       autoPlan: (ids) =>
         openAutoPlan({
           controller: this.fightLineController,
@@ -1324,7 +1324,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
       this.attackDialogPlan,
       (result) => {
         if (result) {
-          this.fightLineController.addBossAttack(null, result.data);
+          this.fightLineController.attacks.addBossAttack(null, result.data);
         }
       }
     );
