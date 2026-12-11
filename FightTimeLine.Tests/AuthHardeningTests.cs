@@ -53,35 +53,15 @@ namespace FightTimeLine.Tests
                Assert.True(BinaryPrimitives.ReadUInt32BigEndian(bytes.AsSpan(9)) >= 16);
           }
 
-          [Fact]
-          public void A_password_kept_in_plain_text_is_hashed_when_it_is_right()
-          {
-               var user = new UserEntity { Name = "Alice", Password = "secret" };
-
-               Assert.True(_passwords.Verify(user, "secret"));
-
-               Assert.Null(user.Password);
-               Assert.NotNull(user.PasswordHash);
-               Assert.True(_passwords.Verify(user, "secret"));
-          }
-
-          [Fact]
-          public void A_password_kept_in_plain_text_is_kept_when_the_one_given_is_wrong()
-          {
-               var user = new UserEntity { Name = "Alice", Password = "secret" };
-
-               Assert.False(_passwords.Verify(user, "wrong"));
-
-               Assert.Equal("secret", user.Password);
-               Assert.Null(user.PasswordHash);
-          }
-
           [Theory]
           [InlineData(null)]
           [InlineData("")]
           public void An_empty_password_is_never_right(string password)
           {
-               Assert.False(_passwords.Verify(new UserEntity { Password = "" }, password));
+               var user = new UserEntity { Name = "Alice" };
+               user.PasswordHash = _passwords.Hash(user, "secret");
+
+               Assert.False(_passwords.Verify(user, password));
                Assert.False(_passwords.Verify(new UserEntity(), password));
           }
 
@@ -132,30 +112,15 @@ namespace FightTimeLine.Tests
           }
 
           [Fact]
-          public async Task Logging_in_hashes_a_password_kept_in_plain_text()
-          {
-               var fixture = new AuthFixture();
-               await fixture.AddUserAsync("Alice", password: "secret");
-
-               var result = await fixture.TokenController().CreateToken(new LoginModel { Username = "Alice", Password = "secret" });
-
-               Assert.IsType<OkObjectResult>(result);
-               var user = fixture.User("Alice");
-               Assert.Null(user.Password);
-               Assert.True(fixture.Passwords.Verify(user, "secret"));
-          }
-
-          [Fact]
           public async Task A_failed_login_changes_nothing()
           {
                var fixture = new AuthFixture();
                await fixture.AddUserAsync("Alice", password: "secret");
+               var hash = fixture.User("Alice").PasswordHash;
 
                await fixture.TokenController().CreateToken(new LoginModel { Username = "Alice", Password = "wrong" });
 
-               var user = fixture.User("Alice");
-               Assert.Equal("secret", user.Password);
-               Assert.Null(user.PasswordHash);
+               Assert.Equal(hash, fixture.User("Alice").PasswordHash);
           }
 
           [Fact]
@@ -193,7 +158,6 @@ namespace FightTimeLine.Tests
 
                Assert.IsType<JsonResult>(result);
                var user = fixture.User("Alice");
-               Assert.Null(user.Password);
                Assert.DoesNotContain("secret", user.PasswordHash);
                Assert.True(fixture.Passwords.Verify(user, "secret"));
           }
@@ -232,7 +196,7 @@ namespace FightTimeLine.Tests
                var result = await fixture.UsersController().CreateUser(new RegisterUserModel { Username = "Alice", Password = "other" });
 
                Assert.IsType<BadRequestResult>(result);
-               Assert.Equal("secret", Assert.Single(fixture.Users()).Password);
+               Assert.True(fixture.Passwords.Verify(Assert.Single(fixture.Users()), "secret"));
           }
 
           [Fact]
@@ -260,63 +224,16 @@ namespace FightTimeLine.Tests
                // MySQL indexes a column of a set length only
                Assert.Equal(UserEntity.MaxNameLength, users.FindProperty(nameof(UserEntity.Name)).GetMaxLength());
           }
-     }
-
-     public class LegacyPasswordMigrationTests
-     {
-          private static LegacyPasswordMigration Migration(AuthFixture fixture, int batchSize)
-          {
-               var services = new ServiceCollection();
-               services.AddScoped(_ => fixture.NewContext());
-               var scopes = services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>();
-               return new LegacyPasswordMigration(scopes, fixture.Passwords, NullLogger<LegacyPasswordMigration>.Instance)
-               {
-                    BatchSize = batchSize
-               };
-          }
 
           [Fact]
-          public async Task Every_password_kept_in_plain_text_is_hashed_and_forgotten()
+          public void Passwords_are_never_mapped_in_plain_text()
           {
-               var fixture = new AuthFixture();
-               for (var i = 0; i < 5; i++)
-                    await fixture.AddUserAsync("user" + i, password: "secret" + i);
+               // the Password column is dropped from the database: a query that names it fails
+               using var context = new AuthFixture().NewContext();
+               var users = context.Model.FindEntityType(typeof(UserEntity));
 
-               var migrated = await Migration(fixture, batchSize: 2).MigrateAsync(CancellationToken.None);
-
-               Assert.Equal(5, migrated);
-               foreach (var user in fixture.Users())
-               {
-                    Assert.Null(user.Password);
-                    Assert.True(fixture.Passwords.Verify(user, "secret" + user.Name.Substring(4)));
-               }
-          }
-
-          [Fact]
-          public async Task Accounts_hashed_already_or_without_a_password_are_left_alone()
-          {
-               var fixture = new AuthFixture();
-               await fixture.AddUserWithHashAsync("Alice", "secret");
-               await fixture.AddUserAsync("Bob", googleSubject: "google-1");
-               var hash = fixture.User("Alice").PasswordHash;
-
-               var migrated = await Migration(fixture, batchSize: 2).MigrateAsync(CancellationToken.None);
-
-               Assert.Equal(0, migrated);
-               Assert.Equal(hash, fixture.User("Alice").PasswordHash);
-               Assert.Null(fixture.User("Bob").PasswordHash);
-          }
-
-          [Fact]
-          public async Task Running_again_finds_nothing_to_do()
-          {
-               var fixture = new AuthFixture();
-               await fixture.AddUserAsync("Alice", password: "secret");
-               var migration = Migration(fixture, batchSize: 2);
-
-               await migration.MigrateAsync(CancellationToken.None);
-
-               Assert.Equal(0, await migration.MigrateAsync(CancellationToken.None));
+               Assert.Null(users.FindProperty("Password"));
+               Assert.NotNull(users.FindProperty(nameof(UserEntity.PasswordHash)));
           }
      }
 

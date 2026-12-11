@@ -65,7 +65,6 @@ namespace FightTimeLine
 
                services.AddSingleton(new TokenIssuer(Configuration));
                services.AddSingleton<UserPasswords>();
-               services.AddHostedService<LegacyPasswordMigration>();
                // Google sign-in is offered only when Google:ClientId is set
                services.AddSingleton<IGoogleTokenValidator, GoogleTokenValidator>();
 

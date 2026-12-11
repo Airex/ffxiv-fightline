@@ -97,11 +97,14 @@ namespace FightTimeLine.Tests
 
           public FightTimelineDataContext NewContext() => new FightTimelineDataContext(_options);
 
-          /// <param name="password">Kept in plain text, as before passwords were hashed.</param>
+          /// <param name="password">Kept hashed; none when null.</param>
           public async Task AddUserAsync(string name, string password = null, string googleSubject = null)
           {
                await using var context = NewContext();
-               context.Users.Add(new UserEntity { Name = name, Password = password, GoogleSubject = googleSubject });
+               var user = new UserEntity { Name = name, GoogleSubject = googleSubject };
+               if (password != null)
+                    user.PasswordHash = Passwords.Hash(user, password);
+               context.Users.Add(user);
                await context.SaveChangesAsync();
           }
 
@@ -234,7 +237,7 @@ namespace FightTimeLine.Tests
                Assert.Equal("Bob", SubjectOf(signIn.Token));
                var user = Assert.Single(fixture.Users());
                Assert.Equal("Bob", user.Name);
-               Assert.Null(user.Password);
+               Assert.Null(user.PasswordHash);
                Assert.Equal("google-1", user.GoogleSubject);
           }
 
@@ -358,7 +361,7 @@ namespace FightTimeLine.Tests
                Assert.IsType<NoContentResult>(linked);
                var user = Assert.Single(fixture.Users());
                Assert.Equal("google-1", user.GoogleSubject);
-               Assert.Equal("secret", user.Password);
+               Assert.True(fixture.Passwords.Verify(user, "secret"));
                Assert.Equal("Alice", Assert.IsType<GoogleSignInResult>(Assert.IsType<JsonResult>(signIn).Value).Username);
           }
 

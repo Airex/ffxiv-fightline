@@ -92,7 +92,7 @@ namespace FightTimeLine.Controllers
                if (await _dataContext.Users.AnyAsync(entity => entity.Name == name).ConfigureAwait(false))
                     return Conflict(new GoogleError { Error = GoogleError.UsernameTaken });
 
-               var user = new UserEntity { Name = name, Password = null, GoogleSubject = subject };
+               var user = new UserEntity { Name = name, GoogleSubject = subject };
                await _dataContext.Users.AddAsync(user).ConfigureAwait(false);
                try
                {
