@@ -8,6 +8,7 @@ import { NzButtonComponent } from "ng-zorro-antd/button";
 import { NzWaveDirective } from "ng-zorro-antd/core/wave";
 import { ɵNzTransitionPatchDirective } from "ng-zorro-antd/core/transition-patch";
 import { NzPopoverDirective } from "ng-zorro-antd/popover";
+import { PanelColumnsDirective } from "../panel-columns";
 import { NzIconDirective } from "ng-zorro-antd/icon";
 import { TranslatePipe } from "@ngx-translate/core";
 
@@ -20,7 +21,7 @@ import { TranslatePipe } from "@ngx-translate/core";
     templateUrl: "./view.component.html",
     styleUrls: ["../toolbar-panel.css", "./view.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, NzPopoverDirective, NzIconDirective, TranslatePipe]
+    imports: [NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, NzPopoverDirective, NzIconDirective, TranslatePipe, PanelColumnsDirective]
 })
 export class ViewComponent {
   public presenterManager: PresenterManager;
@@ -31,6 +32,10 @@ export class ViewComponent {
 
   @ViewChild("trigger", { read: ElementRef }) trigger?: ElementRef<HTMLElement>;
   @ViewChild("panel") panel?: ElementRef<HTMLElement>;
+  @ViewChild(NzPopoverDirective) private popover?: NzPopoverDirective;
+
+  /** Moves the panel back into the window once it takes more columns (panel-columns.ts). */
+  readonly repositionPanel = () => this.popover?.updatePosition();
 
   constructor(visStorage: VisStorageService) {
     this.presenterManager = visStorage.presenter;

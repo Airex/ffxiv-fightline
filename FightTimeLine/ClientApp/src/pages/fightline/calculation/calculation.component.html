@@ -5,7 +5,7 @@
 </button>
 
 <ng-template #panelTemplate>
-  <div #panel class="tp-panel calculation noselect" role="dialog" tabindex="-1"
+  <div #panel [tpColumns]="repositionPanel" class="tp-panel calculation noselect" role="dialog" tabindex="-1"
     [attr.aria-label]="'fightline.toolbar.calculation._' | translate">
     <section class="tp-cell calculation-group" aria-labelledby="calculation-title">
       <h3 class="tp-title" id="calculation-title">{{ "fightline.toolbar.calculation._" | translate }}</h3>

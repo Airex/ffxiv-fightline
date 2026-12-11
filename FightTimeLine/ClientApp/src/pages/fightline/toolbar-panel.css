@@ -46,6 +46,16 @@
   --dps: #e06a6d;
 }
 
+/* A panel too long for the window, in columns (panel-columns.ts): a group stays in one column */
+.tp-panel[data-columns] {
+  column-gap: 0;
+  column-rule: 1px solid var(--line);
+}
+
+.tp-panel[data-columns] > * {
+  break-inside: avoid;
+}
+
 /* ---- The overlay the panel is drawn in ---- */
 
 ::ng-deep .tp-popover.ant-popover {

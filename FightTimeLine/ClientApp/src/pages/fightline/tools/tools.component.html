@@ -24,7 +24,7 @@
 
 
 <ng-template #panelTemplate>
-  <div #panel class="tp-panel tools noselect" role="menu" tabindex="-1"
+  <div #panel [tpColumns]="repositionPanel" class="tp-panel tools noselect" role="menu" tabindex="-1"
     [attr.aria-label]="'fightline.toolbar.tools' | translate" (keydown)="onKey($event)">
     <div class="tp-cell tp-commands">
       @for (t of rows; track trackRow($index, t)) {

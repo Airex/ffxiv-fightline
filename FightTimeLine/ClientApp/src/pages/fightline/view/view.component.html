@@ -5,7 +5,7 @@
 </button>
 
 <ng-template #panelTemplate>
-  <div #panel class="tp-panel view noselect" role="dialog" tabindex="-1"
+  <div #panel [tpColumns]="repositionPanel" class="tp-panel view noselect" role="dialog" tabindex="-1"
     [attr.aria-label]="'fightline.toolbar.view._' | translate">
     @for (g of groups; track g) {
       <section class="tp-cell view-group" [attr.aria-labelledby]="'view-' + g.id">
