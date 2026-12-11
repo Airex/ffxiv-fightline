@@ -58,7 +58,7 @@ namespace FightTimeLine.Controllers
             if (user == null || !_passwords.Verify(user, login.Password))
                 return null;
 
-            // the password was kept in plain text or hashed the old way: it was hashed again
+            // the hash was made with fewer iterations: it was made again
             if (_dataContext.ChangeTracker.HasChanges())
             {
                 await _dataContext.SaveChangesAsync().ConfigureAwait(false);
