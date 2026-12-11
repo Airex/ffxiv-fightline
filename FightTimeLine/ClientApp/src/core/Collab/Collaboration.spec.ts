@@ -59,7 +59,7 @@ class FightClient {
 
   use(job: string, ability: string, offset: string): string {
     const before = new Set(this.holders.itemUsages.getAll().map((it) => it.id));
-    this.controller.addClassAbility(
+    this.controller.uses.addClassAbility(
       null,
       this.holders.abilities.getByParentAndAbility(job, ability),
       Utils.getDateFromOffset(offset),
@@ -510,13 +510,13 @@ describe("Clients that follow one fight, whatever happens in between", () => {
       c.party.removeJob(pick(allJobs).id);
     } else if (roll < 0.36) {
       const abilities = h.abilities.getByParentId(pick(allJobs).id).filter((it) => !it.isStance);
-      c.addClassAbility(null, pick(abilities), Utils.getDateFromOffset(offset()), false);
+      c.uses.addClassAbility(null, pick(abilities), Utils.getDateFromOffset(offset()), false);
     } else if (roll < 0.5 && usages.length) {
       client.move(pick(usages).id, offset());
     } else if (roll < 0.57 && usages.length) {
       client.remove(pick(usages).id, pick(usages).id);
     } else if (roll < 0.61 && usages.length) {
-      c.updateAbilitySettings(pick(usages).id, [{ name: "note", value: "n" + Math.floor(rnd() * 100) }]);
+      c.uses.updateAbilitySettings(pick(usages).id, [{ name: "note", value: "n" + Math.floor(rnd() * 100) }]);
     } else if (roll < 0.7) {
       client.attack("Attack " + Math.floor(rnd() * 4), offset());
     } else if (roll < 0.75 && attacks.length) {
@@ -691,7 +691,7 @@ describe("Undo with others in the fight, for every kind of change", () => {
     const { server, a, b } = await pair();
     const war = a.addJob("WAR");
     const usage = a.use(war, "Rampart", "0:10");
-    a.controller.updateAbilitySettings(usage, [{ name: "note", value: "for the buster" }]);
+    a.controller.uses.updateAbilitySettings(usage, [{ name: "note", value: "for the buster" }]);
     await undone(a, b, server, () => a.remove(usage));
     expect(b.usage(usage)).toBeUndefined();
   });
@@ -701,7 +701,7 @@ describe("Undo with others in the fight, for every kind of change", () => {
     const war = a.addJob("WAR");
     const usage = a.use(war, "Rampart", "0:10");
     await undone(a, b, server, () =>
-      a.controller.updateAbilitySettings(usage, [{ name: "note", value: "for the buster" }])
+      a.controller.uses.updateAbilitySettings(usage, [{ name: "note", value: "for the buster" }])
     );
     expect(b.usage(usage).getSettingData("note").value).toBe("for the buster");
   });

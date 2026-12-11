@@ -189,15 +189,6 @@ export class FightTimeLineController {
 
   // ---- passed on to the parts (see the class comment) ----
 
-  addClassAbility(id: string, map: AbilityMap, rawTime: Date | M.TimeOffset, loaded: boolean, settings: string = null): void {
-    this.uses.addClassAbility(id, map, rawTime, loaded, settings);
-  }
-  applyAutoPlan(result: AutoPlanResult, data: AutoPlanPlanData): number { return this.uses.applyAutoPlan(result, data); }
-  updateAbilitySettings(id: string, settings: any): void { this.uses.updateAbilitySettings(id, settings); }
-  getLatestAbilityUsageTime(): Date | null { return this.uses.getLatestAbilityUsageTime(); }
-  fillJob(id: string): Command[] { return this.uses.fillJob(id); }
-  fillAbility(id: string): Command[] { return this.uses.fillAbility(id); }
-
   addBossAttack(id: string, bossAbility: M.IBossAbility): void { this.attacks.addBossAttack(id, bossAbility); }
   newBossAttack(time?: Date, added?: (id: string) => void): void { this.attacks.newBossAttack(time, added); }
   updateBossAttack(itemid: string): void { this.attacks.updateBossAttack(itemid); }

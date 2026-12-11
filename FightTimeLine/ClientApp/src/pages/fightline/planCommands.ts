@@ -445,7 +445,7 @@ export function openAutoPlan(host: AutoPlanHost): void {
     },
     plan: async (run, preset) => {
       const result = autoPlan(holders, run);
-      const added = host.controller.applyAutoPlan(result, {
+      const added = host.controller.uses.applyAutoPlan(result, {
         settings: run.settings,
         excludedPlayers: run.excludedPlayers,
         ...(preset ? { preset } : {}),

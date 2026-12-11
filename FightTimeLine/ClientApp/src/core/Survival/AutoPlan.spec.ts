@@ -267,7 +267,7 @@ describe("applying an auto-plan", () => {
     const result = run(p, { existing: "empty" });
     expect(result.remove).toEqual(mine);
 
-    const added = p.controller.applyAutoPlan(result, data(7));
+    const added = p.controller.uses.applyAutoPlan(result, data(7));
     expect(added).toBe(result.add.length);
     const uses = p.holders.itemUsages.getAll();
     expect(uses.length).toBe(result.add.length);
@@ -287,7 +287,7 @@ describe("applying an auto-plan", () => {
     const result = run(p, { preference: "personal" });
     const targeted = result.add.filter((u) => u.target);
     expect(targeted.length).toBeGreaterThan(0);
-    p.controller.applyAutoPlan(result, data(5));
+    p.controller.uses.applyAutoPlan(result, data(5));
     for (const u of targeted) {
       const use = p.holders.itemUsages.getAll().find((x) => x.ability.id === u.abilityId);
       expect(use.getSettingData("target").value).toBe(u.target);

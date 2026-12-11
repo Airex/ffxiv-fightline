@@ -35,7 +35,7 @@ describe("BossAttackAndMitigationAbilities", () => {
   const addAttack = (offset: string, name: string, rawDamage = 50000) =>
     c.addBossAttack(null, { offset: offset as TimeOffset, name, rawDamage } as IBossAbility);
   const use = (job: string, ability: string, offset: string) =>
-    c.addClassAbility(
+    c.uses.addClassAbility(
       null,
       holders.abilities.getByParentAndAbility(job, ability),
       Utils.getDateFromOffset(offset),

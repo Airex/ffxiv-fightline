@@ -335,7 +335,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
       editAttack: (id) => this.fightLineController.updateBossAttack(id),
       newAttack: (offset) => this.openNewAttack(offset),
       addAbility: (ability, at) =>
-        this.fightLineController.addClassAbility(null, ability, at, false),
+        this.fightLineController.uses.addClassAbility(null, ability, at, false),
       remove: (ids) => {
         this.fightLineController.handleDelete(ids);
         if (ids.includes(this.selectedId)) {
@@ -533,7 +533,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
         attack
       );
 
-      this.fightLineController.addClassAbility(null, abilityMap, at, false, targetSettings(target));
+      this.fightLineController.uses.addClassAbility(null, abilityMap, at, false, targetSettings(target));
     });
   }
 

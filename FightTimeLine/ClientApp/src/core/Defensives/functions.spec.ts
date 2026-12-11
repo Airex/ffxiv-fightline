@@ -673,7 +673,7 @@ describe("availability of abilities with charges", () => {
     controller.party.addJob(job, job);
     const oblation = holders.abilities.getByParentAndAbility(job, name);
     const use = (seconds: number) =>
-      controller.addClassAbility(
+      controller.uses.addClassAbility(
         "",
         oblation,
         Utils.getDateFromOffset(seconds),

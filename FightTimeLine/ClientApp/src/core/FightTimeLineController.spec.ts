@@ -36,7 +36,7 @@ function addUsage(
     fightLine.controller.party.addJob(job, job);
   }
   const before = new Set(fightLine.holders.itemUsages.getAll().map((u) => u.id));
-  fightLine.controller.addClassAbility(
+  fightLine.controller.uses.addClassAbility(
     "",
     fightLine.holders.abilities.getByParentAndAbility(job, ability),
     Utils.getDateFromOffset(offset),

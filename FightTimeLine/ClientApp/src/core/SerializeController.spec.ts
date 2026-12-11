@@ -25,7 +25,7 @@ function createFightLineWithUsage(language: string) {
     jobName,
     abilityName
   );
-  fightLine.controller.addClassAbility(
+  fightLine.controller.uses.addClassAbility(
     "",
     ability,
     Utils.getDateFromOffset(usageOffset),

@@ -576,7 +576,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
                     );
                     this.describePlan();
                     this.planArea.setInitialWindow(
-                      this.fightLineController.getLatestAbilityUsageTime(),
+                      this.fightLineController.uses.getLatestAbilityUsageTime(),
                       2
                     );
                     this.planArea.refresh();
@@ -1409,7 +1409,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
     // });
 
     dispatcher.on("abilitySaveSettings").subscribe((value) => {
-      this.fightLineController.updateAbilitySettings(value.id, value.settings);
+      this.fightLineController.uses.updateAbilitySettings(value.id, value.settings);
     });
 
     dispatcher.on("hideJobAbility").subscribe((value) => {
@@ -1425,13 +1425,13 @@ export class FightLineComponent implements OnInit, OnDestroy {
 
     dispatcher.on("fillJobAbility").subscribe((value) => {
       this.fightLineController.history.combineAndExecute(
-        this.fightLineController.fillAbility(value)
+        this.fightLineController.uses.fillAbility(value)
       );
     });
 
     dispatcher.on("fillJob").subscribe((value) => {
       this.fightLineController.history.combineAndExecute(
-        this.fightLineController.fillJob(value)
+        this.fightLineController.uses.fillJob(value)
       );
     });
 
@@ -1466,7 +1466,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
         attack
       );
 
-      this.fightLineController.addClassAbility(null, abilityMap, at, false, targetSettings(target));
+      this.fightLineController.uses.addClassAbility(null, abilityMap, at, false, targetSettings(target));
     });
 
     dispatcher.on("toggleJobAbilityCompactView").subscribe((value) => {

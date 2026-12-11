@@ -56,7 +56,7 @@ describe("TableActions", () => {
       editAttack: (id) => calls.push("edit " + id),
       newAttack: (offset) => calls.push("new " + offset),
       addAbility: (ability, time) =>
-        c.addClassAbility(null, ability, time, false),
+        c.uses.addClassAbility(null, ability, time, false),
       remove: (ids) => c.handleDelete(ids),
       copyAttacks: (ids) => c.copy(ids),
       pasteAttacks: (time) => c.paste(time),
@@ -205,7 +205,7 @@ describe("TableActions", () => {
     });
 
     it("removes a cooldown, and only applies to one", () => {
-      c.addClassAbility(null, holders.abilities.getByParentAndAbility("WAR", "Rampart"), at("00:25"), false);
+      c.uses.addClassAbility(null, holders.abilities.getByParentAndAbility("WAR", "Rampart"), at("00:25"), false);
       const usage = holders.itemUsages.getAll()[0];
 
       expect(removeCooldownAction.appliesTo({ itemId: tb.id }, host)).toBe(false);

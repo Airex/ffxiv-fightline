@@ -131,7 +131,7 @@ function playRaw(data: PlayData) {
           key,
           ability.ability
         );
-        c.addClassAbility(
+        c.uses.addClassAbility(
           "",
           abilityData,
           ability.time,
