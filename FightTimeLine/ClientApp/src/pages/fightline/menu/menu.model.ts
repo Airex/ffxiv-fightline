@@ -1,11 +1,11 @@
 import { marker } from "@biesbjerg/ngx-translate-extract-marker";
 
 /** The tables a plan can be opened as in a tab of its own, by the name they have in the link. */
-export type TableTemplate = "defence" | "descriptive" | "mitigations" | "mitWithAbilities";
+export type TableTemplate = "defence" | "descriptive" | "mitigations" | "mitWithAbilities" | "damageTaken" | "cooldownUse";
 
 export type MenuCommandId =
-  | "new" | "load" | "save" | "export" | "bossTemplates"
-  | "tableView" | "openTimeline" | "image" | "fflogsImport" | "fflogsBossAttacks";
+  | "new" | "load" | "save" | "copyLink" | "export" | "bossTemplates" | "clearUses"
+  | "tableView" | "openTimeline" | "image" | "fflogsImport" | "fflogsBossAttacks" | "comparePull";
 
 /** What the menu asks the page to do. */
 export type MenuCommand = { id: MenuCommandId } | { id: "openTable"; template: TableTemplate };
@@ -42,6 +42,8 @@ export const TABLE_CHOICES: readonly TableChoice[] = [
   { template: "descriptive", labelKey: marker("fightline.toolbar.menu.openAsTable.timeline") },
   { template: "mitigations", labelKey: marker("fightline.toolbar.menu.openAsTable.mitigations") },
   { template: "mitWithAbilities", labelKey: marker("fightline.toolbar.menu.openAsTable.mitigationsWithAbilities") },
+  { template: "damageTaken", labelKey: marker("fightline.toolbar.menu.openAsTable.damageTaken") },
+  { template: "cooldownUse", labelKey: marker("fightline.toolbar.menu.openAsTable.cooldownUse") },
 ];
 
 /** The commands of the Plan group after New, which is not the same on a table. */
@@ -59,6 +61,12 @@ const PLAN_COMMANDS: readonly MenuItem[] = [
     signedOutHintKey: marker("fightline.toolbar.menu.hint.saveSignedOut")
   },
   {
+    id: "copyLink", icon: "link",
+    labelKey: marker("fightline.toolbar.menu.copyLink"),
+    hintKey: marker("fightline.toolbar.menu.hint.copyLink"),
+    disabledHintKey: marker("fightline.toolbar.menu.hint.copyLinkUnsaved")
+  },
+  {
     id: "export", icon: "download",
     labelKey: marker("fightline.toolbar.menu.export._"),
     hintKey: marker("fightline.toolbar.menu.hint.export")
@@ -67,6 +75,11 @@ const PLAN_COMMANDS: readonly MenuItem[] = [
     id: "bossTemplates", icon: "profile",
     labelKey: marker("fightline.toolbar.menu.bossTemplates"),
     hintKey: marker("fightline.toolbar.menu.hint.bossTemplates")
+  },
+  {
+    id: "clearUses", icon: "clear",
+    labelKey: marker("fightline.toolbar.menu.clearUses"),
+    hintKey: marker("fightline.toolbar.menu.hint.clearUses")
   },
 ];
 
@@ -117,6 +130,11 @@ export const MENU_GROUPS: readonly MenuGroup[] = [
         hintKey: marker("fightline.toolbar.menu.hint.fflogsImport")
       },
       BOSS_ATTACKS_IMPORT,
+      {
+        id: "comparePull", icon: "diff",
+        labelKey: marker("fightline.toolbar.menu.fflogs.comparePull"),
+        hintKey: marker("fightline.toolbar.menu.hint.comparePull")
+      },
     ]
   },
 ];
@@ -218,6 +236,28 @@ export function menuGroups(
         return i;
       })
     }));
+}
+
+const unavailable = new Map<string, readonly MenuCommandId[]>();
+
+/**
+ * The commands greyed out for the state of the page: Copy link until the plan has the link it
+ * keeps, Image for a table without rows. The same state gives the same list, so a page can
+ * hand it to the menu on every check of its template.
+ */
+export function unavailableCommands(state: { linkReady: boolean; imageReady?: boolean }): readonly MenuCommandId[] {
+  const ids: MenuCommandId[] = [];
+  if (!state.linkReady) {
+    ids.push("copyLink");
+  }
+  if (state.imageReady === false) {
+    ids.push("image");
+  }
+  const key = ids.join();
+  if (!unavailable.has(key)) {
+    unavailable.set(key, ids);
+  }
+  return unavailable.get(key);
 }
 
 // characters a file name cannot have on one system or another, and those that are not shown

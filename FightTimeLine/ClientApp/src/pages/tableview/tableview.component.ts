@@ -51,9 +51,14 @@ import {
   getTimeGoodAbilityToUse,
   isAbilityAvailableForAttack,
 } from "../../core/Defensives/functions";
+import { targetSettings } from "../../core/Survival/FixSuggestions";
 import { CdkDrag, CdkDragDrop, CdkDropList, CdkDropListGroup } from "@angular/cdk/drag-drop";
 import { MoveCommand } from "../../core/commands/MoveCommand";
 import { BossAttackAndMitigationAbilities } from "../../core/ExportTemplates/BossAttackAndMitigationAbilities";
+import { DamageTakenTemplate } from "../../core/ExportTemplates/DamageTakenTemplate";
+import { CooldownUseTemplate } from "../../core/ExportTemplates/CooldownUseTemplate";
+import { PullComparisonTemplate } from "../../core/ExportTemplates/PullComparisonTemplate";
+import { onTimeWindowMs, parsePullParam, PullData, readPull } from "../../core/PullComparison";
 import { Subscription } from "rxjs";
 import { TranslateService, TranslatePipe } from "@ngx-translate/core";
 import { marker } from "@biesbjerg/ngx-translate-extract-marker";
@@ -90,12 +95,15 @@ import {
 } from "./tableview.model";
 import { ToolbarComponent } from "../../components/toolbar/toolbar.component";
 import { MenuComponent } from "../fightline/menu/menu.component";
-import { MenuCommand, MenuCommandId, TableTemplate, tableTemplateOf } from "../fightline/menu/menu.model";
+import { MenuCommand, MenuCommandId, TableTemplate, tableTemplateOf, unavailableCommands } from "../fightline/menu/menu.model";
 import {
   BossTemplatesHost,
+  clearAbilityUses,
+  copyPlanLink,
   exportPlan,
   handleBossTemplates,
   importBossAttacks,
+  planLink,
   prepareSave,
   serializeForSave,
 } from "../fightline/planCommands";
@@ -216,8 +224,16 @@ export class TableViewComponent implements OnInit, OnDestroy {
   /** while the picture is made the table is drawn whole: these are its rows */
   captureRows: RowView[] | null = null;
   readonly canCopyImage = canCopyImage();
-  /** what the menu cannot do now: there is no picture of a table without rows */
-  menuDisabled: MenuCommandId[] = [];
+  /** there is no picture of a table without rows */
+  private imageReady = false;
+
+  /** What the menu cannot do now: Copy link before the plan has its link, Image without rows. */
+  get menuDisabled(): readonly MenuCommandId[] {
+    return unavailableCommands({
+      linkReady: !!(this.fightId && this.fightLineController?.data.fight?.id),
+      imageReady: this.imageReady,
+    });
+  }
   /** the table drawn for a picture scrolls neither way: it is all in it */
   readonly captureScroll = { x: null, y: null };
   pagesize = Number.MAX_VALUE;
@@ -247,6 +263,8 @@ export class TableViewComponent implements OnInit, OnDestroy {
 
   /** what the states of the cells mean, when the table has some */
   legend: ExportModels.ITableLegendEntry[] = [];
+  /** how to use the cells, after the legend */
+  legendHint: string | undefined;
   /** a table with columns kept at the left scrolls sideways on its own */
   scrollX: string | null = null;
   /** The width of each column, for a table with grouped columns. */
@@ -263,7 +281,13 @@ export class TableViewComponent implements OnInit, OnDestroy {
     descriptive: DescriptiveTemplate,
     mitigations: MitigationsTemplate,
     mitwithabilities: BossAttackAndMitigationAbilities,
+    damagetaken: DamageTakenTemplate,
+    cooldownuse: CooldownUseTemplate,
+    pullcomparison: PullComparisonTemplate,
   } as const;
+
+  /** The pull of the link, for the Pull comparison table: read from FFLogs, never saved. */
+  private pull?: { data: PullData; onTimeMs: number };
 
   private idgen = new Generators.IdGenerator();
   private refreshPending = false;
@@ -357,10 +381,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
 
       return visible;
     });
-    const imageReady = this.filtered.length > 0;
-    if (imageReady !== !this.menuDisabled.length) {
-      this.menuDisabled = imageReady ? [] : ["image"];
-    }
+    this.imageReady = this.filtered.length > 0;
   }
 
   createCellFilter() {
@@ -432,6 +453,10 @@ export class TableViewComponent implements OnInit, OnDestroy {
       const template = r.template as string;
       this.template = template;
       this.tableTemplate = tableTemplateOf(template);
+      const pull = parsePullParam(this.route.snapshot.queryParamMap.get("pull"));
+      if (pull && template?.toLowerCase() === "pullcomparison") {
+        this.loadPull(pull.code, pull.fight);
+      }
       if (r.code && r.fight && template) {
         this.startFromFFLogs(template, r.code, +r.fight);
         return;
@@ -445,6 +470,26 @@ export class TableViewComponent implements OnInit, OnDestroy {
         this.load(id);
       }
     });
+  }
+
+  /** Reads the pull of the link, and builds the table again with it once the plan is there. */
+  private loadPull(code: string, fight: number): void {
+    this.gameService.dataService
+      .getEvents(code, fight, {}, () => {})
+      .then((parser) => {
+        const settings = this.settingsService.load();
+        this.pull = {
+          data: readPull(parser, this.gameService.jobRegistry, settings, code, fight),
+          onTimeMs: onTimeWindowMs(settings.main?.pullOnTimeSeconds),
+        };
+        if (this.tpl) {
+          this.loadTable();
+        }
+      })
+      .catch((error) => {
+        console.error(error);
+        this.notification.showUnableToImport();
+      });
   }
 
   private subscribeToDispatcher(
@@ -466,7 +511,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
       this.sidepanel.setItems(this.fightLineController.getItems([value]));
     });
 
-    dispatcher.on("availAbilityClick").subscribe(({ abilityMap, attackId }) => {
+    dispatcher.on("availAbilityClick").subscribe(({ abilityMap, attackId, target }) => {
       const attack = this.visStorage.holders.bossAttacks.get(attackId);
       const at = getTimeGoodAbilityToUse(
         this.visStorage.holders,
@@ -474,7 +519,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
         attack
       );
 
-      this.fightLineController.addClassAbility(null, abilityMap, at, false);
+      this.fightLineController.addClassAbility(null, abilityMap, at, false, targetSettings(target));
     });
   }
 
@@ -574,10 +619,18 @@ export class TableViewComponent implements OnInit, OnDestroy {
         return this.openLoad();
       case "save":
         return this.save();
+      case "copyLink":
+        if (this.fightId) {
+          copyPlanLink(planLink(location.origin, this.fightId, this.template), navigator.clipboard, this.notification, this.translate);
+        }
+        return;
       case "export":
         return exportPlan(this.fightLineController);
       case "bossTemplates":
         return this.dialogService.openBossTemplates(true, this.fightLineController.data.boss);
+      case "clearUses":
+        clearAbilityUses(this.fightLineController, this.dialogService, this.notification, this.translate);
+        return;
       case "openTimeline":
         return this.fightId ? this.go("/" + encodeURIComponent(this.fightId)) : undefined;
       case "openTable":
@@ -701,6 +754,16 @@ export class TableViewComponent implements OnInit, OnDestroy {
     this.fightLineController.addJobs(jobs);
   }
 
+  /** Puts a saved party in place of the plan's, as one step to undo. */
+  replaceParty(jobs: JobToAdd[]): void {
+    if (!this.editable) {
+      return;
+    }
+    this.fightLineController.replaceParty(jobs);
+    this.clearSelection();
+    this.sidepanel.setSidePanel(null);
+  }
+
   /** Removes the jobs of a party member clicked again in Add Job, as one step to undo. */
   removeJobs(ids: string[]): void {
     if (!this.editable) {
@@ -765,6 +828,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
                   );
                 }
                 this.legend = this.tpl.getLegend();
+                this.legendHint = this.tpl.getLegendHint();
                 this.resizeHandler();
                 this.tplExecutedSub = this.tpl.onExecuted.subscribe((data) => {
                   this.fightLineController.combineAndExecute([data]);
@@ -972,6 +1036,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
       options: this.currentOptions,
       holders: this.visStorage.holders,
       translate: (key, params) => this.translate.instant(key, params),
+      pull: this.pull,
     } as ExportTemplateContext;
     this.set = this.tpl.buildTable(context);
     const pinned = this.set.columns.some((c) => c.sticky);

@@ -9,6 +9,7 @@ import { NzButtonComponent } from "ng-zorro-antd/button";
 import { NzWaveDirective } from "ng-zorro-antd/core/wave";
 import { ɵNzTransitionPatchDirective } from "ng-zorro-antd/core/transition-patch";
 import { NzPopoverDirective } from "ng-zorro-antd/popover";
+import { PanelColumnsDirective } from "../panel-columns";
 import { NzIconDirective } from "ng-zorro-antd/icon";
 import { TranslatePipe } from "@ngx-translate/core";
 
@@ -21,7 +22,7 @@ import { TranslatePipe } from "@ngx-translate/core";
     templateUrl: "./tools.component.html",
     styleUrls: ["../toolbar-panel.css", "../toolbar-commands.css", "./tools.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [NgTemplateOutlet, NzTooltipDirective, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, NzPopoverDirective, NzIconDirective, TranslatePipe]
+    imports: [NgTemplateOutlet, NzTooltipDirective, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, NzPopoverDirective, NzIconDirective, TranslatePipe, PanelColumnsDirective]
 })
 export class ToolsComponent {
   @Input({ required: true }) manager: ToolsManager;
@@ -31,6 +32,10 @@ export class ToolsComponent {
 
   @ViewChild("trigger", { read: ElementRef }) trigger?: ElementRef<HTMLElement>;
   @ViewChild("panel") panel?: ElementRef<HTMLElement>;
+  @ViewChild(NzPopoverDirective) private popover?: NzPopoverDirective;
+
+  /** Moves the panel back into the window once it takes more columns (panel-columns.ts). */
+  readonly repositionPanel = () => this.popover?.updatePosition();
 
   /**
    * A crowded top bar scrolls sideways: when a tool is turned on, what the bar shows of it is

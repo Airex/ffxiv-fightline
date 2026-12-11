@@ -17,6 +17,9 @@ A table shows the plan as a list of boss attacks with what your party does for e
 | **Timeline** (*Descriptive*) | Each attack with its time, tags and description, as a readable timeline of the fight. |
 | **Mitigations** | For each attack, the total mitigation and shields per player. |
 | **Mitigations with abilities** (*Defensive abilities*) | One row per attack with its time, damage and **Mitigation**: the lowest mitigation and shield among the players it hits, and in red how many of them die. Point at it to see every player. Then one column per defensive ability, grouped by job, where each cell shows the ability at that attack: **green with a time**, used for the attack at that time; **light green**, still on from an earlier use; **hatched**, on recast; **dashed**, ready. The time, attack, damage and mitigation stay in view when you scroll sideways. You can **edit the plan here**: click a cell to use the ability or remove the use. |
+| **Damage taken** | One row per attack with its time, name and damage, then one column per player: the damage the player takes after mitigation, before shields, and the HP it leaves with its share of max HP (`90k → 30k 25%`). A hit that kills is red with a ☠ and the overkill. For an attack imported from FFLogs, **This pull** under it is the same from the damage that player took in the pull, and **Logged** is what FFLogs recorded. Point at a cell for the details. These are estimates, the plan at its worst case, as in the attack's side panel. |
+| **Cooldown use** | One row per ability of each job with a cooldown: the job, the ability, its uses in the plan against the uses that fit from the pull to the last boss attack (each as soon as its cooldown or a charge allows), as *4 of 6*, and each use placed so late that a later one no longer fits, as *Drift at 01:15, uses lost: 1*. Click the job, the ability or a drift to open it. Read only. **Hide abilities the plan does not use** leaves out the rows of unused abilities. |
+| **Pull comparison** | Opened from the bar of a pull comparison (**Table**), with the pull in its link: one row per planned use, with the job, the ability, the plan's time, the pull's time and the result (*On time*, *Late 6 s*, *Early 4 s*, *Missed*), then a row for each use of the pull the plan does not have (*Not in the plan*). Click a use to open it. Read only. **Hide uses on time** leaves out the rows on time. |
 
 ## Editing in a table
 
@@ -37,6 +40,7 @@ In the tables opened with **Open as Table**, you can change the plan. Every chan
 **Cooldowns**
 
 - In the **Defence** table, point at a job's cell and click **+**: it lists the defensives of that job that can cover the attack. The one you pick is used at a good time before the attack.
+- In the **Damage taken** table, point at a player's cell and click **+** to add one of their defensives in the same way. The row shows the new numbers at once.
 - Right-click a cooldown and choose **Remove cooldown**, or click it and press **Delete**.
 - Drag a cooldown's icon from one attack's row to another attack's row, in the same job's column. The rows where it can go turn green. When you drop it, the cooldown moves to a good time before that attack.
 - In **Mitigations with abilities**, click a ready cell to use the ability before the attack, or a green one to remove the use. Point at a cell to see when the ability was used and when it is ready again.
@@ -61,6 +65,7 @@ The **Options** button of the table lets you change what the table shows. The op
 - **Show Healing**: includes healing abilities. **Healing Detect Range** then sets how many seconds before and after an attack a heal counts for it;
 - **Filter by Ability**: the column filters list ability names, instead of *solo* and *party*;
 - **Add Solo Mitigations**: adds single-target mitigation to the columns;
+- **Hide attacks that hit nobody** and **Show this pull and logged damage**, in **Damage taken**: leave out the rows of attacks that hit no player, and show or hide the lines from FFLogs.
 - **Cell Options** and **Icon Size**: show icons, names, times and targets in each cell, and choose how big the icons are.
 
 In a table opened in its own tab, click a column header or a cell to see its details in the side panel, as on the timeline.

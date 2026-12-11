@@ -94,6 +94,11 @@
   color: var(--warn);
 }
 
+/* under the death's row, in line with its text */
+.fix {
+  padding-left: 24px;
+}
+
 .wrap {
   flex: 1;
   min-width: 0;
@@ -199,4 +204,45 @@
   position: absolute;
   white-space: nowrap;
   width: 1px;
+}
+
+/* Damage taken: a pull's line sits under its player's, smaller; a hit that kills is red */
+.dmg .pull th {
+  color: var(--ink-soft);
+  font-size: 12px;
+  padding-left: 32px;
+}
+
+.dmg .pull td {
+  color: var(--ink-soft);
+  font-size: 12px;
+  padding-top: 0;
+}
+
+.dmg .soft,
+.dmg .pct {
+  color: var(--ink-soft);
+}
+
+.dmg .pct {
+  font-size: 12px;
+}
+
+.dmg .dead,
+.dmg .pull .dead,
+.heal .dead {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.note {
+  color: var(--ink-soft);
+  font-size: 12px;
+  margin: 8px 0 0;
+}
+
+/* Healing needed: the party's line, then each player */
+.heal-total {
+  font-weight: 600;
+  margin: 0 0 6px;
 }

@@ -1,0 +1,47 @@
+:host {
+  display: block;
+}
+
+.fixes {
+  margin: 4px 0 2px;
+}
+
+.title {
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
+.add {
+  min-height: 28px;
+}
+
+.add:disabled {
+  cursor: default;
+}
+
+.add:disabled:hover {
+  background: none;
+}
+
+.target {
+  height: 18px;
+  width: 18px;
+}
+
+.left {
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.plus {
+  color: var(--accent);
+  opacity: 0;
+}
+
+.add:hover .plus,
+.add:focus-visible .plus {
+  opacity: 1;
+}

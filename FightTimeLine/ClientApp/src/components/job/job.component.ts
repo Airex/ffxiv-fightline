@@ -9,6 +9,18 @@ import { VisStorageService } from "../../services/VisStorageService";
 import { DispatcherPayloads, DispatcherService } from "../../services/dispatcher.service";
 import { ISidePanelComponent, SIDEPANEL_DATA, SidepanelParams } from "../sidepanel/ISidePanelComponent";
 import { JobFilterState, jobFilterOverrides, jobFilterState, setJobFilterState } from "../sidepanel/sidepanel.model";
+import { cooldownUsesOfJob } from "../../core/Survival/CooldownUse";
+
+/** An ability of the job with how much of its cooldown the plan uses. */
+export type CooldownRow = {
+  id: string;
+  name: string;
+  icon: string;
+  used: number;
+  possible: number;
+  /** The uses placed so late that a later one no longer fits. */
+  drifted: { usageId: string; time: string; lost: number }[];
+};
 
 type FilterKey = keyof M.IAbilityFilter;
 
@@ -54,6 +66,8 @@ export class JobComponent implements OnDestroy, ISidePanelComponent {
   items: JobMap[];
   holders: Holders;
   hiddenAbilities: AbilityMap[] = [];
+  /** Uses against uses possible, for each ability with a cooldown; none without boss attacks. */
+  cooldowns: CooldownRow[] = [];
   compactView = false;
   overrides = 0;
   private sub: Subscription;
@@ -133,6 +147,22 @@ export class JobComponent implements OnDestroy, ISidePanelComponent {
     this.compactView = this.it.isCompact;
     this.overrides = jobFilterOverrides(this.it.filter, this.keys);
     this.hiddenAbilities = this.holders.abilities.getByParentId(this.it.id).filter(t => t.hidden);
+    this.cooldowns = cooldownUsesOfJob(this.holders, this.it.id).map(u => {
+      const ability = this.holders.abilities.get(u.abilityId);
+      return {
+        id: u.abilityId,
+        name: ability.translated || ability.ability.name,
+        icon: ability.ability.icon,
+        used: u.used,
+        possible: u.possible,
+        drifted: u.drifted.map(d => ({ ...d, time: this.holders.itemUsages.get(d.usageId)?.offset ?? "" })),
+      };
+    });
+  }
+
+  /** Selects the use a drift is about. */
+  selectUse(usageId: string) {
+    this.dispatcher.dispatch("abilityClick", usageId);
   }
 
   ngOnDestroy(): void {

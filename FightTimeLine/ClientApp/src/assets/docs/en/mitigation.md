@@ -18,7 +18,11 @@ Under the table, **Warnings** lists problems with this attack:
 | --- | --- |
 | *attack damage is not set* | Enter the attack's **Raw damage** to get HP checks. |
 | *hp is not set* | The player has no HP in their stats. See [Jobs and abilities](#party). |
-| *Death. Overkill: …* | With this mitigation and these shields, the player does not survive. The numbers show by how much. |
+| *Death. Overkill: …* | With this mitigation and these shields, the player does not survive. The numbers show by how much. Under it, in the warnings and in the attack's side panel, **Would survive with** lists up to three defensives free at the attack that would each keep the player alive alone, the one that saves with the least to spare first, so the big cooldowns stay free for harder hits. Click one to place it, on the player when it is used on someone else. Its HP left is an estimate. |
+| *Close call: …% HP left* | The player survives, with less HP left than the share set under **Settings → Plan defaults → Warnings** (10% at first). Hits in the game vary by a few percent, so treat it as a near miss. |
+| *Wasted: no hit on anyone it protects* | A hint, listed only after you turn on **Wasted mitigation** at the top of the warnings (for every plan). While the use is on, no boss attack hits anyone it protects. |
+| *Wasted: shield ends with …% left* | A hint, as above, with **Shields carry over between hits** on: more than half of the use's shields is left when they end. |
+| *Maybe not needed: all it covers survive without it* | A hint, as above: without this use, everyone it covers survives each hit it covers with more HP left than the close-call share (10% when close calls are off). Each use is tried alone, so two that overlap can both show. A use may still be there for a later hit, damage that varies, or a mistake. |
 | *Duplicate mitigation* | The same effect is used twice on the same target and does not stack. |
 | *Cant use on self* | The ability can only be used on someone else, but its target is the player using it. |
 | *No effect: the boss cannot be targeted* | Reprisal, Feint, Addle or Dismantle is used for an attack marked **Boss can't be targeted**, where it does nothing. |
@@ -27,6 +31,16 @@ Under the table, **Warnings** lists problems with this attack:
 | *Already used after …* | A second Divine Caress or Sun Sign after the same Temperance or Neutral Sect, which allows one. |
 
 The numbers are estimates made from the job stats and the abilities' known values. Check them against a real pull before you rely on them.
+
+## Damage taken
+
+Under **Mitigations**, **Damage taken** shows for each player hit:
+
+- **Damage**: the attack's damage after mitigation, before shields;
+- **HP left**: what the hit leaves, shields used first, and its share of max HP. A hit that kills is red, with the overkill. Point at it for the player's max HP;
+- **Logged**, for an attack imported from FFLogs: the damage FFLogs recorded for the player, after mitigation, before shields.
+
+A player's line is the plan, at its worst case: for an imported attack, the attack's damage is what the hardest-hit player took. Under it, **This pull** does the same calculation from the damage this player took in the imported pull, to compare. Warnings, HP bars and red outlines always use the plan's line. A player with no HP shows —.
 
 ## Shields across hits
 
@@ -37,6 +51,16 @@ The numbers are estimates made from the job stats and the abilities' known value
 
 The setting is kept with the plan, so everyone who opens it or plans with you sees the same deaths. New plans start with it on. Plans saved before it existed open with it off, so their warnings do not change.
 
+## Scholar and Sage shields
+
+A shield that comes from a heal is a share of that heal, so it grows with the healer's stats and with healing buffs.
+
+- **Spreadlo**: place Scholar Deployment Tactics after an Adloquium, while its Galvanize is still on (30 s). The party gets the same Galvanize, from Deployment Tactics until the Adloquium's shield ends. The plan spreads it to every player for the hits after Deployment Tactics.
+- **Critlo**: a critical Adloquium (or Manifestation, under Seraphism) gives a bigger Galvanize, plus Catalyze, a second shield of the same size, on its target only. Deployment Tactics spreads Galvanize, not Catalyze. Turn on **Critical** in the side panel of the Adloquium.
+- **Recitation**: the first Adloquium, Manifestation, Concitation, Indomitability or Excogitation after it is critical by itself. Its **Critical** switch shows on and cannot be changed.
+- **Sage**: a critical Eukrasian Diagnosis gives a bigger shield, plus Differential Diagnosis, a second shield of the same size. Pick its **Target** and turn on **Critical** in its side panel.
+- How much bigger a critical heal is depends on the healer's **Critical hit** stat, under **Heals and shields** in the job's stats. A value below the level's base counts as the base: a critical heal is then 1.4 times a normal one.
+
 ## HP across hits
 
 By default every hit starts from full HP, as if the healers topped everyone up in between. When a player is not healed before a hit, mark it: that hit then starts from the HP the player's previous hit left, and a death shows where the HP runs out.
@@ -45,6 +69,8 @@ By default every hit starts from full HP, as if the healers topped everyone up i
 - In the side panel of the attack, the chain button next to each player in **Mitigations** does the same, also with the bars off.
 
 The marks are kept with the attack in the plan, and count whether the bars are shown or not. Boss templates are saved without them.
+
+Where a chain of marked hits ends, the next hit starts from full HP again, so the healers must bring back what the chain took first. The side panel of that attack shows it under **Healing needed**: each player's HP to heal and the time since the chain's last hit, and for the party the total and the healing per second it takes. A player the chain kills needs a raise first. FTL does not model healing, so this is the gap to fill, not a check against what your healers can do. All of it is an estimate: hits vary by a few percent, and vulnerability stacks are not counted.
 
 ## Defensives
 
@@ -63,6 +89,8 @@ The defensives that cannot cover this attack, greyed out, each with why: on reca
 ## All warnings at once
 
 When the plan has any warning, a red ⚠ button appears at the top right. Click it to list every warning in the fight, in time order. Click a warning about an attack or an ability to select it.
+
+At the top, **Plan health** sums the plan up: **Deaths**, **Close calls** and, with **Wasted mitigation** on, **Wasted uses**. Click a number to list only those warnings; click it again, or **Show all**, to list every warning. **Under half used** counts the abilities the plan uses, but less than half as often as their cooldown allows (unused abilities are not counted); click it to open the **Cooldown use** table. **Hardest hit** names the attack that leaves a player the least of max HP, a death first, and who it is; click it to select the attack. Fold the summary with its header: it stays folded.
 
 ## Seeing gaps on the timeline
 

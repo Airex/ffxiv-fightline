@@ -3,7 +3,7 @@ import { LocalStorageService } from "../services/LocalStorageService";
 import { SettingsService } from "../services/SettingsService";
 import { Utils } from "../core/Utils";
 
-// TASKS.md D4, second part: Settings → Plan defaults → Add follow-up abilities automatically
+// Follow-up abilities, second part: Settings → Plan defaults → Add follow-up abilities automatically
 describe("Adding follow-up abilities automatically", () => {
   afterEach(() => localStorage.clear());
 

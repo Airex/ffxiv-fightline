@@ -15,6 +15,7 @@ import {
 import { withHealerSharedAbilities } from "./shared";
 import { abilityTrait, updateCooldown } from "./traits";
 import { AllowOverlapStrategy } from "../../core/Overlap";
+import { CriticalShieldModifier } from "../../core/Defensives/critical";
 
 class DeploymentTacticsModifier implements IMitigator {
   /** Shown in the help's mitigation reference. */
@@ -45,6 +46,18 @@ class DeploymentTacticsModifier implements IMitigator {
   }
 }
 
+/**
+ * Catalyze: a critical Adloquium (or Manifestation) grants a second barrier of 180% of the heal,
+ * on its target only. Deployment Tactics spreads Galvanize, not Catalyze (Patch 7.5 job guide).
+ */
+class CatalyzeModifier extends CriticalShieldModifier {
+  /** Shown in the help's mitigation reference. */
+  static readonly noteKey = marker("help.reference.note.catalyze");
+}
+
+/** The abilities Recitation makes critical (Patch 7.5 job guide; Manifestation is Seraphism's Adloquium). */
+const RECITATION_CRITICAL = ["Adloquium", "Manifestation", "Concitation", "Indomitability", "Excogitation"];
+
 const statuses = MapStatuses({
   succor: {
     duration: 30,
@@ -61,13 +74,17 @@ const statuses = MapStatuses({
   adloquium: {
     duration: 30,
     effects: [
+      // Galvanize
       Effects.shieldFromHeal.solo(180).withModifier(DeploymentTacticsModifier),
+      // Catalyze, when the heal is critical
+      Effects.shieldFromHeal.solo(180).withModifier(CatalyzeModifier),
     ],
   },
   manifestation: {
     duration: 30,
     effects: [
       Effects.shieldFromHeal.solo(180).withModifier(DeploymentTacticsModifier),
+      Effects.shieldFromHeal.solo(180).withModifier(CatalyzeModifier),
     ],
   },
   whisperingDawn: {
@@ -93,10 +110,9 @@ const statuses = MapStatuses({
   chainStratagem: {
     duration: 20,
   },
+  // no effect of its own: it makes the next of its abilities critical (guaranteesCritical)
   recitation: {
     duration: 15,
-    effects: [Effects.healingIncrease.solo(20)],
-    // todo: think about crit increase
   },
   summonSeraph: {
     duration: 22,
@@ -188,7 +204,7 @@ const abilities = [
     cooldown: 30,
     xivDbId: "185",
     statuses: [statuses.adloquium],
-    settings: [settings.target],
+    settings: [settings.target, settings.critical],
     potency: 300,
     overlapStrategy: new AllowOverlapStrategy(),
     abilityType: AbilityType.SelfShield,
@@ -206,7 +222,7 @@ const abilities = [
     cooldown: 30,
     xivDbId: "37015",
     statuses: [statuses.manifestation],
-    settings: [settings.target],
+    settings: [settings.target, settings.critical],
     potency: 360,
     overlapStrategy: new AllowOverlapStrategy(),
     abilityType: AbilityType.SelfShield,
@@ -404,6 +420,7 @@ const abilities = [
     cooldown: 90,
     xivDbId: "16542",
     statuses: [statuses.recitation],
+    guaranteesCritical: RECITATION_CRITICAL,
     abilityType: AbilityType.HealingBuff,
     levelAcquired: 74,
   },

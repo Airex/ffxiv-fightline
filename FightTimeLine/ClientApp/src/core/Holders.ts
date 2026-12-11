@@ -7,9 +7,12 @@ import { BossAttacksHolder } from "./Holders/BossAttacksHolder";
 import { BossDownTimeHolder } from "./Holders/BossDownTimeHolder";
 import { BossTargetHolder } from "./Holders/BossTargetHolder";
 import { BuffHeatmapHolder } from "./Holders/BuffHeatmapHolder";
+import { MitigationCurveHolder } from "./Holders/MitigationCurveHolder";
 import { JobsMapHolder } from "./Holders/JobsMapHolder";
 import { StancesHolder } from "./Holders/StancesHolder";
 import { HpBarsHolder } from "./Holders/HpBarsHolder";
+import { PullMarksHolder } from "./Holders/PullMarksHolder";
+import type { PlanHealth } from "./Survival/PlanHealth";
 
 export class Holders {
   itemUsages: AbilityUsageHolder;
@@ -18,11 +21,17 @@ export class Holders {
   bossAttacks: BossAttacksHolder;
   bossDownTime: BossDownTimeHolder;
   heatMaps: BuffHeatmapHolder;
+  /** View → Mitigation Curve: a row of the boss timeline. */
+  mitigationCurve: MitigationCurveHolder;
   bossTargets: BossTargetHolder;
   stances: StancesHolder;
   abilityAvailability: AbilityAvailablityHolder;
   hpBars: HpBarsHolder;
+  /** The marks of a pull compared with the plan; empty without a comparison. */
+  pullMarks: PullMarksHolder;
   warnings: Warning[] = [];
+  /** The summary at the top of the warnings panel, worked out with the warnings. */
+  health?: PlanHealth;
   level: number = 100;
   /**
    * Plan setting: a shield is drained by each hit and only what is left of it counts for
@@ -50,6 +59,8 @@ export class Holders {
     this.stances = new StancesHolder(mainTimeLine.items);
     this.abilityAvailability = new AbilityAvailablityHolder(mainTimeLine.items);
     this.hpBars = new HpBarsHolder(mainTimeLine.items);
+    this.pullMarks = new PullMarksHolder(mainTimeLine.items);
+    this.mitigationCurve = new MitigationCurveHolder(bossTimeLine.items, bossTimeLine.groups);
   }
 
   clear() {
@@ -63,6 +74,8 @@ export class Holders {
     this.stances.clear();
     this.abilityAvailability.clear();
     this.hpBars.clear();
+    this.pullMarks.clear();
+    this.mitigationCurve.clear();
     // the holders outlive a fight: do not carry its boss target and level into the next one
     this.bossTargets.resetInitialBossTarget();
     this.level = 100;

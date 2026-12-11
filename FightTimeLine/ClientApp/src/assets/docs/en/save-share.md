@@ -20,7 +20,9 @@ To sign in or create an account, click **Sign in** at the top right. Once you cr
 
 ## Sharing a plan
 
-Copy the link from the address bar and send it.
+**Menu → Copy link** puts the plan's link on the clipboard: send it to your group. In a table it copies the link of that table. You can also copy the link from the address bar.
+
+A new plan gets another link the first time it is saved, so **Copy link** is greyed out until then. Save the plan first, so that the people you send the link to stay in the same plan as you.
 
 > **Anyone who has the link can open the plan and change it.** Keep it within your group. To share a version that others should not change, use **Save as copy** first and share the copy's link.
 
@@ -41,3 +43,5 @@ When several people have the same plan open, everyone's changes show up for the 
 ## Starting over
 
 **Menu → New** starts an empty plan with a new link. The plan you were in is not changed.
+
+**Menu → Clear ability uses** removes every ability use of the plan, stances included, after asking. The jobs, their stats, the boss attacks and the phases stay, so you can plan the fight again from a blank sheet. **Undo** brings the uses back.

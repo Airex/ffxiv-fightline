@@ -1,5 +1,6 @@
 import { IForSidePanel } from "../Holders/BaseHolder";
 import { DamageType, IAbility, IJob } from "../Models";
+import type { FixSuggestion } from "../Survival/FixSuggestions";
 
 export type DefsCalcResultAbility = {
   jobId: string;
@@ -33,13 +34,19 @@ export type MitigationForAttack = {
 export type Warning = {
   id: string;
   message: string;
-  type: "death" | "warning";
+  /**
+   * "closeCall": a hit survived with little HP left. "wasted": a hint that a use does little,
+   * shown only when the user turns them on.
+   */
+  type: "death" | "closeCall" | "warning" | "wasted";
   category?: string;
   icon?: string;
   source?: string;
   /** The player the warning is about, when it is about one. */
   jobId?: string;
   priority?: number;
+  /** For a death: the defensives that would each keep the player alive, the weakest first. */
+  fixes?: FixSuggestion[];
 };
 
 export type MitigationsResult = {

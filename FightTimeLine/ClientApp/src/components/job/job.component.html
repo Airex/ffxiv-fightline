@@ -42,6 +42,28 @@
   </dl>
 </sidepanel-area>
 
+@if (cooldowns.length) {
+  <sidepanel-area name="job.cooldowns" [header]="'component.job.cooldownUse' | translate">
+    <p class="sp-hint hint">{{ "component.job.cooldownHint" | translate }}</p>
+    <ul class="sp-list">
+      @for (c of cooldowns; track c.id) {
+        <li class="cooldown">
+          <div class="sp-row">
+            <img class="sp-row-icon" [src]="c.icon" alt="" />
+            <span class="sp-row-name">{{ c.name }}</span>
+            <span class="uses" [class.unused]="!c.used">{{ "tableview.cooldown.uses" | translate: { used: c.used, possible: c.possible } }}</span>
+          </div>
+          @for (d of c.drifted; track d.usageId) {
+            <button type="button" class="sp-link drift" (click)="selectUse(d.usageId)">
+              {{ "tableview.cooldown.drift" | translate: { time: d.time, count: d.lost } }}
+            </button>
+          }
+        </li>
+      }
+    </ul>
+  </sidepanel-area>
+}
+
 <ng-template #restoreAllTpl>
   @if (editable) {
     <button type="button" class="sp-link" (click)="restoreAll()">{{ "component.job.restoreAll" | translate }}</button>

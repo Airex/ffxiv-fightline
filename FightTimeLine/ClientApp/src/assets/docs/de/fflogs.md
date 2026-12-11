@@ -24,6 +24,14 @@ Trage den Namen und Server deines Charakters unter **Einstellungen → FFLogs** 
 
 **Menü → FFLogs → Boss-Angriffe importieren** übernimmt die Angriffe aus einem anderen Bericht und **ersetzt** die Boss-Angriffe im aktuellen Plan. Deine Party und ihre Cooldowns bleiben. So holst du einen saubereren Pull herein oder einen Pull desselben Kampfes von einer anderen Gruppe.
 
+## Einen Pull mit dem Plan vergleichen
+
+**Menü → FFLogs → Mit Pull vergleichen** liest einen Pull eines Berichts und zeigt, wie er dem Plan folgte. Nichts kommt in den Plan: Der Pull wird nicht gespeichert, nicht mit denen geteilt, die mit dir planen, und Schließen oder Neuladen der Seite verwirft ihn.
+
+Jeder Spieler des Pulls wird einem Job des Plans nach Job und Name zugeordnet; ein Job, den Plan und Pull je einmal haben, wird unabhängig vom Namen zugeordnet. Dann ist jeder geplante Einsatz **pünktlich** (innerhalb des Fensters, anfangs 3 s), um wie viel **zu spät** oder **zu früh**, oder **verpasst**, und jeder Einsatz des Pulls, den der Plan nicht hat, wird ebenfalls gelistet. Ein Einsatz des Pulls gilt bis zu einer halben Abklingzeit Abstand als der geplante.
+
+Auf der Zeitleiste zeichnet **Ansicht → Pull-Vergleich** (beim Öffnen eines Vergleichs nur für diesen Tab eingeschaltet) einen Strich auf der Zeile der Fähigkeit zur Zeit jedes Einsatzes im Pull: grün pünktlich, orange zu spät oder zu früh, rot umrandet zur geplanten Zeit, wenn verpasst, grau, wenn nicht im Plan. Zeige auf einen Strich für die Zeiten; ein Klick wählt den geplanten Einsatz aus. Die Leiste unten zählt die Einsätze nach Ergebnis, nennt die Spieler, die nicht zugeordnet wurden, stellt das Fenster ein (**Pünktlich innerhalb von … s**, für das nächste Mal gemerkt), öffnet den Vergleich als Tabelle **Pull-Vergleich** in einem neuen Tab (für einen gespeicherten Plan), und **Schließen** beendet ihn.
+
 ## Nach dem Import
 
 - Importierte Angriffe können nach den Casts des Bosses oder nach dem Schaden, den deine Party erlitten hat, getimt werden. Wechsle zwischen beiden unter **Filter → Angriffszeiten aus FFLogs**. Siehe [Optionen für Filter und Ansicht](#view-filter).

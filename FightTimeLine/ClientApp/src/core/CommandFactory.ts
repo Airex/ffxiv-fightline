@@ -4,6 +4,7 @@ import { MoveStanceCommand } from "./commands/MoveStanceCommand";
 import { RemoveStanceCommand } from "./commands/RemoveStanceCommand";
 import { AddStanceCommand } from "./commands/AddStanceCommand";
 import { SetJobPetCommand } from "./commands/SetJobPetCommand";
+import { SetJobActorCommand } from "./commands/SetJobActorCommand";
 import { RemoveDownTimeCommand } from "./commands/RemoveDownTimeCommand";
 import { ChangeDowntimeCommentCommand } from "./commands/ChangeDowntimeCommentCommand";
 import { ChangeDowntimeColorCommand } from "./commands/ChangeDowntimeColorCommand";
@@ -139,6 +140,8 @@ export class CommandFactory {
         return new ChangeDowntimeCommentCommand(
           data.params.id,
           data.params.newComment);
+      case "setJobActor":
+        return new SetJobActorCommand(data.params.id, data.params.actorName || undefined);
       case "setJobPet":
         return new SetJobPetCommand(
           data.params.id,

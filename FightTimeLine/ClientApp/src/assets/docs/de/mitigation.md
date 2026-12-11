@@ -18,7 +18,11 @@ Unter der Tabelle listet **Warnings** (Warnungen) Probleme mit diesem Angriff au
 | --- | --- |
 | *attack damage is not set* | Trage beim Angriff **Roher Schaden** ein, um HP-Prüfungen zu bekommen. |
 | *hp is not set* | Der Spieler hat in seinen Werten keine HP. Siehe [Jobs und Fähigkeiten](#party). |
-| *Death. Overkill: …* | Mit dieser Mitigation und diesen Schilden überlebt der Spieler nicht. Die Zahlen zeigen, um wie viel. |
+| *Death. Overkill: …* | Mit dieser Mitigation und diesen Schilden überlebt der Spieler nicht. Die Zahlen zeigen, um wie viel. Darunter, in den Warnungen und im Seitenpanel des Angriffs, listet **Würde überleben mit** bis zu drei Verteidigungen, die beim Angriff frei sind und den Spieler jede allein am Leben halten, die knappste zuerst, damit die großen Abklingzeiten für härtere Treffer frei bleiben. Ein Klick setzt sie, auf den Spieler, wenn sie auf jemand anderen gewirkt wird. Die übrigen HP sind eine Schätzung. |
+| *Close call: …% HP left* | Der Spieler überlebt mit weniger HP als dem Anteil unter **Einstellungen → Plan-Standards → Warnungen** (anfangs 10 %). Treffer im Spiel schwanken um einige Prozent: Sieh es als knapp verfehlten Tod. |
+| *Wasted: no hit on anyone it protects* | Ein Hinweis, nur gelistet, wenn du oben in den Warnungen **Verschwendete Mitigation** einschaltest (für jeden Plan). Solange der Einsatz wirkt, trifft kein Boss-Angriff jemanden, den er schützt. |
+| *Wasted: shield ends with …% left* | Ein Hinweis wie oben, mit **Schilde über mehrere Treffer** an: Mehr als die Hälfte der Schilde des Einsatzes ist übrig, wenn sie enden. |
+| *Maybe not needed: all it covers survive without it* | Ein Hinweis wie oben: Ohne diesen Einsatz überlebt jeder Abgedeckte jeden abgedeckten Treffer mit mehr HP als dem Anteil für knappe Treffer (10 %, wenn knappe Treffer aus sind). Jeder Einsatz wird allein getestet, daher können zwei überlappende beide erscheinen. Ein Einsatz kann trotzdem für einen späteren Treffer, schwankenden Schaden oder einen Fehler da sein. |
 | *Duplicate mitigation* | Derselbe Effekt wird zweimal auf dasselbe Ziel eingesetzt und stapelt sich nicht. |
 | *Cant use on self* | Die Fähigkeit kann nur auf jemand anderen eingesetzt werden, aber ihr Ziel ist der Spieler, der sie einsetzt. |
 | *No effect: the boss cannot be targeted* | Reflexion, Zermürben, Stumpfsinn oder Zerlegen wird für einen Angriff eingesetzt, der als **Boss nicht anvisierbar** markiert ist, und wirkt dort nicht. |
@@ -27,6 +31,16 @@ Unter der Tabelle listet **Warnings** (Warnungen) Probleme mit diesem Angriff au
 | *Already used after …* | Eine zweite Göttliche Liebkosung oder ein zweites Sonnensiegel nach derselben Linderung oder demselben Neutral, das nur eine erlaubt. |
 
 Die Zahlen sind Schätzungen aus den Job-Werten und den bekannten Werten der Fähigkeiten. Prüfe sie an einem echten Pull, bevor du dich darauf verlässt.
+
+## Erlittener Schaden
+
+Unter **Mitigation** zeigt **Erlittener Schaden** für jeden getroffenen Spieler:
+
+- **Schaden**: der Schaden des Angriffs nach Mitigation, vor Schilden;
+- **HP übrig**: was der Treffer übrig lässt, Schilde zuerst verbraucht, und sein Anteil an den max. HP. Ein tödlicher Treffer ist rot, mit dem Overkill. Zeige darauf für die max. HP des Spielers;
+- **Geloggt**, bei einem aus FFLogs importierten Angriff: der Schaden, den FFLogs für den Spieler aufgezeichnet hat, nach Mitigation, vor Schilden.
+
+Die Zeile eines Spielers ist der Plan im schlimmsten Fall: Bei einem importierten Angriff ist sein Schaden das, was der am härtesten getroffene Spieler erlitten hat. Darunter rechnet **Dieser Pull** dasselbe mit dem Schaden, den dieser Spieler im importierten Pull erlitten hat, zum Vergleich. Warnungen, HP-Balken und rote Umrandungen nutzen immer die Zeile des Plans. Ein Spieler ohne HP zeigt —.
 
 ## Schilde über mehrere Treffer
 
@@ -37,6 +51,16 @@ Die Zahlen sind Schätzungen aus den Job-Werten und den bekannten Werten der Fä
 
 Die Einstellung wird mit dem Plan gespeichert, sodass alle, die ihn öffnen oder mit dir planen, dieselben Tode sehen. Neue Pläne starten mit „An“. Pläne, die gespeichert wurden, bevor es die Einstellung gab, öffnen mit „Aus“, damit sich ihre Warnungen nicht ändern.
 
+## Schilde von Gelehrtem und Weisen
+
+Ein Schild aus einer Heilung ist ein Anteil dieser Heilung: Er wächst mit den Werten des Heilers und mit Heilungs-Buffs.
+
+- **Spreadlo**: Setze Dislokation des Gelehrten nach ein Adloquium, solange dessen Schild noch besteht (30 s). Die Gruppe bekommt denselben Schild, von Dislokation bis zum Ende des Schilds von Adloquium. Der Plan verteilt ihn für die Treffer nach Dislokation auf alle Spieler.
+- **Critlo**: Ein kritisches Adloquium (oder Manifestation unter Seraphismus) gibt einen größeren Schild und dazu einen zweiten, gleich großen Schild, nur dem Ziel. Dislokation verteilt den ersten, nicht den zweiten. Schalte **Kritisch** im Seitenbereich des Adloquium ein.
+- **Raffinesse**: Das erste Adloquium, die erste Manifestation, Konzentration, Unbezwingbarkeit oder Weise Voraussicht danach ist von selbst kritisch. Sein Schalter **Kritisch** ist an und lässt sich nicht ändern.
+- **Weiser**: Eine kritische Eukratische Diagnose gibt einen größeren Schild und dazu einen zweiten, gleich großen Schild. Wähle ihr **Ziel** und schalte **Kritisch** in ihrem Seitenbereich ein.
+- Wie viel größer eine kritische Heilung ist, hängt vom Wert **Critical Hit** des Heilers ab, unter **Heilungen und Schilde** in den Werten des Jobs. Ein Wert unter dem Grundwert der Stufe zählt als Grundwert: Eine kritische Heilung ist dann 1,4-mal so groß wie eine normale.
+
 ## HP über mehrere Treffer
 
 Standardmäßig beginnt jeder Treffer mit vollen HP, als hätten die Heiler dazwischen alle aufgefüllt. Wird ein Spieler vor einem Treffer nicht geheilt, markiere ihn: Dieser Treffer beginnt dann mit den HP, die der vorige Treffer des Spielers übrig ließ, und ein Tod zeigt, wo die HP ausgehen.
@@ -45,6 +69,8 @@ Standardmäßig beginnt jeder Treffer mit vollen HP, als hätten die Heiler dazw
 - In der Seitenleiste des Angriffs macht die Ketten-Schaltfläche neben jedem Spieler unter **Mitigation** dasselbe, auch ohne die Balken.
 
 Die Markierungen werden mit dem Angriff im Plan gespeichert und zählen, ob die Balken angezeigt werden oder nicht. Boss-Vorlagen werden ohne sie gespeichert.
+
+Wo eine Kette markierter Treffer endet, beginnt der nächste Treffer wieder mit vollen HP, also müssen die Heiler vorher zurückbringen, was die Kette genommen hat. Die Seitenleiste dieses Angriffs zeigt das unter **Nötige Heilung**: die zu heilenden HP jedes Spielers und die Zeit seit dem letzten Treffer der Kette, und für die Party die Summe und die Heilung pro Sekunde, die dafür nötig ist. Ein Spieler, den die Kette tötet, braucht zuerst ein Wiederbeleben. FTL modelliert keine Heilung, das ist also die zu füllende Lücke, kein Abgleich mit dem, was deine Heiler schaffen. Alles ist eine Schätzung: Treffer schwanken um einige Prozent, und Verwundbarkeits-Stapel werden nicht gezählt.
 
 ## Defensiv-Cooldowns
 
@@ -63,6 +89,8 @@ Die Defensiv-Cooldowns, die diesen Angriff nicht abdecken können, ausgegraut un
 ## Alle Warnungen auf einmal
 
 Wenn der Plan eine Warnung enthält, erscheint oben rechts eine rote ⚠-Schaltfläche. Klicke darauf, um jede Warnung im Kampf in zeitlicher Reihenfolge aufzulisten. Klicke auf eine Warnung zu einem Angriff oder einer Fähigkeit, um das betroffene Element auszuwählen.
+
+Oben fasst **Plan-Zustand** den Plan zusammen: **Tode**, **Knappe Treffer** und, mit **Verschwendete Mitigation** an, **Verschwendete Einsätze**. Klicke auf eine Zahl, um nur diese Warnungen zu listen; klicke noch einmal oder auf **Alle zeigen**, um wieder alle zu listen. **Unter der Hälfte genutzt** zählt die Fähigkeiten, die der Plan nutzt, aber weniger als halb so oft, wie ihre Abklingzeit erlaubt (ungenutzte zählen nicht); ein Klick öffnet die Tabelle **Abklingzeit-Nutzung**. **Härtester Treffer** nennt den Angriff, der einem Spieler den kleinsten Anteil seiner max. HP lässt, einen Tod zuerst, und wen er trifft; ein Klick wählt den Angriff aus. Klappe die Zusammenfassung über ihre Überschrift zu: Sie bleibt zugeklappt.
 
 ## Lücken auf der Zeitleiste erkennen
 

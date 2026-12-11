@@ -242,7 +242,7 @@ describe("Ability placement in availability zone", () => {
 });
 
 // Values from the official job guides, Patch 7.5 (na.finalfantasyxiv.com/jobguide): each of these
-// abilities gives a second, shorter status, so its first 4 s mitigate more (TASKS.md D1, D2)
+// abilities gives a second, shorter status, so its first 4 s mitigate more
 describe("Stronger first window", () => {
   const on = (result: { mitigations: { id: string; mitigation: number }[] }, job: string) =>
     result.mitigations.find((m) => m.id === job).mitigation;

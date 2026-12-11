@@ -208,6 +208,53 @@ nz-tag.selected {
   clip-path: polygon(50% 0, 100% 15%, 100% 50%, 85% 78%, 50% 100%, 15% 78%, 0 50%, 0 15%);
 }
 
+/* a cell of lines, as the damage a player takes: the plan's hit, then the pull's and the logged damage */
+:host(.lines) {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+:host(.lines) .plain + .plain {
+  margin-left: 0;
+}
+
+/* a use placed so late that a later one no longer fits */
+.tone-drift {
+  color: var(--tone-shield);
+}
+
+/* how a planned use went in a pull (Pull comparison): the colours of its marks on the timeline */
+.tone-pull-ok {
+  color: var(--pull-on-time);
+}
+
+.tone-pull-off {
+  color: var(--pull-off-time);
+  font-weight: 600;
+}
+
+.tone-pull-missed {
+  color: var(--pull-missed);
+  font-weight: 600;
+}
+
+.tone-dmg-dead {
+  color: var(--tone-death);
+  font-weight: 600;
+}
+
+.tone-dmg-sub,
+.tone-dmg-sub-dead {
+  color: var(--tone-muted);
+  font-size: 11px;
+  line-height: 15px;
+}
+
+.tone-dmg-sub-dead {
+  color: var(--tone-death);
+}
+
 /* how many players the attack kills */
 .tone-death {
   min-width: 16px;

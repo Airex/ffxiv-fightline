@@ -203,6 +203,47 @@ export function jobsToAdd(members: readonly PartyMember[]): JobToAdd[] {
   return members.map((m) => ({ name: m.mainJob, actorName: m.name, stats: m.jobs[m.mainJob]?.stats }));
 }
 
+/** What replacing a plan's party with a saved one does to the plan's jobs. */
+export interface PartyReplacement {
+  /** Jobs of the plan kept with their uses, each becoming the member's: their name and stats. */
+  keep: { id: string; member: JobToAdd }[];
+  /** Jobs of the plan no member plays, removed with their uses. */
+  remove: string[];
+  /** Members the plan has no job for, added. */
+  add: JobToAdd[];
+}
+
+/**
+ * How a saved party replaces a plan's party. A job of the plan is kept when a member plays it
+ * (their main job); of two jobs alike, the one with the member's name is kept first.
+ */
+export function replacePartyOf(
+  members: readonly JobToAdd[],
+  plan: readonly { id: string; job: string; actorName?: string }[]
+): PartyReplacement {
+  const kept = new Map<JobToAdd, string>();
+  const taken = new Set<string>();
+  const pair = (match: (m: JobToAdd, j: (typeof plan)[number]) => boolean) =>
+    members.forEach((m) => {
+      if (kept.has(m)) {
+        return;
+      }
+      const job = plan.find((j) => !taken.has(j.id) && match(m, j));
+      if (job) {
+        kept.set(m, job.id);
+        taken.add(job.id);
+      }
+    });
+  // the job with the member's name first, then any job of theirs
+  pair((m, j) => j.job === m.name && sameName(j.actorName, m.actorName));
+  pair((m, j) => j.job === m.name);
+  return {
+    keep: members.filter((m) => kept.has(m)).map((member) => ({ id: kept.get(member), member })),
+    remove: plan.filter((j) => !taken.has(j.id)).map((j) => j.id),
+    add: members.filter((m) => !kept.has(m)),
+  };
+}
+
 /** A new party with a member for every job of a plan. A job without a player is named after the job. */
 export function partyFromPlan(name: string, plan: readonly PlanJob[], now = Date.now()): Party {
   return createParty(name, plan.map((j) => createMember(j.actorName || j.fullName, j.job, j.stats, "plan", now)));

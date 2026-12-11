@@ -17,6 +17,7 @@ import type { ScreenNotificationsService } from "../../services/ScreenNotificati
 import { bossIconUrl } from "../../dialogs/ffLogsImportDialog/ffLogsImport.model";
 import { contentsOf, suggestName } from "../../dialogs/bossSaveDialog/bossSave.model";
 import { exportFileName } from "./menu/menu.model";
+import { tableLink } from "../tableview/tableview.model";
 
 /*
  * What the plan page and the table page both do with a plan from their menu: export it, save it,
@@ -31,6 +32,67 @@ export interface PageProgress {
 }
 
 /** Downloads the plan as a JSON file that has the name of the plan. */
+/**
+ * Menu → Clear ability uses: asks, then removes every ability and stance use as one step to
+ * undo. Jobs, their stats, the boss attacks and the phases stay.
+ */
+export async function clearAbilityUses(
+  controller: FightTimeLineController,
+  dialogs: Pick<DialogService, "confirm">,
+  notification: Pick<ScreenNotificationsService, "info">,
+  translate: Pick<TranslateService, "instant">
+): Promise<number> {
+  const count = controller.abilityUseCount;
+  if (!count) {
+    notification.info(translate.instant(marker("fightline.clearUses.none")));
+    return 0;
+  }
+  const ok = await dialogs.confirm(
+    marker("fightline.clearUses.title"),
+    marker("fightline.clearUses.content"),
+    marker("fightline.clearUses.ok"),
+    { count }
+  );
+  if (!ok) {
+    return 0;
+  }
+  const cleared = controller.clearAbilityUses();
+  notification.info(translate.instant(marker("fightline.clearUses.done"), { count: cleared }));
+  return cleared;
+}
+
+/** The address of the plan to send to others: its timeline, or the table it is open as. */
+export function planLink(origin: string, fightId: string, table?: string): string {
+  return origin + (table ? tableLink(fightId, table) : "/" + encodeURIComponent(fightId));
+}
+
+/** How long the messages of Copy link stay: long enough to read that others can change the plan. */
+const COPY_LINK_MESSAGE_MS = 6000;
+
+/**
+ * Menu → Copy link: puts the plan's link on the clipboard and says that whoever opens it joins
+ * the plan live and can change it. When the browser does not allow it, the message says to copy
+ * the link from the address bar, which shows the same link.
+ */
+export async function copyPlanLink(
+  link: string,
+  clipboard: Pick<Clipboard, "writeText"> | undefined,
+  notification: Pick<ScreenNotificationsService, "info" | "warn">,
+  translate: Pick<TranslateService, "instant">
+): Promise<boolean> {
+  try {
+    if (!clipboard) {
+      throw new Error("no clipboard");
+    }
+    await clipboard.writeText(link);
+  } catch {
+    notification.warn(translate.instant(marker("fightline.copyLink.failed")), COPY_LINK_MESSAGE_MS);
+    return false;
+  }
+  notification.info(translate.instant(marker("fightline.copyLink.done")), COPY_LINK_MESSAGE_MS);
+  return true;
+}
+
 export function exportPlan(controller: FightTimeLineController): void {
   const exported = controller.createSerializer().serializeForDownload();
   const blob = new Blob([JSON.stringify(exported, null, 2)], {

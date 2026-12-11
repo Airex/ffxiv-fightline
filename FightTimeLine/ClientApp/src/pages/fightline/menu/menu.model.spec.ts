@@ -1,13 +1,13 @@
-import { exportFileName, MENU_GROUPS, menuGroups, TABLE_CHOICES, TABLE_MENU_GROUPS, tableTemplateOf } from "./menu.model";
+import { exportFileName, MENU_GROUPS, menuGroups, TABLE_CHOICES, TABLE_MENU_GROUPS, tableTemplateOf, unavailableCommands } from "./menu.model";
 
 const ids = (groups: { items: readonly { id: string }[] }[]) => groups.flatMap(g => g.items.map(i => i.id));
 
 describe("the menu of a plan", () => {
   it("has every command once", () => {
     expect(ids(menuGroups({ showImport: true, signedIn: true }))).toEqual([
-      "new", "load", "save", "export", "bossTemplates",
+      "new", "load", "save", "copyLink", "export", "bossTemplates", "clearUses",
       "tableView", "openTable",
-      "fflogsImport", "fflogsBossAttacks",
+      "fflogsImport", "fflogsBossAttacks", "comparePull",
     ]);
   });
 
@@ -44,11 +44,11 @@ describe("the menu of a plan", () => {
     expect(MENU_GROUPS[0].items[1].hintKey).toBe("fightline.toolbar.menu.hint.load");
   });
 
-  it("offers the four tables under Open as Table", () => {
+  it("offers the six tables under Open as Table", () => {
     const openTable = MENU_GROUPS.flatMap(g => g.items).find(i => i.id === "openTable")!;
 
     expect(openTable.choices).toBe(TABLE_CHOICES);
-    expect(TABLE_CHOICES.map(c => c.template)).toEqual(["defence", "descriptive", "mitigations", "mitWithAbilities"]);
+    expect(TABLE_CHOICES.map(c => c.template)).toEqual(["defence", "descriptive", "mitigations", "mitWithAbilities", "damageTaken", "cooldownUse"]);
   });
 });
 
@@ -58,7 +58,7 @@ describe("the menu of a table", () => {
 
   it("has the commands of the timeline, with Open on timeline, the tables to switch to and Image", () => {
     expect(ids(table())).toEqual([
-      "new", "load", "save", "export", "bossTemplates",
+      "new", "load", "save", "copyLink", "export", "bossTemplates", "clearUses",
       "openTimeline", "openTable", "image",
       "fflogsImport", "fflogsBossAttacks",
     ]);
@@ -84,8 +84,8 @@ describe("the menu of a table", () => {
   it("offers the other tables, not the one it is on", () => {
     const switchTable = table().flatMap(g => g.items).find(i => i.id === "openTable")!;
 
-    expect(switchTable.choices!.map(c => c.template)).toEqual(["defence", "descriptive", "mitigations"]);
-    expect(TABLE_CHOICES).toHaveLength(4);
+    expect(switchTable.choices!.map(c => c.template)).toEqual(["defence", "descriptive", "mitigations", "damageTaken", "cooldownUse"]);
+    expect(TABLE_CHOICES).toHaveLength(6);
   });
 
   it("leaves the FFLogs commands out for a game without reports, and says to sign in", () => {
@@ -155,5 +155,31 @@ describe("the name of an exported plan", () => {
   it("keeps names of other languages, and cuts very long ones", () => {
     expect(exportFileName("絶エデン 最終")).toBe("絶エデン 最終.json");
     expect(exportFileName("x".repeat(200))).toBe("x".repeat(80) + ".json");
+  });
+});
+
+describe("the commands greyed out", () => {
+  it("are none when the plan has its link and the table has rows", () => {
+    expect(unavailableCommands({ linkReady: true })).toEqual([]);
+    expect(unavailableCommands({ linkReady: true, imageReady: true })).toEqual([]);
+  });
+
+  it("are Copy link until the plan has its link, and Image for a table without rows", () => {
+    expect(unavailableCommands({ linkReady: false })).toEqual(["copyLink"]);
+    expect(unavailableCommands({ linkReady: true, imageReady: false })).toEqual(["image"]);
+    expect(unavailableCommands({ linkReady: false, imageReady: false })).toEqual(["copyLink", "image"]);
+  });
+
+  // the page hands them to the menu on every check of its template
+  it("are the same list for the same state", () => {
+    expect(unavailableCommands({ linkReady: false })).toBe(unavailableCommands({ linkReady: false }));
+    expect(unavailableCommands({ linkReady: true, imageReady: true })).toBe(unavailableCommands({ linkReady: true }));
+  });
+
+  it("make Copy link say to save the plan first", () => {
+    const copyLink = menuGroups({ showImport: true, signedIn: true, disabled: unavailableCommands({ linkReady: false }) })
+      .flatMap(g => g.items).find(i => i.id === "copyLink")!;
+    expect(copyLink.disabled).toBe(true);
+    expect(copyLink.hintKey).toBe("fightline.toolbar.menu.hint.copyLinkUnsaved");
   });
 });

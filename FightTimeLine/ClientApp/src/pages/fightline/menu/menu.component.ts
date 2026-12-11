@@ -6,6 +6,7 @@ import { NzButtonComponent } from "ng-zorro-antd/button";
 import { NzWaveDirective } from "ng-zorro-antd/core/wave";
 import { ɵNzTransitionPatchDirective } from "ng-zorro-antd/core/transition-patch";
 import { NzPopoverDirective } from "ng-zorro-antd/popover";
+import { PanelColumnsDirective } from "../panel-columns";
 import { NzTooltipDirective } from "ng-zorro-antd/tooltip";
 import { NzIconDirective } from "ng-zorro-antd/icon";
 import { TranslatePipe } from "@ngx-translate/core";
@@ -20,7 +21,7 @@ import { TranslatePipe } from "@ngx-translate/core";
     templateUrl: "./menu.component.html",
     styleUrls: ["../toolbar-panel.css", "../toolbar-commands.css", "./menu.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, NzPopoverDirective, NzTooltipDirective, NzIconDirective, TranslatePipe]
+    imports: [NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, NzPopoverDirective, NzTooltipDirective, NzIconDirective, TranslatePipe, PanelColumnsDirective]
 })
 export class MenuComponent {
   /** The game has FFLogs reports to import from. */
@@ -38,6 +39,10 @@ export class MenuComponent {
 
   @ViewChild("trigger", { read: ElementRef }) trigger?: ElementRef<HTMLElement>;
   @ViewChild("panel") panel?: ElementRef<HTMLElement>;
+  @ViewChild(NzPopoverDirective) private popover?: NzPopoverDirective;
+
+  /** Moves the panel back into the window once it takes more columns (panel-columns.ts). */
+  readonly repositionPanel = () => this.popover?.updatePosition();
 
   onOpenChange(open: boolean): void {
     if (open) {

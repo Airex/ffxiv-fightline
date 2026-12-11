@@ -142,6 +142,10 @@ function playRaw(data: PlayData) {
   }
 
   return {
+    /** The plan's data, for a check the methods below do not make. */
+    holders,
+    /** The controller the plan was made with, for what the page asks of it. */
+    controller: c,
     mitigate(name: string) {
       const atk = holders.bossAttacks.getByName(name)[0];
       return mitigationForAttack(holders, atk.id);
@@ -150,9 +154,9 @@ function playRaw(data: PlayData) {
     bars() {
       return buildHpBars(holders, calculateMitigationForAllAttacks(holders));
     },
-    /** Every warning of the plan, as the warnings panel lists them. */
-    warnings() {
-      return Warnings.collectWarnings(holders);
+    /** Every warning of the plan, as the warnings panel lists them; close calls below the share of max HP, and the uses that look wasted when asked. */
+    warnings(closeCallShare = 0, showWasted = false) {
+      return Warnings.collectWarnings(holders, undefined, closeCallShare, showWasted);
     },
     /** Why the job's ability cannot cover the attack; null when it can. */
     unavailable(job: string, ability: string, name: string) {
@@ -351,6 +355,13 @@ export function target(target: string) {
     ab.settings.push({ name: "target", value: target });
     return ab;
   };
+}
+
+/** The use's Critical setting is on. */
+export function critical(data: PlayData, j: JobPlayData, ab: AbilityPlayData) {
+  ab.settings = ab.settings || [];
+  ab.settings.push({ name: "critical", value: true });
+  return ab;
 }
 
 // Job-specific functions

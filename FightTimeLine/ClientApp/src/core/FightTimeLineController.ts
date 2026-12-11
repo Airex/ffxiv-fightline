@@ -7,10 +7,15 @@ import { AvailabilityController } from "./AvailabilityController";
 import { CommandBag } from "./CommandBag";
 import { CommandFactory } from "./CommandFactory";
 import { IPlanSummary, summarizePlan } from "./PlanSummary";
+import { comparePull, PullComparison, PullData, pullMarkItems } from "./PullComparison";
+import { curveScale, mitigationCurve, mitigationCurveItem, mitigationCurveLabel } from "./Survival/MitigationCurve";
+import { noTranslation, Translate } from "./ExportModels";
 import * as AttachPresetCommand from "./commands/AttachPresetCommand";
 import * as MoveStanceCommand from "./commands/MoveStanceCommand";
 import * as RemoveStanceCommand from "./commands/RemoveStanceCommand";
 import * as SetJobPetCommand from "./commands/SetJobPetCommand";
+import { SetJobActorCommand } from "./commands/SetJobActorCommand";
+import { JobToAdd, PartyReplacement, replacePartyOf } from "./Parties";
 import * as RemoveDownTimeCommand from "./commands/RemoveDownTimeCommand";
 import * as ChangeDowntimeCommentCommand from "./commands/ChangeDowntimeCommentCommand";
 import * as ChangeDowntimeColorCommand from "./commands/ChangeDowntimeColorCommand";
@@ -49,6 +54,7 @@ import {
   UndoRedoController,
 } from "./UndoRedo";
 import { Utils, addSeconds, startOffsetConst } from "./Utils";
+import { timeForNewAttack } from "./TableActions";
 import { Holders } from "./Holders";
 import {
   AbilityMap,
@@ -246,8 +252,44 @@ export class FightTimeLineController {
   phoneLayout = false;
   /** Set by the page: the line of an HP bar's tooltip that says what a click does, in the UI language. */
   hpBarHint = "";
+  /** Set by the page: the user's close-call setting as a share of max HP, marked with View → Close calls. */
+  closeCallShare = 0;
+  /** Set by the page: the texts of what the timeline draws, in the UI language. */
+  translateText: Translate = noTranslation;
   private survival?: ReadonlyMap<string, MitigationsResult>;
   private hpBarsById = new Map<string, HpBar>();
+
+  /** The pull compared with the plan (not saved, not shared), with its window and tooltip texts. */
+  private pullComparison?: { pull: PullData; onTimeMs: number; translate: Translate };
+  /** The plan against the pull, worked out again with the warnings; undefined without a pull. */
+  pullResult?: PullComparison;
+
+  /** The pull the plan is compared with, or none; draws its marks with View → Pull comparison. */
+  get comparedPull(): PullData | undefined {
+    return this.pullComparison?.pull;
+  }
+
+  /** Compares the plan with this pull, or stops comparing; works the comparison out at once. */
+  setPullComparison(comparison: { pull: PullData; onTimeMs: number; translate: Translate } | undefined): void {
+    this.pullComparison = comparison;
+    this.comparePull();
+  }
+
+  /** Works the comparison out again, as after a change of the plan, and draws its marks. */
+  comparePull(): void {
+    const c = this.pullComparison;
+    this.pullResult = c ? comparePull(this.holders, c.pull, c.onTimeMs) : undefined;
+    this.drawPullMarks(!!this.presenterManager.view?.pullComparison);
+  }
+
+  private drawPullMarks(on: boolean): void {
+    const c = this.pullComparison;
+    if (!on || !c || !this.pullResult) {
+      this.holders.pullMarks.clear();
+      return;
+    }
+    this.holders.pullMarks.set(pullMarkItems(this.holders, this.pullResult, c.translate));
+  }
 
   /**
    * The results of the whole plan, worked out with the warnings once the plan stops changing.
@@ -257,6 +299,18 @@ export class FightTimeLineController {
     this.survival = results;
     this.drawHpBars(!!this.presenterManager.view?.hpBars);
     this.markLethalAttacks(showsLethalAttacks(this.presenterManager.view));
+    this.drawMitigationCurve(!!this.presenterManager.view?.mitigationCurve);
+  }
+
+  /** View → Mitigation Curve: worked out from the plan as it is now; with `on` false, the row goes. */
+  private drawMitigationCurve(on: boolean): void {
+    if (!on) {
+      this.holders.mitigationCurve.clear();
+      return;
+    }
+    const curve = mitigationCurve(this.holders);
+    const item = mitigationCurveItem(curve, this.translateText);
+    this.holders.mitigationCurve.set(item, mitigationCurveLabel(curveScale(curve.steps), this.translateText));
   }
 
   /** Outlines the attacks that kill, as the warnings panel lists the deaths; with `on` false, none. */
@@ -278,12 +332,13 @@ export class FightTimeLineController {
       return;
     }
     const bars = buildHpBars(this.holders, this.survival);
+    const closeShare = this.presenterManager.view?.closeCalls ? this.closeCallShare : 0;
     this.hpBarsById = new Map(bars.map((bar) => [bar.id, bar]));
     const items = bars
       .map((bar) => {
         // a job removed since the results were worked out has no row any more
         const job = this.holders.jobs.get(bar.jobId);
-        return job && hpBarItem(bar, job.actorName || job.translated, this.phoneLayout, this.hpBarHint);
+        return job && hpBarItem(bar, job.actorName || job.translated, this.phoneLayout, this.hpBarHint, closeShare);
       })
       .filter(Boolean);
     this.holders.hpBars.set(items);
@@ -426,6 +481,55 @@ export class FightTimeLineController {
 
   removeJob(id: string): void {
     this.commandStorage.execute(new RemoveJobCommand.RemoveJobCommand(id));
+  }
+
+  /**
+   * Puts a saved party in place of the plan's, as one step to undo: a job a member plays is kept
+   * with its uses and takes the member's name and stats; the other jobs go with their uses, and
+   * the members left are added. Returns what it did.
+   */
+  replaceParty(members: readonly JobToAdd[]): PartyReplacement {
+    const registry = this.gameService.jobRegistry;
+    const known = members.filter((m) => !!registry.getJob(m.name));
+    const plan = this.holders.jobs.getAll().map((j) => ({ id: j.id, job: j.job.name, actorName: j.actorName }));
+    const change = replacePartyOf(known, plan);
+
+    const commands: Command[] = change.remove.map((id) => new RemoveJobCommand.RemoveJobCommand(id));
+    change.keep.forEach(({ id, member }) => {
+      const job = this.holders.jobs.get(id);
+      if ((member.actorName || "") !== job.actorName) {
+        commands.push(new SetJobActorCommand(id, member.actorName));
+      }
+      if (member.stats) {
+        commands.push(new ChangeJobStats.ChangeJobStats(id, { ...defaultStats(job.job), ...member.stats }));
+      }
+    });
+    change.add.forEach((m) => {
+      const rid = this.idgen.getNextId(M.EntryType.Job);
+      commands.push(
+        new AddJobCommand.AddJobCommand(rid, m.name, m.actorName, this.holders.bossTargets.initialBossTarget, true, undefined, false),
+        new ChangeJobStats.ChangeJobStats(rid, { ...defaultStats(registry.getJob(m.name)), ...(m.stats || {}) })
+      );
+    });
+    if (commands.length) {
+      this.combineAndExecute(commands);
+      this.applyFilter();
+    }
+    return change;
+  }
+
+  /** How many ability and stance uses the plan has: what Clear ability uses removes. */
+  get abilityUseCount(): number {
+    return this.holders.itemUsages.getAll().length + this.holders.stances.getAll().length;
+  }
+
+  /** Removes every ability and stance use, as one step to undo. Jobs, attacks and phases stay. */
+  clearAbilityUses(): number {
+    const ids = [...this.holders.itemUsages.getAll().map((u) => u.id), ...this.holders.stances.getAll().map((s) => s.id)];
+    if (ids.length) {
+      this.handleDelete(ids);
+    }
+    return ids.length;
   }
 
   /** Removes several jobs as one step to undo, as the jobs of a party member. */
@@ -578,6 +682,29 @@ export class FightTimeLineController {
     );
   }
 
+  /**
+   * Opens the dialog for a new boss attack and adds what it returns, as one step to undo.
+   * The attack starts at `time`; without one, 10 seconds after the last attack, or at the pull.
+   * Nothing opens for a time before the pull. `added` gets the id of the new attack.
+   */
+  newBossAttack(time?: Date, added?: (id: string) => void): void {
+    const at = new Date(time ?? timeForNewAttack(this.holders));
+    at.setMilliseconds(0);
+    if (at < new Date(startOffsetConst)) {
+      return;
+    }
+    this.dialogCallBacks.openBossAttackAddDialog(
+      { offset: Utils.formatTime(at) },
+      (result) => {
+        if (result) {
+          const id = this.idgen.getNextId(M.EntryType.BossAttack);
+          this.addBossAttack(id, result.data);
+          added?.(id);
+        }
+      }
+    );
+  }
+
   /** The boss, party and attacks of the plan, for its recent entry. */
   summary(): IPlanSummary {
     return summarizePlan({
@@ -651,19 +778,7 @@ export class FightTimeLineController {
     time.setMilliseconds(0);
 
     if (group === this.bossGroup || !group) {
-      if (time >= new Date(startOffsetConst)) {
-        this.dialogCallBacks.openBossAttackAddDialog(
-          { offset: Utils.formatTime(time) },
-          (result) => {
-            if (result) {
-              this.addBossAttack(
-                this.idgen.getNextId(M.EntryType.BossAttack),
-                result.data
-              );
-            }
-          }
-        );
-      }
+      this.newBossAttack(time);
     } else {
       const map = this.holders.abilities.get(group);
       if (map) {
@@ -1238,6 +1353,9 @@ export class FightTimeLineController {
       // the bars of the plan that was here: the new one's are drawn once it is worked out
       this.survival = undefined;
       this.holders.hpBars.clear();
+      this.holders.mitigationCurve.clear();
+      // a comparison is with the plan it was opened on
+      this.setPullComparison(undefined);
       // off for a plan saved before the setting existed; a new plan's command turns it on
       this.holders.shieldsCarryOver = loadedData?.shieldsCarryOver === true;
 
@@ -1536,8 +1654,20 @@ export class FightTimeLineController {
       );
     }
 
-    if (this.presenterManager.view.hpBars !== this.viewCopy.hpBars || force) {
+    if (
+      this.presenterManager.view.hpBars !== this.viewCopy.hpBars ||
+      this.presenterManager.view.closeCalls !== this.viewCopy.closeCalls ||
+      force
+    ) {
       this.drawHpBars(!!view.hpBars);
+    }
+
+    if (this.presenterManager.view.mitigationCurve !== this.viewCopy.mitigationCurve || force) {
+      this.drawMitigationCurve(!!view.mitigationCurve);
+    }
+
+    if (this.presenterManager.view.pullComparison !== this.viewCopy.pullComparison || force) {
+      this.drawPullMarks(!!view.pullComparison);
     }
 
     if (

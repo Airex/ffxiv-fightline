@@ -242,12 +242,17 @@ export interface IAbility {
   detectStrategy?: IDetectionStrategy;
   overlapStrategy?: IOverlapStrategy;
   charges?: IAbilityCharges;
-  /** Usable only for a while after another ability of the same job (TASKS.md D4). */
+  /** Usable only for a while after another ability of the same job, such as Divine Caress after Temperance. */
   followUp?: IFollowUp;
   /** A better source for its values than the job's official guide, linked in the help's reference. */
   source?: string;
   /** The translation key of a note on how FTL approximates it, shown in the help's reference. */
   note?: string;
+  /**
+   * The first use of one of these abilities of the same job while its status lasts is a
+   * critical heal, as after Recitation.
+   */
+  guaranteesCritical?: readonly string[];
   levelAcquired: number;
   levelRemoved?: number;
   statuses?: IAbilityStatus[] | null;
@@ -331,7 +336,7 @@ export function runEffectVisitor<T extends IEffectVisitor>(
   return visitor;
 }
 
-/** What an effect does, for the mitigation reference in the help (TASKS.md D5). */
+/** What an effect does, for the mitigation reference in the help. */
 export interface EffectInfo {
   kind: "mitigation" | "shield" | "shieldFromHeal" | "healingIncrease" | "incomingHealingIncrease" | "hpIncrease" | "delay";
   value: number;
@@ -581,10 +586,19 @@ export interface IView {
   showUnavailableAbilities: boolean;
   /** A bar of HP and shield on each player's row at every hit. */
   hpBars: boolean;
+  /** An amber mark on the HP bars of the hits a player survives with little HP (Settings: close calls). */
+  closeCalls: boolean;
   /** A red outline on the attacks that kill, with the names in their tooltip. */
   lethalAttacks: boolean;
   /** What the dot before a boss attack's name shows. */
   attackColorBy: AttackColorBy;
+  /**
+   * Marks of an FFLogs pull compared with the plan, on the ability rows. Draws nothing without a
+   * comparison; opening one turns it on for that tab only.
+   */
+  pullComparison: boolean;
+  /** A row under the boss attacks: the mitigation every player has over time, and each attack as a spike. */
+  mitigationCurve: boolean;
 }
 
 /** What the dot before a boss attack's name shows: its damage type, its hit pattern, or nothing. */
@@ -602,8 +616,11 @@ export const defaultView: () => IView = () => ({
   statusesAsRows: false,
   showUnavailableAbilities: true,
   hpBars: false,
+  closeCalls: false,
   lethalAttacks: true,
   attackColorBy: "damageType",
+  pullComparison: false,
+  mitigationCurve: false,
 });
 
 export interface ITools {

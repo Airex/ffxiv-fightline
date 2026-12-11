@@ -1,3 +1,5 @@
+import type { PullData } from "./PullComparison";
+import { marker } from "@biesbjerg/ngx-translate-extract-marker";
 import { Utils } from "./Utils";
 import {
   IExportCell,
@@ -30,6 +32,8 @@ export type ExportTemplateContext = {
   holders?: Holders;
   /** the texts the table writes itself, as tooltips, in the language of the page */
   translate?: Translate;
+  /** The pull of the table's link, for the Pull comparison table; not part of the plan. */
+  pull?: { data: PullData; onTimeMs: number };
 };
 
 export abstract class TableViewTemplate<RowType = any> {
@@ -61,6 +65,11 @@ export abstract class TableViewTemplate<RowType = any> {
   /** What the states of its cells mean, shown above the table. None by default. */
   public getLegend(): ITableLegendEntry[] {
     return [];
+  }
+
+  /** The translation key of how to use its cells, shown after the legend where the table is edited. */
+  public getLegendHint(): string | undefined {
+    return marker("tableview.legend.hint");
   }
 
   offsetCompareFn(a: string, b: string): number {

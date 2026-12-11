@@ -67,6 +67,11 @@ export const VIEW_GROUPS: readonly ViewGroup[] = [
         hintKey: marker("fightline.toolbar.view.hint.buffmap")
       },
       {
+        key: "mitigationCurve",
+        labelKey: marker("view.mitigationCurve"),
+        hintKey: marker("fightline.toolbar.view.hint.mitigationCurve")
+      },
+      {
         key: "showAbilityAvailablity",
         labelKey: marker("view.abiliesAvailability"),
         hintKey: marker("fightline.toolbar.view.hint.showAbilityAvailablity")
@@ -103,9 +108,19 @@ export const VIEW_GROUPS: readonly ViewGroup[] = [
         hintKey: marker("fightline.toolbar.view.hint.hpBars")
       },
       {
+        key: "closeCalls",
+        labelKey: marker("view.closeCalls"),
+        hintKey: marker("fightline.toolbar.view.hint.closeCalls")
+      },
+      {
         key: "lethalAttacks",
         labelKey: marker("view.lethalAttacks"),
         hintKey: marker("fightline.toolbar.view.hint.lethalAttacks")
+      },
+      {
+        key: "pullComparison",
+        labelKey: marker("view.pullComparison"),
+        hintKey: marker("fightline.toolbar.view.hint.pullComparison")
       },
     ]
   },

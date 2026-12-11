@@ -34,3 +34,13 @@ export function compactOptions<T extends object>(options: T): T {
     end: addMinutes(startOffsetConst, COMPACT_WINDOW_MINUTES),
   };
 }
+
+/**
+ * The planned use a pull mark is for, from the click's event: the timeline reports a click on
+ * a background item as one on the background, so the mark is found from what was clicked.
+ */
+export function pullMarkUse(event: { target?: unknown; srcEvent?: { target?: unknown } } | undefined): string | undefined {
+  const target = (event?.srcEvent?.target ?? event?.target) as Element | undefined;
+  const mark = typeof target?.closest === "function" ? target.closest("[data-pull-use]") : null;
+  return mark?.getAttribute("data-pull-use") || undefined;
+}

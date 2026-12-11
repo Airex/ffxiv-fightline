@@ -5,6 +5,7 @@ import {
   compactOptions,
   initialWindowMinutes,
   isCompactScreen,
+  pullMarkUse,
 } from "./planArea.model";
 
 describe("a plan on a phone", () => {
@@ -59,5 +60,22 @@ describe("a plan on a phone", () => {
     expect(result.start).toBe(startOffsetConst);
     expect(result.end).toEqual(addMinutes(startOffsetConst, COMPACT_WINDOW_MINUTES));
     expect(options.editable).toEqual({ remove: true, updateTime: true, add: false });
+  });
+});
+
+describe("a click on a pull mark", () => {
+  it("is for the planned use the mark carries", () => {
+    const mark = document.createElement("div");
+    mark.setAttribute("data-pull-use", "u1");
+    const inner = document.createElement("span");
+    mark.appendChild(inner);
+
+    expect(pullMarkUse({ srcEvent: { target: inner } })).toBe("u1");
+    expect(pullMarkUse({ target: mark })).toBe("u1");
+  });
+
+  it("is none anywhere else, or on a mark of a use not in the plan", () => {
+    expect(pullMarkUse({ target: document.createElement("div") })).toBeUndefined();
+    expect(pullMarkUse(undefined)).toBeUndefined();
   });
 });

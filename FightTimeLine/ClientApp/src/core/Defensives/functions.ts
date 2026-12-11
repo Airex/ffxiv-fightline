@@ -9,6 +9,7 @@ import {
 } from "../Maps";
 import {
   AbilityType,
+  DamageType,
   IAbilityCharges,
   SettingsEnum,
   MitigationCalculateContext,
@@ -250,7 +251,7 @@ export function usagesWithoutCharge(holders: Holders): AbilityUsageMap[] {
     .flatMap((it) => walkCharges(usagesOf(holders, it), it.ability.charges).withoutCharge);
 }
 
-/** A use of a follow-up ability that its parent does not allow (TASKS.md D4). */
+/** A use of a follow-up ability that its parent does not allow, such as Divine Caress after Temperance. */
 export interface FollowUpProblem {
   usage: AbilityUsageMap;
   /** The parent ability's name, as the follow-up's data gives it. */
@@ -390,12 +391,20 @@ export function calculateDefsForAttack(
     };
   }
 
+  return { attackId, defs: defsAt(holders, bossAttack.start) };
+}
+
+/**
+ * The defensives with an effect on at `at`, by player, the tanks first: in this order the
+ * first of two same effects is the one that counts.
+ */
+export function defsAt(holders: Holders, at: Date): DefsCalcResult["defs"] {
   const defAbilities = holders.itemUsages.filter((it) => it.ability.isDef);
 
   const intersected = defAbilities.filter((it) => {
     return it.ability.ability.statuses?.some((st) => {
       const end = new Date(it.startAsNumber + st.duration * 1000);
-      return it.start <= bossAttack.start && end >= bossAttack.start;
+      return it.start <= at && end >= at;
     });
   });
 
@@ -413,16 +422,90 @@ export function calculateDefsForAttack(
 
   const grouped = Utils.groupBy(values, (x) => x.jobId);
 
-  return {
-    attackId,
-    defs: Object.keys(grouped)
-      .map((value) => ({
-        jobId: value,
-        job: holders.jobs.get(value).job,
-        abilities: grouped[value],
-      }))
-      .sort((a, b) => a.job.role - b.job.role),
-  };
+  return Object.keys(grouped)
+    .map((value) => ({
+      jobId: value,
+      job: holders.jobs.get(value).job,
+      abilities: grouped[value],
+    }))
+    .sort((a, b) => a.job.role - b.job.role);
+}
+
+/** Why a defensive on at a hit does not count for it. */
+export type SkippedDef = "untargetable" | "self" | "duplicate";
+
+/**
+ * Puts the effects of these defensives that are on at `at` into the visitor, for a hit of
+ * this damage type. A debuff on the boss does not land while the boss is `untargetable`, an
+ * ability that cannot be used on oneself does not count when it was, and the same effect
+ * twice counts once; `skipped` hears of each.
+ */
+export function visitDefensives(
+  holders: Holders,
+  abs: readonly DefsCalcResultAbility[],
+  hit: { at: Date; damageType: DamageType; untargetable?: boolean },
+  visitor: MitigationVisitor,
+  skipped: (reason: SkippedDef, a: DefsCalcResultAbility) => void = () => {}
+): void {
+  const used = new Set();
+  abs.forEach((a) => {
+    const targetSetting = holders.itemUsages
+      .get(a.id)
+      .getSettingData(SettingsEnum.Target)?.value;
+
+    const target = targetSetting || a.jobId;
+    const targetContext = {
+      targetJobId: target,
+      sourceAbilityId: a.id,
+      sourceJobId: a.jobId,
+      attackDamageType: hit.damageType,
+      attackAt: hit.at,
+      level: holders.level || 100,
+      holders: holders,
+    } as MitigationCalculateContext;
+
+    // a debuff on the boss cannot land while the boss cannot be targeted
+    if (a.ability.bossDebuff && hit.untargetable) {
+      skipped("untargetable", a);
+      return;
+    }
+
+    if (a.ability.cantUseOnSelf && target === a.jobId) {
+      skipped("self", a);
+      return;
+    }
+
+    // The same ability does not stack on one player. A party-wide one reaches everybody
+    // whoever uses it; any other is told apart by the player it lands on, so that
+    // two tanks using their own Rampart are not taken for a duplicate.
+    const isPartyWide =
+      (a.ability.abilityType &
+        (AbilityType.PartyDefense | AbilityType.PartyShield)) !==
+      0;
+    const usedKey = a.ability.name + (isPartyWide ? "" : target);
+
+    a.ability.statuses?.forEach((status) => {
+      const end = new Date(a.start.valueOf() + status.duration * 1000);
+      const covered = a.start <= hit.at && end >= hit.at;
+      if (!covered) {
+        return;
+      }
+
+      if (used.has(usedKey) || used.has(status.shareGroup)) {
+        skipped("duplicate", a);
+        return;
+      }
+
+      status.effects?.forEach((effect) => {
+        effect.visit(visitor, { ...targetContext, status, effect });
+      });
+
+      if (status?.shareGroup) {
+        used.add(status?.shareGroup);
+      }
+    });
+    used.add(usedKey);
+  });
 }
 
 /**
@@ -594,6 +677,9 @@ function getIsTargetAffected(holders: Holders, attack: BossAttackMap) {
   return (m: MitigationForAttack) => hit.has(m.id);
 }
 
+/** A shield on a player that a hit met: its key is the ShieldPart's. */
+export type ShieldLeftover = { jobId: string; key: string; amount: number; left: number };
+
 /**
  * What is left of each shield on each player, as the hits so far have drained them.
  * A shield takes the damage that is left after mitigation; the one that runs out first
@@ -601,9 +687,17 @@ function getIsTargetAffected(holders: Holders, attack: BossAttackMap) {
  */
 export class ShieldTracker {
   private readonly left = new Map<string, number>();
+  /** Each shield a hit has met, as big as it was put on. */
+  private readonly met = new Map<string, ShieldLeftover>();
 
   /** The player's shields at this hit, each with what is left of it. */
   current(jobId: string, shields: readonly ShieldPart[]): ShieldPart[] {
+    for (const s of shields) {
+      const id = this.id(jobId, s);
+      if (!this.met.has(id)) {
+        this.met.set(id, { jobId, key: s.key, amount: s.amount, left: s.amount });
+      }
+    }
     return shields
       .map((s) => ({ ...s, amount: Math.min(s.amount, this.left.get(this.id(jobId, s)) ?? s.amount) }))
       .filter((s) => s.amount > 0);
@@ -623,6 +717,19 @@ export class ShieldTracker {
 
   private id(jobId: string, s: ShieldPart): string {
     return jobId + "|" + s.key;
+  }
+
+  /** Each shield the hits so far have met: how big it was and what is left of it. */
+  leftovers(): ShieldLeftover[] {
+    return [...this.met.entries()].map(([id, m]) => ({ ...m, left: this.left.get(id) ?? m.amount }));
+  }
+
+  /** A copy that the hits it is given do not change this one by, as for a hit tried out. */
+  clone(): ShieldTracker {
+    const copy = new ShieldTracker();
+    this.left.forEach((v, k) => copy.left.set(k, v));
+    this.met.forEach((v, k) => copy.met.set(k, v));
+    return copy;
   }
 }
 
@@ -650,6 +757,13 @@ export class HealthTracker {
     const before = goesOn ? clampHp(prev.hp, maxHp) : maxHp;
     this.after.set(jobId, { second, hp: before - Math.max(0, Number.isFinite(taken) ? taken : 0) });
   }
+
+  /** A copy that the hits it is given do not change this one by, as for a hit tried out. */
+  clone(): HealthTracker {
+    const copy = new HealthTracker();
+    this.after.forEach((v, k) => copy.after.set(k, { ...v }));
+    return copy;
+  }
 }
 
 function clampHp(hp: number, maxHp: number): number {
@@ -657,7 +771,7 @@ function clampHp(hp: number, maxHp: number): number {
 }
 
 /** The boss attacks in the order they hit; attacks at the same time in a fixed order. */
-function attacksInOrder(holders: Holders): BossAttackMap[] {
+export function attacksInOrder(holders: Holders): BossAttackMap[] {
   return holders.bossAttacks
     .getAll()
     .sort((a, b) => a.startAsNumber - b.startAsNumber || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
@@ -734,68 +848,22 @@ export function calculateMitigationForAttack(
     warnings.push(Warnings.attackDamageNotSet(attack));
   }
 
-  const bossAttackStart = attack.start;
   const mitigationVisitor = new MitigationVisitor(holders);
-
-  const used = new Set();
-  abs.forEach((a) => {
-    const targetSetting = holders.itemUsages
-      .get(a.id)
-      .getSettingData(SettingsEnum.Target)?.value;
-
-    const target = targetSetting || a.jobId;
-    const targetContext = {
-      targetJobId: target,
-      sourceAbilityId: a.id,
-      sourceJobId: a.jobId,
-      attackDamageType: attack.type,
-      attackAt: bossAttackStart,
-      level: holders.level || 100,
-      holders: holders,
-    } as MitigationCalculateContext;
-
-    // a debuff on the boss cannot land while the boss cannot be targeted
-    if (a.ability.bossDebuff && attack.attack.untargetable) {
-      warnings.push(Warnings.bossUntargetable(a, attack));
-      return;
-    }
-
-    if (a.ability.cantUseOnSelf && target === a.jobId) {
-      warnings.push(Warnings.cantUseOnSelfWarning(a));
-      return;
-    }
-
-    // The same ability does not stack on one player. A party-wide one reaches everybody
-    // whoever uses it; any other is told apart by the player it lands on, so that
-    // two tanks using their own Rampart are not taken for a duplicate.
-    const isPartyWide =
-      (a.ability.abilityType &
-        (AbilityType.PartyDefense | AbilityType.PartyShield)) !==
-      0;
-    const usedKey = a.ability.name + (isPartyWide ? "" : target);
-
-    a.ability.statuses?.forEach((status) => {
-      const end = new Date(a.start.valueOf() + status.duration * 1000);
-      const covered = a.start <= bossAttackStart && end >= bossAttackStart;
-      if (!covered) {
-        return;
-      }
-
-      if (used.has(usedKey) || used.has(status.shareGroup)) {
+  visitDefensives(
+    holders,
+    abs,
+    { at: attack.start, damageType: attack.type, untargetable: !!attack.attack.untargetable },
+    mitigationVisitor,
+    (reason, a) => {
+      if (reason === "untargetable") {
+        warnings.push(Warnings.bossUntargetable(a, attack));
+      } else if (reason === "self") {
+        warnings.push(Warnings.cantUseOnSelfWarning(a));
+      } else {
         warnings.push(Warnings.duplicateMitigationWarning(a));
-        return;
       }
-
-      status.effects?.forEach((effect) => {
-        effect.visit(mitigationVisitor, { ...targetContext, status, effect });
-      });
-
-      if (status?.shareGroup) {
-        used.add(status?.shareGroup);
-      }
-    });
-    used.add(usedKey);
-  });
+    }
+  );
 
   const mitigated = mitigationVisitor.build();
 

@@ -1,6 +1,7 @@
 import { DataItem } from "vis-timeline";
 import { MitigationsResult } from "../Defensives/types";
 import { Holders } from "../Holders";
+import { hpLeftPercent, isCloseCall } from "./CloseCalls";
 
 /** What one player has left after the hits of one second. */
 export interface HpBar {
@@ -106,14 +107,19 @@ export function shortAmount(value: number): string {
  * The timeline item of a bar, on the row of its player. On a phone it is a dot: green when the
  * player lives, red when the hits kill. A bar not healed before is linked to the one before
  * by a chain mark.
+ *
+ * @param closeCallShare with View → Close calls on, the user's close-call setting as a share of
+ *   max HP: a bar the player survives with less HP left gets an amber mark. 0 marks none.
  */
-export function hpBarItem(bar: HpBar, playerName: string, phone: boolean, hint = ""): DataItem {
+export function hpBarItem(bar: HpBar, playerName: string, phone: boolean, hint = "", closeCallShare = 0): DataItem {
   const parts = hpBarParts(bar);
   const link = bar.notHealed ? `<span class="hp-link" aria-hidden="true"></span>` : "";
+  const close = !bar.dies && isCloseCall(bar.hpLeft, bar.maxHp, closeCallShare);
+  const state = bar.dies ? " dead" : close ? " close" : "";
   const content = phone
-    ? `<div class="hp-dot${bar.dies ? " dead" : ""}"></div>`
+    ? `<div class="hp-dot${state}"></div>`
     : `<div class="hp">${link}<div class="hp-num">${shortAmount(bar.damage)}</div>` +
-      `<div class="hp-bar${bar.dies ? " dead" : ""}">` +
+      `<div class="hp-bar${state}">` +
       `<div class="hp-left" style="width:${percent(parts.hp)}"></div>` +
       `<div class="hp-shield" style="width:${percent(parts.shield)}"></div>` +
       `</div></div>`;
@@ -124,13 +130,13 @@ export function hpBarItem(bar: HpBar, playerName: string, phone: boolean, hint =
     type: "box",
     className: bar.notHealed ? "hpBar notHealed" : "hpBar",
     content,
-    title: hpBarTitle(bar, playerName, hint),
+    title: hpBarTitle(bar, playerName, hint, close),
     selectable: false,
     editable: false,
   } as DataItem;
 }
 
-function hpBarTitle(bar: HpBar, playerName: string, hint: string): string {
+function hpBarTitle(bar: HpBar, playerName: string, hint: string, close = false): string {
   const left = Math.max(0, bar.hpLeft);
   const lines = [
     `<b>${escapeHtml(playerName)}</b> · ${bar.attacks.map(escapeHtml).join(", ")}`,
@@ -144,6 +150,9 @@ function hpBarTitle(bar: HpBar, playerName: string, hint: string): string {
   }
   if (bar.dies) {
     lines.push(`☠ ${shortAmount(-bar.hpLeft)}`);
+  }
+  if (close) {
+    lines.push(`⚠ ${hpLeftPercent(bar.hpLeft, bar.maxHp)}%`);
   }
   if (hint) {
     lines.push(`<i>${escapeHtml(hint)}</i>`);

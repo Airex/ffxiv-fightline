@@ -20,7 +20,9 @@ Um dich anzumelden oder ein Konto zu erstellen, klicke oben rechts auf **Anmelde
 
 ## Einen Plan teilen
 
-Kopiere den Link aus der Adressleiste und schick ihn weiter.
+**Menü → Link kopieren** legt den Link des Plans in die Zwischenablage: Schick ihn an deine Gruppe. In einer Tabelle kopiert es den Link dieser Tabelle. Du kannst den Link auch aus der Adressleiste kopieren.
+
+Ein neuer Plan bekommt beim ersten Speichern einen anderen Link, deshalb ist **Link kopieren** bis dahin ausgegraut. Speichere den Plan zuerst, damit die Leute, denen du den Link schickst, im selben Plan bleiben wie du.
 
 > **Jeder, der den Link hat, kann den Plan öffnen und ändern.** Behalte ihn innerhalb deiner Gruppe. Um eine Version zu teilen, die andere nicht ändern sollen, nutze zuerst **Als Kopie speichern** und teile den Link der Kopie.
 
@@ -41,3 +43,5 @@ Wenn mehrere Personen denselben Plan geöffnet haben, sehen alle die Änderungen
 ## Neu anfangen
 
 **Menü → Neu** beginnt einen leeren Plan mit neuem Link. Der Plan, in dem du warst, wird nicht verändert.
+
+**Menü → Fähigkeiten-Einsätze leeren** entfernt nach einer Rückfrage jeden Einsatz einer Fähigkeit im Plan, Haltungen eingeschlossen. Die Jobs, ihre Werte, die Boss-Angriffe und die Phasen bleiben, sodass du den Kampf neu planen kannst. **Rückgängig** holt die Einsätze zurück.

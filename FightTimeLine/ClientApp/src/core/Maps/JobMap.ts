@@ -32,6 +32,12 @@ export class JobMap extends BaseMap<string, DataGroup, IJobMapData> implements I
     return this.data.actorName || "";
   }
 
+  /** Another player's name, or none. applyData merges, so it could not take the name away. */
+  setActorName(name: string | undefined): void {
+    this.data.actorName = name || undefined;
+    this.applyData();
+  }
+
   get stats(): IJobStats {
     this.data.stats ||= {};
     return this.data.stats;

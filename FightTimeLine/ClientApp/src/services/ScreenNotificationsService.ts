@@ -63,10 +63,11 @@ export class ScreenNotificationsService {
     );
   }
 
-  info(text: string) {
+  /** @param duration how long it is shown, in ms */
+  info(text: string, duration = 2000) {
     this.message.info(text,
       {
-        nzDuration: 2000
+        nzDuration: duration
       }
     );
   }

@@ -1,0 +1,143 @@
+:host {
+  --pb-ink: #1b2233;
+  --pb-soft: #5b6578;
+  --pb-surface: #ffffff;
+  --pb-line: #e3e7ee;
+  --pb-accent: #1890ff;
+  bottom: 34px;
+  left: 50%;
+  max-width: calc(100vw - 32px);
+  position: fixed;
+  transform: translateX(-50%);
+  z-index: 5;
+}
+
+:host-context(body.dark) {
+  --pb-ink: #ececec;
+  --pb-soft: #a3a3a3;
+  --pb-surface: #1f1f1f;
+  --pb-line: #383838;
+  --pb-accent: #177ddc;
+}
+
+.pull-bar {
+  background: var(--pb-surface);
+  border: 1px solid var(--pb-line);
+  border-radius: 10px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14);
+  color: var(--pb-ink);
+  font-size: 13px;
+  padding: 6px 8px 6px 12px;
+}
+
+.line {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+
+.lead {
+  color: var(--pb-accent);
+}
+
+.name {
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.count {
+  align-items: center;
+  color: var(--pb-soft);
+  display: inline-flex;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.count b {
+  color: var(--pb-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.count.zero {
+  opacity: 0.55;
+}
+
+/* the colours of the marks on the timeline (styles.css, .pullMark) */
+.dot {
+  border-radius: 2px;
+  height: 12px;
+  width: 4px;
+}
+
+.onTime .dot { background: var(--pull-on-time, #1f9d55); }
+.late .dot,
+.early .dot { background: var(--pull-off-time, #e08a00); }
+.missed .dot { background: transparent; border: 1.5px solid var(--pull-missed, #e5484d); width: 6px; }
+.extra .dot { background: var(--pull-extra, #8a94a6); }
+
+.window {
+  align-items: center;
+  color: var(--pb-soft);
+  display: inline-flex;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.window input {
+  background: var(--pb-surface);
+  border: 1px solid var(--pb-line);
+  border-radius: 6px;
+  color: var(--pb-ink);
+  font: inherit;
+  padding: 1px 4px;
+  width: 48px;
+}
+
+.act {
+  align-items: center;
+  background: none;
+  border: 1px solid var(--pb-line);
+  border-radius: 6px;
+  color: var(--pb-ink);
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  gap: 5px;
+  padding: 2px 9px;
+}
+
+.act:hover:not(:disabled) {
+  border-color: var(--pb-accent);
+  color: var(--pb-accent);
+}
+
+.act:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.act.close {
+  border-color: transparent;
+  padding: 2px 6px;
+}
+
+.act:focus-visible,
+.window input:focus-visible {
+  outline: 2px solid var(--pb-accent);
+  outline-offset: 1px;
+}
+
+.unmatched {
+  color: var(--pb-soft);
+  font-size: 12px;
+  margin-top: 3px;
+}

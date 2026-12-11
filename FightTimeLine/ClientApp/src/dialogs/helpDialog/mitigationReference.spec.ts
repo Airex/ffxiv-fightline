@@ -49,7 +49,7 @@ describe("the mitigation reference", () => {
     expect(rowOf("Sheltron")).toBeUndefined();
   });
 
-  // the values checked against the Patch 7.5 job guides in TASKS.md D1-D4
+  // the values checked against the Patch 7.5 job guides
   it("shows the level, charges and each status of an ability", () => {
     expect(rowOf("Holy Sheltron")).toBe(
       "| Holy Sheltron | 82 | 2 charges, 30 s each | 15% mitigation (self) for 8 s; 15% mitigation (self) for 4 s |"

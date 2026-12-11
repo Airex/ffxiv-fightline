@@ -126,17 +126,136 @@
   @if (warnings.length) {
     <ul class="sp-list warnings" [attr.aria-label]="'component.singleAttack.warnings' | translate">
       @for (w of warnings; track trackById($index, w)) {
-        <li class="sp-row">
-          <span nz-icon nzType="warning" class="warn-icon"></span>
-          @if (w.icon) {
-            <img class="sp-row-icon" [src]="w.icon" alt="" />
+        <li>
+          <div class="sp-row">
+            <span nz-icon nzType="warning" class="warn-icon"></span>
+            @if (w.icon) {
+              <img class="sp-row-icon" [src]="w.icon" alt="" />
+            }
+            <span class="wrap">{{ w.message }}</span>
+          </div>
+          @if (fixes.get(w.id); as f) {
+            <fix-suggestions class="fix" [fixes]="f" [attackId]="it.id" [editable]="editable" />
           }
-          <span class="wrap">{{ w.message }}</span>
         </li>
       }
     </ul>
   }
 </sidepanel-area>
+
+<!-- What each player hit takes and keeps: the plan's worst case, and for an imported attack the pull's -->
+@if (damage.length) {
+  <sidepanel-area name="attack.damage" [header]="'component.singleAttack.damageTaken' | translate">
+    <table class="mit dmg">
+      <thead>
+        <tr>
+          <th scope="col">{{ "component.singleAttack.player" | translate }}</th>
+          <th scope="col" class="num">{{ "component.singleAttack.damage" | translate }}</th>
+          <th scope="col" class="num">{{ "component.singleAttack.hpLeft" | translate }}</th>
+          @if (hasLogged) {
+            <th scope="col" class="num">{{ "component.singleAttack.logged" | translate }}</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (d of damage; track d.id) {
+          <tr>
+            <th scope="row">
+              <span class="who">
+                @if (d.icon) {
+                  <img class="sp-row-icon" [src]="d.icon" alt="" />
+                }
+                <span class="sp-row-name">{{ d.name }}</span>
+              </span>
+            </th>
+            @if (d.plan) {
+              <td class="num">{{ amount(d.plan.damage) }}</td>
+              <ng-container *ngTemplateOutlet="hpLeftCell; context: { $implicit: d.plan, maxHp: d.maxHp }"></ng-container>
+            } @else {
+              <td class="num soft" colspan="2" nz-tooltip [nzTooltipTitle]="'component.singleAttack.noHp' | translate">—</td>
+            }
+            @if (hasLogged) {
+              <td class="num">{{ d.logged !== undefined ? amount(d.logged) : "—" }}</td>
+            }
+          </tr>
+          @if (d.pull) {
+            <tr class="pull">
+              <th scope="row">
+                <span class="sp-visually-hidden">{{ d.name }}: </span>{{ "component.singleAttack.thisPull" | translate }}
+              </th>
+              <td class="num">{{ amount(d.pull.damage) }}</td>
+              <ng-container *ngTemplateOutlet="hpLeftCell; context: { $implicit: d.pull, maxHp: d.maxHp }"></ng-container>
+              @if (hasLogged) {
+                <td></td>
+              }
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+    <p class="note">{{ "component.singleAttack.damageNote" | translate }}</p>
+  </sidepanel-area>
+}
+
+<!-- After a chain of hits not healed between, the HP that must come back before this hit (an estimate) -->
+@if (healing) {
+  <sidepanel-area name="attack.healing" [header]="'component.singleAttack.healing._' | translate">
+    <p class="heal-total">
+      {{ "component.singleAttack.healing.total" | translate: { total: amount(healing.total), perSecond: amount(healing.perSecond) } }}
+    </p>
+    <table class="mit heal">
+      <thead>
+        <tr>
+          <th scope="col">{{ "component.singleAttack.player" | translate }}</th>
+          <th scope="col" class="num">{{ "component.singleAttack.healing.amount" | translate }}</th>
+          <th scope="col" class="num">{{ "component.singleAttack.healing.time" | translate }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (h of healing.rows; track h.jobId) {
+          <tr>
+            <th scope="row">
+              <span class="who">
+                @if (h.icon) {
+                  <img class="sp-row-icon" [src]="h.icon" alt="" />
+                }
+                <span class="sp-row-name">{{ h.name }}</span>
+              </span>
+            </th>
+            <td
+              class="num"
+              [class.dead]="h.dies"
+              nz-tooltip
+              [nzTooltipTitle]="(h.dies ? 'component.singleAttack.healing.raise' : 'component.singleAttack.healing.after') | translate: { after: h.after }"
+              >
+              @if (h.dies) {
+                <span aria-hidden="true">☠ </span><span class="sp-visually-hidden">{{ "component.singleAttack.dies" | translate }} </span>
+              }
+              ~{{ amount(h.amount) }}
+            </td>
+            <td class="num">{{ "component.singleAttack.healing.seconds" | translate: { seconds: h.seconds } }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+    <p class="note">{{ "component.singleAttack.healing.note" | translate }}</p>
+  </sidepanel-area>
+}
+
+<ng-template #hpLeftCell let-hit let-maxHp="maxHp">
+  <td
+    class="num"
+    [class.dead]="hit.dies"
+    nz-tooltip
+    [nzTooltipTitle]="'component.singleAttack.ofMaxHp' | translate: { max: amount(maxHp) }"
+    >
+    @if (hit.dies) {
+      <span aria-hidden="true">☠ </span><span class="sp-visually-hidden">{{ "component.singleAttack.dies" | translate }} </span>{{ amount(hit.hpLeft) }}
+    } @else {
+      {{ amount(hit.hpLeft) }} <span class="pct">{{ hpPercent(hit.hpLeft, maxHp) }}%</span>
+    }
+  </td>
+</ng-template>
 
 <ng-template #usedFilter>
   <button type="button" class="sp-pill" [attr.aria-pressed]="defSolo" (click)="defSolo = !defSolo">

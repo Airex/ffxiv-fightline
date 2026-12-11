@@ -5,7 +5,7 @@
 </button>
 
 <ng-template #panelTemplate>
-  <div #panel class="tp-panel view noselect" role="dialog" tabindex="-1"
+  <div #panel [tpColumns]="repositionPanel" class="tp-panel view noselect" role="dialog" tabindex="-1"
     [attr.aria-label]="'fightline.toolbar.view._' | translate">
     @for (g of groups; track g) {
       <section class="tp-cell view-group" [attr.aria-labelledby]="'view-' + g.id">
@@ -71,6 +71,15 @@
                     <rect class="e" x="7" y="10" width="9" height="4" rx="2" /><rect class="r" x="16" y="10" width="14" height="4" rx="2" />
                   </g>
                 }
+                @case ('mitigationCurve') {
+                  <g>
+                    <path class="sh" d="M12 21V15H22V21Z" />
+                    <path class="cv cv-mag" d="M2 15H9V11H21V16H29V9H38" />
+                    <path class="cv cv-phys" d="M2 18H9V13H21V18H29V11H38" />
+                    <rect class="sp sp-phys" x="7.8" y="5" width="2.4" height="16" />
+                    <rect class="sp sp-mag" x="27.8" y="3" width="2.4" height="18" />
+                  </g>
+                }
                 @case ('showAbilityAvailablity') {
                   <g>
                     <rect class="e" x="3" y="9" width="6" height="6" rx="3" /><rect class="r" x="9" y="9" width="10" height="6" rx="3" />
@@ -113,12 +122,32 @@
                     <rect class="r" x="3" y="19" width="34" height="1.5" rx="0.75" />
                   </g>
                 }
+                @case ('closeCalls') {
+                  <g>
+                    <rect class="s" x="6" y="3" width="8" height="2.5" rx="1.25" /><rect class="s" x="25" y="3" width="10" height="2.5" rx="1.25" />
+                    <rect class="r" x="3" y="9" width="15" height="6" rx="1.5" /><rect class="e" x="3" y="9" width="11" height="6" rx="1.5" />
+                    <rect class="r" x="22" y="9" width="15" height="6" rx="1.5" /><rect class="e" x="22" y="9" width="2.5" height="6" rx="1" />
+                    <rect class="ring w" x="20.5" y="7.5" width="18" height="9" rx="2.5" />
+                    <rect class="r" x="3" y="19" width="34" height="1.5" rx="0.75" />
+                  </g>
+                }
                 @case ('lethalAttacks') {
                   <g>
                     <rect class="r" x="3" y="6" width="15" height="9" rx="2.5" />
                     <rect class="d ring" x="22" y="6" width="15" height="9" rx="2.5" />
                     <rect class="r" x="24.5" y="9.5" width="10" height="2" rx="1" />
                     <rect class="s" x="10" y="15" width="1.2" height="7" /><rect class="s" x="29" y="15" width="1.2" height="7" />
+                  </g>
+                }
+                @case ('pullComparison') {
+                  <g>
+                    <rect class="t" x="4" y="3" width="8" height="4" rx="2" /><rect class="r" x="12" y="3" width="13" height="4" rx="2" />
+                    <rect class="pk pk-ok" x="3.4" y="1" width="2.2" height="8" rx="0.9" />
+                    <rect class="t" x="9" y="10" width="8" height="4" rx="2" /><rect class="r" x="17" y="10" width="15" height="4" rx="2" />
+                    <rect class="pk pk-off" x="13.8" y="8" width="2.2" height="8" rx="0.9" />
+                    <rect class="t" x="6" y="17" width="8" height="4" rx="2" /><rect class="r" x="14" y="17" width="10" height="4" rx="2" />
+                    <rect class="pk pk-miss" x="5.4" y="15.4" width="2.4" height="7.2" rx="1" />
+                    <rect class="pk pk-x" x="30.8" y="15" width="2.2" height="8" rx="0.9" />
                   </g>
                 }
                 @case ('highlightLoaded') {

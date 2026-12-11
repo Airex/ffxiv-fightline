@@ -14,6 +14,7 @@ import {
   uniquePartyName,
   updateMember,
   updatePartyFromPlan,
+  replacePartyOf,
 } from "./Parties";
 
 describe("Parties", () => {
@@ -157,5 +158,53 @@ describe("Parties", () => {
       const bob = createMember("Bob", "WAR");
       expect(membersInPlan([ann, bob], [{ job: "SCH", actorName: "ann" }])).toEqual(new Set([ann.id]));
     });
+  });
+});
+
+describe("replacing a plan's party", () => {
+  const alice = { name: "WAR", actorName: "Alice", stats: { hp: 124000 } };
+  const dan = { name: "WHM", actorName: "Dan" };
+  const eve = { name: "SGE", actorName: "Eve" };
+
+  it("keeps a job a member plays, removes the others and adds the members left", () => {
+    const r = replacePartyOf([alice, dan, eve], [
+      { id: "j1", job: "WAR", actorName: "Bob" },
+      { id: "j2", job: "WHM" },
+      { id: "j3", job: "BLM", actorName: "Cid" },
+    ]);
+
+    expect(r.keep).toEqual([{ id: "j1", member: alice }, { id: "j2", member: dan }]);
+    expect(r.remove).toEqual(["j3"]);
+    expect(r.add).toEqual([eve]);
+  });
+
+  it("keeps the job with the member's name first, of two jobs alike", () => {
+    const zed = { name: "WAR", actorName: "Zed" };
+    const r = replacePartyOf([alice], [
+      { id: "j1", job: "WAR", actorName: "Zed" },
+      { id: "j2", job: "WAR", actorName: " alice " },
+    ]);
+
+    expect(r.keep).toEqual([{ id: "j2", member: alice }]);
+    expect(r.remove).toEqual(["j1"]);
+
+    // two members of one job: each keeps their own
+    const both = replacePartyOf([alice, zed], [
+      { id: "j1", job: "WAR", actorName: "Zed" },
+      { id: "j2", job: "WAR", actorName: "Alice" },
+    ]);
+    expect(both.keep).toEqual([{ id: "j2", member: alice }, { id: "j1", member: zed }]);
+  });
+
+  it("does not keep a job for a member of the same name who plays another job", () => {
+    const r = replacePartyOf([{ name: "PLD", actorName: "Alice" }], [{ id: "j1", job: "WAR", actorName: "Alice" }]);
+
+    expect(r.keep).toEqual([]);
+    expect(r.remove).toEqual(["j1"]);
+    expect(r.add).toEqual([{ name: "PLD", actorName: "Alice" }]);
+  });
+
+  it("removes every job for an empty party", () => {
+    expect(replacePartyOf([], [{ id: "j1", job: "WAR" }])).toEqual({ keep: [], remove: ["j1"], add: [] });
   });
 });

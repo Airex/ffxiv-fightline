@@ -22,7 +22,15 @@
 .field.inline {
   align-items: center;
   flex-direction: row;
+  flex-wrap: wrap;
   justify-content: space-between;
+}
+
+/* why a switch is locked, as Critical under Recitation: on a line of its own under it */
+.field-note {
+  color: var(--ink-soft);
+  flex-basis: 100%;
+  font-size: 12px;
 }
 
 .field-label {

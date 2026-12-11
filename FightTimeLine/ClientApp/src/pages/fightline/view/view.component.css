@@ -80,6 +80,42 @@
   stroke: var(--dps);
 }
 
+/* the amber of a close call on the HP bars */
+.on .glyph .ring.w {
+  stroke: #f5a524;
+}
+
+/* the ticks of a pull comparison (styles.css, .pullMark): on time, late or early, missed, not in the plan */
+.glyph .pk-miss {
+  fill: none;
+  stroke: var(--ink-soft);
+  stroke-width: 1.2;
+}
+
+.on .glyph .pk-ok { fill: var(--pull-on-time); }
+.on .glyph .pk-off { fill: var(--pull-off-time); }
+.on .glyph .pk-x { fill: var(--pull-extra); }
+.on .glyph .pk-miss { stroke: var(--pull-missed); }
+
+/* the party mitigation curve (styles.css, .mitigationCurve): a line per damage type, shields, attack spikes */
+.glyph .cv {
+  fill: none;
+  stroke: var(--ink-soft);
+  stroke-linejoin: round;
+  stroke-width: 1.6;
+}
+
+.glyph .cv-mag {
+  opacity: 0.4;
+}
+
+.on .glyph .cv-phys { stroke: var(--atk-physical, #e8383d); }
+.on .glyph .cv-mag { stroke: var(--atk-magical, #2f5ff0); opacity: 0.45; }
+.glyph .sh { opacity: 0.3; }
+.on .glyph .sh { fill: #d4a017; opacity: 0.35; }
+.on .glyph .sp-phys { fill: var(--atk-physical, #e8383d); }
+.on .glyph .sp-mag { fill: var(--atk-magical, #2f5ff0); }
+
 /* ---- An option that is a choice: its row, then its values under the text ---- */
 
 .choice-row {

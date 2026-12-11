@@ -1,4 +1,6 @@
+import { marker } from "@biesbjerg/ngx-translate-extract-marker";
 import Effects from "../../core/Defensives/effects";
+import { CriticalShieldModifier } from "../../core/Defensives/critical";
 import {
   AbilityType,
   IAbility,
@@ -12,6 +14,15 @@ import { withHealerSharedAbilities } from "./shared";
 import { abilityTrait, updateCooldown } from "./traits";
 import { AllowOverlapStrategy } from "../../core/Overlap";
 
+/**
+ * Differential Diagnosis: a critical Eukrasian Diagnosis grants a second barrier of 180% of the
+ * heal, on its target (Patch 7.5 job guide).
+ */
+class DifferentialDiagnosisModifier extends CriticalShieldModifier {
+  /** Shown in the help's mitigation reference. */
+  static readonly noteKey = marker("help.reference.note.differentialDiagnosis");
+}
+
 const statuses = MapStatuses({
   physisII: {
     duration: 10,
@@ -21,7 +32,11 @@ const statuses = MapStatuses({
   },
   ediag: {
     duration: 30,
-    effects: [Effects.shieldFromHeal.solo(180)],
+    effects: [
+      Effects.shieldFromHeal.solo(180),
+      // Differential Diagnosis, when the heal is critical
+      Effects.shieldFromHeal.solo(180).withModifier(DifferentialDiagnosisModifier),
+    ],
     shareGroup: "sge",
   },
   eprog: {
@@ -122,6 +137,7 @@ const abilities = [
     levelAcquired: 30,
     potency: 300,
     statuses: [statuses.ediag],
+    settings: [settings.target, settings.critical],
     abilityType: AbilityType.SelfShield,
   },
   {

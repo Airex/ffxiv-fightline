@@ -82,6 +82,11 @@
                 <i nz-icon nzType="usergroup-add" aria-hidden="true"></i>
                 {{ "fightline.toolbar.addjob.party.addAll" | translate }}
               </button>
+              <button type="button" class="roster-all" [disabled]="!canReplaceParty" (click)="replaceWithParty()"
+                [attr.title]="'fightline.toolbar.addjob.party.replaceHint' | translate">
+                <i nz-icon nzType="swap" aria-hidden="true"></i>
+                {{ "fightline.toolbar.addjob.party.replace" | translate }}
+              </button>
               @for (t of roster; track trackRoster($index, t)) {
                 <button type="button" class="member" [class.in-plan]="t.inPlan"
                   [attr.aria-pressed]="t.inPlan"

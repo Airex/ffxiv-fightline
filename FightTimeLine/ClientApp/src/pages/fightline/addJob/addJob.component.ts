@@ -56,6 +56,8 @@ export class AddJobComponent {
   @Output() public addMembers: EventEmitter<JobToAdd[]> = new EventEmitter();
   /** The jobs of the plan to remove: those of a member clicked while in the plan. */
   @Output() public removeJobs: EventEmitter<string[]> = new EventEmitter();
+  /** The party to put in place of the plan's: its members, with their names and stats. */
+  @Output() public replaceParty: EventEmitter<JobToAdd[]> = new EventEmitter();
   /** Asks the page to open the parties in the settings. */
   @Output() public manageParties: EventEmitter<void> = new EventEmitter();
 
@@ -111,6 +113,22 @@ export class AddJobComponent {
   /** Whether the party has a member the plan does not. */
   get canAddParty(): boolean {
     return this.roster.some(t => !t.inPlan);
+  }
+
+  /** Whether the plan has a party to replace: else Add all does it. */
+  get canReplaceParty(): boolean {
+    return this.roster.length > 0 && this.visStorage.holders.jobs.getAll().length > 0;
+  }
+
+  /** Puts the party the panel shows in place of the plan's, as one step to undo. */
+  replaceWithParty(): void {
+    const party = this.currentParty;
+    if (!party || !this.canReplaceParty) {
+      return;
+    }
+    this.replaceParty.emit(jobsToAdd(party.members));
+    this.lastAdded = null;
+    this.partyStatus = this.translate.instant(marker("fightline.toolbar.addjob.party.replaced"), { name: party.name });
   }
 
   selectParty(party: Party): void {

@@ -7,7 +7,7 @@
 </button>
 
 <ng-template #panelTemplate>
-  <div #panel class="tp-panel menu noselect" role="menu" tabindex="-1"
+  <div #panel [tpColumns]="repositionPanel" class="tp-panel menu noselect" role="menu" tabindex="-1"
     [attr.aria-label]="'fightline.toolbar.menu-tooltip' | translate" (keydown)="onKey($event)">
     @for (g of groups; track trackGroup($index, g)) {
       <section class="tp-cell tp-commands" role="group"

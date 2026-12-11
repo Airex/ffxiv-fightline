@@ -36,12 +36,16 @@ export type DispatcherPayloads = {
   };
   /** Opens the dialog for the stats of the job with this id. */
   editJobStats: string;
+  /** Opens the plan as this table (a TableTemplate) in a new tab. */
+  openTable: string;
   similarClick: string;
   similarAllClick: string[];
   abilityClick: string;
   availAbilityClick: {
     abilityMap: AbilityMap;
     attackId: string;
+    /** The player to use it on, for an ability used on another player. */
+    target?: string;
   };
   bossTemplateSave: DialogClose & BossTemplateTarget;
   bossTemplateSaveAsNew: DialogClose & BossTemplateTarget;

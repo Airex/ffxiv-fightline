@@ -2,7 +2,7 @@
 
 ## Ajouter et modifier une attaque
 
-Double-cliquez sur un espace vide de la ligne du boss pour ajouter une attaque, ou double-cliquez sur une attaque existante pour la modifier. L'onglet **Attaque** de la fenêtre contient (le curseur commence dans le nom) :
+Double-cliquez sur un espace vide de la ligne du boss pour ajouter une attaque, ou double-cliquez sur une attaque existante pour la modifier. **+ Attaque** en haut ajoute une attaque 10 secondes après la dernière, puis la sélectionne. Tant que le plan n’a aucune attaque, la ligne du boss indique comment ajouter la première. L'onglet **Attaque** de la fenêtre contient (le curseur commence dans le nom) :
 
 | Champ | Signification |
 | --- | --- |

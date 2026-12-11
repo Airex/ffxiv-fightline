@@ -66,15 +66,20 @@ import {
 import { FightHubService } from "src/services/FightHubService";
 import { FightSyncService } from "src/services/FightSyncService";
 import { calculateMitigationForAllAttacks, getTimeGoodAbilityToUse } from "src/core/Defensives/functions";
+import { targetSettings } from "src/core/Survival/FixSuggestions";
+import { closeCallShare } from "src/core/Survival/CloseCalls";
 import { ChangeBossAttackCommand } from "src/core/commands/ChangeBossAttackCommand";
 import { visibleFrameTemplate } from "src/core/Frame";
 import { SettingsSectionId } from "src/dialogs/settingsDialog/settings.model";
-import { MenuCommand } from "./menu/menu.model";
+import { MenuCommand, MenuCommandId, unavailableCommands } from "./menu/menu.model";
 import {
   BossTemplatesHost,
+  clearAbilityUses,
+  copyPlanLink,
   exportPlan,
   handleBossTemplates,
   importBossAttacks,
+  planLink,
   prepareSave,
   serializeForSave,
 } from "./planCommands";
@@ -95,6 +100,9 @@ import { CalculationComponent } from "./calculation/calculation.component";
 import { ToolsComponent } from "./tools/tools.component";
 import { NzTooltipDirective } from "ng-zorro-antd/tooltip";
 import { Warnings } from "../../core/Warnings";
+import { planHealth } from "../../core/Survival/PlanHealth";
+import { DEFAULT_ON_TIME_SECONDS, onTimeWindowMs, PullData, pullParam, readPull } from "../../core/PullComparison";
+import { PullBarComponent } from "./pullBar/pullBar.component";
 
 /** How long the plan has to stay as it is before its warnings are worked out again. */
 const WARNINGS_DELAY_MS = 400;
@@ -104,7 +112,7 @@ const WARNINGS_DELAY_MS = 400;
     templateUrl: "./fightline.component.html",
     styleUrls: ["./fightline.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [ToolbarComponent, AddJobComponent, MenuComponent, NzSpaceCompactComponent, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, NzIconDirective, FilterComponent, ViewComponent, CalculationComponent, ToolsComponent, PingComponent, NgStyle, NzTooltipDirective, PlanAreaComponent, SidepanelComponent, NgProgressRef, NgProgressbar, TranslatePipe]
+    imports: [ToolbarComponent, AddJobComponent, MenuComponent, NzSpaceCompactComponent, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, NzIconDirective, FilterComponent, ViewComponent, CalculationComponent, ToolsComponent, PingComponent, NgStyle, NzTooltipDirective, PlanAreaComponent, PullBarComponent, SidepanelComponent, NgProgressRef, NgProgressbar, TranslatePipe]
 })
 export class FightLineComponent implements OnInit, OnDestroy {
   fightId: string;
@@ -163,7 +171,17 @@ export class FightLineComponent implements OnInit, OnDestroy {
       this.warningsTimer = undefined;
       // worked out once, for the warnings and the HP bars
       const results = calculateMitigationForAllAttacks(this.visStorage.holders);
-      this.visStorage.holders.warnings = Warnings.collectWarnings(this.visStorage.holders, results);
+      // the user's setting, read each time: Settings may have changed it
+      const main = this.settingsService.load().main;
+      const closeShare = closeCallShare(main?.closeCallPercent);
+      const holders = this.visStorage.holders;
+      holders.warnings = Warnings.collectWarnings(holders, results, closeShare, !!main?.showWasted);
+      holders.health = planHealth(holders, results, holders.warnings);
+      // the uses changed: the pull is compared with them again
+      if (this.fightLineController.comparedPull) {
+        this.fightLineController.comparePull();
+      }
+      this.fightLineController.closeCallShare = closeShare;
       this.fightLineController.phoneLayout = !!this.planArea?.compact;
       this.fightLineController.hpBarHint = this.translate.instant(marker("fightline.hpBar.hint"));
       this.fightLineController.setSurvival(results);
@@ -408,7 +426,27 @@ export class FightLineComponent implements OnInit, OnDestroy {
     );
   }
 
+  /** "+ Attack" of the top bar: the attack dialog, then the new attack selected and in view. */
+  newBossAttack(): void {
+    this.fightLineController.newBossAttack(undefined, (id) =>
+      // after the timeline has drawn the new item
+      setTimeout(() => {
+        this.planArea.selectBossAttacks([id]);
+        this.sidepanel.setItems(this.fightLineController.getItems([id]));
+      })
+    );
+  }
+
   /** What the menu of the top bar asks for. */
+  /**
+   * What the menu cannot do now: Copy link until the plan has the link it keeps. A new plan
+   * gets another one when it is saved the first time, so the link of the draft would leave
+   * the others behind.
+   */
+  get menuDisabled(): readonly MenuCommandId[] {
+    return unavailableCommands({ linkReady: !!(this.fightId && this.fightLineController?.data.fight?.id) });
+  }
+
   onMenu(command: MenuCommand): void {
     switch (command.id) {
       case "new":
@@ -417,10 +455,16 @@ export class FightLineComponent implements OnInit, OnDestroy {
         return this.load();
       case "save":
         return this.saveFight();
+      case "copyLink":
+        copyPlanLink(planLink(location.origin, this.fightId), navigator.clipboard, this.notification, this.translate);
+        return;
       case "export":
         return this.exportData();
       case "bossTemplates":
         return this.openBossTemplates();
+      case "clearUses":
+        clearAbilityUses(this.fightLineController, this.dialogService, this.notification, this.translate);
+        return;
       case "tableView":
         return this.showAsTable();
       case "openTable":
@@ -429,6 +473,8 @@ export class FightLineComponent implements OnInit, OnDestroy {
         return this.importFromFFLogs();
       case "fflogsBossAttacks":
         return this.importBossAttacksFromFFLogs();
+      case "comparePull":
+        return this.comparePullFromFFLogs();
     }
   }
 
@@ -534,6 +580,103 @@ export class FightLineComponent implements OnInit, OnDestroy {
     });
   }
 
+  /**
+   * Compares the plan with a pull: the pull is read as the import reads it, but kept apart from
+   * the plan. Not saved and not shared; another comparison, Close or a reload drops it.
+   */
+  comparePullFromFFLogs(code: string = null): void {
+    this.dialogService.openImportFromFFLogs(code || this.fflogsCode).then((result) => {
+      if (!result) {
+        return;
+      }
+      const fight = parseInt(result.fightId);
+      this.dialogService.executeWithLoading(marker("system.loading"), (ref) => {
+        const stop = () => {
+          this.progressBar.complete();
+          ref.close();
+        };
+        this.progressBar.start();
+        this.gameService.dataService
+          .getEvents(result.reportId, fight, {}, (percentage) => this.progressBar.set(percentage * 100))
+          .then((parser) => {
+            const pull = readPull(parser, this.gameService.jobRegistry, this.settingsService.load(), result.reportId, fight);
+            this.openPullComparison(pull);
+            stop();
+          })
+          .catch((error) => {
+            console.error(error);
+            this.notification.showUnableToImport();
+            stop();
+          });
+      });
+    });
+  }
+
+  /** The on-time window of the comparison, in seconds: the user's, kept in the settings. */
+  pullWindowSeconds = DEFAULT_ON_TIME_SECONDS;
+
+  private openPullComparison(pull: PullData): void {
+    this.pullWindowSeconds = onTimeWindowMs(this.settingsService.load().main?.pullOnTimeSeconds) / 1000;
+    // the marks show at once; the view the plan keeps is not changed
+    this.presenterManager.setViewForTab("pullComparison", true);
+    this.setPullComparison(pull);
+  }
+
+  private setPullComparison(pull: PullData | undefined): void {
+    this.fightLineController.setPullComparison(
+      pull && {
+        pull,
+        onTimeMs: this.pullWindowSeconds * 1000,
+        translate: (key, params) => this.translate.instant(key, params),
+      }
+    );
+  }
+
+  /** The bar's window changed: kept for next time, and the comparison worked out again. */
+  setPullWindow(seconds: number): void {
+    const s = this.settingsService.load();
+    s.main = { ...s.main, pullOnTimeSeconds: seconds };
+    this.settingsService.save(s);
+    this.pullWindowSeconds = seconds;
+    this.setPullComparison(this.fightLineController.comparedPull);
+  }
+
+  closePullComparison(): void {
+    this.setPullComparison(undefined);
+    this.presenterManager.endViewForTab("pullComparison");
+  }
+
+  /** Opens the comparison as a table in a tab of its own, which reads the pull again from its link. */
+  openPullTable(): void {
+    const pull = this.fightLineController.comparedPull;
+    if (!pull || !this.fightId) {
+      return;
+    }
+    window.open(
+      this.router.serializeUrl(
+        this.router.createUrlTree(["/table", this.fightId, "pullComparison"], {
+          queryParams: { pull: pullParam(pull) },
+        })
+      ),
+      "_blank"
+    );
+  }
+
+  /** The names of the plan's jobs the pull has no player for. */
+  get pullUnmatchedJobs(): string[] {
+    return (this.fightLineController?.pullResult?.unmatchedJobs ?? []).map((id) => {
+      const job = this.visStorage.holders.jobs.get(id);
+      return job ? job.actorName || job.translated : id;
+    });
+  }
+
+  /** A click on a mark of the comparison selects the planned use it is for. */
+  onPullMarkClick(source: EventSource, event: { usageId: string }) {
+    if (this.visStorage.holders.itemUsages.get(event.usageId)) {
+      this.dispatcher.dispatch("abilityClick", event.usageId);
+    }
+  }
+
   replaceBossFFLogsData(code: string, enc: number) {
     importBossAttacks(this.importHost, code, enc);
   }
@@ -606,6 +749,12 @@ export class FightLineComponent implements OnInit, OnDestroy {
   /** Adds members of a saved party, with their names and stats, as one step to undo. */
   addPartyMembers(jobs: JobToAdd[]): void {
     this.fightLineController.addJobs(jobs);
+  }
+
+  /** Puts a saved party in place of the plan's, as one step to undo. */
+  replaceParty(jobs: JobToAdd[]): void {
+    this.fightLineController.replaceParty(jobs);
+    this.setSidePanel(null);
   }
 
   /** Removes the jobs of a party member clicked again in Add Job, as one step to undo. */
@@ -946,6 +1095,8 @@ export class FightLineComponent implements OnInit, OnDestroy {
       this.onCommand(op);
     });
     this.fightLineController.planChanged.subscribe(() => this.scheduleWarnings());
+    // the texts the timeline draws (the mitigation curve's), in the language of the moment
+    this.fightLineController.translateText = (key, params) => this.translate.instant(key, params);
 
     this.subscribeToDispatcher(this.dispatcher);
 
@@ -1111,6 +1262,8 @@ export class FightLineComponent implements OnInit, OnDestroy {
   private subscribeToDispatcher(
     dispatcher: DispatcherService<DispatcherPayloads>
   ) {
+    dispatcher.on("openTable").subscribe((template) => this.onTable(template));
+
     dispatcher.on("similarClick").subscribe((value) => {
       this.planArea.selectBossAttacks([value]);
       this.sidepanel.setItems(this.fightLineController.getItems([value]));
@@ -1199,6 +1352,8 @@ export class FightLineComponent implements OnInit, OnDestroy {
         this.settingsService.load().colors;
       applyAttackColors(this.fightLineController.colorSettings);
       this.planArea.refresh();
+      // the close-call setting changes the warnings and the HP bars
+      this.scheduleWarnings();
     });
 
     dispatcher.on("removeJob").subscribe((value) => {
@@ -1277,7 +1432,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
       this.presenterManager.save(this.fightId);
     });
 
-    dispatcher.on("availAbilityClick").subscribe(({ abilityMap, attackId }) => {
+    dispatcher.on("availAbilityClick").subscribe(({ abilityMap, attackId, target }) => {
       const attack = this.visStorage.holders.bossAttacks.get(attackId);
       const at = getTimeGoodAbilityToUse(
         this.visStorage.holders,
@@ -1285,7 +1440,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
         attack
       );
 
-      this.fightLineController.addClassAbility(null, abilityMap, at, false);
+      this.fightLineController.addClassAbility(null, abilityMap, at, false, targetSettings(target));
     });
 
     dispatcher.on("toggleJobAbilityCompactView").subscribe((value) => {

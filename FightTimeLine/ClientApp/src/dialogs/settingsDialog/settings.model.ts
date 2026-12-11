@@ -106,6 +106,7 @@ export const DAMAGE_TYPES: readonly LabeledKey<DamageTypeKey>[] = [
 export const VIEW_OPTIONS: readonly LabeledKey<keyof IView>[] = [
   { key: "showDowntimesInPartyArea", labelKey: marker("view.phasesInPartyArea") },
   { key: "buffmap", labelKey: marker("view.damageBuffsHeatmap") },
+  { key: "mitigationCurve", labelKey: marker("view.mitigationCurve") },
   { key: "ogcdAsPoints", labelKey: marker("view.ogcdAsPoints") },
   { key: "verticalBossAttacks", labelKey: marker("view.verticalBossAttacks") },
   { key: "compactView", labelKey: marker("view.compactView") },
@@ -114,7 +115,9 @@ export const VIEW_OPTIONS: readonly LabeledKey<keyof IView>[] = [
   { key: "colorfulDurations", labelKey: marker("view.colorfullDurations") },
   { key: "statusesAsRows", labelKey: marker("view.statusesAsRows") },
   { key: "hpBars", labelKey: marker("view.hpBars") },
+  { key: "closeCalls", labelKey: marker("view.closeCalls") },
   { key: "lethalAttacks", labelKey: marker("view.lethalAttacks") },
+  { key: "pullComparison", labelKey: marker("view.pullComparison") },
   { key: "showUnavailableAbilities", labelKey: marker("view.showUnavailableAbilities") },
 ];
 

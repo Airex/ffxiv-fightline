@@ -28,6 +28,25 @@ label.sp-line {
   margin: 0 0 10px;
 }
 
+.uses {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.uses.unused {
+  color: var(--ink-soft);
+}
+
+/* a use that pushes a later one out of the fight: a warning */
+.drift {
+  color: var(--warn);
+  display: block;
+  margin-left: 30px;
+  text-align: left;
+}
+
 .type {
   align-items: center;
   display: flex;

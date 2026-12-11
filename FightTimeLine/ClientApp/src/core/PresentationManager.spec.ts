@@ -157,3 +157,39 @@ describe("PresenterManager.loadTemplate", () => {
     expect(presenter.view).toEqual({ ...defaultView(), buffmap: true });
   });
 });
+
+describe("PresenterManager and view options for this tab only", () => {
+  let presenter: PresenterManager;
+
+  beforeEach(() => {
+    localStorage.clear();
+    presenter = new PresenterManager(new LocalStorageService());
+  });
+
+  afterEach(() => {
+    localStorage.clear();
+  });
+
+  it("shows the option, and saves the value it had before", () => {
+    presenter.setViewForTab("pullComparison", true);
+    expect(presenter.view.pullComparison).toBe(true);
+
+    presenter.save("fight");
+    presenter.reset();
+    presenter.load("fight");
+    expect(presenter.view.pullComparison).toBe(false);
+  });
+
+  it("gives the option its value back when it ends", () => {
+    presenter.setViewForTab("pullComparison", true);
+    presenter.setViewForTab("pullComparison", true);
+    presenter.endViewForTab("pullComparison");
+    expect(presenter.view.pullComparison).toBe(false);
+  });
+
+  it("leaves a preset made meanwhile as the view was", () => {
+    presenter.setViewForTab("pullComparison", true);
+    const preset = presenter.generatePresetTemplate({ jobs: { get: () => undefined } } as never);
+    expect(preset.view.pullComparison).toBe(false);
+  });
+});

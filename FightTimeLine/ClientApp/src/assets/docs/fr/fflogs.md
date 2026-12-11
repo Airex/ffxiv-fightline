@@ -24,6 +24,14 @@ Saisissez le nom et le serveur de votre personnage dans **Réglages → FFLogs**
 
 **Menu → FFLogs → Importer les attaques du boss** prend les attaques d'un autre rapport et **remplace** les attaques du boss dans le plan actuel. Votre groupe et ses cooldowns restent en place. Utilisez-le pour récupérer un pull plus propre, ou un pull du même combat fait par un autre groupe.
 
+## Comparer un pull avec le plan
+
+**Menu → FFLogs → Comparer avec un pull** lit un pull d'un rapport et montre comment il a suivi le plan. Rien n'est ajouté au plan : le pull n'est pas enregistré, ni partagé avec ceux qui planifient avec vous, et fermer la comparaison ou recharger la page l'abandonne.
+
+Chaque joueur du pull est associé à un job du plan par job et nom ; un job présent une seule fois dans le plan et dans le pull est associé quel que soit le nom. Chaque utilisation prévue est alors **à l'heure** (dans la fenêtre, 3 s au départ), **en retard** ou **en avance** de combien, ou **manquée**, et chaque utilisation du pull absente du plan est listée aussi. Une utilisation du pull est celle prévue jusqu'à la moitié de son temps de recharge d'écart.
+
+Sur la frise, **Affichage → Comparaison avec un pull** (activé à l'ouverture d'une comparaison, pour cet onglet seulement) trace un trait sur la ligne de la capacité au moment de chaque utilisation du pull : vert à l'heure, orange en retard ou en avance, rouge creux à l'heure prévue si manquée, gris si hors du plan. Survolez un trait pour les heures ; un clic sélectionne l'utilisation prévue. La barre du bas compte les utilisations de chaque sorte, nomme les joueurs non associés, règle la fenêtre (**À l'heure à … s près**, gardée pour la prochaine fois), ouvre la comparaison comme tableau **Comparaison avec un pull** dans un nouvel onglet (pour un plan enregistré), et **Fermer** y met fin.
+
 ## Après l'import
 
 - Les attaques importées peuvent être placées d'après les incantations du boss ou d'après les dégâts subis par votre groupe. Basculez entre les deux dans **Filtre → Moment des attaques FFLogs**. Voir [Options Filtre et Affichage](#view-filter).

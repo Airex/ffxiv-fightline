@@ -183,6 +183,78 @@ describe("FightTimeLineController boss attacks", () => {
   });
 });
 
+describe("FightTimeLineController.newBossAttack", () => {
+  /** A plan whose attack dialog returns `answer` and records the attack it was opened with. */
+  function withDialog(answer: Partial<IBossAbility> | undefined) {
+    const fightLine = createFightLine();
+    const opened: IBossAbility[] = [];
+    (fightLine.controller as any).dialogCallBacks = {
+      openBossAttackAddDialog: (attack: IBossAbility, cb: (r: any) => void) => {
+        opened.push(attack);
+        cb(answer && { data: { ...attack, type: DamageType.Physical, ...answer } });
+      },
+    };
+    return { ...fightLine, opened };
+  }
+
+  it("opens the dialog at the pull when the plan has no attacks, and adds the attack as one undo step", () => {
+    const fightLine = withDialog({ name: "Opener" });
+    const added: string[] = [];
+    expect(fightLine.holders.bossAttacks.isEmpty).toBe(true);
+
+    fightLine.controller.newBossAttack(undefined, (id) => added.push(id));
+
+    expect(fightLine.opened.map((a) => a.offset)).toEqual(["00:00"]);
+    expect(added).toHaveLength(1);
+    expect(fightLine.holders.bossAttacks.get(added[0]).attack.name).toBe("Opener");
+    expect(fightLine.holders.bossAttacks.isEmpty).toBe(false);
+
+    fightLine.controller.undo();
+    expect(fightLine.holders.bossAttacks.isEmpty).toBe(true);
+  });
+
+  it("opens the dialog 10 seconds after the last attack", () => {
+    const fightLine = withDialog(undefined);
+    addAttack(fightLine, { offset: "1:05" as any });
+    addAttack(fightLine, { offset: "0:30" as any });
+
+    fightLine.controller.newBossAttack();
+
+    expect(fightLine.opened.map((a) => a.offset)).toEqual(["01:15"]);
+  });
+
+  it("adds nothing when the dialog is cancelled", () => {
+    const fightLine = withDialog(undefined);
+    const added: string[] = [];
+
+    fightLine.controller.newBossAttack(undefined, (id) => added.push(id));
+
+    expect(added).toEqual([]);
+    expect(fightLine.holders.bossAttacks.isEmpty).toBe(true);
+  });
+
+  it("uses the time it is given, without its milliseconds, and opens nothing before the pull", () => {
+    const fightLine = withDialog(undefined);
+    const at = Utils.getDateFromOffset("0:42");
+    at.setMilliseconds(600);
+
+    fightLine.controller.newBossAttack(at);
+    fightLine.controller.newBossAttack(Utils.getDateFromOffset("-0:05"));
+
+    expect(fightLine.opened.map((a) => a.offset)).toEqual(["00:42"]);
+    expect(at.getMilliseconds()).toBe(600);
+  });
+
+  it("is what a double click on an empty spot of the boss row opens", () => {
+    const fightLine = withDialog({ name: "Clicked" });
+
+    fightLine.controller.notifyDoubleClick(undefined, undefined, Utils.getDateFromOffset("0:20"));
+
+    expect(fightLine.opened.map((a) => a.offset)).toEqual(["00:20"]);
+    expect(fightLine.holders.bossAttacks.getAll().map((a) => a.attack.name)).toEqual(["Clicked"]);
+  });
+});
+
 describe("FightTimeLineController ability usages", () => {
   it("undoes an arrow key move of a usage", () => {
     const fightLine = createFightLine();
@@ -584,5 +656,87 @@ describe("FightTimeLineController.addJobs", () => {
     const { controller, holders } = createFightLine();
     expect(controller.addJobs([])).toEqual([]);
     expect(holders.jobs.getAll().length).toBe(0);
+  });
+});
+
+describe("FightTimeLineController party and uses", () => {
+  const jobs = (fightLine: ReturnType<typeof createFightLine>) =>
+    fightLine.holders.jobs.getAll().map((j) => `${j.job.name}:${j.actorName}:${j.stats.hp ?? ""}`);
+
+  it("clears every ability and stance use as one step to undo, and keeps jobs and attacks", () => {
+    const fightLine = createFightLine();
+    fightLine.controller.addJob("war", "WAR");
+    fightLine.controller.addJob("whm", "WHM");
+    addUsage(fightLine, "war", "Rampart", "0:05");
+    addUsage(fightLine, "whm", "Temperance", "0:08");
+    addAttack(fightLine, { name: "Raidwide" });
+    const ability = fightLine.holders.abilities.getByParentId("war")[0];
+    fightLine.holders.stances.add(new JobStanceMap(ability.presenter, "s1", ability, ability.ability, {
+      start: Utils.getDateFromOffset("0:10"),
+      end: Utils.getDateFromOffset("0:40"),
+    }));
+    expect(fightLine.controller.abilityUseCount).toBe(3);
+
+    expect(fightLine.controller.clearAbilityUses()).toBe(3);
+
+    expect(fightLine.holders.itemUsages.getAll()).toEqual([]);
+    expect(fightLine.holders.stances.getAll()).toEqual([]);
+    expect(fightLine.holders.jobs.getAll().length).toBe(2);
+    expect(fightLine.holders.bossAttacks.getAll().length).toBe(1);
+
+    fightLine.controller.undo();
+
+    expect(fightLine.controller.abilityUseCount).toBe(3);
+  });
+
+  it("clears nothing, and adds no step to undo, in a plan without uses", () => {
+    const fightLine = createFightLine();
+    fightLine.controller.addJob("war", "WAR");
+    const canUndo = fightLine.controller.canUndo;
+
+    expect(fightLine.controller.clearAbilityUses()).toBe(0);
+    expect(fightLine.controller.canUndo).toBe(canUndo);
+  });
+
+  it("replaces the party: keeps the jobs members play with their uses, as one step to undo", () => {
+    const fightLine = createFightLine();
+    fightLine.controller.addJobs([
+      { name: "WAR", actorName: "Bob", stats: { hp: 110000 } },
+      { name: "WHM" },
+      { name: "BLM", actorName: "Cid" },
+    ]);
+    const [war] = fightLine.holders.jobs.getAll();
+    const use = addUsage(fightLine, war.id, "Rampart", "0:05");
+    const before = jobs(fightLine);
+
+    const change = fightLine.controller.replaceParty([
+      { name: "WAR", actorName: "Alice", stats: { hp: 124000 } },
+      { name: "WHM", actorName: "Dan" },
+      { name: "SGE", actorName: "Eve" },
+    ]);
+
+    expect(change.remove.length).toBe(1);
+    expect(change.add.map((m) => m.actorName)).toEqual(["Eve"]);
+    expect(jobs(fightLine)).toEqual(expect.arrayContaining(["WAR:Alice:124000", "SGE:Eve:" + fightLine.holders.jobs.getAll().find((j) => j.job.name === "SGE").stats.hp]));
+    expect(fightLine.holders.jobs.getAll().map((j) => j.job.name).sort()).toEqual(["SGE", "WAR", "WHM"]);
+    expect(fightLine.holders.jobs.getAll().find((j) => j.job.name === "WHM").actorName).toBe("Dan");
+    // the warrior is the same job, with its use
+    expect(fightLine.holders.itemUsages.get(use.id)).toBeTruthy();
+
+    fightLine.controller.undo();
+
+    expect(jobs(fightLine).sort()).toEqual(before.sort());
+    expect(fightLine.holders.itemUsages.get(use.id)).toBeTruthy();
+  });
+
+  it("gives the name back to a job that had none, on undo", () => {
+    const fightLine = createFightLine();
+    fightLine.controller.addJobs([{ name: "WHM" }]);
+
+    fightLine.controller.replaceParty([{ name: "WHM", actorName: "Dan" }]);
+    expect(fightLine.holders.jobs.getAll()[0].actorName).toBe("Dan");
+
+    fightLine.controller.undo();
+    expect(fightLine.holders.jobs.getAll()[0].actorName).toBe("");
   });
 });
