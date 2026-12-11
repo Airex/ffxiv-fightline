@@ -92,6 +92,21 @@ Quand le plan contient au moins un avertissement, un bouton rouge ⚠ apparaît 
 
 En haut, **Santé du plan** résume le plan : **Morts**, **Coups limites** et, avec **Atténuation gaspillée** activée, **Utilisations gaspillées**. Cliquez sur un nombre pour n'afficher que ces avertissements ; cliquez à nouveau, ou sur **Tout afficher**, pour tous les afficher. **Moins de la moitié** compte les capacités que le plan utilise, mais moins de la moitié des fois que leur temps de recharge le permet (les capacités jamais utilisées ne comptent pas) ; un clic ouvre le tableau **Utilisation des temps de recharge**. **Coup le plus dur** nomme l'attaque qui laisse à un joueur la plus petite part de ses PV max, une mort d'abord, et de qui il s'agit ; un clic sélectionne l'attaque. Repliez le résumé par son titre : il reste replié.
 
+## Plan auto
+
+**Plan auto**, dans le menu **Outils** de la barre d'outils (dans un tableau, dans sa barre du haut), ajoute l'atténuation pour vous : importez ou ajoutez les attaques du boss, composez l'équipe, appuyez sur **Planifier**. Il ajoute des capacités jusqu'à ce que chaque coup laisse à chaque joueur plus de PV que voulu. Il cherche assez d'atténuation, pas le maximum : les gros temps de recharge restent libres là où ils ne servent pas.
+
+- **Préréglage** : **Prudent** garde 50 % des PV sur les coups sur toute l’équipe, **Moyen** 25 %, **Transcendance** 5 % (les PV descendent bas, mais personne ne meurt). Modifiez un réglage puis **Enregistrer sous…** pour garder votre préréglage dans ce navigateur.
+- **Objectif** : les PV à garder après un coup sur toute l’équipe et après tout autre coup (tankbusters, packages, coups ciblés), en pourcentage des PV max ; **Prévoir des coups plus forts de** quelques pour cent, car les vrais coups varient ; et, si vous voulez, **Atténuation maximale par joueur**, un plafond jamais dépassé (les boucliers n'y comptent pas).
+- **Quelles attaques** : tout le combat, une plage de temps ou les attaques sélectionnées sur la frise.
+- **Joueurs** : rien n'est ajouté pour un joueur décoché ; il est quand même gardé au-dessus des PV voulus.
+- **Capacités** : **Temps de recharge courts** essaie l'atténuation de groupe sur les coups sur toute l’équipe et les capacités personnelles sur les autres, les plus courtes d'abord ; **Atténuation de groupe** et **Personnelle** essaient celles-ci d'abord sur chaque coup. Les boucliers GCD des soigneurs peuvent être exclus, et chaque capacité peut être désactivée. Les invulnérabilités et Couverture sont désactivées au départ : FTL compte Couverture comme aucun dégât pour la cible et ne reporte pas le coup sur le paladin.
+- **Déroulement** : planifier les coups les plus durs d'abord (ils reçoivent les gros temps de recharge) ou dans l'ordre du temps ; garder les utilisations déjà dans le plan, remplacer ce qu'un plan auto précédent a ajouté, ou repartir de zéro.
+
+Tout ce qui est ajouté forme une seule étape : **Annuler** retire tout. **Replanifier** avec d'autres réglages remplace le dernier passage. La fenêtre liste les coups qui restent sous les PV voulus et pourquoi : pas de valeur de dégâts, rien de disponible, le plafond, ou pas assez de disponible ; un clic sélectionne l'attaque. Le plan garde les réglages de son dernier plan auto, et la fenêtre s'ouvre dessus la fois suivante. Les utilisations ajoutées sont marquées comme planifiées automatiquement tant que vous ne modifiez pas leurs réglages. Les capacités qui viennent après une autre, comme Caresse divine, ne sont pas ajoutées seules.
+
+C'est une estimation sur une estimation : les coups varient de quelques pour cent, et les cumuls de vulnérabilité ne sont pas comptés.
+
 ## Voir les trous sur la frise
 
 - **Affichage → Carte de disponibilité des capacités** marque, sur chaque ligne de capacité, les moments où la capacité est prête à être utilisée.

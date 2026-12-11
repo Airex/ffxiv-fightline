@@ -18,6 +18,11 @@ import { bossIconUrl } from "../../dialogs/ffLogsImportDialog/ffLogsImport.model
 import { contentsOf, suggestName } from "../../dialogs/bossSaveDialog/bossSave.model";
 import { exportFileName } from "./menu/menu.model";
 import { tableLink } from "../tableview/tableview.model";
+import type { SettingsService } from "../../services/SettingsService";
+import { Holders } from "../../core/Holders";
+import { autoPlan } from "../../core/Survival/AutoPlan";
+import { normalizeUserPresets } from "../../core/Survival/AutoPlanSettings";
+import { autoPlanJobs, autoPlanPlayers, lastAttackSecond, outcomeOf } from "../../dialogs/autoPlanDialog/autoPlan.model";
 
 /*
  * What the plan page and the table page both do with a plan from their menu: export it, save it,
@@ -406,4 +411,49 @@ export function handleBossTemplates(
       });
     }),
   ];
+}
+
+/** What a page gives Auto-plan: its plan, what is selected on it, and how it shows the result. */
+export interface AutoPlanHost {
+  controller: FightTimeLineController;
+  holders: Holders;
+  dialogService: DialogService;
+  settingsService: SettingsService;
+  /** the boss attacks selected on the page, for "Selected attacks" */
+  selectedAttackIds: readonly string[];
+  /** draws the plan again once the uses are added */
+  refresh(): void;
+  undo(): void;
+  /** selects the attack and brings it into view */
+  showAttack(id: string): void;
+}
+
+/** Opens Auto-plan: the timeline (Tools → Auto-plan) and the tables (Auto-plan in the edit bar). */
+export function openAutoPlan(host: AutoPlanHost): void {
+  const { holders, settingsService } = host;
+  host.dialogService.openAutoPlan({
+    players: autoPlanPlayers(holders),
+    jobs: autoPlanJobs(holders),
+    selectedAttackIds: host.selectedAttackIds.filter((id) => !!holders.bossAttacks.get(id)),
+    lastSecond: lastAttackSecond(holders),
+    planData: holders.autoPlan,
+    userPresets: normalizeUserPresets(settingsService.load().main?.autoPlanPresets),
+    savePresets: (presets) => {
+      const settings = settingsService.load();
+      settings.main = { ...settings.main, autoPlanPresets: presets };
+      settingsService.save(settings);
+    },
+    plan: async (run, preset) => {
+      const result = autoPlan(holders, run);
+      const added = host.controller.applyAutoPlan(result, {
+        settings: run.settings,
+        excludedPlayers: run.excludedPlayers,
+        ...(preset ? { preset } : {}),
+      });
+      host.refresh();
+      return outcomeOf(holders, result, added);
+    },
+    undo: () => host.undo(),
+    showAttack: (id) => host.showAttack(id),
+  });
 }

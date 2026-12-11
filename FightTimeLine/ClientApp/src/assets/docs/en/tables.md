@@ -33,6 +33,7 @@ In the tables opened with **Open as Table**, you can change the plan. Every chan
 **Attacks**
 
 - **Add attack** in the top bar adds an attack 10 seconds after the last one, with the same dialog as on the plan.
+- **Auto-plan** in the top bar adds defensives until every hit leaves each player above the HP you set, as on the plan. With an attack selected, it can plan that attack only.
 - Point at a row and click **⋯** at its start, or right-click the row, for its menu: **Edit attack…**, **Insert attack after…**, **Duplicate attack**, **Copy attack**, **Paste after this attack** and **Delete attack**. Attacks copied here can be pasted on the plan, and the other way round.
 - Double-click the time or the name of an attack to change it in its cell. Enter saves, Esc cancels.
 - Click an attack to select it. Then **Delete** removes it, **Enter** edits it, **Ctrl+C** copies it, **Ctrl+V** pastes after it and **Ctrl+D** duplicates it.

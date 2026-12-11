@@ -108,6 +108,7 @@ function canonical(state: ISyncState): string {
       target: state.target,
       shieldsCarryOver: state.shieldsCarryOver,
       fromPrivateReport: state.fromPrivateReport,
+      autoPlan: state.autoPlan,
     },
     null,
     1

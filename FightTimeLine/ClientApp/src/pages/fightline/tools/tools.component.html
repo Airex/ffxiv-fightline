@@ -40,6 +40,16 @@
         </button>
       }
     </div>
+    <!-- not a mode of the timeline: it opens a dialog -->
+    <div class="tp-cell tp-commands">
+      <button type="button" class="tp-command" role="menuitem" data-command (click)="openAutoPlan()">
+        <ng-container *ngTemplateOutlet="glyph; context: { id: 'autoPlan' }"></ng-container>
+        <span class="tp-command-text">
+          <span class="tp-command-label">{{ "fightline.toolbar.autoPlan" | translate }}</span>
+          <span class="tp-hint">{{ "fightline.toolbar.autoPlanHint" | translate }}</span>
+        </span>
+      </button>
+    </div>
   </div>
 </ng-template>
 
@@ -62,6 +72,18 @@
           <rect class="attack" x="12" y="9" width="3.4" height="8" rx="1.7" />
           <rect class="attack copy" x="24" y="6" width="3.4" height="11" rx="1.7" />
           <rect class="attack copy" x="30" y="9" width="3.4" height="8" rx="1.7" />
+        </g>
+      }
+      @case ('autoPlan') {
+        <!-- boss attacks on the row, defensives put under them -->
+        <g>
+          <rect class="row" x="3" y="11" width="34" height="2" rx="1" />
+          <rect class="attack" x="8" y="2" width="3.4" height="7" rx="1.7" />
+          <rect class="attack" x="20" y="2" width="3.4" height="7" rx="1.7" />
+          <rect class="attack" x="30" y="4" width="3.4" height="5" rx="1.7" />
+          <rect class="mark" x="5" y="15" width="10" height="3" rx="1.5" />
+          <rect class="mark" x="17" y="15" width="9" height="3" rx="1.5" />
+          <rect class="mark" x="18" y="19.5" width="13" height="3" rx="1.5" />
         </g>
       }
       @default {

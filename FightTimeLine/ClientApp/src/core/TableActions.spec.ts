@@ -5,6 +5,7 @@ import { BossAttackMap } from "./Maps";
 import { IBossAbility, TimeOffset } from "./Models";
 import {
   addAttackAction,
+  autoPlanAction,
   addCooldownAction,
   attackActions,
   attackNameEditor,
@@ -59,6 +60,7 @@ describe("TableActions", () => {
       remove: (ids) => c.handleDelete(ids),
       copyAttacks: (ids) => c.copy(ids),
       pasteAttacks: (time) => c.paste(time),
+      autoPlan: (ids) => calls.push("autoPlan " + ids.join(",")),
     };
   });
 
@@ -256,9 +258,20 @@ describe("TableActions", () => {
     });
   });
 
+  it("opens Auto-plan from the top bar, with the selected attack if there is one", () => {
+    addAttack("0:20", "A");
+    expect(autoPlanAction.place).toBe("table");
+
+    autoPlanAction.run({}, host);
+    autoPlanAction.run({ attack: attack("A") }, host);
+
+    expect(host.calls).toEqual(["autoPlan ", "autoPlan " + attack("A").id]);
+  });
+
   it("offers attack actions in a set templates start from", () => {
     expect(attackActions.map((a) => a.id)).toEqual([
       "addAttack",
+      "autoPlan",
       "editAttack",
       "insertAttack",
       "duplicateAttack",

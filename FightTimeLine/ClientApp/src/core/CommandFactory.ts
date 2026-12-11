@@ -26,6 +26,7 @@ import { AddJobCommand } from "./commands/AddJobCommand";
 import { CombinedCommand } from "./commands/CombinedCommand";
 import { SetBossCommand } from "./commands/SetBossCommand";
 import { SetPlanSettingCommand } from "./commands/SetPlanSettingCommand";
+import { SetAutoPlanCommand } from "./commands/SetAutoPlanCommand";
 import { IView, IBossAbility } from "./Models";
 import { Utils, startOffsetConst } from "./Utils";
 
@@ -111,6 +112,8 @@ export class CommandFactory {
           data.params.setting,
           !!data.params.prev,
           !!data.params.value);
+      case "setAutoPlan":
+        return new SetAutoPlanCommand(data.params.prev ?? null, data.params.value ?? null);
       case "addDowntime":
         return new AddDowntimeCommand(
           data.params.id,

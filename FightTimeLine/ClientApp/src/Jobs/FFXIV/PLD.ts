@@ -275,6 +275,7 @@ const abilities = [
       cn: "神圣领域",
     },
     cooldown: 420,
+    invuln: true,
     xivDbId: "30",
     statuses: [statuses.hallowedGround],
     abilityType: AbilityType.SelfDefense,
@@ -321,6 +322,8 @@ const abilities = [
       cn: "保护",
     },
     cooldown: 120,
+    // the calculation does not move the hit onto the paladin: auto-plan leaves it out unless asked
+    invuln: true,
     xivDbId: "27",
     statuses: [statuses.cover],
     abilityType: AbilityType.TargetDefense,

@@ -92,6 +92,21 @@ Wenn der Plan eine Warnung enthält, erscheint oben rechts eine rote ⚠-Schaltf
 
 Oben fasst **Plan-Zustand** den Plan zusammen: **Tode**, **Knappe Treffer** und, mit **Verschwendete Mitigation** an, **Verschwendete Einsätze**. Klicke auf eine Zahl, um nur diese Warnungen zu listen; klicke noch einmal oder auf **Alle zeigen**, um wieder alle zu listen. **Unter der Hälfte genutzt** zählt die Fähigkeiten, die der Plan nutzt, aber weniger als halb so oft, wie ihre Abklingzeit erlaubt (ungenutzte zählen nicht); ein Klick öffnet die Tabelle **Abklingzeit-Nutzung**. **Härtester Treffer** nennt den Angriff, der einem Spieler den kleinsten Anteil seiner max. HP lässt, einen Tod zuerst, und wen er trifft; ein Klick wählt den Angriff aus. Klappe die Zusammenfassung über ihre Überschrift zu: Sie bleibt zugeklappt.
 
+## Auto-Plan
+
+**Auto-Plan** unter **Werkzeuge** in der Werkzeugleiste (in einer Tabelle in ihrer oberen Leiste) fügt Mitigation für dich hinzu: Boss-Angriffe importieren oder anlegen, Party aufstellen, **Planen** drücken. Es fügt Fähigkeiten hinzu, bis jeder Treffer jedem Spieler mehr HP lässt als eingestellt. Es sucht genug Mitigation, nicht das Maximum, damit die großen Defensiv-Fähigkeiten frei bleiben, wo sie nicht gebraucht werden.
+
+- **Voreinstellung**: **Sicher** behält bei Treffern auf die ganze Gruppe 50 % HP, **Mittel** 25 %, **Limitrausch** 5 % (die HP werden knapp, aber niemand stirbt). Ändere etwas und wähle **Speichern als…**, um eine eigene Voreinstellung in diesem Browser zu behalten.
+- **Ziel**: die HP, die nach einem Treffer auf die ganze Gruppe und nach jedem anderen Treffer (Tankbuster, Sammeln, gezielte Treffer) bleiben sollen, in Prozent der max. HP; **Für stärkere Treffer planen um** einige Prozent, weil echte Treffer schwanken; und auf Wunsch **Höchste Mitigation pro Spieler**, eine Obergrenze, die nie überschritten wird (Schilde zählen nicht dazu).
+- **Welche Angriffe**: der ganze Kampf, ein Zeitraum oder die auf der Zeitleiste ausgewählten Angriffe.
+- **Spieler**: Für einen abgewählten Spieler wird nichts eingeplant; er wird trotzdem über den eingestellten HP gehalten.
+- **Fähigkeiten**: **Kurze Wiederverwendung** versucht Party-Mitigation bei Treffern auf die ganze Gruppe und persönliche Defensiv-Fähigkeiten bei anderen Treffern, die kürzesten zuerst; **Party-Mitigation** und **Persönlich** versuchen diese bei jedem Treffer zuerst. GCD-Schilde der Heiler lassen sich weglassen, und jede Fähigkeit lässt sich abschalten. Unverwundbarkeiten und Deckung sind zuerst aus: FTL rechnet Deckung als keinen Schaden für das Ziel und verschiebt den Treffer nicht auf den Paladin.
+- **Ablauf**: die härtesten Treffer zuerst planen (sie bekommen die großen Defensiv-Fähigkeiten) oder der Zeit nach; die Einsätze im Plan behalten, ersetzen, was ein früherer Auto-Plan hinzugefügt hat, oder leer neu planen.
+
+Alles, was hinzugefügt wird, ist ein Schritt: **Rückgängig** nimmt alles zurück. **Neu planen** mit anderen Einstellungen ersetzt den letzten Lauf. Der Dialog listet die Treffer, die nicht über die eingestellten HP kommen, und warum: kein Schadenswert, nichts frei, die Obergrenze oder nicht genug frei; ein Klick wählt den Angriff aus. Der Plan behält die Einstellungen des letzten Auto-Plans, und der Dialog öffnet sich das nächste Mal damit. Hinzugefügte Einsätze gelten als automatisch geplant, bis du ihre Einstellungen änderst. Fähigkeiten, die nur nach einer anderen kommen, etwa Göttliche Liebkosung, werden nicht allein hinzugefügt.
+
+Es ist eine Schätzung auf einer Schätzung: Treffer schwanken um einige Prozent, und Verwundbarkeits-Stapel werden nicht berücksichtigt.
+
 ## Lücken auf der Zeitleiste erkennen
 
 - **Ansicht → Verfügbarkeitskarte der Fähigkeiten** markiert in jeder Fähigkeitszeile die Zeiten, zu denen die Fähigkeit einsatzbereit ist.

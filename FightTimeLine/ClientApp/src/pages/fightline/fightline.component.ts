@@ -80,6 +80,7 @@ import {
   exportPlan,
   handleBossTemplates,
   importBossAttacks,
+  openAutoPlan as openAutoPlanDialog,
   planLink,
   prepareSave,
   serializeForSave,
@@ -425,6 +426,26 @@ export class FightLineComponent implements OnInit, OnDestroy {
       { holders: this.visStorage.holders, presenter: this.presenterManager, sync: this.gameService.showImport },
       callBack
     );
+  }
+
+  /**
+   * Tools → Auto-plan: the dialog plans on this plan and applies the result as one step
+   * to undo, keeping its settings with the plan; the user's own presets go in their settings.
+   */
+  openAutoPlan(): void {
+    openAutoPlanDialog({
+      controller: this.fightLineController,
+      holders: this.visStorage.holders,
+      dialogService: this.dialogService,
+      settingsService: this.settingsService,
+      selectedAttackIds: this.planArea.selectedOnBoss(),
+      refresh: () => {
+        this.planArea.refresh();
+        this.sidepanel.refresh();
+      },
+      undo: () => this.onUndo(),
+      showAttack: (id) => this.planArea.selectBossAttacks([id]),
+    });
   }
 
   /** "+ Attack" of the top bar: the attack dialog, then the new attack selected and in view. */

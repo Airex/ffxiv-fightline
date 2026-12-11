@@ -13,6 +13,7 @@ import { StancesHolder } from "./Holders/StancesHolder";
 import { HpBarsHolder } from "./Holders/HpBarsHolder";
 import { PullMarksHolder } from "./Holders/PullMarksHolder";
 import type { PlanHealth } from "./Survival/PlanHealth";
+import type { AutoPlanPlanData } from "./Survival/AutoPlanSettings";
 
 export class Holders {
   itemUsages: AbilityUsageHolder;
@@ -40,6 +41,8 @@ export class Holders {
   shieldsCarryOver = false;
   /** Something of the plan came from a report that is not public on FFLogs. */
   fromPrivateReport = false;
+  /** The settings the plan was last auto-planned with, for the dialog to start from; null for none. */
+  autoPlan: AutoPlanPlanData | null = null;
 
   constructor(
     mainTimeLine: ITimelineContainer,
@@ -83,6 +86,7 @@ export class Holders {
     this.level = 100;
     this.shieldsCarryOver = false;
     this.fromPrivateReport = false;
+    this.autoPlan = null;
   }
 
   isIn(ids: string[]) {

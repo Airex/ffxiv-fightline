@@ -58,6 +58,8 @@ export interface TableActionHost {
   copyAttacks(ids: string[]): void;
   /** pastes the copied attacks, the first one at the time */
   pasteAttacks(at: Date): void;
+  /** opens Auto-plan; the attacks are what is selected, for its "Selected attacks" */
+  autoPlan(selectedAttackIds: string[]): void;
 }
 
 /** One of the things an action with choices can do, as "Rampart" for "Add cooldown". */
@@ -175,6 +177,16 @@ export const addAttackAction: TableAction = {
   icon: "plus",
   appliesTo: () => true,
   run: (_, host) => host.newAttack(Utils.formatTime(timeForNewAttack(host.holders))),
+};
+
+/** "Auto-plan" of the top bar: defensives until every hit leaves each player above the HP set. */
+export const autoPlanAction: TableAction = {
+  id: "autoPlan",
+  place: "table",
+  label: "tableview.actions.autoPlan",
+  icon: "thunderbolt",
+  appliesTo: () => true,
+  run: (target, host) => host.autoPlan(target.attack ? [target.attack.id] : []),
 };
 
 export const editAttackAction: TableAction = {
@@ -369,6 +381,7 @@ export const attackNameEditor: TableCellEditor = {
 /** What every table of boss attacks offers: attacks are added, edited, copied and removed. */
 export const attackActions: TableAction[] = [
   addAttackAction,
+  autoPlanAction,
   editAttackAction,
   insertAttackAction,
   duplicateAttackAction,

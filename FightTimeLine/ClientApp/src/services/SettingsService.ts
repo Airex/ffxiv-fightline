@@ -1,6 +1,7 @@
 import { Injectable } from "@angular/core";
 import { IView, IFilter, DefaultTags, AbilityType, defaultView } from "../core/Models";
 import { LocalStorageService } from "./LocalStorageService";
+import type { AutoPlanPreset } from "../core/Survival/AutoPlanSettings";
 
 /** The settings a browser starts with. A new object every call, so a caller may change it. */
 export function defaultSettings(): ISettings {
@@ -139,6 +140,8 @@ export interface IMainSettings {
    * (set in the comparison bar). 3 when missing.
    */
   pullOnTimeSeconds?: number;
+  /** The user's own auto-plan presets (the built-in ones are not stored). None when missing. */
+  autoPlanPresets?: AutoPlanPreset[];
 }
 
 // kept so settings saved by older versions still load; nothing is set here any more

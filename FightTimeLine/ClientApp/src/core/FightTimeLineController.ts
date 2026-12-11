@@ -69,6 +69,9 @@ import { IMoveable } from "./Holders/BaseHolder";
 import * as PresentationManager from "./PresentationManager";
 import { IOverlapCheckData } from "./Maps/BaseMap";
 import { defaultStats } from "../Jobs/FFXIV/defaults";
+import { AutoPlanPlanData, normalizePlanData } from "./Survival/AutoPlanSettings";
+import { AutoPlanResult, autoUseSettings } from "./Survival/AutoPlan";
+import { SetAutoPlanCommand } from "./commands/SetAutoPlanCommand";
 import { calculateDuration, calculateOffset } from "./Durations/functions";
 
 /**
@@ -407,6 +410,36 @@ export class FightTimeLineController {
     if (prev !== value) {
       this.commandStorage.execute(new SetPlanSettingCommand(setting, prev, value));
     }
+  }
+
+  /**
+   * Applies an auto-plan (see Survival/AutoPlan.ts): takes out and adds its uses, and keeps the
+   * settings it ran with in the plan, as one step to undo. Returns how many uses it added.
+   */
+  applyAutoPlan(result: AutoPlanResult, data: AutoPlanPlanData): number {
+    const commands: Command[] = result.remove.map((id) => new RemoveAbilityCommand.RemoveAbilityCommand(id, true));
+    let added = 0;
+    for (const use of result.add) {
+      const map = this.holders.abilities.get(use.abilityId);
+      if (!map) {
+        continue;
+      }
+      commands.push(
+        new AddAbilityCommand.AddAbilityCommand(
+          this.idgen.getNextId(M.EntryType.AbilityUsage),
+          null,
+          map.job.id,
+          map.ability.name,
+          use.at,
+          false,
+          autoUseSettings(use.target)
+        )
+      );
+      added++;
+    }
+    commands.push(new SetAutoPlanCommand(this.holders.autoPlan, data));
+    this.commandStorage.execute(new CombinedCommand.CombinedCommand(commands));
+    return added;
   }
 
   /**
@@ -1364,6 +1397,7 @@ export class FightTimeLineController {
       // off for a plan saved before the setting existed; a new plan's command turns it on
       this.holders.shieldsCarryOver = loadedData?.shieldsCarryOver === true;
       this.holders.fromPrivateReport = loadedData?.fromPrivateReport === true;
+      this.holders.autoPlan = normalizePlanData(loadedData?.autoPlan);
 
       this.holders.jobs.clear();
       this.holders.abilities.clear();

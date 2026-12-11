@@ -65,10 +65,9 @@
     <span style="margin-left: 10px">
       <calculationMenu (changed)="fightLineController.setPlanSetting($event.setting, $event.value)"></calculationMenu>
     </span>
-  }
-  @if (!planArea.compact) {
     <toolsMenu
       [manager]="toolsManager"
+      (autoPlan)="openAutoPlan()"
       style="margin-left: 10px; flex: 0 1 auto"
     ></toolsMenu>
   }

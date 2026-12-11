@@ -1,0 +1,282 @@
+/* Neutral greys with transparency, as in the other dialogs, so the dialog reads in the light and the dark theme. */
+
+.auto-plan {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.hero {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+}
+
+.hero-icon {
+  align-items: center;
+  background: rgba(128, 128, 128, 0.1);
+  border-radius: 8px;
+  display: inline-flex;
+  flex: none;
+  font-size: 18px;
+  height: 40px;
+  justify-content: center;
+  width: 40px;
+}
+
+.hero-title {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.hero-sub,
+.note {
+  font-size: 12px;
+  margin: 2px 0 0;
+  opacity: 0.65;
+}
+
+.note.error {
+  color: #e8383d;
+  opacity: 1;
+}
+
+.label,
+.field-label {
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.8;
+}
+
+.presets {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.preset-line {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.preset-select {
+  min-width: 200px;
+}
+
+.preset-name {
+  width: 200px;
+}
+
+.group {
+  border-top: 1px solid rgba(128, 128, 128, 0.2);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+}
+
+.group-title {
+  font-size: 13px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.grid {
+  display: grid;
+  gap: 8px 16px;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.with-unit,
+.line,
+.range-choice {
+  align-items: center;
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.with-unit nz-input-number {
+  width: 76px;
+}
+
+.unit {
+  opacity: 0.65;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.time {
+  width: 64px;
+}
+
+.switch-line {
+  cursor: pointer;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.chip img,
+.job-head img,
+.ability img {
+  height: 18px;
+  margin-right: 4px;
+  vertical-align: -4px;
+  width: 18px;
+}
+
+.ability-list summary {
+  cursor: pointer;
+  font-size: 12px;
+  user-select: none;
+}
+
+.ability-list[open] summary {
+  margin-bottom: 4px;
+}
+
+.job {
+  border-left: 2px solid rgba(128, 128, 128, 0.2);
+  margin: 6px 0 0;
+  padding-left: 8px;
+}
+
+.job-head {
+  font-weight: 600;
+}
+
+.job-abilities {
+  display: grid;
+  gap: 2px 12px;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  margin: 2px 0 0 22px;
+}
+
+/* nz-checkbox puts its own margin between items of a row */
+.job-abilities .ability {
+  font-size: 12px;
+  margin-inline-start: 0;
+}
+
+.badge {
+  background: rgba(128, 128, 128, 0.15);
+  border-radius: 4px;
+  font-size: 10px;
+  margin-left: 4px;
+  padding: 0 4px;
+}
+
+.uncovered-title {
+  margin: 0 0 2px;
+}
+
+.uncovered {
+  margin: 0;
+  max-height: 140px;
+  overflow: auto;
+  padding-left: 16px;
+}
+
+.uncovered .reason {
+  margin-left: 6px;
+  opacity: 0.75;
+}
+
+.link {
+  background: none;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
+  text-decoration: underline dotted;
+}
+
+.footer {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.estimate {
+  font-size: 11px;
+  margin-right: auto;
+  opacity: 0.6;
+  text-align: left;
+}
+
+/* the sections after Goal fold to one line that says what they are set to */
+.fold {
+  gap: 0;
+}
+
+.fold-head {
+  align-items: baseline;
+  cursor: pointer;
+  display: flex;
+  gap: 10px;
+  list-style: none;
+  user-select: none;
+}
+
+.fold-head::-webkit-details-marker {
+  display: none;
+}
+
+.fold-head::before {
+  content: "▸";
+  font-size: 11px;
+  opacity: 0.6;
+  transition: transform 0.15s;
+}
+
+.fold[open] > .fold-head::before {
+  transform: rotate(90deg);
+}
+
+.fold[open] > .fold-head {
+  margin-bottom: 6px;
+}
+
+.fold-summary {
+  font-size: 12px;
+  min-width: 0;
+  opacity: 0.65;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fold-summary.error {
+  color: #e8383d;
+  opacity: 1;
+}
+
+.fold > :not(summary) + :not(summary) {
+  margin-top: 6px;
+}
+
+.info {
+  cursor: help;
+  font-size: 12px;
+  margin-left: 2px;
+  opacity: 0.55;
+}

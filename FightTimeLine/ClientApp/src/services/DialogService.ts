@@ -11,6 +11,7 @@ import type { SettingsDialogData, SettingsSectionId } from "../dialogs/settingsD
 import type { CharacterDialogData, CharacterDialogResult } from "../dialogs/character-dialog/character.model";
 import type { BossAttackDialogData, BossAttackDialogResult } from "../dialogs/bossAttackDialog/bossAttack.model";
 import type { BossSaveDialogData } from "../dialogs/bossSaveDialog/bossSave.model";
+import type { AutoPlanDialogData } from "../dialogs/autoPlanDialog/autoPlan.model";
 import type { IChangeNote } from "./changeNotes.service";
 import type { TableTemplate } from "../pages/fightline/menu/menu.model";
 import type { IGoogleRegisterDialogData } from "../dialogs/googleRegisterDialog/googleRegisterDialog.component";
@@ -27,6 +28,7 @@ import { isHitTag } from "../core/HitPattern";
 // Each dialog is loaded when it is first opened, with the styles of the ng-zorro components of
 // pages and dialogs: none of them is needed to show the home page.
 const dialogs = {
+  autoPlan: () => import("../dialogs/autoPlanDialog/autoPlanDialog.component").then((m) => m.AutoPlanDialogComponent),
   bossAttack: () => import("../dialogs/bossAttackDialog/bossAttackDialog.component").then((m) => m.BossAttackDialogComponent),
   bossSave: () => import("../dialogs/bossSaveDialog/bossSaveDialog.component").then((m) => m.BossSaveDialogComponent),
   bossTemplates: () => import("../dialogs/bossTemplatesDialog/bossTemplatesDialog.component").then((m) => m.BossTemplatesDialogComponent),
@@ -240,6 +242,17 @@ export class DialogService {
   }
 
   /** Names and saves a new boss template: resolves to its name, or undefined when cancelled. */
+  /** Auto-plan: settings, a Plan button that applies at once, and what it did. */
+  openAutoPlan(data: AutoPlanDialogData): Promise<void> {
+    return this.result<AutoPlanDialogData, void>(dialogs.autoPlan, {
+      nzTitle: null,
+      nzWidth: 680,
+      // the footer with Plan stays on screen: only the settings scroll
+      nzBodyStyle: { maxHeight: "calc(100vh - 150px)", overflowY: "auto" },
+      nzData: data,
+    });
+  }
+
   openSaveBoss(data: BossSaveDialogData): Promise<string | undefined> {
     return this.result<BossSaveDialogData, string>(dialogs.bossSave, {
       nzTitle: null,

@@ -64,6 +64,19 @@ describe("ToolsComponent", () => {
       expect(component.active).toMatchObject({ name: "Phases", stepKey: "fightline.toolbar.tools.phases.start" });
     });
 
+    it("asks the page for auto-plan, closes, and turns no tool on", () => {
+      const component = create();
+      const asked = jest.fn();
+      component.autoPlan.subscribe(asked);
+      component.onOpenChange(true);
+
+      component.openAutoPlan();
+
+      expect(asked).toHaveBeenCalledTimes(1);
+      expect(component.open).toBe(false);
+      expect(manager.active).toBeNull();
+    });
+
     // the row and the Tools button go with the panel
     it("gives the focus to Done once it is drawn", () => {
       jest.useFakeTimers();

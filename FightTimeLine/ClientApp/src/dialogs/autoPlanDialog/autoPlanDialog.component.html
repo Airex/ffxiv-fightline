@@ -1,0 +1,247 @@
+<div class="auto-plan">
+  <header class="hero">
+    <span class="hero-icon"><i nz-icon nzType="thunderbolt" aria-hidden="true"></i></span>
+    <div class="hero-text">
+      <h3 class="hero-title">{{ "dialog.autoPlan.title" | translate }}</h3>
+      <p class="hero-sub">{{ "dialog.autoPlan.subtitle" | translate }}</p>
+    </div>
+  </header>
+
+  <section class="presets" aria-labelledby="auto-plan-preset-label">
+    <span class="label" id="auto-plan-preset-label">{{ "dialog.autoPlan.preset" | translate }} <i nz-icon nzType="info-circle" class="info" nz-tooltip [nzTooltipTitle]="'dialog.autoPlan.presetHint' | translate" [attr.aria-label]="'dialog.autoPlan.presetHint' | translate" tabindex="0"></i></span>
+    <div class="preset-line">
+      <nz-select class="preset-select" nzSize="small" [ngModel]="preset" (ngModelChange)="pickPreset($event)"
+        [nzPlaceHolder]="'dialog.autoPlan.custom' | translate" aria-labelledby="auto-plan-preset-label">
+        <nz-option-group [nzLabel]="'dialog.autoPlan.builtIn' | translate">
+          @for (p of builtIn; track p.id) {
+            <nz-option [nzValue]="p.id" [nzLabel]="'dialog.autoPlan.presets.' + p.id | translate"></nz-option>
+          }
+        </nz-option-group>
+        @if (userPresets.length) {
+          <nz-option-group [nzLabel]="'dialog.autoPlan.yours' | translate">
+            @for (p of userPresets; track p.id) {
+              <nz-option [nzValue]="p.id" [nzLabel]="p.name"></nz-option>
+            }
+          </nz-option-group>
+        }
+      </nz-select>
+      @if (!savingPreset) {
+        <button nz-button nzSize="small" type="button" (click)="savingPreset = true">
+          <i nz-icon nzType="save"></i><span>{{ "dialog.autoPlan.saveAs" | translate }}</span>
+        </button>
+        @if (userPreset) {
+          <button nz-button nzSize="small" nzDanger type="button" (click)="deletePreset()"
+            [attr.aria-label]="'dialog.autoPlan.deletePreset' | translate" nz-tooltip
+            [nzTooltipTitle]="'dialog.autoPlan.deletePreset' | translate">
+            <i nz-icon nzType="delete"></i>
+          </button>
+        }
+      } @else {
+        <input nz-input nzSize="small" class="preset-name" maxlength="40" [(ngModel)]="presetName"
+          [placeholder]="'dialog.autoPlan.presetName' | translate" [attr.aria-label]="'dialog.autoPlan.presetName' | translate"
+          (keydown.enter)="savePreset()" (keydown.escape)="savingPreset = false" />
+        <button nz-button nzSize="small" nzType="primary" type="button" [disabled]="!presetName.trim()" (click)="savePreset()">
+          {{ "dialog.save" | translate }}
+        </button>
+        <button nz-button nzSize="small" type="button" (click)="savingPreset = false">{{ "dialog.cancel" | translate }}</button>
+      }
+    </div>
+  </section>
+
+  <section class="group" aria-labelledby="auto-plan-goal">
+    <h4 class="group-title" id="auto-plan-goal">{{ "dialog.autoPlan.goal" | translate }} <i nz-icon nzType="info-circle" class="info" nz-tooltip [nzTooltipTitle]="'dialog.autoPlan.goalHint' | translate" [attr.aria-label]="'dialog.autoPlan.goalHint' | translate" tabindex="0"></i></h4>
+    <div class="grid">
+      <label class="field">
+        <span class="field-label">{{ "dialog.autoPlan.raidwideFloor" | translate }}</span>
+        <span class="with-unit">
+          <nz-input-number nzSize="small" [nzMin]="0" [nzMax]="floorMax" [nzStep]="5"
+            [(ngModel)]="settings.raidwideFloor" (ngModelChange)="changed()"></nz-input-number>
+          <span class="unit">%</span>
+        </span>
+      </label>
+      <label class="field">
+        <span class="field-label">{{ "dialog.autoPlan.targetedFloor" | translate }}</span>
+        <span class="with-unit">
+          <nz-input-number nzSize="small" [nzMin]="0" [nzMax]="floorMax" [nzStep]="5"
+            [(ngModel)]="settings.targetedFloor" (ngModelChange)="changed()"></nz-input-number>
+          <span class="unit">%</span>
+        </span>
+      </label>
+      <label class="field">
+        <span class="field-label">{{ "dialog.autoPlan.margin" | translate }}</span>
+        <span class="with-unit">
+          <span class="unit">+</span>
+          <nz-input-number nzSize="small" [nzMin]="0" [nzMax]="marginMax" [nzStep]="1"
+            [(ngModel)]="settings.margin" (ngModelChange)="changed()"></nz-input-number>
+          <span class="unit">%</span>
+        </span>
+      </label>
+      <div class="field">
+        <span class="field-label" id="auto-plan-cap">{{ "dialog.autoPlan.cap" | translate }}</span>
+        <span class="with-unit">
+          <nz-switch nzSize="small" [ngModel]="settings.cap !== null" (ngModelChange)="setCap($event)"
+            aria-labelledby="auto-plan-cap"></nz-switch>
+          @if (settings.cap !== null) {
+            <nz-input-number nzSize="small" [nzMin]="capMin" [nzMax]="capMax" [nzStep]="5"
+              [(ngModel)]="settings.cap" (ngModelChange)="changed()" aria-labelledby="auto-plan-cap"></nz-input-number>
+            <span class="unit">%</span>
+          }
+        </span>
+      </div>
+    </div>
+  </section>
+
+  <details class="group fold">
+    <summary class="fold-head">
+      <span class="group-title" id="auto-plan-scope">{{ "dialog.autoPlan.scope" | translate }}</span>
+      <span class="fold-summary" [class.error]="rangeInvalid">
+        @switch (scopeKind) {
+          @case ("range") { {{ rangeFrom }}–{{ rangeTo }} }
+          @case ("selected") { {{ "dialog.autoPlan.scopes.selected" | translate: { count: data.selectedAttackIds.length } }} }
+          @default { {{ "dialog.autoPlan.scopes.all" | translate }} }
+        }
+      </span>
+    </summary>
+    <nz-radio-group class="stack" [(ngModel)]="scopeKind" aria-labelledby="auto-plan-scope">
+      <label nz-radio nzValue="all">{{ "dialog.autoPlan.scopes.all" | translate }}</label>
+      <label nz-radio nzValue="range" class="range-choice">
+        <span>{{ "dialog.autoPlan.scopes.range" | translate }}</span>
+        <input nz-input nzSize="small" class="time" [(ngModel)]="rangeFrom" [disabled]="scopeKind !== 'range'"
+          [nzStatus]="rangeInvalid ? 'error' : ''" [attr.aria-label]="'dialog.autoPlan.from' | translate" placeholder="0:00" />
+        <span>–</span>
+        <input nz-input nzSize="small" class="time" [(ngModel)]="rangeTo" [disabled]="scopeKind !== 'range'"
+          [nzStatus]="rangeInvalid ? 'error' : ''" [attr.aria-label]="'dialog.autoPlan.to' | translate" placeholder="9:30" />
+      </label>
+      <label nz-radio nzValue="selected" [nzDisabled]="!data.selectedAttackIds.length">
+        {{ "dialog.autoPlan.scopes.selected" | translate: { count: data.selectedAttackIds.length } }}
+      </label>
+    </nz-radio-group>
+    @if (rangeInvalid) {
+      <p class="note error" role="alert">{{ "dialog.autoPlan.rangeInvalid" | translate }}</p>
+    }
+  </details>
+
+  <details class="group fold">
+    <summary class="fold-head">
+      <span class="group-title" id="auto-plan-players">{{ "dialog.autoPlan.players" | translate }}</span>
+      <span class="fold-summary" [class.error]="!playersLeft">{{ "dialog.autoPlan.playersSummary" | translate: { on: playersLeft, all: data.players.length } }}</span>
+    </summary>
+    <div class="chips">
+      @for (p of data.players; track p.id) {
+        <label nz-checkbox class="chip" [ngModel]="isIncluded(p.id)" (ngModelChange)="setIncluded(p.id, $event)">
+          <img [src]="p.icon" alt="" /><span>{{ p.name }}</span>
+        </label>
+      }
+    </div>
+    <p class="note" [class.error]="!playersLeft">
+      {{ (playersLeft ? "dialog.autoPlan.playersHint" : "dialog.autoPlan.noPlayers") | translate }}
+    </p>
+  </details>
+
+  <details class="group fold">
+    <summary class="fold-head">
+      <span class="group-title" id="auto-plan-abilities">{{ "dialog.autoPlan.abilities" | translate }}</span>
+      <span class="fold-summary">{{ "dialog.autoPlan.preferences." + settings.preference | translate }} · {{ "dialog.autoPlan.abilitiesSummary" | translate: abilitiesCount }} · {{ (settings.gcdShields ? "dialog.autoPlan.gcdOn" : "dialog.autoPlan.gcdOff") | translate }}</span>
+    </summary>
+    <div class="line">
+      <span class="field-label" id="auto-plan-preference">{{ "dialog.autoPlan.preference" | translate }}</span>
+      <nz-radio-group nzSize="small" nzButtonStyle="solid" [(ngModel)]="settings.preference" (ngModelChange)="changed()"
+        aria-labelledby="auto-plan-preference">
+        @for (p of preferences; track p) {
+          <label nz-radio-button [nzValue]="p" nz-tooltip [nzTooltipTitle]="'dialog.autoPlan.preferences.' + p + 'Hint' | translate">
+            {{ "dialog.autoPlan.preferences." + p | translate }}
+          </label>
+        }
+      </nz-radio-group>
+    </div>
+    <label class="line switch-line">
+      <nz-switch nzSize="small" [(ngModel)]="settings.gcdShields" (ngModelChange)="changed()"></nz-switch>
+      <span>{{ "dialog.autoPlan.gcdShields" | translate }}</span>
+    </label>
+    <details class="ability-list">
+      <summary>
+        {{ "dialog.autoPlan.abilityList" | translate: abilitiesCount }}
+      </summary>
+      <p class="note">{{ "dialog.autoPlan.invulnHint" | translate }}</p>
+      @for (job of data.jobs; track job.jobName) {
+        <div class="job">
+          <label nz-checkbox class="job-head" [ngModel]="jobAllOn(job)" (ngModelChange)="setJob(job, $event)">
+            <img [src]="job.jobIcon" alt="" /><span>{{ job.jobName }}</span>
+          </label>
+          <div class="job-abilities">
+            @for (a of job.abilities; track a.key) {
+              <label nz-checkbox class="ability" [ngModel]="isAllowed(a)" (ngModelChange)="setAbility(a, $event)">
+                <img [src]="a.icon" alt="" /><span>{{ a.name }}</span>
+                @if (a.invuln) {
+                  <span class="badge">{{ "dialog.autoPlan.invuln" | translate }}</span>
+                }
+                @if (a.gcd) {
+                  <span class="badge">GCD</span>
+                }
+              </label>
+            }
+          </div>
+        </div>
+      }
+    </details>
+  </details>
+
+  <details class="group fold">
+    <summary class="fold-head">
+      <span class="group-title" id="auto-plan-how">{{ "dialog.autoPlan.how" | translate }}</span>
+      <span class="fold-summary">{{ "dialog.autoPlan.orders." + settings.order | translate }} · {{ "dialog.autoPlan.existingChoices." + settings.existing | translate }}</span>
+    </summary>
+    <div class="line">
+      <span class="field-label" id="auto-plan-order">{{ "dialog.autoPlan.order" | translate }}</span>
+      <nz-radio-group nzSize="small" nzButtonStyle="solid" [(ngModel)]="settings.order" (ngModelChange)="changed()"
+        aria-labelledby="auto-plan-order">
+        @for (o of orders; track o) {
+          <label nz-radio-button [nzValue]="o">{{ "dialog.autoPlan.orders." + o | translate }}</label>
+        }
+      </nz-radio-group>
+    </div>
+    <div class="line">
+      <span class="field-label" id="auto-plan-existing">{{ "dialog.autoPlan.existing" | translate }}</span>
+      <nz-radio-group nzSize="small" nzButtonStyle="solid" [(ngModel)]="settings.existing" (ngModelChange)="changed()"
+        aria-labelledby="auto-plan-existing">
+        @for (e of existingChoices; track e) {
+          <label nz-radio-button [nzValue]="e">{{ "dialog.autoPlan.existingChoices." + e | translate }}</label>
+        }
+      </nz-radio-group>
+    </div>
+    <p class="note">{{ "dialog.autoPlan.existingHints." + settings.existing | translate }}</p>
+  </details>
+
+  <div class="result" aria-live="polite">
+    @if (failed) {
+      <nz-alert nzType="error" nzShowIcon role="alert" [nzMessage]="'dialog.autoPlan.failed' | translate"></nz-alert>
+    }
+    @if (outcome) {
+      <nz-alert [nzType]="outcome.uncovered.length ? 'warning' : 'success'" nzShowIcon
+        [nzMessage]="(undone ? 'dialog.autoPlan.undone' : outcome.removed ? 'dialog.autoPlan.doneRemoved' : 'dialog.autoPlan.done') | translate: outcome"
+        [nzDescription]="outcome.uncovered.length ? uncoveredTpl : null"></nz-alert>
+      <ng-template #uncoveredTpl>
+        <p class="uncovered-title">{{ "dialog.autoPlan.uncovered" | translate: { count: outcome.uncovered.length } }}</p>
+        <ul class="uncovered">
+          @for (u of outcome.uncovered; track u.attackId) {
+            <li>
+              <button type="button" class="link" (click)="showAttack(u.attackId)">{{ u.time }} {{ u.name }}</button>
+              <span class="reason">{{ "dialog.autoPlan.reasons." + u.reason | translate: u }}</span>
+            </li>
+          }
+        </ul>
+      </ng-template>
+    }
+  </div>
+
+  <div *nzModalFooter class="footer">
+    <span class="estimate">{{ "dialog.autoPlan.estimate" | translate }}</span>
+    <button nz-button type="button" [disabled]="planning" (click)="close()">{{ "dialog.close" | translate }}</button>
+    @if (outcome && !undone) {
+      <button nz-button type="button" (click)="undo()"><i nz-icon nzType="undo"></i><span>{{ "fightline.toolbar.undo" | translate }}</span></button>
+    }
+    <button nz-button nzType="primary" type="button" [nzLoading]="planning" [disabled]="!canPlan && !planning" (click)="plan()">
+      <i nz-icon nzType="thunderbolt"></i><span>{{ (outcome ? "dialog.autoPlan.planAgain" : "dialog.autoPlan.plan") | translate }}</span>
+    </button>
+  </div>
+</div>

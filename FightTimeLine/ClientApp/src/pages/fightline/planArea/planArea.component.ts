@@ -343,6 +343,11 @@ export class PlanAreaComponent
     snap: (date: Date) => date,
   };
 
+  /** The ids selected on the boss timeline (attacks, and phases or other items there). */
+  selectedOnBoss(): string[] {
+    return (this.visTimelineService.getSelection(this.visTimelineBoss) as string[]) || [];
+  }
+
   selectBossAttacks(value: any[]) {
     this.visTimelineService.setSelectionToIds(this.visTimelineBoss, value);
     this.setSelectionOfBossAttacks(value);
