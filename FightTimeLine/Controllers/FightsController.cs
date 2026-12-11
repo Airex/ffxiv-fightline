@@ -56,20 +56,48 @@ namespace FightTimeLine.Controllers
 
          var user = await _dataContext.Users.FirstOrDefaultAsync(entity => entity.Name == name).ConfigureAwait(false);
          var isAdmin = user?.IsAdmin ?? false;
-         return await _dataContext.Bosses
+         var rows = await BossListQuery(_dataContext, reference, value, privateOnly, game, name)
+            .ToArrayAsync().ConfigureAwait(false);
+
+         // Who may delete is worked out here, not in SQL: MySql.EntityFrameworkCore 11 fails to
+         // translate string.Equals with OrdinalIgnoreCase (a COLLATE without a type mapping).
+         return rows.Select(s => new BossSearchResult()
+         {
+            Id = s.Identifier.ToString("N"),
+            Name = s.Name,
+            Owner = s.UserName,
+            CanRemove = !string.IsNullOrWhiteSpace(name) &&
+                        (string.Equals(name, s.UserName, StringComparison.OrdinalIgnoreCase) || isAdmin),
+            CreateDate = s.CreateDate.GetValueOrDefault(),
+            ModifiedDate = s.ModifiedDate.GetValueOrDefault()
+         }).ToArray();
+      }
+
+      public sealed class BossListRow
+      {
+         public Guid Identifier { get; init; }
+         public string Name { get; init; }
+         public string UserName { get; init; }
+         public DateTimeOffset? CreateDate { get; init; }
+         public DateTimeOffset? ModifiedDate { get; init; }
+      }
+
+      // The SQL of the list of templates: only plain columns, so the MySQL provider translates it.
+      public static IQueryable<BossListRow> BossListQuery(FightTimelineDataContext dataContext, long reference,
+         string value, bool privateOnly, string game, string name)
+      {
+         return dataContext.Bosses
             .AsNoTracking()
             .Where(s => (string.IsNullOrEmpty(value) || EF.Functions.Like(s.Name, value)) && s.Reference == reference &&
                         s.Game == game && (!s.IsPrivate && !privateOnly || s.IsPrivate && s.UserName == name))
-            .Select(s => new BossSearchResult()
+            .Select(s => new BossListRow
             {
-               Id = s.Identifier.ToString("N"),
+               Identifier = s.Identifier,
                Name = s.Name,
-               Owner = s.UserName,
-               CanRemove = !string.IsNullOrWhiteSpace(name) &&
-                           (string.Equals(name, s.UserName, StringComparison.OrdinalIgnoreCase) || isAdmin),
-               CreateDate = s.CreateDate.GetValueOrDefault(),
-               ModifiedDate = s.ModifiedDate.GetValueOrDefault()
-            }).ToArrayAsync().ConfigureAwait(false);
+               UserName = s.UserName,
+               CreateDate = s.CreateDate,
+               ModifiedDate = s.ModifiedDate
+            });
       }
 
       [HttpGet("[action]/{id?}")]
