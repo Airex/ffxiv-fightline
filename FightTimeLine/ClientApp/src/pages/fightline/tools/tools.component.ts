@@ -1,4 +1,4 @@
-import { Component, ElementRef, HostListener, Input, ViewChild, ChangeDetectionStrategy } from "@angular/core";
+import { Component, ElementRef, EventEmitter, HostListener, Input, Output, ViewChild, ChangeDetectionStrategy } from "@angular/core";
 import { ToolsManager } from "../../../core/ToolsManager";
 import { moveInList } from "../panel-keys";
 import { ActiveTool, activeTool, ToolRow, toolRows } from "./tools.model";
@@ -26,6 +26,8 @@ import { TranslatePipe } from "@ngx-translate/core";
 })
 export class ToolsComponent {
   @Input({ required: true }) manager: ToolsManager;
+  /** Auto-plan, under the tools: it opens its dialog and puts the timeline into no mode. */
+  @Output() autoPlan = new EventEmitter<void>();
 
   open = false;
   rows: ToolRow[] = [];
@@ -92,6 +94,12 @@ export class ToolsComponent {
     this.open = false;
     this.manager.setActive(row.name);
     this.focusDone = this.manager.active === row.name;
+  }
+
+  /** Closes the panel and asks the page for the auto-plan dialog. */
+  openAutoPlan(): void {
+    this.open = false;
+    this.autoPlan.emit();
   }
 
   /** Turns the tool off. The Tools button is back then, and gets the focus the Done button had. */

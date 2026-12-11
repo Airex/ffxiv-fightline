@@ -247,6 +247,8 @@ export class DialogService {
     return this.result<AutoPlanDialogData, void>(dialogs.autoPlan, {
       nzTitle: null,
       nzWidth: 680,
+      // the footer with Plan stays on screen: only the settings scroll
+      nzBodyStyle: { maxHeight: "calc(100vh - 150px)", overflowY: "auto" },
       nzData: data,
     });
   }

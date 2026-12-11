@@ -3,7 +3,7 @@
 .auto-plan {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
 }
 
 .hero {
@@ -75,7 +75,7 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding-top: 10px;
+  padding-top: 8px;
 }
 
 .group-title {
@@ -87,7 +87,7 @@
 .grid {
   display: grid;
   gap: 8px 16px;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
 }
 
 .field {
@@ -221,4 +221,62 @@
   margin-right: auto;
   opacity: 0.6;
   text-align: left;
+}
+
+/* the sections after Goal fold to one line that says what they are set to */
+.fold {
+  gap: 0;
+}
+
+.fold-head {
+  align-items: baseline;
+  cursor: pointer;
+  display: flex;
+  gap: 10px;
+  list-style: none;
+  user-select: none;
+}
+
+.fold-head::-webkit-details-marker {
+  display: none;
+}
+
+.fold-head::before {
+  content: "▸";
+  font-size: 11px;
+  opacity: 0.6;
+  transition: transform 0.15s;
+}
+
+.fold[open] > .fold-head::before {
+  transform: rotate(90deg);
+}
+
+.fold[open] > .fold-head {
+  margin-bottom: 6px;
+}
+
+.fold-summary {
+  font-size: 12px;
+  min-width: 0;
+  opacity: 0.65;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fold-summary.error {
+  color: #e8383d;
+  opacity: 1;
+}
+
+.fold > :not(summary) + :not(summary) {
+  margin-top: 6px;
+}
+
+.info {
+  cursor: help;
+  font-size: 12px;
+  margin-left: 2px;
+  opacity: 0.55;
 }

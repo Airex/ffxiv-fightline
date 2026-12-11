@@ -94,7 +94,7 @@ At the top, **Plan health** sums the plan up: **Deaths**, **Close calls** and, w
 
 ## Auto-plan
 
-**Auto-plan** in the toolbar adds defensives for you: import or add the boss attacks, set up the party, press **Plan**. It adds abilities until every hit leaves each player above the HP you set. It looks for enough mitigation, not the most, so the big defensives stay free where they are not needed.
+**Auto-plan**, under **Tools** in the toolbar, adds defensives for you: import or add the boss attacks, set up the party, press **Plan**. It adds abilities until every hit leaves each player above the HP you set. It looks for enough mitigation, not the most, so the big defensives stay free where they are not needed.
 
 - **Preset**: **Safe** keeps 50% HP on raidwides, **Average** 25%, **Limit break** 5% (HP gets low, but nobody dies). Change anything and **Save as…** to keep your own preset in this browser.
 - **Goal**: the HP to keep after a raidwide and after any other hit (tankbusters, stacks, hits on picked players), in percent of max HP; **Plan for harder hits by** a few percent, as real hits vary; and, if you want, **Most mitigation on a player**, a cap it never goes over (shields do not count for it).
