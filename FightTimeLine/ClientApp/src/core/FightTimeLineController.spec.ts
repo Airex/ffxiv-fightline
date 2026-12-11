@@ -410,11 +410,11 @@ describe("FightTimeLineController boss templates", () => {
   it("loads a template saved without phases or without attacks", () => {
     const fightLine = createFightLine();
 
-    fightLine.controller.loadBoss(template("a", { attacks: [attackEntry("Raidwide", "0:10")] }));
+    fightLine.controller.loader.loadBoss(template("a", { attacks: [attackEntry("Raidwide", "0:10")] }));
     expect(fightLine.holders.bossAttacks.getAll().map((a) => a.attack.name)).toEqual(["Raidwide"]);
     expect(fightLine.holders.bossDownTime.getAll()).toEqual([]);
 
-    fightLine.controller.loadBoss(template("b", { downTimes: [{ start: "1:00", end: "1:30", color: "#ff0000", comment: "" }] }));
+    fightLine.controller.loader.loadBoss(template("b", { downTimes: [{ start: "1:00", end: "1:30", color: "#ff0000", comment: "" }] }));
     expect(fightLine.holders.bossAttacks.getAll()).toEqual([]);
     expect(fightLine.holders.bossDownTime.getAll().length).toBe(1);
     expect(fightLine.controller.data.boss.id).toBe("b");
@@ -423,8 +423,8 @@ describe("FightTimeLineController boss templates", () => {
   // saving the template after the undo wrote the old attacks over the template that was loaded
   it("undoes the template together with its attacks, and redoes both", () => {
     const fightLine = createFightLine();
-    fightLine.controller.loadBoss(template("a", { attacks: [attackEntry("Raidwide", "0:10")] }));
-    fightLine.controller.loadBoss(template("b", { attacks: [attackEntry("Buster", "0:20")] }));
+    fightLine.controller.loader.loadBoss(template("a", { attacks: [attackEntry("Raidwide", "0:10")] }));
+    fightLine.controller.loader.loadBoss(template("b", { attacks: [attackEntry("Buster", "0:20")] }));
 
     fightLine.controller.history.undo();
 
@@ -441,9 +441,9 @@ describe("FightTimeLineController boss templates", () => {
 
   it("keeps the template of the plan when the one to load cannot be read", () => {
     const fightLine = createFightLine();
-    fightLine.controller.loadBoss(template("a", { attacks: [attackEntry("Raidwide", "0:10")] }));
+    fightLine.controller.loader.loadBoss(template("a", { attacks: [attackEntry("Raidwide", "0:10")] }));
 
-    expect(() => fightLine.controller.loadBoss({ ...template("b", {}), data: "not a template" })).toThrow();
+    expect(() => fightLine.controller.loader.loadBoss({ ...template("b", {}), data: "not a template" })).toThrow();
 
     expect(fightLine.controller.data.boss.id).toBe("a");
     expect(fightLine.holders.bossAttacks.getAll().length).toBe(1);
@@ -481,10 +481,10 @@ describe("FightTimeLineController presets", () => {
       mine: { filter: defaultFilter(), view: defaultView(), jobFilters: {} },
     };
 
-    expect(() => fightLine.controller.loadPreset("mine", "draft-id")).not.toThrow();
+    expect(() => fightLine.controller.loader.loadPreset("mine", "draft-id")).not.toThrow();
     expect(localStorage.getItem("presenter_draft-id")).not.toBeNull();
 
-    expect(() => fightLine.controller.loadPreset("mine")).not.toThrow();
+    expect(() => fightLine.controller.loader.loadPreset("mine")).not.toThrow();
   });
 
   const isVertical = (fightLine: ReturnType<typeof createFightLine>) =>
@@ -502,7 +502,7 @@ describe("FightTimeLineController presets", () => {
       busters: { filter, view: { ...defaultView(), verticalBossAttacks: true }, jobFilters: {} },
     };
 
-    fightLine.controller.loadPreset("busters");
+    fightLine.controller.loader.loadPreset("busters");
 
     expect(fightLine.holders.bossAttacks.getAll().map((a) => [a.attack.name, a.visible]))
       .toEqual([["Raidwide", false], ["Buster", true]]);
@@ -516,7 +516,7 @@ describe("FightTimeLineController presets", () => {
     presenter.presets = {
       mine: { filter: defaultFilter(), view: defaultView(), jobFilters: {} },
     };
-    fightLine.controller.loadPreset("mine");
+    fightLine.controller.loader.loadPreset("mine");
 
     presenter.filter.abilities.enmity = false;
     presenter.filter.attacks.tags.length = 0;

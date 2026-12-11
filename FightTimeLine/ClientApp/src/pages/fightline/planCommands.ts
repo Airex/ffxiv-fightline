@@ -232,7 +232,7 @@ export function importBossAttacks(host: PlanImportHost, code: string, enc: numbe
       .getEvents(code, enc, { bossAttacksOnly: true }, (percentage) => host.progress.set(percentage * 100))
       .then((parser) => {
         try {
-          host.controller().importAttacksFromFFLogs(code + ":" + enc, parser);
+          host.controller().loader.importAttacksFromFFLogs(code + ":" + enc, parser);
           host.done?.();
         } catch (error) {
           console.error(error);
@@ -396,7 +396,7 @@ export function handleBossTemplates(
             );
             value.boss.data = JSON.stringify(bossData);
           }
-          controller.loadBoss(value.boss);
+          controller.loader.loadBoss(value.boss);
           host.done?.();
           stop(ref);
         } catch (error) {

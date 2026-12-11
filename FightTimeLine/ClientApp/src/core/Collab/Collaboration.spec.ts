@@ -41,7 +41,7 @@ class FightClient {
   load(): this {
     const page = this.server.page(fight, 0);
     const commands = this.peer.session.prepareReplay(page.items);
-    this.controller.loadFight({ id: fight } as any, {} as any, commands);
+    this.controller.loader.loadFight({ id: fight } as any, {} as any, commands);
     this.peer.session.start(page.lastId);
     this.loaded = true;
     return this;
@@ -289,9 +289,9 @@ describe("Undo with others in the fight", () => {
     const server = new FakeServer();
     const a = new FightClient(server, "A").follow().load();
     const b = new FightClient(server, "B").follow().load();
-    a.controller.loadBoss(template("t1", "Raidwide"));
+    a.controller.loader.loadBoss(template("t1", "Raidwide"));
     await together(a, b);
-    a.controller.loadBoss(template("t2", "Buster"));
+    a.controller.loader.loadBoss(template("t2", "Buster"));
     await together(a, b);
     expect(b.controller.data.boss.id).toBe("t2");
 

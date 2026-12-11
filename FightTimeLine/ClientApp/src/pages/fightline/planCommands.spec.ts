@@ -30,8 +30,7 @@ describe("planCommands", () => {
     controller = {
       data: { importedFrom: null },
       createSerializer: () => serializer,
-      importAttacksFromFFLogs: jest.fn(),
-      loadBoss: jest.fn(),
+      loader: { importAttacksFromFFLogs: jest.fn(), loadBoss: jest.fn() },
       updateBoss: jest.fn(),
     };
     loadingClosed = jest.fn();
@@ -160,7 +159,7 @@ describe("planCommands", () => {
       await settle();
 
       expect(getEvents).toHaveBeenCalledWith("abc", 3, { bossAttacksOnly: true }, expect.any(Function));
-      expect(controller.importAttacksFromFFLogs).toHaveBeenCalledWith("abc:3", { events: [] });
+      expect(controller.loader.importAttacksFromFFLogs).toHaveBeenCalledWith("abc:3", { events: [] });
       expect(host.done).toHaveBeenCalled();
       expect(host.progress.complete).toHaveBeenCalled();
       expect(loadingClosed).toHaveBeenCalled();
@@ -175,7 +174,7 @@ describe("planCommands", () => {
       await settle();
 
       expect(host.notification.showUnableToImport).toHaveBeenCalled();
-      expect(controller.importAttacksFromFFLogs).not.toHaveBeenCalled();
+      expect(controller.loader.importAttacksFromFFLogs).not.toHaveBeenCalled();
       expect(loadingClosed).toHaveBeenCalled();
     });
   });
@@ -273,14 +272,14 @@ describe("planCommands", () => {
       await settle();
 
       expect(getEvents).not.toHaveBeenCalled();
-      expect(controller.loadBoss).toHaveBeenCalledWith(boss);
+      expect(controller.loader.loadBoss).toHaveBeenCalledWith(boss);
       expect(host.done).toHaveBeenCalled();
       expect(close).toHaveBeenCalled();
       expect(loadingClosed).toHaveBeenCalled();
     });
 
     it("leaves the dialog open to try again when the template cannot be loaded", async () => {
-      controller.loadBoss.mockImplementation(() => {
+      controller.loader.loadBoss.mockImplementation(() => {
         throw new Error("broken");
       });
       jest.spyOn(console, "error").mockImplementation(() => {});

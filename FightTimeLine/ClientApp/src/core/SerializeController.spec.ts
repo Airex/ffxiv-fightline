@@ -46,7 +46,7 @@ function load(
   data: IFightSerializeData
 ) {
   const { controller, holders } = createFightLine(language);
-  controller.loadFight(fight, data);
+  controller.loader.loadFight(fight, data);
   return holders;
 }
 
@@ -176,7 +176,7 @@ describe("SerializeController and the boss attack filter", () => {
 
     const loaded = createFightLine("en");
     (loaded.controller as any).presenterManager.filter = data.filter;
-    loaded.controller.loadFight(fight, data);
+    loaded.controller.loader.loadFight(fight, data);
 
     expect(visibility(loaded.holders)).toEqual([
       ["Buster", false],
@@ -207,7 +207,7 @@ describe("SerializeController and the plan setting \"Shields carry over between 
     // the page had a plan with the setting on before
     const { controller, holders } = createFightLine("en");
     holders.shieldsCarryOver = true;
-    controller.loadFight(fight, data);
+    controller.loader.loadFight(fight, data);
 
     expect(holders.shieldsCarryOver).toBe(false);
   });
@@ -245,7 +245,7 @@ describe("SerializeController and what only the plan knows of a boss attack", ()
     expect(saved.hitTargets).toEqual([jobName, "@healers"]);
 
     const loaded = createFightLine("en");
-    loaded.controller.loadFight(fight, data);
+    loaded.controller.loader.loadFight(fight, data);
     const attack = loaded.holders.bossAttacks.getByName("Raidwide")[0].attack;
     expect(attack.notHealed).toEqual([jobName]);
     expect(attack.untargetable).toBe(true);

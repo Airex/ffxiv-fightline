@@ -411,7 +411,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
       this.location.replaceState(path);
       return;
     }
-    this.fightLineController.loadPreset(preset, this.fightId);
+    this.fightLineController.loader.loadPreset(preset, this.fightId);
     this.location.replaceState(path, "preset=" + encodeURIComponent(preset));
     this.sidepanel.refresh();
     setTimeout(() => this.planArea.refresh());
@@ -570,7 +570,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
                   try {
                     this.fightLineController.applyNewPlanDefaults();
                     this.presenterManager.setSettings(settings);
-                    this.fightLineController.importFromFFLogs(
+                    this.fightLineController.loader.importFromFFLogs(
                       code + ":" + enc,
                       parser
                     );
@@ -938,7 +938,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
                     this.gameService.jobRegistry.setLevel(
                       this.presenterManager.fightLevel
                     );
-                    this.fightLineController.loadFight(
+                    this.fightLineController.loader.loadFight(
                       fight,
                       loadedData,
                       session.prepareReplay(
@@ -949,7 +949,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
                     );
                     if (preset) {
                       console.log("loading preset");
-                      this.fightLineController.loadPreset(preset);
+                      this.fightLineController.loader.loadPreset(preset);
                     }
                   }
                 );
@@ -1055,7 +1055,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
                   settings.main.defaultFilter
                 );
 
-                this.fightLineController.loadBoss(bossData);
+                this.fightLineController.loader.loadBoss(bossData);
                 this.planArea.setInitialWindow(
                   this.fightLineController.getLatestBossAttackTime(),
                   2

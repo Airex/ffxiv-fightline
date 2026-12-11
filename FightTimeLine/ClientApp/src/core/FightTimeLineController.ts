@@ -189,14 +189,6 @@ export class FightTimeLineController {
 
   // ---- passed on to the parts (see the class comment) ----
 
-  loadPreset(preset: string, fightId?: string): void { this.loader.loadPreset(preset, fightId); }
-  loadBoss(boss: M.IBoss): void { this.loader.loadBoss(boss); }
-  loadFight(fight: M.IFight, loadedData: SerializeController.IFightSerializeData, commands?: ICommandData[]): void {
-    this.loader.loadFight(fight, loadedData, commands);
-  }
-  importFromFFLogs(key: string, parser: Parser.Parser): void { this.loader.importFromFFLogs(key, parser); }
-  importAttacksFromFFLogs(key: string, parser: Parser.Parser): void { this.loader.importAttacksFromFFLogs(key, parser); }
-
   get phoneLayout(): boolean { return this.overlays.phoneLayout; }
   set phoneLayout(value: boolean) { this.overlays.phoneLayout = value; }
   get hpBarHint(): string { return this.overlays.hpBarHint; }

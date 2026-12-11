@@ -604,7 +604,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
               });
               this.load(id, () => {
                 this.fightLineController.applyNewPlanDefaults();
-                this.fightLineController.importFromFFLogs(code + ":" + enc, parser);
+                this.fightLineController.loader.importFromFFLogs(code + ":" + enc, parser);
               });
             },
             error: (error) => {
@@ -825,7 +825,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
 
             stored.subscribe({
               next: (page) => {
-                this.fightLineController.loadFight(
+                this.fightLineController.loader.loadFight(
                   fight,
                   loadedData,
                   session.prepareReplay(
