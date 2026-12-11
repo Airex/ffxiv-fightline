@@ -105,7 +105,7 @@
               ],
               "optimization": true,
               "outputHashing": "all",
-              "extractLicenses": false,
+              "extractLicenses": true,
               "aot": true,
               "budgets": [
                 {
