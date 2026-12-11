@@ -20,7 +20,7 @@ function createFightLine(language: string) {
 
 function createFightLineWithUsage(language: string) {
   const fightLine = createFightLine(language);
-  fightLine.controller.addJob(jobName, jobName);
+  fightLine.controller.party.addJob(jobName, jobName);
   const ability = fightLine.holders.abilities.getByParentAndAbility(
     jobName,
     abilityName

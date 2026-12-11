@@ -670,7 +670,7 @@ describe("availability of abilities with charges", () => {
     localStorage.setItem("lang", "en");
     const holders = createHolders();
     const controller = createController(holders);
-    controller.addJob(job, job);
+    controller.party.addJob(job, job);
     const oblation = holders.abilities.getByParentAndAbility(job, name);
     const use = (seconds: number) =>
       controller.addClassAbility(

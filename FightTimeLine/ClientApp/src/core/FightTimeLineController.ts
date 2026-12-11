@@ -189,20 +189,6 @@ export class FightTimeLineController {
 
   // ---- passed on to the parts (see the class comment) ----
 
-  addJob(id: string, name: string, actorName?: string, pet?: string, collapsed = false, doUpdates = true): string {
-    return this.party.addJob(id, name, actorName, pet, collapsed, doUpdates);
-  }
-  addJobs(jobs: readonly { name: string; actorName?: string; stats?: M.IJobStats }[]): string[] {
-    return this.party.addJobs(jobs);
-  }
-  setJobStats(id: string, data: M.IJobStats): void { this.party.setJobStats(id, data); }
-  removeJob(id: string): void { this.party.removeJob(id); }
-  removeJobs(ids: string[]): void { this.party.removeJobs(ids); }
-  replaceParty(members: readonly JobToAdd[]): PartyReplacement { return this.party.replaceParty(members); }
-  switchInitialBossTarget(map: JobMap, addToUndoRedo: boolean): void {
-    this.party.switchInitialBossTarget(map, addToUndoRedo);
-  }
-
   addClassAbility(id: string, map: AbilityMap, rawTime: Date | M.TimeOffset, loaded: boolean, settings: string = null): void {
     this.uses.addClassAbility(id, map, rawTime, loaded, settings);
   }

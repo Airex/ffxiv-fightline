@@ -33,7 +33,7 @@ function addUsage(
   settings?: { name: string; value: any }[]
 ) {
   if (!fightLine.holders.jobs.get(job)) {
-    fightLine.controller.addJob(job, job);
+    fightLine.controller.party.addJob(job, job);
   }
   const before = new Set(fightLine.holders.itemUsages.getAll().map((u) => u.id));
   fightLine.controller.addClassAbility(
@@ -299,7 +299,7 @@ describe("FightTimeLineController ability usages", () => {
 
   it("finds the changes target setting of Provoke by its name", () => {
     const fightLine = createFightLine();
-    fightLine.controller.addJob("WAR", "WAR");
+    fightLine.controller.party.addJob("WAR", "WAR");
     const provoke = fightLine.holders.abilities.getByParentAndAbility("WAR", "Provoke");
 
     expect(provoke.getSettingOfType(SettingsEnum.ChangesTarget)?.name).toBe(
@@ -329,7 +329,7 @@ describe("FightTimeLineController ability usages", () => {
   it("adds a damage oGCD as a point with the view on, and an ability with an effect as a bar", () => {
     const fightLine = createFightLine();
     const ability = (name: string) => fightLine.holders.abilities.getByParentAndAbility("DRG", name)
-      ?? (fightLine.controller.addJob("DRG", "DRG"), fightLine.holders.abilities.getByParentAndAbility("DRG", name));
+      ?? (fightLine.controller.party.addJob("DRG", "DRG"), fightLine.holders.abilities.getByParentAndAbility("DRG", name));
 
     expect(drawnAsPoint(ability("Geirskogul").ability, true)).toBe(true);
     expect(drawnAsPoint(ability("Geirskogul").ability, false)).toBe(false);
@@ -338,7 +338,7 @@ describe("FightTimeLineController ability usages", () => {
 
   it("draws a job label with a chevron that follows collapsing and a closed name", () => {
     const fightLine = createFightLine();
-    fightLine.controller.addJob("WAR", "WAR");
+    fightLine.controller.party.addJob("WAR", "WAR");
     const label = () => (fightLine.holders.jobs.get("WAR") as any).item.content as HTMLElement;
 
     expect(label().querySelector(".expand-sign").classList.contains("collapsed")).toBe(false);
@@ -475,7 +475,7 @@ describe("FightTimeLineController undo stack", () => {
 describe("FightTimeLineController presets", () => {
   it("loads a preset into a fight that has not been saved yet", () => {
     const fightLine = createFightLine();
-    fightLine.controller.addJob("WAR", "WAR");
+    fightLine.controller.party.addJob("WAR", "WAR");
     const presenter = (fightLine.controller as any).presenterManager;
     presenter.presets = {
       mine: { filter: defaultFilter(), view: defaultView(), jobFilters: {} },
@@ -568,11 +568,11 @@ describe("FightTimeLineController jobs", () => {
 
   it("removes several jobs as one step to undo", () => {
     const fightLine = createFightLine();
-    fightLine.controller.addJob("war", "WAR");
-    fightLine.controller.addJob("whm", "WHM");
-    fightLine.controller.addJob("sch", "SCH");
+    fightLine.controller.party.addJob("war", "WAR");
+    fightLine.controller.party.addJob("whm", "WHM");
+    fightLine.controller.party.addJob("sch", "SCH");
 
-    fightLine.controller.removeJobs(["war", "sch"]);
+    fightLine.controller.party.removeJobs(["war", "sch"]);
 
     expect(fightLine.holders.jobs.getAll().map((j) => j.id)).toEqual(["whm"]);
 
@@ -583,12 +583,12 @@ describe("FightTimeLineController jobs", () => {
 
   it("removes the stances of a job that is removed, and puts them back on undo", () => {
     const fightLine = createFightLine();
-    fightLine.controller.addJob("war", "WAR");
-    fightLine.controller.addJob("whm", "WHM");
+    fightLine.controller.party.addJob("war", "WAR");
+    fightLine.controller.party.addJob("whm", "WHM");
     addStance(fightLine, "war", "s1");
     addStance(fightLine, "whm", "s2");
 
-    fightLine.controller.removeJob("war");
+    fightLine.controller.party.removeJob("war");
 
     expect(fightLine.holders.stances.getAll().map((it) => it.id)).toEqual(["s2"]);
 
@@ -602,8 +602,8 @@ describe("FightTimeLineController jobs", () => {
 
   it("removes the stances of a job when adding it is undone", () => {
     const fightLine = createFightLine();
-    fightLine.controller.addJob("whm", "WHM");
-    fightLine.controller.addJob("war", "WAR");
+    fightLine.controller.party.addJob("whm", "WHM");
+    fightLine.controller.party.addJob("war", "WAR");
     addStance(fightLine, "war", "s1");
     addStance(fightLine, "whm", "s2");
 
@@ -632,7 +632,7 @@ describe("FightTimeLineController.addJobs", () => {
   it("adds a party with its names and stats as one step to undo", () => {
     const { controller, holders } = createFightLine();
 
-    const ids = controller.addJobs([
+    const ids = controller.party.addJobs([
       { name: "WAR", actorName: "Bob", stats: { hp: 120000 } },
       { name: "WHM", actorName: "Ann" },
       { name: "XYZ", actorName: "Nobody" },
@@ -653,7 +653,7 @@ describe("FightTimeLineController.addJobs", () => {
 
   it("does nothing for no jobs", () => {
     const { controller, holders } = createFightLine();
-    expect(controller.addJobs([])).toEqual([]);
+    expect(controller.party.addJobs([])).toEqual([]);
     expect(holders.jobs.getAll().length).toBe(0);
   });
 });
@@ -664,8 +664,8 @@ describe("FightTimeLineController party and uses", () => {
 
   it("clears every ability and stance use as one step to undo, and keeps jobs and attacks", () => {
     const fightLine = createFightLine();
-    fightLine.controller.addJob("war", "WAR");
-    fightLine.controller.addJob("whm", "WHM");
+    fightLine.controller.party.addJob("war", "WAR");
+    fightLine.controller.party.addJob("whm", "WHM");
     addUsage(fightLine, "war", "Rampart", "0:05");
     addUsage(fightLine, "whm", "Temperance", "0:08");
     addAttack(fightLine, { name: "Raidwide" });
@@ -690,7 +690,7 @@ describe("FightTimeLineController party and uses", () => {
 
   it("clears nothing, and adds no step to undo, in a plan without uses", () => {
     const fightLine = createFightLine();
-    fightLine.controller.addJob("war", "WAR");
+    fightLine.controller.party.addJob("war", "WAR");
     const canUndo = fightLine.controller.history.canUndo;
 
     expect(fightLine.controller.clearAbilityUses()).toBe(0);
@@ -699,7 +699,7 @@ describe("FightTimeLineController party and uses", () => {
 
   it("replaces the party: keeps the jobs members play with their uses, as one step to undo", () => {
     const fightLine = createFightLine();
-    fightLine.controller.addJobs([
+    fightLine.controller.party.addJobs([
       { name: "WAR", actorName: "Bob", stats: { hp: 110000 } },
       { name: "WHM" },
       { name: "BLM", actorName: "Cid" },
@@ -708,7 +708,7 @@ describe("FightTimeLineController party and uses", () => {
     const use = addUsage(fightLine, war.id, "Rampart", "0:05");
     const before = jobs(fightLine);
 
-    const change = fightLine.controller.replaceParty([
+    const change = fightLine.controller.party.replaceParty([
       { name: "WAR", actorName: "Alice", stats: { hp: 124000 } },
       { name: "WHM", actorName: "Dan" },
       { name: "SGE", actorName: "Eve" },
@@ -730,9 +730,9 @@ describe("FightTimeLineController party and uses", () => {
 
   it("gives the name back to a job that had none, on undo", () => {
     const fightLine = createFightLine();
-    fightLine.controller.addJobs([{ name: "WHM" }]);
+    fightLine.controller.party.addJobs([{ name: "WHM" }]);
 
-    fightLine.controller.replaceParty([{ name: "WHM", actorName: "Dan" }]);
+    fightLine.controller.party.replaceParty([{ name: "WHM", actorName: "Dan" }]);
     expect(fightLine.holders.jobs.getAll()[0].actorName).toBe("Dan");
 
     fightLine.controller.history.undo();

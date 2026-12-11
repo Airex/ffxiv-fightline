@@ -753,7 +753,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
 
   /** "Add job" of the top bar: a table builds a party as the plan does. */
   addJob(jobName: string): void {
-    this.fightLineController.addJob(null, jobName, undefined, null, false);
+    this.fightLineController.party.addJob(null, jobName, undefined, null, false);
   }
 
   /** The × of a job's header, or Remove in its side panel: the job and what it uses go, as one step to undo. */
@@ -762,14 +762,14 @@ export class TableViewComponent implements OnInit, OnDestroy {
     if (!this.editable || !this.visStorage.holders.jobs.get(id)) {
       return;
     }
-    this.fightLineController.removeJob(id);
+    this.fightLineController.party.removeJob(id);
     this.clearSelection();
     this.sidepanel.setSidePanel(null);
   }
 
   /** Adds members of a saved party, with their names and stats, as one step to undo. */
   addPartyMembers(jobs: JobToAdd[]): void {
-    this.fightLineController.addJobs(jobs);
+    this.fightLineController.party.addJobs(jobs);
   }
 
   /** Puts a saved party in place of the plan's, as one step to undo. */
@@ -777,7 +777,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
     if (!this.editable) {
       return;
     }
-    this.fightLineController.replaceParty(jobs);
+    this.fightLineController.party.replaceParty(jobs);
     this.clearSelection();
     this.sidepanel.setSidePanel(null);
   }
@@ -787,7 +787,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
     if (!this.editable) {
       return;
     }
-    this.fightLineController.removeJobs(ids);
+    this.fightLineController.party.removeJobs(ids);
     this.clearSelection();
     this.sidepanel.setSidePanel(null);
   }

@@ -158,8 +158,8 @@ describe("TableActions", () => {
     const jobColumn = (id: string) => ({ text: id, refId: id });
 
     beforeEach(() => {
-      c.addJob("WAR", "WAR");
-      c.addJob("WHM", "WHM");
+      c.party.addJob("WAR", "WAR");
+      c.party.addJob("WHM", "WHM");
       addAttack("00:30", "Buster");
       tb = attack("Buster");
     });

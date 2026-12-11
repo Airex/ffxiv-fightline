@@ -54,7 +54,7 @@ class FightClient {
   // What a user does
 
   addJob(name: string): string {
-    return this.controller.addJob(null, name);
+    return this.controller.party.addJob(null, name);
   }
 
   use(job: string, ability: string, offset: string): string {
@@ -430,11 +430,11 @@ describe("Undo with others in the fight", () => {
     const b = new FightClient(server, "B").follow().load();
     const war = a.addJob("WAR");
     const usage = a.use(war, "Rampart", "0:10");
-    a.controller.setJobStats(war, { hp: 120000 });
+    a.controller.party.setJobStats(war, { hp: 120000 });
     await together(a, b);
     const before = a.state();
 
-    a.controller.removeJob(war);
+    a.controller.party.removeJob(war);
     await together(a, b);
     expect(b.holders.jobs.get(war)).toBeUndefined();
 
@@ -507,7 +507,7 @@ describe("Clients that follow one fight, whatever happens in between", () => {
         client.addJob(pick(jobs));
       }
     } else if (roll < 0.11) {
-      c.removeJob(pick(allJobs).id);
+      c.party.removeJob(pick(allJobs).id);
     } else if (roll < 0.36) {
       const abilities = h.abilities.getByParentId(pick(allJobs).id).filter((it) => !it.isStance);
       c.addClassAbility(null, pick(abilities), Utils.getDateFromOffset(offset()), false);
@@ -777,7 +777,7 @@ describe("Undo with others in the fight, for every kind of change", () => {
     const { server, a, b } = await pair();
     let war: string;
     await undone(a, b, server, () => (war = a.addJob("WAR")));
-    await undone(a, b, server, () => a.controller.setJobStats(war, { hp: 130000 }));
+    await undone(a, b, server, () => a.controller.party.setJobStats(war, { hp: 130000 }));
   });
 
   it("the tank the boss starts on", async () => {
@@ -785,7 +785,7 @@ describe("Undo with others in the fight, for every kind of change", () => {
     a.addJob("WAR");
     const pld = a.addJob("PLD");
     await undone(a, b, server, () =>
-      a.controller.switchInitialBossTarget(a.holders.jobs.get(pld), true)
+      a.controller.party.switchInitialBossTarget(a.holders.jobs.get(pld), true)
     );
     expect(b.holders.bossTargets.initialBossTarget).toBe(pld);
   });
@@ -807,7 +807,7 @@ describe("Undo with others in the fight, for every kind of change", () => {
     const war = a.addJob("WAR");
     a.addJob("PLD");
     a.use(war, "Rampart", "0:10");
-    await undone(a, b, server, () => a.controller.removeJob(war));
+    await undone(a, b, server, () => a.controller.party.removeJob(war));
   });
 });
 

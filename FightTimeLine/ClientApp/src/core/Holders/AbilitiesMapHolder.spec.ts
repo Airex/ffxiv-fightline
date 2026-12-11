@@ -29,7 +29,7 @@ describe("finding an ability by job and name", () => {
   it("finds the jobs added later", () => {
     const p = play(job("WAR"));
     expect(p.holders.abilities.getByParentAndAbility("WAR", "Rampart")).toBeDefined();
-    p.controller.addJob("SCH", "SCH");
+    p.controller.party.addJob("SCH", "SCH");
     expect(p.holders.abilities.getByParentAndAbility("SCH", "Adloquium")?.job.id).toBe("SCH");
   });
 });

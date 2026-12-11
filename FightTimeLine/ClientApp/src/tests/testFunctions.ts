@@ -119,11 +119,11 @@ function playRaw(data: PlayData) {
       }
     } else {
       const job = value as JobPlayData;
-      c.addJob(key, key);
+      c.party.addJob(key, key);
       if (job.stats) {
         // a test names only the stats it is about: the others stay the role's.
         // setJobStats replaces the stats, so the merge is done here
-        c.setJobStats(key, { ...holders.jobs.get(key).stats, ...job.stats });
+        c.party.setJobStats(key, { ...holders.jobs.get(key).stats, ...job.stats });
       }
       const abs = job.abilities;
       for (const ability of abs) {

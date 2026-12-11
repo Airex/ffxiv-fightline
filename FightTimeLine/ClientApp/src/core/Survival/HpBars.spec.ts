@@ -160,7 +160,7 @@ describe("View → HP Bars", () => {
   it("draws nothing while off, the bars once on, and takes them away when turned off", () => {
     const holders = createHolders();
     const controller = createController(holders);
-    controller.addJob("WHM", "WHM");
+    controller.party.addJob("WHM", "WHM");
     controller.addBossAttack("", {
       offset: "0:10",
       type: DamageType.All,
@@ -193,10 +193,10 @@ describe("not healed before a hit", () => {
   const setUp = () => {
     const holders = createHolders();
     const controller = createController(holders);
-    controller.addJob("WHM", "WHM");
-    controller.addJob("SCH", "SCH");
-    controller.setJobStats("WHM", { ...holders.jobs.get("WHM").stats, hp: 100000 });
-    controller.setJobStats("SCH", { ...holders.jobs.get("SCH").stats, hp: 100000 });
+    controller.party.addJob("WHM", "WHM");
+    controller.party.addJob("SCH", "SCH");
+    controller.party.setJobStats("WHM", { ...holders.jobs.get("WHM").stats, hp: 100000 });
+    controller.party.setJobStats("SCH", { ...holders.jobs.get("SCH").stats, hp: 100000 });
     controller.addBossAttack("", raidwide("0:05", "first"));
     controller.addBossAttack("", raidwide("0:10", "second"));
     const presenter = (controller as any).presenterManager;

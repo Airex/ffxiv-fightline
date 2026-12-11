@@ -769,23 +769,23 @@ export class FightLineComponent implements OnInit, OnDestroy {
   }
 
   addJob(jobName: string, actorName?: string): void {
-    this.fightLineController.addJob(null, jobName, actorName, null, false);
+    this.fightLineController.party.addJob(null, jobName, actorName, null, false);
   }
 
   /** Adds members of a saved party, with their names and stats, as one step to undo. */
   addPartyMembers(jobs: JobToAdd[]): void {
-    this.fightLineController.addJobs(jobs);
+    this.fightLineController.party.addJobs(jobs);
   }
 
   /** Puts a saved party in place of the plan's, as one step to undo. */
   replaceParty(jobs: JobToAdd[]): void {
-    this.fightLineController.replaceParty(jobs);
+    this.fightLineController.party.replaceParty(jobs);
     this.setSidePanel(null);
   }
 
   /** Removes the jobs of a party member clicked again in Add Job, as one step to undo. */
   removeJobs(ids: string[]): void {
-    this.fightLineController.removeJobs(ids);
+    this.fightLineController.party.removeJobs(ids);
     this.setSidePanel(null);
   }
 
@@ -1323,7 +1323,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
     });
 
     dispatcher.on("changeJobStats").subscribe((value) => {
-      this.fightLineController.setJobStats(value.id, value.data);
+      this.fightLineController.party.setJobStats(value.id, value.data);
     });
 
     dispatcher.on("editJobStats").subscribe((id) => {
@@ -1351,7 +1351,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
             return;
           }
           if (result.changed) {
-            this.fightLineController.setJobStats(id, result.stats);
+            this.fightLineController.party.setJobStats(id, result.stats);
           }
           if (result.saveTo) {
             const parties = updateMember(loadParties(this.storage), result.saveTo, (m) =>
@@ -1383,7 +1383,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
     });
 
     dispatcher.on("removeJob").subscribe((value) => {
-      this.fightLineController.removeJob(value);
+      this.fightLineController.party.removeJob(value);
       this.setSidePanel(null);
     });
 

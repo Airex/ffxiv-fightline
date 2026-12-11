@@ -70,7 +70,7 @@ describe("BossAttackAndMitigationAbilities", () => {
     tpl = new BossAttackAndMitigationAbilities();
     executed = [];
     tpl.onExecuted.subscribe((command) => executed.push(command));
-    c.addJob("WHM", "WHM");
+    c.party.addJob("WHM", "WHM");
     addAttack("00:10", "First");
     addAttack("00:20", "Second");
     addAttack("01:00", "Third");

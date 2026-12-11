@@ -16,7 +16,7 @@ describe("Adding follow-up abilities automatically", () => {
   const plan = (job: string) => {
     const holders = createHolders();
     const c = createController(holders);
-    c.addJob(job, job);
+    c.party.addJob(job, job);
     const place = (ability: string, at: string, loaded = false) =>
       c.addClassAbility(null, holders.abilities.getByParentAndAbility(job, ability), Utils.getDateFromOffset(at), loaded);
     /** The uses of the plan, as "name time", in time order. */

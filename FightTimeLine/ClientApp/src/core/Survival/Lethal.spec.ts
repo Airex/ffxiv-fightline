@@ -13,10 +13,10 @@ afterEach(() => {
 function plan() {
   const holders = createHolders();
   const controller = createController(holders);
-  controller.addJob("WAR", "WAR");
-  controller.addJob("WHM", "WHM");
-  controller.setJobStats("WAR", { hp: 100000 });
-  controller.setJobStats("WHM", { hp: 50000 });
+  controller.party.addJob("WAR", "WAR");
+  controller.party.addJob("WHM", "WHM");
+  controller.party.setJobStats("WAR", { hp: 100000 });
+  controller.party.setJobStats("WHM", { hp: 50000 });
   controller.addBossAttack("", {
     offset: "0:10",
     type: DamageType.All,
@@ -80,12 +80,12 @@ describe("View → Lethal Attacks on the timeline", () => {
     const { controller, work, item } = plan();
     work();
 
-    controller.setJobStats("WAR", { hp: 10000 });
+    controller.party.setJobStats("WAR", { hp: 10000 });
     work();
     expect(item("Big").title).toContain("☠ WAR, WHM");
 
-    controller.setJobStats("WAR", { hp: 1000000 });
-    controller.setJobStats("WHM", { hp: 1000000 });
+    controller.party.setJobStats("WAR", { hp: 1000000 });
+    controller.party.setJobStats("WHM", { hp: 1000000 });
     work();
     expect(isLethal(item("Big").className)).toBe(false);
     expect(item("Big").title).not.toContain("☠");

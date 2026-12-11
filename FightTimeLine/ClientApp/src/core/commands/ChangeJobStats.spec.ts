@@ -5,7 +5,7 @@ describe("ChangeJobStats", () => {
     localStorage.setItem("lang", "en");
     const holders = createHolders();
     const controller = createController(holders);
-    const id = controller.addJob(null, "WHM");
+    const id = controller.party.addJob(null, "WHM");
     return { holders, controller, id, stats: () => holders.jobs.get(id).stats };
   };
 
@@ -15,7 +15,7 @@ describe("ChangeJobStats", () => {
   it("takes away a stat the new stats leave out", () => {
     const { controller, id, stats } = setup();
 
-    controller.setJobStats(id, { hp: 70000 });
+    controller.party.setJobStats(id, { hp: 70000 });
 
     expect(stats()).toEqual({ hp: 70000 });
   });
@@ -23,8 +23,8 @@ describe("ChangeJobStats", () => {
   // undo merged the old stats over the new ones and kept what the change had added
   it("undo puts back exactly the stats before", () => {
     const { controller, id, stats } = setup();
-    controller.setJobStats(id, { hp: 1 });
-    controller.setJobStats(id, { hp: 2, tenacity: 3 });
+    controller.party.setJobStats(id, { hp: 1 });
+    controller.party.setJobStats(id, { hp: 2, tenacity: 3 });
 
     controller.history.undo();
 
@@ -34,7 +34,7 @@ describe("ChangeJobStats", () => {
   it("does not share the stats object it is given", () => {
     const { controller, id, stats } = setup();
     const given = { hp: 5 };
-    controller.setJobStats(id, given);
+    controller.party.setJobStats(id, given);
 
     stats().hp = 6;
 
