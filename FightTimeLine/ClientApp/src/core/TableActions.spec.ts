@@ -47,7 +47,7 @@ describe("TableActions", () => {
     host = {
       calls,
       holders,
-      idgen: (c as any).idgen,
+      idgen: (c as any).ctx.idgen,
       level: 100,
       get copiedAttacks() {
         return c.copiedAttacks;

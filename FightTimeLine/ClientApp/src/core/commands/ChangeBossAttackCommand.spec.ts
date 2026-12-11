@@ -16,7 +16,7 @@ describe("ChangeBossAttackCommand to all attacks with the same name", () => {
     controller.addBossAttack("", attack("0:20"));
     const [first, second] = holders.bossAttacks.getByName("Raidwide").sort((a, b) => a.startAsNumber - b.startAsNumber);
 
-    (controller as any).commandStorage.execute(
+    controller.history.execute(
       new ChangeBossAttackCommand(first.id, { ...first.attack, description: "stack up" }, true)
     );
 
@@ -40,10 +40,10 @@ describe("ChangeBossAttackCommand and who an attack hits", () => {
   it("replaces the picks as a whole when merged, as the dialog saves them", () => {
     const { controller, attack } = setUp();
 
-    (controller as any).commandStorage.execute(new ChangeBossAttackCommand(attack.id, { ...attack.attack, hitTargets: ["c"] }, false));
+    controller.history.execute(new ChangeBossAttackCommand(attack.id, { ...attack.attack, hitTargets: ["c"] }, false));
     expect(attack.attack.hitTargets).toEqual(["c"]);
 
-    (controller as any).commandStorage.execute(new ChangeBossAttackCommand(attack.id, { ...attack.attack, hitPattern: "raidwide", hitTargets: null }, false));
+    controller.history.execute(new ChangeBossAttackCommand(attack.id, { ...attack.attack, hitPattern: "raidwide", hitTargets: null }, false));
     expect(attack.attack.hitTargets).toBeNull();
     expect(attack.hit).toEqual({ pattern: "raidwide", targets: [] });
   });
@@ -63,7 +63,7 @@ describe("ChangeBossAttackCommand and who an attack hits", () => {
 
   it("adds no step for a hit that does not change", () => {
     const { controller, attack } = setUp();
-    const storage = (controller as any).commandStorage;
+    const storage = (controller.history as any).storage;
     const before = storage.undoCommands.length;
 
     controller.setAttackHit(attack.id, { pattern: "stack", targets: ["c", "b", "a"] });

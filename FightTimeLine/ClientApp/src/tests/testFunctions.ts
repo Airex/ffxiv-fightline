@@ -6,7 +6,7 @@ import {
 } from "../core/Defensives/functions";
 
 import { Holders } from "../core/Holders";
-import { FightTimeLineController } from "../core/FightTimeLineController";
+import { FightTimeLineController, IDialogs } from "../core/FightTimeLineController";
 import { ITimelineContainer } from "../core/Holders/BaseHolder";
 import {
   DamageType,
@@ -78,14 +78,15 @@ export function createHolders() {
   return new Holders(mainTimeline, bossTimeline);
 }
 
-export function createController(holders) {
+/** A controller on these holders; `dialogs` stands for the page's dialogs (none by default). */
+export function createController(holders, dialogs: IDialogs = {} as IDialogs) {
   const storage = new LocalStorageService();
   const settingsService = new SettingsService(storage);
   const pm = new PresenterManager(storage);
   const c = new FightTimeLineController(
     new IdGenerator(),
     holders,
-    {} as any,
+    dialogs,
     new FFXIVGameService(null as any, settingsService, storage, null),
     settingsService,
     pm

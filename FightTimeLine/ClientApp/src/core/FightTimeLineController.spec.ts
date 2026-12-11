@@ -3,12 +3,12 @@ import { ChangeBossAttackCommand } from "./commands/ChangeBossAttackCommand";
 import { DamageType, IBoss, IBossAbility, SettingsEnum, defaultFilter, defaultView } from "./Models";
 import { Utils } from "./Utils";
 import { JobStanceMap } from "./Maps/index";
-import { drawnAsPoint } from "./FightTimeLineController";
+import { drawnAsPoint, IDialogs } from "./FightTimeLineController";
 
-function createFightLine() {
+function createFightLine(dialogs?: IDialogs) {
   localStorage.setItem("lang", "en");
   const holders = createHolders();
-  const controller = createController(holders);
+  const controller = createController(holders, dialogs);
   return { controller, holders };
 }
 
@@ -186,14 +186,13 @@ describe("FightTimeLineController boss attacks", () => {
 describe("FightTimeLineController.newBossAttack", () => {
   /** A plan whose attack dialog returns `answer` and records the attack it was opened with. */
   function withDialog(answer: Partial<IBossAbility> | undefined) {
-    const fightLine = createFightLine();
     const opened: IBossAbility[] = [];
-    (fightLine.controller as any).dialogCallBacks = {
+    const fightLine = createFightLine({
       openBossAttackAddDialog: (attack: IBossAbility, cb: (r: any) => void) => {
         opened.push(attack);
         cb(answer && { data: { ...attack, type: DamageType.Physical, ...answer } });
       },
-    };
+    });
     return { ...fightLine, opened };
   }
 
