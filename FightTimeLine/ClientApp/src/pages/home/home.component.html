@@ -165,9 +165,6 @@
                         <span class="row-main">
                           <span class="row-name">{{ savedTitle(fight) }}</span>
                           <span class="row-meta">
-                            @if (fight.isDraft) {
-                              <span class="badge badge-draft">{{ "home.draft" | translate }}</span>
-                            }
                             <time [attr.datetime]="fight.dateModified || fight.dateCreated"
                               [title]="(fight.dateModified || fight.dateCreated) | date: 'medium'">
                               {{ ago(fight.dateModified || fight.dateCreated) }}

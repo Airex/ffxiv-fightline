@@ -4,7 +4,6 @@ import type { IFight } from "../../core/Models";
 export interface PlanRow {
   id: string;
   name: string;
-  isDraft: boolean;
   created: Date | null;
   /** Null when the plan was not changed after it was made. */
   updated: Date | null;
@@ -32,7 +31,7 @@ export const planRows = (fights: IFight[] | null | undefined): PlanRow[] =>
       const created = date(f.dateCreated);
       const modified = date(f.dateModified);
       const updated = modified && (!created || modified.getTime() - created.getTime() >= CHANGED_AFTER_MS) ? modified : null;
-      return { id: f.id, name: (f.name || "").trim(), isDraft: !!f.isDraft, created, updated };
+      return { id: f.id, name: (f.name || "").trim(), created, updated };
     })
     .sort((a, b) => lastChange(b) - lastChange(a) || a.name.localeCompare(b.name));
 

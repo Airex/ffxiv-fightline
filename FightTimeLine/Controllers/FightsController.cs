@@ -306,9 +306,13 @@ namespace FightTimeLine.Controllers
          if (nameClaim == null)
             return Unauthorized();
 
+         // Only the plans the user saved. Every plan opened is stored as a draft (NewFight) so
+         // its changes can be shared; drafts stay reachable by their link and the device's recent list.
+         // A plan stored before drafts existed has no flag, and counts as saved.
          var data = await _dataContext.Fights
             .AsNoTracking()
-            .Where(s => s.UserName == nameClaim && (EF.Functions.Like(s.Game, game + ":%") || s.Game == game))
+            .Where(s => s.UserName == nameClaim && s.IsDraft != true &&
+                        (EF.Functions.Like(s.Game, game + ":%") || s.Game == game))
             .Select(entity => new FightSearchResult()
             {
                Id = entity.Identifier.ToString("N"),

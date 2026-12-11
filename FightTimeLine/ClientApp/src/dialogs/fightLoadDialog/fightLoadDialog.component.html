@@ -49,9 +49,6 @@
         <div class="plan" role="listitem" [class.busy]="removing === plan.id">
           <a class="plan-link" [href]="'/' + plan.id" (click)="open($event, plan)">
             <span class="plan-name">
-              @if (plan.isDraft) {
-                <nz-tag class="draft">{{ "dialog.fightLoad.draft" | translate }}</nz-tag>
-              }
               <span class="name-text">{{ plan.name || ("dialog.fightLoad.unnamed" | translate) }}</span>
             </span>
             <span class="plan-date"
