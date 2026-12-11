@@ -1095,6 +1095,8 @@ export class FightLineComponent implements OnInit, OnDestroy {
       this.onCommand(op);
     });
     this.fightLineController.planChanged.subscribe(() => this.scheduleWarnings());
+    // the texts the timeline draws (the mitigation curve's), in the language of the moment
+    this.fightLineController.translateText = (key, params) => this.translate.instant(key, params);
 
     this.subscribeToDispatcher(this.dispatcher);
 

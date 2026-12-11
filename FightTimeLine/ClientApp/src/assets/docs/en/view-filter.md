@@ -50,6 +50,7 @@ Each option has a small picture of what it draws. The picture is in color while 
 | **Attack colors** | What the dot before a boss attack's name shows: **Damage type** (red for physical, blue for magical, as before), **Hits** (raidwide, targeted or stack, see [Boss attacks and phases](#boss-attacks)) or **None**. The colors are set in **Settings → Colors**. Damage type at first. |
 | **Phases in party area** | Draws the phase bands behind the party's rows too, not only on the boss row. |
 | **Damage Buffs Heatmap** | Shades the background where party damage buffs are active. Where several overlap, the shade is darker, so you can see where your buffs line up. |
+| **Mitigation Curve** | A row under the boss attacks: the mitigation every player has over time, one line for physical and one for magical damage, and shields as a share of HP shaded under them. It takes the lowest player, so a tank's own cooldown does not lift it. The line of the next attack's damage type is drawn strongly. Each attack with damage is a spike: faint up to its raw damage, solid up to what the mitigation leaves. Hover a stretch or a spike for its numbers. The boss area grows by the row. Off at first. |
 | **Abilities Availability Map** | Marks on each ability row when the ability is ready to use. |
 | **OGCD attacks as points** | Draws damage oGCDs that leave no status as points instead of bars. |
 | **Colorful Durations** | Colours the effect part of each bar by its type (shield, mitigation, buff…). You can pick the colours under **Settings → Colors**. |

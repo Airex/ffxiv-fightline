@@ -9,6 +9,7 @@ import {
 } from "../Maps";
 import {
   AbilityType,
+  DamageType,
   IAbilityCharges,
   SettingsEnum,
   MitigationCalculateContext,
@@ -390,12 +391,20 @@ export function calculateDefsForAttack(
     };
   }
 
+  return { attackId, defs: defsAt(holders, bossAttack.start) };
+}
+
+/**
+ * The defensives with an effect on at `at`, by player, the tanks first: in this order the
+ * first of two same effects is the one that counts.
+ */
+export function defsAt(holders: Holders, at: Date): DefsCalcResult["defs"] {
   const defAbilities = holders.itemUsages.filter((it) => it.ability.isDef);
 
   const intersected = defAbilities.filter((it) => {
     return it.ability.ability.statuses?.some((st) => {
       const end = new Date(it.startAsNumber + st.duration * 1000);
-      return it.start <= bossAttack.start && end >= bossAttack.start;
+      return it.start <= at && end >= at;
     });
   });
 
@@ -413,16 +422,90 @@ export function calculateDefsForAttack(
 
   const grouped = Utils.groupBy(values, (x) => x.jobId);
 
-  return {
-    attackId,
-    defs: Object.keys(grouped)
-      .map((value) => ({
-        jobId: value,
-        job: holders.jobs.get(value).job,
-        abilities: grouped[value],
-      }))
-      .sort((a, b) => a.job.role - b.job.role),
-  };
+  return Object.keys(grouped)
+    .map((value) => ({
+      jobId: value,
+      job: holders.jobs.get(value).job,
+      abilities: grouped[value],
+    }))
+    .sort((a, b) => a.job.role - b.job.role);
+}
+
+/** Why a defensive on at a hit does not count for it. */
+export type SkippedDef = "untargetable" | "self" | "duplicate";
+
+/**
+ * Puts the effects of these defensives that are on at `at` into the visitor, for a hit of
+ * this damage type. A debuff on the boss does not land while the boss is `untargetable`, an
+ * ability that cannot be used on oneself does not count when it was, and the same effect
+ * twice counts once; `skipped` hears of each.
+ */
+export function visitDefensives(
+  holders: Holders,
+  abs: readonly DefsCalcResultAbility[],
+  hit: { at: Date; damageType: DamageType; untargetable?: boolean },
+  visitor: MitigationVisitor,
+  skipped: (reason: SkippedDef, a: DefsCalcResultAbility) => void = () => {}
+): void {
+  const used = new Set();
+  abs.forEach((a) => {
+    const targetSetting = holders.itemUsages
+      .get(a.id)
+      .getSettingData(SettingsEnum.Target)?.value;
+
+    const target = targetSetting || a.jobId;
+    const targetContext = {
+      targetJobId: target,
+      sourceAbilityId: a.id,
+      sourceJobId: a.jobId,
+      attackDamageType: hit.damageType,
+      attackAt: hit.at,
+      level: holders.level || 100,
+      holders: holders,
+    } as MitigationCalculateContext;
+
+    // a debuff on the boss cannot land while the boss cannot be targeted
+    if (a.ability.bossDebuff && hit.untargetable) {
+      skipped("untargetable", a);
+      return;
+    }
+
+    if (a.ability.cantUseOnSelf && target === a.jobId) {
+      skipped("self", a);
+      return;
+    }
+
+    // The same ability does not stack on one player. A party-wide one reaches everybody
+    // whoever uses it; any other is told apart by the player it lands on, so that
+    // two tanks using their own Rampart are not taken for a duplicate.
+    const isPartyWide =
+      (a.ability.abilityType &
+        (AbilityType.PartyDefense | AbilityType.PartyShield)) !==
+      0;
+    const usedKey = a.ability.name + (isPartyWide ? "" : target);
+
+    a.ability.statuses?.forEach((status) => {
+      const end = new Date(a.start.valueOf() + status.duration * 1000);
+      const covered = a.start <= hit.at && end >= hit.at;
+      if (!covered) {
+        return;
+      }
+
+      if (used.has(usedKey) || used.has(status.shareGroup)) {
+        skipped("duplicate", a);
+        return;
+      }
+
+      status.effects?.forEach((effect) => {
+        effect.visit(visitor, { ...targetContext, status, effect });
+      });
+
+      if (status?.shareGroup) {
+        used.add(status?.shareGroup);
+      }
+    });
+    used.add(usedKey);
+  });
 }
 
 /**
@@ -765,68 +848,22 @@ export function calculateMitigationForAttack(
     warnings.push(Warnings.attackDamageNotSet(attack));
   }
 
-  const bossAttackStart = attack.start;
   const mitigationVisitor = new MitigationVisitor(holders);
-
-  const used = new Set();
-  abs.forEach((a) => {
-    const targetSetting = holders.itemUsages
-      .get(a.id)
-      .getSettingData(SettingsEnum.Target)?.value;
-
-    const target = targetSetting || a.jobId;
-    const targetContext = {
-      targetJobId: target,
-      sourceAbilityId: a.id,
-      sourceJobId: a.jobId,
-      attackDamageType: attack.type,
-      attackAt: bossAttackStart,
-      level: holders.level || 100,
-      holders: holders,
-    } as MitigationCalculateContext;
-
-    // a debuff on the boss cannot land while the boss cannot be targeted
-    if (a.ability.bossDebuff && attack.attack.untargetable) {
-      warnings.push(Warnings.bossUntargetable(a, attack));
-      return;
-    }
-
-    if (a.ability.cantUseOnSelf && target === a.jobId) {
-      warnings.push(Warnings.cantUseOnSelfWarning(a));
-      return;
-    }
-
-    // The same ability does not stack on one player. A party-wide one reaches everybody
-    // whoever uses it; any other is told apart by the player it lands on, so that
-    // two tanks using their own Rampart are not taken for a duplicate.
-    const isPartyWide =
-      (a.ability.abilityType &
-        (AbilityType.PartyDefense | AbilityType.PartyShield)) !==
-      0;
-    const usedKey = a.ability.name + (isPartyWide ? "" : target);
-
-    a.ability.statuses?.forEach((status) => {
-      const end = new Date(a.start.valueOf() + status.duration * 1000);
-      const covered = a.start <= bossAttackStart && end >= bossAttackStart;
-      if (!covered) {
-        return;
-      }
-
-      if (used.has(usedKey) || used.has(status.shareGroup)) {
+  visitDefensives(
+    holders,
+    abs,
+    { at: attack.start, damageType: attack.type, untargetable: !!attack.attack.untargetable },
+    mitigationVisitor,
+    (reason, a) => {
+      if (reason === "untargetable") {
+        warnings.push(Warnings.bossUntargetable(a, attack));
+      } else if (reason === "self") {
+        warnings.push(Warnings.cantUseOnSelfWarning(a));
+      } else {
         warnings.push(Warnings.duplicateMitigationWarning(a));
-        return;
       }
-
-      status.effects?.forEach((effect) => {
-        effect.visit(mitigationVisitor, { ...targetContext, status, effect });
-      });
-
-      if (status?.shareGroup) {
-        used.add(status?.shareGroup);
-      }
-    });
-    used.add(usedKey);
-  });
+    }
+  );
 
   const mitigated = mitigationVisitor.build();
 

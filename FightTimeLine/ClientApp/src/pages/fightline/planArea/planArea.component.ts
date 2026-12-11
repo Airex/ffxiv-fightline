@@ -5,7 +5,9 @@ import {
   NgZone,
   EventEmitter,
   Output,
-  ChangeDetectionStrategy
+  ChangeDetectionStrategy,
+  ElementRef,
+  ViewChild
 } from "@angular/core";
 import { VisTimelineService, TimelineOptions, DataItem, VisTimelineDirective } from "ngx-vis";
 import { ITimelineContainer } from "../../../core/Holders/BaseHolder";
@@ -29,6 +31,7 @@ import {
 import { KeyHandlerDirective } from "../../../helpers/keyHandler.directive";
 import { NzSplitterComponent, NzSplitterPanelComponent } from "ng-zorro-antd/splitter";
 import { TranslatePipe } from "@ngx-translate/core";
+import { CURVE_GROUP } from "../../../core/Survival/MitigationCurve";
 
 export type ActionName =
   | "delete"
@@ -59,6 +62,9 @@ export interface ICustomTimeActions {
   removeBossCustomTime(id: string);
   removePlayerCustomTime(id: string);
 }
+
+/** The height of the mitigation curve's row (styles.css, .mc-label). */
+const CURVE_ROW_PX = 46;
 
 @Component({
     selector: "planArea",
@@ -92,6 +98,30 @@ export class PlanAreaComponent
   readonly bossAreaSize = this.compact
     ? BOSS_AREA_SIZE.compact
     : BOSS_AREA_SIZE.regular;
+  /** The boss area's height once it has been changed, by a drag or by a row coming or going. */
+  bossSize?: number;
+  @ViewChild("bossArea") private bossArea?: ElementRef<HTMLElement>;
+
+  /** The splitter was dragged: the boss area keeps that height. */
+  onSplitResize(sizes: number[]): void {
+    this.bossSize = sizes[0];
+  }
+
+  /**
+   * View → Mitigation Curve adds a row under the boss attacks: the boss area grows by it, so
+   * the attacks keep their room, and gives it back when the row goes.
+   */
+  private readonly onBossGroups = (event: string, props: { items: (string | number)[] }) => {
+    if (!props?.items?.includes(CURVE_GROUP)) {
+      return;
+    }
+    const height = this.bossArea?.nativeElement.offsetHeight;
+    if (!height) {
+      return;
+    }
+    const delta = event === "add" ? CURVE_ROW_PX : -CURVE_ROW_PX;
+    this.ngZone.run(() => (this.bossSize = Math.max(0, height + delta)));
+  };
   subs: any[] = [];
 
   /** A plan with no boss attacks says in the boss row how to add one (not on a phone, where the plan is read). */
@@ -478,6 +508,8 @@ export class PlanAreaComponent
   }
 
   ngOnInit() {
+    this.bossContainer.groups.on("add", this.onBossGroups);
+    this.bossContainer.groups.on("remove", this.onBossGroups);
     this.subs.push(
       this.visTimelineService.rangechange.subscribe((eventData: any[]) => {
         const event: any = eventData[1];
@@ -609,6 +641,8 @@ export class PlanAreaComponent
 
   ngOnDestroy(): void {
     this.subs.forEach((s) => s.unsubscribe());
+    this.bossContainer.groups.off("add", this.onBossGroups);
+    this.bossContainer.groups.off("remove", this.onBossGroups);
     this.visTimelineService.off(this.visTimeline, "click");
     this.visTimelineService.off(this.visTimeline, "doubleClick");
     this.visTimelineService.off(this.visTimelineBoss, "click");

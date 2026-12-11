@@ -1,7 +1,7 @@
 <div class="main-content" keyHandler (command)="onCommand($event)">
-  <nz-splitter nzLayout="vertical" class="plan-split">
-    <nz-splitter-panel [nzDefaultSize]="bossAreaSize + '%'" nzMin="10%" nzMax="50%">
-      <div class="boss-area">
+  <nz-splitter nzLayout="vertical" class="plan-split" (nzResize)="onSplitResize($event)">
+    <nz-splitter-panel [nzDefaultSize]="bossAreaSize + '%'" [nzSize]="bossSize" nzMin="10%" nzMax="50%">
+      <div class="boss-area" #bossArea>
         <div
           class="boss-timeline"
           [visTimeline]="visTimelineBoss"

@@ -7,6 +7,7 @@ import { BossAttacksHolder } from "./Holders/BossAttacksHolder";
 import { BossDownTimeHolder } from "./Holders/BossDownTimeHolder";
 import { BossTargetHolder } from "./Holders/BossTargetHolder";
 import { BuffHeatmapHolder } from "./Holders/BuffHeatmapHolder";
+import { MitigationCurveHolder } from "./Holders/MitigationCurveHolder";
 import { JobsMapHolder } from "./Holders/JobsMapHolder";
 import { StancesHolder } from "./Holders/StancesHolder";
 import { HpBarsHolder } from "./Holders/HpBarsHolder";
@@ -20,6 +21,8 @@ export class Holders {
   bossAttacks: BossAttacksHolder;
   bossDownTime: BossDownTimeHolder;
   heatMaps: BuffHeatmapHolder;
+  /** View → Mitigation Curve: a row of the boss timeline. */
+  mitigationCurve: MitigationCurveHolder;
   bossTargets: BossTargetHolder;
   stances: StancesHolder;
   abilityAvailability: AbilityAvailablityHolder;
@@ -57,6 +60,7 @@ export class Holders {
     this.abilityAvailability = new AbilityAvailablityHolder(mainTimeLine.items);
     this.hpBars = new HpBarsHolder(mainTimeLine.items);
     this.pullMarks = new PullMarksHolder(mainTimeLine.items);
+    this.mitigationCurve = new MitigationCurveHolder(bossTimeLine.items, bossTimeLine.groups);
   }
 
   clear() {
@@ -71,6 +75,7 @@ export class Holders {
     this.abilityAvailability.clear();
     this.hpBars.clear();
     this.pullMarks.clear();
+    this.mitigationCurve.clear();
     // the holders outlive a fight: do not carry its boss target and level into the next one
     this.bossTargets.resetInitialBossTarget();
     this.level = 100;

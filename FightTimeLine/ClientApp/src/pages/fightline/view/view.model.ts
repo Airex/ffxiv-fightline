@@ -67,6 +67,11 @@ export const VIEW_GROUPS: readonly ViewGroup[] = [
         hintKey: marker("fightline.toolbar.view.hint.buffmap")
       },
       {
+        key: "mitigationCurve",
+        labelKey: marker("view.mitigationCurve"),
+        hintKey: marker("fightline.toolbar.view.hint.mitigationCurve")
+      },
+      {
         key: "showAbilityAvailablity",
         labelKey: marker("view.abiliesAvailability"),
         hintKey: marker("fightline.toolbar.view.hint.showAbilityAvailablity")

@@ -597,6 +597,8 @@ export interface IView {
    * comparison; opening one turns it on for that tab only.
    */
   pullComparison: boolean;
+  /** A row under the boss attacks: the mitigation every player has over time, and each attack as a spike. */
+  mitigationCurve: boolean;
 }
 
 /** What the dot before a boss attack's name shows: its damage type, its hit pattern, or nothing. */
@@ -618,6 +620,7 @@ export const defaultView: () => IView = () => ({
   lethalAttacks: true,
   attackColorBy: "damageType",
   pullComparison: false,
+  mitigationCurve: false,
 });
 
 export interface ITools {

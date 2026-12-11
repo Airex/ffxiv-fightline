@@ -8,7 +8,8 @@ import { CommandBag } from "./CommandBag";
 import { CommandFactory } from "./CommandFactory";
 import { IPlanSummary, summarizePlan } from "./PlanSummary";
 import { comparePull, PullComparison, PullData, pullMarkItems } from "./PullComparison";
-import { Translate } from "./ExportModels";
+import { curveScale, mitigationCurve, mitigationCurveItem, mitigationCurveLabel } from "./Survival/MitigationCurve";
+import { noTranslation, Translate } from "./ExportModels";
 import * as AttachPresetCommand from "./commands/AttachPresetCommand";
 import * as MoveStanceCommand from "./commands/MoveStanceCommand";
 import * as RemoveStanceCommand from "./commands/RemoveStanceCommand";
@@ -253,6 +254,8 @@ export class FightTimeLineController {
   hpBarHint = "";
   /** Set by the page: the user's close-call setting as a share of max HP, marked with View → Close calls. */
   closeCallShare = 0;
+  /** Set by the page: the texts of what the timeline draws, in the UI language. */
+  translateText: Translate = noTranslation;
   private survival?: ReadonlyMap<string, MitigationsResult>;
   private hpBarsById = new Map<string, HpBar>();
 
@@ -296,6 +299,18 @@ export class FightTimeLineController {
     this.survival = results;
     this.drawHpBars(!!this.presenterManager.view?.hpBars);
     this.markLethalAttacks(showsLethalAttacks(this.presenterManager.view));
+    this.drawMitigationCurve(!!this.presenterManager.view?.mitigationCurve);
+  }
+
+  /** View → Mitigation Curve: worked out from the plan as it is now; with `on` false, the row goes. */
+  private drawMitigationCurve(on: boolean): void {
+    if (!on) {
+      this.holders.mitigationCurve.clear();
+      return;
+    }
+    const curve = mitigationCurve(this.holders);
+    const item = mitigationCurveItem(curve, this.translateText);
+    this.holders.mitigationCurve.set(item, mitigationCurveLabel(curveScale(curve.steps), this.translateText));
   }
 
   /** Outlines the attacks that kill, as the warnings panel lists the deaths; with `on` false, none. */
@@ -1338,6 +1353,7 @@ export class FightTimeLineController {
       // the bars of the plan that was here: the new one's are drawn once it is worked out
       this.survival = undefined;
       this.holders.hpBars.clear();
+      this.holders.mitigationCurve.clear();
       // a comparison is with the plan it was opened on
       this.setPullComparison(undefined);
       // off for a plan saved before the setting existed; a new plan's command turns it on
@@ -1644,6 +1660,10 @@ export class FightTimeLineController {
       force
     ) {
       this.drawHpBars(!!view.hpBars);
+    }
+
+    if (this.presenterManager.view.mitigationCurve !== this.viewCopy.mitigationCurve || force) {
+      this.drawMitigationCurve(!!view.mitigationCurve);
     }
 
     if (this.presenterManager.view.pullComparison !== this.viewCopy.pullComparison || force) {
