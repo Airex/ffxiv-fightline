@@ -86,7 +86,7 @@ export function createController(holders) {
     new IdGenerator(),
     holders,
     {} as any,
-    new FFXIVGameService(null as any, "", "", settingsService, storage),
+    new FFXIVGameService(null as any, settingsService, storage, null),
     settingsService,
     pm
   );

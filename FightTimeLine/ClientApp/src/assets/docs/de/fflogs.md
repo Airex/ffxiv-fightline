@@ -2,6 +2,14 @@
 
 Importiere einen Pull aus einem [FFLogs](https://www.fflogs.com)-Bericht, um mit dem zu beginnen, was wirklich passiert ist: die Angriffe des Bosses mit ihren echten Zeitpunkten, die Jobs deiner Party und jede Fähigkeit, die jeder Spieler eingesetzt hat.
 
+## Dein FFLogs-Konto verbinden
+
+Fightline liest Berichte und Parses mit **deinem eigenen FFLogs-Konto** von FFLogs. Ein Fightline-Konto brauchst du dafür nicht, und Berichte, die dein FFLogs-Konto sehen kann (auch die privaten deiner Gilde), lassen sich importieren. Beim ersten Import bittet Fightline dich, dein Konto zu verbinden: Melde dich im sich öffnenden Fenster bei FFLogs an und erlaube Fightline, deine Daten zu lesen. Der Zugang wird in diesem Browser in einem verschlüsselten Cookie aufbewahrt, das nur der Server von Fightline lesen kann, keine Seite und kein Skript, bis zu 30 Tage nach der letzten Nutzung.
+
+Unter **Einstellungen → FFLogs** zeigt **FFLogs-Konto**, mit welchem Konto du verbunden bist, und **Trennen** vergisst es in diesem Browser, zusammen mit den hier gespeicherten FFLogs-Daten. Um Fightline den Zugang ganz zu entziehen, entferne ihn auf FFLogs bei den Apps, die dein Konto erlaubt hat.
+
+Ist der Bericht auf FFLogs nicht öffentlich, fragt ein daraus erstellter Plan nach, bevor du seinen Link teilst: siehe [Speichern, Teilen und Koop](#save-share).
+
 ## Einen Kampf importieren
 
 1. Kopiere den Link des Berichts aus FFLogs, etwa `https://www.fflogs.com/reports/aBcD1234eFgH5678`. Auch nur der 16-stellige Berichtscode funktioniert.
@@ -18,7 +26,7 @@ Der Import öffnet sich als **neuer Plan** mit eigenem Link. Der Bericht wird ni
 
 ## Deine neuesten Parses
 
-Trage den Namen und Server deines Charakters unter **Einstellungen → FFLogs** ein. Der Import-Dialog listet dann deine zuletzt geloggten Kämpfe, und du kannst einen mit einem Klick importieren, ohne den Link zu suchen.
+Deine neuesten Parses stehen im Import-Dialog, sobald FFLogs verbunden ist, und du kannst einen mit einem Klick importieren, ohne den Link zu suchen. Es sind die des Charakters, den du unter **Einstellungen → FFLogs** aus den auf deinem FFLogs-Konto beanspruchten Charakteren wählst, oder des Namens und Servers, die du dort einträgst; ohne beides die des ersten Charakters deines Kontos.
 
 ## Nur die Angriffe des Bosses ersetzen
 
@@ -45,7 +53,7 @@ Unter **Einstellungen → FFLogs** kannst du festlegen:
 
 - **Boss-Angriffsquelle**: ob neue Importe die Angriffe anfangs nach *Cast* oder nach *Schaden* zeigen;
 - **Sortierreihenfolge nach dem Import**: Ziehe die Jobs in die Reihenfolge, die sie in importierten Plänen haben sollen;
-- **Charakter** und Server, für *Deine neuesten Parses*;
+- **Charakter**, aus deinem FFLogs-Konto oder per Name und Server, für *Deine neuesten Parses*;
 - **Übersetzen**: fordert bei FFLogs englische Fähigkeitsnamen an. Schalte es ein, wenn der Log mit einem Spielclient in einer anderen Sprache aufgezeichnet wurde.
 
 Wenn ein Bericht nicht lädt, siehe [FAQ und Fehlerbehebung](#faq).

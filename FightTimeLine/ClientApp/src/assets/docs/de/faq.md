@@ -31,7 +31,7 @@ Die Werte sind Schätzungen. Vergleiche sie mit einem echten Pull aus FFLogs.
 
 ### Der FFLogs-Import schlägt fehl oder zeigt alte Daten.
 
-- Prüfe, ob sich der Link auf FFLogs öffnen lässt und du den Kampf dort sehen kannst.
+- Prüfe, ob sich der Link auf FFLogs öffnen lässt und du den Kampf dort sehen kannst, angemeldet mit dem verbundenen FFLogs-Konto (**Einstellungen → FFLogs**).
 - Lösche die gespeicherten FFLogs-Daten mit **Einstellungen → FFLogs-Import → Caches löschen** und versuche es erneut.
 - Manche sehr neuen Kämpfe werden eventuell noch nicht vollständig unterstützt. Melde sie auf GitHub (siehe unten).
 

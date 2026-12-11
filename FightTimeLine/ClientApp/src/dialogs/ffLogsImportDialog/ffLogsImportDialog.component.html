@@ -30,11 +30,28 @@
             <h4 class="list-title">{{ "dialog.fflogsImport.yourLatestParses" | translate }}</h4>
             @if (character) {
               <p class="list-sub">{{ character.name }} · {{ character.server }}</p>
+            } @else if (connectedAs) {
+              <p class="list-sub">{{ "fflogs.connectedAs" | translate: { name: connectedAs } }}</p>
             }
           </div>
         </header>
         @if (parsesState === 'loading') {
           <div class="state"><nz-spin nzSimple></nz-spin></div>
+        }
+        @if (parsesState === 'notConnected') {
+          <div class="state">
+            <i nz-icon nzType="api" class="state-icon" aria-hidden="true"></i>
+            <p class="state-text">{{ "fflogs.connect.dialogText" | translate }}</p>
+            <button nz-button nzType="primary" type="button" [nzLoading]="connecting" (click)="connect()">
+              {{ "fflogs.connect.button" | translate }}
+            </button>
+          </div>
+        }
+        @if (parsesState === 'unavailable') {
+          <div class="state">
+            <i nz-icon nzType="disconnect" class="state-icon" aria-hidden="true"></i>
+            <p class="state-text">{{ "fflogs.unavailable" | translate }}</p>
+          </div>
         }
         @if (parsesState === 'noCharacter') {
           <div class="state">
@@ -159,6 +176,15 @@
           <p class="state-text">{{ "dialog.fflogsImport.processing" | translate }}</p>
           <button nz-button type="button" (click)="retry()">{{ "dialog.fflogsImport.retry" | translate }}</button>
         </div>
+      }
+      @case ('notConnected') {
+            <div class="state">
+              <i nz-icon nzType="api" class="state-icon" aria-hidden="true"></i>
+              <p class="state-text">{{ "fflogs.connect.dialogText" | translate }}</p>
+              <button nz-button nzType="primary" type="button" [nzLoading]="connecting" (click)="connect()">
+                {{ "fflogs.connect.button" | translate }}
+              </button>
+            </div>
       }
       @case ('error') {
         <div class="state">

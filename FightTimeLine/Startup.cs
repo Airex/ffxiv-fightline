@@ -4,9 +4,11 @@ using System.Linq;
 using FightTimeLine.Auth;
 using FightTimeLine.Contracts;
 using FightTimeLine.DataLayer;
+using FightTimeLine.FFLogs;
 using FightTimeLine.Hubs;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
@@ -61,7 +63,21 @@ namespace FightTimeLine
                         // handler reads tokens with JsonWebTokenHandler since .NET 8
                         options.MapInboundClaims = false;
                         options.TokenValidationParameters = TokenIssuer.ValidationParameters(Configuration);
-                   });
+                   })
+                   // connecting an FFLogs account: a cookie of its own, apart from the site's account
+                   .AddFFLogs(Configuration);
+
+               // the FFLogs api, for the connected user and for the site
+               services.AddSingleton<FFLogsAppToken>();
+               services.AddSingleton<FFLogsUserLimiter>();
+               services.AddHttpClient<FFLogsApi>(client => client.Timeout = TimeSpan.FromSeconds(60));
+               services.AddHttpClient(FFLogsAppToken.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(30));
+
+               // the keys that encrypt the cookies, in the database: shared by every instance and
+               // kept across restarts, so a deploy does not disconnect everyone from FFLogs
+               services.AddDataProtection()
+                    .SetApplicationName("FightTimeLine")
+                    .PersistKeysToDbContext<FightTimelineDataContext>();
 
                services.AddSingleton(new TokenIssuer(Configuration));
                services.AddSingleton<UserPasswords>();

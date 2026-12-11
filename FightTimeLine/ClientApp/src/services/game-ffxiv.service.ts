@@ -1,4 +1,4 @@
-import { Injectable, Inject } from '@angular/core';
+import { Injectable } from '@angular/core';
 import { IJobRegistryService } from "./jobregistry.service-interface";
 import { IDataService } from "./data.service-interface";
 import { IFraction } from "../core/Models";
@@ -8,6 +8,7 @@ import { FFLogsService } from './FFLogs-data.service';
 import { SettingsService } from './SettingsService';
 import { IGameService } from './game.service-interface';
 import { FFXIVJobRegistryService } from './jobregistry-ffxiv.service';
+import { FFLogsAuthService } from './FFLogsAuthService';
 
 @Injectable()
 export class FFXIVGameService implements IGameService {
@@ -17,19 +18,17 @@ export class FFXIVGameService implements IGameService {
 
   constructor(
     private httpClient: HttpClient,
-    @Inject("FFLogs_URL") private fflogsUrl: string,
-    @Inject("FFLogs_API_KEY") private apiKey: string,
     private settings: SettingsService,
-    private storage: LocalStorageService) {
+    private storage: LocalStorageService,
+    private fflogsAuth: FFLogsAuthService) {
 
     this.jobRegistryValue = new FFXIVJobRegistryService();
     this.dataServiceValue = new FFLogsService(
       this.jobRegistryValue,
       this.httpClient,
-      this.fflogsUrl,
-      this.apiKey,
       this.settings,
-      this.storage);
+      this.storage,
+      this.fflogsAuth);
 
   }
 

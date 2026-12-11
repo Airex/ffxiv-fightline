@@ -26,6 +26,8 @@ Un nouveau plan reçoit un autre lien la première fois qu'il est enregistré : 
 
 > **Toute personne qui a le lien peut ouvrir le plan et le modifier.** Gardez-le au sein de votre groupe. Pour partager une version que les autres ne doivent pas modifier, utilisez d'abord **Enregistrer une copie** et partagez le lien de la copie.
 
+Un plan dont une partie a été importée d'un rapport **non public sur FFLogs** (privé ou non répertorié) contient des données de ce rapport, comme les noms des personnages des joueurs. **Copier le lien** demande alors une confirmation avant de copier le lien, une fois par plan, et enregistrer ses attaques du boss comme modèle la demande à chaque fois, puisque tout le monde peut charger un modèle. Le lien de la barre d'adresse est le même : ne le partagez qu'avec des personnes autorisées à voir le rapport.
+
 ## Travailler ensemble en direct
 
 Quand plusieurs personnes ont le même plan ouvert, les modifications de chacun apparaissent tout de suite chez les autres.

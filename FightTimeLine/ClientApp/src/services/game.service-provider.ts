@@ -4,15 +4,15 @@ import { LocalStorageService } from './LocalStorageService';
 import { IGameService } from './game.service-interface';
 import { FFXIVGameService } from './game-ffxiv.service';
 import { SettingsService } from './SettingsService';
+import { FFLogsAuthService } from './FFLogsAuthService';
 
 const gameServiceFactory = (
   httpClient: HttpClient,
-  fflogsUrl: string,
-  apiKey: string,
   settings: SettingsService,
-  storage: LocalStorageService) => {
+  storage: LocalStorageService,
+  fflogsAuth: FFLogsAuthService) => {
   let serviceToReturn: IGameService;
-  serviceToReturn = new FFXIVGameService(httpClient, fflogsUrl, apiKey, settings, storage);
+  serviceToReturn = new FFXIVGameService(httpClient, settings, storage, fflogsAuth);
 
   return serviceToReturn;
 };
@@ -23,5 +23,5 @@ export const gameServiceProvider =
 {
   provide: gameServiceToken,
   useFactory: gameServiceFactory,
-  deps: [HttpClient, "FFLogs_URL", "FFLogs_API_KEY", SettingsService, LocalStorageService]
+  deps: [HttpClient, SettingsService, LocalStorageService, FFLogsAuthService]
 };

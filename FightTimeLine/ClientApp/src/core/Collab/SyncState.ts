@@ -20,6 +20,7 @@ export interface ISyncState {
   boss: string;
   /** Plan setting "Shields carry over between hits". */
   shieldsCarryOver: boolean;
+  fromPrivateReport: boolean;
 }
 
 interface IJobState {
@@ -82,6 +83,7 @@ export function captureSyncState(holders: Holders, boss?: IBoss | null): ISyncSt
     target: holders.bossTargets.initialBossTarget,
     boss: boss ? JSON.stringify(bossInfo(boss)) : "",
     shieldsCarryOver: !!holders.shieldsCarryOver,
+    fromPrivateReport: !!holders.fromPrivateReport,
   };
 
   for (const job of holders.jobs.getAll()) {
@@ -308,12 +310,14 @@ export function diffSyncState(from: ISyncState, to: ISyncState): ICommandData[] 
     }
   });
 
-  if (!!from.shieldsCarryOver !== !!to.shieldsCarryOver) {
-    command("setPlanSetting", {
-      setting: "shieldsCarryOver",
-      prev: !!from.shieldsCarryOver,
-      value: !!to.shieldsCarryOver,
-    });
+  for (const setting of ["shieldsCarryOver", "fromPrivateReport"] as const) {
+    if (!!from[setting] !== !!to[setting]) {
+      command("setPlanSetting", {
+        setting,
+        prev: !!from[setting],
+        value: !!to[setting],
+      });
+    }
   }
 
   // adding or removing a tank changes the target by itself, differently on each side

@@ -10,6 +10,8 @@
     <ul>
         <li>You can plan fights without an account. An account keeps only a user name, a hashed password and, if you sign in with Google, a Google account number. There is no email address, real name or payment data.</li>
         <li>Your plans are stored so that you and the people you share the link with can open them.</li>
+        <li>Importing from FF Logs uses your own FF Logs account, once you connect it. The access FF Logs gives us stays
+            in an encrypted cookie in your browser that only our server can read; we do not store it. <em>Settings → FFLogs → Disconnect</em> removes it.</li>
         <li>Google Analytics runs only if you allow it. You can change your mind at any time under <em>Help → Cookie settings</em>.</li>
         <li>You can delete your account and everything it made yourself, under <em>Settings → Account → Delete account</em>.</li>
         <li>Nothing is sold, and there are no ads.</li>
@@ -51,11 +53,21 @@
             <td>(b) contract.</td>
         </tr>
         <tr>
+            <td><strong>FF Logs connection</strong>: when you connect your FF Logs account, the access token FF Logs gives
+                us and your FF Logs user number and name. They are kept only in an encrypted cookie in your browser
+                (section 3), not on our servers. With it our server asks FF Logs, on your behalf, for the reports you
+                import, the characters on your FF Logs account and their latest parses, and passes the answers to your
+                browser without keeping them.</td>
+            <td>To import the reports your FF Logs account can see, and to list your characters and latest parses.</td>
+            <td>(b) contract: providing the import you ask for.</td>
+        </tr>
+        <tr>
             <td><strong>Character names from FF Logs</strong>: when you import a fight from an FF Logs report, the plan keeps the
-                in-game names of the players in that report, if you save it.</td>
+                in-game names of the players in that report.</td>
             <td>To label each job in the plan as it was in the log.</td>
-            <td>(f) legitimate interests: making the imported plan readable. The names already appear in the public
-                FF Logs report. See section 5.</td>
+            <td>(f) legitimate interests: making the imported plan readable. The names appear in the FF Logs report to
+                everyone who may see it. A plan made from a report that is not public on FF Logs asks before its link
+                is shared (section 4). See section 5.</td>
         </tr>
         <tr>
             <td><strong>Server logs</strong>: errors, and sign-in and registration events with the user name. The hosting
@@ -88,14 +100,22 @@
 <p>
     The site saves some things in your browser's local storage. They are not sent to us except where noted:
     your sign-in token (sent with your requests, and valid for 14 days), language, theme, settings, presets, saved
-    parties, the FF Logs character you enter in Settings, the list of recent plans, panel sizes, the copy-and-paste
-    buffer of boss attacks, and your choice about analytics. These are needed for the features you use, so they do
-    not need consent. Signing out removes the token. Clearing your browser's site data removes everything.
+    parties, the FF Logs character you pick or enter in Settings, the list of recent plans, panel sizes, the
+    copy-and-paste buffer of boss attacks, your choice about analytics, and the plans from private FF Logs reports
+    whose link you agreed to share. FF Logs data you import is kept there for a while so it need not be asked for
+    again: the events of a fight up to 10 days, a report's list of fights 5 minutes, the list of zones 1 day.
+    <em>Settings → FFLogs → Clear Caches</em> or <em>Disconnect</em> removes it. These are needed for the features you
+    use, so they do not need consent. Signing out removes the token. Clearing your browser's site data removes everything.
 </p>
-<p>
-    The only cookies are Google Analytics cookies (<code>_ga</code> and <code>_ga_*</code>), and they are set only if
-    you allow analytics.
-</p>
+<p>The site sets these cookies:</p>
+<ul>
+    <li><code>__Secure-ftl-fflogs</code>, only once you connect FF Logs: your FF Logs connection (section 2), encrypted,
+        sent only to our FF Logs addresses and unreadable by the page's scripts. It lasts until 30 days after you last
+        use it, or until you disconnect. It is needed for the import you ask for, so it does not need consent.</li>
+    <li><code>.AspNetCore.Correlation.*</code>, for the few minutes you spend signing in on FF Logs: it checks that the
+        answer FF Logs sends back belongs to the sign-in you started.</li>
+    <li>Google Analytics cookies (<code>_ga</code> and <code>_ga_*</code>), set only if you allow analytics.</li>
+</ul>
 
 <h2 id="others">4. Who else receives data</h2>
 <p>We use these providers. Each gets only what its part needs.</p>
@@ -124,9 +144,14 @@
                 <a href="https://policies.google.com/technologies/partner-sites">how Google uses information from sites that use its services</a>.</td>
         </tr>
         <tr>
-            <td>FF Logs (fflogs.com) and its image server assets.rpglogs.com</td>
-            <td>Importing fights, and boss pictures.</td>
-            <td>Your browser asks them directly, so they see your IP address and the report you open.</td>
+            <td>RPGLogs, LLC (USA), which runs FF Logs (fflogs.com) and its image server assets.rpglogs.com</td>
+            <td>Signing in with your FF Logs account, importing reports, your characters and latest parses, and boss pictures.</td>
+            <td>You sign in on fflogs.com itself; we never see your FF Logs password. Our server then asks FF Logs with
+                your access token, so FF Logs knows which reports you import through this site. The list of zones is
+                asked with the site's own access, without your data. Your browser loads boss pictures directly, so
+                assets.rpglogs.com sees your IP address. RPGLogs is responsible for the data on FF Logs itself; its                
+                <a href="https://www.fflogs.com/help/privacy">privacy policy</a> applies to it. You can take back this
+                site's access at any time on FF Logs, among the applications your account allows.</td>
         </tr>
         <tr>
             <td>XIVAPI (xivapi.com)</td>
@@ -136,7 +161,10 @@
     </tbody>
 </table>
 <p>
-    People you give a plan's link to can see the plan, including the user names and character names in it.
+    People you give a plan's link to can see the plan, including the user names and character names in it. If a plan
+    holds data of a report that is not public on FF Logs (private or unlisted), <em>Copy link</em> asks you first, once
+    per plan, and saving its boss attacks as a public template asks each time. Share such a plan only with people
+    allowed to see the report.
     Anyone can see public boss templates and their owner's user name. A plan's link is hard to guess, but it is not
     secret: anyone who has the link can open the plan.
 </p>
@@ -144,8 +172,8 @@
 
 <h2 id="named">5. Players named in an imported fight</h2>
 <p>
-    If your character's name appears in a plan someone made from an FF Logs report, it was taken from that public
-    report. Write to us with the name and, if you have it, the plan's link, and we will remove your name from
+    If your character's name appears in a plan someone made from an FF Logs report, it was taken from that report,
+    which the person who imported it could see on FF Logs. Write to us with the name and, if you have it, the plan's link, and we will remove your name from
     plans stored with us. You can also ask FF Logs about the report itself.
 </p>
 
@@ -168,12 +196,15 @@
         <tr><td>Error reports (Sentry)</td><td>Up to 90 days.</td></tr>
         <tr><td>Google Analytics data</td><td>2 months, then deleted by Google.</td></tr>
         <tr><td>Sign-in token in your browser</td><td>14 days, or until you sign out.</td></tr>
+        <tr><td>FF Logs connection cookie</td><td>Until 30 days after you last use it, or until you disconnect. FF Logs ends it sooner if you take back the access there.</td></tr>
+        <tr><td>FF Logs data in your browser</td><td>Up to 10 days (events of a fight), 5 minutes (a report's fights), 1 day (zones); until you clear the caches or disconnect.</td></tr>
     </tbody>
 </table>
 
 <h2 id="security">8. Security</h2>
 <p>
-    The site is served only over HTTPS. Passwords are stored only as salted PBKDF2 hashes. Access to the servers
+    The site is served only over HTTPS. Passwords are stored only as salted PBKDF2 hashes. Your FF Logs access token
+    is encrypted in a cookie the page's scripts cannot read, and is not stored on our servers. Access to the servers
     and the database is limited to the person running the site. No system is perfectly secure. If a breach puts
     your data at risk, we will tell you and, where the law requires it, the supervisory authority.
 </p>
@@ -187,6 +218,7 @@
     <li><strong>restrict</strong> or <strong>object to</strong> processing based on legitimate interests,</li>
     <li><strong>portability</strong>. You can export any plan from its menu, and we can send you your data on request,</li>
     <li><strong>withdraw consent</strong> to analytics at any time under <em>Help → Cookie settings</em>. This does not affect what happened before,</li>
+    <li><strong>disconnect FF Logs</strong> under <em>Settings → FFLogs → Disconnect</em>, and take back this site's access on FF Logs,</li>
     <li><strong>complain</strong> to a data protection supervisory authority, in particular in the country where you live.</li>
 </ul>
 <p>

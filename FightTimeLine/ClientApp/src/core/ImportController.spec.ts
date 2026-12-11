@@ -17,11 +17,15 @@ describe("ImportController", () => {
     getJob: (name: string) => (name === "WHM" ? { name, role: Role.Healer } : undefined),
   } as unknown as IJobRegistryService;
 
-  const parser = (jobs: string[], hp: [number, number][] = []) => ({
+  const parser = (jobs: string[], hp: [number, number][] = [], privateReport = false) => ({
     players: jobs.map((job, i) => ({ id: i + 1, job, actorName: job + " player", role: 1 })),
     playerMaxHp: () => new Map(hp),
     processCollectors: jest.fn(),
+    privateReport,
   }) as unknown as Parser;
+
+  const settingOf = (command: { serialize(): any }) =>
+    (command.serialize().params.commands as { name: string; params: any }[]).find((c) => c.name === "setPlanSetting")?.params;
 
   const statsOf = (command: { serialize(): any }) => {
     const commands = command.serialize().params.commands as { name: string; params: any }[];
@@ -54,6 +58,28 @@ describe("ImportController", () => {
   it("leaves a job it does not know without stats", () => {
     expect(statsOf(new ImportController(idgen, holders, jobRegistry)
       .buildImportCommand(defaultSettings(), parser(["XYZ"])))).toBeUndefined();
+  });
+
+  it("marks a plan imported from a report that is not public on FFLogs", () => {
+    const controller = new ImportController(idgen, holders, jobRegistry);
+
+    expect(settingOf(controller.buildImportCommand(defaultSettings(), parser(["WHM"], [], true))))
+      .toEqual({ setting: "fromPrivateReport", prev: false, value: true });
+    expect(settingOf(controller.buildImportCommand(defaultSettings(), parser(["WHM"])))).toBeUndefined();
+  });
+
+  it("marks a plan that takes the boss's attacks from such a report", () => {
+    const withAttacks = { ...holders, bossAttacks: { getAll: () => [] } } as unknown as Holders;
+
+    expect(settingOf(new ImportController(idgen, withAttacks, jobRegistry).buildImportBossAttacksCommand(defaultSettings(), parser([], [], true))))
+      .toEqual({ setting: "fromPrivateReport", prev: false, value: true });
+  });
+
+  it("does not mark a plan that is marked already", () => {
+    const marked = { ...holders, fromPrivateReport: true } as unknown as Holders;
+
+    expect(settingOf(new ImportController(idgen, marked, jobRegistry).buildImportCommand(defaultSettings(), parser(["WHM"], [], true))))
+      .toBeUndefined();
   });
 
   it("knows the HP a player can have", () => {

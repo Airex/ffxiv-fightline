@@ -6,9 +6,25 @@ export type GetEventsOptions = {
   bossAttacksOnly?: boolean
 };
 
+/** Whose parses: a character of the FFLogs account by its id, or any by name, server and region. */
+export type ParsesCharacter = { id: number } | { name: string; server: string; region: string };
+
+/** A character claimed on the connected FFLogs account. */
+export interface FFLogsCharacter {
+  id: number;
+  name: string;
+  /** The server's name, e.g. "Raiden". */
+  server: string;
+  /** The region's short name, e.g. "EU". */
+  region: string;
+  /** The character's rankings are hidden on FFLogs. */
+  hidden: boolean;
+}
+
 export interface IDataService {
   getFight(code: string): Promise<FFLogs.ReportFightsResponse>;
   getEvents(code: string, instance: number, options: GetEventsOptions, callBack: (percentage: number) => void): Promise<Parser.Parser>;
   getZones(): Observable<FFLogs.Zone[]>;
-  getParses(characterName: string, serverName: string, region: string): Observable<FFLogs.Parse[]>;
+  getParses(character: ParsesCharacter): Observable<FFLogs.Parse[]>;
+  getCharacters(): Observable<FFLogsCharacter[]>;
 }

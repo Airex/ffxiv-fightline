@@ -2,6 +2,14 @@
 
 Importez un pull depuis un rapport [FFLogs](https://www.fflogs.com) pour partir de ce qui s'est vraiment passé : les attaques du boss avec leurs vrais timings, les jobs de votre groupe et toutes les capacités utilisées par chaque joueur.
 
+## Connecter votre compte FFLogs
+
+Fightline lit les rapports et les logs sur FFLogs avec **votre propre compte FFLogs** : aucun compte Fightline n'est nécessaire, et les rapports que votre compte FFLogs peut voir (y compris les rapports privés de votre guilde) peuvent être importés. Au premier import, Fightline vous demande de vous connecter : identifiez-vous sur FFLogs dans la fenêtre qui s'ouvre et autorisez Fightline à lire vos données. L'accès est gardé dans ce navigateur, dans un cookie chiffré que seul le serveur de Fightline peut lire (ni les pages ni les scripts), jusqu'à 30 jours après sa dernière utilisation.
+
+Dans **Réglages → FFLogs**, **Compte FFLogs** indique le compte connecté, et **Déconnecter** l'oublie dans ce navigateur, avec les données FFLogs conservées ici. Pour retirer complètement l'accès à Fightline, supprimez-le sur FFLogs parmi les applications autorisées par votre compte.
+
+Si le rapport n'est pas public sur FFLogs, un plan qui en est issu demande une confirmation avant de partager son lien : voir [Enregistrer, partager et coopérer](#save-share).
+
 ## Importer un combat
 
 1. Copiez le lien du rapport depuis FFLogs, par exemple `https://www.fflogs.com/reports/aBcD1234eFgH5678`. Le code de rapport de 16 caractères seul fonctionne aussi.
@@ -18,7 +26,7 @@ L'import s'ouvre comme un **nouveau plan** avec son propre lien. Le rapport n'es
 
 ## Vos derniers logs
 
-Saisissez le nom et le serveur de votre personnage dans **Réglages → FFLogs**. La fenêtre d'import liste alors vos derniers combats enregistrés, et vous pouvez en importer un d'un clic sans chercher le lien.
+Vos derniers logs sont listés dans la fenêtre d'import une fois FFLogs connecté, et vous pouvez en importer un d'un clic sans chercher le lien. Ce sont ceux du personnage choisi dans **Réglages → FFLogs** parmi les personnages revendiqués sur votre compte FFLogs, ou du nom et du serveur saisis à cet endroit ; sinon, ceux du premier personnage de votre compte.
 
 ## Remplacer seulement les attaques du boss
 
@@ -45,7 +53,7 @@ Dans **Réglages → FFLogs**, vous pouvez régler :
 
 - **Source des attaques du boss** : si les nouveaux imports affichent d'abord les attaques par *Incantation* ou par *Dégâts* ;
 - **Ordre après import** : faites glisser les jobs dans l'ordre qu'ils doivent avoir dans les plans importés ;
-- **Personnage** et serveur, pour *Vos derniers logs* ;
+- **Personnage**, depuis votre compte FFLogs ou par nom et serveur, pour *Vos derniers logs* ;
 - **Traduire** : demande à FFLogs les noms des capacités en anglais. Activez-le si le log a été enregistré avec un client du jeu dans une autre langue.
 
 Si un rapport ne se charge pas, voir [FAQ et dépannage](#faq).

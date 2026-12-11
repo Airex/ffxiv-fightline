@@ -76,6 +76,7 @@ import {
   BossTemplatesHost,
   clearAbilityUses,
   copyPlanLink,
+  confirmPrivateShare,
   exportPlan,
   handleBossTemplates,
   importBossAttacks,
@@ -456,7 +457,11 @@ export class FightLineComponent implements OnInit, OnDestroy {
       case "save":
         return this.saveFight();
       case "copyLink":
-        copyPlanLink(planLink(location.origin, this.fightId), navigator.clipboard, this.notification, this.translate);
+        confirmPrivateShare(this.fightLineController.fromPrivateReport, this.fightId, this.dialogService).then(ok => {
+          if (ok) {
+            copyPlanLink(planLink(location.origin, this.fightId), navigator.clipboard, this.notification, this.translate);
+          }
+        });
         return;
       case "export":
         return this.exportData();

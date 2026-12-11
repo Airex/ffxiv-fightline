@@ -1,28 +1,38 @@
-import { HttpClient } from "@angular/common/http";
-import { tap, debounceTime } from "rxjs/operators";
-import { Observable, of } from "rxjs";
+import { HttpClient, HttpErrorResponse } from "@angular/common/http";
+import { firstValueFrom, from, Observable, of } from "rxjs";
+import { map, tap } from "rxjs/operators";
 import { LocalStorageService } from "./LocalStorageService";
-import {
-  BaseEventFields,
-  CorrectReportEventsResponse,
-  Parse,
-  ReportFightsResponse,
-  Zone,
-} from "../core/FFLogs";
-import * as _ from "lodash";
+import { BaseEventFields, Parse, ReportFightsResponse, Zone } from "../core/FFLogs";
+import { isLive, toEvents, toReportFights, TranslatedReport, V2EventsPage, V2Report } from "../core/FFLogsV2";
 import { Parser } from "../core/Parser";
 import { IJobRegistryService } from "./jobregistry.service-interface";
-import { GetEventsOptions, IDataService } from "./data.service-interface";
+import { FFLogsCharacter, GetEventsOptions, IDataService, ParsesCharacter } from "./data.service-interface";
 import { SettingsService } from "./SettingsService";
+import { FFLOGS_API, FFLOGS_HEADERS, FFLogsAuthService } from "./FFLogsAuthService";
 
+/** The page should connect FFLogs first: the server has no FFLogs token for this browser. */
+export class FFLogsNotConnectedError extends Error {
+  constructor() {
+    super("Not connected to FFLogs");
+    this.name = "FFLogsNotConnectedError";
+  }
+}
+
+/** The most pages of events one fight is read in: a safeguard, a fight has a few. */
+const MAX_EVENT_PAGES = 200;
+
+/**
+ * FFLogs reports, fights, events, parses and zones, through the site's server (/api/fflogs),
+ * which calls FFLogs with the user's own FFLogs account. v2 answers are turned into the v1
+ * shapes the app reads (core/FFLogsV2). What was loaded is kept in local storage for a while.
+ */
 export class FFLogsService implements IDataService {
   constructor(
     private jobRegistry: IJobRegistryService,
     private httpClient: HttpClient,
-    private fflogsUrl: string,
-    private apiKey: string,
     private settings: SettingsService,
-    private storage: LocalStorageService
+    private storage: LocalStorageService,
+    private auth: FFLogsAuthService | null
   ) {}
 
   async getCached<T>(
@@ -67,38 +77,39 @@ export class FFLogsService implements IDataService {
     return item.data;
   }
 
-  async getFight(code: string): Promise<ReportFightsResponse> {
-    return this.getCached<ReportFightsResponse>(
+  getFight(code: string): Promise<ReportFightsResponse> {
+    return this.getReport(code);
+  }
+
+  /** The report in v1 shape, with its abilities and party for translating its events. */
+  private getReport(code: string): Promise<TranslatedReport> {
+    return this.getCached<TranslatedReport>(
       "fights_cache",
-      code,
+      // "v2:": the entries of the v1 API, under the bare code, are left to expire
+      "v2:" + code,
       15,
       // a report gets new fights while it is being logged: keep its list for 5 minutes only
       5 / (24 * 60),
-      async () => {
-        const url = `${this.fflogsUrl}v1/report/fights/${encodeURIComponent(
-          code
-        )}?translate=true&api_key=${this.apiKey}`;
-        return await this.httpClient.get<ReportFightsResponse>(url).toPromise();
-      },
-      // FFLogs answers without fights while it is still processing a new report: ask again next time
-      (report) => !!report && !report.processing && !!report.fights
+      () => this.call(async () => toReportFights(await firstValueFrom(this.httpClient.get<V2Report>(
+        `${FFLOGS_API}reports/${encodeURIComponent(code)}/fights?translate=true`, { headers: FFLOGS_HEADERS })))),
+      // a fight still being logged will change: ask again next time
+      (report) => !!report?.fights && !isLive(report)
     );
   }
 
-  private loadFightChunk(
+  private loadEventsPage(
     code: string,
-    instance: number,
+    fight: number,
     start: number,
     end: number,
     filter: string,
     translate: boolean
-  ): Observable<CorrectReportEventsResponse> {
-    const url = `${this.fflogsUrl}v1/report/events/${code}?translate=${
-      translate ? 1 : 0
-    }&api_key=${
-      this.apiKey
-    }&start=${start}&end=${end}&actorinstance=${instance}&filter=${filter}`;
-    return this.httpClient.get<CorrectReportEventsResponse>(url);
+  ): Promise<V2EventsPage> {
+    return this.call(() => firstValueFrom(this.httpClient.post<V2EventsPage>(
+      `${FFLOGS_API}reports/${encodeURIComponent(code)}/events`,
+      // resources: the boss's HP is a sync condition of boss templates, the players' max HP is read too
+      { fight, start, end, filter, translate, resources: true },
+      { headers: FFLOGS_HEADERS })));
   }
 
   async getEvents(
@@ -113,14 +124,12 @@ export class FFLogsService implements IDataService {
         ? true
         : config.fflogsImport.translate;
 
-    const f = await this.getFight(code);
-    const parser = new Parser(instance, f);
+    const report = await this.getReport(code);
+    const parser = new Parser(instance, report);
 
-    // boss-only and translated requests return different events for the same fight;
-    // older versions kept any of them under the bare code and instance, so those
-    // entries are not read: the "v2:" prefix leaves them to expire
+    // "v3:": the events of the v2 API carry other fields than those older versions cached
     const eventsKey =
-      `v2:${code}:${instance}` + (options?.bossAttacksOnly ? ":boss" : "") + (translate ? "" : ":raw");
+      `v3:${code}:${instance}` + (options?.bossAttacksOnly ? ":boss" : "") + (translate ? "" : ":raw");
 
     const resp = await this.getCached<BaseEventFields[]>(
       "events_cache",
@@ -138,29 +147,20 @@ export class FFLogsService implements IDataService {
           options?.bossAttacksOnly
         );
         const events: BaseEventFields[] = [];
-        let a: CorrectReportEventsResponse = null;
+        let start = foundFight.start_time;
 
-        do {
-          a = await this.loadFightChunk(
-            code,
-            instance,
-            (a && a?.nextPageTimestamp) || foundFight.start_time,
-            foundFight.end_time,
-            filter,
-            translate
-          )
-            .pipe(debounceTime(500))
-            .toPromise();
+        for (let pages = 0; pages < MAX_EVENT_PAGES; pages++) {
+          const page = await this.loadEventsPage(code, instance, start, foundFight.end_time, filter, translate);
+          events.push(...toEvents(page?.data || [], report));
 
-          const diff =
-            (a.nextPageTimestamp || foundFight.end_time) -
-            foundFight.start_time;
-          const percentage =
-            diff / (foundFight.end_time - foundFight.start_time);
-          callBack(percentage);
-
-          events.push(...a.events);
-        } while (a && a.nextPageTimestamp && a.events.length > 0);
+          // FFLogs: follow nextPageTimestamp until it is null, even when a page is empty
+          const next = page?.nextPageTimestamp;
+          if (typeof next !== "number" || next <= start) {
+            break;
+          }
+          callBack((next - foundFight.start_time) / Math.max(1, foundFight.end_time - foundFight.start_time));
+          start = next;
+        }
 
         callBack(1);
         return events;
@@ -178,33 +178,99 @@ export class FFLogsService implements IDataService {
         return of(cache.data);
       }
     }
-    const observable = this.httpClient
-      .get<Zone[]>(`${this.fflogsUrl}v1/zones?api_key=${this.apiKey}`)
+    // public data: the server asks FFLogs with the site's own token, no connection needed
+    return this.httpClient.get<V2Zone[]>(FFLOGS_API + "zones", { headers: FFLOGS_HEADERS })
       .pipe(
-        tap((x) => {
+        map((zones) => (zones || []).map(toZone)),
+        tap((zones) => {
           this.storage.setObject("zones_cache", {
             key: "",
-            data: x,
+            data: zones,
             timestamp: Date.now(),
           });
-        })
+        }),
       );
-    return observable;
   }
 
-  getParses(
-    characterName: string,
-    serverName: string,
-    region: string
-  ): Observable<Parse[]> {
-    const url = `${this.fflogsUrl}v1/parses/character/${encodeURIComponent(
-      characterName
-    )}/${encodeURIComponent(serverName)}/${encodeURIComponent(
-      region
-    )}?api_key=${this.apiKey}`;
-    const observable = this.httpClient.get<Parse[]>(url);
-    return observable;
+  getParses(character: ParsesCharacter): Observable<Parse[]> {
+    const query = "id" in character
+      ? `characterId=${encodeURIComponent(character.id)}`
+      : `name=${encodeURIComponent(character.name)}&server=${encodeURIComponent(character.server)}`
+        + `&region=${encodeURIComponent(character.region)}`;
+    // the parses have the fields of v1's the dialog reads
+    return from(this.call(() => firstValueFrom(this.httpClient.get<Parse[]>(
+      `${FFLOGS_API}parses?${query}`, { headers: FFLOGS_HEADERS }))));
   }
+
+  getCharacters(): Observable<FFLogsCharacter[]> {
+    return from(this.call(async () => (await firstValueFrom(this.httpClient.get<V2Character[]>(
+      FFLOGS_API + "characters", { headers: FFLOGS_HEADERS })) || []).map(toCharacter)));
+  }
+
+  /**
+   * A call of the FFLogs api; when the server says the browser is not connected, the user is
+   * asked to connect, and the call made once more.
+   */
+  private async call<T>(request: () => Promise<T>): Promise<T> {
+    try {
+      return await request();
+    } catch (error) {
+      if (!isNotConnected(error)) {
+        throw error;
+      }
+      this.auth?.markDisconnected();
+      if (!this.auth || !(await this.auth.askToConnect())) {
+        throw new FFLogsNotConnectedError();
+      }
+      try {
+        return await request();
+      } catch (again) {
+        throw isNotConnected(again) ? new FFLogsNotConnectedError() : again;
+      }
+    }
+  }
+}
+
+function isNotConnected(error: unknown): boolean {
+  return error instanceof HttpErrorResponse && error.status === 401;
+}
+
+interface V2Zone {
+  id: number;
+  name: string;
+  frozen: boolean;
+  encounters?: { id: number; name: string }[] | null;
+  brackets?: { min: number; max: number; bucket: number; type: string } | null;
+  partitions?: { id: number; name: string; compactName: string; default: boolean }[] | null;
+}
+
+/** A zone as v1 gave it: the partitions' compact name was "compact". */
+export function toZone(zone: V2Zone): Zone {
+  return {
+    id: zone.id,
+    name: zone.name,
+    frozen: !!zone.frozen,
+    encounters: zone.encounters || [],
+    brackets: zone.brackets || null,
+    partitions: (zone.partitions || []).map(p => ({ name: p.name, compact: p.compactName, default: p.default })),
+  };
+}
+
+interface V2Character {
+  id: number;
+  name: string;
+  hidden?: boolean;
+  server?: { slug: string; name: string; region?: { slug: string; compactName: string } | null } | null;
+}
+
+function toCharacter(c: V2Character): FFLogsCharacter {
+  return {
+    id: c.id,
+    name: c.name,
+    server: c.server?.name ?? "",
+    region: c.server?.region?.compactName ?? c.server?.region?.slug ?? "",
+    hidden: !!c.hidden,
+  };
 }
 
 // characters of JSON one cache may take in local storage

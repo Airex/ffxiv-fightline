@@ -107,6 +107,7 @@ function canonical(state: ISyncState): string {
       downtimes: entries(state.downtimes),
       target: state.target,
       shieldsCarryOver: state.shieldsCarryOver,
+      fromPrivateReport: state.fromPrivateReport,
     },
     null,
     1
@@ -792,6 +793,12 @@ describe("Undo with others in the fight, for every kind of change", () => {
     const { server, a, b } = await pair();
     await undone(a, b, server, () => a.controller.setPlanSetting("shieldsCarryOver", true));
     expect(b.holders.shieldsCarryOver).toBe(true);
+  });
+
+  it("the mark of a plan made from a private report", async () => {
+    const { server, a, b } = await pair();
+    await undone(a, b, server, () => a.controller.setPlanSetting("fromPrivateReport", true));
+    expect(b.holders.fromPrivateReport).toBe(true);
   });
 
   it("a tank that is removed while it is the one the boss starts on", async () => {

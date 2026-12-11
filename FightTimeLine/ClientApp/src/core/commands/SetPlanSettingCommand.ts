@@ -1,7 +1,11 @@
 import { Command, ICommandExecutionContext, ICommandData } from "../UndoRedo";
 
-/** The plan settings: stored with the plan, the same for everyone who follows it. */
-export type PlanSetting = "shieldsCarryOver";
+/**
+ * The plan settings: stored with the plan, the same for everyone who follows it.
+ * fromPrivateReport: something of the plan was imported from a report that is not public on
+ * FFLogs, so sharing the plan asks first.
+ */
+export type PlanSetting = "shieldsCarryOver" | "fromPrivateReport";
 
 /** Turns a plan setting on or off. */
 export class SetPlanSettingCommand extends Command {

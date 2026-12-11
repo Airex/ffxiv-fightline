@@ -2,6 +2,7 @@
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
@@ -147,13 +148,23 @@ namespace FightTimeLine.DataLayer
      }
 
 
-     public class FightTimelineDataContext : DbContext, IFightTimelineDbContext
+     public class FightTimelineDataContext : DbContext, IFightTimelineDbContext, IDataProtectionKeyContext
      {
           public DbSet<BossEntity> Bosses { get; set; }
           public DbSet<FightEntity> Fights { get; set; }
           public DbSet<UserEntity> Users { get; set; }
           public DbSet<CommandEntity> Commands { get; set; }
           public DbSet<SessionEntity> Sessions { get; set; }
+
+          /// <summary>
+          /// The keys that encrypt the site's cookies (the FFLogs connection), shared by every
+          /// instance and kept across restarts. Created with a new database only (there are no
+          /// migrations): on a database that exists it is created by hand, before the release,
+          ///   CREATE TABLE DataProtectionKeys (Id int NOT NULL AUTO_INCREMENT PRIMARY KEY,
+          ///     FriendlyName longtext NULL, Xml longtext NULL);
+          /// The keys are stored as they are: whoever reads this table can read the cookies.
+          /// </summary>
+          public DbSet<DataProtectionKey> DataProtectionKeys { get; set; }
 
           public FightTimelineDataContext(DbContextOptions options) : base(options)
           {
