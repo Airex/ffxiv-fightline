@@ -317,12 +317,12 @@ describe("FightTimeLineController ability usages", () => {
     expect([type(geirskogul), type(feint)]).toEqual(["range", "range"]);
 
     presenter.view = { ...presenter.view, ogcdAsPoints: true };
-    fightLine.controller.applyView(presenter.view);
+    fightLine.controller.view.applyView(presenter.view);
     // Geirskogul has no statuses at all: before, only abilities with an empty list were turned
     expect([type(geirskogul), type(feint)]).toEqual(["point", "range"]);
 
     presenter.view = { ...presenter.view, ogcdAsPoints: false };
-    fightLine.controller.applyView(presenter.view);
+    fightLine.controller.view.applyView(presenter.view);
     expect([type(geirskogul), type(feint)]).toEqual(["range", "range"]);
   });
 
@@ -344,7 +344,7 @@ describe("FightTimeLineController ability usages", () => {
     expect(label().querySelector(".expand-sign").classList.contains("collapsed")).toBe(false);
     expect(label().querySelector(".jobName").children.length).toBe(0);
 
-    fightLine.controller.toggleJobCollapsed("WAR");
+    fightLine.controller.view.toggleJobCollapsed("WAR");
     expect(label().querySelector(".expand-sign").classList.contains("collapsed")).toBe(true);
   });
 
@@ -537,7 +537,7 @@ describe("FightTimeLineController view", () => {
     const presenter = (fightLine.controller as any).presenterManager;
 
     presenter.view = { ...presenter.view, verticalBossAttacks: true };
-    fightLine.controller.applyView(presenter.view);
+    fightLine.controller.view.applyView(presenter.view);
 
     expect(isVertical(fightLine)).toEqual([true]);
   });
@@ -547,10 +547,10 @@ describe("FightTimeLineController view", () => {
     addAttack(fightLine, { name: "Raidwide" });
     const presenter = (fightLine.controller as any).presenterManager;
     presenter.view = { ...presenter.view, verticalBossAttacks: true };
-    fightLine.controller.applyView(presenter.view);
+    fightLine.controller.view.applyView(presenter.view);
 
     presenter.view = { ...presenter.view, verticalBossAttacks: false };
-    fightLine.controller.applyView(presenter.view);
+    fightLine.controller.view.applyView(presenter.view);
 
     expect(isVertical(fightLine)).toEqual([false]);
   });

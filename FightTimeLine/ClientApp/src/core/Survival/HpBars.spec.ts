@@ -169,7 +169,7 @@ describe("View → HP Bars", () => {
       tags: [DefaultTags[1]],
     } as any);
     const presenter = (controller as any).presenterManager;
-    controller.applyView(presenter.view);
+    controller.view.applyView(presenter.view);
 
     controller.overlays.setSurvival(calculateMitigationForAllAttacks(holders));
     // off by default: the timeline is as it was before the option existed
@@ -177,11 +177,11 @@ describe("View → HP Bars", () => {
     expect(holders.hpBars.count).toBe(0);
 
     presenter.view = { ...presenter.view, hpBars: true };
-    controller.applyView(presenter.view);
+    controller.view.applyView(presenter.view);
     expect(holders.hpBars.count).toBe(1);
 
     presenter.view = { ...presenter.view, hpBars: false };
-    controller.applyView(presenter.view);
+    controller.view.applyView(presenter.view);
     expect(holders.hpBars.count).toBe(0);
   });
 });
@@ -201,7 +201,7 @@ describe("not healed before a hit", () => {
     controller.addBossAttack("", raidwide("0:10", "second"));
     const presenter = (controller as any).presenterManager;
     presenter.view = { ...presenter.view, hpBars: true };
-    controller.applyView(presenter.view);
+    controller.view.applyView(presenter.view);
     const second = holders.bossAttacks.getByName("second")[0];
     const redraw = () => controller.overlays.setSurvival(calculateMitigationForAllAttacks(holders));
     const barOf = (jobId: string) => `hpbar_${jobId}_${Math.floor(second.startAsNumber / 1000)}`;
@@ -240,7 +240,7 @@ describe("not healed before a hit", () => {
     const { holders, controller, second, redraw } = setUp();
     const presenter = (controller as any).presenterManager;
     presenter.view = { ...presenter.view, hpBars: false };
-    controller.applyView(presenter.view);
+    controller.view.applyView(presenter.view);
 
     controller.setNotHealed(second.id, ["SCH"], true);
     redraw();

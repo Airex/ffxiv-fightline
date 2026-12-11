@@ -122,7 +122,7 @@ describe("SerializeController and the boss attack filter", () => {
     // show only the second attack
     const presenter = (fightLine.controller as any).presenterManager;
     presenter.filter.attacks.tags = [DefaultTags[1]];
-    fightLine.controller.applyFilter();
+    fightLine.controller.view.applyFilter();
 
     return fightLine;
   }

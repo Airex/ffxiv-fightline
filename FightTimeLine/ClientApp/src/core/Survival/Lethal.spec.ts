@@ -32,13 +32,13 @@ function plan() {
     tags: [DefaultTags[1]],
   } as any);
   const presenter = (controller as any).presenterManager;
-  controller.applyView(presenter.view);
+  controller.view.applyView(presenter.view);
   const work = () => controller.overlays.setSurvival(calculateMitigationForAllAttacks(holders));
   const attack = (name: string) => holders.bossAttacks.getByName(name)[0];
   const item = (name: string) => (attack(name) as any).item as { className: string; title: string };
   const setView = (view: Partial<IView>) => {
     presenter.view = { ...presenter.view, ...view };
-    controller.applyView(presenter.view);
+    controller.view.applyView(presenter.view);
   };
   return { holders, controller, presenter, work, attack, item, setView };
 }

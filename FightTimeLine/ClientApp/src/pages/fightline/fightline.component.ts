@@ -265,10 +265,10 @@ export class FightLineComponent implements OnInit, OnDestroy {
   onDoubleClickGroup(source: EventSource, event) {
     if (source === "player") {
       if (!this.fightLineController.isJobGroup(event.group)) {
-        this.fightLineController.toggleCompactViewAbility(event.group);
+        this.fightLineController.view.toggleCompactViewAbility(event.group);
         this.presenterManager.save(this.fightId);
       } else {
-        this.fightLineController.toggleJobCollapsed(event.group);
+        this.fightLineController.view.toggleJobCollapsed(event.group);
         this.presenterManager.save(this.fightId);
       }
       setTimeout(() => this.planArea.refresh());
@@ -390,13 +390,13 @@ export class FightLineComponent implements OnInit, OnDestroy {
 
   updateFilter(source?: string): void {
     this.visStorage.holders.level = this.presenterManager.fightLevel;
-    this.fightLineController.applyFilter(null, source);
+    this.fightLineController.view.applyFilter(null, source);
     this.sidepanel.refresh();
     this.presenterManager.save(this.fightId);
   }
 
   updateView($data?: M.IView): void {
-    this.fightLineController.applyView($data);
+    this.fightLineController.view.applyView($data);
     this.presenterManager.save(this.fightId);
     this.sidepanel.refresh();
     setTimeout(() => this.planArea.refresh());
@@ -1050,8 +1050,8 @@ export class FightLineComponent implements OnInit, OnDestroy {
 
                 this.fightLineController.fraction = fraction;
                 this.fightLineController.applyNewPlanDefaults();
-                this.fightLineController.applyView(settings.main.defaultView);
-                this.fightLineController.applyFilter(
+                this.fightLineController.view.applyView(settings.main.defaultView);
+                this.fightLineController.view.applyFilter(
                   settings.main.defaultFilter
                 );
 
@@ -1413,7 +1413,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
     });
 
     dispatcher.on("hideJobAbility").subscribe((value) => {
-      this.fightLineController.hideAbility(value);
+      this.fightLineController.view.hideAbility(value);
       this.setSidePanel(null);
       this.presenterManager.save(this.fightId);
     });
@@ -1442,19 +1442,19 @@ export class FightLineComponent implements OnInit, OnDestroy {
           value,
           h
         );
-        this.fightLineController.showAbility(ab.id);
+        this.fightLineController.view.showAbility(ab.id);
       });
       this.presenterManager.save(this.fightId);
     });
 
     dispatcher.on("jobAbilityRestore").subscribe((value) => {
-      this.fightLineController.showAbility(value);
+      this.fightLineController.view.showAbility(value);
       this.presenterManager.save(this.fightId);
     });
 
     dispatcher.on("toggleJobCompactView").subscribe((value) => {
-      this.fightLineController.toggleJobCompactView(value);
-      this.fightLineController.applyFilter();
+      this.fightLineController.view.toggleJobCompactView(value);
+      this.fightLineController.view.applyFilter();
       this.presenterManager.save(this.fightId);
     });
 
@@ -1470,7 +1470,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
     });
 
     dispatcher.on("toggleJobAbilityCompactView").subscribe((value) => {
-      this.fightLineController.toggleCompactViewAbility(value);
+      this.fightLineController.view.toggleCompactViewAbility(value);
       // this.fightLineController.applyFilter();
       this.presenterManager.save(this.fightId);
     });

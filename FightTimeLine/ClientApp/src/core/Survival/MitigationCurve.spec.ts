@@ -167,7 +167,7 @@ describe("View → Mitigation Curve", () => {
     const presenter = (p.controller as any).presenterManager;
     const setView = (on: boolean) => {
       presenter.view = { ...presenter.view, mitigationCurve: on };
-      p.controller.applyView(presenter.view);
+      p.controller.view.applyView(presenter.view);
     };
 
     expect(p.holders.mitigationCurve.drawn).toBe(false);

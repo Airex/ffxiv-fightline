@@ -12,12 +12,12 @@ describe("View → Attack colors on the timeline", () => {
     controller.addBossAttack("", { offset: "0:10", type: DamageType.Physical, name: "Buster", tags: ["Tank Buster"] } as IBossAbility);
     controller.addBossAttack("", { offset: "0:20", type: DamageType.Magical, name: "Stack", hitPattern: "stack", hitTargets: ["@dps"] } as IBossAbility);
     const presenter = (controller as any).presenterManager;
-    controller.applyView(presenter.view);
+    controller.view.applyView(presenter.view);
     const classes = (name: string) =>
       String((holders.bossAttacks.getByName(name)[0] as any).item.className).split(" ").filter((c) => /^(Physical|Magical|colorBy-|hit-)/.test(c)).sort();
     const choose = (value: string) => {
       presenter.view = { ...presenter.view, attackColorBy: value };
-      controller.applyView(presenter.view);
+      controller.view.applyView(presenter.view);
     };
     return { classes, choose, presenter };
   };

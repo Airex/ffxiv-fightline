@@ -189,14 +189,6 @@ export class FightTimeLineController {
 
   // ---- passed on to the parts (see the class comment) ----
 
-  applyFilter(input?: M.IFilter, source?: string): void { this.view.applyFilter(input, source); }
-  applyView(view: M.IView, force?: boolean): void { this.view.applyView(view, force); }
-  toggleJobCompactView(jobId: string): void { this.view.toggleJobCompactView(jobId); }
-  toggleCompactViewAbility(id: string): void { this.view.toggleCompactViewAbility(id); }
-  toggleJobCollapsed(jobId: string): void { this.view.toggleJobCollapsed(jobId); }
-  hideAbility(group: string): void { this.view.hideAbility(group); }
-  showAbility(group: string): void { this.view.showAbility(group); }
-
   addJob(id: string, name: string, actorName?: string, pet?: string, collapsed = false, doUpdates = true): string {
     return this.party.addJob(id, name, actorName, pet, collapsed, doUpdates);
   }

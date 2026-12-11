@@ -232,7 +232,7 @@ describe("View → Pull comparison on the timeline", () => {
     const p = play(job("WAR"), boss("5:00", "Raidwide", damage(10000), aoe), jobs.WAR("1:00", "Reprisal"));
     const controller = p.controller;
     const presenter = (controller as unknown as { presenterManager: import("./PresentationManager").PresenterManager }).presenterManager;
-    controller.applyView(presenter.view);
+    controller.view.applyView(presenter.view);
     const pull: PullData = {
       code: "abc",
       fight: 3,
@@ -243,7 +243,7 @@ describe("View → Pull comparison on the timeline", () => {
     const marks = () => p.holders.pullMarks.count;
     const setView = (on: boolean) => {
       presenter.view = { ...presenter.view, pullComparison: on };
-      controller.applyView(presenter.view);
+      controller.view.applyView(presenter.view);
     };
     return { controller, presenter, pull, marks, setView };
   };

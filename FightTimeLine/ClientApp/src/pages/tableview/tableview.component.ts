@@ -457,7 +457,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
       this.scheduleRefresh();
     });
 
-    this.fightLineController.applyFilter(null, "level");
+    this.fightLineController.view.applyFilter(null, "level");
 
     this.subscribeToDispatcher(this.dispatcher);
 
@@ -1044,7 +1044,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
     if (lvl !== this.lvl) {
       this.visStorage.presenter.fightLevel = lvl;
       this.gameService.jobRegistry.setLevel(lvl);
-      this.fightLineController.applyFilter(null, "level");
+      this.fightLineController.view.applyFilter(null, "level");
       this.lvl = lvl;
     }
 
