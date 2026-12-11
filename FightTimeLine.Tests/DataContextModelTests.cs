@@ -34,6 +34,27 @@ namespace FightTimeLine.Tests
                });
           }
 
+          // The in-memory database runs any LINQ; the MySQL provider must turn the list of templates
+          // into SQL. It once failed in production: "COLLATE utf8mb4_bin ... does not have a type mapping".
+          [Theory]
+          [InlineData(null, null, false)]
+          [InlineData("Alice", null, false)]
+          [InlineData("Alice", "Ultimate%", true)]
+          public void The_list_of_templates_translates_to_MySql(string signedInAs, string value, bool privateOnly)
+          {
+               var options = new DbContextOptionsBuilder<FightTimelineDataContext>()
+                    .UseMySQL("server=localhost;database=ftl")
+                    .Options;
+               using var context = new FightTimelineDataContext(options);
+
+               var sql = Controllers.DataController
+                    .BossListQuery(context, 1085, value, privateOnly, "ffxiv", signedInAs)
+                    .ToQueryString();
+
+               Assert.Contains("FROM `Bosses`", sql);
+               Assert.DoesNotContain("`Data`", sql);
+          }
+
           [Fact]
           public void A_time_is_kept_as_its_instant_in_utc_to_the_tick()
           {
