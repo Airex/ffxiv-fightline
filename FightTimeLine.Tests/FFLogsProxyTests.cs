@@ -341,30 +341,24 @@ namespace FightTimeLine.Tests
           }
 
           [Theory]
-          [InlineData(7, null, null, null, true)]
-          [InlineData(0, null, null, null, false)]
-          [InlineData(7, "Tapko Wild", null, null, false)]
-          [InlineData(null, "Tapko Wild", "Raiden", "eu", true)]
-          [InlineData(null, "Tapko Wild", "Raiden", "Europe", false)]
-          [InlineData(null, "Tapko Wild", "rai/den", "EU", false)]
-          [InlineData(null, "", "Raiden", "EU", false)]
-          [InlineData(null, "Tapko\nWild", "Raiden", "EU", false)]
-          [InlineData(null, "Tapko Wild", null, "EU", false)]
-          public void A_character_is_looked_up_by_id_or_by_name_server_and_region(int? id, string name, string server, string region, bool valid)
+          [InlineData(7, true)]
+          [InlineData(0, false)]
+          [InlineData(-1, false)]
+          [InlineData(null, false)]
+          public void A_character_is_looked_up_by_its_FFLogs_id(int? id, bool valid)
           {
-               var lookup = FFLogsController.ParsesLookup(id, name, server, region);
+               var lookup = FFLogsController.ParsesLookup(id);
 
                Assert.Equal(valid, lookup != null);
           }
 
           [Fact]
-          public void A_server_name_becomes_FFLogs_slug()
+          public async Task Parses_need_a_character_id()
           {
-               var lookup = FFLogsController.ParsesLookup(null, " Tapko Wild ", "Raiden", "eu")!;
+               var cookie = await ConnectedCookieAsync();
 
-               Assert.Equal("Tapko Wild", lookup["name"]);
-               Assert.Equal("raiden", lookup["server"]);
-               Assert.Equal("EU", lookup["region"]);
+               Assert.Equal(400, ErrorOf(await Controller(cookie).Parses(null)).Status);
+               Assert.Empty(_ffLogs.Requests);
           }
 
           [Fact]
@@ -385,7 +379,7 @@ namespace FightTimeLine.Tests
                var cookie = await ConnectedCookieAsync();
 
                var parses = Assert.IsAssignableFrom<IEnumerable<FFLogsParse>>(
-                    Assert.IsType<JsonResult>(await Controller(cookie).Parses(null, "Tapko Wild", "Raiden", "EU")).Value).ToList();
+                    Assert.IsType<JsonResult>(await Controller(cookie).Parses(7)).Value).ToList();
 
                Assert.Equal(new[] { "Report0000000002", "Report0000000001" }, parses.Select(p => p.ReportId));
                Assert.Equal((102, "Boss B", 9, "Scholar", 40.0, 3000L, 500000L, 101),
@@ -404,7 +398,7 @@ namespace FightTimeLine.Tests
                _ffLogs.Answer = _ => FakeFFLogs.Json("""{"data":{"characterData":{"character":{"id":7,"hidden":true,"zoneRankings":{}}}}}""");
                var cookie = await ConnectedCookieAsync();
 
-               var result = Assert.IsType<JsonResult>(await Controller(cookie).Parses(7, null, null, null));
+               var result = Assert.IsType<JsonResult>(await Controller(cookie).Parses(7));
 
                Assert.Empty(Assert.IsAssignableFrom<IEnumerable<FFLogsParse>>(result.Value));
                Assert.Single(_ffLogs.Requests);
@@ -416,7 +410,7 @@ namespace FightTimeLine.Tests
                _ffLogs.Answer = _ => FakeFFLogs.Json("""{"data":{"characterData":{"character":null}}}""");
                var cookie = await ConnectedCookieAsync();
 
-               Assert.Equal(404, ErrorOf(await Controller(cookie).Parses(null, "Nobody", "Raiden", "EU")).Status);
+               Assert.Equal(404, ErrorOf(await Controller(cookie).Parses(8)).Status);
           }
 
           [Fact]

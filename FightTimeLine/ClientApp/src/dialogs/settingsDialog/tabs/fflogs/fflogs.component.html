@@ -83,18 +83,19 @@
   </ol>
 </section>
 
-<section class="group">
-  <div class="group-header">
-    <div>
-      <h4 class="group-title">{{ "dialog.settings.tabs.fflogs.character" | translate }}</h4>
-      <p class="hint">{{ "dialog.settings.tabs.fflogs.characterHint" | translate }}</p>
+<!-- Only worth asking with several characters: otherwise the parses are those of the only one -->
+@if (characters && (characters.length > 1 || charactersFailed)) {
+  <section class="group">
+    <div class="group-header">
+      <div>
+        <h4 class="group-title">{{ "dialog.settings.tabs.fflogs.character" | translate }}</h4>
+        <p class="hint">{{ "dialog.settings.tabs.fflogs.characterHint" | translate }}</p>
+      </div>
     </div>
-  </div>
-  @if (characters) {
-    <div class="field account-character">
+    <div class="field">
       <label class="field-label" for="settings-character-account">{{ "dialog.settings.tabs.fflogs.fromAccount" | translate }}</label>
-      <nz-select nzId="settings-character-account" class="server" nzAllowClear [(ngModel)]="characterId"
-        [nzPlaceHolder]="(characters.length ? 'dialog.settings.tabs.fflogs.byHand' : 'dialog.settings.tabs.fflogs.noCharacters') | translate"
+      <nz-select nzId="settings-character-account" class="character" nzAllowClear [(ngModel)]="characterId"
+        [nzPlaceHolder]="'dialog.settings.tabs.fflogs.firstCharacter' | translate"
         [nzDisabled]="!characters.length">
         @for (c of characters; track c.id) {
           <nz-option [nzLabel]="c.name + ' · ' + c.server" [nzValue]="c.id"></nz-option>
@@ -104,34 +105,8 @@
         <p class="hint warning" role="status">{{ "dialog.settings.tabs.fflogs.charactersError" | translate }}</p>
       }
     </div>
-  }
-  <div class="character">
-    <div class="field">
-      <label class="field-label" for="settings-character-name">{{ "dialog.settings.tabs.fflogs.characterName" | translate }}</label>
-      <input nz-input id="settings-character-name" autocomplete="off" maxlength="40" [(ngModel)]="settings.characterName"
-        (ngModelChange)="manualChange()" (blur)="trimName()" [placeholder]="'dialog.settings.tabs.fflogs.yourCharacterName' | translate" />
-    </div>
-    <div class="field">
-      <label class="field-label" for="settings-character-server">{{ "dialog.settings.tabs.fflogs.server" | translate }}</label>
-      <nz-select nzId="settings-character-server" class="server" nzShowSearch nzAllowClear [(ngModel)]="server"
-        [nzPlaceHolder]="'dialog.settings.tabs.fflogs.selectServer' | translate">
-        @for (dc of dataCenters; track dc) {
-          <nz-option-group [nzLabel]="dc.name + ' (' + dc.region + ')'">
-            @for (s of dc.servers; track s) {
-              <nz-option [nzLabel]="s.server" [nzValue]="s.value"></nz-option>
-            }
-          </nz-option-group>
-        }
-      </nz-select>
-    </div>
-  </div>
-  @if (characterIncomplete) {
-    <div class="hint warning" role="status">
-      <i nz-icon nzType="info-circle" aria-hidden="true"></i>
-      {{ "dialog.settings.tabs.fflogs.characterIncomplete" | translate }}
-    </div>
-  }
-</section>
+  </section>
+}
 
 <section class="group">
   <div class="group-header">

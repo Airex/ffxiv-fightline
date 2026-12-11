@@ -319,18 +319,11 @@ export class FFLogsImportDialogComponent implements OnInit, AfterViewInit, OnDes
     });
   }
 
-  /** The character of Settings → FFLogs: the one picked from the account, or the one typed in. */
+  /** The character picked from the account under Settings → FFLogs; null for the account's first one. */
   private chosenCharacter(): { character: ParsesCharacter; name: string; server: string } | null {
     const fflogs = this.settingsService.load().fflogsImport;
     if (fflogs?.characterId) {
       return { character: { id: fflogs.characterId }, name: fflogs.characterName || "", server: fflogs.characterServer || "" };
-    }
-    if (fflogs?.characterName && fflogs.characterServer && fflogs.characterRegion) {
-      return {
-        character: { name: fflogs.characterName, server: fflogs.characterServer, region: fflogs.characterRegion },
-        name: fflogs.characterName,
-        server: fflogs.characterServer,
-      };
     }
     return null;
   }

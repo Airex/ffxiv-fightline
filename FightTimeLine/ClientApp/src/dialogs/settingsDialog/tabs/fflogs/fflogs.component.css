@@ -80,17 +80,7 @@
 }
 
 .character {
-  display: grid;
-  gap: 12px;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   max-width: 520px;
-}
-
-.character .field + .field {
-  margin-top: 0;
-}
-
-.server {
   width: 100%;
 }
 
@@ -129,8 +119,4 @@
   flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
-}
-
-.account-character {
-  margin-bottom: 10px;
 }

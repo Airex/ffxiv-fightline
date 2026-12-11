@@ -50,7 +50,7 @@ describe("FFLogsImportDialogComponent", () => {
   const setCharacter = () => {
     const settings = settingsService.load();
     settings.fflogsImport = {
-      ...settings.fflogsImport, characterName: "Some One", characterServer: "Tonberry", characterRegion: "JP",
+      ...settings.fflogsImport, characterId: 9, characterName: "Some One", characterServer: "Tonberry", characterRegion: "JP",
     };
     settingsService.save(settings);
   };
@@ -133,6 +133,19 @@ describe("FFLogsImportDialogComponent", () => {
       expect(dialog.character).toEqual({ name: "Shown One", server: "World" });
     });
 
+    it("ignores a name and server typed in by an older version", async () => {
+      const settings = settingsService.load();
+      settings.fflogsImport = {
+        ...settings.fflogsImport, characterId: null, characterName: "Typed", characterServer: "Tonberry", characterRegion: "JP",
+      };
+      settingsService.save(settings);
+      dataService.getCharacters.mockReturnValue(of([{ id: 6, name: "Shown One", server: "World", region: "EU", hidden: false }]));
+      open();
+      await settle();
+
+      expect(dataService.getParses).toHaveBeenCalledWith({ id: 6 });
+    });
+
     it("lists the parses of the character picked from the account", async () => {
       const settings = settingsService.load();
       settings.fflogsImport = { ...settings.fflogsImport, characterId: 7, characterName: "Picked", characterServer: "World" };
@@ -191,7 +204,7 @@ describe("FFLogsImportDialogComponent", () => {
       const dialog = open();
       await settle();
 
-      expect(dataService.getParses).toHaveBeenCalledWith({ name: "Some One", server: "Tonberry", region: "JP" });
+      expect(dataService.getParses).toHaveBeenCalledWith({ id: 9 });
       expect(dialog.character).toEqual({ name: "Some One", server: "Tonberry" });
       expect(dialog.parsesState).toBe("loaded");
       expect(dialog.parses.map(p => p.reportID)).toEqual(["r2", "r1"]);

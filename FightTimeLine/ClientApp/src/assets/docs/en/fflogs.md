@@ -26,7 +26,7 @@ The import opens as a **new plan** with its own link. The report is not changed.
 
 ## Your latest parses
 
-Your latest parses are listed in the import dialog once FFLogs is connected, and you can import one with a click without looking for the link. They are those of the character you pick under **Settings → FFLogs** from the characters claimed on your FFLogs account, or of the name and server you enter there; with neither, of the first character of your account.
+Your latest parses are listed in the import dialog once FFLogs is connected, and you can import one with a click without looking for the link. They are those of the first character claimed on your FFLogs account; if the account has several, pick another one under **Settings → FFLogs**.
 
 ## Replace only the boss's attacks
 
@@ -53,7 +53,7 @@ Under **Settings → FFLogs** you can set:
 
 - **Boss Attack Source**: whether new imports show attacks by *Cast* or by *Damage* at first;
 - **Sort Order After Import**: drag the jobs into the order they should have in imported plans;
-- **Character**, from your FFLogs account or by name and server, for *Your latest parses*;
+- **Character**, when your FFLogs account has several, for *Your latest parses*;
 - **Translate**: asks FFLogs for English ability names. Turn it on if the log was recorded with a game client in another language.
 
 If a report does not load, see [FAQ and troubleshooting](#faq).

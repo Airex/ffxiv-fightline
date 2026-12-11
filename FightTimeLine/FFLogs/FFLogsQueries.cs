@@ -71,9 +71,9 @@ namespace FightTimeLine.FFLogs
 
           /// <summary>A character, and the encounters of the current zone it ranked in.</summary>
           public const string Character = """
-               query ($id: Int, $name: String, $server: String, $region: String) {
+               query ($id: Int!) {
                  characterData {
-                   character(id: $id, name: $name, serverSlug: $server, serverRegion: $region) {
+                   character(id: $id) {
                      id hidden zoneRankings
                    }
                  }

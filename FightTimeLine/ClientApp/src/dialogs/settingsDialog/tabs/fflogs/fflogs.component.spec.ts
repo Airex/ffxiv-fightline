@@ -73,18 +73,14 @@ describe("SettingsDialogFflogsTabComponent, the FFLogs account", () => {
     expect(settings).toMatchObject({ characterId: 5, characterName: "Char A", characterServer: "Tonberry", characterRegion: "JP" });
   });
 
-  it("stops using the account character once the name or server is changed by hand", async () => {
+  it("goes back to the account's first character when the pick is cleared", async () => {
     const tab = create();
     await settle();
     tab.characterId = 5;
 
-    tab.manualChange();
-    expect(settings.characterId).toBeNull();
+    tab.characterId = null;
 
-    tab.characterId = 5;
-    tab.server = "Twintania|EU";
-    expect(settings.characterId).toBeNull();
-    expect(settings.characterServer).toBe("Twintania");
+    expect(settings).toMatchObject({ characterId: null, characterName: "", characterServer: "", characterRegion: "" });
   });
 
   it("lists the characters once connected", async () => {
@@ -108,8 +104,7 @@ describe("SettingsDialogFflogsTabComponent, the FFLogs account", () => {
     await settle();
 
     expect(tab.characters).toBeNull();
-    expect(settings.characterId).toBeNull();
-    expect(settings.characterName).toBe("Char A");
+    expect(settings).toMatchObject({ characterId: null, characterName: "", characterServer: "", characterRegion: "" });
   });
 
   it("keeps the character when disconnecting fails", async () => {

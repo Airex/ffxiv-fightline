@@ -304,16 +304,12 @@ describe("FFLogsService, through the site's server", () => {
     ]);
   });
 
-  it("asks the parses of a character by id, or by name and server", async () => {
+  it("asks the parses of a character by its FFLogs id", async () => {
     const { http, calls } = fakeHttp(() => of([]));
     const service = new FFLogsService(null, http, null, new LocalStorageService(), null);
 
     await firstValueFrom(service.getParses({ id: 5 }));
-    await firstValueFrom(service.getParses({ name: "Char A&B", server: "World", region: "EU" }));
 
-    expect(calls.map(c => c.url)).toEqual([
-      "/api/fflogs/parses?characterId=5",
-      "/api/fflogs/parses?name=Char%20A%26B&server=World&region=EU",
-    ]);
+    expect(calls.map(c => c.url)).toEqual(["/api/fflogs/parses?characterId=5"]);
   });
 });

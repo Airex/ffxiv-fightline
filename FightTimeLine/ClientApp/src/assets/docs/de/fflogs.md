@@ -26,7 +26,7 @@ Der Import öffnet sich als **neuer Plan** mit eigenem Link. Der Bericht wird ni
 
 ## Deine neuesten Parses
 
-Deine neuesten Parses stehen im Import-Dialog, sobald FFLogs verbunden ist, und du kannst einen mit einem Klick importieren, ohne den Link zu suchen. Es sind die des Charakters, den du unter **Einstellungen → FFLogs** aus den auf deinem FFLogs-Konto beanspruchten Charakteren wählst, oder des Namens und Servers, die du dort einträgst; ohne beides die des ersten Charakters deines Kontos.
+Deine neuesten Parses stehen im Import-Dialog, sobald FFLogs verbunden ist, und du kannst einen mit einem Klick importieren, ohne den Link zu suchen. Es sind die des ersten auf deinem FFLogs-Konto beanspruchten Charakters; hat das Konto mehrere, wähle unter **Einstellungen → FFLogs** einen anderen.
 
 ## Nur die Angriffe des Bosses ersetzen
 
@@ -53,7 +53,7 @@ Unter **Einstellungen → FFLogs** kannst du festlegen:
 
 - **Boss-Angriffsquelle**: ob neue Importe die Angriffe anfangs nach *Cast* oder nach *Schaden* zeigen;
 - **Sortierreihenfolge nach dem Import**: Ziehe die Jobs in die Reihenfolge, die sie in importierten Plänen haben sollen;
-- **Charakter**, aus deinem FFLogs-Konto oder per Name und Server, für *Deine neuesten Parses*;
+- **Charakter**, wenn dein FFLogs-Konto mehrere hat, für *Deine neuesten Parses*;
 - **Übersetzen**: fordert bei FFLogs englische Fähigkeitsnamen an. Schalte es ein, wenn der Log mit einem Spielclient in einer anderen Sprache aufgezeichnet wurde.
 
 Wenn ein Bericht nicht lädt, siehe [FAQ und Fehlerbehebung](#faq).

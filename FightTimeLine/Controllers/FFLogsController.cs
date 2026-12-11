@@ -29,11 +29,6 @@ namespace FightTimeLine.Controllers
           /// <summary>A report code: 16 letters and digits, as in fflogs.com/reports/...</summary>
           private static readonly Regex ReportCode = new Regex("^[A-Za-z0-9]{16}$", RegexOptions.CultureInvariant);
 
-          /// <summary>A server slug as FFLogs writes them: lower case, letters of any script, digits, ' and -.</summary>
-          private static readonly Regex ServerSlug = new Regex(@"^[\p{Ll}\p{Lo}\p{N}'-]{1,40}$", RegexOptions.CultureInvariant);
-
-          private static readonly Regex Region = new Regex("^[A-Z]{2,3}$", RegexOptions.CultureInvariant);
-
           /// <summary>The longest filter expression: the page lists every ability of the party's jobs.</summary>
           public const int MaxFilterLength = 32 * 1024;
 
@@ -127,16 +122,15 @@ namespace FightTimeLine.Controllers
           }
 
           /// <summary>
-          /// The latest parses of a character, chosen by its FFLogs id (one of <see cref="Characters"/>)
-          /// or by name, server slug and region. The user's private logs are included.
+          /// The latest parses of a character, chosen by its FFLogs id (one of <see cref="Characters"/>).
+          /// The user's private logs are included.
           /// </summary>
           [HttpGet("parses")]
-          public async Task<IActionResult> Parses([FromQuery] int? characterId, [FromQuery] string name,
-               [FromQuery] string server, [FromQuery] string region)
+          public async Task<IActionResult> Parses([FromQuery] int? characterId)
           {
                if (Refused() is { } refused)
                     return refused;
-               var lookup = ParsesLookup(characterId, name, server, region);
+               var lookup = ParsesLookup(characterId);
                if (lookup == null)
                     return Invalid();
                var (token, problem) = await ConnectedAsync().ConfigureAwait(false);
@@ -247,23 +241,8 @@ namespace FightTimeLine.Controllers
           }
 
           /// <summary>The variables of <see cref="FFLogsQueries.Character"/>, or null when the lookup is not valid.</summary>
-          public static Dictionary<string, object> ParsesLookup(int? characterId, string name, string server, string region)
-          {
-               if (characterId != null)
-                    return characterId > 0 && name == null && server == null && region == null
-                         ? new Dictionary<string, object> { ["id"] = characterId.Value }
-                         : null;
-
-               name = name?.Trim();
-               // FFLogs' slugs are the server's name in lower case without spaces ("Raiden" is "raiden")
-               server = server?.Trim().Replace(" ", "").ToLowerInvariant();
-               region = region?.Trim().ToUpperInvariant();
-               if (string.IsNullOrEmpty(name) || name.Length > 64 || name.Any(char.IsControl)
-                   || server == null || !ServerSlug.IsMatch(server)
-                   || region == null || !Region.IsMatch(region))
-                    return null;
-               return new Dictionary<string, object> { ["name"] = name, ["server"] = server, ["region"] = region };
-          }
+          public static Dictionary<string, object> ParsesLookup(int? characterId) =>
+               characterId > 0 ? new Dictionary<string, object> { ["id"] = characterId.Value } : null;
 
           // ---- answers ----
 
