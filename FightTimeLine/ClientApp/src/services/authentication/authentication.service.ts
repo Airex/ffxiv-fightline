@@ -1,6 +1,6 @@
 import { Injectable, EventEmitter, Output, Inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { map } from 'rxjs/operators';
+import { map, tap } from 'rxjs/operators';
 import { Observable, of, } from 'rxjs';
 import { GoogleSignInOutcome, IAuthenticationService } from "./authentication.service-interface";
 import { User, UserStorageService } from '../UserStorageService';
@@ -63,6 +63,14 @@ export class AuthenticationService implements IAuthenticationService {
   linkGoogle(credential: string): Observable<void> {
     // the "fightService" header has the token of this site sent: the account to link to
     return this.http.post<void>(this.basePath + 'api/google/link', { credential }, { headers: { fightService: "true" } });
+  }
+
+  deleteAccount(confirm: string): Observable<void> {
+    // the "fightService" header has the token of this site sent: the account to delete
+    return this.http.post<unknown>(this.basePath + 'api/users/deleteAccount', { confirm }, { headers: { fightService: "true" } })
+      .pipe(
+        tap(() => this.logout()),
+        map(() => undefined));
   }
 
   logout(): Observable<any> {

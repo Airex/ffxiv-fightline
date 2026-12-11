@@ -1,0 +1,33 @@
+<div class="delete-account">
+  <p>{{ "dialog.deleteAccount.intro" | translate: { name: username } }}</p>
+  <ul class="delete-account-list">
+    <li>{{ "dialog.deleteAccount.plans" | translate }}</li>
+    <li>{{ "dialog.deleteAccount.templates" | translate }}</li>
+    <li>{{ "dialog.deleteAccount.google" | translate }}</li>
+    <li>{{ "dialog.deleteAccount.edits" | translate }}</li>
+  </ul>
+  <p class="delete-account-warning">{{ "dialog.deleteAccount.warning" | translate }}</p>
+
+  <form (ngSubmit)="onDelete()">
+    <label class="delete-account-label" for="delete-account-name">
+      {{ "dialog.deleteAccount.typeName" | translate: { name: username } }}
+    </label>
+    <input #nameInput nz-input id="delete-account-name" name="confirm" type="text" autocomplete="off" spellcheck="false"
+      [(ngModel)]="typed" [disabled]="deleting" [attr.aria-invalid]="typed && !confirmed" />
+  </form>
+
+  @if (failed) {
+    <nz-alert nzType="error" nzShowIcon role="alert" class="delete-account-error"
+      [nzMessage]="'dialog.deleteAccount.failed' | translate"></nz-alert>
+  }
+
+  <div *nzModalFooter>
+    <button nz-button type="button" (click)="onCancel()" [disabled]="deleting">
+      {{ "dialog.cancel" | translate }}
+    </button>
+    <button nz-button nzType="primary" nzDanger type="button" (click)="onDelete()"
+      [disabled]="!confirmed || deleting" [nzLoading]="deleting">
+      {{ "dialog.deleteAccount.delete" | translate }}
+    </button>
+  </div>
+</div>

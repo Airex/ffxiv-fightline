@@ -15,6 +15,11 @@ export interface IAuthenticationService {
   /** Links the Google account of the credential to the account signed in. */
   linkGoogle(credential: string): Observable<void>;
   logout(): Observable<any>;
+  /**
+   * Deletes the account signed in, with its plans and boss templates, then signs out.
+   * @param confirm the user name typed again: the server deletes nothing without it.
+   */
+  deleteAccount(confirm: string): Observable<void>;
   authenticated: boolean;
   username: string;
 }

@@ -34,6 +34,7 @@ const dialogs = {
   ffLogsImport: () => import("../dialogs/ffLogsImportDialog/ffLogsImportDialog.component").then((m) => m.FFLogsImportDialogComponent),
   fightLoad: () => import("../dialogs/fightLoadDialog/fightLoadDialog.component").then((m) => m.FightLoadDialogComponent),
   fightSave: () => import("../dialogs/fightSaveDialog/fightSaveDialog.component").then((m) => m.FightSaveDialogComponent),
+  deleteAccount: () => import("../dialogs/deleteAccountDialog/deleteAccountDialog.component").then((m) => m.DeleteAccountDialogComponent),
   googleLink: () => import("../dialogs/googleLinkDialog/googleLinkDialog.component").then((m) => m.GoogleLinkDialogComponent),
   googleRegister: () => import("../dialogs/googleRegisterDialog/googleRegisterDialog.component").then((m) => m.GoogleRegisterDialogComponent),
   help: () => import("../dialogs/helpDialog/helpDialog.component").then((m) => m.HelpDialogComponent),
@@ -163,6 +164,16 @@ export class DialogService {
       nzTitle: this.translate.instant(marker("dialog.googleLink.title")),
       nzWidth: 355,
       nzFooter: null,
+    });
+  }
+
+  /** Deletes the account signed in, after the user types its name again. True when it was deleted. */
+  openDeleteAccount(): Promise<boolean | undefined> {
+    return this.result<unknown, boolean>(dialogs.deleteAccount, {
+      nzTitle: this.translate.instant(marker("dialog.deleteAccount.title")),
+      nzWidth: 420,
+      // the dialog puts the cursor in the name itself
+      nzAutofocus: null,
     });
   }
 

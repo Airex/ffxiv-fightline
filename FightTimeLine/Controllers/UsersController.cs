@@ -1,4 +1,6 @@
 using System;
+using System.IdentityModel.Tokens.Jwt;
+using System.Linq;
 using System.Threading.Tasks;
 using FightTimeLine.Auth;
 using FightTimeLine.DataLayer;
@@ -72,6 +74,54 @@ namespace FightTimeLine.Controllers
          _logger.LogInformation("User {User} created with status: {Status}", model.Username, inserted > 0);
 
          return new JsonResult(new { created = inserted > 0 });
+      }
+
+      /// <summary>
+      /// Deletes the account signed in and what it made (GDPR Art. 17): its fights with their edit
+      /// history, its boss templates (public ones too) and its editing sessions. Edits it made in
+      /// the fights of others stay, as they are part of those fights, without its name.
+      /// Everything goes in one save, so a failure leaves the account as it was.
+      /// </summary>
+      [Authorize]
+      [HttpPost]
+      [Route("[action]")]
+      public async Task<IActionResult> DeleteAccount([FromBody] DeleteAccountModel model)
+      {
+         var name = HttpContext.User.Claims.FirstOrDefault(claim => claim.Type == JwtRegisteredClaimNames.Sub)?.Value;
+         if (name == null)
+            return Unauthorized();
+         // the name as the token has it, not as the database compares it: "alice" does not delete "Alice"
+         if (!string.Equals(model?.Confirm, name, StringComparison.Ordinal))
+            return BadRequest();
+
+         var user = await _dataContext.Users.FirstOrDefaultAsync(entity => entity.Name == name);
+         if (user == null)
+            return Unauthorized();
+
+         var fights = await _dataContext.Fights.Where(entity => entity.UserName == name).ToListAsync();
+         var fightIds = fights.Select(entity => entity.Identifier).ToList();
+         var bosses = await _dataContext.Bosses.Where(entity => entity.UserName == name).ToListAsync();
+         var ownHistory = await _dataContext.Commands.Where(entity => fightIds.Contains(entity.Fight)).ToListAsync();
+         var editsElsewhere = await _dataContext.Commands
+            .Where(entity => entity.UserName == name && !fightIds.Contains(entity.Fight))
+            .ToListAsync();
+         var sessions = await _dataContext.Sessions
+            .Where(entity => entity.UserName == name || fightIds.Contains(entity.Fight))
+            .ToListAsync();
+
+         _dataContext.Commands.RemoveRange(ownHistory);
+         foreach (var command in editsElsewhere)
+            command.UserName = null;
+         _dataContext.Sessions.RemoveRange(sessions);
+         _dataContext.Fights.RemoveRange(fights);
+         _dataContext.Bosses.RemoveRange(bosses);
+         _dataContext.Users.Remove(user);
+         await _dataContext.SaveChangesAsync();
+
+         // no name in the log: the account is meant to be gone
+         _logger.LogInformation("An account was deleted with {Fights} fights and {Bosses} boss templates",
+            fights.Count, bosses.Count);
+         return Json(new DeleteAccountResult { Fights = fights.Count, Bosses = bosses.Count });
       }
    }
 }
