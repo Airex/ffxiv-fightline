@@ -180,13 +180,13 @@ export class FightLineComponent implements OnInit, OnDestroy {
       holders.warnings = Warnings.collectWarnings(holders, results, closeShare, !!main?.showWasted);
       holders.health = planHealth(holders, results, holders.warnings);
       // the uses changed: the pull is compared with them again
-      if (this.fightLineController.comparedPull) {
-        this.fightLineController.comparePull();
+      if (this.fightLineController.overlays.comparedPull) {
+        this.fightLineController.overlays.comparePull();
       }
-      this.fightLineController.closeCallShare = closeShare;
-      this.fightLineController.phoneLayout = !!this.planArea?.compact;
-      this.fightLineController.hpBarHint = this.translate.instant(marker("fightline.hpBar.hint"));
-      this.fightLineController.setSurvival(results);
+      this.fightLineController.overlays.closeCallShare = closeShare;
+      this.fightLineController.overlays.phoneLayout = !!this.planArea?.compact;
+      this.fightLineController.overlays.hpBarHint = this.translate.instant(marker("fightline.hpBar.hint"));
+      this.fightLineController.overlays.setSurvival(results);
       this.sidepanel?.refresh();
     }, WARNINGS_DELAY_MS);
   }
@@ -217,7 +217,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
 
   /** A click on an HP bar: not healed before its hit; with Ctrl, for everyone the hit reaches. */
   onHpBarClick(source: EventSource, event: { id: string; multi: boolean }) {
-    this.fightLineController.clickHpBar(event.id, event.multi);
+    this.fightLineController.overlays.clickHpBar(event.id, event.multi);
   }
 
   onClickGroup(source: EventSource, event) {
@@ -649,7 +649,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
   }
 
   private setPullComparison(pull: PullData | undefined): void {
-    this.fightLineController.setPullComparison(
+    this.fightLineController.overlays.setPullComparison(
       pull && {
         pull,
         onTimeMs: this.pullWindowSeconds * 1000,
@@ -664,7 +664,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
     s.main = { ...s.main, pullOnTimeSeconds: seconds };
     this.settingsService.save(s);
     this.pullWindowSeconds = seconds;
-    this.setPullComparison(this.fightLineController.comparedPull);
+    this.setPullComparison(this.fightLineController.overlays.comparedPull);
   }
 
   closePullComparison(): void {
@@ -674,7 +674,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
 
   /** Opens the comparison as a table in a tab of its own, which reads the pull again from its link. */
   openPullTable(): void {
-    const pull = this.fightLineController.comparedPull;
+    const pull = this.fightLineController.overlays.comparedPull;
     if (!pull || !this.fightId) {
       return;
     }
@@ -690,7 +690,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
 
   /** The names of the plan's jobs the pull has no player for. */
   get pullUnmatchedJobs(): string[] {
-    return (this.fightLineController?.pullResult?.unmatchedJobs ?? []).map((id) => {
+    return (this.fightLineController?.overlays.pullResult?.unmatchedJobs ?? []).map((id) => {
       const job = this.visStorage.holders.jobs.get(id);
       return job ? job.actorName || job.translated : id;
     });
@@ -1122,7 +1122,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
     });
     this.fightLineController.history.planChanged.subscribe(() => this.scheduleWarnings());
     // the texts the timeline draws (the mitigation curve's), in the language of the moment
-    this.fightLineController.translateText = (key, params) => this.translate.instant(key, params);
+    this.fightLineController.overlays.translateText = (key, params) => this.translate.instant(key, params);
 
     this.subscribeToDispatcher(this.dispatcher);
 

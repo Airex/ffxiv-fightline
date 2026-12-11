@@ -189,21 +189,6 @@ export class FightTimeLineController {
 
   // ---- passed on to the parts (see the class comment) ----
 
-  get phoneLayout(): boolean { return this.overlays.phoneLayout; }
-  set phoneLayout(value: boolean) { this.overlays.phoneLayout = value; }
-  get hpBarHint(): string { return this.overlays.hpBarHint; }
-  set hpBarHint(value: string) { this.overlays.hpBarHint = value; }
-  get closeCallShare(): number { return this.overlays.closeCallShare; }
-  set closeCallShare(value: number) { this.overlays.closeCallShare = value; }
-  get translateText(): Translate { return this.overlays.translateText; }
-  set translateText(value: Translate) { this.overlays.translateText = value; }
-  get pullResult(): PullComparison | undefined { return this.overlays.pullResult; }
-  get comparedPull(): PullData | undefined { return this.overlays.comparedPull; }
-  setPullComparison(comparison: PullComparisonInput | undefined): void { this.overlays.setPullComparison(comparison); }
-  comparePull(): void { this.overlays.comparePull(); }
-  setSurvival(results: ReadonlyMap<string, MitigationsResult>): void { this.overlays.setSurvival(results); }
-  clickHpBar(barId: string, wholeHit: boolean): void { this.overlays.clickHpBar(barId, wholeHit); }
-
   applyFilter(input?: M.IFilter, source?: string): void { this.view.applyFilter(input, source); }
   applyView(view: M.IView, force?: boolean): void { this.view.applyView(view, force); }
   toggleJobCompactView(jobId: string): void { this.view.toggleJobCompactView(jobId); }

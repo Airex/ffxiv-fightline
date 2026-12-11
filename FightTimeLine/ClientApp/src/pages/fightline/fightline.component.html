@@ -125,12 +125,12 @@
     </span>
   </toolbar>
   <planArea #planArea (action)="onAction($event)"></planArea>
-  @if (fightLineController?.comparedPull; as pull) {
+  @if (fightLineController?.overlays.comparedPull; as pull) {
     <pullBar
       [pull]="pull"
-      [result]="fightLineController.pullResult"
+      [result]="fightLineController.overlays.pullResult"
       [unmatchedJobs]="pullUnmatchedJobs"
-      [unmatchedPlayers]="fightLineController.pullResult?.unmatchedPlayers ?? []"
+      [unmatchedPlayers]="fightLineController.overlays.pullResult?.unmatchedPlayers ?? []"
       [seconds]="pullWindowSeconds"
       [tableDisabled]="!fightId"
       (windowChange)="setPullWindow($event)"

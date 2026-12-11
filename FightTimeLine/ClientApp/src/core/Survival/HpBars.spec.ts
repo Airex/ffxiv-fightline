@@ -171,7 +171,7 @@ describe("View → HP Bars", () => {
     const presenter = (controller as any).presenterManager;
     controller.applyView(presenter.view);
 
-    controller.setSurvival(calculateMitigationForAllAttacks(holders));
+    controller.overlays.setSurvival(calculateMitigationForAllAttacks(holders));
     // off by default: the timeline is as it was before the option existed
     expect(presenter.view.hpBars).toBe(false);
     expect(holders.hpBars.count).toBe(0);
@@ -203,7 +203,7 @@ describe("not healed before a hit", () => {
     presenter.view = { ...presenter.view, hpBars: true };
     controller.applyView(presenter.view);
     const second = holders.bossAttacks.getByName("second")[0];
-    const redraw = () => controller.setSurvival(calculateMitigationForAllAttacks(holders));
+    const redraw = () => controller.overlays.setSurvival(calculateMitigationForAllAttacks(holders));
     const barOf = (jobId: string) => `hpbar_${jobId}_${Math.floor(second.startAsNumber / 1000)}`;
     redraw();
     return { holders, controller, second, redraw, barOf };
@@ -212,11 +212,11 @@ describe("not healed before a hit", () => {
   it("is marked by a click on the player's bar, and unmarked by another", () => {
     const { controller, second, redraw, barOf } = setUp();
 
-    controller.clickHpBar(barOf("WHM"), false);
+    controller.overlays.clickHpBar(barOf("WHM"), false);
     expect(second.attack.notHealed).toEqual(["WHM"]);
 
     redraw();
-    controller.clickHpBar(barOf("WHM"), false);
+    controller.overlays.clickHpBar(barOf("WHM"), false);
     // the list is gone, not left empty: the attack is as it was
     expect("notHealed" in second.attack).toBe(false);
   });
@@ -224,14 +224,14 @@ describe("not healed before a hit", () => {
   it("is marked for everyone the hit reaches with Ctrl+click", () => {
     const { controller, second, barOf } = setUp();
 
-    controller.clickHpBar(barOf("SCH"), true);
+    controller.overlays.clickHpBar(barOf("SCH"), true);
     expect([...second.attack.notHealed].sort()).toEqual(["SCH", "WHM"]);
   });
 
   it("is one step to undo", () => {
     const { controller, second, barOf } = setUp();
 
-    controller.clickHpBar(barOf("WHM"), false);
+    controller.overlays.clickHpBar(barOf("WHM"), false);
     controller.history.undo();
     expect(second.attack.notHealed).toBeUndefined();
   });
@@ -255,7 +255,7 @@ describe("not healed before a hit", () => {
   it("does nothing for a bar it does not know", () => {
     const { controller, second } = setUp();
 
-    controller.clickHpBar("hpbar_WHM_999", false);
+    controller.overlays.clickHpBar("hpbar_WHM_999", false);
     expect(second.attack.notHealed).toBeUndefined();
   });
 });
