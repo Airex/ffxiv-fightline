@@ -65,6 +65,18 @@
     <span style="margin-left: 10px">
       <calculationMenu (changed)="fightLineController.setPlanSetting($event.setting, $event.value)"></calculationMenu>
     </span>
+    <span style="margin-left: 10px">
+      <button
+        nz-button
+        type="button"
+        (click)="openAutoPlan()"
+        nz-tooltip
+        [nzTooltipTitle]="'fightline.toolbar.autoPlanHint' | translate"
+        nzTooltipPlacement="bottom"
+        >
+        <i nz-icon nzType="thunderbolt"></i><span>{{ "fightline.toolbar.autoPlan" | translate }}</span>
+      </button>
+    </span>
   }
   @if (!planArea.compact) {
     <toolsMenu

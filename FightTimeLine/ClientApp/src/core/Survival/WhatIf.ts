@@ -27,3 +27,15 @@ export function planWithout(holders: Holders, usageId: string): Holders {
     return items;
   });
 }
+
+/** The plan with only the uses that pass `keep`, as for a calculation that needs only some of them. */
+export function planWithOnly(holders: Holders, keep: (use: AbilityUsageMap) => boolean): Holders {
+  return planWithUsages(holders, (items) => {
+    for (const id of Object.keys(items)) {
+      if (!keep(items[id])) {
+        delete items[id];
+      }
+    }
+    return items;
+  });
+}

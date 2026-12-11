@@ -104,6 +104,9 @@ import { Warnings } from "../../core/Warnings";
 import { planHealth } from "../../core/Survival/PlanHealth";
 import { DEFAULT_ON_TIME_SECONDS, onTimeWindowMs, PullData, pullParam, readPull } from "../../core/PullComparison";
 import { PullBarComponent } from "./pullBar/pullBar.component";
+import { autoPlan } from "../../core/Survival/AutoPlan";
+import { normalizeUserPresets } from "../../core/Survival/AutoPlanSettings";
+import { autoPlanJobs, autoPlanPlayers, lastAttackSecond, outcomeOf } from "../../dialogs/autoPlanDialog/autoPlan.model";
 
 /** How long the plan has to stay as it is before its warnings are worked out again. */
 const WARNINGS_DELAY_MS = 400;
@@ -425,6 +428,40 @@ export class FightLineComponent implements OnInit, OnDestroy {
       { holders: this.visStorage.holders, presenter: this.presenterManager, sync: this.gameService.showImport },
       callBack
     );
+  }
+
+  /**
+   * Auto-plan of the toolbar: the dialog plans on this plan and applies the result as one step
+   * to undo, keeping its settings with the plan; the user's own presets go in their settings.
+   */
+  openAutoPlan(): void {
+    const holders = this.visStorage.holders;
+    this.dialogService.openAutoPlan({
+      players: autoPlanPlayers(holders),
+      jobs: autoPlanJobs(holders),
+      selectedAttackIds: this.planArea.selectedOnBoss().filter((id) => !!holders.bossAttacks.get(id)),
+      lastSecond: lastAttackSecond(holders),
+      planData: holders.autoPlan,
+      userPresets: normalizeUserPresets(this.settingsService.load().main?.autoPlanPresets),
+      savePresets: (presets) => {
+        const settings = this.settingsService.load();
+        settings.main = { ...settings.main, autoPlanPresets: presets };
+        this.settingsService.save(settings);
+      },
+      plan: async (run, preset) => {
+        const result = autoPlan(holders, run);
+        const added = this.fightLineController.applyAutoPlan(result, {
+          settings: run.settings,
+          excludedPlayers: run.excludedPlayers,
+          ...(preset ? { preset } : {}),
+        });
+        this.planArea.refresh();
+        this.sidepanel.refresh();
+        return outcomeOf(holders, result, added);
+      },
+      undo: () => this.onUndo(),
+      showAttack: (id) => this.planArea.selectBossAttacks([id]),
+    });
   }
 
   /** "+ Attack" of the top bar: the attack dialog, then the new attack selected and in view. */

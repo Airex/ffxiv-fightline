@@ -257,6 +257,13 @@ export interface IAbility {
   levelRemoved?: number;
   statuses?: IAbilityStatus[] | null;
   isOgcd?: boolean;
+  /**
+   * Keeps the player alive whatever the hit: an invulnerability (Hallowed Ground, Holmgang...),
+   * or Cover, which the calculation counts as 100% on the target. Auto-plan leaves it out unless asked.
+   */
+  invuln?: boolean;
+  /** A GCD (Succor, Eukrasian Prognosis...): the data gives it a cooldown only so uses don't pile up. */
+  gcd?: boolean;
   translation?: Translation;
   potency?: number;
   cantUseOnSelf?: boolean;

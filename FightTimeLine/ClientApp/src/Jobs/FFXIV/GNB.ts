@@ -148,6 +148,7 @@ const abilities = [
       cn: "超火流星",
     },
     cooldown: 360,
+    invuln: true,
     xivDbId: "16152",
     statuses: [statuses.superbolide],
     abilityType: AbilityType.SelfDefense,

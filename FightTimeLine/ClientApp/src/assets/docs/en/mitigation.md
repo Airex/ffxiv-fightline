@@ -92,6 +92,21 @@ When the plan has any warning, a red ⚠ button appears at the top right. Click 
 
 At the top, **Plan health** sums the plan up: **Deaths**, **Close calls** and, with **Wasted mitigation** on, **Wasted uses**. Click a number to list only those warnings; click it again, or **Show all**, to list every warning. **Under half used** counts the abilities the plan uses, but less than half as often as their cooldown allows (unused abilities are not counted); click it to open the **Cooldown use** table. **Hardest hit** names the attack that leaves a player the least of max HP, a death first, and who it is; click it to select the attack. Fold the summary with its header: it stays folded.
 
+## Auto-plan
+
+**Auto-plan** in the toolbar adds defensives for you: import or add the boss attacks, set up the party, press **Plan**. It adds abilities until every hit leaves each player above the HP you set. It looks for enough mitigation, not the most, so the big defensives stay free where they are not needed.
+
+- **Preset**: **Safe** keeps 50% HP on raidwides, **Average** 25%, **Limit break** 5% (HP gets low, but nobody dies). Change anything and **Save as…** to keep your own preset in this browser.
+- **Goal**: the HP to keep after a raidwide and after any other hit (tankbusters, stacks, hits on picked players), in percent of max HP; **Plan for harder hits by** a few percent, as real hits vary; and, if you want, **Most mitigation on a player**, a cap it never goes over (shields do not count for it).
+- **Which attacks**: the whole fight, a time range, or the attacks selected on the timeline.
+- **Players**: untick a player and it adds no uses for them; it still keeps them above the HP you set.
+- **Abilities**: **Short recasts** tries party defensives on raidwides and personal ones on other hits, the shortest first; **Party defensives** and **Personal** try those first on every hit. Healer GCD shields can be left out, and any ability can be switched off. Invulnerabilities and Cover start off: FTL counts Cover as no damage to the target and does not move the hit onto the paladin.
+- **How it runs**: plan the hardest hits first (they get the big defensives) or in time order; keep the uses already in the plan, replace what an earlier auto-plan added, or plan from empty.
+
+Everything it adds is one step: **Undo** takes it all back. **Plan again** with other settings replaces the last run. The dialog lists the hits it could not get above the HP you set and why: no damage number, nothing free, the cap, or not enough free; click one to select it. The plan keeps the settings it was last auto-planned with, and the dialog opens on them next time. Uses it added are marked as auto-planned until you change their settings. Abilities that come after another one, such as Divine Caress, are not added on their own.
+
+It is an estimate on top of an estimate: hits vary by a few percent, and vulnerability stacks are not counted.
+
 ## Seeing gaps on the timeline
 
 - **View → Abilities Availability Map** marks, on each ability row, the times when the ability is ready to use.

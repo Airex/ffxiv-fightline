@@ -298,6 +298,7 @@ const abilities = [
     },
     duration: 10,
     cooldown: 300,
+    invuln: true,
     xivDbId: "3638",
     extendDurationOnNextAbility: 10,
     statuses: [statuses.livingDead],

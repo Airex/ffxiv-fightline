@@ -24,18 +24,27 @@ export class AbilitiesMapHolder extends BaseHolder.BaseHolder<string, DataGroup,
     super();
   }
 
+  /**
+   * The abilities by job and upper-case name, for getByParentAndAbility: the calculation asks
+   * for them at every hit. Built when first asked, dropped whenever the abilities change.
+   */
+  private byJobAndName: Map<string, AbilityMap> | null = null;
+
   add(i: AbilityMap): void {
     super.add(i);
+    this.byJobAndName = null;
     this.visItems.add(this.itemOf(i));
   }
 
   remove(ids: string[]): void {
     super.remove(ids);
+    this.byJobAndName = null;
     this.visItems.remove(ids);
   }
 
   clear(): void {
     this.visItems.remove(this.getIds());
+    this.byJobAndName = null;
     super.clear();
 
   }
@@ -57,6 +66,23 @@ export class AbilitiesMapHolder extends BaseHolder.BaseHolder<string, DataGroup,
   }
 
   getByParentAndAbility(jobId: string, ability: string): AbilityMap {
+    if (!this.byJobAndName) {
+      const index = new Map<string, AbilityMap>();
+      for (const b of this.values) {
+        const key = b.ability && `${b.job.id}\n${b.ability.name.toUpperCase()}`;
+        // the first one wins, as find() gave it
+        if (key && !index.has(key)) {
+          index.set(key, b);
+        }
+      }
+      this.byJobAndName = index;
+    }
+    const found = this.byJobAndName.get(`${jobId}\n${ability.toUpperCase()}`);
+    // the index is only a shortcut: an ability changed in place since it was built is looked up again
+    if (found && this.get(found.id) === found && found.job.id === jobId &&
+      found.ability?.name.toUpperCase() === ability.toUpperCase()) {
+      return found;
+    }
     return this.values.find((b: AbilityMap) =>
       b.job.id === jobId &&
       b.ability &&

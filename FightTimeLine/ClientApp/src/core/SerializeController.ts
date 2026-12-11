@@ -3,6 +3,7 @@ import { Utils } from "./Utils";
 import * as Holders from "./Holders";
 import { JobMap, BossAttackMap, AbilityUsageMap } from "./Maps";
 import { ExportAbility, ExportData, ExportDataData } from "./ExportModels";
+import type { AutoPlanPlanData } from "./Survival/AutoPlanSettings";
 import { templateTargets } from "./HitPattern";
 
 export class SerializeController {
@@ -109,6 +110,7 @@ export class SerializeController {
       level: this.presenter.fightLevel,
       shieldsCarryOver: this.holders.shieldsCarryOver,
       fromPrivateReport: this.holders.fromPrivateReport || undefined,
+      autoPlan: this.holders.autoPlan || undefined,
       jobs: this.serializeJobs(),
       abilityMaps: abilitymaps,
       abilities,
@@ -302,6 +304,8 @@ export interface IFightSerializeData {
   shieldsCarryOver?: boolean;
   /** Something of the plan came from a report that is not public on FFLogs. */
   fromPrivateReport?: boolean;
+  /** The settings the plan was last auto-planned with; missing when it never was. */
+  autoPlan?: AutoPlanPlanData;
   // Id of the last command of the fight that is in the saved data: the commands stored
   // after it are executed on top when the fight is loaded. Fights saved by older versions
   // do not have it: for them it is the commands stored after the time of the save.

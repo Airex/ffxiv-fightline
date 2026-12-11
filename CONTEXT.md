@@ -33,6 +33,7 @@ translations say the same thing. When you write UI text, help or a translation, 
 | A saved filter and view | **preset** | `presets` | template |
 | A problem the plan finds, listed behind the red ⚠ button | **warning**; a player who doesn't survive a hit is a **death** | `Warning`, `Warnings` | error, alert |
 | The level the party plays at | **fight level** | `fightLevel` | sync level, ilvl |
+| Defensives FTL adds until every hit leaves each player above the HP set, from the toolbar | **auto-plan**; what it adds are **auto-planned** uses | `autoPlan` (`Survival/AutoPlan.ts`), `AUTO_PLAN_SETTING` | auto-mit, optimizer, solver |
 | A setting kept with the plan and shared when planning together | **plan setting**, under **Calculation** | `Holders` fields, `SetPlanSettingCommand` | option (for these) |
 | How the plan is shown, for this browser | **View** option; what is shown is the **Filter** | `IView`, `IFilter` | setting (for these) |
 
@@ -57,6 +58,7 @@ The translations of the main words as the UI uses them. Use these in help pages 
 | preset | Voreinstellung | Préréglage | プリセット | 预设 |
 | warning | Warnung | Avertissement | 警告 | 警告 |
 | fight level | Kampfstufe | Niveau du combat | 戦闘レベル | 战斗等级 |
+| auto-plan | Auto-Plan | Plan auto | 自動プラン | 自动规划 |
 
 Ability and job names come from the job data (`translation` in `src/Jobs/FFXIV/*.ts`), never
 from memory: the official job guides of each language are the source.
