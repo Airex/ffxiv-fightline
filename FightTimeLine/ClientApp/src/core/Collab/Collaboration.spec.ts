@@ -69,13 +69,13 @@ class FightClient {
   }
 
   move(id: string, offset: string): void {
-    this.controller.notifyMove([
+    this.controller.items.notifyMove([
       { id, start: Utils.getDateFromOffset(offset) } as any,
     ]);
   }
 
   remove(...ids: string[]): void {
-    this.controller.handleDelete(ids);
+    this.controller.items.handleDelete(ids);
   }
 
   attack(name: string, offset: string): string {
@@ -712,7 +712,7 @@ describe("Undo with others in the fight, for every kind of change", () => {
     const first = a.use(war, "Rampart", "0:10");
     const second = a.use(war, "Reprisal", "0:10");
     await undone(a, b, server, () =>
-      a.controller.notifyMove([
+      a.controller.items.notifyMove([
         { id: first, start: Utils.getDateFromOffset("1:00") } as any,
         { id: second, start: Utils.getDateFromOffset("1:05") } as any,
       ])

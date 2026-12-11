@@ -247,7 +247,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
   }
 
   onDoubleClickEmpty(source: EventSource, event) {
-    this.fightLineController.notifyDoubleClick(
+    this.fightLineController.items.notifyDoubleClick(
       event.item,
       event.group,
       new Date(event.time)
@@ -255,7 +255,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
   }
 
   onDoubleClickItem(source: EventSource, event) {
-    this.fightLineController.notifyDoubleClick(
+    this.fightLineController.items.notifyDoubleClick(
       event.item,
       event.group,
       new Date(event.time)
@@ -264,7 +264,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
 
   onDoubleClickGroup(source: EventSource, event) {
     if (source === "player") {
-      if (!this.fightLineController.isJobGroup(event.group)) {
+      if (!this.fightLineController.items.isJobGroup(event.group)) {
         this.fightLineController.view.toggleCompactViewAbility(event.group);
         this.presenterManager.save(this.fightId);
       } else {
@@ -329,15 +329,15 @@ export class FightLineComponent implements OnInit, OnDestroy {
   }
 
   onDelete(source: EventSource, event) {
-    this.fightLineController.handleDelete(event);
+    this.fightLineController.items.handleDelete(event);
   }
 
   onMove(source: EventSource, event) {
-    this.fightLineController.notifyMove(event);
+    this.fightLineController.items.notifyMove(event);
   }
 
   onKeyMove(source: EventSource, event) {
-    this.fightLineController.moveSelection(event.delta, event.selection);
+    this.fightLineController.items.moveSelection(event.delta, event.selection);
   }
 
   onVisibleFrameTemplate(source: EventSource, event) {
@@ -355,18 +355,18 @@ export class FightLineComponent implements OnInit, OnDestroy {
   }
 
   onCanMove(source: EventSource, event) {
-    const canMove = this.fightLineController.canMove(
+    const canMove = this.fightLineController.items.canMove(
       event.item,
       event.selection
     );
     if (canMove && source === "boss") {
-      this.fightLineController.moveBossAttack(event.item);
+      this.fightLineController.items.moveBossAttack(event.item);
     }
     event.handler(canMove);
   }
 
   onItemTooltip(source: EventSource, event) {
-    event.handler(this.fightLineController.tooltipOnItemUpdateTime(event.item));
+    event.handler(this.fightLineController.items.tooltipOnItemUpdateTime(event.item));
   }
 
   onTable(template: string) {
@@ -454,7 +454,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
       // after the timeline has drawn the new item
       setTimeout(() => {
         this.planArea.selectBossAttacks([id]);
-        this.sidepanel.setItems(this.fightLineController.getItems([id]));
+        this.sidepanel.setItems(this.fightLineController.items.getItems([id]));
       })
     );
   }
@@ -1292,17 +1292,17 @@ export class FightLineComponent implements OnInit, OnDestroy {
 
     dispatcher.on("similarClick").subscribe((value) => {
       this.planArea.selectBossAttacks([value]);
-      this.sidepanel.setItems(this.fightLineController.getItems([value]));
+      this.sidepanel.setItems(this.fightLineController.items.getItems([value]));
     });
 
     dispatcher.on("similarAllClick").subscribe((value) => {
       this.planArea.selectBossAttacks(value);
-      this.sidepanel.setItems(this.fightLineController.getItems(value));
+      this.sidepanel.setItems(this.fightLineController.items.getItems(value));
     });
 
     dispatcher.on("abilityClick").subscribe((value) => {
       this.planArea.selectAbilities([value]);
-      this.sidepanel.setItems(this.fightLineController.getItems([value]));
+      this.sidepanel.setItems(this.fightLineController.items.getItems([value]));
     });
 
     dispatcher.on("attacksSetColor").subscribe(({ ids, color }) => {
@@ -1419,7 +1419,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
     });
 
     dispatcher.on("clearJobAbility").subscribe((value) => {
-      this.fightLineController.clearAbility(value);
+      this.fightLineController.items.clearAbility(value);
       this.setSidePanel(null);
     });
 
@@ -1484,11 +1484,11 @@ export class FightLineComponent implements OnInit, OnDestroy {
     });
 
     dispatcher.on("abilitiesRemove").subscribe((value) => {
-      this.fightLineController.handleDelete(value);
+      this.fightLineController.items.handleDelete(value);
     });
 
     dispatcher.on("attacksRemove").subscribe((value) => {
-      this.fightLineController.handleDelete(value);
+      this.fightLineController.items.handleDelete(value);
     });
 
     dispatcher.on("downtimeRemove").subscribe((value) => {

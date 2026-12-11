@@ -1,25 +1,15 @@
 import { EventEmitter } from "@angular/core";
-import { DataItem, IdType } from "vis-timeline";
 import * as Gameserviceinterface from "../services/game.service-interface";
 import { IColorsSettings, SettingsService } from "../services/SettingsService";
 import { AttachPresetCommand } from "./commands/AttachPresetCommand";
 import { PlanSetting, SetPlanSettingCommand } from "./commands/SetPlanSettingCommand";
-import { MitigationsResult } from "./Defensives/types";
-import { Translate } from "./ExportModels";
 import { IdGenerator } from "./Generators";
-import { AttackHit } from "./HitPattern";
 import { Holders } from "./Holders";
-import { AbilityMap, BossDownTimeMap, JobMap } from "./Maps";
 import * as M from "./Models";
-import { JobToAdd, PartyReplacement } from "./Parties";
 import { IPlanSummary, summarizePlan } from "./PlanSummary";
-import * as Parser from "./Parser";
 import * as PresentationManager from "./PresentationManager";
-import { PullComparison, PullData } from "./PullComparison";
 import * as SerializeController from "./SerializeController";
-import { AutoPlanResult } from "./Survival/AutoPlan";
-import { AutoPlanPlanData } from "./Survival/AutoPlanSettings";
-import { Command, ICommandData, ILocalOp, IUpdateOptions } from "./UndoRedo";
+import { IUpdateOptions } from "./UndoRedo";
 import { AbilityUseEditor } from "./Plan/AbilityUseEditor";
 import { BossAttackEditor } from "./Plan/BossAttackEditor";
 import { DerivedRows } from "./Plan/DerivedRows";
@@ -28,7 +18,7 @@ import { PartyEditor } from "./Plan/PartyEditor";
 import { IDialogs, PlanContext } from "./Plan/PlanContext";
 import { PlanHistory } from "./Plan/PlanHistory";
 import { PlanLoader } from "./Plan/PlanLoader";
-import { PullComparisonInput, SurvivalOverlays } from "./Plan/SurvivalOverlays";
+import { SurvivalOverlays } from "./Plan/SurvivalOverlays";
 import { TimelineItemEditor } from "./Plan/TimelineItemEditor";
 import { ViewApplier } from "./Plan/ViewApplier";
 
@@ -37,10 +27,9 @@ export type { IDialogs } from "./Plan/PlanContext";
 
 /**
  * The plan a page shows and edits. It builds the parts in core/Plan/, which do the work, and
- * keeps what belongs to the plan as a whole: its fight and boss, its settings and saving it.
- *
- * The methods below the parts only pass a call on to one of them, so callers written before
- * the parts existed keep working. New code calls the part (`controller.party.addJob(...)`).
+ * keeps only what belongs to the plan as a whole: its fight and boss, its settings and saving
+ * it. Callers use the parts (`controller.party.addJob(...)`); a new kind of change gets a
+ * method in the part it belongs to, or a new part, not a method here.
  */
 export class FightTimeLineController {
   /** The plan's fight and boss: one object for every part, changed in place. */
@@ -186,19 +175,4 @@ export class FightTimeLineController {
       this.presenterManager
     );
   }
-
-  // ---- passed on to the parts (see the class comment) ----
-
-  handleDelete(selected: IdType[]): void { this.items.handleDelete(selected); }
-  get abilityUseCount(): number { return this.items.abilityUseCount; }
-  clearAbilityUses(): number { return this.items.clearAbilityUses(); }
-  clearAbility(group: string): void { this.items.clearAbility(group); }
-  notifyMove(items: DataItem[]): void { this.items.notifyMove(items); }
-  moveSelection(delta: number, selection: string[]): void { this.items.moveSelection(delta, selection); }
-  canMove(item: DataItem, selection: string[]): boolean { return this.items.canMove(item, selection); }
-  moveBossAttack(item: DataItem): void { this.items.moveBossAttack(item); }
-  notifyDoubleClick(itemId: string, group: string, time: Date): void { this.items.notifyDoubleClick(itemId, group, time); }
-  tooltipOnItemUpdateTime(item: DataItem): string { return this.items.tooltipOnItemUpdateTime(item); }
-  isJobGroup(group: string): boolean { return this.items.isJobGroup(group); }
-  getItems(items: any[]): any[] { return this.items.getItems(items); }
 }

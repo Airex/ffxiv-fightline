@@ -57,7 +57,7 @@ describe("TableActions", () => {
       newAttack: (offset) => calls.push("new " + offset),
       addAbility: (ability, time) =>
         c.uses.addClassAbility(null, ability, time, false),
-      remove: (ids) => c.handleDelete(ids),
+      remove: (ids) => c.items.handleDelete(ids),
       copyAttacks: (ids) => c.attacks.copy(ids),
       pasteAttacks: (time) => c.attacks.paste(time),
       autoPlan: (ids) => calls.push("autoPlan " + ids.join(",")),

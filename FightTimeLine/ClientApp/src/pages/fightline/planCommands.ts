@@ -107,7 +107,7 @@ export async function clearAbilityUses(
   notification: Pick<ScreenNotificationsService, "info">,
   translate: Pick<TranslateService, "instant">
 ): Promise<number> {
-  const count = controller.abilityUseCount;
+  const count = controller.items.abilityUseCount;
   if (!count) {
     notification.info(translate.instant(marker("fightline.clearUses.none")));
     return 0;
@@ -121,7 +121,7 @@ export async function clearAbilityUses(
   if (!ok) {
     return 0;
   }
-  const cleared = controller.clearAbilityUses();
+  const cleared = controller.items.clearAbilityUses();
   notification.info(translate.instant(marker("fightline.clearUses.done"), { count: cleared }));
   return cleared;
 }

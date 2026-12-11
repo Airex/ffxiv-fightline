@@ -72,7 +72,7 @@ describe("FightTimeLineController boss attacks", () => {
     const fightLine = createFightLine();
     const attack = addAttack(fightLine, { name: "Buster", tags: ["Tank Buster"] });
 
-    fightLine.controller.notifyMove([
+    fightLine.controller.items.notifyMove([
       { id: attack.id, start: Utils.getDateFromOffset("0:11") } as any,
     ]);
 
@@ -85,7 +85,7 @@ describe("FightTimeLineController boss attacks", () => {
     const fightLine = createFightLine();
     const attack = addAttack(fightLine, { name: "Buster", tags: ["Tank Buster"] });
 
-    fightLine.controller.moveSelection(1, [attack.id]);
+    fightLine.controller.items.moveSelection(1, [attack.id]);
     expect(attack.offset).toBe("00:11");
     expect(attack.attack.tags).toEqual(["Tank Buster"]);
 
@@ -247,7 +247,7 @@ describe("FightTimeLineController.newBossAttack", () => {
   it("is what a double click on an empty spot of the boss row opens", () => {
     const fightLine = withDialog({ name: "Clicked" });
 
-    fightLine.controller.notifyDoubleClick(undefined, undefined, Utils.getDateFromOffset("0:20"));
+    fightLine.controller.items.notifyDoubleClick(undefined, undefined, Utils.getDateFromOffset("0:20"));
 
     expect(fightLine.opened.map((a) => a.offset)).toEqual(["00:20"]);
     expect(fightLine.holders.bossAttacks.getAll().map((a) => a.attack.name)).toEqual(["Clicked"]);
@@ -259,7 +259,7 @@ describe("FightTimeLineController ability usages", () => {
     const fightLine = createFightLine();
     const usage = addUsage(fightLine, "WAR", "Rampart", "0:10");
 
-    fightLine.controller.moveSelection(1, [usage.id]);
+    fightLine.controller.items.moveSelection(1, [usage.id]);
     expect(Utils.formatTime(usage.start)).toBe("00:11");
 
     fightLine.controller.history.undo();
@@ -280,7 +280,7 @@ describe("FightTimeLineController ability usages", () => {
     } as any;
 
     // the items being moved are passed as the selection, so they do not block themselves
-    expect(fightLine.controller.canMove(moved, [usage.id])).toBe(true);
+    expect(fightLine.controller.items.canMove(moved, [usage.id])).toBe(true);
   });
 
   it("does not allow resizing a usage", () => {
@@ -294,7 +294,7 @@ describe("FightTimeLineController ability usages", () => {
       end: new Date(usage.endAsNumber + 5000),
     } as any;
 
-    expect(fightLine.controller.canMove(resized, [usage.id])).toBe(false);
+    expect(fightLine.controller.items.canMove(resized, [usage.id])).toBe(false);
   });
 
   it("finds the changes target setting of Provoke by its name", () => {
@@ -455,7 +455,7 @@ describe("FightTimeLineController undo stack", () => {
     const fightLine = createFightLine();
     expect(fightLine.controller.history.canUndo).toBe(false);
 
-    fightLine.controller.handleDelete([]);
+    fightLine.controller.items.handleDelete([]);
 
     expect(fightLine.controller.history.canUndo).toBe(false);
   });
@@ -464,7 +464,7 @@ describe("FightTimeLineController undo stack", () => {
     const fightLine = createFightLine();
     const usage = addUsage(fightLine, "WAR", "Rampart", "0:10");
 
-    fightLine.controller.handleDelete([usage.id]);
+    fightLine.controller.items.handleDelete([usage.id]);
     expect(fightLine.holders.itemUsages.getAll()).toEqual([]);
 
     fightLine.controller.history.undo();
@@ -674,9 +674,9 @@ describe("FightTimeLineController party and uses", () => {
       start: Utils.getDateFromOffset("0:10"),
       end: Utils.getDateFromOffset("0:40"),
     }));
-    expect(fightLine.controller.abilityUseCount).toBe(3);
+    expect(fightLine.controller.items.abilityUseCount).toBe(3);
 
-    expect(fightLine.controller.clearAbilityUses()).toBe(3);
+    expect(fightLine.controller.items.clearAbilityUses()).toBe(3);
 
     expect(fightLine.holders.itemUsages.getAll()).toEqual([]);
     expect(fightLine.holders.stances.getAll()).toEqual([]);
@@ -685,7 +685,7 @@ describe("FightTimeLineController party and uses", () => {
 
     fightLine.controller.history.undo();
 
-    expect(fightLine.controller.abilityUseCount).toBe(3);
+    expect(fightLine.controller.items.abilityUseCount).toBe(3);
   });
 
   it("clears nothing, and adds no step to undo, in a plan without uses", () => {
@@ -693,7 +693,7 @@ describe("FightTimeLineController party and uses", () => {
     fightLine.controller.party.addJob("war", "WAR");
     const canUndo = fightLine.controller.history.canUndo;
 
-    expect(fightLine.controller.clearAbilityUses()).toBe(0);
+    expect(fightLine.controller.items.clearAbilityUses()).toBe(0);
     expect(fightLine.controller.history.canUndo).toBe(canUndo);
   });
 

@@ -75,7 +75,7 @@ describe("Adding follow-up abilities automatically", () => {
     setAddFollowUps(true);
     const p = plan("WHM");
     p.place("Temperance", "1:00");
-    p.c.handleDelete([p.idOf("Temperance", "1:00")]);
+    p.c.items.handleDelete([p.idOf("Temperance", "1:00")]);
 
     expect(p.uses()).toEqual([]);
 
@@ -88,7 +88,7 @@ describe("Adding follow-up abilities automatically", () => {
     const p = plan("SCH");
     p.place("Summon Seraph", "1:00");
     p.place("Summon Seraph", "3:00");
-    p.c.handleDelete([p.idOf("Summon Seraph", "3:00")]);
+    p.c.items.handleDelete([p.idOf("Summon Seraph", "3:00")]);
 
     expect(p.uses()).toEqual(["Summon Seraph 01:00", "Consolation 01:11"]);
   });
@@ -98,7 +98,7 @@ describe("Adding follow-up abilities automatically", () => {
     const p = plan("WHM");
     p.place("Temperance", "1:00");
     setAddFollowUps(false);
-    p.c.handleDelete([p.idOf("Temperance", "1:00")]);
+    p.c.items.handleDelete([p.idOf("Temperance", "1:00")]);
 
     expect(p.uses()).toEqual(["Divine Caress 01:15"]);
   });

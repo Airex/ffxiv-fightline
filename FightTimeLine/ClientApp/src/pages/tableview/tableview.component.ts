@@ -337,7 +337,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
       addAbility: (ability, at) =>
         this.fightLineController.uses.addClassAbility(null, ability, at, false),
       remove: (ids) => {
-        this.fightLineController.handleDelete(ids);
+        this.fightLineController.items.handleDelete(ids);
         if (ids.includes(this.selectedId)) {
           this.clearSelection();
         }
@@ -510,11 +510,11 @@ export class TableViewComponent implements OnInit, OnDestroy {
     dispatcher: S.DispatcherService<DispatcherPayloads>
   ) {
     dispatcher.on("similarClick").subscribe((value) => {
-      this.sidepanel.setItems(this.fightLineController.getItems([value]));
+      this.sidepanel.setItems(this.fightLineController.items.getItems([value]));
     });
 
     dispatcher.on("similarAllClick").subscribe((value) => {
-      this.sidepanel.setItems(this.fightLineController.getItems(value));
+      this.sidepanel.setItems(this.fightLineController.items.getItems(value));
     });
 
     dispatcher.on("removeJob").subscribe((id) => this.removeJob(id));
@@ -522,7 +522,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
     handleBossTemplates(dispatcher, this.importHost);
 
     dispatcher.on("abilityClick").subscribe((value) => {
-      this.sidepanel.setItems(this.fightLineController.getItems([value]));
+      this.sidepanel.setItems(this.fightLineController.items.getItems([value]));
     });
 
     dispatcher.on("availAbilityClick").subscribe(({ abilityMap, attackId, target }) => {
