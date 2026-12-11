@@ -532,7 +532,7 @@ describe("Clients that follow one fight, whatever happens in between", () => {
       client.remove(pick(attacks).id);
     } else if (roll < 0.89) {
       const start = Math.floor(rnd() * 200);
-      c.addDownTime(
+      c.downtimes.addDownTime(
         {
           start: Utils.getDateFromOffset(start),
           startId: "s" + rnd(),
@@ -543,9 +543,9 @@ describe("Clients that follow one fight, whatever happens in between", () => {
         ""
       );
     } else if (roll < 0.91 && downtimes.length) {
-      c.setDownTimeComment(pick(downtimes).id, "phase " + Math.floor(rnd() * 9));
+      c.downtimes.setDownTimeComment(pick(downtimes).id, "phase " + Math.floor(rnd() * 9));
     } else if (roll < 0.92 && downtimes.length) {
-      c.removeDownTime(pick(downtimes).id);
+      c.downtimes.removeDownTime(pick(downtimes).id);
     } else if (roll < 0.97) {
       c.history.undo();
     } else {
@@ -756,7 +756,7 @@ describe("Undo with others in the fight, for every kind of change", () => {
   it("a phase that is added, commented, coloured and removed", async () => {
     const { server, a, b } = await pair();
     await undone(a, b, server, () =>
-      a.controller.addDownTime(
+      a.controller.downtimes.addDownTime(
         {
           start: Utils.getDateFromOffset("1:00"),
           startId: "start",
@@ -768,9 +768,9 @@ describe("Undo with others in the fight, for every kind of change", () => {
       )
     );
     const id = a.holders.bossDownTime.getAll()[0].id;
-    await undone(a, b, server, () => a.controller.setDownTimeComment(id, "transition"));
-    await undone(a, b, server, () => a.controller.setDownTimeColor(id, "#00ff00"));
-    await undone(a, b, server, () => a.controller.removeDownTime(id));
+    await undone(a, b, server, () => a.controller.downtimes.setDownTimeComment(id, "transition"));
+    await undone(a, b, server, () => a.controller.downtimes.setDownTimeColor(id, "#00ff00"));
+    await undone(a, b, server, () => a.controller.downtimes.removeDownTime(id));
   });
 
   it("a job that is added, and its stats", async () => {

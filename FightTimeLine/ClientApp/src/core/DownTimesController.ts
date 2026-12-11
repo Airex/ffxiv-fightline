@@ -22,7 +22,7 @@ export class DownTimesController {
       this.planArea.addBossCustomTime(id, date);
     } else {
       this.planArea.addBossCustomTime(id, date);
-      this.fightLineController.addDownTime({
+      this.fightLineController.downtimes.addDownTime({
         start: this.downTimeData.start,
         startId: this.downTimeData.startId,
         end: date,
@@ -36,7 +36,7 @@ export class DownTimesController {
   modeChanged(isInBossDownTimeMode: boolean): void {
     this.downtimeMarkers.forEach((it) => this.planArea.removeBossCustomTime(it));
     this.downtimeMarkers = [];
-    const data = this.fightLineController.getBossDownTimeMarkers();
+    const data = this.fightLineController.downtimes.getBossDownTimeMarkers();
     if (isInBossDownTimeMode) {
       for (const d of data) {
         this.downtimeMarkers.push(d.map.startId, d.map.endId);
@@ -47,7 +47,7 @@ export class DownTimesController {
   }
 
   toggle(isInBossDownTimeMode: boolean): void {
-    const data = this.fightLineController.getBossDownTimeMarkers();
+    const data = this.fightLineController.downtimes.getBossDownTimeMarkers();
     if (isInBossDownTimeMode) {
       for (const d of data) {
         this.downtimeMarkers.push(d.map.startId, d.map.endId);

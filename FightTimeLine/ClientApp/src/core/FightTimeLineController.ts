@@ -189,18 +189,6 @@ export class FightTimeLineController {
 
   // ---- passed on to the parts (see the class comment) ----
 
-  addDownTime(window: { start: Date; startId: string; end: Date; endId: string }, color: string, comment = ""): void {
-    this.downtimes.addDownTime(window, color, comment);
-  }
-  removeDownTime(id: string): void { this.downtimes.removeDownTime(id); }
-  setDownTimeColor(id: string, color: string): void { this.downtimes.setDownTimeColor(id, color); }
-  setDownTimeComment(id: string, comment: string): void { this.downtimes.setDownTimeComment(id, comment); }
-  notifyTimeChanged(id: string, date: Date): void { this.downtimes.notifyTimeChanged(id, date); }
-  getDowntimesAtTime(time: Date): BossDownTimeMap[] { return this.downtimes.getDowntimesAtTime(time); }
-  getBossDownTimeMarkers(): { map: BossDownTimeMap; start: Date; end: Date }[] {
-    return this.downtimes.getBossDownTimeMarkers();
-  }
-
   handleDelete(selected: IdType[]): void { this.items.handleDelete(selected); }
   get abilityUseCount(): number { return this.items.abilityUseCount; }
   clearAbilityUses(): number { return this.items.clearAbilityUses(); }

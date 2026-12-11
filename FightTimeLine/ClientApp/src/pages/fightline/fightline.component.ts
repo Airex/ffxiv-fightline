@@ -228,7 +228,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
   }
 
   onClickEmpty(source: EventSource, event) {
-    const downtimesAtTime = this.fightLineController.getDowntimesAtTime(
+    const downtimesAtTime = this.fightLineController.downtimes.getDowntimesAtTime(
       event.time
     );
     if (
@@ -324,7 +324,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
   }
 
   onTimeChanged(source: EventSource, event) {
-    this.fightLineController.notifyTimeChanged(event.id, event.date);
+    this.fightLineController.downtimes.notifyTimeChanged(event.id, event.date);
     this.sidepanel.refresh();
   }
 
@@ -1476,11 +1476,11 @@ export class FightLineComponent implements OnInit, OnDestroy {
     });
 
     dispatcher.on("downTimeColor").subscribe((value) => {
-      this.fightLineController.setDownTimeColor(value.id, value.color);
+      this.fightLineController.downtimes.setDownTimeColor(value.id, value.color);
     });
 
     dispatcher.on("downtimeComment").subscribe((value) => {
-      this.fightLineController.setDownTimeComment(value.id, value.comment);
+      this.fightLineController.downtimes.setDownTimeComment(value.id, value.comment);
     });
 
     dispatcher.on("abilitiesRemove").subscribe((value) => {
@@ -1492,7 +1492,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
     });
 
     dispatcher.on("downtimeRemove").subscribe((value) => {
-      this.fightLineController.removeDownTime(value);
+      this.fightLineController.downtimes.removeDownTime(value);
       this.setSidePanel(null);
     });
 

@@ -50,7 +50,7 @@ function addDowntime(
   fightLine: ReturnType<typeof createFightLine>,
   comment: string
 ) {
-  fightLine.controller.addDownTime(
+  fightLine.controller.downtimes.addDownTime(
     {
       start: Utils.getDateFromOffset("1:00"),
       startId: "start",
@@ -368,7 +368,7 @@ describe("FightTimeLineController downtimes", () => {
     const fightLine = createFightLine();
     const downtime = addDowntime(fightLine, "P2 intermission");
 
-    fightLine.controller.removeDownTime(downtime.id);
+    fightLine.controller.downtimes.removeDownTime(downtime.id);
     expect(fightLine.holders.bossDownTime.getAll()).toEqual([]);
 
     fightLine.controller.history.undo();
