@@ -86,6 +86,13 @@ describe("the mitigation reference", () => {
     expect(text).toContain("*Only when cast on another player. [Source](https://example.org/temperance)*");
   });
 
+  it("shows each icon with a URL the markdown link can hold, also in a job folder with a space", () => {
+    const icons = en.match(/!\[\]\([^)]*\)/g) ?? [];
+    expect(icons.length).toBeGreaterThan(50);
+    expect(icons.filter((i) => i.includes(" "))).toEqual([]);
+    expect(en).toContain("![](/assets/images/ffhqicons/Dark%20Knight/pve_Living%20Dead.png) Living Dead |");
+  });
+
   it("leaves no parameter or key untranslated", () => {
     expect(en).not.toMatch(/\{\{|undefined|NaN|help\.reference\./);
   });
