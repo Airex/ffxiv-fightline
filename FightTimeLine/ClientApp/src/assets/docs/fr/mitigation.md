@@ -94,7 +94,7 @@ En haut, **Santé du plan** résume le plan : **Morts**, **Coups limites** et, 
 
 ## Plan auto
 
-**Plan auto**, dans le menu **Outils** de la barre d'outils, ajoute l'atténuation pour vous : importez ou ajoutez les attaques du boss, composez l'équipe, appuyez sur **Planifier**. Il ajoute des capacités jusqu'à ce que chaque coup laisse à chaque joueur plus de PV que voulu. Il cherche assez d'atténuation, pas le maximum : les gros temps de recharge restent libres là où ils ne servent pas.
+**Plan auto**, dans le menu **Outils** de la barre d'outils (dans un tableau, dans sa barre du haut), ajoute l'atténuation pour vous : importez ou ajoutez les attaques du boss, composez l'équipe, appuyez sur **Planifier**. Il ajoute des capacités jusqu'à ce que chaque coup laisse à chaque joueur plus de PV que voulu. Il cherche assez d'atténuation, pas le maximum : les gros temps de recharge restent libres là où ils ne servent pas.
 
 - **Préréglage** : **Prudent** garde 50 % des PV sur les coups sur toute l’équipe, **Moyen** 25 %, **Transcendance** 5 % (les PV descendent bas, mais personne ne meurt). Modifiez un réglage puis **Enregistrer sous…** pour garder votre préréglage dans ce navigateur.
 - **Objectif** : les PV à garder après un coup sur toute l’équipe et après tout autre coup (tankbusters, packages, coups ciblés), en pourcentage des PV max ; **Prévoir des coups plus forts de** quelques pour cent, car les vrais coups varient ; et, si vous voulez, **Atténuation maximale par joueur**, un plafond jamais dépassé (les boucliers n'y comptent pas).

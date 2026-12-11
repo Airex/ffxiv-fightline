@@ -104,6 +104,7 @@ import {
   exportPlan,
   handleBossTemplates,
   importBossAttacks,
+  openAutoPlan,
   planLink,
   prepareSave,
   serializeForSave,
@@ -350,6 +351,18 @@ export class TableViewComponent implements OnInit, OnDestroy {
         );
       },
       pasteAttacks: (at) => this.fightLineController.paste(at),
+      autoPlan: (ids) =>
+        openAutoPlan({
+          controller: this.fightLineController,
+          holders: this.visStorage.holders,
+          dialogService: this.dialogService,
+          settingsService: this.settingsService,
+          selectedAttackIds: ids,
+          // the table follows each change of the plan (commandExecuted)
+          refresh: () => undefined,
+          undo: () => this.undo(),
+          showAttack: (id) => this.showAttack(id),
+        }),
     };
   }
 
@@ -1220,8 +1233,18 @@ export class TableViewComponent implements OnInit, OnDestroy {
     action.run(this.menu.target, this.host, choice);
   }
 
+  /** A button of the top bar: Auto-plan takes the selected attack for "Selected attacks". */
   runTableAction(action: TableAction) {
-    action.run({}, this.host);
+    action.run(this.selectedTarget.attack ? { attack: this.selectedTarget.attack } : {}, this.host);
+  }
+
+  /** Selects the attack's row and scrolls it into view, as Auto-plan's list of hits asks. */
+  private showAttack(id: string) {
+    this.select(id);
+    this.changeDetector.markForCheck();
+    setTimeout(() =>
+      document.querySelector(".tv-row-selected")?.scrollIntoView({ block: "center", behavior: "smooth" })
+    );
   }
 
   // ---------------------------------------------------------------------------

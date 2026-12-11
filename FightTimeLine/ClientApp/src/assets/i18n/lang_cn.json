@@ -1000,6 +1000,7 @@
 	"help.section.faq": "常见问题与故障排除",
 	"sync.reloadWaits": "您最近的更改（{{count}} 项）尚未到达服务器。更改到达后，页面将重新加载。",
 	"tableview.actions.addAttack": "添加BOSS技能",
+	"tableview.actions.autoPlan": "自动规划",
 	"tableview.actions.editAttack": "编辑BOSS技能…",
 	"tableview.actions.insertAttack": "在后面插入BOSS技能…",
 	"tableview.actions.duplicateAttack": "复制一份BOSS技能",

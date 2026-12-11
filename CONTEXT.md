@@ -33,7 +33,7 @@ translations say the same thing. When you write UI text, help or a translation, 
 | A saved filter and view | **preset** | `presets` | template |
 | A problem the plan finds, listed behind the red ⚠ button | **warning**; a player who doesn't survive a hit is a **death** | `Warning`, `Warnings` | error, alert |
 | The level the party plays at | **fight level** | `fightLevel` | sync level, ilvl |
-| Defensives FTL adds until every hit leaves each player above the HP set, from Tools in the toolbar | **auto-plan**; what it adds are **auto-planned** uses | `autoPlan` (`Survival/AutoPlan.ts`), `AUTO_PLAN_SETTING` | auto-mit, optimizer, solver |
+| Defensives FTL adds until every hit leaves each player above the HP set, from Tools in the toolbar or a table's top bar | **auto-plan**; what it adds are **auto-planned** uses | `autoPlan` (`Survival/AutoPlan.ts`), `AUTO_PLAN_SETTING` | auto-mit, optimizer, solver |
 | A setting kept with the plan and shared when planning together | **plan setting**, under **Calculation** | `Holders` fields, `SetPlanSettingCommand` | option (for these) |
 | How the plan is shown, for this browser | **View** option; what is shown is the **Filter** | `IView`, `IFilter` | setting (for these) |
 

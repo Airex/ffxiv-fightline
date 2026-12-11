@@ -94,7 +94,7 @@ Oben fasst **Plan-Zustand** den Plan zusammen: **Tode**, **Knappe Treffer** und,
 
 ## Auto-Plan
 
-**Auto-Plan** unter **Werkzeuge** in der Werkzeugleiste fügt Mitigation für dich hinzu: Boss-Angriffe importieren oder anlegen, Party aufstellen, **Planen** drücken. Es fügt Fähigkeiten hinzu, bis jeder Treffer jedem Spieler mehr HP lässt als eingestellt. Es sucht genug Mitigation, nicht das Maximum, damit die großen Defensiv-Fähigkeiten frei bleiben, wo sie nicht gebraucht werden.
+**Auto-Plan** unter **Werkzeuge** in der Werkzeugleiste (in einer Tabelle in ihrer oberen Leiste) fügt Mitigation für dich hinzu: Boss-Angriffe importieren oder anlegen, Party aufstellen, **Planen** drücken. Es fügt Fähigkeiten hinzu, bis jeder Treffer jedem Spieler mehr HP lässt als eingestellt. Es sucht genug Mitigation, nicht das Maximum, damit die großen Defensiv-Fähigkeiten frei bleiben, wo sie nicht gebraucht werden.
 
 - **Voreinstellung**: **Sicher** behält bei Treffern auf die ganze Gruppe 50 % HP, **Mittel** 25 %, **Limitrausch** 5 % (die HP werden knapp, aber niemand stirbt). Ändere etwas und wähle **Speichern als…**, um eine eigene Voreinstellung in diesem Browser zu behalten.
 - **Ziel**: die HP, die nach einem Treffer auf die ganze Gruppe und nach jedem anderen Treffer (Tankbuster, Sammeln, gezielte Treffer) bleiben sollen, in Prozent der max. HP; **Für stärkere Treffer planen um** einige Prozent, weil echte Treffer schwanken; und auf Wunsch **Höchste Mitigation pro Spieler**, eine Obergrenze, die nie überschritten wird (Schilde zählen nicht dazu).

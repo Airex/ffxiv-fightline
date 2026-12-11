@@ -1000,6 +1000,7 @@
 	"help.section.faq": "FAQ and troubleshooting",
 	"sync.reloadWaits": "Your last changes ({{count}}) have not reached the server yet. The page is loaded again as soon as they have.",
 	"tableview.actions.addAttack": "Add attack",
+	"tableview.actions.autoPlan": "Auto-plan",
 	"tableview.actions.editAttack": "Edit attack…",
 	"tableview.actions.insertAttack": "Insert attack after…",
 	"tableview.actions.duplicateAttack": "Duplicate attack",

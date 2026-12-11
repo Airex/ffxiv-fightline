@@ -1000,6 +1000,7 @@
 	"help.section.faq": "よくある質問とトラブルシューティング",
 	"sync.reloadWaits": "最後の変更（{{count}} 件）がまだサーバーに届いていません。届き次第、ページを再読み込みします。",
 	"tableview.actions.addAttack": "攻撃を追加",
+	"tableview.actions.autoPlan": "自動プラン",
 	"tableview.actions.editAttack": "攻撃を編集…",
 	"tableview.actions.insertAttack": "後ろに攻撃を挿入…",
 	"tableview.actions.duplicateAttack": "攻撃を複製",

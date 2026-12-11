@@ -33,6 +33,7 @@ In den Tabellen, die mit **Als Tabelle öffnen** geöffnet wurden, kannst du den
 **Angriffe**
 
 - **Angriff hinzufügen** in der oberen Leiste fügt einen Angriff 10 Sekunden nach dem letzten hinzu, mit demselben Dialog wie im Plan.
+- **Auto-Plan** in der oberen Leiste fügt Mitigation hinzu, bis jeder Treffer jedem Spieler mehr HP lässt als eingestellt, wie im Plan. Mit einem ausgewählten Angriff kann es nur diesen Angriff planen.
 - Zeige auf eine Zeile und klicke auf **⋯** an ihrem Anfang, oder klicke mit der rechten Maustaste auf die Zeile, um ihr Menü zu öffnen: **Angriff bearbeiten…**, **Angriff danach einfügen…**, **Angriff duplizieren**, **Angriff kopieren**, **Nach diesem Angriff einfügen** und **Angriff löschen**. Hier kopierte Angriffe kannst du im Plan einfügen, und umgekehrt.
 - Doppelklicke auf die Zeit oder den Namen eines Angriffs, um sie direkt in der Zelle zu ändern. Enter speichert, Esc bricht ab.
 - Klicke auf einen Angriff, um ihn auszuwählen. Dann löscht ihn **Delete**, **Enter** bearbeitet ihn, **Ctrl+C** kopiert ihn, **Ctrl+V** fügt nach ihm ein und **Ctrl+D** dupliziert ihn.

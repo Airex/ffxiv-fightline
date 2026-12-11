@@ -1000,6 +1000,7 @@
 	"help.section.faq": "help.section.faq",
 	"sync.reloadWaits": "sync.reloadWaits",
 	"tableview.actions.addAttack": "tableview.actions.addAttack",
+	"tableview.actions.autoPlan": "tableview.actions.autoPlan",
 	"tableview.actions.editAttack": "tableview.actions.editAttack",
 	"tableview.actions.insertAttack": "tableview.actions.insertAttack",
 	"tableview.actions.duplicateAttack": "tableview.actions.duplicateAttack",
