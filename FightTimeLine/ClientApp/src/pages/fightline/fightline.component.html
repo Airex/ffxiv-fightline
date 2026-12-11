@@ -31,7 +31,7 @@
         <button
           nz-button
           (click)="onUndo()"
-          [disabled]="!fightLineController.canUndo"
+          [disabled]="!fightLineController.history.canUndo"
           nzPlacement="bottom"
           >
           <i nz-icon nzType="undo"></i><span>{{ "fightline.toolbar.undo" | translate }}</span>
@@ -39,7 +39,7 @@
         <button
           nz-button
           (click)="onRedo()"
-          [disabled]="!fightLineController.canRedo"
+          [disabled]="!fightLineController.history.canRedo"
           nzPlacement="bottom"
           >
           <i nz-icon nzType="redo"></i><span>{{ "fightline.toolbar.redo" | translate }}</span>

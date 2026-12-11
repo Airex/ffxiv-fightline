@@ -189,18 +189,6 @@ export class FightTimeLineController {
 
   // ---- passed on to the parts (see the class comment) ----
 
-  get commandExecuted(): EventEmitter<ILocalOp> { return this.history.commandExecuted; }
-  get canUndoChanged(): EventEmitter<void> { return this.history.canUndoChanged; }
-  get canRedoChanged(): EventEmitter<void> { return this.history.canRedoChanged; }
-  get planChanged(): EventEmitter<void> { return this.history.planChanged; }
-  get canUndo(): boolean { return this.history.canUndo; }
-  get canRedo(): boolean { return this.history.canRedo; }
-  undo(): void { this.history.undo(); }
-  redo(): void { this.history.redo(); }
-  combineAndExecute(commands: Command[]): void { this.history.combineAndExecute(commands); }
-  applyRemote(data: ICommandData): boolean { return this.history.applyRemote(data); }
-  execute(data: ICommandData): void { this.history.replay(data); }
-
   loadPreset(preset: string, fightId?: string): void { this.loader.loadPreset(preset, fightId); }
   loadBoss(boss: M.IBoss): void { this.loader.loadBoss(boss); }
   loadFight(fight: M.IFight, loadedData: SerializeController.IFightSerializeData, commands?: ICommandData[]): void {

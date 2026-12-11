@@ -23,10 +23,10 @@ class FightClient {
 
   constructor(readonly server: FakeServer, readonly name: string) {
     this.peer = new SimPeer(server, fight, name, {
-      applyRemote: (data) => this.controller.applyRemote(data),
+      applyRemote: (data) => this.controller.history.applyRemote(data),
       changed: () => {},
     });
-    this.controller.commandExecuted.subscribe((op: ILocalOp) =>
+    this.controller.history.commandExecuted.subscribe((op: ILocalOp) =>
       this.peer.session.submit(op)
     );
   }
@@ -295,7 +295,7 @@ describe("Undo with others in the fight", () => {
     await together(a, b);
     expect(b.controller.data.boss.id).toBe("t2");
 
-    a.controller.undo();
+    a.controller.history.undo();
     await together(a, b);
 
     for (const client of [a, b, new FightClient(server, "loader").load()]) {
@@ -316,7 +316,7 @@ describe("Undo with others in the fight", () => {
     const ofB = b.use(war, "Reprisal", "0:30");
     await together(a, b);
 
-    a.controller.undo();
+    a.controller.history.undo();
     await together(a, b);
 
     expect(a.usage(ofA)).toBeUndefined();
@@ -325,7 +325,7 @@ describe("Undo with others in the fight", () => {
     expect(b.usage(ofB)).toBeDefined();
     expect(loaded(server)).toBe(a.state());
 
-    a.controller.redo();
+    a.controller.history.redo();
     await together(a, b);
 
     expect(b.usage(ofA).offset).toBe("00:10");
@@ -342,7 +342,7 @@ describe("Undo with others in the fight", () => {
     await together(a, b);
     const stored = server.of(fight).length;
 
-    b.controller.undo();
+    b.controller.history.undo();
     await together(a, b);
 
     expect(a.usage(usage)).toBeDefined();
@@ -359,9 +359,9 @@ describe("Undo with others in the fight", () => {
 
     const b = new FightClient(server, "B").follow().load();
 
-    expect(b.controller.canUndo).toBe(false);
+    expect(b.controller.history.canUndo).toBe(false);
     expect(b.controller.hasChanges).toBe(true);
-    b.controller.undo();
+    b.controller.history.undo();
     expect(b.state()).toBe(a.state());
   });
 
@@ -377,7 +377,7 @@ describe("Undo with others in the fight", () => {
     await together(a, b);
     expect(b.usage(usage).offset).toBe("00:50");
 
-    a.controller.undo();
+    a.controller.history.undo();
     await together(a, b);
 
     expect(a.usage(usage).offset).toBe("00:10");
@@ -395,7 +395,7 @@ describe("Undo with others in the fight", () => {
     await together(a, b);
     expect(b.holders.bossAttacks.get(id).pinned).toBe(true);
 
-    a.controller.undo();
+    a.controller.history.undo();
     await together(a, b);
 
     expect(a.holders.bossAttacks.get(id).pinned).toBe(false);
@@ -413,7 +413,7 @@ describe("Undo with others in the fight", () => {
     const ofB = b.use(war, "Rampart", "0:10");
     await together(a, b);
 
-    a.controller.undo();
+    a.controller.history.undo();
     await together(a, b);
 
     expect(a.holders.jobs.get(war)).toBeUndefined();
@@ -438,7 +438,7 @@ describe("Undo with others in the fight", () => {
     await together(a, b);
     expect(b.holders.jobs.get(war)).toBeUndefined();
 
-    a.controller.undo();
+    a.controller.history.undo();
     await together(a, b);
 
     expect(b.holders.jobs.get(war).stats.hp).toBe(120000);
@@ -459,7 +459,7 @@ describe("Undo with others in the fight", () => {
     await together(a, b);
 
     // A takes its move back while B moves the usage, neither knows of the other yet
-    a.controller.undo();
+    a.controller.history.undo();
     b.move(usage, "1:30");
     await b.peer.arrive();
     await a.peer.arrive();
@@ -523,7 +523,7 @@ describe("Clients that follow one fight, whatever happens in between", () => {
       client.move(pick(attacks).id, offset());
     } else if (roll < 0.8 && attacks.length) {
       const attack = pick(attacks);
-      c.combineAndExecute([
+      c.history.combineAndExecute([
         new ChangeBossAttackCommand(attack.id, { ...attack.attack, color: pick(colors) }, rnd() < 0.3),
       ]);
     } else if (roll < 0.83 && attacks.length) {
@@ -547,9 +547,9 @@ describe("Clients that follow one fight, whatever happens in between", () => {
     } else if (roll < 0.92 && downtimes.length) {
       c.removeDownTime(pick(downtimes).id);
     } else if (roll < 0.97) {
-      c.undo();
+      c.history.undo();
     } else {
-      c.redo();
+      c.history.redo();
     }
   }
 
@@ -668,13 +668,13 @@ describe("Undo with others in the fight, for every kind of change", () => {
     expect(after).not.toBe(before);
     expect(b.state()).toBe(after);
 
-    a.controller.undo();
+    a.controller.history.undo();
     await together(a, b);
     expect(a.state()).toBe(before);
     expect(b.state()).toBe(before);
     expect(loaded(server)).toBe(before);
 
-    a.controller.redo();
+    a.controller.history.redo();
     await together(a, b);
     expect(a.state()).toBe(after);
     expect(b.state()).toBe(after);
@@ -725,7 +725,7 @@ describe("Undo with others in the fight, for every kind of change", () => {
     await undone(a, b, server, () => (id = a.attack("Buster", "0:15")));
     await undone(a, b, server, () => a.move(id, "0:45"));
     await undone(a, b, server, () =>
-      a.controller.combineAndExecute([
+      a.controller.history.combineAndExecute([
         new ChangeBossAttackCommand(
           id,
           { ...a.holders.bossAttacks.get(id).attack, color: "red", tags: ["Tank Buster"] },
@@ -742,7 +742,7 @@ describe("Undo with others in the fight, for every kind of change", () => {
     a.attack("Raidwide", "1:15");
     a.attack("Other", "2:15");
     await undone(a, b, server, () =>
-      a.controller.combineAndExecute([
+      a.controller.history.combineAndExecute([
         new ChangeBossAttackCommand(
           first,
           { ...a.holders.bossAttacks.get(first).attack, color: "blue" },
@@ -823,7 +823,7 @@ describe("The settings a new plan starts with", () => {
     expect(b.holders.shieldsCarryOver).toBe(true);
     expect(new FightClient(server, "loader").load().holders.shieldsCarryOver).toBe(true);
 
-    a.controller.undo();
+    a.controller.history.undo();
     await together(a, b);
     expect(a.holders.shieldsCarryOver).toBe(true);
     expect(b.holders.shieldsCarryOver).toBe(true);
@@ -853,7 +853,7 @@ describe("A change that does not fit the fight any more", () => {
     expect(loaded(server)).toBe(a.state());
 
     // taking it back brings back what it removed, here the one usage
-    b.controller.undo();
+    b.controller.history.undo();
     await together(a, b);
 
     expect(a.usage(second)).toBeDefined();
@@ -878,7 +878,7 @@ describe("A change that does not fit the fight any more", () => {
     expect(b.usage(usage)).toBeUndefined();
 
     const stored = server.of(fight).length;
-    b.controller.undo();
+    b.controller.history.undo();
     await together(a, b);
 
     // nothing came back and nothing was sent
@@ -908,7 +908,7 @@ describe("A fight stored by a version before undo was a matter of each client", 
     // the move was taken back, the usage was taken back and added again
     expect(client.usage(usage).offset).toBe("00:10");
     // and none of that is for this client to undo
-    expect(client.controller.canUndo).toBe(false);
-    expect(client.controller.canRedo).toBe(false);
+    expect(client.controller.history.canUndo).toBe(false);
+    expect(client.controller.history.canRedo).toBe(false);
   });
 });

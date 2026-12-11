@@ -331,7 +331,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
       get copiedAttacks() {
         return page.fightLineController?.copiedAttacks || 0;
       },
-      execute: (commands) => this.fightLineController.combineAndExecute(commands),
+      execute: (commands) => this.fightLineController.history.combineAndExecute(commands),
       editAttack: (id) => this.fightLineController.updateBossAttack(id),
       newAttack: (offset) => this.openNewAttack(offset),
       addAbility: (ability, at) =>
@@ -451,7 +451,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
         this.settingsService,
         this.visStorage.presenter
       );
-    this.fightLineController.commandExecuted.subscribe((op: ILocalOp) => {
+    this.fightLineController.history.commandExecuted.subscribe((op: ILocalOp) => {
       // it is stored and the others who follow the fight get it
       this.sync.submit(op);
       this.scheduleRefresh();
@@ -849,7 +849,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
                 this.legendHint = this.tpl.getLegendHint();
                 this.resizeHandler();
                 this.tplExecutedSub = this.tpl.onExecuted.subscribe((data) => {
-                  this.fightLineController.combineAndExecute([data]);
+                  this.fightLineController.history.combineAndExecute([data]);
                 });
                 this.loadTable();
                 loaded?.();
@@ -1331,21 +1331,21 @@ export class TableViewComponent implements OnInit, OnDestroy {
   }
 
   get canUndo(): boolean {
-    return !!this.fightLineController?.canUndo;
+    return !!this.fightLineController?.history.canUndo;
   }
 
   get canRedo(): boolean {
-    return !!this.fightLineController?.canRedo;
+    return !!this.fightLineController?.history.canRedo;
   }
 
   // Undo and redo are for what was done on this page; the table follows through
   // commandExecuted, as for any change.
   undo() {
-    this.fightLineController.undo();
+    this.fightLineController.history.undo();
   }
 
   redo() {
-    this.fightLineController.redo();
+    this.fightLineController.history.redo();
   }
 
   // ---------------------------------------------------------------------------
@@ -1532,7 +1532,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
       itemId
     );
     if (at) {
-      this.fightLineController.combineAndExecute([new MoveCommand(itemId, at)]);
+      this.fightLineController.history.combineAndExecute([new MoveCommand(itemId, at)]);
     }
   }
 
@@ -1548,7 +1548,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
       "Anonymous";
 
     return this.sync.open(this.fightId, name, {
-      applyRemote: (data) => this.fightLineController.applyRemote(data),
+      applyRemote: (data) => this.fightLineController.history.applyRemote(data),
       changed: () => this.scheduleRefresh(),
       active: (user) => this.ping(user, false),
       reload: (reason) => this.reloadFight(reason),

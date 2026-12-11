@@ -232,7 +232,7 @@ describe("not healed before a hit", () => {
     const { controller, second, barOf } = setUp();
 
     controller.clickHpBar(barOf("WHM"), false);
-    controller.undo();
+    controller.history.undo();
     expect(second.attack.notHealed).toBeUndefined();
   });
 

@@ -26,7 +26,7 @@ describe("ChangeJobStats", () => {
     controller.setJobStats(id, { hp: 1 });
     controller.setJobStats(id, { hp: 2, tenacity: 3 });
 
-    controller.undo();
+    controller.history.undo();
 
     expect(stats()).toEqual({ hp: 1 });
   });

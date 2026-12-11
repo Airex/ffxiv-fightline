@@ -50,7 +50,7 @@ describe("Adding follow-up abilities automatically", () => {
     expect(ast.uses()).toEqual(["Neutral Sect 01:00", "Sun Sign 01:15"]);
     expect(sch.uses()).toEqual(["Summon Seraph 01:00", "Consolation 01:11"]);
 
-    whm.c.undo();
+    whm.c.history.undo();
     expect(whm.uses()).toEqual([]);
   });
 
@@ -79,7 +79,7 @@ describe("Adding follow-up abilities automatically", () => {
 
     expect(p.uses()).toEqual([]);
 
-    p.c.undo();
+    p.c.history.undo();
     expect(p.uses()).toEqual(["Temperance 01:00", "Divine Caress 01:15"]);
   });
 

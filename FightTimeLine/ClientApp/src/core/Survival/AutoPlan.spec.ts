@@ -274,10 +274,10 @@ describe("applying an auto-plan", () => {
     expect(uses.every(isAutoUse)).toBe(true);
     expect(p.holders.autoPlan).toEqual({ settings: { ...defaultAutoPlanSettings(), margin: 7 }, excludedPlayers: ["WHM"] });
 
-    p.controller.undo();
+    p.controller.history.undo();
     expect(p.holders.itemUsages.getAll().map((u) => u.id)).toEqual(mine);
     expect(p.holders.autoPlan).toBeNull();
-    p.controller.redo();
+    p.controller.history.redo();
     expect(p.holders.itemUsages.getAll().length).toBe(result.add.length);
     expect(p.holders.autoPlan.settings.margin).toBe(7);
   });

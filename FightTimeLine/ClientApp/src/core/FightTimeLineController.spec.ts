@@ -89,7 +89,7 @@ describe("FightTimeLineController boss attacks", () => {
     expect(attack.offset).toBe("00:11");
     expect(attack.attack.tags).toEqual(["Tank Buster"]);
 
-    fightLine.controller.undo();
+    fightLine.controller.history.undo();
     expect(attack.offset).toBe("00:10");
     expect(attack.attack.tags).toEqual(["Tank Buster"]);
   });
@@ -101,7 +101,7 @@ describe("FightTimeLineController boss attacks", () => {
       tags: ["Tank Buster", "Share Damage"],
     });
 
-    fightLine.controller.combineAndExecute([
+    fightLine.controller.history.combineAndExecute([
       new ChangeBossAttackCommand(
         attack.id,
         { ...attack.attack, tags: ["AoE"] },
@@ -117,7 +117,7 @@ describe("FightTimeLineController boss attacks", () => {
     const first = addAttack(fightLine, { name: "Cleave", offset: "0:10" as any });
     const second = addAttack(fightLine, { name: "Cleave", offset: "0:20" as any });
 
-    fightLine.controller.combineAndExecute([
+    fightLine.controller.history.combineAndExecute([
       new ChangeBossAttackCommand(
         first.id,
         { ...first.attack, tags: ["Tank Buster", "Share Damage"] },
@@ -126,7 +126,7 @@ describe("FightTimeLineController boss attacks", () => {
     ]);
     expect(second.attack.tags).toEqual(["Tank Buster", "Share Damage"]);
 
-    fightLine.controller.combineAndExecute([
+    fightLine.controller.history.combineAndExecute([
       new ChangeBossAttackCommand(
         second.id,
         { ...second.attack, tags: ["AoE"] },
@@ -146,7 +146,7 @@ describe("FightTimeLineController boss attacks", () => {
     fightLine.controller.toggleBossAttackPin(attack.id);
     expect(attack.pinned).toBe(true);
 
-    fightLine.controller.undo();
+    fightLine.controller.history.undo();
     expect(attack.pinned).toBe(false);
   });
 
@@ -156,12 +156,12 @@ describe("FightTimeLineController boss attacks", () => {
     const second = addAttack(fightLine, { name: "Foo", offset: "0:20" as any });
     const other = addAttack(fightLine, { name: "Bar", offset: "0:30" as any });
 
-    fightLine.controller.combineAndExecute([
+    fightLine.controller.history.combineAndExecute([
       new ChangeBossAttackCommand(first.id, { ...first.attack, name: "Bar" }, true),
     ]);
     expect([first.attack.name, second.attack.name]).toEqual(["Bar", "Bar"]);
 
-    fightLine.controller.undo();
+    fightLine.controller.history.undo();
 
     expect([first.attack.name, second.attack.name]).toEqual(["Foo", "Foo"]);
     expect(first.offset).toBe("00:10");
@@ -208,7 +208,7 @@ describe("FightTimeLineController.newBossAttack", () => {
     expect(fightLine.holders.bossAttacks.get(added[0]).attack.name).toBe("Opener");
     expect(fightLine.holders.bossAttacks.isEmpty).toBe(false);
 
-    fightLine.controller.undo();
+    fightLine.controller.history.undo();
     expect(fightLine.holders.bossAttacks.isEmpty).toBe(true);
   });
 
@@ -262,7 +262,7 @@ describe("FightTimeLineController ability usages", () => {
     fightLine.controller.moveSelection(1, [usage.id]);
     expect(Utils.formatTime(usage.start)).toBe("00:11");
 
-    fightLine.controller.undo();
+    fightLine.controller.history.undo();
     expect(Utils.formatTime(usage.start)).toBe("00:10");
   });
 
@@ -371,7 +371,7 @@ describe("FightTimeLineController downtimes", () => {
     fightLine.controller.removeDownTime(downtime.id);
     expect(fightLine.holders.bossDownTime.getAll()).toEqual([]);
 
-    fightLine.controller.undo();
+    fightLine.controller.history.undo();
     expect(fightLine.holders.bossDownTime.getAll()[0].comment).toBe("P2 intermission");
   });
 
@@ -426,14 +426,14 @@ describe("FightTimeLineController boss templates", () => {
     fightLine.controller.loadBoss(template("a", { attacks: [attackEntry("Raidwide", "0:10")] }));
     fightLine.controller.loadBoss(template("b", { attacks: [attackEntry("Buster", "0:20")] }));
 
-    fightLine.controller.undo();
+    fightLine.controller.history.undo();
 
     expect(fightLine.controller.data.boss.id).toBe("a");
     const saved = fightLine.controller.createSerializer().serializeBoss();
     expect(saved.id).toBe("a");
     expect(JSON.parse(saved.data).attacks.map((a: any) => a.ability.name)).toEqual(["Raidwide"]);
 
-    fightLine.controller.redo();
+    fightLine.controller.history.redo();
 
     expect(fightLine.controller.data.boss.id).toBe("b");
     expect(fightLine.holders.bossAttacks.getAll().map((a) => a.attack.name)).toEqual(["Buster"]);
@@ -453,11 +453,11 @@ describe("FightTimeLineController boss templates", () => {
 describe("FightTimeLineController undo stack", () => {
   it("does not add an undo step when there is nothing to delete", () => {
     const fightLine = createFightLine();
-    expect(fightLine.controller.canUndo).toBe(false);
+    expect(fightLine.controller.history.canUndo).toBe(false);
 
     fightLine.controller.handleDelete([]);
 
-    expect(fightLine.controller.canUndo).toBe(false);
+    expect(fightLine.controller.history.canUndo).toBe(false);
   });
 
   it("still deletes what is selected, as one undo step", () => {
@@ -467,7 +467,7 @@ describe("FightTimeLineController undo stack", () => {
     fightLine.controller.handleDelete([usage.id]);
     expect(fightLine.holders.itemUsages.getAll()).toEqual([]);
 
-    fightLine.controller.undo();
+    fightLine.controller.history.undo();
     expect(fightLine.holders.itemUsages.getAll().length).toBe(1);
   });
 });
@@ -576,7 +576,7 @@ describe("FightTimeLineController jobs", () => {
 
     expect(fightLine.holders.jobs.getAll().map((j) => j.id)).toEqual(["whm"]);
 
-    fightLine.controller.undo();
+    fightLine.controller.history.undo();
 
     expect(fightLine.holders.jobs.getAll().map((j) => j.id).sort()).toEqual(["sch", "war", "whm"]);
   });
@@ -592,7 +592,7 @@ describe("FightTimeLineController jobs", () => {
 
     expect(fightLine.holders.stances.getAll().map((it) => it.id)).toEqual(["s2"]);
 
-    fightLine.controller.undo();
+    fightLine.controller.history.undo();
 
     expect(fightLine.holders.stances.getAll().map((it) => it.id).sort()).toEqual(["s1", "s2"]);
     const stance = fightLine.holders.stances.get("s1");
@@ -607,7 +607,7 @@ describe("FightTimeLineController jobs", () => {
     addStance(fightLine, "war", "s1");
     addStance(fightLine, "whm", "s2");
 
-    fightLine.controller.undo();
+    fightLine.controller.history.undo();
 
     expect(fightLine.holders.jobs.get("war")).toBeUndefined();
     expect(fightLine.holders.stances.getAll().map((it) => it.id)).toEqual(["s2"]);
@@ -646,7 +646,7 @@ describe("FightTimeLineController.addJobs", () => {
     expect(whm.actorName).toBe("Ann");
     expect(whm.stats.hp).toBeGreaterThan(0);
 
-    controller.undo();
+    controller.history.undo();
 
     expect(holders.jobs.getAll().length).toBe(0);
   });
@@ -683,7 +683,7 @@ describe("FightTimeLineController party and uses", () => {
     expect(fightLine.holders.jobs.getAll().length).toBe(2);
     expect(fightLine.holders.bossAttacks.getAll().length).toBe(1);
 
-    fightLine.controller.undo();
+    fightLine.controller.history.undo();
 
     expect(fightLine.controller.abilityUseCount).toBe(3);
   });
@@ -691,10 +691,10 @@ describe("FightTimeLineController party and uses", () => {
   it("clears nothing, and adds no step to undo, in a plan without uses", () => {
     const fightLine = createFightLine();
     fightLine.controller.addJob("war", "WAR");
-    const canUndo = fightLine.controller.canUndo;
+    const canUndo = fightLine.controller.history.canUndo;
 
     expect(fightLine.controller.clearAbilityUses()).toBe(0);
-    expect(fightLine.controller.canUndo).toBe(canUndo);
+    expect(fightLine.controller.history.canUndo).toBe(canUndo);
   });
 
   it("replaces the party: keeps the jobs members play with their uses, as one step to undo", () => {
@@ -722,7 +722,7 @@ describe("FightTimeLineController party and uses", () => {
     // the warrior is the same job, with its use
     expect(fightLine.holders.itemUsages.get(use.id)).toBeTruthy();
 
-    fightLine.controller.undo();
+    fightLine.controller.history.undo();
 
     expect(jobs(fightLine).sort()).toEqual(before.sort());
     expect(fightLine.holders.itemUsages.get(use.id)).toBeTruthy();
@@ -735,7 +735,7 @@ describe("FightTimeLineController party and uses", () => {
     fightLine.controller.replaceParty([{ name: "WHM", actorName: "Dan" }]);
     expect(fightLine.holders.jobs.getAll()[0].actorName).toBe("Dan");
 
-    fightLine.controller.undo();
+    fightLine.controller.history.undo();
     expect(fightLine.holders.jobs.getAll()[0].actorName).toBe("");
   });
 });

@@ -56,7 +56,7 @@ describe("ChangeBossAttackCommand and who an attack hits", () => {
     expect(attack.attack.tags).toEqual(["Tank Buster"]);
     expect(attack.isTankBuster).toBe(true);
 
-    controller.undo();
+    controller.history.undo();
     expect(attack.hit).toEqual({ pattern: "stack", targets: ["a", "b", "c"] });
     expect(attack.attack.tags).toEqual(["Share Damage"]);
   });

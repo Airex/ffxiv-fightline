@@ -833,13 +833,13 @@ export class FightLineComponent implements OnInit, OnDestroy {
   // Undo and redo are for what was done on this page. The others get what they
   // changed, through commandExecuted like any other change.
   onUndo(): void {
-    this.fightLineController.undo();
+    this.fightLineController.history.undo();
     this.planArea.refresh();
     this.sidepanel.refresh();
   }
 
   onRedo(): void {
-    this.fightLineController.redo();
+    this.fightLineController.history.redo();
     this.planArea.refresh();
     this.sidepanel.refresh();
   }
@@ -1117,10 +1117,10 @@ export class FightLineComponent implements OnInit, OnDestroy {
     this.fightLineController.downtimeChanged.subscribe(() => {
       this.toolsManager.refresh();
     });
-    this.fightLineController.commandExecuted.subscribe((op: ILocalOp) => {
+    this.fightLineController.history.commandExecuted.subscribe((op: ILocalOp) => {
       this.onCommand(op);
     });
-    this.fightLineController.planChanged.subscribe(() => this.scheduleWarnings());
+    this.fightLineController.history.planChanged.subscribe(() => this.scheduleWarnings());
     // the texts the timeline draws (the mitigation curve's), in the language of the moment
     this.fightLineController.translateText = (key, params) => this.translate.instant(key, params);
 
@@ -1160,7 +1160,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
       "Anonymous";
 
     return this.sync.open(this.fightId, name, {
-      applyRemote: (data) => this.fightLineController.applyRemote(data),
+      applyRemote: (data) => this.fightLineController.history.applyRemote(data),
       changed: () => this.planArea.refresh(),
       active: (user) => this.ping(user, false),
       reload: (reason) => this.reloadFight(reason),
@@ -1306,7 +1306,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
     });
 
     dispatcher.on("attacksSetColor").subscribe(({ ids, color }) => {
-      this.fightLineController.combineAndExecute(
+      this.fightLineController.history.combineAndExecute(
         ids
           .filter((id) => this.visStorage.holders.bossAttacks.get(id))
           .map((id) => {
@@ -1424,13 +1424,13 @@ export class FightLineComponent implements OnInit, OnDestroy {
     });
 
     dispatcher.on("fillJobAbility").subscribe((value) => {
-      this.fightLineController.combineAndExecute(
+      this.fightLineController.history.combineAndExecute(
         this.fightLineController.fillAbility(value)
       );
     });
 
     dispatcher.on("fillJob").subscribe((value) => {
-      this.fightLineController.combineAndExecute(
+      this.fightLineController.history.combineAndExecute(
         this.fightLineController.fillJob(value)
       );
     });

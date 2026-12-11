@@ -52,7 +52,7 @@ describe("TableActions", () => {
       get copiedAttacks() {
         return c.copiedAttacks;
       },
-      execute: (commands) => c.combineAndExecute(commands),
+      execute: (commands) => c.history.combineAndExecute(commands),
       editAttack: (id) => calls.push("edit " + id),
       newAttack: (offset) => calls.push("new " + offset),
       addAbility: (ability, time) =>
@@ -129,7 +129,7 @@ describe("TableActions", () => {
     it("duplicate an attack at the same time, as one step to undo", () => {
       duplicateAttackAction.run({ attack: attack("A") }, host);
       expect(names()).toEqual(["00:10 A", "00:10 A", "00:30 B"]);
-      c.undo();
+      c.history.undo();
       expect(names()).toEqual(["00:10 A", "00:30 B"]);
     });
 
@@ -233,7 +233,7 @@ describe("TableActions", () => {
       attackTimeEditor.save(target, parsed.value, host);
 
       expect(names()).toEqual(["01:05 A"]);
-      c.undo();
+      c.history.undo();
       expect(names()).toEqual(["00:10 A"]);
     });
 
@@ -252,9 +252,9 @@ describe("TableActions", () => {
       const target = { attack: attack("A") };
       attackTimeEditor.save(target, "00:10", host);
       attackNameEditor.save(target, "A", host);
-      expect(c.canUndo).toBe(true); // adding the attack
-      c.undo();
-      expect(c.canUndo).toBe(false);
+      expect(c.history.canUndo).toBe(true); // adding the attack
+      c.history.undo();
+      expect(c.history.canUndo).toBe(false);
     });
   });
 
