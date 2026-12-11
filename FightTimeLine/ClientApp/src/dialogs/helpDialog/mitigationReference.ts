@@ -76,7 +76,7 @@ function jobReference(job: IJob, lang: string, t: Translate): string {
   };
   const rows = abilities.map((a) =>
     row([
-      (a.icon ? `![](${a.icon}) ` : "") + translated(a),
+      (a.icon ? `![](${markdownUrl(a.icon)}) ` : "") + translated(a),
       String(a.levelAcquired || 1),
       recast(a, t, translated),
       effects(a, t, translated),
@@ -171,6 +171,14 @@ function effect(d: EffectInfo, s: IAbilityStatus, hasTarget: boolean, t: Transla
   const text = t(key, { value: d.value, potency: s.potency ? Math.round((s.potency * d.value) / 100) : undefined });
   const who = d.target === "party" ? "party" : d.target === "solo" && hasTarget ? "target" : "self";
   return t(K.who, { effect: text, who: t(WHO_KEYS[who]) });
+}
+
+/**
+ * A URL a markdown link can hold: a space or a parenthesis would end it, as in the icon folder
+ * "Dark Knight". Already encoded parts, as "Living%20Dead", stay as they are.
+ */
+export function markdownUrl(url: string): string {
+  return url.replace(/ /g, "%20").replace(/\(/g, "%28").replace(/\)/g, "%29");
 }
 
 /** A markdown table row; a | in a cell would end it. */
