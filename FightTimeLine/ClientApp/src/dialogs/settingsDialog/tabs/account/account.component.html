@@ -1,0 +1,11 @@
+<section class="group">
+  <p class="signed-in">{{ "component.toolbar.signedInAs" | translate: { name: username } }}</p>
+</section>
+
+<section class="group danger" aria-labelledby="settings-delete-account">
+  <h4 class="group-title" id="settings-delete-account">{{ "dialog.settings.tabs.account.deleteTitle" | translate }}</h4>
+  <p class="hint">{{ "dialog.settings.tabs.account.deleteHint" | translate }}</p>
+  <button nz-button nzDanger type="button" class="delete" (click)="deleteAccount()">
+    <i nz-icon nzType="user-delete" aria-hidden="true"></i><span>{{ "dialog.settings.tabs.account.delete" | translate }}</span>
+  </button>
+</section>

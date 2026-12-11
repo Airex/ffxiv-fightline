@@ -1,0 +1,207 @@
+@{
+    Layout = "_LegalLayout";
+    var contact = ViewData["Contact"] as string;
+}
+<h1>Privacy policy</h1>
+<p class="effective">Effective @ViewData["Effective"]</p>
+
+<div class="summary">
+    <p><strong>In short</strong></p>
+    <ul>
+        <li>You can plan fights without an account. An account keeps only a user name, a hashed password and, if you sign in with Google, a Google account number. There is no email address, real name or payment data.</li>
+        <li>Your plans are stored so that you and the people you share the link with can open them.</li>
+        <li>Google Analytics runs only if you allow it. You can change your mind at any time under <em>Help → Cookie settings</em>.</li>
+        <li>You can delete your account and everything it made yourself, under <em>Settings → Account → Delete account</em>.</li>
+        <li>Nothing is sold, and there are no ads.</li>
+    </ul>
+</div>
+
+<h2 id="who">1. Who runs this site</h2>
+<p>
+    Fight Time Line (<a href="https://ffxiv-fightline.com">ffxiv-fightline.com</a>) is a free, non-commercial fan
+    tool for planning FINAL FANTASY XIV fights. It is run by @ViewData["Operator"], a private individual, who is
+    the controller of the personal data described here (“we”, “us”).
+</p>
+<p>Write to <a href="mailto:@contact">@contact</a> about anything in this policy, including to use your rights (section 9).</p>
+
+<h2 id="what">2. What we process, why, and on what basis</h2>
+<table>
+    <thead><tr><th>Data</th><th>Why</th><th>Legal basis (GDPR Art. 6(1))</th></tr></thead>
+    <tbody>
+        <tr>
+            <td><strong>Account</strong>: the user name you choose, your password (stored only as a PBKDF2 hash),
+                and, if you use Sign in with Google, the account number Google gives your Google account (its “subject”).
+                We do not receive or keep your Google email, name or picture.</td>
+            <td>To sign you in and to show who owns a plan or boss template.</td>
+            <td>(b) contract: providing the service you signed up for.</td>
+        </tr>
+        <tr>
+            <td><strong>Plans and boss templates</strong> you save, with your user name and the dates they were made and changed.</td>
+            <td>To keep your work and open it again.</td>
+            <td>(b) contract.</td>
+        </tr>
+        <tr>
+            <td><strong>Edit history</strong> of a plan: every change, with the user name of whoever made it (if signed in) and the time.</td>
+            <td>To let several people edit a plan live and keep it in step.</td>
+            <td>(b) contract.</td>
+        </tr>
+        <tr>
+            <td><strong>Live editing sessions</strong>: the name you show to others, your connection and the plan you have open.</td>
+            <td>To show who else is editing the plan.</td>
+            <td>(b) contract.</td>
+        </tr>
+        <tr>
+            <td><strong>Character names from FF Logs</strong>: when you import a fight from an FF Logs report, the plan keeps the
+                in-game names of the players in that report, if you save it.</td>
+            <td>To label each job in the plan as it was in the log.</td>
+            <td>(f) legitimate interests: making the imported plan readable. The names already appear in the public
+                FF Logs report. See section 5.</td>
+        </tr>
+        <tr>
+            <td><strong>Server logs</strong>: errors, and sign-in and registration events with the user name. The hosting
+                network also handles IP addresses to deliver the pages.</td>
+            <td>To keep the site running and secure, and to find faults.</td>
+            <td>(f) legitimate interests: security and operation.</td>
+        </tr>
+        <tr>
+            <td><strong>Error reports</strong> from your browser (section 4, Sentry): the error, the page address, browser and
+                system type, and your IP address.</td>
+            <td>To find and fix faults.</td>
+            <td>(f) legitimate interests: a working service.</td>
+        </tr>
+        <tr>
+            <td><strong>Spam check</strong> when you create an account with a password (section 4, Google reCAPTCHA).</td>
+            <td>To keep bots from creating accounts.</td>
+            <td>(f) legitimate interests: security.</td>
+        </tr>
+        <tr>
+            <td><strong>Usage statistics</strong> (section 4, Google Analytics): pages visited, time, device and browser type,
+                approximate location, and an analytics cookie.</td>
+            <td>To see which features are used and improve them.</td>
+            <td>(a) consent. It runs only after you choose <em>Allow analytics</em>.</td>
+        </tr>
+    </tbody>
+</table>
+<p>We do not sell personal data, show ads, build profiles of you, or make automated decisions that affect you.</p>
+
+<h2 id="browser">3. What stays in your browser</h2>
+<p>
+    The site saves some things in your browser's local storage. They are not sent to us except where noted:
+    your sign-in token (sent with your requests, and valid for 14 days), language, theme, settings, presets, saved
+    parties, the FF Logs character you enter in Settings, the list of recent plans, panel sizes, the copy-and-paste
+    buffer of boss attacks, and your choice about analytics. These are needed for the features you use, so they do
+    not need consent. Signing out removes the token. Clearing your browser's site data removes everything.
+</p>
+<p>
+    The only cookies are Google Analytics cookies (<code>_ga</code> and <code>_ga_*</code>), and they are set only if
+    you allow analytics.
+</p>
+
+<h2 id="others">4. Who else receives data</h2>
+<p>We use these providers. Each gets only what its part needs.</p>
+<table>
+    <thead><tr><th>Provider</th><th>What for</th><th>What it receives</th></tr></thead>
+    <tbody>
+        <tr>
+            <td>Amazon Web Services, Inc. (USA)</td>
+            <td>Hosting of the site and its database.</td>
+            <td>Everything the site stores, as our processor.</td>
+        </tr>
+        <tr>
+            <td>Functional Software, Inc. (Sentry, USA)</td>
+            <td>Error reports from the browser.</td>
+            <td>The error, the page address (which may hold a plan's id), browser and system type, and IP address.</td>
+        </tr>
+        <tr>
+            <td>Google (Google Ireland Ltd. for users in the EEA, the UK and Switzerland; Google LLC elsewhere)</td>
+            <td>Google Analytics, through Google Tag Manager, only with your consent. Sign in with Google, only if you use it.
+                reCAPTCHA on the sign-up form.</td>
+            <td>Analytics: see section 2. Google says it does not log or store IP addresses of EU, UK and Swiss users.
+                Sign-in: the sign-in dialog loads Google's button from accounts.google.com, so Google sees your IP
+                address when the dialog opens. If you sign in with Google, Google also knows you signed in to this site. reCAPTCHA: your IP address and information about
+                your browser and device. Google's <a href="https://policies.google.com/privacy">Privacy Policy</a> and
+                <a href="https://policies.google.com/terms">Terms of Service</a> apply. Read
+                <a href="https://policies.google.com/technologies/partner-sites">how Google uses information from sites that use its services</a>.</td>
+        </tr>
+        <tr>
+            <td>FF Logs (fflogs.com) and its image server assets.rpglogs.com</td>
+            <td>Importing fights, and boss pictures.</td>
+            <td>Your browser asks them directly, so they see your IP address and the report you open.</td>
+        </tr>
+        <tr>
+            <td>XIVAPI (xivapi.com)</td>
+            <td>Ability tooltips.</td>
+            <td>Your browser asks it directly, so it sees your IP address.</td>
+        </tr>
+    </tbody>
+</table>
+<p>
+    People you give a plan's link to can see the plan, including the user names and character names in it.
+    Anyone can see public boss templates and their owner's user name. A plan's link is hard to guess, but it is not
+    secret: anyone who has the link can open the plan.
+</p>
+<p>We disclose data to authorities only when the law requires it.</p>
+
+<h2 id="named">5. Players named in an imported fight</h2>
+<p>
+    If your character's name appears in a plan someone made from an FF Logs report, it was taken from that public
+    report. Write to us with the name and, if you have it, the plan's link, and we will remove your name from
+    plans stored with us. You can also ask FF Logs about the report itself.
+</p>
+
+<h2 id="international">6. Transfers outside the EEA and the UK</h2>
+<p>
+    Our servers and the providers above are in the United States. Where the GDPR applies, transfers rely on the
+    EU–US Data Privacy Framework for providers certified under it, and otherwise on the European Commission's
+    standard contractual clauses in the providers' data processing terms.
+</p>
+
+<h2 id="retention">7. How long we keep data</h2>
+<table>
+    <thead><tr><th>Data</th><th>Kept</th></tr></thead>
+    <tbody>
+        <tr><td>Account</td><td>Until you delete it.</td></tr>
+        <tr><td>Plans, boss templates and their edit history</td><td>Until you delete them or your account. Plans saved without an account are kept until we are asked to remove them.</td></tr>
+        <tr><td>Your edits in other people's plans</td><td>As long as their plan exists. When you delete your account, your name is removed from them.</td></tr>
+        <tr><td>Live editing sessions</td><td>While you are connected; the record of who had a plan open is deleted with the plan or your account.</td></tr>
+        <tr><td>Server logs</td><td>Up to 30 days.</td></tr>
+        <tr><td>Error reports (Sentry)</td><td>Up to 90 days.</td></tr>
+        <tr><td>Google Analytics data</td><td>2 months, then deleted by Google.</td></tr>
+        <tr><td>Sign-in token in your browser</td><td>14 days, or until you sign out.</td></tr>
+    </tbody>
+</table>
+
+<h2 id="security">8. Security</h2>
+<p>
+    The site is served only over HTTPS. Passwords are stored only as salted PBKDF2 hashes. Access to the servers
+    and the database is limited to the person running the site. No system is perfectly secure. If a breach puts
+    your data at risk, we will tell you and, where the law requires it, the supervisory authority.
+</p>
+
+<h2 id="rights">9. Your rights</h2>
+<p>Where the GDPR or the UK GDPR applies, you have the right to:</p>
+<ul>
+    <li><strong>access</strong> your data and get a copy of it,</li>
+    <li><strong>correct</strong> it,</li>
+    <li><strong>erase</strong> it. You can delete your account and everything it made yourself, under <em>Settings → Account → Delete account</em>, and you can delete single plans and templates at any time,</li>
+    <li><strong>restrict</strong> or <strong>object to</strong> processing based on legitimate interests,</li>
+    <li><strong>portability</strong>. You can export any plan from its menu, and we can send you your data on request,</li>
+    <li><strong>withdraw consent</strong> to analytics at any time under <em>Help → Cookie settings</em>. This does not affect what happened before,</li>
+    <li><strong>complain</strong> to a data protection supervisory authority, in particular in the country where you live.</li>
+</ul>
+<p>
+    Write to <a href="mailto:@contact">@contact</a>, from an address we can link to your request, and tell us your
+    user name. We answer within one month. We may ask you to prove the account is yours, for example by signing in.
+</p>
+
+<h2 id="children">10. Children</h2>
+<p>
+    Fight Time Line is not meant for children. You must be at least 16 to create an account. If you think a child
+    has given us personal data, write to us and we will delete it.
+</p>
+
+<h2 id="changes">11. Changes to this policy</h2>
+<p>
+    When this policy changes, the date at the top changes, and important changes are announced in the app's
+    <em>What's new</em>. Where a change needs your consent, we will ask for it.
+</p>

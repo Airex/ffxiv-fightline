@@ -1,0 +1,88 @@
+@{
+    var page = ViewData["Page"] as string;
+    string Current(string name) => name == page ? "page" : null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="index, follow" />
+    <title>@ViewData["Title"] · Fight Time Line</title>
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <script>
+        // the theme the app was set to; no other script runs on these pages
+        try { if (localStorage.getItem("theme") === "dark") document.documentElement.className = "dark"; } catch (e) { }
+    </script>
+    <style>
+        :root {
+            --bg: #f6f7f9; --card: #fff; --text: #1f2329; --muted: #5b6370; --line: #e3e6ea;
+            --accent: #2f6fdb; --note: #fff7e0; --note-line: #f0d68a;
+        }
+        :root.dark {
+            --bg: #15171b; --card: #1d2026; --text: #e4e7ec; --muted: #9aa3b0; --line: #2d323a;
+            --accent: #7aa7ff; --note: #2a2618; --note-line: #5c4f22;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0; background: var(--bg); color: var(--text);
+            font: 15px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+        a { color: var(--accent); }
+        header.top {
+            position: sticky; top: 0; background: var(--card); border-bottom: 1px solid var(--line);
+            padding: 10px 20px; display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center;
+        }
+        header.top .home { font-weight: 600; color: var(--text); text-decoration: none; margin-right: auto; }
+        header.top nav { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+        header.top nav a { text-decoration: none; color: var(--muted); padding: 2px 0; }
+        header.top nav a[aria-current="page"] { color: var(--text); border-bottom: 2px solid var(--accent); }
+        main { max-width: 780px; margin: 24px auto 40px; padding: 28px 32px; background: var(--card);
+               border: 1px solid var(--line); border-radius: 10px; }
+        h1 { font-size: 28px; line-height: 1.25; margin: 0 0 4px; }
+        h2 { font-size: 20px; margin: 32px 0 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+        h3 { font-size: 16px; margin: 20px 0 6px; }
+        .effective { color: var(--muted); margin: 0 0 20px; }
+        .summary { background: var(--note); border: 1px solid var(--note-line); border-radius: 8px; padding: 12px 16px; }
+        .summary p { margin: 0 0 6px; }
+        .summary ul { margin: 0; padding-left: 20px; }
+        table { width: 100%; border-collapse: collapse; margin: 8px 0 12px; font-size: 14px; }
+        th, td { text-align: left; vertical-align: top; padding: 7px 8px; border-bottom: 1px solid var(--line); }
+        th { color: var(--muted); font-weight: 600; }
+        code { font-size: 13px; }
+        footer.bottom { max-width: 780px; margin: 0 auto 40px; padding: 0 32px; color: var(--muted); font-size: 13px; }
+        @@media (max-width: 640px) {
+            main { margin: 0; border-radius: 0; border-left: 0; border-right: 0; padding: 20px 16px; }
+            table, thead, tbody, tr, th, td { display: block; }
+            thead { display: none; }
+            td { border-bottom: 0; padding: 2px 0; }
+            tr { border-bottom: 1px solid var(--line); padding: 8px 0; }
+            td:first-child { font-weight: 600; }
+        }
+        @@media print {
+            header.top { position: static; }
+            main { border: 0; margin: 0; }
+        }
+    </style>
+</head>
+<body>
+    <header class="top">
+        <a class="home" href="/">← Fight Time Line</a>
+        <nav aria-label="Legal pages">
+            <a href="/privacy" aria-current="@Current("Privacy")">Privacy policy</a>
+            <a href="/terms" aria-current="@Current("Terms")">Terms of use</a>
+            <a href="/legal" aria-current="@Current("Notices")">Legal notices</a>
+        </nav>
+    </header>
+    <main>
+        @RenderBody()
+    </main>
+    <footer class="bottom">
+        <p>
+            Fight Time Line is a free, non-commercial fan project, run by @ViewData["Operator"].
+            Questions: <a href="mailto:@ViewData["Contact"]">@ViewData["Contact"]</a>.
+        </p>
+        <p>FINAL FANTASY XIV © SQUARE ENIX. Fight Time Line is not affiliated with or endorsed by Square Enix.</p>
+    </footer>
+</body>
+</html>

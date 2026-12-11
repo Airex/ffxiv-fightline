@@ -46,3 +46,7 @@ Changez la langue avec le bouton de langue en haut à droite. Pour les logs impo
 ### J'ai trouvé un bug ou j'ai une idée.
 
 Ouvrez **? → Signaler un problème ou une idée sur GitHub** en haut à droite. Un lien vers le plan et les étapes pour reproduire le problème aident beaucoup. N'y publiez pas de données personnelles.
+
+### Comment supprimer mon compte ou mes données ?
+
+Ouvrez **Réglages → Compte → Supprimer le compte…** (la roue dentée en haut à droite ; la section est là tant que vous êtes connecté), puis saisissez à nouveau le nom. Le compte est supprimé avec ses plans, leur historique et ses modèles de boss. Pour supprimer un seul plan, utilisez **Ouvrir un plan enregistré** (**Menu → Charger**). Les cookies de mesure d’audience ne sont utilisés que si vous les autorisez : changez cela sous **? → Paramètres des cookies**. La **politique de confidentialité** (**? → Confidentialité et conditions**, en anglais) indique ce que le site conserve et combien de temps.

@@ -1,0 +1,26 @@
+.delete-account p {
+  margin: 0 0 8px;
+}
+
+.delete-account-list {
+  margin: 0 0 10px;
+  padding-left: 20px;
+}
+
+.delete-account-warning {
+  font-weight: 600;
+  color: #cf1322;
+}
+
+:host-context(body.dark) .delete-account-warning {
+  color: #ff7875;
+}
+
+.delete-account-label {
+  display: block;
+  margin: 12px 0 4px;
+}
+
+.delete-account-error {
+  margin-top: 12px;
+}

@@ -32,6 +32,15 @@ export class AuthenticationMockService implements IAuthenticationService {
     return of(undefined);
   }
 
+  // in development the account is only signed out: the mock has nothing stored to delete
+  deleteAccount(confirm: string): Observable<void> {
+    if (confirm !== this.userName) {
+      throw new Error("The name does not match");
+    }
+    this.logout();
+    return of(undefined);
+  }
+
   logout(): Observable<any> {
     // remove user from local storage to log user out
     this.userName = null;

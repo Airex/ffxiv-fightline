@@ -113,3 +113,10 @@
 .footer .ant-btn + .ant-btn {
   margin-left: 0;
 }
+
+/* links to the terms and the privacy policy, under the form */
+.legal-agree {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: rgba(128, 128, 128, 0.95);
+}

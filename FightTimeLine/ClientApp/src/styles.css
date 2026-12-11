@@ -231,11 +231,21 @@ app,
 .bot-logo {
   z-index: 10000;
   font-size: 12px;
+  line-height: 16px;
   position: fixed;
-  width: 300px;
-  height: 18px;
   bottom: 3px;
   right: 3px;
+  text-align: right;
+}
+
+.bot-logo .credit-author,
+.bot-logo .credit-notice {
+  display: block;
+}
+
+.bot-logo .credit-notice {
+  font-size: 11px;
+  opacity: 0.75;
 }
 
 .bot-logo:hover {
@@ -252,6 +262,16 @@ body:has(planarea) .bot-logo {
   color: var(--tl-muted);
   font-size: 9px;
   line-height: 10px;
+  text-align: left;
+}
+
+body:has(planarea) .bot-logo .credit-notice {
+  font-size: 9px;
+}
+
+/* the home page has the credit and the notices in its footer */
+body:has(home) .bot-logo {
+  display: none;
 }
 
 .ant-tag.tableview {

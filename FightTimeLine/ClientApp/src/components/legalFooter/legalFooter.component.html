@@ -1,0 +1,14 @@
+<footer class="legal-footer">
+  <nav class="legal-links" [attr.aria-label]="'legal.links' | translate">
+    <a href="/privacy" target="_blank" rel="noopener">{{ "legal.privacy" | translate }}</a>
+    <a href="/terms" target="_blank" rel="noopener">{{ "legal.terms" | translate }}</a>
+    <a href="/legal" target="_blank" rel="noopener">{{ "legal.notices" | translate }}</a>
+    <button type="button" class="legal-link-button" (click)="cookieSettings()">{{ "component.toolbar.cookieSettings" | translate }}</button>
+  </nav>
+  <p class="legal-notice">
+    FINAL FANTASY XIV &copy; SQUARE ENIX. {{ "legal.notAffiliated" | translate }} {{ "legal.fflogs" | translate }}
+  </p>
+  <p class="legal-notice">
+    &copy; 2018–{{ year }} Fight Time Line · Designed and developed by Tapko Wild &#64; Raiden · {{ "legal.license" | translate }}
+  </p>
+</footer>

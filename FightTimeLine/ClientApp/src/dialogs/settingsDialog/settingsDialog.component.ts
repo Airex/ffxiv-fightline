@@ -33,6 +33,9 @@ import { SettingsDialogColorTabComponent } from "./tabs/colors/colors.component"
 import { SettingsDialogPresetsTabComponent } from "./tabs/presets/presets.component";
 import { SettingsDialogPartiesTabComponent } from "./tabs/parties/parties.component";
 import { SettingsDialogTeamworkTabComponent } from "./tabs/teamwork/teamwork.component";
+import { SettingsDialogAccountTabComponent } from "./tabs/account/account.component";
+import { authenticationServiceToken } from "../../services/authentication/authentication.service-provider";
+import { IAuthenticationService } from "../../services/authentication/authentication.service-interface";
 import { NzWaveDirective } from "ng-zorro-antd/core/wave";
 import { TranslatePipe } from "@ngx-translate/core";
 
@@ -47,7 +50,7 @@ const PRESETS_KEY = "presets";
     templateUrl: "./settingsDialog.component.html",
     styleUrls: ["./settingsDialog.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [ɵNzTransitionPatchDirective, NzIconDirective, CustomScrollDirective, NzSpaceCompactItemDirective, NzButtonComponent, NzPopconfirmDirective, SettingsDialogMainTabComponent, SettingsDialogFflogsTabComponent, SettingsDialogColorTabComponent, SettingsDialogPresetsTabComponent, SettingsDialogPartiesTabComponent, SettingsDialogTeamworkTabComponent, NzModalFooterDirective, NzWaveDirective, TranslatePipe]
+    imports: [ɵNzTransitionPatchDirective, NzIconDirective, CustomScrollDirective, NzSpaceCompactItemDirective, NzButtonComponent, NzPopconfirmDirective, SettingsDialogMainTabComponent, SettingsDialogFflogsTabComponent, SettingsDialogColorTabComponent, SettingsDialogPresetsTabComponent, SettingsDialogPartiesTabComponent, SettingsDialogTeamworkTabComponent, SettingsDialogAccountTabComponent, NzModalFooterDirective, NzWaveDirective, TranslatePipe]
 })
 export class SettingsDialogComponent {
   readonly sections: SettingsSection[];
@@ -70,9 +73,12 @@ export class SettingsDialogComponent {
     private visStorage: VisStorageService,
     @Inject("DispatcherPayloads") private dispatcher: DispatcherService<DispatcherPayloads>,
     @Inject(gameServiceToken) public gameService: IGameService,
-    @Optional() @Inject(NZ_MODAL_DATA) data?: SettingsDialogData | null) {
+    @Optional() @Inject(NZ_MODAL_DATA) data?: SettingsDialogData | null,
+    @Optional() @Inject(authenticationServiceToken) authenticationService?: IAuthenticationService | null) {
 
-    this.sections = SETTINGS_SECTIONS.filter(s => s.id !== "fflogs" || gameService.showImport);
+    const signedIn = !!authenticationService?.authenticated;
+    this.sections = SETTINGS_SECTIONS.filter(s =>
+      (s.id !== "fflogs" || gameService.showImport) && (s.id !== "account" || signedIn));
     this.active = this.sections.find(s => s.id === data?.section) || this.sections[0];
     this.original = settingsService.load();
     this.draft = cloneSettings(this.original);
@@ -91,6 +97,9 @@ export class SettingsDialogComponent {
   }
 
   sectionDirty(section: SettingsSection): boolean {
+    if (section.id === "account") {
+      return false;
+    }
     if (section.id === "presets") {
       return presetsChanged(this.presets);
     }
@@ -144,6 +153,11 @@ export class SettingsDialogComponent {
   }
 
   cancel(): void {
+    this.dialogRef.destroy();
+  }
+
+  /** The account is gone: the settings close, unsaved changes with them, as the page goes home. */
+  accountDeleted(): void {
     this.dialogRef.destroy();
   }
 

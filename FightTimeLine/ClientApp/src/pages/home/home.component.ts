@@ -32,6 +32,7 @@ import { NzDropdownDirective, NzDropdownMenuComponent } from "ng-zorro-antd/drop
 import { NzTooltipDirective } from "ng-zorro-antd/tooltip";
 import { NzMenuDirective, NzMenuItemComponent } from "ng-zorro-antd/menu";
 import { NzPopconfirmDirective } from "ng-zorro-antd/popconfirm";
+import { LegalFooterComponent } from "../../components/legalFooter/legalFooter.component";
 
 type Activity = Partial<IRecentActivity>;
 type Tab = "device" | "account";
@@ -56,7 +57,7 @@ const ROW_JOBS = 8;
     templateUrl: "./home.component.html",
     styleUrls: ["./home.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [ToolbarComponent, CustomScrollDirective, FormsModule, ɵNzTransitionPatchDirective, NzIconDirective, JobDanceComponent, NgClass, NgTemplateOutlet, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, NzSpinComponent, RouterLink, NzDropdownDirective, NzTooltipDirective, NzDropdownMenuComponent, NzMenuDirective, NzMenuItemComponent, NzPopconfirmDirective, DatePipe, TranslatePipe]
+    imports: [ToolbarComponent, CustomScrollDirective, FormsModule, ɵNzTransitionPatchDirective, NzIconDirective, JobDanceComponent, LegalFooterComponent, NgClass, NgTemplateOutlet, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, NzSpinComponent, RouterLink, NzDropdownDirective, NzTooltipDirective, NzDropdownMenuComponent, NzMenuDirective, NzMenuItemComponent, NzPopconfirmDirective, DatePipe, TranslatePipe]
 })
 export class HomeComponent implements OnInit, OnDestroy {
 

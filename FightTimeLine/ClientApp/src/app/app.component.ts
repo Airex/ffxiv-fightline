@@ -5,13 +5,14 @@ import { LocalStorageService } from 'src/services/LocalStorageService';
 import { RouterOutlet } from '@angular/router';
 import { environment } from "../environments/environment";
 import {TranslateService} from '@ngx-translate/core';
+import { ConsentBannerComponent } from '../components/consentBanner/consentBanner.component';
 
 @Component({
     selector: 'app-root',
     templateUrl: './app.component.html',
     styleUrls: ['./app.component.css'],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [RouterOutlet]
+    imports: [RouterOutlet, ConsentBannerComponent]
 })
 export class AppComponent implements OnInit {
 

@@ -152,6 +152,19 @@ namespace FightTimeLine.DataModels
           public string Password { get; set; }
      }
 
+     /// <summary>Deleting an account: the user types its name again, so that no slip deletes it.</summary>
+     public class DeleteAccountModel
+     {
+          public string Confirm { get; set; }
+     }
+
+     /// <summary>What deleting an account removed.</summary>
+     public class DeleteAccountResult
+     {
+          public int Fights { get; set; }
+          public int Bosses { get; set; }
+     }
+
      /// <summary>The ID token that Sign in with Google gave the page.</summary>
      public class GoogleCredentialModel
      {

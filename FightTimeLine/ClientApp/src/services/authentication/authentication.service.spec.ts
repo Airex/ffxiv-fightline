@@ -1,4 +1,4 @@
-import { firstValueFrom, Observable, of } from "rxjs";
+import { firstValueFrom, Observable, of, throwError } from "rxjs";
 import { AuthenticationService } from "./authentication.service";
 import { LocalStorageService } from "../LocalStorageService";
 import { UserStorageService } from "../UserStorageService";
@@ -91,5 +91,29 @@ describe("AuthenticationService when the token expires", () => {
 
     expect(service.authenticated).toBe(false);
     expect(changes()).toBe(1);
+  });
+});
+
+describe("AuthenticationService deleting the account", () => {
+  beforeEach(() => localStorage.clear());
+
+  it("sends the name typed again with the token of the account, and signs out", async () => {
+    const { service, storage, posts, changes } = setup({ fights: 2, bosses: 1 });
+    storage.set({ username: "Alice", token: validTokenFor("Alice") });
+
+    await firstValueFrom(service.deleteAccount("Alice"));
+
+    expect(posts).toEqual([{ url: "/api/users/deleteAccount", body: { confirm: "Alice" }, options: { headers: { fightService: "true" } } }]);
+    expect(service.authenticated).toBe(false);
+    expect(changes()).toBe(1);
+  });
+
+  it("stays signed in when the server refuses", async () => {
+    const { service, storage } = setup(null);
+    storage.set({ username: "Alice", token: validTokenFor("Alice") });
+    (service as any).http.post = () => throwError(() => new Error("400"));
+
+    await expect(firstValueFrom(service.deleteAccount("alice"))).rejects.toThrow();
+    expect(service.authenticated).toBe(true);
   });
 });

@@ -52,6 +52,12 @@
         <li nz-menu-item (click)="gotoGithub()">
           <i nz-icon nzType="github"></i>{{ "component.toolbar.feedback" | translate }}
         </li>
+        <li nz-menu-item (click)="openPrivacy()">
+          <i nz-icon nzType="file-protect"></i>{{ "component.toolbar.privacy" | translate }}
+        </li>
+        <li nz-menu-item (click)="cookieSettings()">
+          <i nz-icon nzType="safety"></i>{{ "component.toolbar.cookieSettings" | translate }}
+        </li>
       </ul>
     </nz-dropdown-menu>
 
@@ -109,6 +115,12 @@
         </li>
         <li nz-menu-item (click)="gotoGithub()">
           <i nz-icon nzType="github"></i>{{ "component.toolbar.feedback" | translate }}
+        </li>
+        <li nz-menu-item (click)="openPrivacy()">
+          <i nz-icon nzType="file-protect"></i>{{ "component.toolbar.privacy" | translate }}
+        </li>
+        <li nz-menu-item (click)="cookieSettings()">
+          <i nz-icon nzType="safety"></i>{{ "component.toolbar.cookieSettings" | translate }}
         </li>
         <li nz-menu-divider></li>
         <li nz-menu-item (click)="changeTheme()">

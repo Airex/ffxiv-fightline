@@ -1,0 +1,160 @@
+using System;
+using System.IdentityModel.Tokens.Jwt;
+using System.Linq;
+using System.Security.Claims;
+using System.Threading.Tasks;
+using FightTimeLine.Controllers;
+using FightTimeLine.DataLayer;
+using FightTimeLine.DataModels;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging.Abstractions;
+using Xunit;
+
+namespace FightTimeLine.Tests
+{
+     public class AccountDeletionTests
+     {
+          private static readonly Guid AlicePlan = Guid.NewGuid();
+          private static readonly Guid BobPlan = Guid.NewGuid();
+          private static readonly Guid AliceTemplate = Guid.NewGuid();
+          private static readonly Guid BobTemplate = Guid.NewGuid();
+
+          /// <summary>Alice and Bob, each with a plan and a public template; each edited the other's plan.</summary>
+          private static async Task<AuthFixture> TwoUsersAsync()
+          {
+               var fixture = new AuthFixture();
+               await fixture.AddUserWithHashAsync("Alice", "secret");
+               await fixture.AddUserAsync("Bob", googleSubject: "google-bob");
+               await using var context = fixture.NewContext();
+               context.Fights.Add(new FightEntity { Identifier = AlicePlan, Name = "a", UserName = "Alice", Data = "" });
+               context.Fights.Add(new FightEntity { Identifier = BobPlan, Name = "b", UserName = "Bob", Data = "" });
+               context.Bosses.Add(new BossEntity { Identifier = AliceTemplate, Name = "a", UserName = "Alice", IsPrivate = false, Data = "" });
+               context.Bosses.Add(new BossEntity { Identifier = BobTemplate, Name = "b", UserName = "Bob", IsPrivate = false, Data = "" });
+               context.Commands.Add(new CommandEntity { Fight = AlicePlan, UserName = "Alice", Body = "alice in her plan" });
+               context.Commands.Add(new CommandEntity { Fight = AlicePlan, UserName = "Bob", Body = "bob in alice's plan" });
+               context.Commands.Add(new CommandEntity { Fight = BobPlan, UserName = "Alice", Body = "alice in bob's plan" });
+               context.Commands.Add(new CommandEntity { Fight = BobPlan, UserName = "Bob", Body = "bob in his plan" });
+               context.Sessions.Add(new SessionEntity { Fight = AlicePlan, UserName = "Bob" });
+               context.Sessions.Add(new SessionEntity { Fight = BobPlan, UserName = "Alice" });
+               context.Sessions.Add(new SessionEntity { Fight = BobPlan, UserName = "Bob" });
+               await context.SaveChangesAsync();
+               return fixture;
+          }
+
+          private static UsersController SignedIn(AuthFixture fixture, string name)
+          {
+               var httpContext = new DefaultHttpContext();
+               if (name != null)
+                    httpContext.User = new ClaimsPrincipal(new ClaimsIdentity(
+                         new[] { new Claim(JwtRegisteredClaimNames.Sub, name) }, "test"));
+               return new UsersController(fixture.NewContext(), fixture.Passwords, NullLogger<UsersController>.Instance)
+               {
+                    ControllerContext = new ControllerContext { HttpContext = httpContext }
+               };
+          }
+
+          [Fact]
+          public async Task Deleting_an_account_removes_it_and_what_it_made()
+          {
+               var fixture = await TwoUsersAsync();
+
+               var result = await SignedIn(fixture, "Alice").DeleteAccount(new DeleteAccountModel { Confirm = "Alice" });
+
+               var removed = Assert.IsType<DeleteAccountResult>(Assert.IsType<JsonResult>(result).Value);
+               Assert.Equal(1, removed.Fights);
+               Assert.Equal(1, removed.Bosses);
+               using var context = fixture.NewContext();
+               Assert.Equal(new[] { "Bob" }, context.Users.Select(it => it.Name).ToArray());
+               Assert.Equal(new[] { BobPlan }, context.Fights.Select(it => it.Identifier).ToArray());
+               // a public template goes too
+               Assert.Equal(new[] { BobTemplate }, context.Bosses.Select(it => it.Identifier).ToArray());
+               // the history of her plan goes, Bob's edit in it included
+               Assert.DoesNotContain(context.Commands, it => it.Fight == AlicePlan);
+               Assert.Equal(new[] { BobPlan }, context.Sessions.Select(it => it.Fight).Distinct().ToArray());
+               Assert.DoesNotContain(context.Sessions, it => it.UserName == "Alice");
+          }
+
+          [Fact]
+          public async Task Edits_in_the_plans_of_others_stay_without_the_name()
+          {
+               var fixture = await TwoUsersAsync();
+
+               await SignedIn(fixture, "Alice").DeleteAccount(new DeleteAccountModel { Confirm = "Alice" });
+
+               using var context = fixture.NewContext();
+               var bobsHistory = context.Commands.Where(it => it.Fight == BobPlan).OrderBy(it => it.Id).ToArray();
+               Assert.Equal(new[] { "alice in bob's plan", "bob in his plan" }, bobsHistory.Select(it => it.Body).ToArray());
+               Assert.Equal(new string[] { null, "Bob" }, bobsHistory.Select(it => it.UserName).ToArray());
+          }
+
+          [Fact]
+          public async Task A_deleted_account_cannot_sign_in_again()
+          {
+               var fixture = await TwoUsersAsync();
+
+               await SignedIn(fixture, "Alice").DeleteAccount(new DeleteAccountModel { Confirm = "Alice" });
+               var login = await fixture.TokenController().CreateToken(new LoginModel { Username = "Alice", Password = "secret" });
+
+               Assert.IsAssignableFrom<UnauthorizedResult>(login);
+          }
+
+          [Fact]
+          public async Task Deleting_an_account_with_Google_forgets_the_Google_account()
+          {
+               var fixture = await TwoUsersAsync();
+
+               await SignedIn(fixture, "Bob").DeleteAccount(new DeleteAccountModel { Confirm = "Bob" });
+
+               Assert.DoesNotContain(fixture.Users(), it => it.GoogleSubject == "google-bob");
+          }
+
+          [Theory]
+          [InlineData(null)]
+          [InlineData("")]
+          [InlineData("alice")]
+          [InlineData("Bob")]
+          public async Task Without_the_name_typed_again_nothing_is_deleted(string confirm)
+          {
+               var fixture = await TwoUsersAsync();
+
+               var result = await SignedIn(fixture, "Alice").DeleteAccount(new DeleteAccountModel { Confirm = confirm });
+
+               Assert.IsType<BadRequestResult>(result);
+               using var context = fixture.NewContext();
+               Assert.Equal(2, context.Users.Count());
+               Assert.Equal(2, context.Fights.Count());
+               Assert.Equal(4, context.Commands.Count());
+          }
+
+          [Fact]
+          public async Task Without_a_sign_in_nothing_is_deleted()
+          {
+               var fixture = await TwoUsersAsync();
+
+               var result = await SignedIn(fixture, null).DeleteAccount(new DeleteAccountModel { Confirm = "Alice" });
+
+               Assert.IsType<UnauthorizedResult>(result);
+               Assert.Equal(2, fixture.Users().Length);
+          }
+
+          [Fact]
+          public async Task A_token_of_an_account_already_gone_deletes_nothing()
+          {
+               var fixture = await TwoUsersAsync();
+
+               var result = await SignedIn(fixture, "Carol").DeleteAccount(new DeleteAccountModel { Confirm = "Carol" });
+
+               Assert.IsType<UnauthorizedResult>(result);
+               Assert.Equal(2, fixture.Users().Length);
+          }
+
+          [Fact]
+          public void Deleting_needs_a_sign_in()
+          {
+               var method = typeof(UsersController).GetMethod(nameof(UsersController.DeleteAccount));
+
+               Assert.NotEmpty(method.GetCustomAttributes(typeof(Microsoft.AspNetCore.Authorization.AuthorizeAttribute), true));
+          }
+     }
+}

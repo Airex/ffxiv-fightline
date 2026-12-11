@@ -93,6 +93,12 @@
     </div>
   </form>
 
+  <p class="legal-agree">
+    {{ "legal.agree" | translate }}
+    <a href="/terms" target="_blank" rel="noopener">{{ "legal.terms" | translate }}</a>,
+    <a href="/privacy" target="_blank" rel="noopener">{{ "legal.privacy" | translate }}</a>
+  </p>
+
   @if (failure) {
     <nz-alert nzType="error" nzShowIcon role="alert" [nzMessage]="failure | translate"></nz-alert>
   }
