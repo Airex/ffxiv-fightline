@@ -1,8 +1,8 @@
 import { IFight } from "../../core/Models";
 import { filterPlans, isPlainClick, lastChange, planRows } from "./fightLoad.model";
 
-const fight = (id: string, name: string, created?: string, modified?: string, isDraft = false) =>
-  ({ id, name, dateCreated: created, dateModified: modified, isDraft }) as unknown as IFight;
+const fight = (id: string, name: string, created?: string, modified?: string) =>
+  ({ id, name, dateCreated: created, dateModified: modified }) as unknown as IFight;
 
 describe("planRows", () => {
   it("lists the last changed plan first", () => {
@@ -32,9 +32,9 @@ describe("planRows", () => {
   });
 
   it("takes dates that cannot be read as missing, and leaves out plans without an id", () => {
-    const rows = planRows([fight("a", " Plan ", "nonsense", undefined, true), fight("", "Lost"), null]);
+    const rows = planRows([fight("a", " Plan ", "nonsense"), fight("", "Lost"), null]);
 
-    expect(rows).toEqual([{ id: "a", name: "Plan", isDraft: true, created: null, updated: null }]);
+    expect(rows).toEqual([{ id: "a", name: "Plan", created: null, updated: null }]);
     expect(lastChange(rows[0])).toBe(0);
   });
 

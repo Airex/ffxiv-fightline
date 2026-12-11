@@ -15,7 +15,6 @@ import { CustomScrollDirective } from "../../helpers/customScroll.directive";
 import { NzSpinComponent } from "ng-zorro-antd/spin";
 import { NzButtonComponent } from "ng-zorro-antd/button";
 import { NzWaveDirective } from "ng-zorro-antd/core/wave";
-import { NzTagComponent } from "ng-zorro-antd/tag";
 import { NzPopconfirmDirective } from "ng-zorro-antd/popconfirm";
 import { DatePipe } from "@angular/common";
 import { TranslatePipe } from "@ngx-translate/core";
@@ -29,7 +28,7 @@ import { TranslatePipe } from "@ngx-translate/core";
     templateUrl: "./fightLoadDialog.component.html",
     styleUrls: ["./fightLoadDialog.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [ɵNzTransitionPatchDirective, NzIconDirective, NzSpaceCompactItemDirective, NzInputWrapperComponent, NzInputPrefixDirective, NzInputDirective, FormsModule, NzAlertComponent, CustomScrollDirective, NzSpinComponent, NzButtonComponent, NzWaveDirective, NzTagComponent, NzPopconfirmDirective, NzModalFooterDirective, DatePipe, TranslatePipe]
+    imports: [ɵNzTransitionPatchDirective, NzIconDirective, NzSpaceCompactItemDirective, NzInputWrapperComponent, NzInputPrefixDirective, NzInputDirective, FormsModule, NzAlertComponent, CustomScrollDirective, NzSpinComponent, NzButtonComponent, NzWaveDirective, NzPopconfirmDirective, NzModalFooterDirective, DatePipe, TranslatePipe]
 })
 export class FightLoadDialogComponent implements OnInit, AfterViewInit, OnDestroy {
   plans: PlanRow[] = [];

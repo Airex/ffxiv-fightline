@@ -118,11 +118,6 @@
   white-space: nowrap;
 }
 
-.draft {
-  flex: none;
-  margin: 0;
-}
-
 .plan-date {
   font-size: 12px;
   opacity: 0.65;

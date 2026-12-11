@@ -521,11 +521,6 @@ time + .meta-item::before {
   background: color-mix(in srgb, var(--dps) 8%, transparent);
 }
 
-.badge-draft {
-  color: var(--ink-soft);
-  border-style: dashed;
-}
-
 .row-actions {
   display: flex;
   gap: 2px;

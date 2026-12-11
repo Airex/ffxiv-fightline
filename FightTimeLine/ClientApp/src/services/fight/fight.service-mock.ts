@@ -233,8 +233,9 @@ export class FightsMockService implements IFightService {
     return of(fight);
   }
 
+  /** Like the server: the user's saved plans, not the drafts. */
   getFightsForUser(): Observable<IFight[]> {
-    return of([
+    const fights = [
       {
         id: "1",
         name: "dummy fight 1",
@@ -323,7 +324,8 @@ export class FightsMockService implements IFightService {
         isDraft: true,
         game: "ffxiv",
       } as IFight,
-    ]);
+    ];
+    return of(fights.filter((f) => !f.isDraft));
   }
 
   removeFights(_: any[]): Observable<any> {
