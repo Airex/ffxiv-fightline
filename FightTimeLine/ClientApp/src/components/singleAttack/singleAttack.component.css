@@ -229,7 +229,8 @@
 }
 
 .dmg .dead,
-.dmg .pull .dead {
+.dmg .pull .dead,
+.heal .dead {
   color: var(--danger);
   font-weight: 600;
 }
@@ -238,4 +239,10 @@
   color: var(--ink-soft);
   font-size: 12px;
   margin: 8px 0 0;
+}
+
+/* Healing needed: the party's line, then each player */
+.heal-total {
+  font-weight: 600;
+  margin: 0 0 6px;
 }

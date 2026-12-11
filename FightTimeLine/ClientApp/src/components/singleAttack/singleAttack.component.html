@@ -197,6 +197,51 @@
   </sidepanel-area>
 }
 
+<!-- After a chain of hits not healed between, the HP that must come back before this hit (an estimate) -->
+@if (healing) {
+  <sidepanel-area name="attack.healing" [header]="'component.singleAttack.healing._' | translate">
+    <p class="heal-total">
+      {{ "component.singleAttack.healing.total" | translate: { total: amount(healing.total), perSecond: amount(healing.perSecond) } }}
+    </p>
+    <table class="mit heal">
+      <thead>
+        <tr>
+          <th scope="col">{{ "component.singleAttack.player" | translate }}</th>
+          <th scope="col" class="num">{{ "component.singleAttack.healing.amount" | translate }}</th>
+          <th scope="col" class="num">{{ "component.singleAttack.healing.time" | translate }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (h of healing.rows; track h.jobId) {
+          <tr>
+            <th scope="row">
+              <span class="who">
+                @if (h.icon) {
+                  <img class="sp-row-icon" [src]="h.icon" alt="" />
+                }
+                <span class="sp-row-name">{{ h.name }}</span>
+              </span>
+            </th>
+            <td
+              class="num"
+              [class.dead]="h.dies"
+              nz-tooltip
+              [nzTooltipTitle]="(h.dies ? 'component.singleAttack.healing.raise' : 'component.singleAttack.healing.after') | translate: { after: h.after }"
+              >
+              @if (h.dies) {
+                <span aria-hidden="true">☠ </span><span class="sp-visually-hidden">{{ "component.singleAttack.dies" | translate }} </span>
+              }
+              ~{{ amount(h.amount) }}
+            </td>
+            <td class="num">{{ "component.singleAttack.healing.seconds" | translate: { seconds: h.seconds } }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+    <p class="note">{{ "component.singleAttack.healing.note" | translate }}</p>
+  </sidepanel-area>
+}
+
 <ng-template #hpLeftCell let-hit let-maxHp="maxHp">
   <td
     class="num"

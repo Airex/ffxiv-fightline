@@ -70,6 +70,8 @@ By default every hit starts from full HP, as if the healers topped everyone up i
 
 The marks are kept with the attack in the plan, and count whether the bars are shown or not. Boss templates are saved without them.
 
+Where a chain of marked hits ends, the next hit starts from full HP again, so the healers must bring back what the chain took first. The side panel of that attack shows it under **Healing needed**: each player's HP to heal and the time since the chain's last hit, and for the party the total and the healing per second it takes. A player the chain kills needs a raise first. FTL does not model healing, so this is the gap to fill, not a check against what your healers can do. All of it is an estimate: hits vary by a few percent, and vulnerability stacks are not counted.
+
 ## Defensives
 
 The cooldowns that are active during the attack, grouped by job, with the time each is used. An arrow and an icon show who a single-target ability is used on. Click an ability to select it on the timeline.

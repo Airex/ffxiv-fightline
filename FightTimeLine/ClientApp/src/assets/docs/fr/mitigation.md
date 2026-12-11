@@ -70,6 +70,8 @@ Par défaut, chaque coup part des PV pleins, comme si les soigneurs remettaient 
 
 Les marques sont gardées avec l’attaque dans le plan et comptent que les barres soient affichées ou non. Les modèles de boss sont enregistrés sans elles.
 
+Là où une chaîne de coups marqués se termine, le coup suivant repart des PV pleins : les soigneurs doivent d’abord rendre ce que la chaîne a pris. Le panneau latéral de cette attaque l’indique sous **Soins nécessaires** : les PV à soigner de chaque joueur et le temps depuis le dernier coup de la chaîne, et pour l’équipe le total et les soins par seconde qu’il faut. Un joueur que la chaîne tue a d’abord besoin d’une résurrection. FTL ne modélise pas les soins : c’est l’écart à combler, pas une comparaison avec ce que vos soigneurs peuvent faire. Tout est une estimation : les coups varient de quelques pour cent, et les cumuls de vulnérabilité ne sont pas comptés.
+
 ## Défenses actives
 
 Les cooldowns actifs pendant l'attaque, regroupés par job, avec le moment où chacun est utilisé. Une flèche et une icône indiquent sur qui une capacité monocible est utilisée. Cliquez sur une capacité pour la sélectionner sur la frise.

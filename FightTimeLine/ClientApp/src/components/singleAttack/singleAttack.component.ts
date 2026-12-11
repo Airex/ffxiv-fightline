@@ -7,6 +7,7 @@ import { Utils } from "../../core/Utils";
 import {
   calculateAvailDefsForAttack,
   calculateDefsForAttack,
+  calculateMitigationForAllAttacks,
   mitigationForAttack,
   UnavailableReason,
   unavailableReason,
@@ -35,8 +36,12 @@ import { SoloPartyPipe } from "../../helpers/SoloPartyPipe";
 import { HitPickerComponent, HitPickerPlayer } from "../hitPicker/hitPicker.component";
 import { AttackHit, isHitTag } from "../../core/HitPattern";
 import { DamageRow, damageRows, hpPercent, signedAmount } from "../../core/Survival/DamageTaken";
+import { healingNeeded } from "../../core/Survival/HealingNeeded";
 import { FixSuggestion } from "../../core/Survival/FixSuggestions";
 import { FixSuggestionsComponent } from "../fixSuggestions/fixSuggestions.component";
+
+/** A player's part of the healing needed before the attack, as the panel shows it. */
+type HealRow = { jobId: string; name: string; icon: string; amount: number; seconds: number; after: string; dies: boolean };
 
 type JobGroup<T> = { jobId: string; icon: string; name: string; abilities: T[] };
 type UsedDefensive = DefsCalcResultAbility & { time: string; targetIcon?: string };
@@ -90,6 +95,8 @@ export class SingleAttackComponent implements OnDestroy, ISidePanelComponent {
   /** Damage and HP left of each player hit; for an imported attack, also the pull's. */
   damage: DamageRow[] = [];
   hasLogged = false;
+  /** After a chain of hits not healed between: what the party must heal before this one. */
+  healing?: { rows: HealRow[]; total: number; perSecond: number };
   hit: AttackHit = { pattern: "raidwide", targets: [] };
   hitPlayers: HitPickerPlayer[] = [];
   /** The tags shown: the three that decided who is hit are under Hits. */
@@ -244,6 +251,7 @@ export class SingleAttackComponent implements OnDestroy, ISidePanelComponent {
     this.hasHpIncrease = this.mitigations.some(m => (m.hpIncrease || 0) > 0);
     this.damage = damageRows(this.mitigations, this.it.attack.fflogsData);
     this.hasLogged = this.damage.some(d => d.logged !== undefined);
+    this.healing = this.healingBefore();
 
     const source = this.visStorage.presenter.filter?.attacks?.fflogsSource;
     this.similar = this.holders.bossAttacks
@@ -265,6 +273,35 @@ export class SingleAttackComponent implements OnDestroy, ISidePanelComponent {
 
   ngOnDestroy(): void {
     this.sub.unsubscribe();
+  }
+
+  /** Worked out only for a plan with a hit marked "not healed": without one there is no chain. */
+  private healingBefore(): SingleAttackComponent["healing"] {
+    const chained = this.holders.bossAttacks.getAll().some(a => !!a.attack.notHealed?.length);
+    if (!chained) {
+      return undefined;
+    }
+    const need = healingNeeded(this.holders, calculateMitigationForAllAttacks(this.holders)).get(this.it.id);
+    if (!need) {
+      return undefined;
+    }
+    return {
+      total: need.total,
+      perSecond: need.perSecond,
+      rows: need.players.map(p => {
+        const job = this.holders.jobs.get(p.jobId);
+        const after = this.holders.bossAttacks.get(p.afterAttackId);
+        return {
+          jobId: p.jobId,
+          name: job?.actorName || job?.translated || job?.job.name || p.jobId,
+          icon: job?.job.icon || "",
+          amount: p.amount,
+          seconds: Math.round(p.seconds * 10) / 10,
+          after: after ? `${after.attack.name} (${Utils.formatTime(after.start)})` : "",
+          dies: p.dies,
+        };
+      }),
+    };
   }
 
   private groups<T>(result: DefsCalcResult, map: (ab: DefsCalcResultAbility) => T): JobGroup<T>[] {

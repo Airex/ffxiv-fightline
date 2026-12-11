@@ -70,6 +70,8 @@ Standardmäßig beginnt jeder Treffer mit vollen HP, als hätten die Heiler dazw
 
 Die Markierungen werden mit dem Angriff im Plan gespeichert und zählen, ob die Balken angezeigt werden oder nicht. Boss-Vorlagen werden ohne sie gespeichert.
 
+Wo eine Kette markierter Treffer endet, beginnt der nächste Treffer wieder mit vollen HP, also müssen die Heiler vorher zurückbringen, was die Kette genommen hat. Die Seitenleiste dieses Angriffs zeigt das unter **Nötige Heilung**: die zu heilenden HP jedes Spielers und die Zeit seit dem letzten Treffer der Kette, und für die Party die Summe und die Heilung pro Sekunde, die dafür nötig ist. Ein Spieler, den die Kette tötet, braucht zuerst ein Wiederbeleben. FTL modelliert keine Heilung, das ist also die zu füllende Lücke, kein Abgleich mit dem, was deine Heiler schaffen. Alles ist eine Schätzung: Treffer schwanken um einige Prozent, und Verwundbarkeits-Stapel werden nicht gezählt.
+
 ## Defensiv-Cooldowns
 
 Die Cooldowns, die während des Angriffs aktiv sind, nach Job gruppiert, mit dem Zeitpunkt jedes Einsatzes. Ein Pfeil und ein Symbol zeigen, auf wen eine Einzelziel-Fähigkeit eingesetzt wird. Klicke auf eine Fähigkeit, um sie auf der Zeitleiste auszuwählen.
