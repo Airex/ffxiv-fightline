@@ -8,6 +8,7 @@ import { VisStorageService } from "../../services/VisStorageService";
 import { SettingsDialogData } from "./settings.model";
 import { SettingsDialogComponent } from "./settingsDialog.component";
 import { createMember, createParty, loadParties } from "../../core/Parties";
+import { IAuthenticationService } from "../../services/authentication/authentication.service-interface";
 
 describe("SettingsDialogComponent", () => {
   let storage: LocalStorageService;
@@ -18,14 +19,15 @@ describe("SettingsDialogComponent", () => {
 
   const preset = () => ({ filter: { abilities: {} }, view: defaultView(), jobFilters: {} });
 
-  const open = (showImport = true, data?: SettingsDialogData) => new SettingsDialogComponent(
+  const open = (showImport = true, data?: SettingsDialogData, signedIn = false) => new SettingsDialogComponent(
     dialogRef as unknown as NzModalRef,
     settingsService,
     storage,
     { presenter } as unknown as VisStorageService,
     dispatcher as unknown as DispatcherService<DispatcherPayloads>,
     { showImport } as IGameService,
-    data);
+    data,
+    { authenticated: signedIn } as IAuthenticationService);
 
   beforeEach(() => {
     localStorage.clear();
@@ -44,6 +46,29 @@ describe("SettingsDialogComponent", () => {
   });
 
   // the Filter panel of a plan opens the settings at the presets
+  it("has an Account section only while signed in, last, never changed and with nothing to restore", () => {
+    expect(open().sections.map(s => s.id)).not.toContain("account");
+
+    const dialog = open(true, { section: "account" }, true);
+
+    expect(dialog.sections.map(s => s.id).pop()).toBe("account");
+    expect(dialog.active.id).toBe("account");
+    dialog.draft.teamwork!.displayName = "Me";
+    expect(dialog.sectionDirty(dialog.active)).toBe(false);
+    expect(dialog.canRestore).toBe(false);
+  });
+
+  // the page goes home after the account is deleted: the settings go too
+  it("closes when the account is deleted, without saving", () => {
+    const dialog = open(true, undefined, true);
+    dialog.draft.teamwork!.displayName = "Me";
+
+    dialog.accountDeleted();
+
+    expect(dialogRef.destroy).toHaveBeenCalled();
+    expect(settingsService.load().teamwork?.displayName).not.toBe("Me");
+  });
+
   it("starts on the section it is opened with", () => {
     expect(open(true, { section: "presets" }).active.id).toBe("presets");
   });

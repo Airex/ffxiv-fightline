@@ -52,6 +52,9 @@
       @case ('teamwork') {
         <settingsDialogTeamworkTab [teamwork]="draft.teamwork"></settingsDialogTeamworkTab>
       }
+      @case ('account') {
+        <settingsDialogAccountTab (deleted)="accountDeleted()"></settingsDialogAccountTab>
+      }
     }
   </section>
 

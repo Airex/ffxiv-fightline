@@ -49,4 +49,4 @@ Open **? → Report a problem or idea on GitHub** at the top right. A link to th
 
 ### How do I delete my account or my data?
 
-Click your name at the top right → **Delete account**, and type the name again. It deletes the account with its plans, their history and its boss templates. To delete one plan, use **Open saved plan** (**Menu → Load**). Analytics cookies are used only if you allow them: change that under **? → Cookie settings**. The **Privacy policy** (**? → Privacy and terms**) says what the site keeps and for how long.
+Open **Settings → Account → Delete account…** (the gear at the top right; the section is there while you are signed in), and type the name again. It deletes the account with its plans, their history and its boss templates. To delete one plan, use **Open saved plan** (**Menu → Load**). Analytics cookies are used only if you allow them: change that under **? → Cookie settings**. The **Privacy policy** (**? → Privacy and terms**) says what the site keeps and for how long.

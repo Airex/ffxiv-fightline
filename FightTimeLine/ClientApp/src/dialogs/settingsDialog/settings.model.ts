@@ -4,7 +4,7 @@ import { IAbilityFilter, IBossAttackFilter, IPresetStorage, IView } from "../../
 import { IColorsSettings, ISettings } from "../../services/SettingsService";
 
 /** The sections of the settings dialog, in the order of its menu. */
-export type SettingsSectionId = "plan" | "fflogs" | "colors" | "presets" | "parties" | "teamwork";
+export type SettingsSectionId = "plan" | "fflogs" | "colors" | "presets" | "parties" | "teamwork" | "account";
 
 /** What the settings dialog is opened with. */
 export interface SettingsDialogData {
@@ -45,6 +45,11 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
   {
     id: "teamwork", icon: "team", part: "teamwork",
     titleKey: marker("dialog.settings.tabs.teamwork._"), hintKey: marker("dialog.settings.tabs.teamwork.hint")
+  },
+  // only while signed in; it holds no settings, so it is never changed and has nothing to restore
+  {
+    id: "account", icon: "user",
+    titleKey: marker("dialog.settings.tabs.account._"), hintKey: marker("dialog.settings.tabs.account.hint")
   },
 ];
 

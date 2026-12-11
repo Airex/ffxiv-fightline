@@ -135,10 +135,6 @@ export class ToolbarComponent implements OnInit, OnDestroy {
     this.consent.reopen();
   }
 
-  deleteAccount() {
-    this.dialogService.openDeleteAccount();
-  }
-
   showHelp(): Promise<void> {
     return this.dialogService.openHelp();
   }
