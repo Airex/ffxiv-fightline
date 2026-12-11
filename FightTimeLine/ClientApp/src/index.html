@@ -2,6 +2,24 @@
 <html lang="en">
 
 <head>
+  <!-- Consent first: Google's consent mode is "denied" until the visitor allows analytics, so Tag
+       Manager sets no cookies. The choice is kept by src/services/ConsentService.ts (key "consent",
+       version 1: the same numbers as there). The site has no ads: ad storage is always denied. -->
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag() { dataLayer.push(arguments); }
+    (function () {
+      var analytics = "denied";
+      try {
+        var consent = JSON.parse(localStorage.getItem("consent") || "null");
+        if (consent && consent.version === 1 && consent.analytics === "granted") analytics = "granted";
+      } catch (e) { }
+      gtag("consent", "default", {
+        ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied",
+        analytics_storage: analytics
+      });
+    })();
+  </script>
   <!-- Google Tag Manager -->
 <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
   new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],

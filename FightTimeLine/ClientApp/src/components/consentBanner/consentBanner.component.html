@@ -1,0 +1,27 @@
+@if (visible) {
+  <section class="consent" role="region" aria-labelledby="consent-title" aria-describedby="consent-text">
+    <h2 class="consent-title" id="consent-title">{{ "consent.title" | translate }}</h2>
+    <p class="consent-text" id="consent-text">
+      {{ "consent.text" | translate }}
+      <a href="/privacy" target="_blank" rel="noopener">{{ "consent.privacy" | translate }}</a>
+    </p>
+    @if (current) {
+      <p class="consent-current" role="status">
+        {{ (current === "granted" ? "consent.currentAllowed" : "consent.currentDeclined") | translate }}
+      </p>
+    }
+    <div class="consent-actions">
+      @if (current) {
+        <button nz-button nzType="link" type="button" class="consent-close" (click)="close()">
+          {{ "dialog.cancel" | translate }}
+        </button>
+      }
+      <button nz-button type="button" (click)="choose('denied')" [attr.aria-pressed]="current === 'denied'">
+        {{ "consent.decline" | translate }}
+      </button>
+      <button nz-button type="button" (click)="choose('granted')" [attr.aria-pressed]="current === 'granted'">
+        {{ "consent.allow" | translate }}
+      </button>
+    </div>
+  </section>
+}

@@ -1,0 +1,58 @@
+/* bottom left, over the page and the credit, under dialogs (ng-zorro modals start at 1000) */
+.consent {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  z-index: 999;
+  width: min(420px, calc(100vw - 32px));
+  padding: 14px 16px 12px;
+  border-radius: 10px;
+  /* the timeline's tokens: they switch with the dark theme */
+  background: var(--tl-bg, #fff);
+  color: var(--tl-text, #1f2329);
+  border: 1px solid var(--tl-line, #eceff3);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.consent-title {
+  margin: 0 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+  color: inherit;
+}
+
+.consent-text,
+.consent-current {
+  margin: 0 0 10px;
+}
+
+.consent-current {
+  opacity: 0.75;
+}
+
+.consent-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* the two answers look the same: neither is pushed */
+.consent-actions [aria-pressed="true"] {
+  border-color: currentColor;
+  font-weight: 600;
+}
+
+.consent-close {
+  margin-right: auto;
+  padding-left: 0;
+}
+
+@media (max-width: 600px) {
+  .consent {
+    left: 8px;
+    bottom: 8px;
+    width: calc(100vw - 16px);
+  }
+}

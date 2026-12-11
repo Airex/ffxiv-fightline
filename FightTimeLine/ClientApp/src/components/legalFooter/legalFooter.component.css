@@ -1,0 +1,41 @@
+.legal-footer {
+  margin: 32px 0 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--tl-line, #eceff3);
+  color: var(--tl-muted, #868d98);
+  font-size: 12px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.legal-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 18px;
+  margin-bottom: 6px;
+}
+
+.legal-links a,
+.legal-link-button {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.legal-links a:hover,
+.legal-link-button:hover {
+  color: var(--tl-accent, #1677ff);
+}
+
+.legal-link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.legal-notice {
+  margin: 0;
+}

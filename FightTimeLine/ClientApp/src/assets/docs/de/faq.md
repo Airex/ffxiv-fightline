@@ -46,3 +46,7 @@ Klicke oben rechts auf die Schaltfläche Aktualisieren (⟳).
 ### Ich habe einen Fehler gefunden oder habe eine Idee.
 
 Öffne oben rechts **? → Problem oder Idee auf GitHub melden**. Ein Link zum Plan und die Schritte zum Reproduzieren helfen sehr. Poste dort keine persönlichen Daten.
+
+### Wie lösche ich mein Konto oder meine Daten?
+
+Klicke oben rechts auf deinen Namen → **Konto löschen…** und gib den Namen noch einmal ein. Damit werden das Konto, seine Pläne samt Verlauf und seine Boss-Vorlagen gelöscht. Einen einzelnen Plan löschst du unter **Gespeicherten Plan öffnen** (**Menü → Laden**). Analyse-Cookies werden nur genutzt, wenn du sie erlaubst: Das änderst du unter **? → Cookie-Einstellungen**. Die **Datenschutzerklärung** (**? → Datenschutz und Nutzungsbedingungen**, auf Englisch) sagt, was die Seite speichert und wie lange.

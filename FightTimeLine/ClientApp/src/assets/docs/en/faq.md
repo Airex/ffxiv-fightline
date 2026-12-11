@@ -46,3 +46,7 @@ Change the language with the language button at the top right. For imported logs
 ### I found a bug or have an idea.
 
 Open **? → Report a problem or idea on GitHub** at the top right. A link to the plan and the steps to reproduce help a lot. Do not post personal data there.
+
+### How do I delete my account or my data?
+
+Click your name at the top right → **Delete account**, and type the name again. It deletes the account with its plans, their history and its boss templates. To delete one plan, use **Open saved plan** (**Menu → Load**). Analytics cookies are used only if you allow them: change that under **? → Cookie settings**. The **Privacy policy** (**? → Privacy and terms**) says what the site keeps and for how long.

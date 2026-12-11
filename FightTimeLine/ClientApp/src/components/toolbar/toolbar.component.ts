@@ -9,6 +9,7 @@ import { IAuthenticationService, authenticationServiceToken, ChangeNotesService 
 import * as Gameserviceprovider from "../../services/game.service-provider";
 import * as Gameserviceinterface from "../../services/game.service-interface";
 import { LanguageService } from "../../services/LanguageService";
+import { ConsentService } from "../../services/ConsentService";
 import { TranslateService, TranslatePipe } from "@ngx-translate/core";
 import changeNotes from "../../changeNotes";
 import { localeFor } from "../../helpers/locale";
@@ -53,7 +54,8 @@ export class ToolbarComponent implements OnInit, OnDestroy {
     private language: LanguageService,
     private translate: TranslateService,
     private google: GoogleIdentityService,
-    private userStorage: UserStorageService
+    private userStorage: UserStorageService,
+    private consent: ConsentService
   ) {
   }
 
@@ -123,8 +125,18 @@ export class ToolbarComponent implements OnInit, OnDestroy {
     window.open("https://github.com/Airex/ffxiv-fightline/issues", "_blank", "noopener");
   }
 
-  privacy() {
+  /** The privacy policy, terms and notices are pages of the server, outside the app. */
+  openPrivacy() {
     window.open("/privacy", "_blank", "noopener");
+  }
+
+  /** The banner asks again whether analytics may be used. */
+  cookieSettings() {
+    this.consent.reopen();
+  }
+
+  deleteAccount() {
+    this.dialogService.openDeleteAccount();
   }
 
   showHelp(): Promise<void> {

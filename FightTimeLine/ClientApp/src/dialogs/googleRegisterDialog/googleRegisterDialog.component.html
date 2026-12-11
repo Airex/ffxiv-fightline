@@ -30,6 +30,11 @@
     </nz-form-item>
   </form>
   <p class="google-register-dialog__hint">{{ "dialog.googleRegister.haveAccount" | translate }}</p>
+  <p class="legal-agree">
+    {{ "legal.agree" | translate }}
+    <a href="/terms" target="_blank" rel="noopener">{{ "legal.terms" | translate }}</a>,
+    <a href="/privacy" target="_blank" rel="noopener">{{ "legal.privacy" | translate }}</a>
+  </p>
   <div *nzModalFooter>
     <button nz-button type="button" (click)="onCancel()">
       {{ "dialog.cancel" | translate }}
