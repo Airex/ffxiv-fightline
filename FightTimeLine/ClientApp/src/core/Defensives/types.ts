@@ -34,8 +34,11 @@ export type MitigationForAttack = {
 export type Warning = {
   id: string;
   message: string;
-  /** "wasted": a hint that a use does little, shown only when the user turns them on. */
-  type: "death" | "warning" | "wasted";
+  /**
+   * "closeCall": a hit survived with little HP left. "wasted": a hint that a use does little,
+   * shown only when the user turns them on.
+   */
+  type: "death" | "closeCall" | "warning" | "wasted";
   category?: string;
   icon?: string;
   source?: string;

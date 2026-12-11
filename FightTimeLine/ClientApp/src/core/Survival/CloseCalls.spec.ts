@@ -62,7 +62,7 @@ describe("close-call warnings", () => {
     expect(closeCalls[0].message).toBe("Close call: 4% HP left");
     expect(closeCalls[0].jobId).toBe("WAR");
     expect(closeCalls[0].source).toBe(played.attackId("Raidwide"));
-    expect(closeCalls[0].type).toBe("warning");
+    expect(closeCalls[0].type).toBe("closeCall");
   });
 
   it("are not made for a player who dies: that is a death warning", () => {

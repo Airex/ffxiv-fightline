@@ -88,6 +88,8 @@ Les défenses qui ne peuvent pas couvrir cette attaque, grisées, chacune avec l
 
 Quand le plan contient au moins un avertissement, un bouton rouge ⚠ apparaît en haut à droite. Cliquez dessus pour lister tous les avertissements du combat, dans l'ordre chronologique. Cliquez sur un avertissement qui concerne une attaque ou une capacité pour la sélectionner.
 
+En haut, **Santé du plan** résume le plan : **Morts**, **Coups limites** et, avec **Atténuation gaspillée** activée, **Utilisations gaspillées**. Cliquez sur un nombre pour n'afficher que ces avertissements ; cliquez à nouveau, ou sur **Tout afficher**, pour tous les afficher. **Moins de la moitié** compte les capacités que le plan utilise, mais moins de la moitié des fois que leur temps de recharge le permet (les capacités jamais utilisées ne comptent pas) ; un clic ouvre le tableau **Utilisation des temps de recharge**. **Coup le plus dur** nomme l'attaque qui laisse à un joueur la plus petite part de ses PV max, une mort d'abord, et de qui il s'agit ; un clic sélectionne l'attaque. Repliez le résumé par son titre : il reste replié.
+
 ## Voir les trous sur la frise
 
 - **Affichage → Carte de disponibilité des capacités** marque, sur chaque ligne de capacité, les moments où la capacité est prête à être utilisée.

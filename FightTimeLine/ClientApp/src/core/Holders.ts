@@ -10,6 +10,7 @@ import { BuffHeatmapHolder } from "./Holders/BuffHeatmapHolder";
 import { JobsMapHolder } from "./Holders/JobsMapHolder";
 import { StancesHolder } from "./Holders/StancesHolder";
 import { HpBarsHolder } from "./Holders/HpBarsHolder";
+import type { PlanHealth } from "./Survival/PlanHealth";
 
 export class Holders {
   itemUsages: AbilityUsageHolder;
@@ -23,6 +24,8 @@ export class Holders {
   abilityAvailability: AbilityAvailablityHolder;
   hpBars: HpBarsHolder;
   warnings: Warning[] = [];
+  /** The summary at the top of the warnings panel, worked out with the warnings. */
+  health?: PlanHealth;
   level: number = 100;
   /**
    * Plan setting: a shield is drained by each hit and only what is left of it counts for

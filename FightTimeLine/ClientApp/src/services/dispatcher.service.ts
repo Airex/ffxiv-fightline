@@ -36,6 +36,8 @@ export type DispatcherPayloads = {
   };
   /** Opens the dialog for the stats of the job with this id. */
   editJobStats: string;
+  /** Opens the plan as this table (a TableTemplate) in a new tab. */
+  openTable: string;
   similarClick: string;
   similarAllClick: string[];
   abilityClick: string;

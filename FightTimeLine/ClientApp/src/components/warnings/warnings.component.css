@@ -51,3 +51,83 @@
 .fix {
   padding-left: 30px;
 }
+
+/* ---- plan health ---- */
+
+.health {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+}
+
+.tile {
+  align-items: flex-start;
+  background: var(--surface-sunk);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--ink);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  font: inherit;
+  gap: 2px;
+  padding: 6px 10px 7px;
+  text-align: left;
+}
+
+.tile:hover:not(:disabled) {
+  border-color: var(--line);
+}
+
+.tile:disabled {
+  cursor: default;
+}
+
+.tile[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.tile-count {
+  font-family: var(--display);
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.tile-label {
+  color: var(--ink-soft);
+  font-size: 12px;
+  line-height: 1.25;
+}
+
+.tile-death:not(.zero) .tile-count {
+  color: var(--danger);
+}
+
+.tile-closeCall:not(.zero) .tile-count {
+  color: var(--warn);
+}
+
+.tile.zero .tile-count {
+  color: var(--ink-soft);
+}
+
+/* in line with the tiles, as the side panel's lists are */
+.hardest {
+  align-items: flex-start;
+  margin: 8px -6px 0;
+  width: calc(100% + 12px);
+}
+
+.hardest .message.dead {
+  color: var(--danger);
+}
+
+.filtered {
+  align-items: center;
+  display: flex;
+  gap: 6px;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}

@@ -63,7 +63,7 @@ export namespace Warnings {
       id: `close_call_${attackId}_${jobId}`,
       message: `Close call: ${percentLeft}% HP left`,
       category: "Mitigation",
-      type: "warning",
+      type: "closeCall",
       icon,
       source: attackId,
       jobId,

@@ -100,6 +100,7 @@ import { CalculationComponent } from "./calculation/calculation.component";
 import { ToolsComponent } from "./tools/tools.component";
 import { NzTooltipDirective } from "ng-zorro-antd/tooltip";
 import { Warnings } from "../../core/Warnings";
+import { planHealth } from "../../core/Survival/PlanHealth";
 
 /** How long the plan has to stay as it is before its warnings are worked out again. */
 const WARNINGS_DELAY_MS = 400;
@@ -171,12 +172,9 @@ export class FightLineComponent implements OnInit, OnDestroy {
       // the user's setting, read each time: Settings may have changed it
       const main = this.settingsService.load().main;
       const closeShare = closeCallShare(main?.closeCallPercent);
-      this.visStorage.holders.warnings = Warnings.collectWarnings(
-        this.visStorage.holders,
-        results,
-        closeShare,
-        !!main?.showWasted
-      );
+      const holders = this.visStorage.holders;
+      holders.warnings = Warnings.collectWarnings(holders, results, closeShare, !!main?.showWasted);
+      holders.health = planHealth(holders, results, holders.warnings);
       this.fightLineController.closeCallShare = closeShare;
       this.fightLineController.phoneLayout = !!this.planArea?.compact;
       this.fightLineController.hpBarHint = this.translate.instant(marker("fightline.hpBar.hint"));
@@ -1157,6 +1155,8 @@ export class FightLineComponent implements OnInit, OnDestroy {
   private subscribeToDispatcher(
     dispatcher: DispatcherService<DispatcherPayloads>
   ) {
+    dispatcher.on("openTable").subscribe((template) => this.onTable(template));
+
     dispatcher.on("similarClick").subscribe((value) => {
       this.planArea.selectBossAttacks([value]);
       this.sidepanel.setItems(this.fightLineController.getItems([value]));

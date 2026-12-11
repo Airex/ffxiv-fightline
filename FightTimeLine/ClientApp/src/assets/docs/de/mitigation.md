@@ -88,6 +88,8 @@ Die Defensiv-Cooldowns, die diesen Angriff nicht abdecken können, ausgegraut un
 
 Wenn der Plan eine Warnung enthält, erscheint oben rechts eine rote ⚠-Schaltfläche. Klicke darauf, um jede Warnung im Kampf in zeitlicher Reihenfolge aufzulisten. Klicke auf eine Warnung zu einem Angriff oder einer Fähigkeit, um das betroffene Element auszuwählen.
 
+Oben fasst **Plan-Zustand** den Plan zusammen: **Tode**, **Knappe Treffer** und, mit **Verschwendete Mitigation** an, **Verschwendete Einsätze**. Klicke auf eine Zahl, um nur diese Warnungen zu listen; klicke noch einmal oder auf **Alle zeigen**, um wieder alle zu listen. **Unter der Hälfte genutzt** zählt die Fähigkeiten, die der Plan nutzt, aber weniger als halb so oft, wie ihre Abklingzeit erlaubt (ungenutzte zählen nicht); ein Klick öffnet die Tabelle **Abklingzeit-Nutzung**. **Härtester Treffer** nennt den Angriff, der einem Spieler den kleinsten Anteil seiner max. HP lässt, einen Tod zuerst, und wen er trifft; ein Klick wählt den Angriff aus. Klappe die Zusammenfassung über ihre Überschrift zu: Sie bleibt zugeklappt.
+
 ## Lücken auf der Zeitleiste erkennen
 
 - **Ansicht → Verfügbarkeitskarte der Fähigkeiten** markiert in jeder Fähigkeitszeile die Zeiten, zu denen die Fähigkeit einsatzbereit ist.

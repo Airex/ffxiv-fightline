@@ -1,3 +1,46 @@
+@if (health) {
+  <sidepanel-area name="warnings.health" [header]="'component.warnings.health.title' | translate">
+    <div class="health">
+      @for (f of filters; track f.filter) {
+        <button
+          type="button"
+          [class]="'tile tile-' + f.filter"
+          [class.zero]="!f.count"
+          [attr.aria-pressed]="filter === f.filter"
+          [disabled]="!f.count"
+          [title]="'component.warnings.health.filterHint' | translate"
+          (click)="toggleFilter(f.filter)"
+        >
+          <span class="tile-count">{{ f.count }}</span>
+          <span class="tile-label">{{ f.labelKey | translate }}</span>
+        </button>
+      }
+      <button
+        type="button"
+        class="tile tile-cooldown"
+        [class.zero]="!health.underHalf"
+        [title]="'component.warnings.health.underHalfHint' | translate"
+        (click)="openCooldownUse()"
+      >
+        <span class="tile-count">{{ health.underHalf }}</span>
+        <span class="tile-label">{{ "component.warnings.health.underHalf" | translate }}</span>
+      </button>
+    </div>
+    @if (hardest) {
+      <button type="button" class="sp-row-btn hardest" (click)="openHardest()">
+        <img class="sp-row-icon" [src]="hardest.icon" alt="" />
+        <span class="text">
+          <span class="sp-hint">{{ "component.warnings.health.hardest" | translate }}</span>
+          <span class="name">{{ hardest.attack }}</span>
+          <span class="message" [class.dead]="hardest.death">
+            {{ (hardest.death ? "component.warnings.health.hardestDeath" : "component.warnings.health.hardestLeft") | translate: { player: hardest.player, percent: hardest.percent } }}
+          </span>
+        </span>
+        <span class="sp-row-time">{{ hardest.time }}</span>
+      </button>
+    }
+  </sidepanel-area>
+}
 <div class="list">
   <div class="wasted-switch">
     <button type="button" class="sp-pill" [attr.aria-pressed]="showWasted" (click)="toggleWasted()">
@@ -6,6 +49,12 @@
     </button>
     <span class="sp-hint">{{ "component.warnings.wastedHint" | translate }}</span>
   </div>
+  @if (filter) {
+    <div class="filtered">
+      <span class="sp-hint">{{ "component.warnings.health.filtered" | translate: { name: (filterLabelKey | translate) } }}</span>
+      <button type="button" class="sp-link" (click)="clearFilter()">{{ "component.warnings.health.showAll" | translate }}</button>
+    </div>
+  }
   @if (!warnings.length) {
     <p class="sp-empty">{{ "component.warnings.none" | translate }}</p>
   }

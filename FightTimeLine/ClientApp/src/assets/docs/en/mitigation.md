@@ -88,6 +88,8 @@ The defensives that cannot cover this attack, greyed out, each with why: on reca
 
 When the plan has any warning, a red ⚠ button appears at the top right. Click it to list every warning in the fight, in time order. Click a warning about an attack or an ability to select it.
 
+At the top, **Plan health** sums the plan up: **Deaths**, **Close calls** and, with **Wasted mitigation** on, **Wasted uses**. Click a number to list only those warnings; click it again, or **Show all**, to list every warning. **Under half used** counts the abilities the plan uses, but less than half as often as their cooldown allows (unused abilities are not counted); click it to open the **Cooldown use** table. **Hardest hit** names the attack that leaves a player the least of max HP, a death first, and who it is; click it to select the attack. Fold the summary with its header: it stays folded.
+
 ## Seeing gaps on the timeline
 
 - **View → Abilities Availability Map** marks, on each ability row, the times when the ability is ready to use.
