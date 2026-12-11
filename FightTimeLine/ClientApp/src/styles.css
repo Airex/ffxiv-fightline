@@ -284,6 +284,11 @@ body:has(planarea) .bot-logo {
   --tl-buff: rgba(36, 36, 119, 0.12);
   --tl-tooltip-bg: #ffffff;
   --tl-shadow: 0 4px 14px rgba(15, 23, 42, 0.14), 0 1px 3px rgba(15, 23, 42, 0.08);
+  /* marks of a pull compared with the plan: darker than the green of the effects they cross */
+  --pull-on-time: #137a3e;
+  --pull-off-time: #e08a00;
+  --pull-missed: #e5484d;
+  --pull-extra: #8a94a6;
 }
 
 body.dark {
@@ -306,6 +311,10 @@ body.dark {
   --tl-buff: rgba(140, 160, 255, 0.12);
   --tl-tooltip-bg: #2a2c31;
   --tl-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+  --pull-on-time: #7ee2a0;
+  --pull-off-time: #f5b84a;
+  --pull-missed: #ff6b6f;
+  --pull-extra: #9aa3b2;
 }
 
 /* frame, grid and axis: thin and quiet, so the items carry the colour */
@@ -677,6 +686,59 @@ planarea .vis-label.boss .vis-inner {
 
 .hpBar.notHealed .hp-dot {
   box-shadow: 0 0 0 1.5px var(--tl-muted);
+}
+
+/*
+ * A pull compared with the plan (View → Pull comparison): a tick across the ability's row at
+ * the time of each use in the pull. A background item, so the row keeps its height; raised
+ * over the uses so that it shows on them, and takes the mouse for its tooltip and click.
+ */
+.vis-item.vis-background.pullMark {
+  z-index: 3;
+  min-width: 4px;
+  margin-left: -2px;
+  background: none;
+  border: 0;
+}
+
+.vis-item.vis-background.pullMark .vis-item-overflow,
+.vis-item.vis-background.pullMark .vis-item-content {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  overflow: visible;
+}
+
+.pullMark .pm {
+  width: 4px;
+  height: 100%;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px var(--tl-bg);
+  cursor: pointer;
+}
+
+.pullMark.onTime .pm {
+  background: var(--pull-on-time);
+}
+
+.pullMark.late .pm,
+.pullMark.early .pm {
+  background: var(--pull-off-time);
+}
+
+/* at the planned time: hollow, as nothing was used there */
+.pullMark.missed .pm {
+  width: 6px;
+  margin-left: -1px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--pull-missed);
+  background: var(--tl-bg);
+}
+
+/* used in the pull, not in the plan */
+.pullMark.extra .pm {
+  background: var(--pull-extra);
+  cursor: default;
 }
 
 /* the cooldown bar of a use: the offset, then the effects, then the rest of the cooldown */

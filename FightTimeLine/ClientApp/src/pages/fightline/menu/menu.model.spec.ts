@@ -7,7 +7,7 @@ describe("the menu of a plan", () => {
     expect(ids(menuGroups({ showImport: true, signedIn: true }))).toEqual([
       "new", "load", "save", "copyLink", "export", "bossTemplates", "clearUses",
       "tableView", "openTable",
-      "fflogsImport", "fflogsBossAttacks",
+      "fflogsImport", "fflogsBossAttacks", "comparePull",
     ]);
   });
 

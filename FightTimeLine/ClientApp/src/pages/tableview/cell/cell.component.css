@@ -224,6 +224,21 @@ nz-tag.selected {
   color: var(--tone-shield);
 }
 
+/* how a planned use went in a pull (Pull comparison): the colours of its marks on the timeline */
+.tone-pull-ok {
+  color: var(--pull-on-time);
+}
+
+.tone-pull-off {
+  color: var(--pull-off-time);
+  font-weight: 600;
+}
+
+.tone-pull-missed {
+  color: var(--pull-missed);
+  font-weight: 600;
+}
+
 .tone-dmg-dead {
   color: var(--tone-death);
   font-weight: 600;

@@ -7,6 +7,8 @@ import { AvailabilityController } from "./AvailabilityController";
 import { CommandBag } from "./CommandBag";
 import { CommandFactory } from "./CommandFactory";
 import { IPlanSummary, summarizePlan } from "./PlanSummary";
+import { comparePull, PullComparison, PullData, pullMarkItems } from "./PullComparison";
+import { Translate } from "./ExportModels";
 import * as AttachPresetCommand from "./commands/AttachPresetCommand";
 import * as MoveStanceCommand from "./commands/MoveStanceCommand";
 import * as RemoveStanceCommand from "./commands/RemoveStanceCommand";
@@ -253,6 +255,38 @@ export class FightTimeLineController {
   closeCallShare = 0;
   private survival?: ReadonlyMap<string, MitigationsResult>;
   private hpBarsById = new Map<string, HpBar>();
+
+  /** The pull compared with the plan (not saved, not shared), with its window and tooltip texts. */
+  private pullComparison?: { pull: PullData; onTimeMs: number; translate: Translate };
+  /** The plan against the pull, worked out again with the warnings; undefined without a pull. */
+  pullResult?: PullComparison;
+
+  /** The pull the plan is compared with, or none; draws its marks with View → Pull comparison. */
+  get comparedPull(): PullData | undefined {
+    return this.pullComparison?.pull;
+  }
+
+  /** Compares the plan with this pull, or stops comparing; works the comparison out at once. */
+  setPullComparison(comparison: { pull: PullData; onTimeMs: number; translate: Translate } | undefined): void {
+    this.pullComparison = comparison;
+    this.comparePull();
+  }
+
+  /** Works the comparison out again, as after a change of the plan, and draws its marks. */
+  comparePull(): void {
+    const c = this.pullComparison;
+    this.pullResult = c ? comparePull(this.holders, c.pull, c.onTimeMs) : undefined;
+    this.drawPullMarks(!!this.presenterManager.view?.pullComparison);
+  }
+
+  private drawPullMarks(on: boolean): void {
+    const c = this.pullComparison;
+    if (!on || !c || !this.pullResult) {
+      this.holders.pullMarks.clear();
+      return;
+    }
+    this.holders.pullMarks.set(pullMarkItems(this.holders, this.pullResult, c.translate));
+  }
 
   /**
    * The results of the whole plan, worked out with the warnings once the plan stops changing.
@@ -1304,6 +1338,8 @@ export class FightTimeLineController {
       // the bars of the plan that was here: the new one's are drawn once it is worked out
       this.survival = undefined;
       this.holders.hpBars.clear();
+      // a comparison is with the plan it was opened on
+      this.setPullComparison(undefined);
       // off for a plan saved before the setting existed; a new plan's command turns it on
       this.holders.shieldsCarryOver = loadedData?.shieldsCarryOver === true;
 
@@ -1608,6 +1644,10 @@ export class FightTimeLineController {
       force
     ) {
       this.drawHpBars(!!view.hpBars);
+    }
+
+    if (this.presenterManager.view.pullComparison !== this.viewCopy.pullComparison || force) {
+      this.drawPullMarks(!!view.pullComparison);
     }
 
     if (

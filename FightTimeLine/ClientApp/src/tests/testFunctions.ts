@@ -144,6 +144,8 @@ function playRaw(data: PlayData) {
   return {
     /** The plan's data, for a check the methods below do not make. */
     holders,
+    /** The controller the plan was made with, for what the page asks of it. */
+    controller: c,
     mitigate(name: string) {
       const atk = holders.bossAttacks.getByName(name)[0];
       return mitigationForAttack(holders, atk.id);

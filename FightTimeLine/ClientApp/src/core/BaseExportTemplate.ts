@@ -1,3 +1,4 @@
+import type { PullData } from "./PullComparison";
 import { marker } from "@biesbjerg/ngx-translate-extract-marker";
 import { Utils } from "./Utils";
 import {
@@ -31,6 +32,8 @@ export type ExportTemplateContext = {
   holders?: Holders;
   /** the texts the table writes itself, as tooltips, in the language of the page */
   translate?: Translate;
+  /** The pull of the table's link, for the Pull comparison table; not part of the plan. */
+  pull?: { data: PullData; onTimeMs: number };
 };
 
 export abstract class TableViewTemplate<RowType = any> {

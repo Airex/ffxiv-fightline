@@ -1,0 +1,63 @@
+@if (pull) {
+  <section class="pull-bar" role="region" [attr.aria-label]="'pullComparison.bar.title' | translate">
+    <div class="line">
+      <span nz-icon nzType="diff" class="lead" aria-hidden="true"></span>
+      <span class="name" [title]="pull.code + ' #' + pull.fight">
+        {{ "pullComparison.bar.title" | translate }}: <b>{{ pull.name }}</b>
+      </span>
+      <span class="counts">
+        @for (c of counts; track c.status) {
+          <span class="count" [class]="'count ' + c.status" [class.zero]="!c.count">
+            <span class="dot" aria-hidden="true"></span>
+            <b>{{ c.count }}</b> {{ c.labelKey | translate }}
+          </span>
+        }
+      </span>
+      <label class="window">
+        {{ "pullComparison.bar.window" | translate }}
+        <input
+          type="number"
+          min="0"
+          [max]="max"
+          step="1"
+          [value]="seconds"
+          (change)="setWindow($any($event.target).value)"
+        />
+        {{ "pullComparison.bar.seconds" | translate }}
+      </label>
+      <button
+        type="button"
+        class="act"
+        [disabled]="tableDisabled"
+        [title]="(tableDisabled ? 'pullComparison.bar.tableUnsaved' : 'pullComparison.bar.tableHint') | translate"
+        (click)="openTable.emit()"
+      >
+        <span nz-icon nzType="table" aria-hidden="true"></span>
+        {{ "pullComparison.bar.table" | translate }}
+      </button>
+      <button
+        type="button"
+        class="act close"
+        [title]="'pullComparison.bar.closeHint' | translate"
+        [attr.aria-label]="'pullComparison.bar.close' | translate"
+        (click)="closed.emit()"
+      >
+        <span nz-icon nzType="close" aria-hidden="true"></span>
+      </button>
+    </div>
+    @if (unmatchedJobs.length || unmatchedPlayers.length) {
+      <div class="unmatched">
+        {{ "pullComparison.bar.unmatched" | translate }}
+        @if (unmatchedJobs.length) {
+          <span>{{ "pullComparison.bar.unmatchedJobs" | translate: { names: unmatchedJobs.join(", ") } }}</span>
+        }
+        @if (unmatchedJobs.length && unmatchedPlayers.length) {
+          <span aria-hidden="true">·</span>
+        }
+        @if (unmatchedPlayers.length) {
+          <span>{{ "pullComparison.bar.unmatchedPlayers" | translate: { names: unmatchedPlayers.join(", ") } }}</span>
+        }
+      </div>
+    }
+  </section>
+}

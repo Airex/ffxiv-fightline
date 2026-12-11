@@ -24,6 +24,7 @@ import {
   compactOptions,
   initialWindowMinutes,
   isCompactScreen,
+  pullMarkUse,
 } from "./planArea.model";
 import { KeyHandlerDirective } from "../../../helpers/keyHandler.directive";
 import { NzSplitterComponent, NzSplitterPanelComponent } from "ng-zorro-antd/splitter";
@@ -44,9 +45,11 @@ export type ActionName =
   | "itemTooltip"
   | "keyMove"
   | "groupOrderSwap"
-  | "hpBarClick";
+  | "hpBarClick"
+  | "pullMarkClick";
 /** An HP bar of View → HP Bars (see core/Survival/HpBars). */
 export const isHpBarId = (id: unknown): boolean => typeof id === "string" && id.startsWith("hpbar_");
+
 export type EventSource = "player" | "boss" | "user";
 export type Action = { name: ActionName; source?: EventSource; payload?: any };
 
@@ -493,6 +496,11 @@ export class PlanAreaComponent
 
     this.subs.push(
       this.visTimelineService.select.subscribe((eventData: any[]) => {
+        // the timeline takes a click on a pull mark for one on empty space, which would
+        // clear the selection the mark's click makes (see pullMarkClick)
+        if (pullMarkUse(eventData[1]?.event)) {
+          return;
+        }
         this.updateSelection(this.getSource(eventData), eventData[1]);
       })
     );
@@ -510,6 +518,11 @@ export class PlanAreaComponent
       this.visTimelineService.click.subscribe((eventData: any[]) => {
         const source = this.getSource(eventData);
         this.unselectGroup(this.selectedGroup);
+        const pullUse = pullMarkUse(eventData[1].event);
+        if (pullUse) {
+          this.ngZone.run(() => this.emitAction("pullMarkClick", source, { usageId: pullUse }));
+          return;
+        }
         if (eventData[1].what === "group-label") {
           if (source === "player") {
             this.selectedGroup = eventData[1].group;
@@ -538,6 +551,10 @@ export class PlanAreaComponent
     this.subs.push(
       this.visTimelineService.doubleClick.subscribe((eventData: any[]) => {
         if (eventData[1].event.type !== "dblclick") {
+          return;
+        }
+        // a mark is not empty space: a double click there would add a use under it
+        if (pullMarkUse(eventData[1].event)) {
           return;
         }
         this.ngZone.run(() => {

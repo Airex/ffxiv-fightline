@@ -53,9 +53,12 @@ export class AbilityUsagesCollector extends BaseCollector {
     return ability.settings?.find((it) => it.type === type);
   }
 
-  collect(data: FF.AbilityEvent): void {
+  /** The player and the ability of a cast of the pull; undefined for anything else. */
+  protected detectUse(
+    data: FF.AbilityEvent
+  ): { player: M.IJobInfo; ability: M.IAbility; offset: number } | undefined {
     if (!data.sourceIsFriendly) {
-      return;
+      return undefined;
     }
 
     const foundJob = this.context.parser.players.find(
@@ -64,7 +67,7 @@ export class AbilityUsagesCollector extends BaseCollector {
         it1.id === data.sourceID
     );
     if (!foundJob) {
-      return;
+      return undefined;
     }
 
     const job =
@@ -73,7 +76,7 @@ export class AbilityUsagesCollector extends BaseCollector {
 
     const detectedAbility = this.detectAbility(job, data);
     if (!detectedAbility) {
-      return;
+      return undefined;
     }
 
     const ability = this.context.jobRegistry.getAbilityForJob(
@@ -81,8 +84,17 @@ export class AbilityUsagesCollector extends BaseCollector {
       detectedAbility.name
     );
     if (!ability) {
+      return undefined;
+    }
+    return { player: foundJob, ability, offset: detectedAbility.offset };
+  }
+
+  collect(data: FF.AbilityEvent): void {
+    const use = this.detectUse(data);
+    if (!use) {
       return;
     }
+    const { player: foundJob, ability } = use;
 
     const settingsData: M.ISettingData[] = [];
 
@@ -105,7 +117,7 @@ export class AbilityUsagesCollector extends BaseCollector {
         null,
         ability.name,
         Utils.getDateFromOffset(
-          (detectedAbility.offset - this.context.parser.fight.start_time) / 1000
+          (use.offset - this.context.parser.fight.start_time) / 1000
         ),
         true,
         settingsData
@@ -115,6 +127,39 @@ export class AbilityUsagesCollector extends BaseCollector {
 
   process(): void {
     this.context.commands.push(new AddBatchUsagesCommand(this.commands));
+  }
+}
+
+/** A cast of a pull: who used which ability, and when. */
+export interface PullCast {
+  /** The player's name in the report. */
+  player: string;
+  /** The job, as "WAR". */
+  job: string;
+  /** The ability's name in the job data. */
+  ability: string;
+  /** When, as a time of the plan (the pull at startOffsetConst). */
+  at: number;
+}
+
+/** The casts of a pull, found as the import finds them, for comparing the pull with a plan. */
+export class PullUsesCollector extends AbilityUsagesCollector {
+  readonly casts: PullCast[] = [];
+
+  override collect(data: FF.AbilityEvent): void {
+    const use = this.detectUse(data);
+    if (use) {
+      this.casts.push({
+        player: use.player.actorName,
+        job: use.player.job,
+        ability: use.ability.name,
+        at: Utils.getDateFromOffset((use.offset - this.context.parser.fight.start_time) / 1000).valueOf() as number,
+      });
+    }
+  }
+
+  override process(): void {
+    // nothing goes into the plan
   }
 }
 

@@ -5,7 +5,7 @@ export type TableTemplate = "defence" | "descriptive" | "mitigations" | "mitWith
 
 export type MenuCommandId =
   | "new" | "load" | "save" | "copyLink" | "export" | "bossTemplates" | "clearUses"
-  | "tableView" | "openTimeline" | "image" | "fflogsImport" | "fflogsBossAttacks";
+  | "tableView" | "openTimeline" | "image" | "fflogsImport" | "fflogsBossAttacks" | "comparePull";
 
 /** What the menu asks the page to do. */
 export type MenuCommand = { id: MenuCommandId } | { id: "openTable"; template: TableTemplate };
@@ -130,6 +130,11 @@ export const MENU_GROUPS: readonly MenuGroup[] = [
         hintKey: marker("fightline.toolbar.menu.hint.fflogsImport")
       },
       BOSS_ATTACKS_IMPORT,
+      {
+        id: "comparePull", icon: "diff",
+        labelKey: marker("fightline.toolbar.menu.fflogs.comparePull"),
+        hintKey: marker("fightline.toolbar.menu.hint.comparePull")
+      },
     ]
   },
 ];

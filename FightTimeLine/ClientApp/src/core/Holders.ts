@@ -10,6 +10,7 @@ import { BuffHeatmapHolder } from "./Holders/BuffHeatmapHolder";
 import { JobsMapHolder } from "./Holders/JobsMapHolder";
 import { StancesHolder } from "./Holders/StancesHolder";
 import { HpBarsHolder } from "./Holders/HpBarsHolder";
+import { PullMarksHolder } from "./Holders/PullMarksHolder";
 import type { PlanHealth } from "./Survival/PlanHealth";
 
 export class Holders {
@@ -23,6 +24,8 @@ export class Holders {
   stances: StancesHolder;
   abilityAvailability: AbilityAvailablityHolder;
   hpBars: HpBarsHolder;
+  /** The marks of a pull compared with the plan; empty without a comparison. */
+  pullMarks: PullMarksHolder;
   warnings: Warning[] = [];
   /** The summary at the top of the warnings panel, worked out with the warnings. */
   health?: PlanHealth;
@@ -53,6 +56,7 @@ export class Holders {
     this.stances = new StancesHolder(mainTimeLine.items);
     this.abilityAvailability = new AbilityAvailablityHolder(mainTimeLine.items);
     this.hpBars = new HpBarsHolder(mainTimeLine.items);
+    this.pullMarks = new PullMarksHolder(mainTimeLine.items);
   }
 
   clear() {
@@ -66,6 +70,7 @@ export class Holders {
     this.stances.clear();
     this.abilityAvailability.clear();
     this.hpBars.clear();
+    this.pullMarks.clear();
     // the holders outlive a fight: do not carry its boss target and level into the next one
     this.bossTargets.resetInitialBossTarget();
     this.level = 100;

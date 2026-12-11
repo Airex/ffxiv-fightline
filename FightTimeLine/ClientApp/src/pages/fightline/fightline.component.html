@@ -126,6 +126,19 @@
     </span>
   </toolbar>
   <planArea #planArea (action)="onAction($event)"></planArea>
+  @if (fightLineController?.comparedPull; as pull) {
+    <pullBar
+      [pull]="pull"
+      [result]="fightLineController.pullResult"
+      [unmatchedJobs]="pullUnmatchedJobs"
+      [unmatchedPlayers]="fightLineController.pullResult?.unmatchedPlayers ?? []"
+      [seconds]="pullWindowSeconds"
+      [tableDisabled]="!fightId"
+      (windowChange)="setPullWindow($event)"
+      (openTable)="openPullTable()"
+      (closed)="closePullComparison()"
+    ></pullBar>
+  }
   <sidepanel #sidepanel (closed)="planArea.clearSelection()"></sidepanel>
   <ng-progress
     #progressBar

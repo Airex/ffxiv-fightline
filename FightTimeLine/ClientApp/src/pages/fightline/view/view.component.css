@@ -85,6 +85,18 @@
   stroke: #f5a524;
 }
 
+/* the ticks of a pull comparison (styles.css, .pullMark): on time, late or early, missed, not in the plan */
+.glyph .pk-miss {
+  fill: none;
+  stroke: var(--ink-soft);
+  stroke-width: 1.2;
+}
+
+.on .glyph .pk-ok { fill: var(--pull-on-time); }
+.on .glyph .pk-off { fill: var(--pull-off-time); }
+.on .glyph .pk-x { fill: var(--pull-extra); }
+.on .glyph .pk-miss { stroke: var(--pull-missed); }
+
 /* ---- An option that is a choice: its row, then its values under the text ---- */
 
 .choice-row {

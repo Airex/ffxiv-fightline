@@ -592,6 +592,11 @@ export interface IView {
   lethalAttacks: boolean;
   /** What the dot before a boss attack's name shows. */
   attackColorBy: AttackColorBy;
+  /**
+   * Marks of an FFLogs pull compared with the plan, on the ability rows. Draws nothing without a
+   * comparison; opening one turns it on for that tab only.
+   */
+  pullComparison: boolean;
 }
 
 /** What the dot before a boss attack's name shows: its damage type, its hit pattern, or nothing. */
@@ -612,6 +617,7 @@ export const defaultView: () => IView = () => ({
   closeCalls: false,
   lethalAttacks: true,
   attackColorBy: "damageType",
+  pullComparison: false,
 });
 
 export interface ITools {

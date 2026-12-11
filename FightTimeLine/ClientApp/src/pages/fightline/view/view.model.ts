@@ -112,6 +112,11 @@ export const VIEW_GROUPS: readonly ViewGroup[] = [
         labelKey: marker("view.lethalAttacks"),
         hintKey: marker("fightline.toolbar.view.hint.lethalAttacks")
       },
+      {
+        key: "pullComparison",
+        labelKey: marker("view.pullComparison"),
+        hintKey: marker("fightline.toolbar.view.hint.pullComparison")
+      },
     ]
   },
   {

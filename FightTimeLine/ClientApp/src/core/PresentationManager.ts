@@ -16,6 +16,11 @@ export class PresenterManager implements Models.IPresenterData {
   selectedPreset: string = undefined;
   presets: Record<string, IPresetTemplate> = {};
   fflogsSource = false;
+  /**
+   * View options set for this tab only (opening a pull comparison turns its marks on), each
+   * with the value kept in its place when the view is saved.
+   */
+  private tabOnly: Partial<Models.IView> = {};
 
   constructor(private storage: Models.IStorage) {
 
@@ -141,12 +146,34 @@ export class PresenterManager implements Models.IPresenterData {
   }
 
 
+  /** Sets a view option for this tab only: saving the view keeps the value it had before. */
+  setViewForTab<K extends keyof Models.IView>(key: K, value: Models.IView[K]): void {
+    if (!(key in this.tabOnly)) {
+      (this.tabOnly as Record<K, Models.IView[K]>)[key] = this.view[key];
+    }
+    this.view[key] = value;
+  }
+
+  /** Gives a view option set for this tab only its value back. */
+  endViewForTab(key: keyof Models.IView): void {
+    if (key in this.tabOnly) {
+      (this.view as unknown as Record<string, unknown>)[key] = this.tabOnly[key];
+      delete this.tabOnly[key];
+    }
+  }
+
+  /** The view as it is saved: options set for this tab only keep the value they had. */
+  private get keptView(): Models.IView {
+    return { ...this.view, ...this.tabOnly };
+  }
+
   setSettings(iSettings: ISettings) {
     if (iSettings.main.defaultFilter) {
       this.filter = iSettings.main.defaultFilter;
     }
     if (iSettings.main.defaultView) {
       this.view = iSettings.main.defaultView;
+      this.tabOnly = {};
     }
 
     if (this.filter && this.filter.attacks) {
@@ -158,7 +185,7 @@ export class PresenterManager implements Models.IPresenterData {
   save(id: string) {
     this.storage.setObject("presenter_" + id, {
       filter: this.filter,
-      view: this.view,
+      view: this.keptView,
       jobFilters: this.jobFilters,
       // read back by load(), like the filter and the view
       fightLevel: this.fightLevel,
@@ -176,6 +203,7 @@ export class PresenterManager implements Models.IPresenterData {
       if (data.view) {
         // a view kept by an older version has no value for the options added since
         this.view = { ...Models.defaultView(), ...data.view };
+        this.tabOnly = {};
       }
       if (data.jobFilters) {
         this.jobFilters = data.jobFilters;
@@ -201,7 +229,7 @@ export class PresenterManager implements Models.IPresenterData {
   generatePresetTemplate(holders: Holders): IPresetTemplate {
     const template: IPresetTemplate = Utils.clone({
       filter: this.filter,
-      view: this.view,
+      view: this.keptView,
       jobFilters: Object.entries(this.jobFilters).reduce((acc, [id, filter]) => {
         const jobMap = holders.jobs.get(id);
         if (jobMap) {

@@ -57,6 +57,8 @@ import { MoveCommand } from "../../core/commands/MoveCommand";
 import { BossAttackAndMitigationAbilities } from "../../core/ExportTemplates/BossAttackAndMitigationAbilities";
 import { DamageTakenTemplate } from "../../core/ExportTemplates/DamageTakenTemplate";
 import { CooldownUseTemplate } from "../../core/ExportTemplates/CooldownUseTemplate";
+import { PullComparisonTemplate } from "../../core/ExportTemplates/PullComparisonTemplate";
+import { onTimeWindowMs, parsePullParam, PullData, readPull } from "../../core/PullComparison";
 import { Subscription } from "rxjs";
 import { TranslateService, TranslatePipe } from "@ngx-translate/core";
 import { marker } from "@biesbjerg/ngx-translate-extract-marker";
@@ -281,7 +283,11 @@ export class TableViewComponent implements OnInit, OnDestroy {
     mitwithabilities: BossAttackAndMitigationAbilities,
     damagetaken: DamageTakenTemplate,
     cooldownuse: CooldownUseTemplate,
+    pullcomparison: PullComparisonTemplate,
   } as const;
+
+  /** The pull of the link, for the Pull comparison table: read from FFLogs, never saved. */
+  private pull?: { data: PullData; onTimeMs: number };
 
   private idgen = new Generators.IdGenerator();
   private refreshPending = false;
@@ -447,6 +453,10 @@ export class TableViewComponent implements OnInit, OnDestroy {
       const template = r.template as string;
       this.template = template;
       this.tableTemplate = tableTemplateOf(template);
+      const pull = parsePullParam(this.route.snapshot.queryParamMap.get("pull"));
+      if (pull && template?.toLowerCase() === "pullcomparison") {
+        this.loadPull(pull.code, pull.fight);
+      }
       if (r.code && r.fight && template) {
         this.startFromFFLogs(template, r.code, +r.fight);
         return;
@@ -460,6 +470,26 @@ export class TableViewComponent implements OnInit, OnDestroy {
         this.load(id);
       }
     });
+  }
+
+  /** Reads the pull of the link, and builds the table again with it once the plan is there. */
+  private loadPull(code: string, fight: number): void {
+    this.gameService.dataService
+      .getEvents(code, fight, {}, () => {})
+      .then((parser) => {
+        const settings = this.settingsService.load();
+        this.pull = {
+          data: readPull(parser, this.gameService.jobRegistry, settings, code, fight),
+          onTimeMs: onTimeWindowMs(settings.main?.pullOnTimeSeconds),
+        };
+        if (this.tpl) {
+          this.loadTable();
+        }
+      })
+      .catch((error) => {
+        console.error(error);
+        this.notification.showUnableToImport();
+      });
   }
 
   private subscribeToDispatcher(
@@ -1006,6 +1036,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
       options: this.currentOptions,
       holders: this.visStorage.holders,
       translate: (key, params) => this.translate.instant(key, params),
+      pull: this.pull,
     } as ExportTemplateContext;
     this.set = this.tpl.buildTable(context);
     const pinned = this.set.columns.some((c) => c.sticky);

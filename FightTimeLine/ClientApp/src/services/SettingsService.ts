@@ -134,6 +134,11 @@ export interface IMainSettings {
   closeCallPercent?: number;
   /** The warnings panel lists the uses that look wasted (Warnings.wasted). Off when missing. */
   showWasted?: boolean;
+  /**
+   * A use of a pull compared with the plan is on time within this many seconds of the plan
+   * (set in the comparison bar). 3 when missing.
+   */
+  pullOnTimeSeconds?: number;
 }
 
 // kept so settings saved by older versions still load; nothing is set here any more
