@@ -211,4 +211,90 @@ namespace FightTimeLine.DataModels
           [JsonProperty("error")]
           public string Error { get; set; }
      }
+
+     /// <summary>Whether this browser is connected to an FFLogs account, and to which.</summary>
+     public class FFLogsStatus
+     {
+          /// <summary>False when the server has no FFLogs client: the page then offers no import.</summary>
+          [JsonProperty("configured")]
+          public bool Configured { get; set; }
+          [JsonProperty("connected")]
+          public bool Connected { get; set; }
+          /// <summary>The FFLogs user name, null when not connected.</summary>
+          [JsonProperty("name")]
+          public string Name { get; set; }
+     }
+
+     /// <summary>A page of a fight's events to load; the filter is FFLogs' expression language.</summary>
+     public class FFLogsEventsRequest
+     {
+          [JsonProperty("fight")]
+          public int Fight { get; set; }
+          [JsonProperty("start")]
+          public double Start { get; set; }
+          [JsonProperty("end")]
+          public double End { get; set; }
+          [JsonProperty("filter")]
+          public string Filter { get; set; }
+          [JsonProperty("translate")]
+          public bool Translate { get; set; } = true;
+          /// <summary>
+          /// The actors' HP and position with the events, as FFLogs' v1 sent them: the boss's HP is
+          /// a sync condition of boss templates. Off by default: it makes the pages much larger.
+          /// </summary>
+          [JsonProperty("resources")]
+          public bool Resources { get; set; }
+          /// <summary>"friendlies" (the default) or "enemies".</summary>
+          [JsonProperty("hostility")]
+          public string Hostility { get; set; }
+     }
+
+     /// <summary>A parse of a character, with the names the page's v1 code reads.</summary>
+     public class FFLogsParse
+     {
+          [JsonProperty("encounterID")]
+          public int EncounterId { get; set; }
+          [JsonProperty("encounterName")]
+          public string EncounterName { get; set; }
+          [JsonProperty("reportID")]
+          public string ReportId { get; set; }
+          [JsonProperty("fightID")]
+          public int FightId { get; set; }
+          [JsonProperty("spec")]
+          public string Spec { get; set; }
+          [JsonProperty("percentile")]
+          public double Percentile { get; set; }
+          /// <summary>Milliseconds since 1970.</summary>
+          [JsonProperty("startTime")]
+          public long StartTime { get; set; }
+          /// <summary>Milliseconds.</summary>
+          [JsonProperty("duration")]
+          public long Duration { get; set; }
+          [JsonProperty("difficulty")]
+          public int? Difficulty { get; set; }
+     }
+
+     /// <summary>Why an FFLogs request was refused, for the page to say.</summary>
+     public class FFLogsError
+     {
+          public const string NotConfigured = "notConfigured";
+          /// <summary>A call without the X-FTL-Request header: maybe made by another site.</summary>
+          public const string MissingRequestHeader = "missingRequestHeader";
+          /// <summary>Not connected, or FFLogs no longer takes the token: the page offers to connect.</summary>
+          public const string NotConnected = "notConnected";
+          public const string InvalidRequest = "invalidRequest";
+          /// <summary>No such report or character, or one the user may not see.</summary>
+          public const string NotFound = "notFound";
+          /// <summary>Too many calls: FFLogs' points, or the site's limit per user. See Retry-After.</summary>
+          public const string RateLimited = "rateLimited";
+          /// <summary>FFLogs could not be reached, or answered with an error.</summary>
+          public const string Unavailable = "unavailable";
+
+          /// <summary>FFLogs' own words, when it gave a reason.</summary>
+          [JsonProperty("message", NullValueHandling = NullValueHandling.Ignore)]
+          public string Message { get; set; }
+
+          [JsonProperty("error")]
+          public string Error { get; set; }
+     }
 }

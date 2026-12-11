@@ -26,6 +26,8 @@ A new plan gets another link the first time it is saved, so **Copy link** is gre
 
 > **Anyone who has the link can open the plan and change it.** Keep it within your group. To share a version that others should not change, use **Save as copy** first and share the copy's link.
 
+A plan with something imported from a report that is **not public on FFLogs** (private or unlisted) holds that report's data, such as the players' character names. **Copy link** then asks before it copies the link, once per plan, and saving its boss attacks as a template asks each time, since anyone can load a template. The link in the address bar is the same link: share it only with people allowed to see the report.
+
 ## Working together live
 
 When several people have the same plan open, everyone's changes show up for the others straight away.

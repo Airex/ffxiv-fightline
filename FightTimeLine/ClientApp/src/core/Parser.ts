@@ -10,6 +10,11 @@ export class Parser {
   public fight: FFLogs.Fight;
   public events: FFLogs.BaseEventFields[];
 
+  /** The report is not public on FFLogs: see FFLogsV2's TranslatedReport.private. */
+  get privateReport(): boolean {
+    return (this.rawFight as { private?: boolean })?.private === true;
+  }
+
   constructor(
     private instance: number,
     private rawFight: FFLogs.ReportFightsResponse

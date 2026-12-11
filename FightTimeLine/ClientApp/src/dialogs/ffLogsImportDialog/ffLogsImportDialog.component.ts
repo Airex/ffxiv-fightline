@@ -8,6 +8,9 @@ import { parseFFLogsInput } from "../../pages/home/home.utils";
 import { IGameService } from "../../services/game.service-interface";
 import { gameServiceToken } from "../../services/game.service-provider";
 import { SettingsService } from "../../services/SettingsService";
+import { FFLogsAuthService } from "../../services/FFLogsAuthService";
+import { FFLogsNotConnectedError } from "../../services/FFLogs-data.service";
+import { ParsesCharacter } from "../../services/data.service-interface";
 import {
   bossIconUrl, FightGroup, FightRow, formatDuration, formatPercent, groupByZone, lastBossFight,
   ParseRow, reportUrl, toFightRows, toParseRows,
@@ -36,9 +39,10 @@ export interface FFLogsImportResult {
 }
 
 /** What the body of the dialog shows. */
-export type ImportView = "parses" | "loading" | "report" | "noFights" | "processing" | "error";
+export type ImportView = "parses" | "loading" | "report" | "noFights" | "processing" | "notConnected" | "error";
 
-export type ParsesState = "noCharacter" | "loading" | "loaded" | "empty" | "error";
+/** notConnected: FFLogs is not connected; unavailable: the server has no FFLogs. */
+export type ParsesState = "notConnected" | "unavailable" | "noCharacter" | "loading" | "loaded" | "empty" | "error";
 
 interface ReportInfo {
   code: string;
@@ -70,7 +74,7 @@ export class FFLogsImportDialogComponent implements OnInit, AfterViewInit, OnDes
   killsOnly = true;
   killCount = 0;
 
-  parsesState: ParsesState = "noCharacter";
+  parsesState: ParsesState = "loading";
   parses: ParseRow[] = [];
   character: { name: string; server: string } | null = null;
 
@@ -85,6 +89,9 @@ export class FFLogsImportDialogComponent implements OnInit, AfterViewInit, OnDes
   /** Answers to an older request are dropped: the user may have pasted another link meanwhile. */
   private request = 0;
   private parsesSubscription?: Subscription;
+  private closed = false;
+  /** The FFLogs popup is open. */
+  connecting = false;
 
   constructor(
     private dialogRef: NzModalRef<FFLogsImportDialogComponent, FFLogsImportResult>,
@@ -94,6 +101,7 @@ export class FFLogsImportDialogComponent implements OnInit, AfterViewInit, OnDes
     // once this view is marked, or the spinner stays until the next click in the dialog.
     private cdr: ChangeDetectorRef,
     @Optional() @Inject(NZ_MODAL_DATA) private data: FFLogsImportData | null,
+    private fflogsAuth: FFLogsAuthService,
   ) {}
 
   ngOnInit(): void {
@@ -111,7 +119,31 @@ export class FFLogsImportDialogComponent implements OnInit, AfterViewInit, OnDes
 
   ngOnDestroy(): void {
     this.request++;
+    this.closed = true;
     this.parsesSubscription?.unsubscribe();
+  }
+
+  /** The FFLogs user name, once connected. */
+  get connectedAs(): string | null {
+    return this.fflogsAuth.status()?.connected ? this.fflogsAuth.status()!.name : null;
+  }
+
+  /** Opens FFLogs to connect; then lists the parses, and the report asked for if any. */
+  connect(): void {
+    this.connecting = true;
+    this.fflogsAuth.connect().then(status => {
+      this.connecting = false;
+      if (this.closed) {
+        return;
+      }
+      this.cdr.markForCheck();
+      if (status.connected) {
+        this.loadParses();
+        if (this.view === "notConnected" && this.code) {
+          this.loadReport(this.code, this.openLast);
+        }
+      }
+    });
   }
 
   get killsOnlyAvailable(): boolean {
@@ -257,35 +289,90 @@ export class FFLogsImportDialogComponent implements OnInit, AfterViewInit, OnDes
         if (request !== this.request) {
           return;
         }
-        console.error(error);
-        this.view = "error";
+        if (error instanceof FFLogsNotConnectedError) {
+          // the user did not connect when asked: offer it here
+          this.view = "notConnected";
+        } else {
+          console.error(error);
+          this.view = "error";
+        }
         this.cdr.markForCheck();
       });
   }
 
   private loadParses(): void {
+    this.parsesSubscription?.unsubscribe();
+    this.parsesState = "loading";
+    this.fflogsAuth.load().then(status => {
+      if (this.closed) {
+        return;
+      }
+      if (!status.configured) {
+        this.parsesState = "unavailable";
+      } else if (!status.connected) {
+        this.parsesState = "notConnected";
+      } else {
+        this.loadParsesOf(this.chosenCharacter());
+        return;
+      }
+      this.cdr.markForCheck();
+    });
+  }
+
+  /** The character of Settings → FFLogs: the one picked from the account, or the one typed in. */
+  private chosenCharacter(): { character: ParsesCharacter; name: string; server: string } | null {
     const fflogs = this.settingsService.load().fflogsImport;
-    if (!fflogs || !fflogs.characterName || !fflogs.characterServer || !fflogs.characterRegion) {
-      this.parsesState = "noCharacter";
+    if (fflogs?.characterId) {
+      return { character: { id: fflogs.characterId }, name: fflogs.characterName || "", server: fflogs.characterServer || "" };
+    }
+    if (fflogs?.characterName && fflogs.characterServer && fflogs.characterRegion) {
+      return {
+        character: { name: fflogs.characterName, server: fflogs.characterServer, region: fflogs.characterRegion },
+        name: fflogs.characterName,
+        server: fflogs.characterServer,
+      };
+    }
+    return null;
+  }
+
+  /** Lists the parses of the character; without one, of the first character of the FFLogs account. */
+  private loadParsesOf(chosen: { character: ParsesCharacter; name: string; server: string } | null): void {
+    const data = this.service.dataService;
+    if (!chosen) {
+      this.parsesSubscription = data.getCharacters().subscribe({
+        next: (characters) => {
+          const first = characters.find(c => !c.hidden);
+          if (first) {
+            this.loadParsesOf({ character: { id: first.id }, name: first.name, server: first.server });
+          } else {
+            this.parsesState = "noCharacter";
+            this.cdr.markForCheck();
+          }
+        },
+        error: (error) => this.parsesFailed(error),
+      });
       return;
     }
 
-    this.character = { name: fflogs.characterName, server: fflogs.characterServer };
-    this.parsesState = "loading";
-    this.parsesSubscription = this.service.dataService
-      .getParses(fflogs.characterName, fflogs.characterServer, fflogs.characterRegion)
-      .subscribe({
-        next: (parses) => {
-          this.parses = toParseRows(parses, this.service.jobRegistry.getJobs());
-          this.parsesState = this.parses.length ? "loaded" : "empty";
-          this.cdr.markForCheck();
-        },
-        error: (error) => {
-          console.error(error);
-          this.parsesState = "error";
-          this.cdr.markForCheck();
-        },
-      });
+    this.character = { name: chosen.name, server: chosen.server };
+    this.parsesSubscription = data.getParses(chosen.character).subscribe({
+      next: (parses) => {
+        this.parses = toParseRows(parses, this.service.jobRegistry.getJobs());
+        this.parsesState = this.parses.length ? "loaded" : "empty";
+        this.cdr.markForCheck();
+      },
+      error: (error) => this.parsesFailed(error),
+    });
+  }
+
+  private parsesFailed(error: unknown): void {
+    if (error instanceof FFLogsNotConnectedError) {
+      this.parsesState = "notConnected";
+    } else {
+      console.error(error);
+      this.parsesState = "error";
+    }
+    this.cdr.markForCheck();
   }
 
   private close(result: FFLogsImportResult): void {

@@ -100,6 +100,7 @@ import {
   BossTemplatesHost,
   clearAbilityUses,
   copyPlanLink,
+  confirmPrivateShare,
   exportPlan,
   handleBossTemplates,
   importBossAttacks,
@@ -621,7 +622,11 @@ export class TableViewComponent implements OnInit, OnDestroy {
         return this.save();
       case "copyLink":
         if (this.fightId) {
-          copyPlanLink(planLink(location.origin, this.fightId, this.template), navigator.clipboard, this.notification, this.translate);
+          confirmPrivateShare(this.fightLineController.fromPrivateReport, this.fightId, this.dialogService).then(ok => {
+            if (ok) {
+              copyPlanLink(planLink(location.origin, this.fightId, this.template), navigator.clipboard, this.notification, this.translate);
+            }
+          });
         }
         return;
       case "export":

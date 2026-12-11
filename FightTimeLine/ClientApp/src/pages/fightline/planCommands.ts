@@ -24,6 +24,66 @@ import { tableLink } from "../tableview/tableview.model";
  * take the boss's attacks from a report or from a boss template.
  */
 
+/** Where this browser keeps the plans whose private FFLogs data the user agreed to share. */
+const PRIVATE_SHARE_KEY = "fflogs_private_share";
+const PRIVATE_SHARE_MAX = 200;
+
+function agreedPrivateShares(storage: Pick<Storage, "getItem">): string[] {
+  try {
+    const ids = JSON.parse(storage.getItem(PRIVATE_SHARE_KEY) || "[]");
+    return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Before the link of a plan made from a report that is not public on FFLogs is shared: the user
+ * agrees explicitly, once per plan in this browser (FFLogs API terms, 5c: non-public content
+ * is shown to others only with the user's opt-in). Resolves to whether the link may be shared.
+ */
+export async function confirmPrivateShare(
+  fromPrivateReport: boolean,
+  fightId: string,
+  dialogService: Pick<DialogService, "confirm">,
+  storage: Pick<Storage, "getItem" | "setItem"> = localStorage
+): Promise<boolean> {
+  if (!fromPrivateReport) {
+    return true;
+  }
+  const id = (fightId || "").toLowerCase();
+  const agreed = agreedPrivateShares(storage);
+  if (id && agreed.includes(id)) {
+    return true;
+  }
+  const ok = await dialogService.confirm(
+    marker("fightline.privateReport.shareTitle"),
+    marker("fightline.privateReport.shareText"),
+    marker("fightline.privateReport.shareOk"));
+  if (ok && id) {
+    storage.setItem(PRIVATE_SHARE_KEY, JSON.stringify([...agreed.filter(it => it !== id), id].slice(-PRIVATE_SHARE_MAX)));
+  }
+  return ok;
+}
+
+/**
+ * Before attacks from a report that is not public on FFLogs go into a template everyone can
+ * find: the user agrees each time. A private template is the user's own and asks nothing.
+ */
+export function confirmPrivateTemplate(
+  fromPrivateReport: boolean,
+  templateIsPrivate: boolean,
+  dialogService: Pick<DialogService, "confirm">
+): Promise<boolean> {
+  if (!fromPrivateReport || templateIsPrivate) {
+    return Promise.resolve(true);
+  }
+  return dialogService.confirm(
+    marker("fightline.privateReport.templateTitle"),
+    marker("fightline.privateReport.templateText"),
+    marker("fightline.privateReport.templateOk"));
+}
+
 /** The progress bar at the top of the page. */
 export interface PageProgress {
   start(): void;
@@ -207,7 +267,19 @@ export function handleBossTemplates(
     host.notification.success(host.translate.instant(marker("dialog.bossSave.saved"), { name: saved.name }));
   };
 
-  const saveAsNew = (value: DispatcherPayloads["bossTemplateSaveAsNew"], bossData: M.IBoss) => {
+  /** Does the save at once, or once the user agreed to publish attacks from a private report. */
+  const whenPublishable = (templateIsPrivate: boolean, save: () => void) => {
+    if (!host.controller().fromPrivateReport || templateIsPrivate) {
+      save();
+      return;
+    }
+    confirmPrivateTemplate(true, false, host.dialogService).then(ok => ok && save());
+  };
+
+  const saveAsNew = (value: DispatcherPayloads["bossTemplateSaveAsNew"], bossData: M.IBoss) =>
+    whenPublishable(!!(bossData.isPrivate || value.isPrivate), () => openSaveAsNew(value, bossData));
+
+  const openSaveAsNew = (value: DispatcherPayloads["bossTemplateSaveAsNew"], bossData: M.IBoss) => {
     const existing = value.existing || [];
     host.dialogService
       .openSaveBoss({
@@ -249,7 +321,7 @@ export function handleBossTemplates(
         saveAsNew(value, bossData);
         return;
       }
-      host.fightService.saveBoss(bossData).subscribe({
+      whenPublishable(!!bossData.isPrivate, () => host.fightService.saveBoss(bossData).subscribe({
         next: (saved) => {
           templateSaved(saved);
           value.close();
@@ -258,7 +330,7 @@ export function handleBossTemplates(
           console.error(err);
           host.notification.error(host.translate.instant(marker("dialog.bossSave.failed")));
         },
-      });
+      }));
     }),
 
     dispatcher.on("bossTemplateSaveAsNew").subscribe((value) =>

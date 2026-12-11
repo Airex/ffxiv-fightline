@@ -59,8 +59,6 @@ export const appConfig: ApplicationConfig = {
     provideHttpClient(withXhr(), withInterceptorsFromDi()),
     { provide: HTTP_INTERCEPTORS, useClass: JwtInterceptor, multi: true },
     { provide: "BASE_URL", useFactory: getBaseUrl },
-    { provide: "FFLogs_URL", useValue: "https://www.fflogs.com:443/" },
-    { provide: "FFLogs_API_KEY", useValue: "66bfc666827c9b668f4daa87d019e714" },
     { provide: ErrorHandler, useClass: SentryErrorHandler },
     { provide: NZ_I18N, useFactory: zorroLocale },
     // NzModalModule provided it before: DialogService needs it at the root

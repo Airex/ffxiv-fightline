@@ -26,6 +26,8 @@ Ein neuer Plan bekommt beim ersten Speichern einen anderen Link, deshalb ist **L
 
 > **Jeder, der den Link hat, kann den Plan öffnen und ändern.** Behalte ihn innerhalb deiner Gruppe. Um eine Version zu teilen, die andere nicht ändern sollen, nutze zuerst **Als Kopie speichern** und teile den Link der Kopie.
 
+Ein Plan, in den etwas aus einem auf FFLogs **nicht öffentlichen** Bericht (privat oder nicht gelistet) importiert wurde, enthält Daten dieses Berichts, etwa die Charakternamen der Spieler. **Link kopieren** fragt dann nach, bevor der Link kopiert wird, einmal pro Plan, und das Speichern seiner Boss-Angriffe als Vorlage fragt jedes Mal, da jeder eine Vorlage laden kann. Der Link in der Adressleiste ist derselbe: Teile ihn nur mit Personen, die den Bericht sehen dürfen.
+
 ## Live zusammenarbeiten
 
 Wenn mehrere Personen denselben Plan geöffnet haben, sehen alle die Änderungen der anderen sofort.

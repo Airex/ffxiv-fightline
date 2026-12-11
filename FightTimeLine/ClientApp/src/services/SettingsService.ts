@@ -163,6 +163,12 @@ export interface ITeamworkSettings {
 export interface IFFlogsImportSettings {
   bossAttacksSource?: FFLogsImportBossAttacksSource;
   sortOrderAfterImport?: string[];
+  /**
+   * The character of "Your latest parses", picked from those claimed on the connected FFLogs
+   * account; name and server are kept with it for showing. When missing, the name, server and
+   * region typed in below are used, and without those the account's first character.
+   */
+  characterId?: number | null;
   characterName: string;
   characterServer: string;
   characterRegion: string;

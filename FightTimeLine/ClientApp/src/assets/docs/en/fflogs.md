@@ -2,6 +2,14 @@
 
 Import a pull from an [FFLogs](https://www.fflogs.com) report to start from what really happened: the boss's attacks with their real timings, your party's jobs, and every ability each player used.
 
+## Connect your FFLogs account
+
+Fightline reads reports and parses from FFLogs with **your own FFLogs account**, so you need no Fightline account for it, and the reports your FFLogs account can see (your guild's private ones too) can be imported. The first time you import, Fightline asks you to connect: sign in on FFLogs in the window that opens and allow Fightline to read your data. The access is kept in this browser in an encrypted cookie that only Fightline's server can read, not pages or scripts, for up to 30 days after you last use it.
+
+Under **Settings → FFLogs**, **FFLogs account** shows the account you are connected as, and **Disconnect** forgets it in this browser, with the FFLogs data kept here. To take the access back from Fightline altogether, remove it on FFLogs among the apps your account has allowed.
+
+If the report is not public on FFLogs, a plan made from it asks before you share its link: see [Saving, sharing and co-op](#save-share).
+
 ## Import a fight
 
 1. Copy the report's link from FFLogs, such as `https://www.fflogs.com/reports/aBcD1234eFgH5678`. The 16-character report code alone works too.
@@ -18,7 +26,7 @@ The import opens as a **new plan** with its own link. The report is not changed.
 
 ## Your latest parses
 
-Enter your character's name and server under **Settings → FFLogs**. The import dialog then lists your latest logged fights, and you can import one with a click without looking for the link.
+Your latest parses are listed in the import dialog once FFLogs is connected, and you can import one with a click without looking for the link. They are those of the character you pick under **Settings → FFLogs** from the characters claimed on your FFLogs account, or of the name and server you enter there; with neither, of the first character of your account.
 
 ## Replace only the boss's attacks
 
@@ -45,7 +53,7 @@ Under **Settings → FFLogs** you can set:
 
 - **Boss Attack Source**: whether new imports show attacks by *Cast* or by *Damage* at first;
 - **Sort Order After Import**: drag the jobs into the order they should have in imported plans;
-- **Character** and server, for *Your latest parses*;
+- **Character**, from your FFLogs account or by name and server, for *Your latest parses*;
 - **Translate**: asks FFLogs for English ability names. Turn it on if the log was recorded with a game client in another language.
 
 If a report does not load, see [FAQ and troubleshooting](#faq).

@@ -2,6 +2,8 @@ import { ChangeDetectorRef, ElementRef } from "@angular/core";
 import { NzModalRef } from "ng-zorro-antd/modal";
 import { of, throwError } from "rxjs";
 import { Fight, Parse, ReportFightsResponse } from "../../core/FFLogs";
+import { FFLogsNotConnectedError } from "../../services/FFLogs-data.service";
+import { FFLogsAuthService, FFLogsStatus } from "../../services/FFLogsAuthService";
 import { IGameService } from "../../services/game.service-interface";
 import { LocalStorageService } from "../../services/LocalStorageService";
 import { SettingsService } from "../../services/SettingsService";
@@ -13,8 +15,10 @@ describe("FFLogsImportDialogComponent", () => {
 
   let settingsService: SettingsService;
   let dialogRef: { close: jest.Mock; destroy: jest.Mock };
-  let dataService: { getFight: jest.Mock; getParses: jest.Mock };
+  let dataService: { getFight: jest.Mock; getParses: jest.Mock; getCharacters: jest.Mock };
   let cdr: { markForCheck: jest.Mock };
+  let status: FFLogsStatus;
+  let auth: { status: () => FFLogsStatus; load: jest.Mock; connect: jest.Mock };
 
   const fight = (f: Partial<Fight>): Fight => ({
     id: 1, boss: 100, name: "Boss", zoneID: 1, zoneName: "Zone", start_time: 0, end_time: 60_000, ...f,
@@ -29,7 +33,8 @@ describe("FFLogsImportDialogComponent", () => {
       { dataService, jobRegistry: { getJobs: () => [] } } as unknown as IGameService,
       settingsService,
       cdr as unknown as ChangeDetectorRef,
-      data);
+      data,
+      auth as unknown as FFLogsAuthService);
     dialog.ngOnInit();
     return dialog;
   };
@@ -58,6 +63,13 @@ describe("FFLogsImportDialogComponent", () => {
     dataService = {
       getFight: jest.fn().mockResolvedValue(report([fight({ id: 1, kill: true })])),
       getParses: jest.fn().mockReturnValue(of([])),
+      getCharacters: jest.fn().mockReturnValue(of([])),
+    };
+    status = { configured: true, connected: true, name: "User" };
+    auth = {
+      status: () => status,
+      load: jest.fn(async () => status),
+      connect: jest.fn(async () => status = { configured: true, connected: true, name: "User" }),
     };
     jest.spyOn(console, "error").mockImplementation(() => undefined);
   });
@@ -66,14 +78,16 @@ describe("FFLogsImportDialogComponent", () => {
 
   // The ng-zorro modal container is OnPush: without this the spinner stays until the next click.
   describe("redrawing when FFLogs answers", () => {
-    it("marks the view when the parses arrive or fail", () => {
+    it("marks the view when the parses arrive or fail", async () => {
       setCharacter();
       open();
+      await settle();
       expect(cdr.markForCheck).toHaveBeenCalledTimes(1);
 
       cdr.markForCheck.mockClear();
       dataService.getParses.mockReturnValue(throwError(() => new Error("down")));
       open();
+      await settle();
       expect(cdr.markForCheck).toHaveBeenCalledTimes(1);
     });
 
@@ -96,15 +110,78 @@ describe("FFLogsImportDialogComponent", () => {
   });
 
   describe("latest parses", () => {
-    it("asks for a character when none is set, without calling FFLogs", () => {
+    it("asks for a character when none is set and the account has none", async () => {
       const dialog = open();
+      expect(dialog.parsesState).toBe("loading");
+      await settle();
 
       expect(dialog.view).toBe("parses");
       expect(dialog.parsesState).toBe("noCharacter");
       expect(dataService.getParses).not.toHaveBeenCalled();
     });
 
-    it("lists the character's parses, newest first", () => {
+    it("lists the parses of the account's first shown character when none is set", async () => {
+      dataService.getCharacters.mockReturnValue(of([
+        { id: 5, name: "Hidden One", server: "World", region: "EU", hidden: true },
+        { id: 6, name: "Shown One", server: "World", region: "EU", hidden: false },
+      ]));
+
+      const dialog = open();
+      await settle();
+
+      expect(dataService.getParses).toHaveBeenCalledWith({ id: 6 });
+      expect(dialog.character).toEqual({ name: "Shown One", server: "World" });
+    });
+
+    it("lists the parses of the character picked from the account", async () => {
+      const settings = settingsService.load();
+      settings.fflogsImport = { ...settings.fflogsImport, characterId: 7, characterName: "Picked", characterServer: "World" };
+      settingsService.save(settings);
+
+      open();
+      await settle();
+
+      expect(dataService.getParses).toHaveBeenCalledWith({ id: 7 });
+      expect(dataService.getCharacters).not.toHaveBeenCalled();
+    });
+
+    it("offers to connect FFLogs, without calling it, when the browser is not connected", async () => {
+      status = { configured: true, connected: false, name: null };
+      const dialog = open();
+      await settle();
+
+      expect(dialog.parsesState).toBe("notConnected");
+      expect(dataService.getParses).not.toHaveBeenCalled();
+      expect(dataService.getCharacters).not.toHaveBeenCalled();
+
+      setCharacter();
+      dialog.connect();
+      expect(dialog.connecting).toBe(true);
+      await settle();
+
+      expect(dialog.connecting).toBe(false);
+      expect(dialog.connectedAs).toBe("User");
+      expect(dialog.parsesState).toBe("empty");
+    });
+
+    it("says when FFLogs sign-in is not available", async () => {
+      status = { configured: false, connected: false, name: null };
+      const dialog = open();
+      await settle();
+
+      expect(dialog.parsesState).toBe("unavailable");
+    });
+
+    it("offers to connect when FFLogs refuses the token", async () => {
+      setCharacter();
+      dataService.getParses.mockReturnValue(throwError(() => new FFLogsNotConnectedError()));
+      const dialog = open();
+      await settle();
+
+      expect(dialog.parsesState).toBe("notConnected");
+    });
+
+    it("lists the character's parses, newest first", async () => {
       setCharacter();
       dataService.getParses.mockReturnValue(of([
         { reportID: "r1", fightID: 1, startTime: 1, spec: "White Mage", percentile: 10 },
@@ -112,19 +189,33 @@ describe("FFLogsImportDialogComponent", () => {
       ] as Parse[]));
 
       const dialog = open();
+      await settle();
 
-      expect(dataService.getParses).toHaveBeenCalledWith("Some One", "Tonberry", "JP");
+      expect(dataService.getParses).toHaveBeenCalledWith({ name: "Some One", server: "Tonberry", region: "JP" });
       expect(dialog.character).toEqual({ name: "Some One", server: "Tonberry" });
       expect(dialog.parsesState).toBe("loaded");
       expect(dialog.parses.map(p => p.reportID)).toEqual(["r2", "r1"]);
     });
 
-    it("says when the character has no parses, or they cannot be loaded", () => {
+    it("says when the character has no parses, or they cannot be loaded", async () => {
       setCharacter();
-      expect(open().parsesState).toBe("empty");
+      const empty = open();
+      await settle();
+      expect(empty.parsesState).toBe("empty");
 
       dataService.getParses.mockReturnValue(throwError(() => new Error("400")));
-      expect(open().parsesState).toBe("error");
+      const failed = open();
+      await settle();
+      expect(failed.parsesState).toBe("error");
+    });
+
+    it("stops when the dialog is closed before the status arrives", async () => {
+      setCharacter();
+      const dialog = open();
+      dialog.ngOnDestroy();
+      await settle();
+
+      expect(dataService.getParses).not.toHaveBeenCalled();
     });
 
     it("imports a parse with a click", () => {
@@ -222,6 +313,20 @@ describe("FFLogsImportDialogComponent", () => {
       expect(dialog.view).toBe("processing");
 
       dialog.retry();
+      await settle();
+
+      expect(dataService.getFight).toHaveBeenCalledTimes(2);
+      expect(dialog.view).toBe("report");
+    });
+
+    it("offers to connect when the user did not connect for the report, then loads it", async () => {
+      dataService.getFight.mockRejectedValueOnce(new FFLogsNotConnectedError());
+      const dialog = open({ code });
+      await settle();
+      expect(dialog.view).toBe("notConnected");
+      expect(console.error).not.toHaveBeenCalled();
+
+      dialog.connect();
       await settle();
 
       expect(dataService.getFight).toHaveBeenCalledTimes(2);

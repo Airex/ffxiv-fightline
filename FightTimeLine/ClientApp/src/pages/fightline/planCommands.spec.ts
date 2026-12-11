@@ -2,6 +2,8 @@ import { of, throwError } from "rxjs";
 import { DispatcherPayloads, DispatcherService } from "../../services/dispatcher.service";
 import {
   BossTemplatesHost,
+  confirmPrivateShare,
+  confirmPrivateTemplate,
   copyPlanLink,
   handleBossTemplates,
   importBossAttacks,
@@ -40,6 +42,7 @@ describe("planCommands", () => {
       dialogService: {
         executeWithLoading: (_: string, action: (ref: { close(): void }) => void) => action({ close: loadingClosed }),
         openSaveBoss: jest.fn(() => Promise.resolve("New name")),
+        confirm: jest.fn(() => Promise.resolve(true)),
       } as any,
       notification: { error: jest.fn(), success: jest.fn(), showUnableToImport: jest.fn() } as any,
       progress: { start: jest.fn(), set: jest.fn(), complete: jest.fn() },
@@ -49,6 +52,65 @@ describe("planCommands", () => {
       translate: { instant: (key: string) => key } as any,
       username: () => "me",
     };
+  });
+
+  describe("data of a report that is not public on FFLogs", () => {
+    const storage = () => {
+      const items = new Map<string, string>();
+      return { getItem: (k: string) => items.get(k) ?? null, setItem: (k: string, v: string) => items.set(k, v) };
+    };
+    const dialog = (answer: boolean) => ({ confirm: jest.fn(() => Promise.resolve(answer)) });
+
+    it("shares the link of a plan from public reports without asking", async () => {
+      const d = dialog(true);
+
+      expect(await confirmPrivateShare(false, "abc", d, storage())).toBe(true);
+      expect(d.confirm).not.toHaveBeenCalled();
+    });
+
+    it("asks before sharing the link of a plan from a private report, once per plan", async () => {
+      const d = dialog(true);
+      const s = storage();
+
+      expect(await confirmPrivateShare(true, "ABC", d, s)).toBe(true);
+      expect(await confirmPrivateShare(true, "abc", d, s)).toBe(true);
+      expect(d.confirm).toHaveBeenCalledTimes(1);
+      expect(d.confirm).toHaveBeenCalledWith(
+        "fightline.privateReport.shareTitle", "fightline.privateReport.shareText", "fightline.privateReport.shareOk");
+
+      await confirmPrivateShare(true, "other", d, s);
+      expect(d.confirm).toHaveBeenCalledTimes(2);
+    });
+
+    it("does not share, and asks again next time, when the user says no", async () => {
+      const d = dialog(false);
+      const s = storage();
+
+      expect(await confirmPrivateShare(true, "abc", d, s)).toBe(false);
+      expect(await confirmPrivateShare(true, "abc", d, s)).toBe(false);
+      expect(d.confirm).toHaveBeenCalledTimes(2);
+    });
+
+    it("asks again when what this browser kept cannot be read", async () => {
+      const d = dialog(true);
+      const s = storage();
+      s.setItem("fflogs_private_share", "not json");
+
+      expect(await confirmPrivateShare(true, "abc", d, s)).toBe(true);
+      expect(d.confirm).toHaveBeenCalledTimes(1);
+      expect(JSON.parse(s.getItem("fflogs_private_share")!)).toEqual(["abc"]);
+    });
+
+    it("asks each time before attacks from a private report go into a template anyone can load", async () => {
+      const d = dialog(false);
+
+      expect(await confirmPrivateTemplate(false, false, d)).toBe(true);
+      expect(await confirmPrivateTemplate(true, true, d)).toBe(true);
+      expect(d.confirm).not.toHaveBeenCalled();
+      expect(await confirmPrivateTemplate(true, false, d)).toBe(false);
+      expect(await confirmPrivateTemplate(true, false, d)).toBe(false);
+      expect(d.confirm).toHaveBeenCalledTimes(2);
+    });
   });
 
   describe("prepareSave", () => {
@@ -147,6 +209,49 @@ describe("planCommands", () => {
       expect(host.fightService.saveBoss).not.toHaveBeenCalled();
       expect(host.dialogService.openSaveBoss).toHaveBeenCalledWith(expect.objectContaining({ boss: "Mine" }));
       expect(close).toHaveBeenCalled();
+    });
+
+    it("asks before saving over a public template with attacks from a private report", async () => {
+      controller.fromPrivateReport = true;
+      (host.dialogService.confirm as jest.Mock).mockResolvedValue(false);
+      const close = jest.fn();
+
+      dispatcher.dispatch("bossTemplateSave", { ...target, close });
+      await settle();
+
+      expect(host.dialogService.confirm).toHaveBeenCalledWith(
+        "fightline.privateReport.templateTitle", "fightline.privateReport.templateText", "fightline.privateReport.templateOk");
+      expect(host.fightService.saveBoss).not.toHaveBeenCalled();
+      expect(close).not.toHaveBeenCalled();
+
+      (host.dialogService.confirm as jest.Mock).mockResolvedValue(true);
+      dispatcher.dispatch("bossTemplateSave", { ...target, close });
+      await settle();
+
+      expect(host.fightService.saveBoss).toHaveBeenCalled();
+      expect(close).toHaveBeenCalled();
+    });
+
+    it("asks before a new public template takes attacks from a private report", async () => {
+      controller.fromPrivateReport = true;
+      (host.dialogService.confirm as jest.Mock).mockResolvedValue(false);
+      serializer.serializeBoss.mockReturnValue({ id: null, name: "", data: "{}" });
+
+      dispatcher.dispatch("bossTemplateSave", { ...target, close: jest.fn() });
+      await settle();
+
+      expect(host.dialogService.confirm).toHaveBeenCalled();
+      expect(host.dialogService.openSaveBoss).not.toHaveBeenCalled();
+    });
+
+    it("saves a private template from a private report without asking", () => {
+      controller.fromPrivateReport = true;
+      serializer.serializeBoss.mockReturnValue({ id: "b1", name: "Mine", data: "{}", isPrivate: true });
+
+      dispatcher.dispatch("bossTemplateSave", { ...target, close: jest.fn() });
+
+      expect(host.dialogService.confirm).not.toHaveBeenCalled();
+      expect(host.fightService.saveBoss).toHaveBeenCalled();
     });
 
     it("tells when the template cannot be saved", () => {

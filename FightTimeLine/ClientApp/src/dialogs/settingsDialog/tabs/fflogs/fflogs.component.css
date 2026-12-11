@@ -107,3 +107,30 @@
 .group-header .anticon-delete {
   margin-right: 6px;
 }
+
+.account {
+  align-items: center;
+  display: flex;
+  gap: 10px;
+  max-width: 520px;
+}
+
+.account-icon {
+  font-size: 18px;
+  opacity: 0.6;
+}
+
+.account-icon.connected {
+  color: #52c41a;
+  opacity: 1;
+}
+
+.account-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.account-character {
+  margin-bottom: 10px;
+}

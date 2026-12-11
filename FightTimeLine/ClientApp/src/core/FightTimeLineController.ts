@@ -396,6 +396,11 @@ export class FightTimeLineController {
     );
   }
 
+  /** Something of the plan came from a report that is not public on FFLogs: sharing it asks first. */
+  get fromPrivateReport(): boolean {
+    return !!this.holders.fromPrivateReport;
+  }
+
   /** Turns a plan setting on or off, for everyone who follows the plan. */
   setPlanSetting(setting: PlanSetting, value: boolean): void {
     const prev = !!this.holders[setting];
@@ -1358,6 +1363,7 @@ export class FightTimeLineController {
       this.setPullComparison(undefined);
       // off for a plan saved before the setting existed; a new plan's command turns it on
       this.holders.shieldsCarryOver = loadedData?.shieldsCarryOver === true;
+      this.holders.fromPrivateReport = loadedData?.fromPrivateReport === true;
 
       this.holders.jobs.clear();
       this.holders.abilities.clear();

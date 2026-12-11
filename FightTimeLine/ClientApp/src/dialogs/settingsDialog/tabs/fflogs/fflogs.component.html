@@ -1,6 +1,42 @@
 <section class="group">
   <div class="group-header">
     <div>
+      <h4 class="group-title">{{ "dialog.settings.tabs.fflogs.account" | translate }}</h4>
+      <p class="hint">{{ "dialog.settings.tabs.fflogs.accountHint" | translate }}</p>
+    </div>
+  </div>
+  @let status = fflogsAuth.status();
+  @if (!status) {
+    <p class="hint" role="status">{{ "dialog.settings.tabs.fflogs.accountChecking" | translate }}</p>
+  } @else if (!status.configured) {
+    <p class="hint warning" role="status">
+      <i nz-icon nzType="info-circle" aria-hidden="true"></i>
+      {{ "dialog.settings.tabs.fflogs.accountUnavailable" | translate }}
+    </p>
+  } @else if (status.connected) {
+    <div class="account card">
+      <i nz-icon nzType="check-circle" class="account-icon connected" aria-hidden="true"></i>
+      <span class="account-name">{{ "fflogs.connectedAs" | translate: { name: status.name } }}</span>
+      <button nz-button type="button" nz-popconfirm
+        [nzPopconfirmTitle]="'dialog.settings.tabs.fflogs.disconnectConfirm' | translate"
+        nzPopconfirmPlacement="topRight" (nzOnConfirm)="disconnect()">
+        <i nz-icon nzType="disconnect" aria-hidden="true"></i><span>{{ "fflogs.disconnect" | translate }}</span>
+      </button>
+    </div>
+  } @else {
+    <div class="account card">
+      <i nz-icon nzType="api" class="account-icon" aria-hidden="true"></i>
+      <span class="account-name">{{ "dialog.settings.tabs.fflogs.notConnected" | translate }}</span>
+      <button nz-button nzType="primary" type="button" [nzLoading]="connecting" (click)="connect()">
+        {{ "fflogs.connect.button" | translate }}
+      </button>
+    </div>
+  }
+</section>
+
+<section class="group">
+  <div class="group-header">
+    <div>
       <h4 class="group-title" id="settings-source">{{ "dialog.settings.tabs.fflogs.bossAttackSource" | translate }}</h4>
       <p class="hint">{{ "dialog.settings.tabs.fflogs.sourceHint" | translate }}</p>
     </div>
@@ -54,11 +90,26 @@
       <p class="hint">{{ "dialog.settings.tabs.fflogs.characterHint" | translate }}</p>
     </div>
   </div>
+  @if (characters) {
+    <div class="field account-character">
+      <label class="field-label" for="settings-character-account">{{ "dialog.settings.tabs.fflogs.fromAccount" | translate }}</label>
+      <nz-select nzId="settings-character-account" class="server" nzAllowClear [(ngModel)]="characterId"
+        [nzPlaceHolder]="(characters.length ? 'dialog.settings.tabs.fflogs.byHand' : 'dialog.settings.tabs.fflogs.noCharacters') | translate"
+        [nzDisabled]="!characters.length">
+        @for (c of characters; track c.id) {
+          <nz-option [nzLabel]="c.name + ' · ' + c.server" [nzValue]="c.id"></nz-option>
+        }
+      </nz-select>
+      @if (charactersFailed) {
+        <p class="hint warning" role="status">{{ "dialog.settings.tabs.fflogs.charactersError" | translate }}</p>
+      }
+    </div>
+  }
   <div class="character">
     <div class="field">
       <label class="field-label" for="settings-character-name">{{ "dialog.settings.tabs.fflogs.characterName" | translate }}</label>
       <input nz-input id="settings-character-name" autocomplete="off" maxlength="40" [(ngModel)]="settings.characterName"
-        (blur)="trimName()" [placeholder]="'dialog.settings.tabs.fflogs.yourCharacterName' | translate" />
+        (ngModelChange)="manualChange()" (blur)="trimName()" [placeholder]="'dialog.settings.tabs.fflogs.yourCharacterName' | translate" />
     </div>
     <div class="field">
       <label class="field-label" for="settings-character-server">{{ "dialog.settings.tabs.fflogs.server" | translate }}</label>

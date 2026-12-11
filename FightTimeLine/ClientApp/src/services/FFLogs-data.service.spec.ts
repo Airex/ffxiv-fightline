@@ -1,4 +1,7 @@
-import { FFLogsService } from "./FFLogs-data.service";
+import { HttpErrorResponse } from "@angular/common/http";
+import { firstValueFrom, Observable, of, throwError } from "rxjs";
+import { FFLogsNotConnectedError, FFLogsService, toZone } from "./FFLogs-data.service";
+import { FFLogsAuthService } from "./FFLogsAuthService";
 import { LocalStorageService } from "./LocalStorageService";
 import { SettingsService } from "./SettingsService";
 
@@ -16,7 +19,7 @@ describe("FFLogsService.getCached", () => {
     localStorage.clear();
     calls = 0;
     // only the storage is used by the cache
-    service = new FFLogsService(null, null, "", "", null, new LocalStorageService());
+    service = new FFLogsService(null, null, null, new LocalStorageService(), null);
   });
 
   it("loads an item once and then serves it from the cache", async () => {
@@ -139,12 +142,178 @@ describe("FFLogsService.getEvents", () => {
       JSON.stringify([{ key: "abc1", data: [{ type: "boss only" }], timestamp: new Date().toJSON() }])
     );
     const settings = { load: () => ({ fflogsImport: { translate: true } }) } as unknown as SettingsService;
-    const service = new FFLogsService(null, null, "", "", settings, new LocalStorageService());
+    const service = new FFLogsService(null, null, settings, new LocalStorageService(), null);
     // a report without the fight: nothing is loaded from FFLogs
-    jest.spyOn(service, "getFight").mockResolvedValue({ fights: [], friendlies: [], friendlyPets: [] } as any);
+    jest.spyOn(service as any, "getReport").mockResolvedValue({ fights: [], friendlies: [], friendlyPets: [], abilities: [], friendlyIds: [] });
 
     const parser = await service.getEvents("abc", 1, {}, () => {});
 
     expect(parser.events).toBeNull();
+  });
+});
+
+/** An HttpClient that answers each url with what `answers` gives for it, and notes the calls. */
+function fakeHttp(answers: (method: string, url: string, body?: unknown) => Observable<unknown>) {
+  const calls: { method: string; url: string; body?: unknown; headers?: unknown }[] = [];
+  const http = {
+    get: (url: string, options?: { headers?: unknown }) => {
+      calls.push({ method: "GET", url, headers: options?.headers });
+      return answers("GET", url);
+    },
+    post: (url: string, body: unknown, options?: { headers?: unknown }) => {
+      calls.push({ method: "POST", url, body, headers: options?.headers });
+      return answers("POST", url, body);
+    },
+  };
+  return { http: http as any, calls };
+}
+
+const unauthorized = () => throwError(() => new HttpErrorResponse({ status: 401 }));
+
+// a made-up report: two players, a boss, one fight
+const report = {
+  code: "AbCdEfGh12345678",
+  title: "Test",
+  startTime: 1000,
+  endTime: 900000,
+  zone: { id: 1, name: "Zone" },
+  fights: [{ id: 1, encounterID: 10, name: "Boss", startTime: 1000, endTime: 61000, kill: true, friendlyPlayers: [1, 2], enemyNPCs: [{ id: 3, gameID: 900 }] }],
+  masterData: {
+    lang: "en",
+    abilities: [{ gameID: 100, name: "Attack", icon: "a.png", type: "128" }],
+    actors: [
+      { id: 1, gameID: 0, name: "Player A", type: "Player", subType: "WhiteMage" },
+      { id: 2, gameID: 0, name: "Player B", type: "Player", subType: "Paladin" },
+      { id: 3, gameID: 900, name: "Boss", type: "NPC", subType: "Boss" },
+    ],
+  },
+};
+const settingsWith = (translate = true) =>
+  ({ load: () => ({ fflogsImport: { translate } }) }) as unknown as SettingsService;
+const jobRegistry = { getJobs: () => [], getJob: () => null } as any;
+
+describe("FFLogsService, through the site's server", () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it("reads the events of a fight page by page, with the header the server asks for", async () => {
+    const pages = [
+      { data: [{ timestamp: 2000, type: "cast", sourceID: 3, targetID: 1, abilityGameID: 100 }], nextPageTimestamp: 30000 },
+      { data: [], nextPageTimestamp: 40000 },
+      { data: [{ timestamp: 50000, type: "damage", sourceID: 3, targetID: 2, abilityGameID: 100 }], nextPageTimestamp: null },
+    ];
+    const { http, calls } = fakeHttp((method, url) =>
+      method === "GET" ? of(report) : of(pages.shift()));
+    const service = new FFLogsService(jobRegistry, http, settingsWith(), new LocalStorageService(), null);
+    const progress: number[] = [];
+
+    const parser = await service.getEvents("AbCdEfGh12345678", 1, {}, p => progress.push(p));
+
+    const posts = calls.filter(c => c.method === "POST");
+    expect(posts.map(c => (c.body as { start: number }).start)).toEqual([1000, 30000, 40000]);
+    expect(posts.every(c => (c.body as { resources: boolean }).resources)).toBe(true);
+    expect(calls.every(c => (c.headers as Record<string, string>)["X-FTL-Request"] === "1")).toBe(true);
+    expect(parser.events.map((e: any) => [e.ability.name, e.sourceIsFriendly, e.targetIsFriendly]))
+      .toEqual([["Attack", false, true], ["Attack", false, true]]);
+    expect(progress[progress.length - 1]).toBe(1);
+  });
+
+  it("stops reading pages that do not move on", async () => {
+    const { http, calls } = fakeHttp(method =>
+      method === "GET" ? of(report) : of({ data: [], nextPageTimestamp: 1000 }));
+    const service = new FFLogsService(jobRegistry, http, settingsWith(), new LocalStorageService(), null);
+
+    await service.getEvents("AbCdEfGh12345678", 1, {}, () => {});
+
+    expect(calls.filter(c => c.method === "POST").length).toBe(1);
+  });
+
+  it("asks to connect FFLogs when the server has no token, then tries again", async () => {
+    let connected = false;
+    const { http, calls } = fakeHttp(() => connected ? of(report) : unauthorized());
+    const auth = {
+      markDisconnected: jest.fn(),
+      askToConnect: jest.fn(async () => connected = true),
+    } as unknown as FFLogsAuthService;
+    const service = new FFLogsService(jobRegistry, http, settingsWith(), new LocalStorageService(), auth);
+
+    const fights = await service.getFight("AbCdEfGh12345678");
+
+    expect(fights.fights.length).toBe(1);
+    expect(auth.markDisconnected).toHaveBeenCalled();
+    expect(auth.askToConnect).toHaveBeenCalledTimes(1);
+    expect(calls.length).toBe(2);
+  });
+
+  it("fails with FFLogsNotConnectedError when the user does not connect", async () => {
+    const { http } = fakeHttp(() => unauthorized());
+    const auth = { markDisconnected: jest.fn(), askToConnect: jest.fn(async () => false) } as unknown as FFLogsAuthService;
+    const service = new FFLogsService(jobRegistry, http, settingsWith(), new LocalStorageService(), auth);
+
+    await expect(service.getFight("AbCdEfGh12345678")).rejects.toBeInstanceOf(FFLogsNotConnectedError);
+  });
+
+  it("passes on other errors as they are", async () => {
+    const { http } = fakeHttp(() => throwError(() => new HttpErrorResponse({ status: 404 })));
+    const auth = { markDisconnected: jest.fn(), askToConnect: jest.fn() } as unknown as FFLogsAuthService;
+    const service = new FFLogsService(jobRegistry, http, settingsWith(), new LocalStorageService(), auth);
+
+    await expect(service.getFight("AbCdEfGh12345678")).rejects.toMatchObject({ status: 404 });
+    expect(auth.askToConnect).not.toHaveBeenCalled();
+  });
+
+  it("does not keep the fights of a report still being logged", async () => {
+    const live = { ...report, fights: [{ ...report.fights[0], inProgress: true }] };
+    const { http, calls } = fakeHttp(() => of(live));
+    const service = new FFLogsService(jobRegistry, http, settingsWith(), new LocalStorageService(), null);
+
+    await service.getFight("AbCdEfGh12345678");
+    await service.getFight("AbCdEfGh12345678");
+
+    expect(calls.length).toBe(2);
+  });
+
+  it("gives the zones in v1 shape and keeps them for a day", async () => {
+    const zones = [{ id: 1, name: "Zone", frozen: false, encounters: [{ id: 10, name: "Boss" }], partitions: [{ id: 1, name: "Patch 1", compactName: "1", default: true }] }];
+    const { http, calls } = fakeHttp(() => of(zones));
+    const service = new FFLogsService(null, http, null, new LocalStorageService(), null);
+
+    const first = await firstValueFrom(service.getZones());
+    const second = await firstValueFrom(service.getZones());
+
+    expect(first[0].partitions).toEqual([{ name: "Patch 1", compact: "1", default: true }]);
+    expect(second).toEqual(first);
+    expect(calls.length).toBe(1);
+  });
+
+  it("turns a zone without lists into empty ones", () => {
+    expect(toZone({ id: 2, name: "Z", frozen: true })).toEqual({ id: 2, name: "Z", frozen: true, encounters: [], brackets: null, partitions: [] });
+  });
+
+  it("lists the characters of the account with their server and region", async () => {
+    const { http } = fakeHttp(() => of([
+      { id: 5, name: "Char A", hidden: false, server: { slug: "world", name: "World", region: { slug: "eu", compactName: "EU" } } },
+      { id: 6, name: "Char B", hidden: true, server: null },
+    ]));
+    const service = new FFLogsService(null, http, null, new LocalStorageService(), null);
+
+    expect(await firstValueFrom(service.getCharacters())).toEqual([
+      { id: 5, name: "Char A", server: "World", region: "EU", hidden: false },
+      { id: 6, name: "Char B", server: "", region: "", hidden: true },
+    ]);
+  });
+
+  it("asks the parses of a character by id, or by name and server", async () => {
+    const { http, calls } = fakeHttp(() => of([]));
+    const service = new FFLogsService(null, http, null, new LocalStorageService(), null);
+
+    await firstValueFrom(service.getParses({ id: 5 }));
+    await firstValueFrom(service.getParses({ name: "Char A&B", server: "World", region: "EU" }));
+
+    expect(calls.map(c => c.url)).toEqual([
+      "/api/fflogs/parses?characterId=5",
+      "/api/fflogs/parses?name=Char%20A%26B&server=World&region=EU",
+    ]);
   });
 });

@@ -38,6 +38,8 @@ export class Holders {
    * the next. Off for a plan saved before the setting existed; a new plan turns it on.
    */
   shieldsCarryOver = false;
+  /** Something of the plan came from a report that is not public on FFLogs. */
+  fromPrivateReport = false;
 
   constructor(
     mainTimeLine: ITimelineContainer,
@@ -80,6 +82,7 @@ export class Holders {
     this.bossTargets.resetInitialBossTarget();
     this.level = 100;
     this.shieldsCarryOver = false;
+    this.fromPrivateReport = false;
   }
 
   isIn(ids: string[]) {

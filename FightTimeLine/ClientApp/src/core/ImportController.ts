@@ -12,6 +12,7 @@ import * as Parser from "./Parser";
 import { Holders } from "./Holders";
 import { RemoveBossAttackCommand } from "./commands/RemoveBossAttackCommand";
 import { ChangeJobStats } from "./commands/ChangeJobStats";
+import { SetPlanSettingCommand } from "./commands/SetPlanSettingCommand";
 import { defaultStats } from "../Jobs/FFXIV/defaults";
 
 /** HP the log gives that can be a player's: a broken or differently scaled value is left out. */
@@ -75,7 +76,7 @@ export class ImportController {
       ];
 
       parser.processCollectors(collectors);
-
+      this.markPrivate(parser, commands);
 
       return new CombinedCommand.CombinedCommand(commands);
 
@@ -105,7 +106,7 @@ export class ImportController {
       ];
 
       parser.processCollectors(collectors);
-
+      this.markPrivate(parser, commands);
 
       return new CombinedCommand.CombinedCommand(commands);
 
@@ -114,4 +115,13 @@ export class ImportController {
     }
   }
 
+  /**
+   * A report that is not public on FFLogs marks the plan, for everyone who follows it, so that
+   * sharing it asks first (FFLogs API terms, 5c). Undoing the import takes the mark away again.
+   */
+  private markPrivate(parser: Parser.Parser, commands: UndoRedo.Command[]): void {
+    if (parser.privateReport && !this.holders.fromPrivateReport) {
+      commands.push(new SetPlanSettingCommand("fromPrivateReport", false, true, false));
+    }
+  }
 }
