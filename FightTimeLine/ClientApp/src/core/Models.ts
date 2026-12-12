@@ -606,6 +606,11 @@ export interface IView {
   pullComparison: boolean;
   /** A row under the boss attacks: the mitigation every player has over time, and each attack as a spike. */
   mitigationCurve: boolean;
+  /**
+   * A strip of chips above the boss attacks: the plan's attacks, each once, to add again. A
+   * table has a switch of its own for its strip.
+   */
+  attackChips: boolean;
 }
 
 /** What the dot before a boss attack's name shows: its damage type, its hit pattern, or nothing. */
@@ -628,6 +633,7 @@ export const defaultView: () => IView = () => ({
   attackColorBy: "damageType",
   pullComparison: false,
   mitigationCurve: false,
+  attackChips: false,
 });
 
 export interface ITools {

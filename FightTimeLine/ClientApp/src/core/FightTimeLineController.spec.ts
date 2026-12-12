@@ -2,6 +2,7 @@ import { createController, createHolders } from "../tests/testFunctions";
 import { ChangeBossAttackCommand } from "./commands/ChangeBossAttackCommand";
 import { DamageType, IBoss, IBossAbility, SettingsEnum, defaultFilter, defaultView } from "./Models";
 import { Utils } from "./Utils";
+import { knownAttacks } from "./AttackLibrary";
 import { JobStanceMap } from "./Maps/index";
 import { drawnAsPoint, IDialogs } from "./FightTimeLineController";
 
@@ -267,6 +268,100 @@ describe("FightTimeLineController.newBossAttack", () => {
     fightLine.controller.attacks.newBossAttack(undefined, undefined, { x: 40, y: 60 });
 
     expect(fightLine.points).toEqual([{ x: 300, y: 120 }, { x: 40, y: 60 }]);
+  });
+});
+
+describe("FightTimeLineController: the copies of a boss attack", () => {
+  const offsets = (fightLine: ReturnType<typeof createFightLine>) =>
+    fightLine.holders.bossAttacks.getAll()
+      .map((a) => `${a.attack.offset} ${a.attack.name} ${a.attack.rawDamage || ""}`.trim())
+      .sort();
+
+  it("stamps another one of an attack with the values it has at that time", () => {
+    const fightLine = createFightLine();
+    addAttack(fightLine, { name: "Akh Morn", offset: "01:00" as any, rawDamage: 100000, tags: ["Party"], syncSettings: "{}", pinned: true });
+    addAttack(fightLine, { name: "Akh Morn", offset: "05:00" as any, rawDamage: 150000, tags: ["Party"] });
+    const known = knownAttacks(fightLine.holders.bossAttacks.getAll().map((a) => a.attack))[0];
+
+    const early = fightLine.controller.attacks.stampAttack(known, Utils.getDateFromOffset("2:00"));
+    const late = fightLine.controller.attacks.stampAttack(known, Utils.getDateFromOffset("6:30"));
+
+    expect(offsets(fightLine)).toEqual(["01:00 Akh Morn 100000", "02:00 Akh Morn 100000", "05:00 Akh Morn 150000", "06:30 Akh Morn 150000"]);
+    const stamped = fightLine.holders.bossAttacks.get(early).attack;
+    expect(stamped.tags).toEqual(["Party"]);
+    expect(stamped.syncSettings).toBeUndefined();
+    expect(stamped.pinned).toBeUndefined();
+    // each stamp is a step of its own to undo
+    fightLine.controller.history.undo();
+    expect(fightLine.holders.bossAttacks.get(late)).toBeUndefined();
+    expect(fightLine.holders.bossAttacks.get(early)).toBeDefined();
+  });
+
+  it("stamps an attack the plan does not have as it is given, and nothing before the pull", () => {
+    const fightLine = createFightLine();
+    const fromCatalog = { key: "c", name: "Twin Fury", count: 0, catalog: "Alice's", attack: { name: "Twin Fury", offset: "00:00", type: DamageType.Physical, rawDamage: 90000 } as IBossAbility };
+
+    expect(fightLine.controller.attacks.stampAttack(fromCatalog, Utils.getDateFromOffset("-0:05"))).toBeNull();
+    const id = fightLine.controller.attacks.stampAttack(fromCatalog, Utils.getDateFromOffset("0:40"));
+
+    expect(fightLine.holders.bossAttacks.get(id).attack).toEqual(expect.objectContaining({ name: "Twin Fury", offset: "00:40", rawDamage: 90000 }));
+    expect(offsets(fightLine)).toEqual(["00:40 Twin Fury 90000"]);
+  });
+
+  it("changes all copies of an attack together, each keeping what is its own, as one step to undo", () => {
+    let opened: { attack: IBossAbility; copies: number };
+    const fightLine = createFightLine({
+      editBossAttacks: (attack: IBossAbility, copies: number, cb: (changed: IBossAbility | undefined) => void) => {
+        opened = { attack, copies };
+        cb({ ...attack, rawDamage: 180000, color: "red", tags: ["Party"] });
+      },
+    } as Partial<IDialogs> as IDialogs);
+    const a = addAttack(fightLine, { name: "Akh Morn", offset: "01:00" as any, rawDamage: 100000, syncSettings: "first", notHealed: ["j1"], pinned: true });
+    const b = addAttack(fightLine, { name: "Akh Morn", offset: "05:00" as any, rawDamage: 150000, syncSettings: "second" });
+    const other = addAttack(fightLine, { name: "Gigaflare", offset: "03:00" as any });
+    fightLine.controller.history.clear();
+
+    fightLine.controller.attacks.updateBossAttacks([b.id, a.id, "gone"]);
+
+    // the dialog shows the latest of them, and says how many it stands for
+    expect(opened).toEqual({ attack: expect.objectContaining({ offset: "05:00", rawDamage: 150000 }), copies: 2 });
+    expect(a.attack).toEqual(expect.objectContaining({ offset: "01:00", rawDamage: 180000, color: "red", tags: ["Party"], syncSettings: "first", notHealed: ["j1"], pinned: true }));
+    expect(b.attack).toEqual(expect.objectContaining({ offset: "05:00", rawDamage: 180000, color: "red", syncSettings: "second" }));
+    expect(b.attack.pinned).toBeUndefined();
+    expect(other.attack.rawDamage).toBeUndefined();
+
+    fightLine.controller.history.undo();
+    expect([a.attack.rawDamage, b.attack.rawDamage]).toEqual([100000, 150000]);
+    expect(fightLine.controller.history.canUndo).toBe(false);
+  });
+
+  it("changes nothing when the dialog on all copies is cancelled, or there is no attack to show", () => {
+    const editBossAttacks = jest.fn((_: IBossAbility, __: number, cb: (changed: IBossAbility | undefined) => void) => cb(undefined));
+    const fightLine = createFightLine({ editBossAttacks } as Partial<IDialogs> as IDialogs);
+    const a = addAttack(fightLine, { name: "Akh Morn", rawDamage: 100000 });
+    fightLine.controller.history.clear();
+
+    fightLine.controller.attacks.updateBossAttacks([a.id]);
+    fightLine.controller.attacks.updateBossAttacks(["gone"]);
+
+    expect(editBossAttacks).toHaveBeenCalledTimes(1);
+    expect(a.attack.rawDamage).toBe(100000);
+    expect(fightLine.controller.history.canUndo).toBe(false);
+  });
+
+  it("colours attacks at once, and takes their colour away", () => {
+    const fightLine = createFightLine();
+    const a = addAttack(fightLine, { name: "Akh Morn" });
+    const b = addAttack(fightLine, { name: "Akh Morn", offset: "0:20" as any, color: "blue" });
+    fightLine.controller.history.clear();
+
+    fightLine.controller.attacks.setAttacksColor([a.id, b.id, "gone"], "red");
+    expect([a.attack.color, b.attack.color]).toEqual(["red", "red"]);
+    fightLine.controller.history.undo();
+    expect([a.attack.color, b.attack.color]).toEqual([undefined, "blue"]);
+
+    fightLine.controller.attacks.setAttacksColor([b.id], undefined);
+    expect(fightLine.holders.bossAttacks.get(b.id).attack.color).toBeUndefined();
   });
 });
 

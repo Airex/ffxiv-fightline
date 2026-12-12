@@ -28,6 +28,10 @@ export class ToolsComponent {
   @Input({ required: true }) manager: ToolsManager;
   /** Auto-plan, under the tools: it opens its dialog and puts the timeline into no mode. */
   @Output() autoPlan = new EventEmitter<void>();
+  /** Whether the attack palette is shown in the side panel. */
+  @Input() paletteOn = false;
+  /** The attack palette, under the tools: it is shown or hidden. Stamp is turned on from it. */
+  @Output() palette = new EventEmitter<void>();
 
   open = false;
   rows: ToolRow[] = [];
@@ -94,6 +98,12 @@ export class ToolsComponent {
     this.open = false;
     this.manager.setActive(row.name);
     this.focusDone = this.manager.active === row.name;
+  }
+
+  /** Closes the panel and asks the page to show the attack palette, or to hide it. */
+  togglePalette(): void {
+    this.open = false;
+    this.palette.emit();
   }
 
   /** Closes the panel and asks the page for the auto-plan dialog. */

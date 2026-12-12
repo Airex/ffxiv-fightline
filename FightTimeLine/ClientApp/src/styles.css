@@ -998,6 +998,12 @@ planarea .vis-label.mitigationCurve .vis-inner {
 }
 
 /* View → Lethal attacks: an attack that kills is outlined in red */
+/* A copy of the attack pointed at in the attack palette */
+.vis-item.vis-box.bossAttack.palette-copy {
+  box-shadow: 0 0 0 2px var(--tl-accent), 0 0 0 5px color-mix(in srgb, var(--tl-accent) 25%, transparent);
+  z-index: 2;
+}
+
 .vis-item.vis-box.bossAttack.lethal {
   box-shadow: 0 0 0 2px #e5484d;
 }

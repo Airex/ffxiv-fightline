@@ -13,6 +13,9 @@
         @if (canSaveAll) {
           <span>{{ "dialog.bossAttack.sameName" | translate: { count: data.sameName } }}</span>
         }
+        @if (data.copies) {
+          <span class="hero-copies"><i nz-icon nzType="block" aria-hidden="true"></i>{{ "dialog.bossAttack.copies" | translate: { count: data.copies } }}</span>
+        }
       </p>
     </div>
   </header>

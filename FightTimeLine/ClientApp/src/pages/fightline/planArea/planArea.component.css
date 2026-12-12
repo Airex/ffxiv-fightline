@@ -15,6 +15,14 @@
 
 .main-content {
   background-color: var(--tl-bg);
+  display: flex;
+  flex-direction: column;
+}
+
+/* the timelines take what is left under what the page puts above the boss row */
+.plan-split {
+  flex: 1 1 0;
+  min-height: 0;
 }
 
 /* The bar between the boss and the party timelines. The timelines scroll themselves:

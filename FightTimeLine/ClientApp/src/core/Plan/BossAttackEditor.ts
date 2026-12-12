@@ -2,6 +2,7 @@ import * as _ from "lodash";
 import { AddBatchAttacksCommand } from "../commands/AddBatchAttacksCommand";
 import { AddBossAttackCommand } from "../commands/AddBossAttackCommand";
 import { ChangeBossAttackCommand } from "../commands/ChangeBossAttackCommand";
+import { KnownAttack, knownAttacks, placeKnown } from "../AttackLibrary";
 import { AttackHit, sameHit, withHit } from "../HitPattern";
 import * as M from "../Models";
 import { timeForNewAttack } from "../TableActions";
@@ -51,6 +52,79 @@ export class BossAttackEditor {
         this.ctx.holders.bossAttacks.applyFilter(this.ctx.presenter.filter.attacks);
       }
     });
+  }
+
+  /** Colours the attacks at once, as one step to undo; without a colour, takes theirs away. */
+  setAttacksColor(ids: string[], color: string | null | undefined): void {
+    this.ctx.history.combineAndExecute(
+      this.ctx.holders.bossAttacks.getByIds(ids).map((map) => {
+        const { color: _, ...attack } = map.attack;
+        // the attack is replaced: merged into it, no colour could take its colour away
+        return new ChangeBossAttackCommand(map.id, color ? { ...attack, color } : attack, false, true);
+      })
+    );
+  }
+
+  /**
+   * Opens the dialog on the latest of the attacks and puts what it returns into each of them,
+   * as one step to undo: the copies of one attack changed together. Each keeps what is its own:
+   * its time, its FFLogs sync rule and phases, whether it is pinned, who is not healed before
+   * it and what FFLogs recorded of it.
+   */
+  updateBossAttacks(ids: string[]): void {
+    const copies = this.ctx.holders.bossAttacks
+      .getByIds(ids)
+      .slice()
+      .sort((a, b) => a.startAsNumber - b.startAsNumber);
+    if (!copies.length) {
+      return;
+    }
+    const shown = copies[copies.length - 1];
+    this.ctx.dialogs.editBossAttacks(Utils.clone<M.IBossAbility>(shown.attack), copies.length, (changed) => {
+      if (!changed) {
+        return;
+      }
+      this.ctx.history.combineAndExecute(
+        copies.map((copy) => {
+          const own = copy.attack;
+          return new ChangeBossAttackCommand(
+            copy.id,
+            {
+              ...changed,
+              offset: own.offset,
+              syncSettings: own.syncSettings,
+              syncDowntime: own.syncDowntime,
+              syncPreDowntime: own.syncPreDowntime,
+              pinned: own.pinned,
+              notHealed: own.notHealed,
+              fflogsData: own.fflogsData,
+              fflogsAttackSource: own.fflogsAttackSource,
+            },
+            false
+          );
+        })
+      );
+      this.ctx.holders.bossAttacks.applyFilter(this.ctx.presenter.filter.attacks);
+    });
+  }
+
+  /**
+   * Adds another one of the known attack at the time, as one step to undo, and returns its id.
+   * An attack of the plan is added with the values it has at that time (see knownAttacks), an
+   * attack of a catalog as the catalog has it. Nothing is added before the pull.
+   */
+  stampAttack(known: KnownAttack, time: Date): string | null {
+    const at = new Date(time);
+    at.setMilliseconds(0);
+    if (at < new Date(startOffsetConst)) {
+      return null;
+    }
+    const offset = Utils.formatTime(at);
+    const attacks = this.ctx.holders.bossAttacks.getAll().map((a) => a.attack);
+    const then = knownAttacks(attacks, offset).find((k) => k.key === known.key) || known;
+    const id = this.ctx.idgen.getNextId(M.EntryType.BossAttack);
+    this.addBossAttack(id, placeKnown(then, offset));
+    return id;
   }
 
   toggleBossAttackPin(id: string): void {

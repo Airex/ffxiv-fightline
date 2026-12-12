@@ -126,6 +126,10 @@ import { NzMenuDirective, NzMenuGroupComponent, NzMenuItemComponent, NzSubMenuCo
 import { NzPopoverDirective } from "ng-zorro-antd/popover";
 import { NzCheckboxComponent } from "ng-zorro-antd/checkbox";
 import { calculateMitigationForAllAttacks } from "../../core/Defensives/functions";
+import { KnownAttack } from "../../core/AttackLibrary";
+import { timeAfter, timeForNewAttack } from "../../core/TableActions";
+import { AttackStripComponent } from "../../components/attackPalette/attackStrip.component";
+import { AttackPaletteService } from "../../services/AttackPaletteService";
 import {
   canCopyImage,
   copyImage,
@@ -135,6 +139,25 @@ import {
   rowsForImage,
   TableImageOptions,
 } from "./tableImage";
+
+/** Where the browser keeps whether the tables show the attack palette. */
+const PALETTE_SWITCH = "tableview.attackChips";
+
+function readPaletteSwitch(): boolean {
+  try {
+    return localStorage.getItem(PALETTE_SWITCH) === "on";
+  } catch {
+    return false;
+  }
+}
+
+function keepPaletteSwitch(on: boolean): void {
+  try {
+    localStorage.setItem(PALETTE_SWITCH, on ? "on" : "off");
+  } catch {
+    // the switch then holds for this visit only
+  }
+}
 
 type DropData = {
   row: RowView;
@@ -177,7 +200,7 @@ type Editing = {
     templateUrl: "./tableview.component.html",
     styleUrls: ["./tableview.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [ToolbarComponent, MenuComponent, TableViewOptionsComponent, AddJobComponent, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, NzIconDirective, NzSpaceCompactComponent, PingComponent, NgStyle, NgClass, NzTableComponent, NzTheadComponent, NzTrDirective, NzTableCellDirective, NzThMeasureDirective, NzCellAlignDirective, NzThAddOnComponent, NzCellFixedDirective, NzTbodyComponent, CdkDropListGroup, CdkDropList, NzInputDirective, FormsModule, CellComponent, NzDropdownMenuComponent, NzMenuDirective, NzMenuGroupComponent, NzMenuItemComponent, NzSubMenuComponent, NzMenuDividerDirective, NzPopoverDirective, NzCheckboxComponent, SidepanelComponent, NgProgressRef, NgProgressbar, TranslatePipe]
+    imports: [ToolbarComponent, MenuComponent, TableViewOptionsComponent, AddJobComponent, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, NzIconDirective, NzSpaceCompactComponent, PingComponent, NgStyle, NgClass, NzTableComponent, NzTheadComponent, NzTrDirective, NzTableCellDirective, NzThMeasureDirective, NzCellAlignDirective, NzThAddOnComponent, NzCellFixedDirective, NzTbodyComponent, CdkDropListGroup, CdkDropList, NzInputDirective, FormsModule, CellComponent, NzDropdownMenuComponent, NzMenuDirective, NzMenuGroupComponent, NzMenuItemComponent, NzSubMenuComponent, NzMenuDividerDirective, NzPopoverDirective, NzCheckboxComponent, SidepanelComponent, AttackStripComponent, NgProgressRef, NgProgressbar, TranslatePipe]
 })
 export class TableViewComponent implements OnInit, OnDestroy {
   fightId: string;
@@ -250,6 +273,16 @@ export class TableViewComponent implements OnInit, OnDestroy {
   editors: TableCellEditor[] = [];
   tableActions: TableAction[] = [];
   readonly editable = !isCompactScreen(window);
+
+  /**
+   * Whether the attack chips are shown over the table: a switch of the table's top bar, kept
+   * in the browser for every table. Off until it is turned on.
+   */
+  private paletteOn = readPaletteSwitch();
+  /** Changes with every change of the plan: the palette lists its chips again. */
+  paletteVersion = 0;
+  /** The attacks whose rows are marked: the copies of the attack pointed at in the palette. */
+  markedIds: string[] = [];
 
   /** what is selected: an item of a cell, a column, an attack */
   selectedId: string = null;
@@ -325,7 +358,8 @@ export class TableViewComponent implements OnInit, OnDestroy {
     private translate: TranslateService,
     private contextMenu: NzContextMenuService,
     private recentService: RecentActivityService,
-    private changeDetector: ChangeDetectorRef
+    private changeDetector: ChangeDetectorRef,
+    private palette: AttackPaletteService
   ) {
     this.recentAfterChange = new RecentAfterChange(recentService);
     this.planSync = new PlanSync({
@@ -455,6 +489,8 @@ export class TableViewComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.visStorage.clear();
     this.gameService.jobRegistry.setLevel(100);
+    // the palette offers the catalogs picked for the boss of this plan
+    this.palette.boss = () => bossRefOf(this.fightLineController?.data.boss);
     this.fightLineController =
       new FightTimeLineController.FightTimeLineController(
         this.idgen,
@@ -469,6 +505,8 @@ export class TableViewComponent implements OnInit, OnDestroy {
             ),
           newBossAttack: (offset, point, callBack) =>
             this.dialogService.newBossAttack(offset, this.attackDialogPlan, point).then(callBack),
+          editBossAttacks: (attack, copies, callBack) =>
+            this.dialogService.openBossAttackAddDialog(attack, this.attackDialogPlan, (result) => callBack(result?.data), { copies }),
         },
         this.gameService,
         this.settingsService,
@@ -646,7 +684,9 @@ export class TableViewComponent implements OnInit, OnDestroy {
       case "bossTemplates":
         return this.dialogService.openBossTemplates(true, this.fightLineController.data.boss);
       case "attackCatalogs":
-        openAttackCatalogs(this.fightLineController, this.visStorage.holders, this.gameService.name, this.dialogService);
+        // the picks can have changed when it closes: the palette reads them again
+        openAttackCatalogs(this.fightLineController, this.visStorage.holders, this.gameService.name, this.dialogService)
+          .then(() => this.palette.loadCatalogs());
         return;
       case "clearUses":
         clearAbilityUses(this.fightLineController, this.dialogService, this.notification, this.translate);
@@ -876,6 +916,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
     this.refreshPending = true;
     Promise.resolve().then(() => {
       this.refreshPending = false;
+      this.paletteVersion++;
       this.loadTable();
       this.sidepanel.refresh();
     });
@@ -1145,6 +1186,58 @@ export class TableViewComponent implements OnInit, OnDestroy {
 
   isRowSelected(row: RowView): boolean {
     return !!row.attack && this.selectedTarget.attack === row.attack;
+  }
+
+  // ---------------------------------------------------------------------------
+  // the attack palette
+
+  /** The palette is for a table that can be changed: not on a phone, where it is read. */
+  get paletteShown(): boolean {
+    return this.paletteOn && this.actions.length > 0;
+  }
+
+  togglePalette(): void {
+    this.paletteOn = !this.paletteOn;
+    keepPaletteSwitch(this.paletteOn);
+    this.markedIds = [];
+  }
+
+  isMarked(row: RowView): boolean {
+    return !!row.attack && this.markedIds.includes(row.attack.id);
+  }
+
+  /**
+   * The rows to mark. A chip can lose the focus while the table is drawn (the side panel takes
+   * it when a row is selected): the marks change after that drawing, not within it.
+   */
+  markRows(ids: string[]): void {
+    Promise.resolve().then(() => {
+      this.markedIds = ids;
+      this.changeDetector.markForCheck();
+    });
+  }
+
+  /**
+   * A chip of the palette was clicked: another one of that attack, after the selected attack
+   * (as Insert attack after does), or after the last one when none is selected. The new row
+   * is selected, so the next chip goes after it.
+   */
+  stamp(known: KnownAttack): void {
+    const after = this.selectedTarget.attack;
+    const at = after ? timeAfter(this.visStorage.holders, after) : timeForNewAttack(this.visStorage.holders);
+    const id = this.fightLineController.attacks.stampAttack(known, at);
+    if (id) {
+      // once the table has followed the change
+      setTimeout(() => this.showAttack(id));
+    }
+  }
+
+  editAllCopies(ids: string[]): void {
+    this.fightLineController.attacks.updateBossAttacks(ids);
+  }
+
+  colorAllCopies(change: { ids: string[]; color: string }): void {
+    this.fightLineController.attacks.setAttacksColor(change.ids, change.color || undefined);
   }
 
   // ---------------------------------------------------------------------------
@@ -1572,6 +1665,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
     // plan's entry gets what others changed meanwhile too
     this.planSync.leave();
     this.dispatcher.destroy();
+    this.palette.boss = () => 0;
   }
 
   langChanged() {

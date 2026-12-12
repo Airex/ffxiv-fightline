@@ -67,6 +67,8 @@
     </span>
     <toolsMenu
       [manager]="toolsManager"
+      [paletteOn]="!!paletteHome"
+      (palette)="setPalette(!paletteHome)"
       (autoPlan)="openAutoPlan()"
       style="margin-left: 10px; flex: 0 1 auto"
     ></toolsMenu>
@@ -124,7 +126,23 @@
       </button>
     </span>
   </toolbar>
-  <planArea #planArea (action)="onAction($event)"></planArea>
+  <planArea #planArea (action)="onAction($event)">
+    <!-- View → Attack Chips: the plan's attacks above the boss row; a chip arms the Stamp tool -->
+    @if (chipsShown) {
+      <attackStrip
+        planTop
+        class="plan-chips"
+        place="timeline"
+        [version]="planVersion"
+        [armedKey]="armedKey"
+        (add)="toggleStamp($event)"
+        (mark)="planArea.markBossAttacks($event)"
+        (selected)="selectAttacks($event)"
+        (editAll)="fightLineController.attacks.updateBossAttacks($event)"
+        (colorAll)="fightLineController.attacks.setAttacksColor($event.ids, $event.color)"
+      ></attackStrip>
+    }
+  </planArea>
   @if (fightLineController?.overlays.comparedPull; as pull) {
     <pullBar
       [pull]="pull"
@@ -138,7 +156,7 @@
       (closed)="pullPanel.close()"
     ></pullBar>
   }
-  <sidepanel #sidepanel (closed)="planArea.clearSelection()"></sidepanel>
+  <sidepanel #sidepanel [home]="paletteHome" (closed)="planArea.clearSelection()" (homeClosed)="setPalette(false)"></sidepanel>
   <ng-progress
     #progressBar
     [speed]="500"

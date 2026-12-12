@@ -25,6 +25,7 @@ import {
   ToolsManager,
   CopyPasteTool,
   DowntimeTool,
+  StampTool,
 } from "../../core/ToolsManager";
 import { PresenterManager } from "../../core/PresentationManager";
 
@@ -55,6 +56,9 @@ import {
   LocalStorageService,
 } from "src/services";
 import { FightHubService } from "src/services/FightHubService";
+import { AttackPaletteService } from "src/services/AttackPaletteService";
+import { KnownAttack } from "src/core/AttackLibrary";
+import { AttackStripComponent } from "src/components/attackPalette/attackStrip.component";
 import { FightSyncService } from "src/services/FightSyncService";
 import { calculateMitigationForAllAttacks } from "src/core/Defensives/functions";
 import { closeCallShare } from "src/core/Survival/CloseCalls";
@@ -108,7 +112,7 @@ const WARNINGS_DELAY_MS = 400;
     templateUrl: "./fightline.component.html",
     styleUrls: ["./fightline.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [ToolbarComponent, AddJobComponent, MenuComponent, NzSpaceCompactComponent, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, NzIconDirective, FilterComponent, ViewComponent, CalculationComponent, ToolsComponent, PingComponent, NgStyle, NzTooltipDirective, PlanAreaComponent, PullBarComponent, SidepanelComponent, NgProgressRef, NgProgressbar, TranslatePipe]
+    imports: [ToolbarComponent, AddJobComponent, MenuComponent, NzSpaceCompactComponent, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, NzIconDirective, FilterComponent, ViewComponent, CalculationComponent, ToolsComponent, PingComponent, NgStyle, NzTooltipDirective, PlanAreaComponent, PullBarComponent, SidepanelComponent, AttackStripComponent, NgProgressRef, NgProgressbar, TranslatePipe]
 })
 export class FightLineComponent implements OnInit, OnDestroy {
   fightId: string;
@@ -236,9 +240,78 @@ export class FightLineComponent implements OnInit, OnDestroy {
     private storage: LocalStorageService,
     public fightHubService: FightHubService,
     public sync: FightSyncService,
-    private translate: TranslateService
+    private translate: TranslateService,
+    private palette: AttackPaletteService
   ) {
     this.presenterManager = visStorage.presenter;
+    this.palette.boss = () => bossRefOf(this.fightLineController?.data.boss);
+  }
+
+  /**
+   * Whether the attack palette is open: Tools → Attack palette shows it, its close button
+   * hides it. Like the other tools it is for the visit: a plan opens without it.
+   */
+  private paletteOpen = false;
+
+  /**
+   * What the side panel shows while nothing is selected: the attack palette, while it is open.
+   * Not on a phone, where the plan is read.
+   */
+  get paletteHome(): "palette" | null {
+    return this.paletteOpen && !this.planArea?.compact ? "palette" : null;
+  }
+
+  /** View → Attack Chips: the strip of the plan's attacks above the boss row. Not on a phone. */
+  get chipsShown(): boolean {
+    return !!this.presenterManager.view?.attackChips && !this.planArea?.compact;
+  }
+
+  /** Changes with every change of the plan: the attack chips are listed again. */
+  planVersion = 0;
+
+  /** The attack that is armed for the Stamp tool, by what it is. */
+  get armedKey(): string | null {
+    return this.palette.armed?.key || null;
+  }
+
+  /** Arms the attack for the Stamp tool and turns the tool on; with none, turns it off. */
+  armStamp(known: KnownAttack | null): void {
+    this.palette.arm(known);
+    if (known) {
+      this.toolsManager.setActive("Stamp");
+    } else if (this.toolsManager.active === "Stamp") {
+      this.toolsManager.setActive(null);
+    }
+  }
+
+  /** A chip was clicked: its attack is armed, and the armed one is let go. */
+  toggleStamp(known: KnownAttack): void {
+    this.armStamp(known.key === this.armedKey ? null : known);
+  }
+
+  /** Selects these boss attacks on the timeline and shows them in the side panel. */
+  selectAttacks(ids: string[]): void {
+    this.planArea.selectBossAttacks(ids);
+    this.sidepanel.setItems(this.fightLineController.items.getItems(ids));
+  }
+
+  /** Shows the attack palette or hides it: from the Tools panel, or by the close button of the palette. */
+  setPalette(on: boolean): void {
+    this.paletteOpen = on;
+    this.disarmWithoutPalette();
+  }
+
+  /** The palette and the chips are where an attack is armed: without them, none stays armed. */
+  private disarmWithoutPalette(): void {
+    if (!this.paletteHome && !this.chipsShown && this.toolsManager.active === "Stamp") {
+      this.toolsManager.setActive(null);
+    }
+  }
+
+  /** Menu and palette → Attack Catalogs. The picks can have changed when it closes: the palette reads them again. */
+  openCatalogs(): void {
+    openAttackCatalogs(this.fightLineController, this.visStorage.holders, this.gameService.name, this.dialogService)
+      .then(() => this.palette.loadCatalogs());
   }
 
   /**
@@ -313,6 +386,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
   }
 
   updateView($data?: M.IView): void {
+    this.disarmWithoutPalette();
     this.fightLineController.view.applyView($data);
     this.presenterManager.save(this.fightId);
     this.sidepanel.refresh();
@@ -419,8 +493,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
       case "bossTemplates":
         return this.openBossTemplates();
       case "attackCatalogs":
-        openAttackCatalogs(this.fightLineController, this.visStorage.holders, this.gameService.name, this.dialogService);
-        return;
+        return this.openCatalogs();
       case "clearUses":
         clearAbilityUses(this.fightLineController, this.dialogService, this.notification, this.translate);
         return;
@@ -619,6 +692,8 @@ export class FightLineComponent implements OnInit, OnDestroy {
         openBossAttackAddDialog: this.openBossAttackAddDialog.bind(this),
         newBossAttack: (offset, point, callBack) =>
           this.dialogService.newBossAttack(offset, this.attackDialogPlan, point).then(callBack),
+        editBossAttacks: (attack, copies, callBack) =>
+          this.dialogService.openBossAttackAddDialog(attack, this.attackDialogPlan, (result) => callBack(result?.data), { copies }),
       },
       this.gameService,
       this.settingsService,
@@ -633,7 +708,10 @@ export class FightLineComponent implements OnInit, OnDestroy {
     this.fightLineController.history.commandExecuted.subscribe((op: ILocalOp) => {
       this.onCommand(op);
     });
-    this.fightLineController.history.planChanged.subscribe(() => this.scheduleWarnings());
+    this.fightLineController.history.planChanged.subscribe(() => {
+      this.planVersion++;
+      this.scheduleWarnings();
+    });
     // the texts the timeline draws (the mitigation curve's), in the language of the moment
     this.fightLineController.overlays.translateText = (key, params) => this.translate.instant(key, params);
 
@@ -643,6 +721,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
       new DowntimeTool(this.planArea, this.fightLineController.downtimes)
     );
     this.toolsManager.register(new CopyPasteTool(this.fightLineController.attacks));
+    this.toolsManager.register(new StampTool(this.fightLineController.attacks, this.palette));
 
     setTimeout(() => {
       this.onStart(this.route.snapshot);
@@ -683,6 +762,9 @@ export class FightLineComponent implements OnInit, OnDestroy {
     // the plan's entry gets what others changed meanwhile too
     this.planSync.leave();
     this.dispatcher.destroy();
+    // the palette is shared with the next plan that is opened
+    this.palette.disarm();
+    this.palette.boss = () => 0;
   }
 
   showAsTable() {
@@ -732,6 +814,9 @@ export class FightLineComponent implements OnInit, OnDestroy {
         this.scheduleWarnings();
       },
       startPasting: () => this.toolsManager.setActive("Copy & Paste"),
+      armStamp: (known) => this.armStamp(known),
+      markAttacks: (ids) => this.planArea.markBossAttacks(ids),
+      openAttackCatalogs: () => this.openCatalogs(),
       updateFilter: () => this.updateFilter(),
       updateView: () => this.updateView(),
       openTable: (template) => this.onTable(template),

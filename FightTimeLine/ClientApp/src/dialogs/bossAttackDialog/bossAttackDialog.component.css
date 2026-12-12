@@ -75,7 +75,8 @@
   overflow-wrap: anywhere;
 }
 
-.hero-time {
+.hero-time,
+.hero-copies {
   align-items: center;
   display: inline-flex;
   font-variant-numeric: tabular-nums;

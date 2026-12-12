@@ -91,6 +91,8 @@ export class AttackCatalogsDialogComponent implements OnInit, AfterViewInit, OnD
   readonly maxPicked = MAX_PICKED;
 
   boss: CatalogBoss | null = null;
+  /** The list of bosses is shown to choose another one: the boss chosen was not the right one. */
+  choosing = false;
 
   zonesState: LoadState = "loading";
   /** The zones the search leaves, for a plan that has to choose its boss. */
@@ -188,10 +190,45 @@ export class AttackCatalogsDialogComponent implements OnInit, AfterViewInit, OnD
     this.applyBossQuery();
   }
 
-  /** The plan had no boss: this one becomes its boss, and its catalogs are listed. */
+  /** Whether the list of bosses is shown: for a plan without a boss, and to choose another one. */
+  get pickingBoss(): boolean {
+    return !this.boss || this.choosing;
+  }
+
+  /** Shows the list of bosses again, after asking when the catalog shown would lose changes. */
+  async changeBoss(): Promise<void> {
+    if (!(await this.mayLeave())) {
+      return;
+    }
+    this.choosing = true;
+    this.onBossQuery("");
+    this.cdr.markForCheck();
+    this.focus("attack-catalogs-boss");
+  }
+
+  /** Back to the catalogs of the boss the plan has. */
+  keepBoss(): void {
+    this.choosing = false;
+    this.focus("attack-catalogs-search");
+  }
+
+  /** This one becomes the boss of the plan, and its catalogs are listed. */
   chooseBoss(zone: ZoneGroup, encounter: Encounter): void {
+    this.choosing = false;
+    if (this.boss?.id === encounter.id) {
+      this.focus("attack-catalogs-search");
+      return;
+    }
     this.boss = { id: encounter.id, name: encounter.name, zone: zone.name };
     this.data.setBoss(encounter.id);
+    // the catalog shown was of the boss before
+    this.detailSubscription?.unsubscribe();
+    this.problem = null;
+    this.setDraft(null, null);
+    this.detailState = "none";
+    this.allRows = [];
+    this.query = "";
+    this.applyQuery();
     this.loadList();
     this.focus("attack-catalogs-search");
   }

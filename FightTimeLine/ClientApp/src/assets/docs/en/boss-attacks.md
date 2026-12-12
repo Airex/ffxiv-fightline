@@ -63,7 +63,7 @@ A catalog is a named set of a boss's attacks, kept on the site apart from any pl
 
 Open **☰ → Attack Catalogs**:
 
-- Catalogs are kept by boss. A plan made from an FFLogs report or a boss template knows its boss; another plan asks you to choose it once, and remembers it.
+- Catalogs are kept by boss. A plan made from an FFLogs report or a boss template knows its boss; another plan asks you to choose it once, and remembers it. **Change** beside the boss's name chooses another one, when the first was not the right one.
 - The list shows your catalogs for the boss and everyone's public ones. **Tick** the ones to offer. The choice is kept in this browser and applies to all your plans of that boss; you can tick up to 8.
 - **New catalog from this plan** takes the plan's attacks, each once. Attacks with the same name that differ in damage type, in who they hit or in their source stay apart. Groups such as **Tanks** or **Boss's target** are kept; your players are not, as they belong to the plan. Name it and click **Save**. You need to be signed in.
 - A catalog starts **Private**: only you see it. Untick **Private** to list it for everyone, with your user name. Publishing attacks that come from a private FFLogs report asks first.
@@ -71,6 +71,19 @@ Open **☰ → Attack Catalogs**:
 - Somebody else's catalog cannot be changed. **Save a copy** makes it yours, private, to change as you like.
 
 Deleting your account deletes your catalogs too, the public ones included.
+
+## The attack palette and attack chips
+
+When a fight repeats its attacks, the palette adds them again without the quick add box: choose an attack once, then double-click the boss row wherever it lands.
+
+Open it with **Tools → Attack palette**. It shows in the side panel and stays there: select something and the panel shows that, close it and the palette is back. **×** on the palette, or **Tools → Attack palette** again, hides it.
+
+- **In this plan** lists the plan's attacks by name, each once, with how many of it the plan has. **From catalogs** lists the attacks of the ticked catalogs that the plan does not have yet. From nine attacks on, a search line narrows both lists.
+- Click an attack to turn the **Stamp** tool on. The top bar names the attack, and each double-click on the boss row adds it at that time, with its tags, colour and description. Its raw damage is that of the latest one before that time. Click another attack to stamp that one, or the same attack to stop. **Done** and **Esc** stop too.
+- Point at an attack of the plan to ring all its copies on the timeline.
+- Right-click an attack of the plan, or click **⋯** on its row, for all its copies at once. **Select all** selects them. **Change all…** opens the attack dialog on the latest copy, without a time: what you save goes into every copy, its raw damage included, and each copy keeps its time. A colour under them colours all the copies, and the crossed-out circle takes their colour away. Each of these is one step to undo.
+
+**Attack Chips** under **View** draws the same attacks as a strip of chips above the boss row, for adding attacks while the side panel shows something else. It is off at first. A chip does what a row of the palette does: click it to stamp the attack, point at it to ring its copies, right-click it for all its copies. Chips that share a name also say who the attack hits and its source.
 
 ## Phases
 

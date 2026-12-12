@@ -76,18 +76,28 @@ const playersOf = (plan: BossAttackDialogPlan): HitPlayerOption[] =>
     role: j.job.role,
   }));
 
+/** How the attack dialog is opened on an attack of a plan. */
+export interface BossAttackDialogOptions {
+  /** The attack is not in the plan yet, though it has a name: it is added, not edited. */
+  draft?: boolean;
+  /** The attack stands for this many copies of it, which are all changed: no time is shown. */
+  copies?: number;
+}
+
 const bossAttackDialogData = (
   attack: IBossAbility,
   plan: BossAttackDialogPlan,
-  draft: boolean,
+  options: BossAttackDialogOptions,
   catalogs: AttackCatalogService
 ): BossAttackDialogData => {
   const attacks = plan.holders.bossAttacks.getAll();
   const names = attacks.map((a) => a.attack.name).filter(Boolean);
-  const isNew = draft || !attack.name;
+  const isNew = !!options.draft || !attack.name;
+  const copies = options.copies || 0;
   return {
     attack,
     isNew,
+    ...(copies ? { copies, noTime: true } : {}),
     tags: plan.presenter.tags.filter((t) => !isHitTag(t)),
     players: playersOf(plan),
     // a new attack can be filled in from one the plan has
@@ -99,8 +109,10 @@ const bossAttackDialogData = (
       const [start, end] = d.start <= d.end ? [d.start, d.end] : [d.end, d.start];
       return { id: d.id, start: Utils.formatTime(start), end: Utils.formatTime(end), comment: d.comment, color: d.color };
     }),
-    sameName: attack.name && !isNew ? names.filter((n) => n === attack.name).length : 0,
-    sync: plan.sync,
+    // "Save to all" is for one attack of several with its name: not for one that is all its copies
+    sameName: attack.name && !isNew && !copies ? names.filter((n) => n === attack.name).length : 0,
+    // a sync rule and phases are one attack's own
+    sync: plan.sync && !copies,
   };
 };
 
@@ -221,22 +233,19 @@ export class DialogService {
     return result;
   }
 
-  /**
-   * Adds or edits a boss attack; the callback gets nothing when it was cancelled or saved unchanged.
-   * A `draft` is an attack that is not in the plan yet, though it has a name: it is added, not edited.
-   */
+  /** Adds or edits a boss attack; the callback gets nothing when it was cancelled or saved unchanged. */
   openBossAttackAddDialog(
     bossAbility: IBossAbility,
     plan: BossAttackDialogPlan,
     callBack: (result: BossAttackDialogResult | undefined) => void,
-    draft = false
+    options: BossAttackDialogOptions = {}
   ): void {
     this.result<BossAttackDialogData, BossAttackDialogResult>(dialogs.bossAttack, {
       nzTitle: null,
       nzWidth: 640,
       // the dialog puts the cursor in the name itself
       nzAutofocus: null,
-      nzData: bossAttackDialogData(bossAbility, plan, draft, this.catalogs),
+      nzData: bossAttackDialogData(bossAbility, plan, options, this.catalogs),
     }).then(callBack);
   }
 
@@ -274,7 +283,9 @@ export class DialogService {
     if (!quick.more) {
       return quick.attack;
     }
-    return new Promise((resolve) => this.openBossAttackAddDialog(quick.attack, plan, (result) => resolve(result?.data), true));
+    return new Promise((resolve) =>
+      this.openBossAttackAddDialog(quick.attack, plan, (result) => resolve(result?.data), { draft: true })
+    );
   }
 
   /** Resolves to what to save, or undefined when there is nothing or the dialog was cancelled. */

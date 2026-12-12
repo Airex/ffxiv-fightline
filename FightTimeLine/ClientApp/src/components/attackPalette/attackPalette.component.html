@@ -1,0 +1,66 @@
+<div class="sp-hero">
+  <div class="sp-hero-text">
+    <h2 class="sp-title">{{ "component.attackPalette.header" | translate }}</h2>
+    <p class="sp-hint ap-hint" role="status">
+      @if (armedKey) {
+        {{ "component.attackPalette.armedHint" | translate: { name: armedName } }}
+      } @else {
+        {{ "component.attackPalette.hint" | translate }}
+      }
+    </p>
+  </div>
+</div>
+
+@if (searchable) {
+  <nz-input-wrapper class="ap-search">
+    <i nzInputPrefix nz-icon nzType="search" aria-hidden="true"></i>
+    <input nz-input type="text" autocomplete="off" spellcheck="false" [ngModel]="query" (ngModelChange)="onQuery($event)"
+      [placeholder]="'component.attackPalette.search' | translate" [attr.aria-label]="'component.attackPalette.search' | translate" />
+  </nz-input-wrapper>
+}
+
+<sidepanel-area name="palette.plan" [header]="'component.attackPalette.inPlan' | translate" [count]="shown.plan.length">
+  @if (shown.plan.length) {
+    <ul class="sp-list">
+      @for (e of shown.plan; track e.known.key) {
+        <li class="ap-row" [class.armed]="e.known.key === armedKey" (mouseenter)="mark(e)" (mouseleave)="mark(null)"
+          (contextmenu)="openMenu($event, e)">
+          <button type="button" class="ap-main" [attr.aria-pressed]="e.known.key === armedKey"
+            (focus)="mark(e)" (blur)="mark(null)" (click)="toggle(e)">
+            <knownAttack class="ap-known" [known]="e.known" [players]="players"></knownAttack>
+          </button>
+          <button type="button" class="sp-icon-btn ap-more" (click)="openMenu($event, e)"
+            nz-tooltip [nzTooltipTitle]="'component.attackPalette.copies' | translate: { count: e.ids.length }"
+            [attr.aria-label]="'component.attackPalette.copiesOf' | translate: { name: e.known.name, count: e.ids.length }">
+            <span nz-icon nzType="more"></span>
+          </button>
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="sp-empty">{{ (query.trim() ? "component.attackPalette.noMatch" : "component.attackPalette.planEmpty") | translate }}</p>
+  }
+</sidepanel-area>
+
+<sidepanel-area name="palette.catalogs" [header]="'component.attackPalette.fromCatalogs' | translate" [count]="shown.catalog.length">
+  @if (shown.catalog.length) {
+    <ul class="sp-list">
+      @for (e of shown.catalog; track e.known.key) {
+        <li class="ap-row" [class.armed]="e.known.key === armedKey">
+          <button type="button" class="ap-main" [attr.aria-pressed]="e.known.key === armedKey" (click)="toggle(e)">
+            <knownAttack class="ap-known" [known]="e.known" [players]="players"></knownAttack>
+          </button>
+        </li>
+      }
+    </ul>
+  } @else if (query.trim() && all.catalog.length) {
+    <p class="sp-empty">{{ "component.attackPalette.noMatch" | translate }}</p>
+  } @else {
+    <p class="sp-empty">{{ "component.attackPalette.catalogsEmpty" | translate }}</p>
+  }
+  <button type="button" class="sp-link ap-catalogs" (click)="openCatalogs()">
+    <span nz-icon nzType="book"></span>{{ "fightline.toolbar.menu.attackCatalogs" | translate }}…
+  </button>
+</sidepanel-area>
+
+<attackCopiesMenu (selected)="selectAll($event)" (edited)="editAll($event)" (colored)="colorAll($event)"></attackCopiesMenu>

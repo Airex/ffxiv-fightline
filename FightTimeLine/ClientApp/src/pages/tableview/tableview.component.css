@@ -160,6 +160,21 @@ mat-footer-row, mat-row {
   box-shadow: inset 0 1px 0 #1677ff, inset 0 -1px 0 #1677ff;
 }
 
+/* a copy of the attack pointed at in the attack palette */
+.tv-row-copy > td {
+  background-image: linear-gradient(rgba(22, 119, 255, 0.14), rgba(22, 119, 255, 0.14));
+}
+
+/* the attack palette over the table takes its height from the table */
+.tv-palette {
+  box-sizing: border-box;
+  height: 36px;
+}
+
+.content.tv-with-palette {
+  height: calc(100% - (55px) - 36px) !important;
+}
+
 /* a cell edited in place: a double click opens its text box */
 .tv-editable {
   cursor: text;

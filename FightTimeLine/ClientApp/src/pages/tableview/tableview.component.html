@@ -73,6 +73,18 @@
             ><span>{{ action.label | translate }}</span>
           </button>
         }
+        <button
+          nz-button
+          type="button"
+          [nzType]="paletteShown ? 'primary' : 'default'"
+          nzGhost
+          [attr.aria-pressed]="paletteShown"
+          [attr.title]="'tableview.palette.hint' | translate"
+          (click)="togglePalette()"
+          >
+          <i nz-icon nzType="appstore"></i
+            ><span>{{ "view.attackChips" | translate }}</span>
+          </button>
         <nz-space-compact>
           <button
             nz-button
@@ -122,7 +134,18 @@
             }
           </span>
         </toolbar>
-        <div class="content noselect" (click)="select(null, $event)">
+        <!-- the attack palette of the table: a click on a chip adds that attack after the selected row -->
+        @if (paletteShown) {
+          <attackStrip
+            class="tv-palette"
+            [version]="paletteVersion"
+            (add)="stamp($event)"
+            (mark)="markRows($event)"
+            (editAll)="editAllCopies($event)"
+            (colorAll)="colorAllCopies($event)"
+          ></attackStrip>
+        }
+        <div class="content noselect" [class.tv-with-palette]="paletteShown" (click)="select(null, $event)">
           <!-- the legend and the table: what a picture of the table shows -->
           <div #capture class="tv-capture" [class.tv-capturing]="!!captureRows">
           @if (captureRows && image.title.trim()) {
@@ -208,6 +231,7 @@
                 <tr
                   class="tv-row"
                   [class.tv-row-selected]="isRowSelected(row)"
+                  [class.tv-row-copy]="isMarked(row)"
                   >
                   @for (c of row.cells; track $index; let i = $index; let first = $first) {
                     <td

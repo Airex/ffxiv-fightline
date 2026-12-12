@@ -50,3 +50,4 @@ The **Tools** panel lists the tools and says what each one is for. A tool switch
 
 - **Phases.** Double-click the boss row once where a phase starts and once where it ends. See [Boss attacks and phases](#boss-attacks).
 - **Copy & Paste.** Double-click the boss row to paste copied boss attacks at that time. It can be turned on once boss attacks are copied.
+- **Attack palette.** Shows the plan's attacks in the side panel. Click one there to turn the **Stamp** tool on: each double-click on the boss row then adds that attack at that time. See [Boss attacks and phases](#boss-attacks).

@@ -124,6 +124,7 @@ export const VIEW_OPTIONS: readonly LabeledKey<keyof IView>[] = [
   { key: "lethalAttacks", labelKey: marker("view.lethalAttacks") },
   { key: "pullComparison", labelKey: marker("view.pullComparison") },
   { key: "showUnavailableAbilities", labelKey: marker("view.showUnavailableAbilities") },
+  { key: "attackChips", labelKey: marker("view.attackChips") },
 ];
 
 /** The effect types that can have a colour of their own, in the order the dialog lists them. */

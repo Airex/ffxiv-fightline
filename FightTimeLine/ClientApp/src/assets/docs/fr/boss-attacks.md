@@ -63,7 +63,7 @@ Un catalogue est un ensemble nommé des attaques d'un boss, gardé sur le site �
 
 Ouvrez **☰ → Catalogues d’attaques** :
 
-- Les catalogues sont rangés par boss. Un plan créé depuis un rapport FFLogs ou un modèle de boss connaît son boss ; un autre plan vous demande de le choisir une fois, et s'en souvient.
+- Les catalogues sont rangés par boss. Un plan créé depuis un rapport FFLogs ou un modèle de boss connaît son boss ; un autre plan vous demande de le choisir une fois, et s'en souvient. **Changer**, à côté du nom du boss, en choisit un autre quand le premier n'était pas le bon.
 - La liste montre vos catalogues pour le boss et les catalogues publics de tous. **Cochez** ceux à proposer. Le choix est gardé dans ce navigateur et vaut pour tous vos plans de ce boss ; vous pouvez en cocher jusqu'à 8.
 - **Nouveau catalogue depuis ce plan** prend les attaques du plan, une fois chacune. Les attaques de même nom qui diffèrent par leur type de dégâts, leurs cibles ou leur source restent séparées. Les groupes comme **Tanks** ou **Cible du boss** sont gardés ; vos joueurs ne le sont pas, car ils appartiennent au plan. Nommez-le et cliquez sur **Enregistrer**. Il faut être connecté.
 - Un catalogue commence **Privé** : vous seul le voyez. Décochez **Privé** pour le lister pour tout le monde, avec votre nom d'utilisateur. Publier des attaques venant d'un rapport FFLogs privé demande d'abord confirmation.
@@ -71,6 +71,19 @@ Ouvrez **☰ → Catalogues d’attaques** :
 - Le catalogue de quelqu'un d'autre ne peut pas être modifié. **Enregistrer une copie** en fait le vôtre, privé, à modifier à votre guise.
 
 Supprimer votre compte supprime aussi vos catalogues, y compris les publics.
+
+## La palette d'attaques et les pastilles d'attaques
+
+Quand un combat répète ses attaques, la palette les ajoute de nouveau sans la petite boîte d'ajout : choisissez une attaque une fois, puis double-cliquez sur la ligne du boss là où elle tombe.
+
+Ouvrez-la avec **Outils → Palette d'attaques**. Elle s'affiche dans le panneau latéral et y reste : sélectionnez quelque chose et le panneau l'affiche, fermez-le et la palette revient. **×** sur la palette, ou de nouveau **Outils → Palette d'attaques**, la masque.
+
+- **Dans ce plan** liste les attaques du plan par nom, une fois chacune, avec combien le plan en contient. **Des catalogues** liste les attaques des catalogues cochés que le plan n'a pas encore. À partir de neuf attaques, une ligne de recherche réduit les deux listes.
+- Cliquez sur une attaque pour activer l'outil **Tampon**. La barre du haut nomme l'attaque, et chaque double-clic sur la ligne du boss l'ajoute à ce moment, avec ses étiquettes, sa couleur et sa description. Ses dégâts bruts sont ceux de la dernière avant ce temps. Cliquez sur une autre attaque pour tamponner celle-là, ou sur la même pour arrêter. **Terminé** et **Esc** arrêtent aussi.
+- Pointez une attaque du plan pour entourer toutes ses copies sur la frise.
+- Faites un clic droit sur une attaque du plan, ou cliquez sur **⋯** dans sa ligne, pour agir sur toutes ses copies à la fois. **Sélectionner…** les sélectionne toutes. **Modifier…** ouvre la fenêtre de l'attaque sur la dernière copie, sans temps : ce que vous enregistrez va dans chaque copie, dégâts bruts compris, et chaque copie garde son temps. Une couleur en dessous colore toutes les copies, et le cercle barré leur retire leur couleur. Chacune de ces actions est une seule étape à annuler.
+
+**Pastilles d'attaques** sous **Affichage** dessine les mêmes attaques en une bande de pastilles au-dessus de la ligne du boss, pour ajouter des attaques pendant que le panneau latéral affiche autre chose. L'option est désactivée au départ. Une pastille fait ce que fait une ligne de la palette : cliquez dessus pour tamponner l'attaque, pointez-la pour entourer ses copies, faites un clic droit pour toutes ses copies. Les pastilles de même nom disent aussi qui l'attaque touche et sa source.
 
 ## Phases
 
