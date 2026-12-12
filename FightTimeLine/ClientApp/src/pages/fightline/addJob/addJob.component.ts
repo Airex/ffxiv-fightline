@@ -13,6 +13,7 @@ import { NzButtonComponent } from "ng-zorro-antd/button";
 import { NzWaveDirective } from "ng-zorro-antd/core/wave";
 import { ɵNzTransitionPatchDirective } from "ng-zorro-antd/core/transition-patch";
 import { NzPopoverDirective } from "ng-zorro-antd/popover";
+import { PopoverToggleDirective } from "../../../helpers/popoverToggle.directive";
 import { NzInputDirective } from "ng-zorro-antd/input";
 import { FormsModule } from "@angular/forms";
 import { NzIconDirective } from "ng-zorro-antd/icon";
@@ -42,7 +43,7 @@ const TYPING_PAUSE = 800;
     templateUrl: "./addJob.component.html",
     styleUrls: ["../toolbar-panel.css", "./addJob.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, NzPopoverDirective, NzInputDirective, FormsModule, NzIconDirective, NgClass, TranslatePipe]
+    imports: [NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, NzPopoverDirective, PopoverToggleDirective, NzInputDirective, FormsModule, NzIconDirective, NgClass, TranslatePipe]
 })
 export class AddJobComponent {
   public presenterManager: PresenterManager;
