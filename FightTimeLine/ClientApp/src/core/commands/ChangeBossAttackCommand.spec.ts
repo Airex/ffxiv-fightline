@@ -63,10 +63,13 @@ describe("ChangeBossAttackCommand and who an attack hits", () => {
 
   it("adds no step for a hit that does not change", () => {
     const { controller, attack } = setUp();
-    const storage = (controller.history as any).storage;
-    const before = storage.undoCommands.length;
+    controller.history.clear();
 
     controller.attacks.setAttackHit(attack.id, { pattern: "stack", targets: ["c", "b", "a"] });
-    expect(storage.undoCommands.length).toBe(before);
+    expect(controller.history.canUndo).toBe(false);
+
+    // a hit that does change is a step, so the check above can fail
+    controller.attacks.setAttackHit(attack.id, { pattern: "stack", targets: ["a", "b"] });
+    expect(controller.history.canUndo).toBe(true);
   });
 });

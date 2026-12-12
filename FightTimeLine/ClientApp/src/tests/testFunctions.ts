@@ -78,13 +78,16 @@ export function createHolders() {
   return new Holders(mainTimeline, bossTimeline);
 }
 
-/** A controller on these holders; `dialogs` stands for the page's dialogs (none by default). */
-export function createController(holders, dialogs: IDialogs = {} as IDialogs) {
+/**
+ * A controller on these holders; `dialogs` stands for the page's dialogs (none by default), and
+ * `idgen` is given when the test makes ids of its own that must not clash with the plan's.
+ */
+export function createController(holders, dialogs: IDialogs = {} as IDialogs, idgen = new IdGenerator()) {
   const storage = new LocalStorageService();
   const settingsService = new SettingsService(storage);
   const pm = new PresenterManager(storage);
   const c = new FightTimeLineController(
-    new IdGenerator(),
+    idgen,
     holders,
     dialogs,
     new FFXIVGameService(null as any, settingsService, storage, null),

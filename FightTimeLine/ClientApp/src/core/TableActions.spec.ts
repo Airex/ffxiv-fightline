@@ -1,5 +1,6 @@
 import { createController, createHolders } from "../tests/testFunctions";
 import { FightTimeLineController } from "./FightTimeLineController";
+import { IdGenerator } from "./Generators";
 import { Holders } from "./Holders";
 import { BossAttackMap } from "./Maps";
 import { IBossAbility, TimeOffset } from "./Models";
@@ -42,12 +43,13 @@ describe("TableActions", () => {
   beforeEach(() => {
     localStorage.clear();
     holders = createHolders();
-    c = createController(holders);
+    const idgen = new IdGenerator();
+    c = createController(holders, undefined, idgen);
     const calls: string[] = [];
     host = {
       calls,
       holders,
-      idgen: (c as any).ctx.idgen,
+      idgen,
       level: 100,
       get copiedAttacks() {
         return c.attacks.copiedAttacks;
