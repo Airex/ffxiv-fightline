@@ -78,7 +78,8 @@ namespace FightTimeLine.Controllers
 
       /// <summary>
       /// Deletes the account signed in and what it made (GDPR Art. 17): its fights with their edit
-      /// history, its boss templates (public ones too) and its editing sessions. Edits it made in
+      /// history, its boss templates and catalogs of boss attacks (public ones too) and its editing
+      /// sessions. Edits it made in
       /// the fights of others stay, as they are part of those fights, without its name.
       /// Everything goes in one save, so a failure leaves the account as it was.
       /// </summary>
@@ -101,6 +102,7 @@ namespace FightTimeLine.Controllers
          var fights = await _dataContext.Fights.Where(entity => entity.UserName == name).ToListAsync();
          var fightIds = fights.Select(entity => entity.Identifier).ToList();
          var bosses = await _dataContext.Bosses.Where(entity => entity.UserName == name).ToListAsync();
+         var catalogs = await _dataContext.AttackCatalogs.Where(entity => entity.UserName == name).ToListAsync();
          var ownHistory = await _dataContext.Commands.Where(entity => fightIds.Contains(entity.Fight)).ToListAsync();
          var editsElsewhere = await _dataContext.Commands
             .Where(entity => entity.UserName == name && !fightIds.Contains(entity.Fight))
@@ -115,13 +117,16 @@ namespace FightTimeLine.Controllers
          _dataContext.Sessions.RemoveRange(sessions);
          _dataContext.Fights.RemoveRange(fights);
          _dataContext.Bosses.RemoveRange(bosses);
+         // the public ones too: a catalog shows its owner's name
+         _dataContext.AttackCatalogs.RemoveRange(catalogs);
          _dataContext.Users.Remove(user);
          await _dataContext.SaveChangesAsync();
 
          // no name in the log: the account is meant to be gone
-         _logger.LogInformation("An account was deleted with {Fights} fights and {Bosses} boss templates",
-            fights.Count, bosses.Count);
-         return Json(new DeleteAccountResult { Fights = fights.Count, Bosses = bosses.Count });
+         _logger.LogInformation(
+            "An account was deleted with {Fights} fights, {Bosses} boss templates and {Catalogs} attack catalogs",
+            fights.Count, bosses.Count, catalogs.Count);
+         return Json(new DeleteAccountResult { Fights = fights.Count, Bosses = bosses.Count, Catalogs = catalogs.Count });
       }
    }
 }

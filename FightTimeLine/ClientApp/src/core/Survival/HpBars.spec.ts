@@ -160,8 +160,8 @@ describe("View → HP Bars", () => {
   it("draws nothing while off, the bars once on, and takes them away when turned off", () => {
     const holders = createHolders();
     const controller = createController(holders);
-    controller.addJob("WHM", "WHM");
-    controller.addBossAttack("", {
+    controller.party.addJob("WHM", "WHM");
+    controller.attacks.addBossAttack("", {
       offset: "0:10",
       type: DamageType.All,
       rawDamage: 1000,
@@ -169,19 +169,19 @@ describe("View → HP Bars", () => {
       tags: [DefaultTags[1]],
     } as any);
     const presenter = (controller as any).presenterManager;
-    controller.applyView(presenter.view);
+    controller.view.applyView(presenter.view);
 
-    controller.setSurvival(calculateMitigationForAllAttacks(holders));
+    controller.overlays.setSurvival(calculateMitigationForAllAttacks(holders));
     // off by default: the timeline is as it was before the option existed
     expect(presenter.view.hpBars).toBe(false);
     expect(holders.hpBars.count).toBe(0);
 
     presenter.view = { ...presenter.view, hpBars: true };
-    controller.applyView(presenter.view);
+    controller.view.applyView(presenter.view);
     expect(holders.hpBars.count).toBe(1);
 
     presenter.view = { ...presenter.view, hpBars: false };
-    controller.applyView(presenter.view);
+    controller.view.applyView(presenter.view);
     expect(holders.hpBars.count).toBe(0);
   });
 });
@@ -193,17 +193,17 @@ describe("not healed before a hit", () => {
   const setUp = () => {
     const holders = createHolders();
     const controller = createController(holders);
-    controller.addJob("WHM", "WHM");
-    controller.addJob("SCH", "SCH");
-    controller.setJobStats("WHM", { ...holders.jobs.get("WHM").stats, hp: 100000 });
-    controller.setJobStats("SCH", { ...holders.jobs.get("SCH").stats, hp: 100000 });
-    controller.addBossAttack("", raidwide("0:05", "first"));
-    controller.addBossAttack("", raidwide("0:10", "second"));
+    controller.party.addJob("WHM", "WHM");
+    controller.party.addJob("SCH", "SCH");
+    controller.party.setJobStats("WHM", { ...holders.jobs.get("WHM").stats, hp: 100000 });
+    controller.party.setJobStats("SCH", { ...holders.jobs.get("SCH").stats, hp: 100000 });
+    controller.attacks.addBossAttack("", raidwide("0:05", "first"));
+    controller.attacks.addBossAttack("", raidwide("0:10", "second"));
     const presenter = (controller as any).presenterManager;
     presenter.view = { ...presenter.view, hpBars: true };
-    controller.applyView(presenter.view);
+    controller.view.applyView(presenter.view);
     const second = holders.bossAttacks.getByName("second")[0];
-    const redraw = () => controller.setSurvival(calculateMitigationForAllAttacks(holders));
+    const redraw = () => controller.overlays.setSurvival(calculateMitigationForAllAttacks(holders));
     const barOf = (jobId: string) => `hpbar_${jobId}_${Math.floor(second.startAsNumber / 1000)}`;
     redraw();
     return { holders, controller, second, redraw, barOf };
@@ -212,11 +212,11 @@ describe("not healed before a hit", () => {
   it("is marked by a click on the player's bar, and unmarked by another", () => {
     const { controller, second, redraw, barOf } = setUp();
 
-    controller.clickHpBar(barOf("WHM"), false);
+    controller.overlays.clickHpBar(barOf("WHM"), false);
     expect(second.attack.notHealed).toEqual(["WHM"]);
 
     redraw();
-    controller.clickHpBar(barOf("WHM"), false);
+    controller.overlays.clickHpBar(barOf("WHM"), false);
     // the list is gone, not left empty: the attack is as it was
     expect("notHealed" in second.attack).toBe(false);
   });
@@ -224,15 +224,15 @@ describe("not healed before a hit", () => {
   it("is marked for everyone the hit reaches with Ctrl+click", () => {
     const { controller, second, barOf } = setUp();
 
-    controller.clickHpBar(barOf("SCH"), true);
+    controller.overlays.clickHpBar(barOf("SCH"), true);
     expect([...second.attack.notHealed].sort()).toEqual(["SCH", "WHM"]);
   });
 
   it("is one step to undo", () => {
     const { controller, second, barOf } = setUp();
 
-    controller.clickHpBar(barOf("WHM"), false);
-    controller.undo();
+    controller.overlays.clickHpBar(barOf("WHM"), false);
+    controller.history.undo();
     expect(second.attack.notHealed).toBeUndefined();
   });
 
@@ -240,22 +240,22 @@ describe("not healed before a hit", () => {
     const { holders, controller, second, redraw } = setUp();
     const presenter = (controller as any).presenterManager;
     presenter.view = { ...presenter.view, hpBars: false };
-    controller.applyView(presenter.view);
+    controller.view.applyView(presenter.view);
 
-    controller.setNotHealed(second.id, ["SCH"], true);
+    controller.attacks.setNotHealed(second.id, ["SCH"], true);
     redraw();
     expect(holders.hpBars.count).toBe(0);
     const sch = calculateMitigationForAllAttacks(holders).get(second.id).mitigations.find((m) => m.id === "SCH");
     expect(sch.startHp).toBeLessThan(100000);
 
-    controller.setNotHealed(second.id, ["SCH"], false);
+    controller.attacks.setNotHealed(second.id, ["SCH"], false);
     expect(second.attack.notHealed).toBeUndefined();
   });
 
   it("does nothing for a bar it does not know", () => {
     const { controller, second } = setUp();
 
-    controller.clickHpBar("hpbar_WHM_999", false);
+    controller.overlays.clickHpBar("hpbar_WHM_999", false);
     expect(second.attack.notHealed).toBeUndefined();
   });
 });

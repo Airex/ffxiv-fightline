@@ -12,11 +12,11 @@ describe("ChangeBossAttackCommand to all attacks with the same name", () => {
     const controller = createController(holders);
     const attack = (offset: string, notHealed?: string[]) =>
       ({ offset, type: DamageType.All, name: "Raidwide", tags: [DefaultTags[1]], notHealed }) as IBossAbility;
-    controller.addBossAttack("", attack("0:10", ["WHM"]));
-    controller.addBossAttack("", attack("0:20"));
+    controller.attacks.addBossAttack("", attack("0:10", ["WHM"]));
+    controller.attacks.addBossAttack("", attack("0:20"));
     const [first, second] = holders.bossAttacks.getByName("Raidwide").sort((a, b) => a.startAsNumber - b.startAsNumber);
 
-    (controller as any).commandStorage.execute(
+    controller.history.execute(
       new ChangeBossAttackCommand(first.id, { ...first.attack, description: "stack up" }, true)
     );
 
@@ -30,7 +30,7 @@ describe("ChangeBossAttackCommand and who an attack hits", () => {
   const setUp = () => {
     const holders = createHolders();
     const controller = createController(holders);
-    controller.addBossAttack("", {
+    controller.attacks.addBossAttack("", {
       offset: "0:10", type: DamageType.All, name: "Stack", tags: ["Share Damage"],
       hitPattern: "stack", hitTargets: ["a", "b", "c"],
     } as IBossAbility);
@@ -40,10 +40,10 @@ describe("ChangeBossAttackCommand and who an attack hits", () => {
   it("replaces the picks as a whole when merged, as the dialog saves them", () => {
     const { controller, attack } = setUp();
 
-    (controller as any).commandStorage.execute(new ChangeBossAttackCommand(attack.id, { ...attack.attack, hitTargets: ["c"] }, false));
+    controller.history.execute(new ChangeBossAttackCommand(attack.id, { ...attack.attack, hitTargets: ["c"] }, false));
     expect(attack.attack.hitTargets).toEqual(["c"]);
 
-    (controller as any).commandStorage.execute(new ChangeBossAttackCommand(attack.id, { ...attack.attack, hitPattern: "raidwide", hitTargets: null }, false));
+    controller.history.execute(new ChangeBossAttackCommand(attack.id, { ...attack.attack, hitPattern: "raidwide", hitTargets: null }, false));
     expect(attack.attack.hitTargets).toBeNull();
     expect(attack.hit).toEqual({ pattern: "raidwide", targets: [] });
   });
@@ -51,22 +51,25 @@ describe("ChangeBossAttackCommand and who an attack hits", () => {
   it("is set from the side panel as one step to undo, with its tags", () => {
     const { controller, attack } = setUp();
 
-    controller.setAttackHit(attack.id, { pattern: "targeted", targets: ["@target"] });
+    controller.attacks.setAttackHit(attack.id, { pattern: "targeted", targets: ["@target"] });
     expect(attack.hit).toEqual({ pattern: "targeted", targets: ["@target"] });
     expect(attack.attack.tags).toEqual(["Tank Buster"]);
     expect(attack.isTankBuster).toBe(true);
 
-    controller.undo();
+    controller.history.undo();
     expect(attack.hit).toEqual({ pattern: "stack", targets: ["a", "b", "c"] });
     expect(attack.attack.tags).toEqual(["Share Damage"]);
   });
 
   it("adds no step for a hit that does not change", () => {
     const { controller, attack } = setUp();
-    const storage = (controller as any).commandStorage;
-    const before = storage.undoCommands.length;
+    controller.history.clear();
 
-    controller.setAttackHit(attack.id, { pattern: "stack", targets: ["c", "b", "a"] });
-    expect(storage.undoCommands.length).toBe(before);
+    controller.attacks.setAttackHit(attack.id, { pattern: "stack", targets: ["c", "b", "a"] });
+    expect(controller.history.canUndo).toBe(false);
+
+    // a hit that does change is a step, so the check above can fail
+    controller.attacks.setAttackHit(attack.id, { pattern: "stack", targets: ["a", "b"] });
+    expect(controller.history.canUndo).toBe(true);
   });
 });

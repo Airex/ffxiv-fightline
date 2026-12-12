@@ -20,7 +20,7 @@ namespace FightTimeLine.Controllers
           public const string DefaultOperator = "Tapko Wild @ Raiden";
 
           /// <summary>The day the texts below took effect; changing them means a new date.</summary>
-          public const string EffectiveDate = "11 December 2026";
+          public const string EffectiveDate = "12 December 2026";
 
           /// <summary>What the production build writes: the licences of the packages in the bundles.</summary>
           public const string LicensesFile = "3rdpartylicenses.txt";

@@ -7,7 +7,7 @@
       <h3 class="hero-title">{{ (isNew ? "dialog.bossAttack.titleNew" : "dialog.bossAttack.titleEdit") | translate }}</h3>
       <p class="hero-sub">
         <span class="hero-name">{{ form.name.trim() || ("dialog.bossAttack.unnamed" | translate) }}</span>
-        @if (form.time) {
+        @if (form.time && !data.noTime) {
           <span class="hero-time"><i nz-icon nzType="clock-circle" aria-hidden="true"></i>{{ form.time }}</span>
         }
         @if (canSaveAll) {
@@ -66,26 +66,63 @@
         <div class="field grow">
           <label class="label" for="boss-attack-name">{{ "dialog.bossAttack.attackName" | translate }}</label>
           <input nz-input id="boss-attack-name" autocomplete="off" [(ngModel)]="form.name"
+            [nzAutocomplete]="knownNames"
             [nzStatus]="submitted && problems.name ? 'error' : ''"
             [attr.aria-invalid]="submitted && !!problems.name"
             [attr.aria-describedby]="submitted && problems.name ? 'boss-attack-name-error' : null" />
+          <!-- the plan's attacks: picking one fills in the rest of a new attack. None is chosen
+               until an arrow chooses it, so Enter after a new name does not take one of them -->
+          <nz-autocomplete #knownNames [nzBackfill]="false" [nzDefaultActiveFirstOption]="false">
+            @for (k of nameOptions; track k.key) {
+              <nz-auto-option [nzValue]="k.name" [nzLabel]="k.name" (selectionChange)="$event.isUserInput && fill(k)">
+                <knownAttack [known]="k" [players]="data.players"></knownAttack>
+              </nz-auto-option>
+            }
+          </nz-autocomplete>
+          @let same = sameNamed;
           @if (submitted && problems.name) {
             <p class="error" id="boss-attack-name-error">{{ "dialog.bossAttack.error." + problems.name | translate }}</p>
+          } @else if (filled) {
+            <p class="hint known" aria-live="polite">
+              <i nz-icon nzType="check-circle" aria-hidden="true"></i>
+              @if (filled.catalog) {
+                <span>{{ "dialog.bossAttack.known.filledCatalog" | translate: { name: filled.catalog } }}</span>
+              } @else {
+                <span>{{ "dialog.bossAttack.known.filled" | translate: { time: filled.attack.offset } }}</span>
+              }
+              <button type="button" class="link" (click)="undoFill()">{{ "dialog.bossAttack.known.undo" | translate }}</button>
+            </p>
+          } @else if (same) {
+            <p class="hint known" aria-live="polite">
+              @if (same.catalog) {
+                <span>{{ "dialog.bossAttack.known.inCatalog" | translate: { name: same.catalog } }}</span>
+                <button type="button" class="link" (click)="fill(same)">
+                  {{ "dialog.bossAttack.known.fillCatalog" | translate }}
+                </button>
+              } @else {
+                <span>{{ "dialog.bossAttack.known.has" | translate: { count: same.count } }}</span>
+                <button type="button" class="link" (click)="fill(same)">
+                  {{ "dialog.bossAttack.known.fill" | translate: { time: same.attack.offset } }}
+                </button>
+              }
+            </p>
           }
         </div>
-        <div class="field time">
-          <label class="label" for="boss-attack-time">{{ "dialog.bossAttack.time" | translate }}</label>
-          <input nz-input wheelOn id="boss-attack-time" class="mono" autocomplete="off" placeholder="mm:ss"
-            [(ngModel)]="form.time" (blur)="tidyTime()"
-            [nzStatus]="submitted && problems.time ? 'error' : ''"
-            [attr.aria-invalid]="submitted && !!problems.time"
-            [attr.aria-describedby]="submitted && problems.time ? 'boss-attack-time-error' : 'boss-attack-time-hint'" />
-          @if (submitted && problems.time) {
-            <p class="error" id="boss-attack-time-error">{{ "dialog.bossAttack.error." + problems.time | translate }}</p>
-          } @else {
-            <p class="hint" id="boss-attack-time-hint">{{ "dialog.bossAttack.timeHint" | translate }}</p>
-          }
-        </div>
+        @if (!data.noTime) {
+          <div class="field time">
+            <label class="label" for="boss-attack-time">{{ "dialog.bossAttack.time" | translate }}</label>
+            <input nz-input wheelOn id="boss-attack-time" class="mono" autocomplete="off" placeholder="mm:ss"
+              [(ngModel)]="form.time" (blur)="tidyTime()"
+              [nzStatus]="submitted && problems.time ? 'error' : ''"
+              [attr.aria-invalid]="submitted && !!problems.time"
+              [attr.aria-describedby]="submitted && problems.time ? 'boss-attack-time-error' : 'boss-attack-time-hint'" />
+            @if (submitted && problems.time) {
+              <p class="error" id="boss-attack-time-error">{{ "dialog.bossAttack.error." + problems.time | translate }}</p>
+            } @else {
+              <p class="hint" id="boss-attack-time-hint">{{ "dialog.bossAttack.timeHint" | translate }}</p>
+            }
+          </div>
+        }
       </div>
 
       <div class="field">

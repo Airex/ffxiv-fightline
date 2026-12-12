@@ -1,5 +1,6 @@
 import { createController, createHolders } from "../tests/testFunctions";
 import { FightTimeLineController } from "./FightTimeLineController";
+import { IdGenerator } from "./Generators";
 import { Holders } from "./Holders";
 import { BossAttackMap } from "./Maps";
 import { IBossAbility, TimeOffset } from "./Models";
@@ -32,7 +33,7 @@ describe("TableActions", () => {
   const at = (offset: string) => Utils.getDateFromOffset(offset);
   const attack = (name: string) => holders.bossAttacks.getByName(name)[0];
   const addAttack = (offset: string, name: string) =>
-    c.addBossAttack(null, { offset: offset as TimeOffset, name } as IBossAbility);
+    c.attacks.addBossAttack(null, { offset: offset as TimeOffset, name } as IBossAbility);
   const names = () =>
     holders.bossAttacks
       .getAll()
@@ -42,24 +43,25 @@ describe("TableActions", () => {
   beforeEach(() => {
     localStorage.clear();
     holders = createHolders();
-    c = createController(holders);
+    const idgen = new IdGenerator();
+    c = createController(holders, { idgen });
     const calls: string[] = [];
     host = {
       calls,
       holders,
-      idgen: (c as any).idgen,
+      idgen,
       level: 100,
       get copiedAttacks() {
-        return c.copiedAttacks;
+        return c.attacks.copiedAttacks;
       },
-      execute: (commands) => c.combineAndExecute(commands),
+      execute: (commands) => c.history.combineAndExecute(commands),
       editAttack: (id) => calls.push("edit " + id),
       newAttack: (offset) => calls.push("new " + offset),
       addAbility: (ability, time) =>
-        c.addClassAbility(null, ability, time, false),
-      remove: (ids) => c.handleDelete(ids),
-      copyAttacks: (ids) => c.copy(ids),
-      pasteAttacks: (time) => c.paste(time),
+        c.uses.addClassAbility(null, ability, time, false),
+      remove: (ids) => c.items.handleDelete(ids),
+      copyAttacks: (ids) => c.attacks.copy(ids),
+      pasteAttacks: (time) => c.attacks.paste(time),
       autoPlan: (ids) => calls.push("autoPlan " + ids.join(",")),
     };
   });
@@ -129,7 +131,7 @@ describe("TableActions", () => {
     it("duplicate an attack at the same time, as one step to undo", () => {
       duplicateAttackAction.run({ attack: attack("A") }, host);
       expect(names()).toEqual(["00:10 A", "00:10 A", "00:30 B"]);
-      c.undo();
+      c.history.undo();
       expect(names()).toEqual(["00:10 A", "00:30 B"]);
     });
 
@@ -158,8 +160,8 @@ describe("TableActions", () => {
     const jobColumn = (id: string) => ({ text: id, refId: id });
 
     beforeEach(() => {
-      c.addJob("WAR", "WAR");
-      c.addJob("WHM", "WHM");
+      c.party.addJob("WAR", "WAR");
+      c.party.addJob("WHM", "WHM");
       addAttack("00:30", "Buster");
       tb = attack("Buster");
     });
@@ -205,7 +207,7 @@ describe("TableActions", () => {
     });
 
     it("removes a cooldown, and only applies to one", () => {
-      c.addClassAbility(null, holders.abilities.getByParentAndAbility("WAR", "Rampart"), at("00:25"), false);
+      c.uses.addClassAbility(null, holders.abilities.getByParentAndAbility("WAR", "Rampart"), at("00:25"), false);
       const usage = holders.itemUsages.getAll()[0];
 
       expect(removeCooldownAction.appliesTo({ itemId: tb.id }, host)).toBe(false);
@@ -233,7 +235,7 @@ describe("TableActions", () => {
       attackTimeEditor.save(target, parsed.value, host);
 
       expect(names()).toEqual(["01:05 A"]);
-      c.undo();
+      c.history.undo();
       expect(names()).toEqual(["00:10 A"]);
     });
 
@@ -252,9 +254,9 @@ describe("TableActions", () => {
       const target = { attack: attack("A") };
       attackTimeEditor.save(target, "00:10", host);
       attackNameEditor.save(target, "A", host);
-      expect(c.canUndo).toBe(true); // adding the attack
-      c.undo();
-      expect(c.canUndo).toBe(false);
+      expect(c.history.canUndo).toBe(true); // adding the attack
+      c.history.undo();
+      expect(c.history.canUndo).toBe(false);
     });
   });
 

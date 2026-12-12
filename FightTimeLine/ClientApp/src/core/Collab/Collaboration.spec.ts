@@ -23,10 +23,10 @@ class FightClient {
 
   constructor(readonly server: FakeServer, readonly name: string) {
     this.peer = new SimPeer(server, fight, name, {
-      applyRemote: (data) => this.controller.applyRemote(data),
+      applyRemote: (data) => this.controller.history.applyRemote(data),
       changed: () => {},
     });
-    this.controller.commandExecuted.subscribe((op: ILocalOp) =>
+    this.controller.history.commandExecuted.subscribe((op: ILocalOp) =>
       this.peer.session.submit(op)
     );
   }
@@ -41,7 +41,7 @@ class FightClient {
   load(): this {
     const page = this.server.page(fight, 0);
     const commands = this.peer.session.prepareReplay(page.items);
-    this.controller.loadFight({ id: fight } as any, {} as any, commands);
+    this.controller.loader.loadFight({ id: fight } as any, {} as any, commands);
     this.peer.session.start(page.lastId);
     this.loaded = true;
     return this;
@@ -54,12 +54,12 @@ class FightClient {
   // What a user does
 
   addJob(name: string): string {
-    return this.controller.addJob(null, name);
+    return this.controller.party.addJob(null, name);
   }
 
   use(job: string, ability: string, offset: string): string {
     const before = new Set(this.holders.itemUsages.getAll().map((it) => it.id));
-    this.controller.addClassAbility(
+    this.controller.uses.addClassAbility(
       null,
       this.holders.abilities.getByParentAndAbility(job, ability),
       Utils.getDateFromOffset(offset),
@@ -69,18 +69,18 @@ class FightClient {
   }
 
   move(id: string, offset: string): void {
-    this.controller.notifyMove([
+    this.controller.items.notifyMove([
       { id, start: Utils.getDateFromOffset(offset) } as any,
     ]);
   }
 
   remove(...ids: string[]): void {
-    this.controller.handleDelete(ids);
+    this.controller.items.handleDelete(ids);
   }
 
   attack(name: string, offset: string): string {
     const before = new Set(this.holders.bossAttacks.getAll().map((it) => it.id));
-    this.controller.addBossAttack(null, {
+    this.controller.attacks.addBossAttack(null, {
       name,
       offset,
       type: DamageType.Physical,
@@ -289,13 +289,13 @@ describe("Undo with others in the fight", () => {
     const server = new FakeServer();
     const a = new FightClient(server, "A").follow().load();
     const b = new FightClient(server, "B").follow().load();
-    a.controller.loadBoss(template("t1", "Raidwide"));
+    a.controller.loader.loadBoss(template("t1", "Raidwide"));
     await together(a, b);
-    a.controller.loadBoss(template("t2", "Buster"));
+    a.controller.loader.loadBoss(template("t2", "Buster"));
     await together(a, b);
     expect(b.controller.data.boss.id).toBe("t2");
 
-    a.controller.undo();
+    a.controller.history.undo();
     await together(a, b);
 
     for (const client of [a, b, new FightClient(server, "loader").load()]) {
@@ -316,7 +316,7 @@ describe("Undo with others in the fight", () => {
     const ofB = b.use(war, "Reprisal", "0:30");
     await together(a, b);
 
-    a.controller.undo();
+    a.controller.history.undo();
     await together(a, b);
 
     expect(a.usage(ofA)).toBeUndefined();
@@ -325,7 +325,7 @@ describe("Undo with others in the fight", () => {
     expect(b.usage(ofB)).toBeDefined();
     expect(loaded(server)).toBe(a.state());
 
-    a.controller.redo();
+    a.controller.history.redo();
     await together(a, b);
 
     expect(b.usage(ofA).offset).toBe("00:10");
@@ -342,7 +342,7 @@ describe("Undo with others in the fight", () => {
     await together(a, b);
     const stored = server.of(fight).length;
 
-    b.controller.undo();
+    b.controller.history.undo();
     await together(a, b);
 
     expect(a.usage(usage)).toBeDefined();
@@ -359,9 +359,9 @@ describe("Undo with others in the fight", () => {
 
     const b = new FightClient(server, "B").follow().load();
 
-    expect(b.controller.canUndo).toBe(false);
+    expect(b.controller.history.canUndo).toBe(false);
     expect(b.controller.hasChanges).toBe(true);
-    b.controller.undo();
+    b.controller.history.undo();
     expect(b.state()).toBe(a.state());
   });
 
@@ -377,7 +377,7 @@ describe("Undo with others in the fight", () => {
     await together(a, b);
     expect(b.usage(usage).offset).toBe("00:50");
 
-    a.controller.undo();
+    a.controller.history.undo();
     await together(a, b);
 
     expect(a.usage(usage).offset).toBe("00:10");
@@ -391,11 +391,11 @@ describe("Undo with others in the fight", () => {
     const id = a.attack("Buster", "0:15");
     await together(a, b);
 
-    a.controller.toggleBossAttackPin(id);
+    a.controller.attacks.toggleBossAttackPin(id);
     await together(a, b);
     expect(b.holders.bossAttacks.get(id).pinned).toBe(true);
 
-    a.controller.undo();
+    a.controller.history.undo();
     await together(a, b);
 
     expect(a.holders.bossAttacks.get(id).pinned).toBe(false);
@@ -413,7 +413,7 @@ describe("Undo with others in the fight", () => {
     const ofB = b.use(war, "Rampart", "0:10");
     await together(a, b);
 
-    a.controller.undo();
+    a.controller.history.undo();
     await together(a, b);
 
     expect(a.holders.jobs.get(war)).toBeUndefined();
@@ -430,15 +430,15 @@ describe("Undo with others in the fight", () => {
     const b = new FightClient(server, "B").follow().load();
     const war = a.addJob("WAR");
     const usage = a.use(war, "Rampart", "0:10");
-    a.controller.setJobStats(war, { hp: 120000 });
+    a.controller.party.setJobStats(war, { hp: 120000 });
     await together(a, b);
     const before = a.state();
 
-    a.controller.removeJob(war);
+    a.controller.party.removeJob(war);
     await together(a, b);
     expect(b.holders.jobs.get(war)).toBeUndefined();
 
-    a.controller.undo();
+    a.controller.history.undo();
     await together(a, b);
 
     expect(b.holders.jobs.get(war).stats.hp).toBe(120000);
@@ -459,7 +459,7 @@ describe("Undo with others in the fight", () => {
     await together(a, b);
 
     // A takes its move back while B moves the usage, neither knows of the other yet
-    a.controller.undo();
+    a.controller.history.undo();
     b.move(usage, "1:30");
     await b.peer.arrive();
     await a.peer.arrive();
@@ -507,32 +507,32 @@ describe("Clients that follow one fight, whatever happens in between", () => {
         client.addJob(pick(jobs));
       }
     } else if (roll < 0.11) {
-      c.removeJob(pick(allJobs).id);
+      c.party.removeJob(pick(allJobs).id);
     } else if (roll < 0.36) {
       const abilities = h.abilities.getByParentId(pick(allJobs).id).filter((it) => !it.isStance);
-      c.addClassAbility(null, pick(abilities), Utils.getDateFromOffset(offset()), false);
+      c.uses.addClassAbility(null, pick(abilities), Utils.getDateFromOffset(offset()), false);
     } else if (roll < 0.5 && usages.length) {
       client.move(pick(usages).id, offset());
     } else if (roll < 0.57 && usages.length) {
       client.remove(pick(usages).id, pick(usages).id);
     } else if (roll < 0.61 && usages.length) {
-      c.updateAbilitySettings(pick(usages).id, [{ name: "note", value: "n" + Math.floor(rnd() * 100) }]);
+      c.uses.updateAbilitySettings(pick(usages).id, [{ name: "note", value: "n" + Math.floor(rnd() * 100) }]);
     } else if (roll < 0.7) {
       client.attack("Attack " + Math.floor(rnd() * 4), offset());
     } else if (roll < 0.75 && attacks.length) {
       client.move(pick(attacks).id, offset());
     } else if (roll < 0.8 && attacks.length) {
       const attack = pick(attacks);
-      c.combineAndExecute([
+      c.history.combineAndExecute([
         new ChangeBossAttackCommand(attack.id, { ...attack.attack, color: pick(colors) }, rnd() < 0.3),
       ]);
     } else if (roll < 0.83 && attacks.length) {
-      c.toggleBossAttackPin(pick(attacks).id);
+      c.attacks.toggleBossAttackPin(pick(attacks).id);
     } else if (roll < 0.86 && attacks.length) {
       client.remove(pick(attacks).id);
     } else if (roll < 0.89) {
       const start = Math.floor(rnd() * 200);
-      c.addDownTime(
+      c.downtimes.addDownTime(
         {
           start: Utils.getDateFromOffset(start),
           startId: "s" + rnd(),
@@ -543,13 +543,13 @@ describe("Clients that follow one fight, whatever happens in between", () => {
         ""
       );
     } else if (roll < 0.91 && downtimes.length) {
-      c.setDownTimeComment(pick(downtimes).id, "phase " + Math.floor(rnd() * 9));
+      c.downtimes.setDownTimeComment(pick(downtimes).id, "phase " + Math.floor(rnd() * 9));
     } else if (roll < 0.92 && downtimes.length) {
-      c.removeDownTime(pick(downtimes).id);
+      c.downtimes.removeDownTime(pick(downtimes).id);
     } else if (roll < 0.97) {
-      c.undo();
+      c.history.undo();
     } else {
-      c.redo();
+      c.history.redo();
     }
   }
 
@@ -668,13 +668,13 @@ describe("Undo with others in the fight, for every kind of change", () => {
     expect(after).not.toBe(before);
     expect(b.state()).toBe(after);
 
-    a.controller.undo();
+    a.controller.history.undo();
     await together(a, b);
     expect(a.state()).toBe(before);
     expect(b.state()).toBe(before);
     expect(loaded(server)).toBe(before);
 
-    a.controller.redo();
+    a.controller.history.redo();
     await together(a, b);
     expect(a.state()).toBe(after);
     expect(b.state()).toBe(after);
@@ -691,7 +691,7 @@ describe("Undo with others in the fight, for every kind of change", () => {
     const { server, a, b } = await pair();
     const war = a.addJob("WAR");
     const usage = a.use(war, "Rampart", "0:10");
-    a.controller.updateAbilitySettings(usage, [{ name: "note", value: "for the buster" }]);
+    a.controller.uses.updateAbilitySettings(usage, [{ name: "note", value: "for the buster" }]);
     await undone(a, b, server, () => a.remove(usage));
     expect(b.usage(usage)).toBeUndefined();
   });
@@ -701,7 +701,7 @@ describe("Undo with others in the fight, for every kind of change", () => {
     const war = a.addJob("WAR");
     const usage = a.use(war, "Rampart", "0:10");
     await undone(a, b, server, () =>
-      a.controller.updateAbilitySettings(usage, [{ name: "note", value: "for the buster" }])
+      a.controller.uses.updateAbilitySettings(usage, [{ name: "note", value: "for the buster" }])
     );
     expect(b.usage(usage).getSettingData("note").value).toBe("for the buster");
   });
@@ -712,7 +712,7 @@ describe("Undo with others in the fight, for every kind of change", () => {
     const first = a.use(war, "Rampart", "0:10");
     const second = a.use(war, "Reprisal", "0:10");
     await undone(a, b, server, () =>
-      a.controller.notifyMove([
+      a.controller.items.notifyMove([
         { id: first, start: Utils.getDateFromOffset("1:00") } as any,
         { id: second, start: Utils.getDateFromOffset("1:05") } as any,
       ])
@@ -725,7 +725,7 @@ describe("Undo with others in the fight, for every kind of change", () => {
     await undone(a, b, server, () => (id = a.attack("Buster", "0:15")));
     await undone(a, b, server, () => a.move(id, "0:45"));
     await undone(a, b, server, () =>
-      a.controller.combineAndExecute([
+      a.controller.history.combineAndExecute([
         new ChangeBossAttackCommand(
           id,
           { ...a.holders.bossAttacks.get(id).attack, color: "red", tags: ["Tank Buster"] },
@@ -742,7 +742,7 @@ describe("Undo with others in the fight, for every kind of change", () => {
     a.attack("Raidwide", "1:15");
     a.attack("Other", "2:15");
     await undone(a, b, server, () =>
-      a.controller.combineAndExecute([
+      a.controller.history.combineAndExecute([
         new ChangeBossAttackCommand(
           first,
           { ...a.holders.bossAttacks.get(first).attack, color: "blue" },
@@ -756,7 +756,7 @@ describe("Undo with others in the fight, for every kind of change", () => {
   it("a phase that is added, commented, coloured and removed", async () => {
     const { server, a, b } = await pair();
     await undone(a, b, server, () =>
-      a.controller.addDownTime(
+      a.controller.downtimes.addDownTime(
         {
           start: Utils.getDateFromOffset("1:00"),
           startId: "start",
@@ -768,16 +768,16 @@ describe("Undo with others in the fight, for every kind of change", () => {
       )
     );
     const id = a.holders.bossDownTime.getAll()[0].id;
-    await undone(a, b, server, () => a.controller.setDownTimeComment(id, "transition"));
-    await undone(a, b, server, () => a.controller.setDownTimeColor(id, "#00ff00"));
-    await undone(a, b, server, () => a.controller.removeDownTime(id));
+    await undone(a, b, server, () => a.controller.downtimes.setDownTimeComment(id, "transition"));
+    await undone(a, b, server, () => a.controller.downtimes.setDownTimeColor(id, "#00ff00"));
+    await undone(a, b, server, () => a.controller.downtimes.removeDownTime(id));
   });
 
   it("a job that is added, and its stats", async () => {
     const { server, a, b } = await pair();
     let war: string;
     await undone(a, b, server, () => (war = a.addJob("WAR")));
-    await undone(a, b, server, () => a.controller.setJobStats(war, { hp: 130000 }));
+    await undone(a, b, server, () => a.controller.party.setJobStats(war, { hp: 130000 }));
   });
 
   it("the tank the boss starts on", async () => {
@@ -785,7 +785,7 @@ describe("Undo with others in the fight, for every kind of change", () => {
     a.addJob("WAR");
     const pld = a.addJob("PLD");
     await undone(a, b, server, () =>
-      a.controller.switchInitialBossTarget(a.holders.jobs.get(pld), true)
+      a.controller.party.switchInitialBossTarget(a.holders.jobs.get(pld), true)
     );
     expect(b.holders.bossTargets.initialBossTarget).toBe(pld);
   });
@@ -807,7 +807,7 @@ describe("Undo with others in the fight, for every kind of change", () => {
     const war = a.addJob("WAR");
     a.addJob("PLD");
     a.use(war, "Rampart", "0:10");
-    await undone(a, b, server, () => a.controller.removeJob(war));
+    await undone(a, b, server, () => a.controller.party.removeJob(war));
   });
 });
 
@@ -823,7 +823,7 @@ describe("The settings a new plan starts with", () => {
     expect(b.holders.shieldsCarryOver).toBe(true);
     expect(new FightClient(server, "loader").load().holders.shieldsCarryOver).toBe(true);
 
-    a.controller.undo();
+    a.controller.history.undo();
     await together(a, b);
     expect(a.holders.shieldsCarryOver).toBe(true);
     expect(b.holders.shieldsCarryOver).toBe(true);
@@ -853,7 +853,7 @@ describe("A change that does not fit the fight any more", () => {
     expect(loaded(server)).toBe(a.state());
 
     // taking it back brings back what it removed, here the one usage
-    b.controller.undo();
+    b.controller.history.undo();
     await together(a, b);
 
     expect(a.usage(second)).toBeDefined();
@@ -878,7 +878,7 @@ describe("A change that does not fit the fight any more", () => {
     expect(b.usage(usage)).toBeUndefined();
 
     const stored = server.of(fight).length;
-    b.controller.undo();
+    b.controller.history.undo();
     await together(a, b);
 
     // nothing came back and nothing was sent
@@ -908,7 +908,7 @@ describe("A fight stored by a version before undo was a matter of each client", 
     // the move was taken back, the usage was taken back and added again
     expect(client.usage(usage).offset).toBe("00:10");
     // and none of that is for this client to undo
-    expect(client.controller.canUndo).toBe(false);
-    expect(client.controller.canRedo).toBe(false);
+    expect(client.controller.history.canUndo).toBe(false);
+    expect(client.controller.history.canRedo).toBe(false);
   });
 });

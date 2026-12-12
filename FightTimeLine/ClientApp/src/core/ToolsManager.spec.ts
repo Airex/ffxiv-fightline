@@ -20,8 +20,8 @@ function createPlan() {
   const holders = createHolders();
   const controller = createController(holders);
   const planArea = fakePlanArea();
-  const phases = new DowntimeTool(planArea, controller);
-  const copyPaste = new CopyPasteTool(controller);
+  const phases = new DowntimeTool(planArea, controller.downtimes);
+  const copyPaste = new CopyPasteTool(controller.attacks);
   const tools = new ToolsManager();
   tools.register(phases);
   tools.register(copyPaste);
@@ -176,13 +176,13 @@ describe("the Copy & Paste tool", () => {
 
   it("has nothing to paste until attacks are copied", () => {
     const plan = createPlan();
-    plan.controller.addBossAttack("", attack("Raidwide", "0:10"));
-    plan.controller.addBossAttack("", attack("Buster", "0:15"));
+    plan.controller.attacks.addBossAttack("", attack("Raidwide", "0:10"));
+    plan.controller.attacks.addBossAttack("", attack("Buster", "0:15"));
 
     expect(plan.copyPaste.count).toBe(0);
     expect(plan.copyPaste.state).toBe("empty");
 
-    plan.controller.copy(plan.holders.bossAttacks.getAll().map(a => a.id));
+    plan.controller.attacks.copy(plan.holders.bossAttacks.getAll().map(a => a.id));
 
     expect(plan.copyPaste.count).toBe(2);
     expect(plan.copyPaste.state).toBe("ready");
@@ -200,9 +200,9 @@ describe("the Copy & Paste tool", () => {
 
   it("pastes the copied attacks where the boss row is double-clicked, keeping the time between them", () => {
     const plan = createPlan();
-    plan.controller.addBossAttack("", attack("Raidwide", "0:10"));
-    plan.controller.addBossAttack("", attack("Buster", "0:15"));
-    plan.controller.copy(plan.holders.bossAttacks.getAll().map(a => a.id));
+    plan.controller.attacks.addBossAttack("", attack("Raidwide", "0:10"));
+    plan.controller.attacks.addBossAttack("", attack("Buster", "0:15"));
+    plan.controller.attacks.copy(plan.holders.bossAttacks.getAll().map(a => a.id));
     plan.tools.setActive("Copy & Paste");
 
     expect(plan.tools.handleAction(doubleClick("1:00"))).toBe(true);

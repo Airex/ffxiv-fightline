@@ -3,12 +3,12 @@ import { ChangeBossAttackCommand } from "./commands/ChangeBossAttackCommand";
 import { DamageType, IBoss, IBossAbility, SettingsEnum, defaultFilter, defaultView } from "./Models";
 import { Utils } from "./Utils";
 import { JobStanceMap } from "./Maps/index";
-import { drawnAsPoint } from "./FightTimeLineController";
+import { drawnAsPoint, IDialogs } from "./FightTimeLineController";
 
-function createFightLine() {
+function createFightLine(dialogs?: IDialogs) {
   localStorage.setItem("lang", "en");
   const holders = createHolders();
-  const controller = createController(holders);
+  const controller = createController(holders, { dialogs });
   return { controller, holders };
 }
 
@@ -17,7 +17,7 @@ function addAttack(
   attack: Partial<IBossAbility>
 ) {
   const before = new Set(fightLine.holders.bossAttacks.getAll().map((a) => a.id));
-  fightLine.controller.addBossAttack("", {
+  fightLine.controller.attacks.addBossAttack("", {
     offset: "0:10",
     type: DamageType.Physical,
     ...attack,
@@ -33,10 +33,10 @@ function addUsage(
   settings?: { name: string; value: any }[]
 ) {
   if (!fightLine.holders.jobs.get(job)) {
-    fightLine.controller.addJob(job, job);
+    fightLine.controller.party.addJob(job, job);
   }
   const before = new Set(fightLine.holders.itemUsages.getAll().map((u) => u.id));
-  fightLine.controller.addClassAbility(
+  fightLine.controller.uses.addClassAbility(
     "",
     fightLine.holders.abilities.getByParentAndAbility(job, ability),
     Utils.getDateFromOffset(offset),
@@ -50,7 +50,7 @@ function addDowntime(
   fightLine: ReturnType<typeof createFightLine>,
   comment: string
 ) {
-  fightLine.controller.addDownTime(
+  fightLine.controller.downtimes.addDownTime(
     {
       start: Utils.getDateFromOffset("1:00"),
       startId: "start",
@@ -72,7 +72,7 @@ describe("FightTimeLineController boss attacks", () => {
     const fightLine = createFightLine();
     const attack = addAttack(fightLine, { name: "Buster", tags: ["Tank Buster"] });
 
-    fightLine.controller.notifyMove([
+    fightLine.controller.items.notifyMove([
       { id: attack.id, start: Utils.getDateFromOffset("0:11") } as any,
     ]);
 
@@ -85,11 +85,11 @@ describe("FightTimeLineController boss attacks", () => {
     const fightLine = createFightLine();
     const attack = addAttack(fightLine, { name: "Buster", tags: ["Tank Buster"] });
 
-    fightLine.controller.moveSelection(1, [attack.id]);
+    fightLine.controller.items.moveSelection(1, [attack.id]);
     expect(attack.offset).toBe("00:11");
     expect(attack.attack.tags).toEqual(["Tank Buster"]);
 
-    fightLine.controller.undo();
+    fightLine.controller.history.undo();
     expect(attack.offset).toBe("00:10");
     expect(attack.attack.tags).toEqual(["Tank Buster"]);
   });
@@ -101,7 +101,7 @@ describe("FightTimeLineController boss attacks", () => {
       tags: ["Tank Buster", "Share Damage"],
     });
 
-    fightLine.controller.combineAndExecute([
+    fightLine.controller.history.combineAndExecute([
       new ChangeBossAttackCommand(
         attack.id,
         { ...attack.attack, tags: ["AoE"] },
@@ -117,7 +117,7 @@ describe("FightTimeLineController boss attacks", () => {
     const first = addAttack(fightLine, { name: "Cleave", offset: "0:10" as any });
     const second = addAttack(fightLine, { name: "Cleave", offset: "0:20" as any });
 
-    fightLine.controller.combineAndExecute([
+    fightLine.controller.history.combineAndExecute([
       new ChangeBossAttackCommand(
         first.id,
         { ...first.attack, tags: ["Tank Buster", "Share Damage"] },
@@ -126,7 +126,7 @@ describe("FightTimeLineController boss attacks", () => {
     ]);
     expect(second.attack.tags).toEqual(["Tank Buster", "Share Damage"]);
 
-    fightLine.controller.combineAndExecute([
+    fightLine.controller.history.combineAndExecute([
       new ChangeBossAttackCommand(
         second.id,
         { ...second.attack, tags: ["AoE"] },
@@ -143,10 +143,10 @@ describe("FightTimeLineController boss attacks", () => {
     const attack = addAttack(fightLine, { name: "Buster" });
     expect(attack.pinned).toBe(false);
 
-    fightLine.controller.toggleBossAttackPin(attack.id);
+    fightLine.controller.attacks.toggleBossAttackPin(attack.id);
     expect(attack.pinned).toBe(true);
 
-    fightLine.controller.undo();
+    fightLine.controller.history.undo();
     expect(attack.pinned).toBe(false);
   });
 
@@ -156,12 +156,12 @@ describe("FightTimeLineController boss attacks", () => {
     const second = addAttack(fightLine, { name: "Foo", offset: "0:20" as any });
     const other = addAttack(fightLine, { name: "Bar", offset: "0:30" as any });
 
-    fightLine.controller.combineAndExecute([
+    fightLine.controller.history.combineAndExecute([
       new ChangeBossAttackCommand(first.id, { ...first.attack, name: "Bar" }, true),
     ]);
     expect([first.attack.name, second.attack.name]).toEqual(["Bar", "Bar"]);
 
-    fightLine.controller.undo();
+    fightLine.controller.history.undo();
 
     expect([first.attack.name, second.attack.name]).toEqual(["Foo", "Foo"]);
     expect(first.offset).toBe("00:10");
@@ -184,50 +184,55 @@ describe("FightTimeLineController boss attacks", () => {
 });
 
 describe("FightTimeLineController.newBossAttack", () => {
-  /** A plan whose attack dialog returns `answer` and records the attack it was opened with. */
+  /**
+   * A plan whose quick add box returns `answer` at the time it was opened for, and records
+   * that time and the point of the page it was opened at.
+   */
   function withDialog(answer: Partial<IBossAbility> | undefined) {
-    const fightLine = createFightLine();
-    const opened: IBossAbility[] = [];
-    (fightLine.controller as any).dialogCallBacks = {
-      openBossAttackAddDialog: (attack: IBossAbility, cb: (r: any) => void) => {
-        opened.push(attack);
-        cb(answer && { data: { ...attack, type: DamageType.Physical, ...answer } });
+    const opened: { offset: string }[] = [];
+    const points: unknown[] = [];
+    const fightLine = createFightLine({
+      newBossAttack: (offset: IBossAbility["offset"], point: unknown, cb: (attack: IBossAbility | undefined) => void) => {
+        opened.push({ offset });
+        points.push(point);
+        cb(answer && { offset, type: DamageType.Physical, ...answer });
       },
-    };
-    return { ...fightLine, opened };
+      // the attack dialog is not what a new attack opens
+    } as Partial<IDialogs> as IDialogs);
+    return { ...fightLine, opened, points };
   }
 
-  it("opens the dialog at the pull when the plan has no attacks, and adds the attack as one undo step", () => {
+  it("opens the quick add box at the pull when the plan has no attacks, and adds the attack as one undo step", () => {
     const fightLine = withDialog({ name: "Opener" });
     const added: string[] = [];
     expect(fightLine.holders.bossAttacks.isEmpty).toBe(true);
 
-    fightLine.controller.newBossAttack(undefined, (id) => added.push(id));
+    fightLine.controller.attacks.newBossAttack(undefined, (id) => added.push(id));
 
     expect(fightLine.opened.map((a) => a.offset)).toEqual(["00:00"]);
     expect(added).toHaveLength(1);
     expect(fightLine.holders.bossAttacks.get(added[0]).attack.name).toBe("Opener");
     expect(fightLine.holders.bossAttacks.isEmpty).toBe(false);
 
-    fightLine.controller.undo();
+    fightLine.controller.history.undo();
     expect(fightLine.holders.bossAttacks.isEmpty).toBe(true);
   });
 
-  it("opens the dialog 10 seconds after the last attack", () => {
+  it("opens the quick add box 10 seconds after the last attack", () => {
     const fightLine = withDialog(undefined);
     addAttack(fightLine, { offset: "1:05" as any });
     addAttack(fightLine, { offset: "0:30" as any });
 
-    fightLine.controller.newBossAttack();
+    fightLine.controller.attacks.newBossAttack();
 
     expect(fightLine.opened.map((a) => a.offset)).toEqual(["01:15"]);
   });
 
-  it("adds nothing when the dialog is cancelled", () => {
+  it("adds nothing when the quick add box is dismissed", () => {
     const fightLine = withDialog(undefined);
     const added: string[] = [];
 
-    fightLine.controller.newBossAttack(undefined, (id) => added.push(id));
+    fightLine.controller.attacks.newBossAttack(undefined, (id) => added.push(id));
 
     expect(added).toEqual([]);
     expect(fightLine.holders.bossAttacks.isEmpty).toBe(true);
@@ -238,8 +243,8 @@ describe("FightTimeLineController.newBossAttack", () => {
     const at = Utils.getDateFromOffset("0:42");
     at.setMilliseconds(600);
 
-    fightLine.controller.newBossAttack(at);
-    fightLine.controller.newBossAttack(Utils.getDateFromOffset("-0:05"));
+    fightLine.controller.attacks.newBossAttack(at);
+    fightLine.controller.attacks.newBossAttack(Utils.getDateFromOffset("-0:05"));
 
     expect(fightLine.opened.map((a) => a.offset)).toEqual(["00:42"]);
     expect(at.getMilliseconds()).toBe(600);
@@ -248,10 +253,20 @@ describe("FightTimeLineController.newBossAttack", () => {
   it("is what a double click on an empty spot of the boss row opens", () => {
     const fightLine = withDialog({ name: "Clicked" });
 
-    fightLine.controller.notifyDoubleClick(undefined, undefined, Utils.getDateFromOffset("0:20"));
+    fightLine.controller.items.notifyDoubleClick(undefined, undefined, Utils.getDateFromOffset("0:20"));
 
     expect(fightLine.opened.map((a) => a.offset)).toEqual(["00:20"]);
     expect(fightLine.holders.bossAttacks.getAll().map((a) => a.attack.name)).toEqual(["Clicked"]);
+    expect(fightLine.points).toEqual([undefined]);
+  });
+
+  it("opens the quick add box where the pointer was", () => {
+    const fightLine = withDialog(undefined);
+
+    fightLine.controller.items.notifyDoubleClick(undefined, undefined, Utils.getDateFromOffset("0:20"), { x: 300, y: 120 });
+    fightLine.controller.attacks.newBossAttack(undefined, undefined, { x: 40, y: 60 });
+
+    expect(fightLine.points).toEqual([{ x: 300, y: 120 }, { x: 40, y: 60 }]);
   });
 });
 
@@ -260,10 +275,10 @@ describe("FightTimeLineController ability usages", () => {
     const fightLine = createFightLine();
     const usage = addUsage(fightLine, "WAR", "Rampart", "0:10");
 
-    fightLine.controller.moveSelection(1, [usage.id]);
+    fightLine.controller.items.moveSelection(1, [usage.id]);
     expect(Utils.formatTime(usage.start)).toBe("00:11");
 
-    fightLine.controller.undo();
+    fightLine.controller.history.undo();
     expect(Utils.formatTime(usage.start)).toBe("00:10");
   });
 
@@ -281,7 +296,7 @@ describe("FightTimeLineController ability usages", () => {
     } as any;
 
     // the items being moved are passed as the selection, so they do not block themselves
-    expect(fightLine.controller.canMove(moved, [usage.id])).toBe(true);
+    expect(fightLine.controller.items.canMove(moved, [usage.id])).toBe(true);
   });
 
   it("does not allow resizing a usage", () => {
@@ -295,12 +310,12 @@ describe("FightTimeLineController ability usages", () => {
       end: new Date(usage.endAsNumber + 5000),
     } as any;
 
-    expect(fightLine.controller.canMove(resized, [usage.id])).toBe(false);
+    expect(fightLine.controller.items.canMove(resized, [usage.id])).toBe(false);
   });
 
   it("finds the changes target setting of Provoke by its name", () => {
     const fightLine = createFightLine();
-    fightLine.controller.addJob("WAR", "WAR");
+    fightLine.controller.party.addJob("WAR", "WAR");
     const provoke = fightLine.holders.abilities.getByParentAndAbility("WAR", "Provoke");
 
     expect(provoke.getSettingOfType(SettingsEnum.ChangesTarget)?.name).toBe(
@@ -318,19 +333,19 @@ describe("FightTimeLineController ability usages", () => {
     expect([type(geirskogul), type(feint)]).toEqual(["range", "range"]);
 
     presenter.view = { ...presenter.view, ogcdAsPoints: true };
-    fightLine.controller.applyView(presenter.view);
+    fightLine.controller.view.applyView(presenter.view);
     // Geirskogul has no statuses at all: before, only abilities with an empty list were turned
     expect([type(geirskogul), type(feint)]).toEqual(["point", "range"]);
 
     presenter.view = { ...presenter.view, ogcdAsPoints: false };
-    fightLine.controller.applyView(presenter.view);
+    fightLine.controller.view.applyView(presenter.view);
     expect([type(geirskogul), type(feint)]).toEqual(["range", "range"]);
   });
 
   it("adds a damage oGCD as a point with the view on, and an ability with an effect as a bar", () => {
     const fightLine = createFightLine();
     const ability = (name: string) => fightLine.holders.abilities.getByParentAndAbility("DRG", name)
-      ?? (fightLine.controller.addJob("DRG", "DRG"), fightLine.holders.abilities.getByParentAndAbility("DRG", name));
+      ?? (fightLine.controller.party.addJob("DRG", "DRG"), fightLine.holders.abilities.getByParentAndAbility("DRG", name));
 
     expect(drawnAsPoint(ability("Geirskogul").ability, true)).toBe(true);
     expect(drawnAsPoint(ability("Geirskogul").ability, false)).toBe(false);
@@ -339,13 +354,13 @@ describe("FightTimeLineController ability usages", () => {
 
   it("draws a job label with a chevron that follows collapsing and a closed name", () => {
     const fightLine = createFightLine();
-    fightLine.controller.addJob("WAR", "WAR");
+    fightLine.controller.party.addJob("WAR", "WAR");
     const label = () => (fightLine.holders.jobs.get("WAR") as any).item.content as HTMLElement;
 
     expect(label().querySelector(".expand-sign").classList.contains("collapsed")).toBe(false);
     expect(label().querySelector(".jobName").children.length).toBe(0);
 
-    fightLine.controller.toggleJobCollapsed("WAR");
+    fightLine.controller.view.toggleJobCollapsed("WAR");
     expect(label().querySelector(".expand-sign").classList.contains("collapsed")).toBe(true);
   });
 
@@ -369,10 +384,10 @@ describe("FightTimeLineController downtimes", () => {
     const fightLine = createFightLine();
     const downtime = addDowntime(fightLine, "P2 intermission");
 
-    fightLine.controller.removeDownTime(downtime.id);
+    fightLine.controller.downtimes.removeDownTime(downtime.id);
     expect(fightLine.holders.bossDownTime.getAll()).toEqual([]);
 
-    fightLine.controller.undo();
+    fightLine.controller.history.undo();
     expect(fightLine.holders.bossDownTime.getAll()[0].comment).toBe("P2 intermission");
   });
 
@@ -411,11 +426,11 @@ describe("FightTimeLineController boss templates", () => {
   it("loads a template saved without phases or without attacks", () => {
     const fightLine = createFightLine();
 
-    fightLine.controller.loadBoss(template("a", { attacks: [attackEntry("Raidwide", "0:10")] }));
+    fightLine.controller.loader.loadBoss(template("a", { attacks: [attackEntry("Raidwide", "0:10")] }));
     expect(fightLine.holders.bossAttacks.getAll().map((a) => a.attack.name)).toEqual(["Raidwide"]);
     expect(fightLine.holders.bossDownTime.getAll()).toEqual([]);
 
-    fightLine.controller.loadBoss(template("b", { downTimes: [{ start: "1:00", end: "1:30", color: "#ff0000", comment: "" }] }));
+    fightLine.controller.loader.loadBoss(template("b", { downTimes: [{ start: "1:00", end: "1:30", color: "#ff0000", comment: "" }] }));
     expect(fightLine.holders.bossAttacks.getAll()).toEqual([]);
     expect(fightLine.holders.bossDownTime.getAll().length).toBe(1);
     expect(fightLine.controller.data.boss.id).toBe("b");
@@ -424,17 +439,17 @@ describe("FightTimeLineController boss templates", () => {
   // saving the template after the undo wrote the old attacks over the template that was loaded
   it("undoes the template together with its attacks, and redoes both", () => {
     const fightLine = createFightLine();
-    fightLine.controller.loadBoss(template("a", { attacks: [attackEntry("Raidwide", "0:10")] }));
-    fightLine.controller.loadBoss(template("b", { attacks: [attackEntry("Buster", "0:20")] }));
+    fightLine.controller.loader.loadBoss(template("a", { attacks: [attackEntry("Raidwide", "0:10")] }));
+    fightLine.controller.loader.loadBoss(template("b", { attacks: [attackEntry("Buster", "0:20")] }));
 
-    fightLine.controller.undo();
+    fightLine.controller.history.undo();
 
     expect(fightLine.controller.data.boss.id).toBe("a");
     const saved = fightLine.controller.createSerializer().serializeBoss();
     expect(saved.id).toBe("a");
     expect(JSON.parse(saved.data).attacks.map((a: any) => a.ability.name)).toEqual(["Raidwide"]);
 
-    fightLine.controller.redo();
+    fightLine.controller.history.redo();
 
     expect(fightLine.controller.data.boss.id).toBe("b");
     expect(fightLine.holders.bossAttacks.getAll().map((a) => a.attack.name)).toEqual(["Buster"]);
@@ -442,9 +457,9 @@ describe("FightTimeLineController boss templates", () => {
 
   it("keeps the template of the plan when the one to load cannot be read", () => {
     const fightLine = createFightLine();
-    fightLine.controller.loadBoss(template("a", { attacks: [attackEntry("Raidwide", "0:10")] }));
+    fightLine.controller.loader.loadBoss(template("a", { attacks: [attackEntry("Raidwide", "0:10")] }));
 
-    expect(() => fightLine.controller.loadBoss({ ...template("b", {}), data: "not a template" })).toThrow();
+    expect(() => fightLine.controller.loader.loadBoss({ ...template("b", {}), data: "not a template" })).toThrow();
 
     expect(fightLine.controller.data.boss.id).toBe("a");
     expect(fightLine.holders.bossAttacks.getAll().length).toBe(1);
@@ -454,21 +469,21 @@ describe("FightTimeLineController boss templates", () => {
 describe("FightTimeLineController undo stack", () => {
   it("does not add an undo step when there is nothing to delete", () => {
     const fightLine = createFightLine();
-    expect(fightLine.controller.canUndo).toBe(false);
+    expect(fightLine.controller.history.canUndo).toBe(false);
 
-    fightLine.controller.handleDelete([]);
+    fightLine.controller.items.handleDelete([]);
 
-    expect(fightLine.controller.canUndo).toBe(false);
+    expect(fightLine.controller.history.canUndo).toBe(false);
   });
 
   it("still deletes what is selected, as one undo step", () => {
     const fightLine = createFightLine();
     const usage = addUsage(fightLine, "WAR", "Rampart", "0:10");
 
-    fightLine.controller.handleDelete([usage.id]);
+    fightLine.controller.items.handleDelete([usage.id]);
     expect(fightLine.holders.itemUsages.getAll()).toEqual([]);
 
-    fightLine.controller.undo();
+    fightLine.controller.history.undo();
     expect(fightLine.holders.itemUsages.getAll().length).toBe(1);
   });
 });
@@ -476,16 +491,16 @@ describe("FightTimeLineController undo stack", () => {
 describe("FightTimeLineController presets", () => {
   it("loads a preset into a fight that has not been saved yet", () => {
     const fightLine = createFightLine();
-    fightLine.controller.addJob("WAR", "WAR");
+    fightLine.controller.party.addJob("WAR", "WAR");
     const presenter = (fightLine.controller as any).presenterManager;
     presenter.presets = {
       mine: { filter: defaultFilter(), view: defaultView(), jobFilters: {} },
     };
 
-    expect(() => fightLine.controller.loadPreset("mine", "draft-id")).not.toThrow();
+    expect(() => fightLine.controller.loader.loadPreset("mine", "draft-id")).not.toThrow();
     expect(localStorage.getItem("presenter_draft-id")).not.toBeNull();
 
-    expect(() => fightLine.controller.loadPreset("mine")).not.toThrow();
+    expect(() => fightLine.controller.loader.loadPreset("mine")).not.toThrow();
   });
 
   const isVertical = (fightLine: ReturnType<typeof createFightLine>) =>
@@ -503,7 +518,7 @@ describe("FightTimeLineController presets", () => {
       busters: { filter, view: { ...defaultView(), verticalBossAttacks: true }, jobFilters: {} },
     };
 
-    fightLine.controller.loadPreset("busters");
+    fightLine.controller.loader.loadPreset("busters");
 
     expect(fightLine.holders.bossAttacks.getAll().map((a) => [a.attack.name, a.visible]))
       .toEqual([["Raidwide", false], ["Buster", true]]);
@@ -517,7 +532,7 @@ describe("FightTimeLineController presets", () => {
     presenter.presets = {
       mine: { filter: defaultFilter(), view: defaultView(), jobFilters: {} },
     };
-    fightLine.controller.loadPreset("mine");
+    fightLine.controller.loader.loadPreset("mine");
 
     presenter.filter.abilities.enmity = false;
     presenter.filter.attacks.tags.length = 0;
@@ -538,7 +553,7 @@ describe("FightTimeLineController view", () => {
     const presenter = (fightLine.controller as any).presenterManager;
 
     presenter.view = { ...presenter.view, verticalBossAttacks: true };
-    fightLine.controller.applyView(presenter.view);
+    fightLine.controller.view.applyView(presenter.view);
 
     expect(isVertical(fightLine)).toEqual([true]);
   });
@@ -548,10 +563,10 @@ describe("FightTimeLineController view", () => {
     addAttack(fightLine, { name: "Raidwide" });
     const presenter = (fightLine.controller as any).presenterManager;
     presenter.view = { ...presenter.view, verticalBossAttacks: true };
-    fightLine.controller.applyView(presenter.view);
+    fightLine.controller.view.applyView(presenter.view);
 
     presenter.view = { ...presenter.view, verticalBossAttacks: false };
-    fightLine.controller.applyView(presenter.view);
+    fightLine.controller.view.applyView(presenter.view);
 
     expect(isVertical(fightLine)).toEqual([false]);
   });
@@ -569,31 +584,31 @@ describe("FightTimeLineController jobs", () => {
 
   it("removes several jobs as one step to undo", () => {
     const fightLine = createFightLine();
-    fightLine.controller.addJob("war", "WAR");
-    fightLine.controller.addJob("whm", "WHM");
-    fightLine.controller.addJob("sch", "SCH");
+    fightLine.controller.party.addJob("war", "WAR");
+    fightLine.controller.party.addJob("whm", "WHM");
+    fightLine.controller.party.addJob("sch", "SCH");
 
-    fightLine.controller.removeJobs(["war", "sch"]);
+    fightLine.controller.party.removeJobs(["war", "sch"]);
 
     expect(fightLine.holders.jobs.getAll().map((j) => j.id)).toEqual(["whm"]);
 
-    fightLine.controller.undo();
+    fightLine.controller.history.undo();
 
     expect(fightLine.holders.jobs.getAll().map((j) => j.id).sort()).toEqual(["sch", "war", "whm"]);
   });
 
   it("removes the stances of a job that is removed, and puts them back on undo", () => {
     const fightLine = createFightLine();
-    fightLine.controller.addJob("war", "WAR");
-    fightLine.controller.addJob("whm", "WHM");
+    fightLine.controller.party.addJob("war", "WAR");
+    fightLine.controller.party.addJob("whm", "WHM");
     addStance(fightLine, "war", "s1");
     addStance(fightLine, "whm", "s2");
 
-    fightLine.controller.removeJob("war");
+    fightLine.controller.party.removeJob("war");
 
     expect(fightLine.holders.stances.getAll().map((it) => it.id)).toEqual(["s2"]);
 
-    fightLine.controller.undo();
+    fightLine.controller.history.undo();
 
     expect(fightLine.holders.stances.getAll().map((it) => it.id).sort()).toEqual(["s1", "s2"]);
     const stance = fightLine.holders.stances.get("s1");
@@ -603,12 +618,12 @@ describe("FightTimeLineController jobs", () => {
 
   it("removes the stances of a job when adding it is undone", () => {
     const fightLine = createFightLine();
-    fightLine.controller.addJob("whm", "WHM");
-    fightLine.controller.addJob("war", "WAR");
+    fightLine.controller.party.addJob("whm", "WHM");
+    fightLine.controller.party.addJob("war", "WAR");
     addStance(fightLine, "war", "s1");
     addStance(fightLine, "whm", "s2");
 
-    fightLine.controller.undo();
+    fightLine.controller.history.undo();
 
     expect(fightLine.holders.jobs.get("war")).toBeUndefined();
     expect(fightLine.holders.stances.getAll().map((it) => it.id)).toEqual(["s2"]);
@@ -633,7 +648,7 @@ describe("FightTimeLineController.addJobs", () => {
   it("adds a party with its names and stats as one step to undo", () => {
     const { controller, holders } = createFightLine();
 
-    const ids = controller.addJobs([
+    const ids = controller.party.addJobs([
       { name: "WAR", actorName: "Bob", stats: { hp: 120000 } },
       { name: "WHM", actorName: "Ann" },
       { name: "XYZ", actorName: "Nobody" },
@@ -647,14 +662,14 @@ describe("FightTimeLineController.addJobs", () => {
     expect(whm.actorName).toBe("Ann");
     expect(whm.stats.hp).toBeGreaterThan(0);
 
-    controller.undo();
+    controller.history.undo();
 
     expect(holders.jobs.getAll().length).toBe(0);
   });
 
   it("does nothing for no jobs", () => {
     const { controller, holders } = createFightLine();
-    expect(controller.addJobs([])).toEqual([]);
+    expect(controller.party.addJobs([])).toEqual([]);
     expect(holders.jobs.getAll().length).toBe(0);
   });
 });
@@ -665,8 +680,8 @@ describe("FightTimeLineController party and uses", () => {
 
   it("clears every ability and stance use as one step to undo, and keeps jobs and attacks", () => {
     const fightLine = createFightLine();
-    fightLine.controller.addJob("war", "WAR");
-    fightLine.controller.addJob("whm", "WHM");
+    fightLine.controller.party.addJob("war", "WAR");
+    fightLine.controller.party.addJob("whm", "WHM");
     addUsage(fightLine, "war", "Rampart", "0:05");
     addUsage(fightLine, "whm", "Temperance", "0:08");
     addAttack(fightLine, { name: "Raidwide" });
@@ -675,32 +690,32 @@ describe("FightTimeLineController party and uses", () => {
       start: Utils.getDateFromOffset("0:10"),
       end: Utils.getDateFromOffset("0:40"),
     }));
-    expect(fightLine.controller.abilityUseCount).toBe(3);
+    expect(fightLine.controller.items.abilityUseCount).toBe(3);
 
-    expect(fightLine.controller.clearAbilityUses()).toBe(3);
+    expect(fightLine.controller.items.clearAbilityUses()).toBe(3);
 
     expect(fightLine.holders.itemUsages.getAll()).toEqual([]);
     expect(fightLine.holders.stances.getAll()).toEqual([]);
     expect(fightLine.holders.jobs.getAll().length).toBe(2);
     expect(fightLine.holders.bossAttacks.getAll().length).toBe(1);
 
-    fightLine.controller.undo();
+    fightLine.controller.history.undo();
 
-    expect(fightLine.controller.abilityUseCount).toBe(3);
+    expect(fightLine.controller.items.abilityUseCount).toBe(3);
   });
 
   it("clears nothing, and adds no step to undo, in a plan without uses", () => {
     const fightLine = createFightLine();
-    fightLine.controller.addJob("war", "WAR");
-    const canUndo = fightLine.controller.canUndo;
+    fightLine.controller.party.addJob("war", "WAR");
+    const canUndo = fightLine.controller.history.canUndo;
 
-    expect(fightLine.controller.clearAbilityUses()).toBe(0);
-    expect(fightLine.controller.canUndo).toBe(canUndo);
+    expect(fightLine.controller.items.clearAbilityUses()).toBe(0);
+    expect(fightLine.controller.history.canUndo).toBe(canUndo);
   });
 
   it("replaces the party: keeps the jobs members play with their uses, as one step to undo", () => {
     const fightLine = createFightLine();
-    fightLine.controller.addJobs([
+    fightLine.controller.party.addJobs([
       { name: "WAR", actorName: "Bob", stats: { hp: 110000 } },
       { name: "WHM" },
       { name: "BLM", actorName: "Cid" },
@@ -709,7 +724,7 @@ describe("FightTimeLineController party and uses", () => {
     const use = addUsage(fightLine, war.id, "Rampart", "0:05");
     const before = jobs(fightLine);
 
-    const change = fightLine.controller.replaceParty([
+    const change = fightLine.controller.party.replaceParty([
       { name: "WAR", actorName: "Alice", stats: { hp: 124000 } },
       { name: "WHM", actorName: "Dan" },
       { name: "SGE", actorName: "Eve" },
@@ -723,7 +738,7 @@ describe("FightTimeLineController party and uses", () => {
     // the warrior is the same job, with its use
     expect(fightLine.holders.itemUsages.get(use.id)).toBeTruthy();
 
-    fightLine.controller.undo();
+    fightLine.controller.history.undo();
 
     expect(jobs(fightLine).sort()).toEqual(before.sort());
     expect(fightLine.holders.itemUsages.get(use.id)).toBeTruthy();
@@ -731,12 +746,12 @@ describe("FightTimeLineController party and uses", () => {
 
   it("gives the name back to a job that had none, on undo", () => {
     const fightLine = createFightLine();
-    fightLine.controller.addJobs([{ name: "WHM" }]);
+    fightLine.controller.party.addJobs([{ name: "WHM" }]);
 
-    fightLine.controller.replaceParty([{ name: "WHM", actorName: "Dan" }]);
+    fightLine.controller.party.replaceParty([{ name: "WHM", actorName: "Dan" }]);
     expect(fightLine.holders.jobs.getAll()[0].actorName).toBe("Dan");
 
-    fightLine.controller.undo();
+    fightLine.controller.history.undo();
     expect(fightLine.holders.jobs.getAll()[0].actorName).toBe("");
   });
 });

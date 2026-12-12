@@ -670,17 +670,17 @@ describe("availability of abilities with charges", () => {
     localStorage.setItem("lang", "en");
     const holders = createHolders();
     const controller = createController(holders);
-    controller.addJob(job, job);
+    controller.party.addJob(job, job);
     const oblation = holders.abilities.getByParentAndAbility(job, name);
     const use = (seconds: number) =>
-      controller.addClassAbility(
+      controller.uses.addClassAbility(
         "",
         oblation,
         Utils.getDateFromOffset(seconds),
         false
       );
     const addAttack = (seconds: number) => {
-      controller.addBossAttack("", {
+      controller.attacks.addBossAttack("", {
         offset: Utils.formatTime(Utils.getDateFromOffset(seconds)),
         type: DamageType.Physical,
         name: "attack" + seconds,

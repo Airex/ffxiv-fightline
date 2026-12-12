@@ -1,5 +1,6 @@
 import { Action, ICustomTimeActions } from "../pages/fightline/planArea/planArea.component";
-import { FightTimeLineController } from "./FightTimeLineController";
+import { BossAttackEditor } from "./Plan/BossAttackEditor";
+import { DowntimeEditor } from "./Plan/DowntimeEditor";
 import { v4 } from "uuid";
 
 export interface ITool {
@@ -19,7 +20,7 @@ export class DowntimeTool implements ITool {
 
   constructor(
     private planArea: ICustomTimeActions,
-    private fightLineController: FightTimeLineController) {
+    private downtimes: DowntimeEditor) {
 
   }
   private downTimeData = { start: null as Date, startId: null as string };
@@ -42,7 +43,7 @@ export class DowntimeTool implements ITool {
       this.planArea.addBossCustomTime(id, date);
     } else {
       this.planArea.addBossCustomTime(id, date);
-      this.fightLineController.addDownTime({
+      this.downtimes.addDownTime({
         start: this.downTimeData.start,
         startId: this.downTimeData.startId,
         end: date,
@@ -55,7 +56,7 @@ export class DowntimeTool implements ITool {
   modeChanged(isInBossDownTimeMode: boolean): void {
     this.downtimeMarkers.forEach((it) => this.planArea.removeBossCustomTime(it));
     this.downtimeMarkers = [];
-    const data = this.fightLineController.getBossDownTimeMarkers();
+    const data = this.downtimes.getBossDownTimeMarkers();
     if (isInBossDownTimeMode) {
       for (const d of data) {
         this.downtimeMarkers.push(d.map.startId, d.map.endId);
@@ -66,7 +67,7 @@ export class DowntimeTool implements ITool {
   }
 
   toggle(isInBossDownTimeMode: boolean): void {
-    const data = this.fightLineController.getBossDownTimeMarkers();
+    const data = this.downtimes.getBossDownTimeMarkers();
     if (isInBossDownTimeMode) {
       for (const d of data) {
         this.downtimeMarkers.push(d.map.startId, d.map.endId);
@@ -107,45 +108,10 @@ export class DowntimeTool implements ITool {
   }
 }
 
-export class StickyAttacksTool implements ITool {
-
-  constructor(
-    private fightLineController: FightTimeLineController
-  ) {
-
-  }
-
-  name = "Sticky Attacks";
-
-  handleAction(action: Action): boolean {
-    return false;
-  }
-
-  activate(): void {
-    //    this.fightLineController.updateTools({
-    //      copypaste: false,
-    //      downtime: false,
-    //      stickyAttacks: true
-    //    });
-  }
-
-  deactivate(): void {
-    //    this.fightLineController.updateTools({
-    //      copypaste: false,
-    //      downtime: false,
-    //      stickyAttacks: false
-    //    });
-  }
-
-  refresh(): void {
-
-  }
-}
-
 export class CopyPasteTool implements ITool {
 
   constructor(
-    private fightLineController: FightTimeLineController
+    private attacks: BossAttackEditor
   ) {
 
   }
@@ -154,7 +120,7 @@ export class CopyPasteTool implements ITool {
 
   /** How many boss attacks are copied. */
   get count(): number {
-    return this.fightLineController.copiedAttacks;
+    return this.attacks.copiedAttacks;
   }
 
   /** `empty` while there is nothing to paste. */
@@ -164,7 +130,7 @@ export class CopyPasteTool implements ITool {
 
   handleAction(action: Action): boolean {
     if (action.source === "boss" && action.name === "doubleClickEmpty") {
-      this.fightLineController.paste(new Date(action.payload.time));
+      this.attacks.paste(new Date(action.payload.time));
       return true;
     }
     return false;

@@ -13,18 +13,18 @@ afterEach(() => {
 function plan() {
   const holders = createHolders();
   const controller = createController(holders);
-  controller.addJob("WAR", "WAR");
-  controller.addJob("WHM", "WHM");
-  controller.setJobStats("WAR", { hp: 100000 });
-  controller.setJobStats("WHM", { hp: 50000 });
-  controller.addBossAttack("", {
+  controller.party.addJob("WAR", "WAR");
+  controller.party.addJob("WHM", "WHM");
+  controller.party.setJobStats("WAR", { hp: 100000 });
+  controller.party.setJobStats("WHM", { hp: 50000 });
+  controller.attacks.addBossAttack("", {
     offset: "0:10",
     type: DamageType.All,
     rawDamage: 80000,
     name: "Big",
     tags: [DefaultTags[1]],
   } as any);
-  controller.addBossAttack("", {
+  controller.attacks.addBossAttack("", {
     offset: "0:20",
     type: DamageType.All,
     rawDamage: 1000,
@@ -32,13 +32,13 @@ function plan() {
     tags: [DefaultTags[1]],
   } as any);
   const presenter = (controller as any).presenterManager;
-  controller.applyView(presenter.view);
-  const work = () => controller.setSurvival(calculateMitigationForAllAttacks(holders));
+  controller.view.applyView(presenter.view);
+  const work = () => controller.overlays.setSurvival(calculateMitigationForAllAttacks(holders));
   const attack = (name: string) => holders.bossAttacks.getByName(name)[0];
   const item = (name: string) => (attack(name) as any).item as { className: string; title: string };
   const setView = (view: Partial<IView>) => {
     presenter.view = { ...presenter.view, ...view };
-    controller.applyView(presenter.view);
+    controller.view.applyView(presenter.view);
   };
   return { holders, controller, presenter, work, attack, item, setView };
 }
@@ -80,12 +80,12 @@ describe("View → Lethal Attacks on the timeline", () => {
     const { controller, work, item } = plan();
     work();
 
-    controller.setJobStats("WAR", { hp: 10000 });
+    controller.party.setJobStats("WAR", { hp: 10000 });
     work();
     expect(item("Big").title).toContain("☠ WAR, WHM");
 
-    controller.setJobStats("WAR", { hp: 1000000 });
-    controller.setJobStats("WHM", { hp: 1000000 });
+    controller.party.setJobStats("WAR", { hp: 1000000 });
+    controller.party.setJobStats("WHM", { hp: 1000000 });
     work();
     expect(isLethal(item("Big").className)).toBe(false);
     expect(item("Big").title).not.toContain("☠");

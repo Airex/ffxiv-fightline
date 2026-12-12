@@ -67,7 +67,7 @@
       @for (action of tableActions; track action) {
         <button
           nz-button
-          (click)="runTableAction(action)"
+          (click)="runTableAction(action, $event)"
           >
           <i nz-icon [nzType]="action.icon"></i
             ><span>{{ action.label | translate }}</span>

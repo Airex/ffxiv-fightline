@@ -267,17 +267,17 @@ describe("applying an auto-plan", () => {
     const result = run(p, { existing: "empty" });
     expect(result.remove).toEqual(mine);
 
-    const added = p.controller.applyAutoPlan(result, data(7));
+    const added = p.controller.uses.applyAutoPlan(result, data(7));
     expect(added).toBe(result.add.length);
     const uses = p.holders.itemUsages.getAll();
     expect(uses.length).toBe(result.add.length);
     expect(uses.every(isAutoUse)).toBe(true);
     expect(p.holders.autoPlan).toEqual({ settings: { ...defaultAutoPlanSettings(), margin: 7 }, excludedPlayers: ["WHM"] });
 
-    p.controller.undo();
+    p.controller.history.undo();
     expect(p.holders.itemUsages.getAll().map((u) => u.id)).toEqual(mine);
     expect(p.holders.autoPlan).toBeNull();
-    p.controller.redo();
+    p.controller.history.redo();
     expect(p.holders.itemUsages.getAll().length).toBe(result.add.length);
     expect(p.holders.autoPlan.settings.margin).toBe(7);
   });
@@ -287,7 +287,7 @@ describe("applying an auto-plan", () => {
     const result = run(p, { preference: "personal" });
     const targeted = result.add.filter((u) => u.target);
     expect(targeted.length).toBeGreaterThan(0);
-    p.controller.applyAutoPlan(result, data(5));
+    p.controller.uses.applyAutoPlan(result, data(5));
     for (const u of targeted) {
       const use = p.holders.itemUsages.getAll().find((x) => x.ability.id === u.abilityId);
       expect(use.getSettingData("target").value).toBe(u.target);

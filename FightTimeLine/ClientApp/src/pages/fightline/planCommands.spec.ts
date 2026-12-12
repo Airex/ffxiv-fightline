@@ -1,12 +1,14 @@
 import { of, throwError } from "rxjs";
 import { DispatcherPayloads, DispatcherService } from "../../services/dispatcher.service";
 import {
+  bossRefOf,
   BossTemplatesHost,
   confirmPrivateShare,
   confirmPrivateTemplate,
   copyPlanLink,
   handleBossTemplates,
   importBossAttacks,
+  openAttackCatalogs,
   planLink,
   prepareSave,
   serializeForSave,
@@ -30,8 +32,7 @@ describe("planCommands", () => {
     controller = {
       data: { importedFrom: null },
       createSerializer: () => serializer,
-      importAttacksFromFFLogs: jest.fn(),
-      loadBoss: jest.fn(),
+      loader: { importAttacksFromFFLogs: jest.fn(), loadBoss: jest.fn() },
       updateBoss: jest.fn(),
     };
     loadingClosed = jest.fn();
@@ -160,7 +161,7 @@ describe("planCommands", () => {
       await settle();
 
       expect(getEvents).toHaveBeenCalledWith("abc", 3, { bossAttacksOnly: true }, expect.any(Function));
-      expect(controller.importAttacksFromFFLogs).toHaveBeenCalledWith("abc:3", { events: [] });
+      expect(controller.loader.importAttacksFromFFLogs).toHaveBeenCalledWith("abc:3", { events: [] });
       expect(host.done).toHaveBeenCalled();
       expect(host.progress.complete).toHaveBeenCalled();
       expect(loadingClosed).toHaveBeenCalled();
@@ -175,7 +176,7 @@ describe("planCommands", () => {
       await settle();
 
       expect(host.notification.showUnableToImport).toHaveBeenCalled();
-      expect(controller.importAttacksFromFFLogs).not.toHaveBeenCalled();
+      expect(controller.loader.importAttacksFromFFLogs).not.toHaveBeenCalled();
       expect(loadingClosed).toHaveBeenCalled();
     });
   });
@@ -273,14 +274,14 @@ describe("planCommands", () => {
       await settle();
 
       expect(getEvents).not.toHaveBeenCalled();
-      expect(controller.loadBoss).toHaveBeenCalledWith(boss);
+      expect(controller.loader.loadBoss).toHaveBeenCalledWith(boss);
       expect(host.done).toHaveBeenCalled();
       expect(close).toHaveBeenCalled();
       expect(loadingClosed).toHaveBeenCalled();
     });
 
     it("leaves the dialog open to try again when the template cannot be loaded", async () => {
-      controller.loadBoss.mockImplementation(() => {
+      controller.loader.loadBoss.mockImplementation(() => {
         throw new Error("broken");
       });
       jest.spyOn(console, "error").mockImplementation(() => {});
@@ -294,6 +295,44 @@ describe("planCommands", () => {
       expect(close).not.toHaveBeenCalled();
       expect(loadingClosed).toHaveBeenCalled();
     });
+  });
+});
+
+describe("Attack catalogs", () => {
+  const attack = { name: "Akh Morn", offset: "01:00" };
+  const holders = { bossAttacks: { getAll: () => [{ attack }] } } as any;
+
+  function plan(boss: any, fromPrivateReport = false) {
+    const controller: any = { data: { boss }, fromPrivateReport, updateBoss: jest.fn((b) => (controller.data.boss = b)) };
+    const openAttackCatalogsDialog = jest.fn(() => Promise.resolve());
+    openAttackCatalogs(controller, holders, "ffxiv", { openAttackCatalogs: openAttackCatalogsDialog });
+    return { controller, data: (openAttackCatalogsDialog.mock.calls[0] as any[])[0] };
+  }
+
+  it("reads the boss of a plan as a number, and none as 0", () => {
+    expect(bossRefOf({ ref: 93 })).toBe(93);
+    expect(bossRefOf({ ref: "93" as any })).toBe(93);
+    expect(bossRefOf({ ref: "" as any })).toBe(0);
+    expect(bossRefOf(undefined)).toBe(0);
+  });
+
+  it("opens on the plan's boss, with its attacks and whether its report is private", () => {
+    const { data } = plan({ id: "t1", name: "Template", ref: 93 }, true);
+
+    expect(data.bossRef).toBe(93);
+    expect(data.planAttacks).toEqual([attack]);
+    expect(data.fromPrivateReport).toBe(true);
+  });
+
+  it("tells a plan without a boss the one chosen, and keeps what it has of a template", () => {
+    const blank = plan(undefined);
+    expect(blank.data.bossRef).toBe(0);
+    blank.data.setBoss(94);
+    expect(blank.controller.updateBoss).toHaveBeenCalledWith({ id: "", name: "", userName: "", data: "", isPrivate: false, game: "ffxiv", ref: 94 });
+
+    const fromTemplate = plan({ id: "t1", name: "Template", userName: "Alice", isPrivate: true, game: "ffxiv", ref: "" });
+    fromTemplate.data.setBoss(95);
+    expect(fromTemplate.controller.data.boss).toEqual(expect.objectContaining({ id: "t1", name: "Template", userName: "Alice", isPrivate: true, ref: 95 }));
   });
 });
 

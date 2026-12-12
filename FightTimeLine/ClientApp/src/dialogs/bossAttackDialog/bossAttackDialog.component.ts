@@ -14,6 +14,7 @@ import {
   ConditionType,
   DAMAGE_TYPES,
   describeRule,
+  filledFrom,
   formProblems,
   fromForm,
   newCondition,
@@ -53,6 +54,9 @@ import { NzCheckboxComponent } from "ng-zorro-antd/checkbox";
 import { AmountInputComponent } from "../../components/amountInput/amountInput.component";
 import { NzAutocompleteTriggerDirective, NzAutocompleteComponent, NzAutocompleteOptionComponent } from "ng-zorro-antd/auto-complete";
 import { HitPickerComponent } from "../../components/hitPicker/hitPicker.component";
+import { KnownAttackComponent } from "../../components/knownAttack/knownAttack.component";
+import { withCatalogs } from "../../core/AttackCatalogs";
+import { KnownAttack, knownAttacks, suggestAttacks, withName } from "../../core/AttackLibrary";
 import { AttackHit } from "../../core/HitPattern";
 
 /** The tabs of the dialog, in order. */
@@ -67,7 +71,7 @@ export type BossAttackTab = "attack" | "sync" | "phases";
     templateUrl: "./bossAttackDialog.component.html",
     styleUrls: ["./bossAttackDialog.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [AmountInputComponent, NgClass, ɵNzTransitionPatchDirective, NzIconDirective, NzTabsComponent, NzTabComponent, NgTemplateOutlet, NzSpaceCompactItemDirective, NzInputDirective, FormsModule, OffsetWheelDirective, NzRadioGroupComponent, NzRadioComponent, NzSelectComponent, NzOptionComponent, NzInputNumberComponent, NzTooltipDirective, CdkTextareaAutosize, NzButtonComponent, NzWaveDirective, NzPopconfirmDirective, NzInputSuffixDirective, NzAutocompleteTriggerDirective, NzAutocompleteComponent, NzAutocompleteOptionComponent, NzModalFooterDirective, NzCheckboxComponent, HitPickerComponent, TranslatePipe]
+    imports: [AmountInputComponent, NgClass, ɵNzTransitionPatchDirective, NzIconDirective, NzTabsComponent, NzTabComponent, NgTemplateOutlet, NzSpaceCompactItemDirective, NzInputDirective, FormsModule, OffsetWheelDirective, NzRadioGroupComponent, NzRadioComponent, NzSelectComponent, NzOptionComponent, NzInputNumberComponent, NzTooltipDirective, CdkTextareaAutosize, NzButtonComponent, NzWaveDirective, NzPopconfirmDirective, NzInputSuffixDirective, NzAutocompleteTriggerDirective, NzAutocompleteComponent, NzAutocompleteOptionComponent, NzModalFooterDirective, NzCheckboxComponent, HitPickerComponent, KnownAttackComponent, TranslatePipe]
 })
 export class BossAttackDialogComponent implements AfterViewInit {
   readonly damageTypes = DAMAGE_TYPES;
@@ -83,15 +87,22 @@ export class BossAttackDialogComponent implements AfterViewInit {
   tab = 0;
   /** Set by the first Save, so problems are shown only once there was a try. */
   submitted = false;
+  /** The attack of the plan the form was filled in from, until that is undone. */
+  filled: KnownAttack | null = null;
 
   private readonly initialRule: string | null;
+  /** The form as it was before it was filled in, for Undo. */
+  private beforeFill: AttackForm | null = null;
+  private known: KnownAttack[] = [];
+  /** The time the known attacks were listed for: they are listed again when it changes. */
+  private knownTime: string | null | undefined;
 
   constructor(
     private dialogRef: NzModalRef<BossAttackDialogComponent, BossAttackDialogResult>,
     @Inject(NZ_MODAL_DATA) public data: BossAttackDialogData,
     private translate: TranslateService
   ) {
-    this.isNew = !data.attack.name;
+    this.isNew = data.isNew ?? !data.attack.name;
     this.form = toForm(data.attack);
     this.rule = toRule(data.attack.syncSettings);
     this.initialRule = toSyncSettings(this.rule);
@@ -136,6 +147,56 @@ export class BossAttackDialogComponent implements AfterViewInit {
 
   setColor(color: string | null): void {
     this.form.color = color;
+  }
+
+  // ---------------------------------------------------------------- an attack the plan has
+
+  /**
+   * The plan's attacks, each once, as they are at the time of the form, then those of the
+   * catalogs picked for the boss. Only a new attack is filled in from them: an attack that is
+   * edited keeps what it has.
+   */
+  private get knownNow(): KnownAttack[] {
+    const time = parseTime(this.form.time);
+    if (time !== this.knownTime) {
+      this.knownTime = time;
+      this.known = this.isNew
+        // an attack of a catalog has no time: the plan's attacks are offered as their last one is
+        ? withCatalogs(knownAttacks(this.data.planAttacks || [], this.data.noTime ? undefined : time || undefined), this.data.catalogs || [])
+        : [];
+    }
+    return this.known;
+  }
+
+  /** The plan's attacks the name offers for what is typed. */
+  get nameOptions(): KnownAttack[] {
+    return suggestAttacks(this.knownNow, this.form.name);
+  }
+
+  /**
+   * The plan's attack with the name typed, to fill the form in from; none once it was filled
+   * in. Of several with the name, the first as the list has them.
+   */
+  get sameNamed(): KnownAttack | null {
+    // an attack handed over by the quick add box with its name was chosen there, as it is
+    const handedOver = !!this.data.attack.name && this.form.name.trim() === this.data.attack.name;
+    return this.filled || handedOver ? null : withName(this.knownNow, this.form.name)[0] || null;
+  }
+
+  /** Takes all but the time from the plan's attack. Undo gives back what the form had. */
+  fill(known: KnownAttack): void {
+    this.beforeFill = this.beforeFill || { ...this.form, tags: [...this.form.tags], hitTargets: [...this.form.hitTargets] };
+    this.form = filledFrom(this.form, known.attack);
+    this.filled = known;
+  }
+
+  /** What the form had before it was filled in, with the name and the time it has now. */
+  undoFill(): void {
+    if (this.beforeFill) {
+      this.form = { ...this.beforeFill, name: this.form.name, time: this.form.time };
+    }
+    this.beforeFill = null;
+    this.filled = null;
   }
 
   /** Writes the time as mm:ss once the field is left, when it is one. */

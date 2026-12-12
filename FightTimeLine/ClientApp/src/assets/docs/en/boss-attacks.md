@@ -2,7 +2,18 @@
 
 ## Adding and editing an attack
 
-Double-click an empty spot of the boss row to add an attack, or double-click an existing attack to edit it. **+ Attack** in the top bar adds one 10 seconds after the last attack, then selects it. While the plan has no attacks, the boss row says how to add the first. The **Attack** tab of the dialog has (the cursor starts in the name):
+Double-click an empty spot of the boss row to add an attack, or double-click an existing attack to edit it. **+ Attack** in the top bar adds one 10 seconds after the last attack, then selects it. While the plan has no attacks, the boss row says how to add the first.
+
+A new attack starts in a small box that opens where you clicked, with the time of that spot and the cursor in the name:
+
+- The box lists the attacks the plan already has, each once, with its damage type, who it hits, its raw damage and how many of it the plan has. Type a few letters to narrow the list, choose with **↑** and **↓**, and press **Enter** or click the attack: it is added again at the new time, with its tags, colour and description. Its raw damage is that of the latest one before that time.
+- Attacks with the same name that differ in damage type, in who they hit or in their source are listed apart, so you add the right one.
+- The first attack listed is the one that came right after the previous attack earlier in the plan, marked *after …*. In a sequence that repeats, **Enter** alone adds the next attack.
+- A name the plan does not have is listed as **New attack**: set its damage type, who it hits and its raw damage, and press **Enter**. A name the plan has is offered as a new attack too, for an attack that shares its name with another and differs from it.
+- **More…** (**Ctrl+Enter**) opens the attack dialog with what the box has so far, for tags, colour, description and the rest. The attack is added when you add it there.
+- **Esc**, or a click beside the box, closes it and adds nothing.
+
+Editing an attack, and **More…**, open the attack dialog. Its **Attack** tab has (the cursor starts in the name):
 
 | Field | Meaning |
 | --- | --- |
@@ -17,6 +28,7 @@ Double-click an empty spot of the boss row to add an attack, or double-click an 
 | **Raw damage** | Damage before mitigation. Needed for death warnings and HP numbers. Type it as `120000`, `120,000`, `300k` or `1.5k`. |
 | **Description** | Notes for your party, shown in the side panel and in tables. |
 
+- For a new attack, **Attack name** lists the plan's attacks as the box does. Pick one, or type its name and click **Fill in from the one at …**, and the dialog takes everything but the time from it. **Undo** beside it gives back what the dialog had.
 - **Add** (for a new attack) or **Save** saves this attack. **Enter** in a field does the same. Saving an attack you did not change adds nothing to undo.
 - **Save to all** saves the changes to **every attack with the same name**; each keeps its own time. This is handy to set the damage or tags of a mechanic that repeats. It is offered when the plan has more than one attack with that name, and says how many.
 - An empty name, or a time that is not `mm:ss`, is marked in red and the attack is not saved.
@@ -44,6 +56,21 @@ Select several attacks with **Ctrl**+click, or with *select all* in *Similar*. T
 - **Selection**: the selected attacks in time order. Click one to select only it.
 
 To duplicate a whole sequence, select it, click **Copy**, and double-click the boss row where the copy should start. The attacks keep their spacing.
+
+## Attack catalogs
+
+A catalog is a named set of a boss's attacks, kept on the site apart from any plan: what each attack is (damage type, who it hits, raw damage, tags, colour, description), without its times. Tick a catalog and its attacks are offered in the quick add box and under **Attack name** in the attack dialog, after the plan's own, marked with the catalog's name. A new plan for a boss then starts with the boss's attacks one **Enter** away.
+
+Open **☰ → Attack Catalogs**:
+
+- Catalogs are kept by boss. A plan made from an FFLogs report or a boss template knows its boss; another plan asks you to choose it once, and remembers it.
+- The list shows your catalogs for the boss and everyone's public ones. **Tick** the ones to offer. The choice is kept in this browser and applies to all your plans of that boss; you can tick up to 8.
+- **New catalog from this plan** takes the plan's attacks, each once. Attacks with the same name that differ in damage type, in who they hit or in their source stay apart. Groups such as **Tanks** or **Boss's target** are kept; your players are not, as they belong to the plan. Name it and click **Save**. You need to be signed in.
+- A catalog starts **Private**: only you see it. Untick **Private** to list it for everyone, with your user name. Publishing attacks that come from a private FFLogs report asks first.
+- In your own catalog you can rename it, change an attack with **✎**, add a **New attack** that is in no plan, remove attacks with **×**, add the attacks of the open plan that it lacks, and delete it. An attack opens in the attack dialog, without a time and with groups only under **Hits**. Nothing is kept until you click **Save**.
+- Somebody else's catalog cannot be changed. **Save a copy** makes it yours, private, to change as you like.
+
+Deleting your account deletes your catalogs too, the public ones included.
 
 ## Phases
 

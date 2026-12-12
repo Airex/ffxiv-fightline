@@ -2,7 +2,18 @@
 
 ## Ajouter et modifier une attaque
 
-Double-cliquez sur un espace vide de la ligne du boss pour ajouter une attaque, ou double-cliquez sur une attaque existante pour la modifier. **+ Attaque** en haut ajoute une attaque 10 secondes après la dernière, puis la sélectionne. Tant que le plan n’a aucune attaque, la ligne du boss indique comment ajouter la première. L'onglet **Attaque** de la fenêtre contient (le curseur commence dans le nom) :
+Double-cliquez sur un espace vide de la ligne du boss pour ajouter une attaque, ou double-cliquez sur une attaque existante pour la modifier. **+ Attaque** en haut ajoute une attaque 10 secondes après la dernière, puis la sélectionne. Tant que le plan n’a aucune attaque, la ligne du boss indique comment ajouter la première.
+
+Une nouvelle attaque commence dans une petite boîte qui s'ouvre là où vous avez cliqué, avec le temps de cet endroit et le curseur dans le nom :
+
+- La boîte liste les attaques que le plan contient déjà, une fois chacune, avec son type de dégâts, ses cibles, ses dégâts bruts et combien le plan en contient. Tapez quelques lettres pour réduire la liste, choisissez avec **↑** et **↓**, puis appuyez sur **Entrée** ou cliquez sur l'attaque : elle est ajoutée de nouveau au nouveau temps, avec ses étiquettes, sa couleur et sa description. Ses dégâts bruts sont ceux de la dernière avant ce temps.
+- Les attaques de même nom qui diffèrent par leur type de dégâts, leurs cibles ou leur source sont listées séparément, pour ajouter la bonne.
+- La première attaque listée est celle qui suivait directement l'attaque précédente plus tôt dans le plan, marquée *après …*. Dans une séquence qui se répète, **Entrée** seule ajoute l'attaque suivante.
+- Un nom que le plan ne contient pas est listé comme **Nouvelle attaque** : réglez son type de dégâts, ses cibles et ses dégâts bruts, puis appuyez sur **Entrée**. Un nom que le plan contient est aussi proposé comme nouvelle attaque, pour une attaque qui partage son nom avec une autre et en diffère.
+- **Plus…** (**Ctrl+Entrée**) ouvre la fenêtre de l'attaque avec ce que la boîte contient déjà, pour les étiquettes, la couleur, la description et le reste. L'attaque est ajoutée quand vous l'ajoutez là.
+- **Échap**, ou un clic à côté de la boîte, la ferme sans rien ajouter.
+
+Modifier une attaque, et **Plus…**, ouvrent la fenêtre de l'attaque. Son onglet **Attaque** contient (le curseur commence dans le nom) :
 
 | Champ | Signification |
 | --- | --- |
@@ -17,6 +28,7 @@ Double-cliquez sur un espace vide de la ligne du boss pour ajouter une attaque, 
 | **Dégâts bruts** | Les dégâts avant atténuation. Nécessaires pour les avertissements de mort et les valeurs de PV. Saisissez-les sous la forme `120000`, `120 000`, `300k` ou `1,5k`. |
 | **Description** | Des notes pour votre groupe, affichées dans le panneau latéral et dans les tableaux. |
 
+- Pour une nouvelle attaque, **Nom de l'attaque** liste les attaques du plan comme le fait la boîte. Choisissez-en une, ou tapez son nom et cliquez sur **Remplir d’après celle à …** : la fenêtre en reprend tout sauf le temps. **Annuler**, à côté, rend ce que la fenêtre contenait.
 - **Ajouter** (pour une nouvelle attaque) ou **Enregistrer** enregistre cette attaque. **Entrée** dans un champ fait de même. Enregistrer une attaque sans la changer n'ajoute rien à annuler.
 - **Enregistrer dans les…** enregistre les modifications pour **toutes les attaques qui portent le même nom** ; chacune garde son propre temps. C'est pratique pour définir les dégâts ou les étiquettes d'une mécanique qui se répète. Le bouton apparaît quand le plan a plus d'une attaque de ce nom, et indique leur nombre.
 - Un nom vide, ou un temps qui n'est pas au format `mm:ss`, est marqué en rouge et l'attaque n'est pas enregistrée.
@@ -44,6 +56,21 @@ Sélectionnez plusieurs attaques avec **Ctrl**+clic, ou avec *Tout sélectionner
 - **Sélection** : les attaques sélectionnées, dans l'ordre chronologique. Cliquez sur l'une d'elles pour ne sélectionner qu'elle.
 
 Pour dupliquer toute une séquence, sélectionnez-la, cliquez sur **Copier**, puis double-cliquez sur la ligne du boss là où la copie doit commencer. Les attaques gardent leur espacement.
+
+## Catalogues d'attaques
+
+Un catalogue est un ensemble nommé des attaques d'un boss, gardé sur le site à part de tout plan : ce qu'est chaque attaque (type de dégâts, cibles, dégâts bruts, étiquettes, couleur, description), sans ses temps. Cochez un catalogue et ses attaques sont proposées dans la petite boîte d'ajout et sous **Nom de l'attaque** dans la fenêtre de l'attaque, après celles du plan, marquées du nom du catalogue. Un nouveau plan pour un boss commence alors avec les attaques du boss à une touche **Entrée** près.
+
+Ouvrez **☰ → Catalogues d’attaques** :
+
+- Les catalogues sont rangés par boss. Un plan créé depuis un rapport FFLogs ou un modèle de boss connaît son boss ; un autre plan vous demande de le choisir une fois, et s'en souvient.
+- La liste montre vos catalogues pour le boss et les catalogues publics de tous. **Cochez** ceux à proposer. Le choix est gardé dans ce navigateur et vaut pour tous vos plans de ce boss ; vous pouvez en cocher jusqu'à 8.
+- **Nouveau catalogue depuis ce plan** prend les attaques du plan, une fois chacune. Les attaques de même nom qui diffèrent par leur type de dégâts, leurs cibles ou leur source restent séparées. Les groupes comme **Tanks** ou **Cible du boss** sont gardés ; vos joueurs ne le sont pas, car ils appartiennent au plan. Nommez-le et cliquez sur **Enregistrer**. Il faut être connecté.
+- Un catalogue commence **Privé** : vous seul le voyez. Décochez **Privé** pour le lister pour tout le monde, avec votre nom d'utilisateur. Publier des attaques venant d'un rapport FFLogs privé demande d'abord confirmation.
+- Dans votre propre catalogue, vous pouvez le renommer, modifier une attaque avec **✎**, ajouter une **Nouvelle attaque** qui n'est dans aucun plan, retirer des attaques avec **×**, ajouter les attaques du plan ouvert qui lui manquent, et le supprimer. Une attaque s'ouvre dans la fenêtre de l'attaque, sans temps et avec les groupes seulement sous **Cibles**. Rien n'est gardé tant que vous n'avez pas cliqué sur **Enregistrer**.
+- Le catalogue de quelqu'un d'autre ne peut pas être modifié. **Enregistrer une copie** en fait le vôtre, privé, à modifier à votre guise.
+
+Supprimer votre compte supprime aussi vos catalogues, y compris les publics.
 
 ## Phases
 

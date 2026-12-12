@@ -1,5 +1,5 @@
 import { Injectable } from "@angular/core";
-import { Observable, of } from "rxjs";
+import { Observable, of, throwError } from "rxjs";
 import { expand, take, concat, toArray, map, delay } from "rxjs/operators";
 import {
   IBoss,
@@ -10,7 +10,13 @@ import {
   ICommandEntry,
 } from "../../core/Models";
 import { ISyncPage, ISyncReceipt } from "../../core/Collab/FightSyncSession";
+import { IAttackCatalog, IAttackCatalogSummary } from "../../core/AttackCatalogs";
 import { IFightService } from "./fight.service-interface";
+
+/** Where the mock keeps the catalogs made on this device. */
+const CATALOGS_KEY = "catalogs_mock";
+/** The user of the mock sign-in. */
+const MOCK_USER = "Dummy";
 
 @Injectable()
 export class FightsMockService implements IFightService {
@@ -213,6 +219,89 @@ export class FightsMockService implements IFightService {
 
   saveBoss(boss: IBoss): Observable<IBoss> {
     return of(boss);
+  }
+
+  // ---- catalogs of boss attacks: kept in the browser, with one of somebody else for every boss
+
+  private storedCatalogs(): IAttackCatalog[] {
+    try {
+      const stored = JSON.parse(localStorage.getItem(CATALOGS_KEY) || "[]");
+      return Array.isArray(stored) ? stored : [];
+    } catch {
+      return [];
+    }
+  }
+
+  /** A public catalog of another user: what cannot be changed, and can be copied. */
+  private exampleCatalog(reference: number): IAttackCatalog {
+    return {
+      id: "example" + reference,
+      name: "Example attacks",
+      owner: "Alice",
+      isPrivate: false,
+      game: "ffxiv",
+      ref: reference,
+      mine: false,
+      modifiedDate: "2026-12-01T10:00:00+00:00",
+      attacks: [
+        { name: "Example Raidwide", type: 2, hitPattern: "raidwide", tags: ["AoE"], rawDamage: 150000 },
+        { name: "Example Buster", type: 1, hitPattern: "targeted", hitTargets: ["@target"], tags: ["Tank Buster"], rawDamage: 280000 },
+        { name: "Example Stack", type: 2, hitPattern: "stack", hitTargets: ["@healers"], rawDamage: 400000, source: "Add" },
+      ],
+    };
+  }
+
+  getCatalogs(reference: number, mineOnly: boolean): Observable<IAttackCatalogSummary[]> {
+    const all = this.storedCatalogs().filter((c) => c.ref === reference);
+    const listed = mineOnly ? all : [...all, this.exampleCatalog(reference)];
+    return of(listed.map((c) => ({
+      id: c.id,
+      name: c.name,
+      owner: c.owner,
+      isPrivate: c.isPrivate,
+      game: c.game,
+      ref: c.ref,
+      attackCount: c.attacks.length,
+      mine: c.owner === MOCK_USER,
+      canRemove: c.owner === MOCK_USER,
+      createDate: c.createDate,
+      modifiedDate: c.modifiedDate,
+    }))).pipe(delay(150));
+  }
+
+  getCatalog(id: string): Observable<IAttackCatalog> {
+    const found = this.storedCatalogs().find((c) => c.id === id)
+      || (id.startsWith("example") ? this.exampleCatalog(Number(id.slice("example".length)) || 1) : null);
+    return found
+      ? of({ ...found, mine: found.owner === MOCK_USER }).pipe(delay(150))
+      : throwError(() => ({ status: 404 }));
+  }
+
+  saveCatalog(catalog: IAttackCatalog): Observable<IAttackCatalog> {
+    const all = this.storedCatalogs();
+    const now = new Date().toISOString();
+    const existing = all.find((c) => c.id && c.id === catalog.id);
+    const saved: IAttackCatalog = {
+      ...catalog,
+      id: existing ? existing.id : "mock" + Date.now().toString(36),
+      name: catalog.name.trim(),
+      owner: MOCK_USER,
+      // the boss of a catalog is set once
+      ref: existing ? existing.ref : catalog.ref,
+      game: existing ? existing.game : catalog.game || "ffxiv",
+      mine: true,
+      createDate: existing ? existing.createDate : now,
+      modifiedDate: now,
+    };
+    localStorage.setItem(CATALOGS_KEY, JSON.stringify([...all.filter((c) => c.id !== saved.id), saved]));
+    return of(saved).pipe(delay(150));
+  }
+
+  removeCatalogs(ids: string[]): Observable<number> {
+    const all = this.storedCatalogs();
+    const kept = all.filter((c) => !ids.includes(c.id));
+    localStorage.setItem(CATALOGS_KEY, JSON.stringify(kept));
+    return of(all.length - kept.length).pipe(delay(150));
   }
 
   getFight(id: string): Observable<IFight> {

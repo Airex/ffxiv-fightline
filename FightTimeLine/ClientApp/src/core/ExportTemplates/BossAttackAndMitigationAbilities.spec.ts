@@ -33,9 +33,9 @@ describe("BossAttackAndMitigationAbilities", () => {
   let executed: Command[];
 
   const addAttack = (offset: string, name: string, rawDamage = 50000) =>
-    c.addBossAttack(null, { offset: offset as TimeOffset, name, rawDamage } as IBossAbility);
+    c.attacks.addBossAttack(null, { offset: offset as TimeOffset, name, rawDamage } as IBossAbility);
   const use = (job: string, ability: string, offset: string) =>
-    c.addClassAbility(
+    c.uses.addClassAbility(
       null,
       holders.abilities.getByParentAndAbility(job, ability),
       Utils.getDateFromOffset(offset),
@@ -70,7 +70,7 @@ describe("BossAttackAndMitigationAbilities", () => {
     tpl = new BossAttackAndMitigationAbilities();
     executed = [];
     tpl.onExecuted.subscribe((command) => executed.push(command));
-    c.addJob("WHM", "WHM");
+    c.party.addJob("WHM", "WHM");
     addAttack("00:10", "First");
     addAttack("00:20", "Second");
     addAttack("01:00", "Third");

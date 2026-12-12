@@ -89,6 +89,33 @@ export function confirmPrivateTemplate(
     marker("fightline.privateReport.templateOk"));
 }
 
+/** The boss of a plan, as the id of its encounter; 0 for a plan that has none. */
+export const bossRefOf = (boss: Pick<M.IBoss, "ref"> | null | undefined): number => Number(boss?.ref) || 0;
+
+/**
+ * Menu → Attack catalogs: the catalogs of the plan's boss, with the plan's attacks to make one
+ * from. A plan without a boss is told the one chosen there: it is kept with the plan, as the
+ * boss of a template is, and boss templates open on it too.
+ */
+export function openAttackCatalogs(
+  controller: FightTimeLineController,
+  holders: Holders,
+  game: string,
+  dialogs: Pick<DialogService, "openAttackCatalogs">
+): Promise<void> {
+  return dialogs.openAttackCatalogs({
+    bossRef: bossRefOf(controller.data.boss),
+    planAttacks: holders.bossAttacks.getAll().map((a) => a.attack),
+    fromPrivateReport: controller.fromPrivateReport,
+    setBoss: (ref) =>
+      controller.updateBoss({
+        id: "", name: "", userName: "", data: "", isPrivate: false, game,
+        ...(controller.data.boss || {}),
+        ref,
+      }),
+  });
+}
+
 /** The progress bar at the top of the page. */
 export interface PageProgress {
   start(): void;
@@ -107,7 +134,7 @@ export async function clearAbilityUses(
   notification: Pick<ScreenNotificationsService, "info">,
   translate: Pick<TranslateService, "instant">
 ): Promise<number> {
-  const count = controller.abilityUseCount;
+  const count = controller.items.abilityUseCount;
   if (!count) {
     notification.info(translate.instant(marker("fightline.clearUses.none")));
     return 0;
@@ -121,7 +148,7 @@ export async function clearAbilityUses(
   if (!ok) {
     return 0;
   }
-  const cleared = controller.clearAbilityUses();
+  const cleared = controller.items.clearAbilityUses();
   notification.info(translate.instant(marker("fightline.clearUses.done"), { count: cleared }));
   return cleared;
 }
@@ -232,7 +259,7 @@ export function importBossAttacks(host: PlanImportHost, code: string, enc: numbe
       .getEvents(code, enc, { bossAttacksOnly: true }, (percentage) => host.progress.set(percentage * 100))
       .then((parser) => {
         try {
-          host.controller().importAttacksFromFFLogs(code + ":" + enc, parser);
+          host.controller().loader.importAttacksFromFFLogs(code + ":" + enc, parser);
           host.done?.();
         } catch (error) {
           console.error(error);
@@ -396,7 +423,7 @@ export function handleBossTemplates(
             );
             value.boss.data = JSON.stringify(bossData);
           }
-          controller.loadBoss(value.boss);
+          controller.loader.loadBoss(value.boss);
           host.done?.();
           stop(ref);
         } catch (error) {
@@ -445,7 +472,7 @@ export function openAutoPlan(host: AutoPlanHost): void {
     },
     plan: async (run, preset) => {
       const result = autoPlan(holders, run);
-      const added = host.controller.applyAutoPlan(result, {
+      const added = host.controller.uses.applyAutoPlan(result, {
         settings: run.settings,
         excludedPlayers: run.excludedPlayers,
         ...(preset ? { preset } : {}),

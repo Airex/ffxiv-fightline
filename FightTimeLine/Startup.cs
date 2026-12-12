@@ -19,6 +19,7 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 
 namespace FightTimeLine
 {
@@ -231,12 +232,25 @@ namespace FightTimeLine
 
      public static class DataSeeder
      {
+          /// <summary>
+          /// Brings the database to the schema of this release before the site answers anything:
+          /// see <see cref="SchemaMigrator"/>. When it fails the site does not start, and behind a
+          /// readiness probe (/health) the release before it keeps answering. With
+          /// <c>Database:MigrateOnStartup</c> set to false the site leaves the schema alone: it is
+          /// then migrated before the release, by running the site once with <c>--migrate</c>.
+          /// </summary>
           public static void SeedData(this IApplicationBuilder app)
           {
-               using var scope = app.ApplicationServices.GetRequiredService<IServiceScopeFactory>().CreateScope();
-               using var context = scope.ServiceProvider.GetRequiredService<FightTimelineDataContext>();
-               if (!context.Database.EnsureCreated())
-                    context.Database.Migrate();
+               var configuration = app.ApplicationServices.GetRequiredService<IConfiguration>();
+               var logger = app.ApplicationServices.GetRequiredService<ILoggerFactory>().CreateLogger("FightTimeLine.Schema");
+               if (!configuration.GetValue("Database:MigrateOnStartup", true))
+               {
+                    logger.LogInformation("Database:MigrateOnStartup is off: the schema is left as it is");
+                    return;
+               }
+
+               using var context = SchemaMigrator.NewContext(configuration);
+               SchemaMigrator.Migrate(context, logger);
           }
      }
 }

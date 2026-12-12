@@ -1,0 +1,75 @@
+<div class="qa" role="group" [attr.aria-label]="'dialog.quickAttack.title' | translate" (keydown)="onKey($event)">
+  <div class="qa-top">
+    <input nz-input wheelOn id="quick-attack-time" class="qa-time mono" autocomplete="off" placeholder="mm:ss"
+      [(ngModel)]="time" (ngModelChange)="timeChanged()" (blur)="tidyTime()"
+      [nzStatus]="submitted && (problem === 'timeRequired' || problem === 'timeFormat') ? 'error' : ''"
+      [attr.aria-label]="'dialog.bossAttack.time' | translate"
+      nz-tooltip [nzTooltipTitle]="'dialog.bossAttack.timeHint' | translate" nzTooltipPlacement="topLeft" [nzTooltipMouseEnterDelay]="0.8" />
+    <input nz-input id="quick-attack-name" class="qa-name" autocomplete="off" role="combobox" aria-autocomplete="list"
+      aria-controls="quick-attack-list" [attr.aria-expanded]="rows.length > 0"
+      [attr.aria-activedescendant]="rows.length ? 'quick-attack-row-' + active : null"
+      [attr.aria-label]="'dialog.bossAttack.attackName' | translate"
+      [placeholder]="'dialog.quickAttack.namePlaceholder' | translate"
+      [(ngModel)]="name" (ngModelChange)="nameChanged()"
+      [nzStatus]="submitted && problem === 'nameRequired' ? 'error' : ''" />
+  </div>
+
+  @if (submitted && problem) {
+    <p class="qa-error" role="alert">{{ "dialog.bossAttack.error." + problem | translate }}</p>
+  }
+
+  @if (rows.length) {
+    <ul class="qa-list" id="quick-attack-list" role="listbox" [attr.aria-label]="'dialog.quickAttack.list' | translate">
+      @for (row of rows; track trackRow(row); let i = $index) {
+        <li class="qa-item" role="option" [id]="'quick-attack-row-' + i" [class.on]="i === active"
+          [attr.aria-selected]="i === active" (click)="pick(i)">
+          @if (row.kind === "known") {
+            <knownAttack class="qa-known" [known]="row.known" [players]="data.players"></knownAttack>
+          } @else {
+            <span class="qa-type"><i nz-icon nzType="plus" aria-hidden="true"></i></span>
+            <span class="qa-attack">{{ "dialog.quickAttack.new" | translate: { name: row.name } }}</span>
+          }
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="qa-hint">{{ "dialog.quickAttack.empty" | translate }}</p>
+  }
+
+  @if (isNew) {
+    <div class="qa-new">
+      <nz-radio-group class="qa-types" nzSize="small" nzButtonStyle="solid"
+        [attr.aria-label]="'dialog.bossAttack.damageType' | translate" [(ngModel)]="form.type">
+        @for (d of damageTypes; track d.value) {
+          <label nz-radio-button [nzValue]="d.value">
+            <span class="qa-type-option" [ngClass]="d.key">
+              <i nz-icon [nzType]="d.icon" aria-hidden="true"></i><span>{{ "damageType." + d.key | translate }}</span>
+            </span>
+          </label>
+        }
+      </nz-radio-group>
+      <span class="qa-label" id="quick-attack-hit-label">{{ "dialog.bossAttack.hit" | translate }}</span>
+      <hitPicker idPrefix="quick-attack-hit" [hit]="form.hit" [players]="data.players" (hitChange)="setHit($event)"></hitPicker>
+      <div class="qa-damage">
+        <label class="qa-label" for="quick-attack-damage">{{ "dialog.bossAttack.rawDamage" | translate }}</label>
+        <amount-input class="qa-damage-input" size="small" inputId="quick-attack-damage"
+          [placeholder]="'dialog.bossAttack.notSet' | translate" [(ngModel)]="form.rawDamage"></amount-input>
+      </div>
+    </div>
+  }
+
+  <div class="qa-foot">
+    <span class="qa-keys" aria-hidden="true">{{ "dialog.quickAttack.keys" | translate }}</span>
+    <button nz-button nzSize="small" type="button" (click)="more()"
+      nz-tooltip [nzTooltipTitle]="'dialog.quickAttack.moreHint' | translate">
+      {{ "dialog.quickAttack.more" | translate }}
+    </button>
+    <button nz-button nzSize="small" nzType="primary" type="button" class="qa-add" (click)="add()">
+      @if (addName) {
+        <span class="qa-add-name">{{ "dialog.quickAttack.addNamed" | translate: { name: addName } }}</span>
+      } @else {
+        {{ "dialog.bossAttack.add" | translate }}
+      }
+    </button>
+  </div>
+</div>

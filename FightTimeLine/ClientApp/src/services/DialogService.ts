@@ -9,14 +9,17 @@ import type { FFLogsImportData, FFLogsImportResult } from "../dialogs/ffLogsImpo
 import type { BossTemplatesData } from "../dialogs/bossTemplatesDialog/bossTemplatesDialog.component";
 import type { SettingsDialogData, SettingsSectionId } from "../dialogs/settingsDialog/settings.model";
 import type { CharacterDialogData, CharacterDialogResult } from "../dialogs/character-dialog/character.model";
-import type { BossAttackDialogData, BossAttackDialogResult } from "../dialogs/bossAttackDialog/bossAttack.model";
+import type { BossAttackDialogData, BossAttackDialogResult, HitPlayerOption } from "../dialogs/bossAttackDialog/bossAttack.model";
+import type { QuickAttackData, QuickAttackResult } from "../dialogs/quickAttackDialog/quickAttack.model";
+import { BOX_WIDTH, BoxPoint, boxPosition } from "../dialogs/quickAttackDialog/quickAttack.position";
 import type { BossSaveDialogData } from "../dialogs/bossSaveDialog/bossSave.model";
 import type { AutoPlanDialogData } from "../dialogs/autoPlanDialog/autoPlan.model";
+import type { AttackCatalogsData } from "../dialogs/attackCatalogsDialog/attackCatalogs.model";
 import type { IChangeNote } from "./changeNotes.service";
 import type { TableTemplate } from "../pages/fightline/menu/menu.model";
 import type { IGoogleRegisterDialogData } from "../dialogs/googleRegisterDialog/googleRegisterDialog.component";
 import { ModalOptions, NzModalRef, NzModalService, NzModalState } from "ng-zorro-antd/modal";
-import { IBoss, IBossAbility, IFight, IJobStats } from "../core/Models";
+import { IBoss, IBossAbility, IFight, IJobStats, TimeOffset } from "../core/Models";
 import { PresenterManager } from "../core/PresentationManager";
 import { Holders } from "../core/Holders";
 import { Utils } from "../core/Utils";
@@ -24,10 +27,13 @@ import { TranslateService } from "@ngx-translate/core";
 import { marker } from "@biesbjerg/ngx-translate-extract-marker";
 import { loadPageStyles } from "../helpers/pageStyles";
 import { isHitTag } from "../core/HitPattern";
+import { AttackCatalogService } from "./AttackCatalogService";
+import { catalogAttackOf, ICatalogAttack } from "../core/AttackCatalogs";
 
 // Each dialog is loaded when it is first opened, with the styles of the ng-zorro components of
 // pages and dialogs: none of them is needed to show the home page.
 const dialogs = {
+  attackCatalogs: () => import("../dialogs/attackCatalogsDialog/attackCatalogsDialog.component").then((m) => m.AttackCatalogsDialogComponent),
   autoPlan: () => import("../dialogs/autoPlanDialog/autoPlanDialog.component").then((m) => m.AutoPlanDialogComponent),
   bossAttack: () => import("../dialogs/bossAttackDialog/bossAttackDialog.component").then((m) => m.BossAttackDialogComponent),
   bossSave: () => import("../dialogs/bossSaveDialog/bossSaveDialog.component").then((m) => m.BossSaveDialogComponent),
@@ -42,6 +48,7 @@ const dialogs = {
   help: () => import("../dialogs/helpDialog/helpDialog.component").then((m) => m.HelpDialogComponent),
   loading: () => import("../dialogs/loadingDialog/loadingDialog.component").then((m) => m.LoadingDialogComponent),
   login: () => import("../dialogs/loginDialog/loginDialog.component").then((m) => m.LoginDialogComponent),
+  quickAttack: () => import("../dialogs/quickAttackDialog/quickAttackDialog.component").then((m) => m.QuickAttackDialogComponent),
   register: () => import("../dialogs/registerDialog/registerDialog.component").then((m) => m.RegisterDialogComponent),
   settings: () => import("../dialogs/settingsDialog/settingsDialog.component").then((m) => m.SettingsDialogComponent),
   tableView: () => import("../dialogs/tableViewDialog/tableViewDialog.component").then((m) => m.TableViewDialogComponent),
@@ -56,26 +63,43 @@ export interface BossAttackDialogPlan {
   presenter: PresenterManager;
   /** Whether the plan can be synced with FFLogs: shows the sync and phase tabs. */
   sync: boolean;
+  /** The plan's boss, the id of its encounter: the catalogs picked for it are offered. None for a plan without a boss. */
+  bossRef?: number;
 }
 
-const bossAttackDialogData = (attack: IBossAbility, plan: BossAttackDialogPlan): BossAttackDialogData => {
+/** The plan's players, as the attack dialogs offer them to be hit. */
+const playersOf = (plan: BossAttackDialogPlan): HitPlayerOption[] =>
+  plan.holders.jobs.getAll().map((j) => ({
+    id: j.id,
+    name: j.actorName || j.translated || j.job.name,
+    icon: j.job.icon,
+    role: j.job.role,
+  }));
+
+const bossAttackDialogData = (
+  attack: IBossAbility,
+  plan: BossAttackDialogPlan,
+  draft: boolean,
+  catalogs: AttackCatalogService
+): BossAttackDialogData => {
   const attacks = plan.holders.bossAttacks.getAll();
   const names = attacks.map((a) => a.attack.name).filter(Boolean);
+  const isNew = draft || !attack.name;
   return {
     attack,
+    isNew,
     tags: plan.presenter.tags.filter((t) => !isHitTag(t)),
-    players: plan.holders.jobs.getAll().map((j) => ({
-      id: j.id,
-      name: j.actorName || j.translated || j.job.name,
-      icon: j.job.icon,
-      role: j.job.role,
-    })),
+    players: playersOf(plan),
+    // a new attack can be filled in from one the plan has
+    planAttacks: isNew ? attacks.map((a) => a.attack) : [],
+    // what is read already: the dialog does not wait for the server to open
+    catalogs: isNew && plan.bossRef ? catalogs.ready(plan.bossRef) : [],
     attackNames: [...new Set(names)].sort((a, b) => a.localeCompare(b)),
     phases: plan.holders.bossDownTime.getAll().map((d) => {
       const [start, end] = d.start <= d.end ? [d.start, d.end] : [d.end, d.start];
       return { id: d.id, start: Utils.formatTime(start), end: Utils.formatTime(end), comment: d.comment, color: d.color };
     }),
-    sameName: attack.name ? names.filter((n) => n === attack.name).length : 0,
+    sameName: attack.name && !isNew ? names.filter((n) => n === attack.name).length : 0,
     sync: plan.sync,
   };
 };
@@ -87,7 +111,8 @@ export class DialogService {
   constructor(
     private dialogs: NzModalService,
     private storage: LocalStorageService,
-    private translate: TranslateService
+    private translate: TranslateService,
+    private catalogs: AttackCatalogService
   ) {}
 
   /** Dialogs asked for whose code is still loading: they count as open. */
@@ -196,19 +221,60 @@ export class DialogService {
     return result;
   }
 
-  /** Adds or edits a boss attack; the callback gets nothing when it was cancelled or saved unchanged. */
+  /**
+   * Adds or edits a boss attack; the callback gets nothing when it was cancelled or saved unchanged.
+   * A `draft` is an attack that is not in the plan yet, though it has a name: it is added, not edited.
+   */
   openBossAttackAddDialog(
     bossAbility: IBossAbility,
     plan: BossAttackDialogPlan,
-    callBack: (result: BossAttackDialogResult | undefined) => void
+    callBack: (result: BossAttackDialogResult | undefined) => void,
+    draft = false
   ): void {
     this.result<BossAttackDialogData, BossAttackDialogResult>(dialogs.bossAttack, {
       nzTitle: null,
       nzWidth: 640,
       // the dialog puts the cursor in the name itself
       nzAutofocus: null,
-      nzData: bossAttackDialogData(bossAbility, plan),
+      nzData: bossAttackDialogData(bossAbility, plan, draft, this.catalogs),
     }).then(callBack);
+  }
+
+  /**
+   * The quick add box for a boss attack at the time, opened at the point of the page (the
+   * pointer), or at the top of the page without one. Resolves to the attack to add, or to
+   * nothing when the box or the attack dialog it led to ("More") was dismissed.
+   */
+  async newBossAttack(offset: TimeOffset, plan: BossAttackDialogPlan, point?: BoxPoint): Promise<IBossAbility | undefined> {
+    const place = point && boxPosition(point, { width: window.innerWidth, height: window.innerHeight });
+    const quick = await this.result<QuickAttackData, QuickAttackResult>(dialogs.quickAttack, {
+      nzTitle: null,
+      nzFooter: null,
+      nzWidth: BOX_WIDTH,
+      nzCentered: false,
+      nzBodyStyle: { padding: "10px" },
+      // at the pointer; a click beside the box or Esc dismisses it
+      nzStyle: place ? { position: "absolute", left: place.left + "px", top: place.top + "px", margin: "0", paddingBottom: "0" } : undefined,
+      nzMaskStyle: { background: "transparent" },
+      nzMaskClosable: true,
+      nzKeyboard: true,
+      // the box puts the cursor in the name itself
+      nzAutofocus: null,
+      nzData: {
+        time: offset,
+        attacks: plan.holders.bossAttacks.getAll().map((a) => a.attack),
+        players: playersOf(plan),
+        // the box opens at once and lists them when they are read
+        catalogs: plan.bossRef ? this.catalogs.sources(plan.bossRef) : undefined,
+      },
+    });
+    if (!quick) {
+      return undefined;
+    }
+    if (!quick.more) {
+      return quick.attack;
+    }
+    return new Promise((resolve) => this.openBossAttackAddDialog(quick.attack, plan, (result) => resolve(result?.data), true));
   }
 
   /** Resolves to what to save, or undefined when there is nothing or the dialog was cancelled. */
@@ -239,6 +305,53 @@ export class DialogService {
       nzWidth: "min(720px, 94vw)",
       nzData: { code },
     });
+  }
+
+  /**
+   * The catalogs of boss attacks of the plan's boss: which of them feed the quick add box,
+   * and the user's own to make and change. Resolves when it is closed.
+   */
+  openAttackCatalogs(data: AttackCatalogsData): Promise<void> {
+    return this.result<AttackCatalogsData, void>(dialogs.attackCatalogs, {
+      nzTitle: null,
+      nzWidth: "min(860px, 94vw)",
+      // the dialog puts the cursor in its search itself
+      nzAutofocus: null,
+      nzData: data,
+    });
+  }
+
+  /**
+   * The attack dialog on an attack of a catalog, or on a new one without `attack`: without a
+   * time, a sync rule and phases, and with groups only to hit, as a catalog has no players.
+   * The name of a new one offers the plan's attacks to fill it in from. Resolves to the attack
+   * as a catalog keeps it, or to nothing when it was cancelled or saved unchanged.
+   * @param tags the tags to offer
+   */
+  async openCatalogAttack(
+    attack: ICatalogAttack | null,
+    plan: { tags: string[]; planAttacks: readonly IBossAbility[] }
+  ): Promise<ICatalogAttack | undefined> {
+    const result = await this.result<BossAttackDialogData, BossAttackDialogResult>(dialogs.bossAttack, {
+      nzTitle: null,
+      nzWidth: 640,
+      // the dialog puts the cursor in the name itself
+      nzAutofocus: null,
+      nzData: {
+        // the dialog works on an attack with a time: one it does not show, and that is dropped after
+        attack: { ...(attack || {}), offset: "00:00" },
+        isNew: !attack,
+        noTime: true,
+        tags: plan.tags.filter((t) => !isHitTag(t)),
+        players: [],
+        planAttacks: attack ? [] : plan.planAttacks,
+        attackNames: [],
+        phases: [],
+        sameName: 0,
+        sync: false,
+      },
+    });
+    return result ? catalogAttackOf(result.data) : undefined;
   }
 
   /** Names and saves a new boss template: resolves to its name, or undefined when cancelled. */

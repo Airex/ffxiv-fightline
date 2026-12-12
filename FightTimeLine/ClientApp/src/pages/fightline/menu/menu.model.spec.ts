@@ -5,7 +5,7 @@ const ids = (groups: { items: readonly { id: string }[] }[]) => groups.flatMap(g
 describe("the menu of a plan", () => {
   it("has every command once", () => {
     expect(ids(menuGroups({ showImport: true, signedIn: true }))).toEqual([
-      "new", "load", "save", "copyLink", "export", "bossTemplates", "clearUses",
+      "new", "load", "save", "copyLink", "export", "bossTemplates", "attackCatalogs", "clearUses",
       "tableView", "openTable",
       "fflogsImport", "fflogsBossAttacks", "comparePull",
     ]);
@@ -58,7 +58,7 @@ describe("the menu of a table", () => {
 
   it("has the commands of the timeline, with Open on timeline, the tables to switch to and Image", () => {
     expect(ids(table())).toEqual([
-      "new", "load", "save", "copyLink", "export", "bossTemplates", "clearUses",
+      "new", "load", "save", "copyLink", "export", "bossTemplates", "attackCatalogs", "clearUses",
       "openTimeline", "openTable", "image",
       "fflogsImport", "fflogsBossAttacks",
     ]);

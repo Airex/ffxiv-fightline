@@ -34,12 +34,10 @@ import { IGameService } from "../../services/game.service-interface";
 import * as FightTimeLineController from "../../core/FightTimeLineController";
 import * as Generators from "../../core/Generators";
 import { ILocalOp } from "../../core/UndoRedo";
-import { SyncFailure } from "../../core/Collab/FightSyncSession";
 import { DescriptiveTemplate } from "../../core/ExportTemplates/DescriptiveTemplate";
 import * as ExportModels from "../../core/ExportModels";
 import { tableWidth } from "../../core/ExportModels";
 import { VisStorageService } from "../../services/VisStorageService";
-import { IFightSerializeData } from "../../core/SerializeController";
 import { MitigationsTemplate } from "../../core/ExportTemplates/MitigationsTemplate";
 import { PingComponent } from "../../components/ping/ping.component";
 import { DispatcherPayloads } from "../../services/dispatcher.service";
@@ -51,7 +49,6 @@ import {
   getTimeGoodAbilityToUse,
   isAbilityAvailableForAttack,
 } from "../../core/Defensives/functions";
-import { targetSettings } from "../../core/Survival/FixSuggestions";
 import { CdkDrag, CdkDragDrop, CdkDropList, CdkDropListGroup } from "@angular/cdk/drag-drop";
 import { MoveCommand } from "../../core/commands/MoveCommand";
 import { BossAttackAndMitigationAbilities } from "../../core/ExportTemplates/BossAttackAndMitigationAbilities";
@@ -108,7 +105,12 @@ import {
   planLink,
   prepareSave,
   serializeForSave,
+  bossRefOf,
+  openAttackCatalogs,
 } from "../fightline/planCommands";
+import { bindSelectionEvents } from "../fightline/planEvents";
+import { PlanSync } from "../fightline/planSync";
+import { savedFightData, storedCommands } from "../fightline/planLoading";
 import { TableViewOptionsComponent } from "../../components/tableviewoptions/tableviewoptions.component";
 import { AddJobComponent } from "../fightline/addJob/addJob.component";
 import { NzSpaceCompactItemDirective, NzSpaceCompactComponent } from "ng-zorro-antd/space";
@@ -254,6 +256,11 @@ export class TableViewComponent implements OnInit, OnDestroy {
   private selectedTarget: TableActionTarget = {};
 
   /** the menu that is open, and what it is for */
+  /** Where the menu of actions was opened. */
+  private menuPoint: { x: number; y: number } | undefined;
+  /** Where the action that runs now was asked for, for what it opens there; unset for a key. */
+  private actionPoint: { x: number; y: number } | undefined;
+
   menu: { groups: MenuGroup[]; target: TableActionTarget; flat: boolean } = {
     groups: [],
     target: {},
@@ -321,6 +328,21 @@ export class TableViewComponent implements OnInit, OnDestroy {
     private changeDetector: ChangeDetectorRef
   ) {
     this.recentAfterChange = new RecentAfterChange(recentService);
+    this.planSync = new PlanSync({
+      sync,
+      settingsService,
+      notification,
+      dialogService,
+      translate,
+      recent: recentService,
+      recentAfterChange: this.recentAfterChange,
+      username: () => this.authenticationService.username,
+      fightId: () => this.fightId,
+      controller: () => this.fightLineController,
+      changed: () => this.scheduleRefresh(),
+      ping: (user) => this.ping(user, false),
+      reloadPage: () => window.location.reload(),
+    });
     const page = this;
     this.host = {
       holders: this.visStorage.holders,
@@ -329,28 +351,28 @@ export class TableViewComponent implements OnInit, OnDestroy {
         return page.currentOptions?.l || page.visStorage.presenter.fightLevel;
       },
       get copiedAttacks() {
-        return page.fightLineController?.copiedAttacks || 0;
+        return page.fightLineController?.attacks.copiedAttacks || 0;
       },
-      execute: (commands) => this.fightLineController.combineAndExecute(commands),
-      editAttack: (id) => this.fightLineController.updateBossAttack(id),
+      execute: (commands) => this.fightLineController.history.combineAndExecute(commands),
+      editAttack: (id) => this.fightLineController.attacks.updateBossAttack(id),
       newAttack: (offset) => this.openNewAttack(offset),
       addAbility: (ability, at) =>
-        this.fightLineController.addClassAbility(null, ability, at, false),
+        this.fightLineController.uses.addClassAbility(null, ability, at, false),
       remove: (ids) => {
-        this.fightLineController.handleDelete(ids);
+        this.fightLineController.items.handleDelete(ids);
         if (ids.includes(this.selectedId)) {
           this.clearSelection();
         }
       },
       copyAttacks: (ids) => {
-        this.fightLineController.copy(ids);
+        this.fightLineController.attacks.copy(ids);
         this.notification.info(
           this.translate.instant(marker("tableview.actions.copied"), {
             count: ids.length,
           })
         );
       },
-      pasteAttacks: (at) => this.fightLineController.paste(at),
+      pasteAttacks: (at) => this.fightLineController.attacks.paste(at),
       autoPlan: (ids) =>
         openAutoPlan({
           controller: this.fightLineController,
@@ -366,7 +388,6 @@ export class TableViewComponent implements OnInit, OnDestroy {
     };
   }
 
-  private reloading = false;
 
   home() {
     this.router.navigateByUrl("/");
@@ -446,18 +467,20 @@ export class TableViewComponent implements OnInit, OnDestroy {
               this.attackDialogPlan,
               callBack
             ),
+          newBossAttack: (offset, point, callBack) =>
+            this.dialogService.newBossAttack(offset, this.attackDialogPlan, point).then(callBack),
         },
         this.gameService,
         this.settingsService,
         this.visStorage.presenter
       );
-    this.fightLineController.commandExecuted.subscribe((op: ILocalOp) => {
+    this.fightLineController.history.commandExecuted.subscribe((op: ILocalOp) => {
       // it is stored and the others who follow the fight get it
       this.sync.submit(op);
       this.scheduleRefresh();
     });
 
-    this.fightLineController.applyFilter(null, "level");
+    this.fightLineController.view.applyFilter(null, "level");
 
     this.subscribeToDispatcher(this.dispatcher);
 
@@ -509,47 +532,23 @@ export class TableViewComponent implements OnInit, OnDestroy {
   private subscribeToDispatcher(
     dispatcher: S.DispatcherService<DispatcherPayloads>
   ) {
-    dispatcher.on("similarClick").subscribe((value) => {
-      this.sidepanel.setItems(this.fightLineController.getItems([value]));
-    });
-
-    dispatcher.on("similarAllClick").subscribe((value) => {
-      this.sidepanel.setItems(this.fightLineController.getItems(value));
+    bindSelectionEvents(dispatcher, {
+      controller: () => this.fightLineController,
+      holders: this.visStorage.holders,
+      // the table selects nothing of its own: the side panel shows them
+      show: (_, ids) => this.sidepanel.setItems(this.fightLineController.items.getItems(ids)),
     });
 
     dispatcher.on("removeJob").subscribe((id) => this.removeJob(id));
 
     handleBossTemplates(dispatcher, this.importHost);
-
-    dispatcher.on("abilityClick").subscribe((value) => {
-      this.sidepanel.setItems(this.fightLineController.getItems([value]));
-    });
-
-    dispatcher.on("availAbilityClick").subscribe(({ abilityMap, attackId, target }) => {
-      const attack = this.visStorage.holders.bossAttacks.get(attackId);
-      const at = getTimeGoodAbilityToUse(
-        this.visStorage.holders,
-        abilityMap,
-        attack
-      );
-
-      this.fightLineController.addClassAbility(null, abilityMap, at, false, targetSettings(target));
-    });
   }
 
   private tplExecutedSub: Subscription;
   private recentAfterChange: RecentAfterChange;
+  /** Following the plan with the others. */
+  private planSync: PlanSync;
 
-  /** The plan was loaded here and its entry told what it holds. */
-  private described = false;
-
-  /** What the plan holds goes with its recent entry, for the home page. */
-  private describePlan(): void {
-    if (this.fightId && this.fightLineController) {
-      this.described = true;
-      this.recentService.describe(this.fightId, this.fightLineController.summary());
-    }
-  }
 
   /**
    * A new plan started from the home page as a table: the fight is made, the address
@@ -604,7 +603,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
               });
               this.load(id, () => {
                 this.fightLineController.applyNewPlanDefaults();
-                this.fightLineController.importFromFFLogs(code + ":" + enc, parser);
+                this.fightLineController.loader.importFromFFLogs(code + ":" + enc, parser);
               });
             },
             error: (error) => {
@@ -646,6 +645,9 @@ export class TableViewComponent implements OnInit, OnDestroy {
         return exportPlan(this.fightLineController);
       case "bossTemplates":
         return this.dialogService.openBossTemplates(true, this.fightLineController.data.boss);
+      case "attackCatalogs":
+        openAttackCatalogs(this.fightLineController, this.visStorage.holders, this.gameService.name, this.dialogService);
+        return;
       case "clearUses":
         clearAbilityUses(this.fightLineController, this.dialogService, this.notification, this.translate);
         return;
@@ -707,7 +709,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
         if (id !== (this.fightId || "").toLowerCase()) {
           this.go(url);
         } else {
-          this.describePlan();
+          this.planSync.describe();
         }
       })
       .catch((reason) => {
@@ -753,7 +755,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
 
   /** "Add job" of the top bar: a table builds a party as the plan does. */
   addJob(jobName: string): void {
-    this.fightLineController.addJob(null, jobName, undefined, null, false);
+    this.fightLineController.party.addJob(null, jobName, undefined, null, false);
   }
 
   /** The × of a job's header, or Remove in its side panel: the job and what it uses go, as one step to undo. */
@@ -762,14 +764,14 @@ export class TableViewComponent implements OnInit, OnDestroy {
     if (!this.editable || !this.visStorage.holders.jobs.get(id)) {
       return;
     }
-    this.fightLineController.removeJob(id);
+    this.fightLineController.party.removeJob(id);
     this.clearSelection();
     this.sidepanel.setSidePanel(null);
   }
 
   /** Adds members of a saved party, with their names and stats, as one step to undo. */
   addPartyMembers(jobs: JobToAdd[]): void {
-    this.fightLineController.addJobs(jobs);
+    this.fightLineController.party.addJobs(jobs);
   }
 
   /** Puts a saved party in place of the plan's, as one step to undo. */
@@ -777,7 +779,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
     if (!this.editable) {
       return;
     }
-    this.fightLineController.replaceParty(jobs);
+    this.fightLineController.party.replaceParty(jobs);
     this.clearSelection();
     this.sidepanel.setSidePanel(null);
   }
@@ -787,7 +789,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
     if (!this.editable) {
       return;
     }
-    this.fightLineController.removeJobs(ids);
+    this.fightLineController.party.removeJobs(ids);
     this.clearSelection();
     this.sidepanel.setSidePanel(null);
   }
@@ -802,30 +804,16 @@ export class TableViewComponent implements OnInit, OnDestroy {
       this.fightService.getFight(id).subscribe(
         (fight: M.IFight) => {
           if (fight) {
-            const loadedData =
-              fight.data && (JSON.parse(fight.data) as IFightSerializeData);
+            const loadedData = savedFightData(fight);
 
             // Follow the fight before its commands are read: what others do from here on
             // is pushed and kept until the fight is loaded, nothing falls in between.
-            const session = this.follow();
-
-            // The saved data tells the last command that is in it. Fights saved by
-            // older versions do not: for them it is the commands stored after the save.
-            const seq: number =
-              loadedData && typeof loadedData.seq === "number"
-                ? loadedData.seq
-                : undefined;
-            const stored =
-              seq !== undefined
-                ? this.fightService.getCommandsAfter(id, seq)
-                : this.fightService.getCommandsSince(
-                    id,
-                    new Date(fight.dateModified).valueOf()
-                  );
+            const session = this.planSync.follow();
+            const { seq, stored } = storedCommands(this.fightService, id, fight, loadedData);
 
             stored.subscribe({
               next: (page) => {
-                this.fightLineController.loadFight(
+                this.fightLineController.loader.loadFight(
                   fight,
                   loadedData,
                   session.prepareReplay(
@@ -849,11 +837,11 @@ export class TableViewComponent implements OnInit, OnDestroy {
                 this.legendHint = this.tpl.getLegendHint();
                 this.resizeHandler();
                 this.tplExecutedSub = this.tpl.onExecuted.subscribe((data) => {
-                  this.fightLineController.combineAndExecute([data]);
+                  this.fightLineController.history.combineAndExecute([data]);
                 });
                 this.loadTable();
                 loaded?.();
-                this.describePlan();
+                this.planSync.describe();
                 ref.close();
               },
               error: (error) => {
@@ -1044,7 +1032,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
     if (lvl !== this.lvl) {
       this.visStorage.presenter.fightLevel = lvl;
       this.gameService.jobRegistry.setLevel(lvl);
-      this.fightLineController.applyFilter(null, "level");
+      this.fightLineController.view.applyFilter(null, "level");
       this.lvl = lvl;
     }
 
@@ -1196,6 +1184,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
       groups[0].length === 1 &&
       !!groups[0][0].choices;
     this.menu = { groups, target, flat };
+    this.menuPoint = { x: event.clientX, y: event.clientY };
     if (row.attack) {
       this.selectedTarget = { ...target };
       this.selectedId = target.itemId || row.attack.id;
@@ -1230,12 +1219,18 @@ export class TableViewComponent implements OnInit, OnDestroy {
 
   runAction(action: TableAction, choice?: TableActionChoice) {
     this.contextMenu.close();
+    // what the action opens, opens where its menu was
+    this.actionPoint = this.menuPoint;
     action.run(this.menu.target, this.host, choice);
+    this.actionPoint = undefined;
   }
 
   /** A button of the top bar: Auto-plan takes the selected attack for "Selected attacks". */
-  runTableAction(action: TableAction) {
+  runTableAction(action: TableAction, event?: Event) {
+    const button = (event?.currentTarget as HTMLElement | null)?.getBoundingClientRect?.();
+    this.actionPoint = button ? { x: button.left, y: button.bottom + 6 } : undefined;
     action.run(this.selectedTarget.attack ? { attack: this.selectedTarget.attack } : {}, this.host);
+    this.actionPoint = undefined;
   }
 
   /** Selects the attack's row and scrolls it into view, as Auto-plan's list of hits asks. */
@@ -1315,37 +1310,44 @@ export class TableViewComponent implements OnInit, OnDestroy {
 
   /** What the boss attack dialog needs to know of the plan. */
   private get attackDialogPlan() {
-    return { holders: this.visStorage.holders, presenter: this.visStorage.presenter, sync: this.gameService.showImport };
+    return {
+      holders: this.visStorage.holders,
+      presenter: this.visStorage.presenter,
+      sync: this.gameService.showImport,
+      bossRef: bossRefOf(this.fightLineController?.data.boss),
+    };
   }
 
+  /**
+   * The quick add box for an attack at the time: where the menu was opened or the button
+   * clicked, or at the top of the page when a key asked for it.
+   */
   private openNewAttack(offset: M.TimeOffset) {
-    this.dialogService.openBossAttackAddDialog(
-      { offset },
-      this.attackDialogPlan,
-      (result) => {
-        if (result) {
-          this.fightLineController.addBossAttack(null, result.data);
-        }
+    const point = this.actionPoint;
+    this.actionPoint = undefined;
+    this.dialogService.newBossAttack(offset, this.attackDialogPlan, point).then((attack) => {
+      if (attack) {
+        this.fightLineController.attacks.addBossAttack(null, attack);
       }
-    );
+    });
   }
 
   get canUndo(): boolean {
-    return !!this.fightLineController?.canUndo;
+    return !!this.fightLineController?.history.canUndo;
   }
 
   get canRedo(): boolean {
-    return !!this.fightLineController?.canRedo;
+    return !!this.fightLineController?.history.canRedo;
   }
 
   // Undo and redo are for what was done on this page; the table follows through
   // commandExecuted, as for any change.
   undo() {
-    this.fightLineController.undo();
+    this.fightLineController.history.undo();
   }
 
   redo() {
-    this.fightLineController.redo();
+    this.fightLineController.history.redo();
   }
 
   // ---------------------------------------------------------------------------
@@ -1532,79 +1534,13 @@ export class TableViewComponent implements OnInit, OnDestroy {
       itemId
     );
     if (at) {
-      this.fightLineController.combineAndExecute([new MoveCommand(itemId, at)]);
+      this.fightLineController.history.combineAndExecute([new MoveCommand(itemId, at)]);
     }
-  }
-
-  /**
-   * Starts following the fight of this page: its changes are stored and go to the others,
-   * theirs come here. `start` of the session it gives tells that the fight is loaded.
-   */
-  private follow() {
-    const settings = this.settingsService.load();
-    const name =
-      settings.teamwork.displayName ||
-      this.authenticationService.username ||
-      "Anonymous";
-
-    return this.sync.open(this.fightId, name, {
-      applyRemote: (data) => this.fightLineController.applyRemote(data),
-      changed: () => this.scheduleRefresh(),
-      active: (user) => this.ping(user, false),
-      reload: (reason) => this.reloadFight(reason),
-      stored: () => {
-        this.recentAfterChange.stored();
-        this.describePlan();
-      },
-      userConnected: (user) => this.notification.showUserConnected(user),
-      userDisconnected: (user) => this.notification.showUserDisconnected(user),
-    });
-  }
-
-  stopSession() {
-    this.sync.close();
-  }
-
-  /**
-   * The fight on this page cannot be kept the same as it is for the others. The server
-   * has every change in the order they count in: load the fight from there.
-   */
-  private reloadFight(reason: SyncFailure): void {
-    if (this.reloading) {
-      return;
-    }
-    this.reloading = true;
-    console.warn("The fight is loaded again: " + reason);
-
-    if (!this.sync.mayReload()) {
-      this.notification.error(
-        "This page cannot keep up with the changes to the fight. Reload it to go on."
-      );
-      return;
-    }
-
-    this.notification.warn(
-      reason === "rejected"
-        ? "The server does not take changes to this fight. Loading it again."
-        : "This page is out of step with the fight. Loading it again."
-    );
-    // nothing done on the page from now on is kept: it is not to be changed any more
-    this.dialogService.executeWithLoading(marker("system.loading"), () => {});
-    // what was done here goes to the server first
-    this.sync.reloadWhenStored(
-      reason,
-      () => window.location.reload(),
-      (pending) =>
-        this.notification.warn(
-          this.translate.instant(marker("sync.reloadWaits"), { count: pending }),
-          0
-        )
-    );
   }
 
   @HostListener("window:unload", ["$event"])
   unloadHandler(event: any) {
-    this.stopSession();
+    this.planSync.close();
   }
 
   @HostListener("window:resize")
@@ -1626,18 +1562,15 @@ export class TableViewComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    // what others changed meanwhile, too; not for a plan that did not load
-    if (this.described) {
-      this.describePlan();
-    }
     if (this.tplExecutedSub) {
       this.tplExecutedSub.unsubscribe();
     }
     this.stopMenuWatch?.();
     this.contextMenu.close();
     // leave the fight session, as the timeline page does: otherwise its
-    // handlers keep applying remote commands after this page is gone
-    this.stopSession();
+    // handlers keep applying remote commands after this page is gone; the
+    // plan's entry gets what others changed meanwhile too
+    this.planSync.leave();
     this.dispatcher.destroy();
   }
 

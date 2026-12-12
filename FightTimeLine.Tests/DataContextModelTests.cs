@@ -25,8 +25,8 @@ namespace FightTimeLine.Tests
                     .Where(property => property.ClrType == typeof(DateTimeOffset) || property.ClrType == typeof(DateTimeOffset?))
                     .ToArray();
 
-               // Bosses and Fights: CreateDate, ModifiedDate; Commands: DateCreated; Sessions: LastTouched
-               Assert.Equal(6, times.Length);
+               // Bosses, Fights and AttackCatalogs: CreateDate, ModifiedDate; Commands: DateCreated; Sessions: LastTouched
+               Assert.Equal(8, times.Length);
                Assert.All(times, property =>
                {
                     Assert.Equal("datetime(6)", property.GetColumnType());
@@ -53,6 +53,27 @@ namespace FightTimeLine.Tests
 
                Assert.Contains("FROM `Bosses`", sql);
                Assert.DoesNotContain("`Data`", sql);
+          }
+
+          // The same for the catalogs of boss attacks: their lists never read the attacks.
+          [Theory]
+          [InlineData(null, false)]
+          [InlineData("Alice", false)]
+          [InlineData("Alice", true)]
+          public void The_list_of_catalogs_translates_to_MySql(string signedInAs, bool mineOnly)
+          {
+               var options = new DbContextOptionsBuilder<FightTimelineDataContext>()
+                    .UseMySQL("server=localhost;database=ftl")
+                    .Options;
+               using var context = new FightTimelineDataContext(options);
+
+               var ofBoss = Controllers.CatalogsController.ListQuery(context, "ffxiv", 1085, mineOnly, signedInAs).ToQueryString();
+               var ofAccount = Controllers.CatalogsController.MineQuery(context, "ffxiv", signedInAs).ToQueryString();
+
+               Assert.Contains("FROM `AttackCatalogs`", ofBoss);
+               Assert.DoesNotContain("`Data`", ofBoss);
+               Assert.Contains("FROM `AttackCatalogs`", ofAccount);
+               Assert.DoesNotContain("`Data`", ofAccount);
           }
 
           [Fact]

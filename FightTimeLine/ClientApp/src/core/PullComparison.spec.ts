@@ -232,7 +232,7 @@ describe("View → Pull comparison on the timeline", () => {
     const p = play(job("WAR"), boss("5:00", "Raidwide", damage(10000), aoe), jobs.WAR("1:00", "Reprisal"));
     const controller = p.controller;
     const presenter = (controller as unknown as { presenterManager: import("./PresentationManager").PresenterManager }).presenterManager;
-    controller.applyView(presenter.view);
+    controller.view.applyView(presenter.view);
     const pull: PullData = {
       code: "abc",
       fight: 3,
@@ -243,7 +243,7 @@ describe("View → Pull comparison on the timeline", () => {
     const marks = () => p.holders.pullMarks.count;
     const setView = (on: boolean) => {
       presenter.view = { ...presenter.view, pullComparison: on };
-      controller.applyView(presenter.view);
+      controller.view.applyView(presenter.view);
     };
     return { controller, presenter, pull, marks, setView };
   };
@@ -251,14 +251,14 @@ describe("View → Pull comparison on the timeline", () => {
   // off draws what the timeline drew before the option existed
   it("draws nothing with the option off, even with a pull compared", () => {
     const { controller, pull, marks } = setup();
-    controller.setPullComparison({ pull, onTimeMs: 3000, translate: t });
-    expect(controller.pullResult?.planned).toHaveLength(1);
+    controller.overlays.setPullComparison({ pull, onTimeMs: 3000, translate: t });
+    expect(controller.overlays.pullResult?.planned).toHaveLength(1);
     expect(marks()).toBe(0);
   });
 
   it("draws the marks with the option on, and none once the comparison is closed", () => {
     const { controller, pull, marks, setView } = setup();
-    controller.setPullComparison({ pull, onTimeMs: 3000, translate: t });
+    controller.overlays.setPullComparison({ pull, onTimeMs: 3000, translate: t });
     setView(true);
     expect(marks()).toBe(1);
 
@@ -266,9 +266,9 @@ describe("View → Pull comparison on the timeline", () => {
     expect(marks()).toBe(0);
 
     setView(true);
-    controller.setPullComparison(undefined);
+    controller.overlays.setPullComparison(undefined);
     expect(marks()).toBe(0);
-    expect(controller.comparedPull).toBeUndefined();
+    expect(controller.overlays.comparedPull).toBeUndefined();
   });
 
   it("draws nothing with the option on and no pull", () => {

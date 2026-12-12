@@ -6,7 +6,7 @@ import {
 } from "../core/Defensives/functions";
 
 import { Holders } from "../core/Holders";
-import { FightTimeLineController } from "../core/FightTimeLineController";
+import { FightTimeLineController, IDialogs } from "../core/FightTimeLineController";
 import { ITimelineContainer } from "../core/Holders/BaseHolder";
 import {
   DamageType,
@@ -78,14 +78,21 @@ export function createHolders() {
   return new Holders(mainTimeline, bossTimeline);
 }
 
-export function createController(holders) {
+/**
+ * A controller on these holders. `dialogs` stands for the page's dialogs (none by default);
+ * `idgen` and `presenter` are given when the test needs the same ones as the controller.
+ */
+export function createController(
+  holders,
+  { dialogs = {} as IDialogs, idgen = new IdGenerator(), presenter }: { dialogs?: IDialogs; idgen?: IdGenerator; presenter?: PresenterManager } = {}
+) {
   const storage = new LocalStorageService();
   const settingsService = new SettingsService(storage);
-  const pm = new PresenterManager(storage);
+  const pm = presenter || new PresenterManager(storage);
   const c = new FightTimeLineController(
-    new IdGenerator(),
+    idgen,
     holders,
-    {} as any,
+    dialogs,
     new FFXIVGameService(null as any, settingsService, storage, null),
     settingsService,
     pm
@@ -104,7 +111,7 @@ function playRaw(data: PlayData) {
     }
     if (key === "boss") {
       for (const boss of value) {
-        c.addBossAttack("", {
+        c.attacks.addBossAttack("", {
           offset: boss.time,
           type: boss.type,
           rawDamage: boss.damage,
@@ -118,11 +125,11 @@ function playRaw(data: PlayData) {
       }
     } else {
       const job = value as JobPlayData;
-      c.addJob(key, key);
+      c.party.addJob(key, key);
       if (job.stats) {
         // a test names only the stats it is about: the others stay the role's.
         // setJobStats replaces the stats, so the merge is done here
-        c.setJobStats(key, { ...holders.jobs.get(key).stats, ...job.stats });
+        c.party.setJobStats(key, { ...holders.jobs.get(key).stats, ...job.stats });
       }
       const abs = job.abilities;
       for (const ability of abs) {
@@ -130,7 +137,7 @@ function playRaw(data: PlayData) {
           key,
           ability.ability
         );
-        c.addClassAbility(
+        c.uses.addClassAbility(
           "",
           abilityData,
           ability.time,

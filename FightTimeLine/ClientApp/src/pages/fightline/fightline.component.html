@@ -19,7 +19,7 @@
         nz-tooltip
         [nzTooltipTitle]="'fightline.toolbar.addAttack.hint' | translate"
         nzTooltipPlacement="bottom"
-        (click)="newBossAttack()"
+        (click)="newBossAttack($event)"
         >
         <i nz-icon nzType="plus"></i><span>{{ "fightline.toolbar.addAttack" | translate }}</span>
       </button>
@@ -31,7 +31,7 @@
         <button
           nz-button
           (click)="onUndo()"
-          [disabled]="!fightLineController.canUndo"
+          [disabled]="!fightLineController.history.canUndo"
           nzPlacement="bottom"
           >
           <i nz-icon nzType="undo"></i><span>{{ "fightline.toolbar.undo" | translate }}</span>
@@ -39,7 +39,7 @@
         <button
           nz-button
           (click)="onRedo()"
-          [disabled]="!fightLineController.canRedo"
+          [disabled]="!fightLineController.history.canRedo"
           nzPlacement="bottom"
           >
           <i nz-icon nzType="redo"></i><span>{{ "fightline.toolbar.redo" | translate }}</span>
@@ -125,17 +125,17 @@
     </span>
   </toolbar>
   <planArea #planArea (action)="onAction($event)"></planArea>
-  @if (fightLineController?.comparedPull; as pull) {
+  @if (fightLineController?.overlays.comparedPull; as pull) {
     <pullBar
       [pull]="pull"
-      [result]="fightLineController.pullResult"
-      [unmatchedJobs]="pullUnmatchedJobs"
-      [unmatchedPlayers]="fightLineController.pullResult?.unmatchedPlayers ?? []"
-      [seconds]="pullWindowSeconds"
+      [result]="fightLineController.overlays.pullResult"
+      [unmatchedJobs]="pullPanel.unmatchedJobs"
+      [unmatchedPlayers]="fightLineController.overlays.pullResult?.unmatchedPlayers ?? []"
+      [seconds]="pullPanel.seconds"
       [tableDisabled]="!fightId"
-      (windowChange)="setPullWindow($event)"
-      (openTable)="openPullTable()"
-      (closed)="closePullComparison()"
+      (windowChange)="pullPanel.setWindow($event)"
+      (openTable)="pullPanel.openTable()"
+      (closed)="pullPanel.close()"
     ></pullBar>
   }
   <sidepanel #sidepanel (closed)="planArea.clearSelection()"></sidepanel>

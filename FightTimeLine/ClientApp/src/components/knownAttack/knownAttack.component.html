@@ -1,0 +1,28 @@
+<span class="ka-type" [ngClass]="summary.type" [attr.title]="'damageType.' + summary.type | translate">
+  <i nz-icon [nzType]="icon" aria-hidden="true"></i>
+</span>
+<span class="ka-text">
+  <span class="ka-name">{{ known.name }}</span>
+  <span class="ka-meta">
+    <span>{{ hit }}</span>
+    @if (damage) {
+      <span class="ka-mono">{{ damage }}</span>
+    }
+    @if (summary.source) {
+      <span>{{ summary.source }}</span>
+    }
+    @if (summary.untargetable) {
+      <span>{{ "knownAttack.untargetable" | translate }}</span>
+    }
+    @if (known.after) {
+      <span class="ka-after">{{ "knownAttack.after" | translate: { name: known.after } }}</span>
+    }
+  </span>
+</span>
+@if (known.catalog) {
+  <span class="ka-catalog" [attr.title]="'knownAttack.fromCatalog' | translate: { name: known.catalog }">
+    <i nz-icon nzType="book" aria-hidden="true"></i><span class="ka-catalog-name">{{ known.catalog }}</span>
+  </span>
+} @else if (known.count > 0) {
+  <span class="ka-count ka-mono" [attr.title]="'knownAttack.inPlan' | translate: { count: known.count }">×{{ known.count }}</span>
+}
