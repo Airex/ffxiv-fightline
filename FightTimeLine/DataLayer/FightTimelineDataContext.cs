@@ -162,6 +162,13 @@ namespace FightTimeLine.DataLayer
           public string Data { get; set; }
           /// <summary>How many attacks <see cref="Data"/> holds, so that a list need not read it.</summary>
           public int AttackCount { get; set; }
+          /// <summary>
+          /// The sequences of attacks, as JSON the server wrote itself from what it accepted (see
+          /// AttackCatalogRules); null for a catalog that has none.
+          /// </summary>
+          public string Sequences { get; set; }
+          /// <summary>How many sequences <see cref="Sequences"/> holds, so that a list need not read it.</summary>
+          public int SequenceCount { get; set; }
           public DateTimeOffset CreateDate { get; set; }
           public DateTimeOffset ModifiedDate { get; set; }
      }

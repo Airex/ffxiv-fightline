@@ -66,7 +66,10 @@ namespace FightTimeLine.Tests
           {
                using var context = Context();
 
-               var known = new[] { "20261212085748_Initial", "20261212090209_AttackCatalogs" };
+               var known = new[]
+               {
+                    "20261212085748_Initial", "20261212090209_AttackCatalogs", "20261212120044_AttackCatalogSequences"
+               };
 
                Assert.Equal(known, context.Database.GetMigrations().Take(known.Length).ToArray());
           }

@@ -15,7 +15,7 @@ partial class FightTimelineDataContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261212090209_AttackCatalogs";
+    public override string LastMigrationId => "20261212120044_AttackCatalogSequences";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -63,6 +63,12 @@ partial class FightTimelineDataContextModelSnapshot : ModelSnapshot
 
                 b.Property<long>("Reference")
                     .HasColumnType("bigint");
+
+                b.Property<int>("SequenceCount")
+                    .HasColumnType("int");
+
+                b.Property<string>("Sequences")
+                    .HasColumnType("longtext");
 
                 b.Property<string>("UserName")
                     .IsRequired()
