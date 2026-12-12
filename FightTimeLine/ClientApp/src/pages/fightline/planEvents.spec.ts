@@ -1,0 +1,159 @@
+import { createController, createHolders } from "../../tests/testFunctions";
+import { DamageType, IBossAbility } from "../../core/Models";
+import { PresenterManager } from "../../core/PresentationManager";
+import { targetSettings } from "../../core/Survival/FixSuggestions";
+import { Utils } from "../../core/Utils";
+import { LocalStorageService } from "../../services";
+import { DispatcherPayloads, DispatcherService } from "../../services/dispatcher.service";
+import { bindPlanEvents, bindSelectionEvents, PlanEventsHost } from "./planEvents";
+
+function setUp() {
+  localStorage.setItem("lang", "en");
+  const holders = createHolders();
+  const presenter = new PresenterManager(new LocalStorageService());
+  const controller = createController(holders, { presenter });
+  const dispatcher = new DispatcherService<DispatcherPayloads>();
+  const host = {
+    controller: () => controller,
+    holders,
+    presenter,
+    dialogService: {} as any,
+    storage: {} as any,
+    show: jest.fn(),
+    savePresenter: jest.fn(),
+    setSidePanel: jest.fn(),
+    settingsChanged: jest.fn(),
+    startPasting: jest.fn(),
+    updateFilter: jest.fn(),
+    updateView: jest.fn(),
+    openTable: jest.fn(),
+  } satisfies PlanEventsHost;
+  return { holders, controller, dispatcher, host };
+}
+
+function addAttack(plan: ReturnType<typeof setUp>, attack: Partial<IBossAbility> = {}) {
+  plan.controller.attacks.addBossAttack("", { offset: "0:10", type: DamageType.Physical, name: "Hit", ...attack } as IBossAbility);
+  return plan.holders.bossAttacks.getAll().slice(-1)[0];
+}
+
+afterEach(() => localStorage.clear());
+
+describe("bindSelectionEvents", () => {
+  it("shows the attacks or the use clicked in the side panel", () => {
+    const plan = setUp();
+    bindSelectionEvents(plan.dispatcher, plan.host);
+
+    plan.dispatcher.dispatch("similarClick", "b1");
+    plan.dispatcher.dispatch("similarAllClick", ["b1", "b2"]);
+    plan.dispatcher.dispatch("abilityClick", "u1");
+
+    expect(plan.host.show.mock.calls).toEqual([
+      ["attacks", ["b1"]],
+      ["attacks", ["b1", "b2"]],
+      ["abilities", ["u1"]],
+    ]);
+  });
+
+  it("adds a use of an available ability before the attack, on the player it is for", () => {
+    const plan = setUp();
+    bindSelectionEvents(plan.dispatcher, plan.host);
+    plan.controller.party.addJob("pld", "PLD");
+    const attack = addAttack(plan, { offset: "1:00" });
+    const abilityMap = plan.holders.abilities.getByParentAndAbility("pld", "Rampart");
+    const add = jest.spyOn(plan.controller.uses, "addClassAbility");
+
+    plan.dispatcher.dispatch("availAbilityClick", { abilityMap, attackId: attack.id, target: "whm" });
+
+    expect(add).toHaveBeenCalledWith(null, abilityMap, expect.any(Date), false, targetSettings("whm"));
+    expect(plan.holders.itemUsages.getByAbility(abilityMap.id)).toHaveLength(1);
+  });
+});
+
+describe("bindPlanEvents", () => {
+  it("colours the attacks as one step to undo, and takes the colour away without one", () => {
+    const plan = setUp();
+    bindPlanEvents(plan.dispatcher, plan.host);
+    const a = addAttack(plan);
+    const b = addAttack(plan, { offset: "0:20" });
+    plan.controller.history.clear();
+
+    plan.dispatcher.dispatch("attacksSetColor", { ids: [a.id, b.id, "gone"], color: "#ff0000" });
+    expect([a.attack.color, b.attack.color]).toEqual(["#ff0000", "#ff0000"]);
+    plan.controller.history.undo();
+    expect(a.attack.color).toBeUndefined();
+    expect(plan.controller.history.canUndo).toBe(false);
+
+    plan.dispatcher.dispatch("attacksSetColor", { ids: [a.id], color: "#00ff00" });
+    plan.dispatcher.dispatch("attacksSetColor", { ids: [a.id], color: null });
+    expect(plan.holders.bossAttacks.get(a.id).attack.color).toBeUndefined();
+  });
+
+  it("copies attacks and makes Copy & Paste the tool in use", () => {
+    const plan = setUp();
+    bindPlanEvents(plan.dispatcher, plan.host);
+    const a = addAttack(plan);
+
+    plan.dispatcher.dispatch("attackCopy", [a.id]);
+
+    expect(plan.controller.attacks.copiedAttacks).toBe(1);
+    expect(plan.host.startPasting).toHaveBeenCalled();
+  });
+
+  it("removes a job and closes the side panel", () => {
+    const plan = setUp();
+    bindPlanEvents(plan.dispatcher, plan.host);
+    plan.controller.party.addJob("war", "WAR");
+
+    plan.dispatcher.dispatch("removeJob", "war");
+
+    expect(plan.holders.jobs.get("war")).toBeUndefined();
+    expect(plan.host.setSidePanel).toHaveBeenCalledWith(null);
+  });
+
+  it("hides an ability row and shows it again, keeping how the plan looks", () => {
+    const plan = setUp();
+    bindPlanEvents(plan.dispatcher, plan.host);
+    plan.controller.party.addJob("pld", "PLD");
+    const row = plan.holders.abilities.getByParentAndAbility("pld", "Rampart");
+
+    plan.dispatcher.dispatch("hideJobAbility", row.id);
+    expect(plan.host.presenter.jobFilter("pld").abilityHidden).toContain("Rampart");
+    expect(plan.host.setSidePanel).toHaveBeenCalledWith(null);
+
+    plan.dispatcher.dispatch("jobAbilityRestoreAll", "pld");
+    expect(plan.host.presenter.jobFilter("pld").abilityHidden).not.toContain("Rampart");
+    expect(plan.host.savePresenter).toHaveBeenCalledTimes(2);
+  });
+
+  it("removes a phase and closes the side panel; selecting one shows it", () => {
+    const plan = setUp();
+    bindPlanEvents(plan.dispatcher, plan.host);
+    plan.controller.downtimes.addDownTime(
+      { start: Utils.getDateFromOffset("1:00"), startId: "s", end: Utils.getDateFromOffset("1:30"), endId: "e" },
+      "#ff0000"
+    );
+    const phase = plan.holders.bossDownTime.getAll()[0];
+
+    plan.dispatcher.dispatch("selectDowntimes", phase.id);
+    expect(plan.host.setSidePanel).toHaveBeenLastCalledWith({ items: [phase.id] });
+
+    plan.dispatcher.dispatch("downtimeRemove", phase.id);
+    expect(plan.holders.bossDownTime.getAll()).toHaveLength(0);
+    expect(plan.host.setSidePanel).toHaveBeenLastCalledWith(null);
+  });
+
+  it("passes the page's own events on to it", () => {
+    const plan = setUp();
+    bindPlanEvents(plan.dispatcher, plan.host);
+
+    plan.dispatcher.dispatch("updateSettings");
+    plan.dispatcher.dispatch("updateFilter");
+    plan.dispatcher.dispatch("updateView");
+    plan.dispatcher.dispatch("openTable", "defence");
+
+    expect(plan.host.settingsChanged).toHaveBeenCalled();
+    expect(plan.host.updateFilter).toHaveBeenCalled();
+    expect(plan.host.updateView).toHaveBeenCalled();
+    expect(plan.host.openTable).toHaveBeenCalledWith("defence");
+  });
+});

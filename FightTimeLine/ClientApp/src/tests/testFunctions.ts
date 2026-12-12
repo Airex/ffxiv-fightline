@@ -79,13 +79,16 @@ export function createHolders() {
 }
 
 /**
- * A controller on these holders; `dialogs` stands for the page's dialogs (none by default), and
- * `idgen` is given when the test makes ids of its own that must not clash with the plan's.
+ * A controller on these holders. `dialogs` stands for the page's dialogs (none by default);
+ * `idgen` and `presenter` are given when the test needs the same ones as the controller.
  */
-export function createController(holders, dialogs: IDialogs = {} as IDialogs, idgen = new IdGenerator()) {
+export function createController(
+  holders,
+  { dialogs = {} as IDialogs, idgen = new IdGenerator(), presenter }: { dialogs?: IDialogs; idgen?: IdGenerator; presenter?: PresenterManager } = {}
+) {
   const storage = new LocalStorageService();
   const settingsService = new SettingsService(storage);
-  const pm = new PresenterManager(storage);
+  const pm = presenter || new PresenterManager(storage);
   const c = new FightTimeLineController(
     idgen,
     holders,

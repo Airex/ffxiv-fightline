@@ -8,7 +8,7 @@ import { drawnAsPoint, IDialogs } from "./FightTimeLineController";
 function createFightLine(dialogs?: IDialogs) {
   localStorage.setItem("lang", "en");
   const holders = createHolders();
-  const controller = createController(holders, dialogs);
+  const controller = createController(holders, { dialogs });
   return { controller, holders };
 }
 

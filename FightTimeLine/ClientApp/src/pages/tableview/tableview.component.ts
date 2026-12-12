@@ -51,7 +51,6 @@ import {
   getTimeGoodAbilityToUse,
   isAbilityAvailableForAttack,
 } from "../../core/Defensives/functions";
-import { targetSettings } from "../../core/Survival/FixSuggestions";
 import { CdkDrag, CdkDragDrop, CdkDropList, CdkDropListGroup } from "@angular/cdk/drag-drop";
 import { MoveCommand } from "../../core/commands/MoveCommand";
 import { BossAttackAndMitigationAbilities } from "../../core/ExportTemplates/BossAttackAndMitigationAbilities";
@@ -109,6 +108,7 @@ import {
   prepareSave,
   serializeForSave,
 } from "../fightline/planCommands";
+import { bindSelectionEvents } from "../fightline/planEvents";
 import { TableViewOptionsComponent } from "../../components/tableviewoptions/tableviewoptions.component";
 import { AddJobComponent } from "../fightline/addJob/addJob.component";
 import { NzSpaceCompactItemDirective, NzSpaceCompactComponent } from "ng-zorro-antd/space";
@@ -509,32 +509,16 @@ export class TableViewComponent implements OnInit, OnDestroy {
   private subscribeToDispatcher(
     dispatcher: S.DispatcherService<DispatcherPayloads>
   ) {
-    dispatcher.on("similarClick").subscribe((value) => {
-      this.sidepanel.setItems(this.fightLineController.items.getItems([value]));
-    });
-
-    dispatcher.on("similarAllClick").subscribe((value) => {
-      this.sidepanel.setItems(this.fightLineController.items.getItems(value));
+    bindSelectionEvents(dispatcher, {
+      controller: () => this.fightLineController,
+      holders: this.visStorage.holders,
+      // the table selects nothing of its own: the side panel shows them
+      show: (_, ids) => this.sidepanel.setItems(this.fightLineController.items.getItems(ids)),
     });
 
     dispatcher.on("removeJob").subscribe((id) => this.removeJob(id));
 
     handleBossTemplates(dispatcher, this.importHost);
-
-    dispatcher.on("abilityClick").subscribe((value) => {
-      this.sidepanel.setItems(this.fightLineController.items.getItems([value]));
-    });
-
-    dispatcher.on("availAbilityClick").subscribe(({ abilityMap, attackId, target }) => {
-      const attack = this.visStorage.holders.bossAttacks.get(attackId);
-      const at = getTimeGoodAbilityToUse(
-        this.visStorage.holders,
-        abilityMap,
-        attack
-      );
-
-      this.fightLineController.uses.addClassAbility(null, abilityMap, at, false, targetSettings(target));
-    });
   }
 
   private tplExecutedSub: Subscription;

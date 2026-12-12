@@ -17,10 +17,7 @@ import {
 } from "@angular/router";
 import { FightTimeLineController } from "../../core/FightTimeLineController";
 import * as M from "../../core/Models";
-import { baseHeal } from "../../core/Defensives/jobValues";
-import { defaultStats } from "../../Jobs/FFXIV/defaults";
-import { JobToAdd, loadParties, saveParties, setMemberJob, updateMember } from "../../core/Parties";
-import { partyChoices } from "../../dialogs/character-dialog/character.model";
+import { JobToAdd } from "../../core/Parties";
 import { NgProgressRef, NgProgressbar } from "ngx-progressbar";
 import { SidepanelComponent } from "../../components/sidepanel/sidepanel.component";
 import {
@@ -65,10 +62,8 @@ import {
 } from "src/services";
 import { FightHubService } from "src/services/FightHubService";
 import { FightSyncService } from "src/services/FightSyncService";
-import { calculateMitigationForAllAttacks, getTimeGoodAbilityToUse } from "src/core/Defensives/functions";
-import { targetSettings } from "src/core/Survival/FixSuggestions";
+import { calculateMitigationForAllAttacks } from "src/core/Defensives/functions";
 import { closeCallShare } from "src/core/Survival/CloseCalls";
-import { ChangeBossAttackCommand } from "src/core/commands/ChangeBossAttackCommand";
 import { visibleFrameTemplate } from "src/core/Frame";
 import { SettingsSectionId } from "src/dialogs/settingsDialog/settings.model";
 import { MenuCommand, MenuCommandId, unavailableCommands } from "./menu/menu.model";
@@ -85,6 +80,7 @@ import {
   prepareSave,
   serializeForSave,
 } from "./planCommands";
+import { bindPlanEvents } from "./planEvents";
 import { TranslateService, TranslatePipe } from "@ngx-translate/core";
 import { marker } from "@biesbjerg/ngx-translate-extract-marker";
 import { applyAttackColors } from "../../helpers/attackColors";
@@ -1285,223 +1281,35 @@ export class FightLineComponent implements OnInit, OnDestroy {
     exportPlan(this.fightLineController);
   }
 
-  private subscribeToDispatcher(
-    dispatcher: DispatcherService<DispatcherPayloads>
-  ) {
-    dispatcher.on("openTable").subscribe((template) => this.onTable(template));
-
-    dispatcher.on("similarClick").subscribe((value) => {
-      this.planArea.selectBossAttacks([value]);
-      this.sidepanel.setItems(this.fightLineController.items.getItems([value]));
+  private subscribeToDispatcher(dispatcher: DispatcherService<DispatcherPayloads>) {
+    bindPlanEvents(dispatcher, {
+      controller: () => this.fightLineController,
+      holders: this.visStorage.holders,
+      presenter: this.presenterManager,
+      dialogService: this.dialogService,
+      storage: this.storage,
+      show: (kind, ids) => {
+        if (kind === "attacks") {
+          this.planArea.selectBossAttacks(ids);
+        } else {
+          this.planArea.selectAbilities(ids);
+        }
+        this.sidepanel.setItems(this.fightLineController.items.getItems(ids));
+      },
+      savePresenter: () => this.presenterManager.save(this.fightId),
+      setSidePanel: (data) => this.setSidePanel(data),
+      settingsChanged: () => {
+        this.fightLineController.colorSettings = this.settingsService.load().colors;
+        applyAttackColors(this.fightLineController.colorSettings);
+        this.planArea.refresh();
+        // the close-call setting changes the warnings and the HP bars
+        this.scheduleWarnings();
+      },
+      startPasting: () => this.toolsManager.setActive("Copy & Paste"),
+      updateFilter: () => this.updateFilter(),
+      updateView: () => this.updateView(),
+      openTable: (template) => this.onTable(template),
     });
-
-    dispatcher.on("similarAllClick").subscribe((value) => {
-      this.planArea.selectBossAttacks(value);
-      this.sidepanel.setItems(this.fightLineController.items.getItems(value));
-    });
-
-    dispatcher.on("abilityClick").subscribe((value) => {
-      this.planArea.selectAbilities([value]);
-      this.sidepanel.setItems(this.fightLineController.items.getItems([value]));
-    });
-
-    dispatcher.on("attacksSetColor").subscribe(({ ids, color }) => {
-      this.fightLineController.history.combineAndExecute(
-        ids
-          .filter((id) => this.visStorage.holders.bossAttacks.get(id))
-          .map((id) => {
-            const { color: _, ...attack } = this.visStorage.holders.bossAttacks.get(id).attack;
-            // the attack is replaced: merged into it, no colour could take its colour away
-            return new ChangeBossAttackCommand(
-              id,
-              color ? { ...attack, color } : attack,
-              false,
-              true
-            );
-          })
-      );
-    });
-
-    dispatcher.on("changeJobStats").subscribe((value) => {
-      this.fightLineController.party.setJobStats(value.id, value.data);
-    });
-
-    dispatcher.on("editJobStats").subscribe((id) => {
-      const job = this.visStorage.holders.jobs.get(id);
-      if (!job) {
-        return;
-      }
-      const level = this.visStorage.holders.level || 100;
-      this.dialogService
-        .openCharacterDialog({
-          stats: { ...job.stats },
-          defaults: defaultStats(job.job),
-          job: {
-            icon: job.job.icon,
-            title: job.actorName || job.fullName,
-            subtitle: job.actorName ? job.fullName : undefined,
-            role: job.job.role,
-          },
-          level,
-          estimate: (stats) => baseHeal(job, stats, level),
-          party: partyChoices(loadParties(this.storage), job.job.name, job.actorName),
-        })
-        .then((result) => {
-          if (!result) {
-            return;
-          }
-          if (result.changed) {
-            this.fightLineController.party.setJobStats(id, result.stats);
-          }
-          if (result.saveTo) {
-            const parties = updateMember(loadParties(this.storage), result.saveTo, (m) =>
-              setMemberJob(m, job.job.name, result.stats, "manual"));
-            saveParties(this.storage, parties);
-          }
-        });
-    });
-
-    dispatcher.on("toggleAttackPin").subscribe((value) => {
-      this.fightLineController.attacks.toggleBossAttackPin(value);
-    });
-
-    dispatcher.on("setAttackHit").subscribe((value) => {
-      this.fightLineController.attacks.setAttackHit(value.attackId, value.hit);
-    });
-
-    dispatcher.on("setNotHealed").subscribe((value) => {
-      this.fightLineController.attacks.setNotHealed(value.attackId, [value.jobId], value.notHealed);
-    });
-
-    dispatcher.on("updateSettings").subscribe(() => {
-      this.fightLineController.colorSettings =
-        this.settingsService.load().colors;
-      applyAttackColors(this.fightLineController.colorSettings);
-      this.planArea.refresh();
-      // the close-call setting changes the warnings and the HP bars
-      this.scheduleWarnings();
-    });
-
-    dispatcher.on("removeJob").subscribe((value) => {
-      this.fightLineController.party.removeJob(value);
-      this.setSidePanel(null);
-    });
-
-    dispatcher.on("attackCopy").subscribe((value) => {
-      this.fightLineController.attacks.copy(value);
-      this.toolsManager.setActive("Copy & Paste");
-    });
-
-    dispatcher.on("attackEdit").subscribe((value) => {
-      this.fightLineController.attacks.updateBossAttack(value);
-    });
-
-    dispatcher.on("updateFilter").subscribe((value) => {
-      this.updateFilter();
-    });
-
-    dispatcher.on("updateView").subscribe((value) => {
-      this.updateView();
-    });
-
-    // dispatcher.on("SidePanel Ability Settings").subscribe(value => {
-    //   this.fightLineController.editAbility(value.id);
-    // });
-
-    dispatcher.on("abilitySaveSettings").subscribe((value) => {
-      this.fightLineController.uses.updateAbilitySettings(value.id, value.settings);
-    });
-
-    dispatcher.on("hideJobAbility").subscribe((value) => {
-      this.fightLineController.view.hideAbility(value);
-      this.setSidePanel(null);
-      this.presenterManager.save(this.fightId);
-    });
-
-    dispatcher.on("clearJobAbility").subscribe((value) => {
-      this.fightLineController.items.clearAbility(value);
-      this.setSidePanel(null);
-    });
-
-    dispatcher.on("fillJobAbility").subscribe((value) => {
-      this.fightLineController.history.combineAndExecute(
-        this.fightLineController.uses.fillAbility(value)
-      );
-    });
-
-    dispatcher.on("fillJob").subscribe((value) => {
-      this.fightLineController.history.combineAndExecute(
-        this.fightLineController.uses.fillJob(value)
-      );
-    });
-
-    dispatcher.on("jobAbilityRestoreAll").subscribe((value) => {
-      const hidden = [...this.presenterManager.jobFilter(value).abilityHidden];
-      hidden?.forEach((h) => {
-        const ab = this.visStorage.holders.abilities.getByParentAndAbility(
-          value,
-          h
-        );
-        this.fightLineController.view.showAbility(ab.id);
-      });
-      this.presenterManager.save(this.fightId);
-    });
-
-    dispatcher.on("jobAbilityRestore").subscribe((value) => {
-      this.fightLineController.view.showAbility(value);
-      this.presenterManager.save(this.fightId);
-    });
-
-    dispatcher.on("toggleJobCompactView").subscribe((value) => {
-      this.fightLineController.view.toggleJobCompactView(value);
-      this.fightLineController.view.applyFilter();
-      this.presenterManager.save(this.fightId);
-    });
-
-    dispatcher.on("availAbilityClick").subscribe(({ abilityMap, attackId, target }) => {
-      const attack = this.visStorage.holders.bossAttacks.get(attackId);
-      const at = getTimeGoodAbilityToUse(
-        this.visStorage.holders,
-        abilityMap,
-        attack
-      );
-
-      this.fightLineController.uses.addClassAbility(null, abilityMap, at, false, targetSettings(target));
-    });
-
-    dispatcher.on("toggleJobAbilityCompactView").subscribe((value) => {
-      this.fightLineController.view.toggleCompactViewAbility(value);
-      // this.fightLineController.applyFilter();
-      this.presenterManager.save(this.fightId);
-    });
-
-    dispatcher.on("downTimeColor").subscribe((value) => {
-      this.fightLineController.downtimes.setDownTimeColor(value.id, value.color);
-    });
-
-    dispatcher.on("downtimeComment").subscribe((value) => {
-      this.fightLineController.downtimes.setDownTimeComment(value.id, value.comment);
-    });
-
-    dispatcher.on("abilitiesRemove").subscribe((value) => {
-      this.fightLineController.items.handleDelete(value);
-    });
-
-    dispatcher.on("attacksRemove").subscribe((value) => {
-      this.fightLineController.items.handleDelete(value);
-    });
-
-    dispatcher.on("downtimeRemove").subscribe((value) => {
-      this.fightLineController.downtimes.removeDownTime(value);
-      this.setSidePanel(null);
-    });
-
-    dispatcher.on("selectDowntimes").subscribe((value) => {
-      this.setSidePanel({
-        items: [value],
-      });
-    });
-
     handleBossTemplates(dispatcher, this.importHost);
   }
 }

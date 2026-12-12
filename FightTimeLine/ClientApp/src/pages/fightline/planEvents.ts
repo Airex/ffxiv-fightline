@@ -1,0 +1,179 @@
+import { ChangeBossAttackCommand } from "../../core/commands/ChangeBossAttackCommand";
+import { getTimeGoodAbilityToUse } from "../../core/Defensives/functions";
+import { baseHeal } from "../../core/Defensives/jobValues";
+import { FightTimeLineController } from "../../core/FightTimeLineController";
+import { Holders } from "../../core/Holders";
+import { loadParties, saveParties, setMemberJob, updateMember } from "../../core/Parties";
+import { PresenterManager } from "../../core/PresentationManager";
+import { targetSettings } from "../../core/Survival/FixSuggestions";
+import { partyChoices } from "../../dialogs/character-dialog/character.model";
+import { defaultStats } from "../../Jobs/FFXIV/defaults";
+import { DialogService, LocalStorageService } from "../../services";
+import { DispatcherPayloads, DispatcherService } from "../../services/dispatcher.service";
+
+/** What the side panel's selection events need of a page that shows a plan. */
+export interface PlanSelectionHost {
+  controller(): FightTimeLineController;
+  holders: Holders;
+  /** Shows these attacks or ability uses as the ones selected. */
+  show(kind: "attacks" | "abilities", ids: string[]): void;
+}
+
+/**
+ * The events both pages of a plan answer the same way: a click on an attack, on all attacks
+ * like it or on an ability use selects them; a click on an available ability adds a use of it.
+ */
+export function bindSelectionEvents(dispatcher: DispatcherService<DispatcherPayloads>, host: PlanSelectionHost): void {
+  dispatcher.on("similarClick").subscribe((id) => host.show("attacks", [id]));
+  dispatcher.on("similarAllClick").subscribe((ids) => host.show("attacks", ids));
+  dispatcher.on("abilityClick").subscribe((id) => host.show("abilities", [id]));
+  dispatcher.on("availAbilityClick").subscribe(({ abilityMap, attackId, target }) => {
+    const attack = host.holders.bossAttacks.get(attackId);
+    const at = getTimeGoodAbilityToUse(host.holders, abilityMap, attack);
+    host.controller().uses.addClassAbility(null, abilityMap, at, false, targetSettings(target));
+  });
+}
+
+/** What the timeline page gives for the side panel's edit events. */
+export interface PlanEventsHost extends PlanSelectionHost {
+  presenter: PresenterManager;
+  dialogService: DialogService;
+  storage: LocalStorageService;
+  /** Keeps how the plan looks on this device (hidden and compact rows), under the page's fight. */
+  savePresenter(): void;
+  /** Shows this in the side panel; null closes what it shows. */
+  setSidePanel(data: unknown): void;
+  /** The user's settings changed: colours, close calls. */
+  settingsChanged(): void;
+  /** Copy & Paste becomes the tool in use, after attacks were copied. */
+  startPasting(): void;
+  updateFilter(): void;
+  updateView(): void;
+  openTable(template: string): void;
+}
+
+/**
+ * The events of the side panel on the timeline page: each changes the plan through the
+ * controller (as one step to undo) or how it looks, and closes or keeps the panel.
+ */
+export function bindPlanEvents(dispatcher: DispatcherService<DispatcherPayloads>, host: PlanEventsHost): void {
+  const plan = () => host.controller();
+  bindSelectionEvents(dispatcher, host);
+
+  dispatcher.on("openTable").subscribe((template) => host.openTable(template));
+  dispatcher.on("updateSettings").subscribe(() => host.settingsChanged());
+  dispatcher.on("updateFilter").subscribe(() => host.updateFilter());
+  dispatcher.on("updateView").subscribe(() => host.updateView());
+
+  // boss attacks
+  dispatcher.on("attacksSetColor").subscribe(({ ids, color }) => {
+    plan().history.combineAndExecute(
+      ids
+        .filter((id) => host.holders.bossAttacks.get(id))
+        .map((id) => {
+          const { color: _, ...attack } = host.holders.bossAttacks.get(id).attack;
+          // the attack is replaced: merged into it, no colour could take its colour away
+          return new ChangeBossAttackCommand(id, color ? { ...attack, color } : attack, false, true);
+        })
+    );
+  });
+  dispatcher.on("toggleAttackPin").subscribe((id) => plan().attacks.toggleBossAttackPin(id));
+  dispatcher.on("setAttackHit").subscribe((v) => plan().attacks.setAttackHit(v.attackId, v.hit));
+  dispatcher.on("setNotHealed").subscribe((v) => plan().attacks.setNotHealed(v.attackId, [v.jobId], v.notHealed));
+  dispatcher.on("attackCopy").subscribe((ids) => {
+    plan().attacks.copy(ids);
+    host.startPasting();
+  });
+  dispatcher.on("attackEdit").subscribe((id) => plan().attacks.updateBossAttack(id));
+  dispatcher.on("attacksRemove").subscribe((ids) => plan().items.handleDelete(ids));
+
+  // jobs
+  dispatcher.on("changeJobStats").subscribe((v) => plan().party.setJobStats(v.id, v.data));
+  dispatcher.on("editJobStats").subscribe((id) => editJobStats(host, id));
+  dispatcher.on("removeJob").subscribe((id) => {
+    plan().party.removeJob(id);
+    host.setSidePanel(null);
+  });
+  dispatcher.on("fillJob").subscribe((id) => plan().history.combineAndExecute(plan().uses.fillJob(id)));
+  dispatcher.on("toggleJobCompactView").subscribe((id) => {
+    plan().view.toggleJobCompactView(id);
+    plan().view.applyFilter();
+    host.savePresenter();
+  });
+
+  // ability rows and uses
+  dispatcher.on("abilitySaveSettings").subscribe((v) => plan().uses.updateAbilitySettings(v.id, v.settings));
+  dispatcher.on("hideJobAbility").subscribe((id) => {
+    plan().view.hideAbility(id);
+    host.setSidePanel(null);
+    host.savePresenter();
+  });
+  dispatcher.on("clearJobAbility").subscribe((id) => {
+    plan().items.clearAbility(id);
+    host.setSidePanel(null);
+  });
+  dispatcher.on("fillJobAbility").subscribe((id) => plan().history.combineAndExecute(plan().uses.fillAbility(id)));
+  dispatcher.on("jobAbilityRestoreAll").subscribe((jobId) => {
+    const hidden = [...host.presenter.jobFilter(jobId).abilityHidden];
+    hidden.forEach((name) => plan().view.showAbility(host.holders.abilities.getByParentAndAbility(jobId, name).id));
+    host.savePresenter();
+  });
+  dispatcher.on("jobAbilityRestore").subscribe((id) => {
+    plan().view.showAbility(id);
+    host.savePresenter();
+  });
+  dispatcher.on("toggleJobAbilityCompactView").subscribe((id) => {
+    plan().view.toggleCompactViewAbility(id);
+    host.savePresenter();
+  });
+  dispatcher.on("abilitiesRemove").subscribe((ids) => plan().items.handleDelete(ids));
+
+  // phases
+  dispatcher.on("downTimeColor").subscribe((v) => plan().downtimes.setDownTimeColor(v.id, v.color));
+  dispatcher.on("downtimeComment").subscribe((v) => plan().downtimes.setDownTimeComment(v.id, v.comment));
+  dispatcher.on("downtimeRemove").subscribe((id) => {
+    plan().downtimes.removeDownTime(id);
+    host.setSidePanel(null);
+  });
+  dispatcher.on("selectDowntimes").subscribe((id) => host.setSidePanel({ items: [id] }));
+}
+
+/**
+ * The dialog of a job's stats: what it changes is one step to undo; the stats can also be
+ * kept for a member of a saved party.
+ */
+function editJobStats(host: PlanEventsHost, id: string): void {
+  const job = host.holders.jobs.get(id);
+  if (!job) {
+    return;
+  }
+  const level = host.holders.level || 100;
+  host.dialogService
+    .openCharacterDialog({
+      stats: { ...job.stats },
+      defaults: defaultStats(job.job),
+      job: {
+        icon: job.job.icon,
+        title: job.actorName || job.fullName,
+        subtitle: job.actorName ? job.fullName : undefined,
+        role: job.job.role,
+      },
+      level,
+      estimate: (stats) => baseHeal(job, stats, level),
+      party: partyChoices(loadParties(host.storage), job.job.name, job.actorName),
+    })
+    .then((result) => {
+      if (!result) {
+        return;
+      }
+      if (result.changed) {
+        host.controller().party.setJobStats(id, result.stats);
+      }
+      if (result.saveTo) {
+        const parties = updateMember(loadParties(host.storage), result.saveTo, (m) =>
+          setMemberJob(m, job.job.name, result.stats, "manual")
+        );
+        saveParties(host.storage, parties);
+      }
+    });
+}

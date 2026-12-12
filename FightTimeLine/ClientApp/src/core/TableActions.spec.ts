@@ -44,7 +44,7 @@ describe("TableActions", () => {
     localStorage.clear();
     holders = createHolders();
     const idgen = new IdGenerator();
-    c = createController(holders, undefined, idgen);
+    c = createController(holders, { idgen });
     const calls: string[] = [];
     host = {
       calls,
