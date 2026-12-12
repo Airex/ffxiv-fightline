@@ -32,7 +32,6 @@ import { IdGenerator } from "../../core/Generators";
 import { ILocalOp } from "../../core/UndoRedo";
 import * as Gameserviceprovider from "../../services/game.service-provider";
 import * as GameServiceInterface from "../../services/game.service-interface";
-import * as SerializeController from "../../core/SerializeController";
 import * as Environment from "../../environments/environment";
 import { VisStorageService } from "src/services/VisStorageService";
 import { PingComponent } from "../../components/ping/ping.component";
@@ -78,6 +77,7 @@ import { bindPlanEvents } from "./planEvents";
 import { PlanSync } from "./planSync";
 import { PlanAreaActions } from "./planAreaActions";
 import { PullPanel } from "./planPull";
+import { PlanLoading, planRoute } from "./planLoading";
 import { TranslateService, TranslatePipe } from "@ngx-translate/core";
 import { marker } from "@biesbjerg/ngx-translate-extract-marker";
 import { applyAttackColors } from "../../helpers/attackColors";
@@ -128,6 +128,22 @@ export class FightLineComponent implements OnInit, OnDestroy {
   private presenterManager: PresenterManager;
   jobs = this.gameService.jobRegistry.getJobs();
   private recentAfterChange = new RecentAfterChange(this.recent);
+  /** Following the plan with the others. */
+  private planSync = new PlanSync({
+    sync: this.sync,
+    settingsService: this.settingsService,
+    notification: this.notification,
+    dialogService: this.dialogService,
+    translate: this.translate,
+    recent: this.recent,
+    recentAfterChange: this.recentAfterChange,
+    username: () => this.authenticationService.username,
+    fightId: () => this.fightId,
+    controller: () => this.fightLineController,
+    changed: () => this.planArea.refresh(),
+    ping: (user) => this.ping(user, false),
+    reloadPage: () => window.location.reload(),
+  });
   /** What the page does with what the user does on the timeline. */
   private areaActions = new PlanAreaActions({
     controller: () => this.fightLineController,
@@ -144,6 +160,35 @@ export class FightLineComponent implements OnInit, OnDestroy {
     refreshSidePanel: () => this.sidepanel.refresh(),
     savePresenter: () => this.presenterManager.save(this.fightId),
     selectUse: (id) => this.dispatcher.dispatch("abilityClick", id),
+  });
+  /** Starts the plan the address asks for. */
+  private loading = new PlanLoading({
+    controller: () => this.fightLineController,
+    holders: this.visStorage.holders,
+    presenter: this.visStorage.presenter,
+    gameService: this.gameService,
+    fightService: this.fightService,
+    settingsService: this.settingsService,
+    dialogService: this.dialogService,
+    notification: this.notification,
+    recent: this.recent,
+    recentAfterChange: this.recentAfterChange,
+    sync: this.sync,
+    planSync: this.planSync,
+    progress: {
+      start: () => this.progressBar.start(),
+      set: (n) => this.progressBar.set(n),
+      complete: () => this.progressBar.complete(),
+    },
+    fightId: () => this.fightId,
+    setFightId: (id) => (this.fightId = id),
+    replaceUrl: (path) => this.location.replaceState(path),
+    showPlan: (end) => {
+      this.planArea.setInitialWindow(end, 2);
+      this.planArea.refresh();
+    },
+    refreshPlan: () => this.planArea.refresh(),
+    pickFFLogsFight: (code) => this.importFromFFLogs(code),
   });
   /** The plan compared with a pull, in the bar under the timeline. */
   pullPanel = new PullPanel({
@@ -167,22 +212,6 @@ export class FightLineComponent implements OnInit, OnDestroy {
         this.router.serializeUrl(this.router.createUrlTree(["/table", fightId, "pullComparison"], { queryParams: { pull } })),
         "_blank"
       ),
-  });
-  /** Following the plan with the others. */
-  private planSync = new PlanSync({
-    sync: this.sync,
-    settingsService: this.settingsService,
-    notification: this.notification,
-    dialogService: this.dialogService,
-    translate: this.translate,
-    recent: this.recent,
-    recentAfterChange: this.recentAfterChange,
-    username: () => this.authenticationService.username,
-    fightId: () => this.fightId,
-    controller: () => this.fightLineController,
-    changed: () => this.planArea.refresh(),
-    ping: (user) => this.ping(user, false),
-    reloadPage: () => window.location.reload(),
   });
   private warningsTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -424,74 +453,6 @@ export class FightLineComponent implements OnInit, OnDestroy {
       });
   }
 
-  loadFFLogsData(code: string, enc: number) {
-    const stop = (ref: { close: () => void }) => {
-      this.progressBar.complete();
-      ref.close();
-    };
-
-    this.dialogService.executeWithLoading(marker("system.loading"), (ref) => {
-      this.progressBar.start();
-      this.gameService.dataService
-        .getEvents(code, enc, {}, (percentage) =>
-          this.progressBar.set(percentage * 100)
-        )
-        .then((parser) => {
-          this.fightService.newFight("").subscribe(
-            (value) => {
-              this.fightId = value.id;
-              this.location.replaceState("/" + value.id);
-              this.planSync.start(value.seq)
-                .then(() => {
-                  this.recent.register({
-                    name: parser.fight.name,
-                    boss: parser.fight.boss,
-                    source: ActivitySource.FFLogs,
-                    timestamp: new Date(),
-                    url: "/" + value.id.toLowerCase(),
-                    id: value.id.toLowerCase(),
-                  });
-                  const settings = this.settingsService.load();
-
-                  try {
-                    this.fightLineController.applyNewPlanDefaults();
-                    this.presenterManager.setSettings(settings);
-                    this.fightLineController.loader.importFromFFLogs(
-                      code + ":" + enc,
-                      parser
-                    );
-                    this.planSync.describe();
-                    this.planArea.setInitialWindow(
-                      this.fightLineController.uses.getLatestAbilityUsageTime(),
-                      2
-                    );
-                    this.planArea.refresh();
-                  } catch (error) {
-                    this.notification.error(
-                      "We are unable to load this fight. Dev team is already informed about this case"
-                    );
-                  }
-                  stop(ref);
-                })
-                .catch(() => {
-                  stop(ref);
-                });
-            },
-            (error) => {
-              console.log(error);
-              stop(ref);
-              this.notification.error("Unable to start");
-            }
-          );
-        })
-        .catch((error) => {
-          console.error(error);
-          this.notification.showUnableToImport();
-          stop(ref);
-        });
-    });
-  }
-
   replaceBossFFLogsData(code: string, enc: number) {
     importBossAttacks(this.importHost, code, enc);
   }
@@ -544,7 +505,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
           });
           this.fightLineController.updateFight(result);
           this.location.replaceState(`/${result.id}`);
-          this.switchToFight(result.id);
+          this.loading.switchToFight(result.id);
           this.planSync.describe();
           this.notification.showFightSaved();
         }
@@ -594,24 +555,6 @@ export class FightLineComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * The first save of a new fight is stored under a new id. Keep working under it:
-   * otherwise later edits are still logged for the draft the page started with
-   * and are missing when the saved fight is opened again.
-   */
-  private switchToFight(id: string): void {
-    const previous = this.fightId;
-    if (!id || (previous && previous.toLowerCase() === id.toLowerCase())) {
-      return;
-    }
-    // The commands of the saved fight all get an id above those known here now.
-    // What is still to be sent for the fight left behind is sent before it is let go.
-    const seq = this.sync.session ? this.sync.session.watermark : 0;
-    this.fightId = id;
-    this.presenterManager.save(this.fightId);
-    this.planSync.start(seq);
-  }
-
-  /**
    * The fight as it is saved, with the place it has among its commands: loading it
    * executes the commands stored after that place on top of it.
    */
@@ -633,250 +576,11 @@ export class FightLineComponent implements OnInit, OnDestroy {
     this.sidepanel.refresh();
   }
 
-  private startNew() {
-    this.dialogService.executeWithLoading(marker("system.starting"), (ref) => {
-      this.presenterManager.reset();
-
-      const settings = this.settingsService.load();
-      this.presenterManager.setSettings(settings);
-
-      this.fightService.newFight("").subscribe(
-        (value) => {
-          this.fightId = value.id;
-          this.location.replaceState("/" + value.id);
-          this.recentAfterChange.wait({
-            name: "New",
-            url: "/" + value.id.toLowerCase(),
-            source: ActivitySource.Timeline,
-            id: value.id.toLowerCase(),
-          });
-          this.planSync.start(value.seq)
-            .then(() => this.fightLineController.applyNewPlanDefaults())
-            .finally(() => {
-              ref.close();
-            });
-        },
-        (error) => {
-          console.log(error);
-          this.notification.error(
-            "We are unable to connect to server. Your actions will not be stored."
-          );
-          ref.close();
-        }
-      );
-    });
-  }
-
-  private loadFight(id: string, preset?: string) {
-    this.dialogService.executeWithLoading(marker("system.loading"), (ref) => {
-      this.presenterManager.reset();
-      this.fightId = id;
-      this.fightService.getFight(id).subscribe(
-        (fight: M.IFight) => {
-          if (fight) {
-            const settings = this.settingsService.load();
-            this.presenterManager.setSettings(settings);
-
-            const loadedData =
-              fight.data &&
-              (JSON.parse(
-                fight.data
-              ) as SerializeController.IFightSerializeData);
-            if (loadedData.filter) {
-              this.presenterManager.filter = loadedData.filter;
-            }
-            if (loadedData.view) {
-              // a plan saved before an option existed opens with the option at its default
-              this.presenterManager.view = { ...M.defaultView(), ...loadedData.view };
-            }
-            if (loadedData.level) {
-              this.presenterManager.fightLevel = loadedData.level;
-            }
-
-            // what was changed on this device since the save takes over
-            this.presenterManager.load(fight.id);
-
-            // Follow the fight before its commands are read: what others do from here on
-            // is pushed and kept until the fight is loaded, nothing falls in between.
-            const session = this.planSync.follow();
-
-            // The saved data tells the last command that is in it. Fights saved by
-            // older versions do not: for them it is the commands stored after the save.
-            const seq: number =
-              loadedData && typeof loadedData.seq === "number"
-                ? loadedData.seq
-                : undefined;
-            const stored =
-              seq !== undefined
-                ? this.fightService.getCommandsAfter(this.fightId, seq)
-                : this.fightService.getCommandsSince(
-                    this.fightId,
-                    new Date(fight.dateModified).valueOf()
-                  );
-
-            stored.subscribe({
-              next: (page) => {
-                const loaded = this.sync.startLoaded(
-                  session,
-                  Math.max((page && page.lastId) || 0, seq || 0),
-                  () => {
-                    // jobs get the abilities and traits of a level when
-                    // they are added: set the level of the fight first
-                    this.visStorage.holders.level =
-                      this.presenterManager.fightLevel;
-                    this.gameService.jobRegistry.setLevel(
-                      this.presenterManager.fightLevel
-                    );
-                    this.fightLineController.loader.loadFight(
-                      fight,
-                      loadedData,
-                      session.prepareReplay(
-                        (page && page.items) || [],
-                        (loadedData && loadedData.own) || undefined,
-                        (loadedData && loadedData.sessions) || undefined
-                      )
-                    );
-                    if (preset) {
-                      console.log("loading preset");
-                      this.fightLineController.loader.loadPreset(preset);
-                    }
-                  }
-                );
-                if (!loaded) {
-                  // not followed: what is done on the page would change the fight of the others
-                  this.notification.error(
-                    "We are unable to load this fight. Dev team is already informed about this case"
-                  );
-                  this.planArea.refresh();
-                  ref.close();
-                  return;
-                }
-                const entry = {
-                  id: fight.id,
-                  name: fight.name,
-                  // a plan imported from FFLogs is listed as one
-                  source: this.fightLineController.data.importedFrom
-                    ? ActivitySource.FFLogs
-                    : ActivitySource.Timeline,
-                  url: "/" + fight.id.toLowerCase(),
-                };
-                // never saved and never changed: listed once it is
-                if (fight.data || (page && page.items && page.items.length)) {
-                  this.recent.register(entry);
-                  this.planSync.describe();
-                } else {
-                  this.recentAfterChange.wait(entry);
-                }
-                // after the fight is loaded: the window ends at its last boss attack
-                this.planArea.setInitialWindow(
-                  this.fightLineController.attacks.getLatestBossAttackTime(),
-                  2
-                );
-                this.planArea.refresh();
-                ref.close();
-              },
-              error: (error) => {
-                console.log(error);
-                this.sync.close();
-                this.notification.error("Unable to load data");
-                ref.close();
-              },
-            });
-          } else {
-            ref.close();
-          }
-        },
-        () => {
-          this.notification.showUnableToLoadFight(() => {});
-          ref.close();
-        }
-      );
-    });
-  }
-
   private onStart(r: ActivatedRouteSnapshot): void {
-    this.fflogsCode = null;
-    const id = r.params.fightId;
-    if (id) {
-      if (id.indexOf("dummy") === 0) {
-        this.loadFight("", r.queryParamMap.get("preset"));
-      } else if (id === "new") {
-        this.startNew();
-      } else {
-        this.loadFight(id, r.queryParamMap.get("preset"));
-      }
-    } else {
-      const boss = r.params.boss;
-      if (boss) {
-        this.loadBoss(boss);
-      } else {
-        const code = r.params.code;
-        if (code) {
-          this.fflogsCode = code;
-          const enc = r.params.fight;
-          if (enc) {
-            this.loadFFLogsData(code, +enc);
-          } else {
-            this.importFromFFLogs(code);
-          }
-        }
-      }
-    }
-  }
-
-  loadBoss(bossId: string) {
-    this.dialogService.executeWithLoading(marker("system.loading"), (ref) => {
-      const func = (fraction: M.IFraction, bossData: M.IBoss) => {
-        this.fightService.newFight(fraction ? fraction.name : "").subscribe(
-          (value) => {
-            this.fightId = value.id;
-            this.location.replaceState("/" + value.id);
-            this.planSync.start(value.seq)
-              .then(() => {
-                const settings = this.settingsService.load();
-
-                this.presenterManager.setSettings(settings);
-
-                this.fightLineController.fraction = fraction;
-                this.fightLineController.applyNewPlanDefaults();
-                this.fightLineController.view.applyView(settings.main.defaultView);
-                this.fightLineController.view.applyFilter(
-                  settings.main.defaultFilter
-                );
-
-                this.fightLineController.loader.loadBoss(bossData);
-                this.planArea.setInitialWindow(
-                  this.fightLineController.attacks.getLatestBossAttackTime(),
-                  2
-                );
-                this.planArea.refresh();
-                ref.close();
-              })
-              .catch((error) => {
-                console.log(error);
-                this.notification.error("Unable to start");
-                ref.close();
-              });
-          },
-          (error) => {
-            console.log(error);
-            this.notification.error("Unable to start fight");
-            ref.close();
-          }
-        );
-      };
-
-      this.fightService.getBoss(bossId).subscribe(
-        (data) => {
-          func(null, data);
-        },
-        (error) => {
-          console.log(error);
-          this.notification.error("Unable to start");
-          ref.close();
-        }
-      );
-    });
+    const route = planRoute(r.params, r.queryParamMap.get("preset"));
+    // the report the page was opened with is offered again when importing
+    this.fflogsCode = route.kind === "fflogs" ? route.code : null;
+    this.loading.start(route);
   }
 
   /** A change made on this page: it is stored and the others who follow the fight get it. */

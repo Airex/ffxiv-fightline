@@ -38,7 +38,6 @@ import { DescriptiveTemplate } from "../../core/ExportTemplates/DescriptiveTempl
 import * as ExportModels from "../../core/ExportModels";
 import { tableWidth } from "../../core/ExportModels";
 import { VisStorageService } from "../../services/VisStorageService";
-import { IFightSerializeData } from "../../core/SerializeController";
 import { MitigationsTemplate } from "../../core/ExportTemplates/MitigationsTemplate";
 import { PingComponent } from "../../components/ping/ping.component";
 import { DispatcherPayloads } from "../../services/dispatcher.service";
@@ -109,6 +108,7 @@ import {
 } from "../fightline/planCommands";
 import { bindSelectionEvents } from "../fightline/planEvents";
 import { PlanSync } from "../fightline/planSync";
+import { savedFightData, storedCommands } from "../fightline/planLoading";
 import { TableViewOptionsComponent } from "../../components/tableviewoptions/tableviewoptions.component";
 import { AddJobComponent } from "../fightline/addJob/addJob.component";
 import { NzSpaceCompactItemDirective, NzSpaceCompactComponent } from "ng-zorro-antd/space";
@@ -792,26 +792,12 @@ export class TableViewComponent implements OnInit, OnDestroy {
       this.fightService.getFight(id).subscribe(
         (fight: M.IFight) => {
           if (fight) {
-            const loadedData =
-              fight.data && (JSON.parse(fight.data) as IFightSerializeData);
+            const loadedData = savedFightData(fight);
 
             // Follow the fight before its commands are read: what others do from here on
             // is pushed and kept until the fight is loaded, nothing falls in between.
             const session = this.planSync.follow();
-
-            // The saved data tells the last command that is in it. Fights saved by
-            // older versions do not: for them it is the commands stored after the save.
-            const seq: number =
-              loadedData && typeof loadedData.seq === "number"
-                ? loadedData.seq
-                : undefined;
-            const stored =
-              seq !== undefined
-                ? this.fightService.getCommandsAfter(id, seq)
-                : this.fightService.getCommandsSince(
-                    id,
-                    new Date(fight.dateModified).valueOf()
-                  );
+            const { seq, stored } = storedCommands(this.fightService, id, fight, loadedData);
 
             stored.subscribe({
               next: (page) => {
