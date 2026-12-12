@@ -33,6 +33,12 @@ describe("attackCatalogs.model", () => {
       expect(rows[1]).toEqual(expect.objectContaining({ isPrivate: true, canRemove: true, attackCount: 3, owner: "Bob" }));
     });
 
+    it("says how many sequences a catalog has, none for a server that does not tell", () => {
+      const rows = toCatalogRows([summary("a", "With", { sequenceCount: 2 }), summary("b", "Without")], []);
+
+      expect(rows.map((r) => r.sequenceCount)).toEqual([2, 0]);
+    });
+
     it("takes a list that is not there, or has entries without an id, for what it has", () => {
       expect(toCatalogRows(null, [])).toEqual([]);
       expect(toCatalogRows([summary("", "No id"), null], [])).toEqual([]);
@@ -74,9 +80,33 @@ describe("attackCatalogs.model", () => {
 
       const copy = copyOf(theirs, ["Bahamut"]);
 
-      expect(copy).toEqual({ name: "Bahamut 2", isPrivate: true, owner: "", mine: true, attacks: [{ name: "Akh Morn" }] });
+      expect(copy).toEqual({ name: "Bahamut 2", isPrivate: true, owner: "", mine: true, attacks: [{ name: "Akh Morn" }], sequences: [] });
       copy.attacks.push({ name: "Twin" });
       expect(theirs.attacks).toHaveLength(1);
+    });
+
+    it("takes the plan's sequences into a catalog made of the plan, without the plan's players", () => {
+      const opening = { id: "s1", name: "Opening", attacks: [{ at: 0, attack: { name: "Akh Rhai", hitPattern: "targeted" as const, hitTargets: ["@target", "job-1"] } }, { at: 10, attack: { name: "Akh Morn" } }] };
+
+      const draft = draftFromPlan("Bahamut", [], plan, [opening]);
+
+      expect(draft.sequences).toEqual([
+        { name: "Opening", attacks: [{ at: 0, attack: { name: "Akh Rhai", hitPattern: "targeted", hitTargets: ["@target"] } }, { at: 10, attack: { name: "Akh Morn", hitPattern: "raidwide" } }] },
+      ]);
+      expect(draftFromPlan("Bahamut", [], plan).sequences).toEqual([]);
+    });
+
+    it("reads and copies a catalog with its sequences, and sends them", () => {
+      const sequences = [{ name: "Opening", attacks: [{ at: 0, attack: { name: "Akh Rhai" } }] }];
+      const theirs = draftOf({ id: "7", name: "Bahamut", owner: "Alice", isPrivate: false, game: "ffxiv", ref: 93, mine: false, attacks: [], sequences });
+
+      const copy = copyOf(theirs, []);
+      copy.sequences.push({ name: "Adds", attacks: [] });
+
+      expect(theirs.sequences).toEqual(sequences);
+      expect(theirs.sequences).not.toBe(sequences);
+      expect(toCatalog(theirs, "ffxiv", 93).sequences).toEqual(sequences);
+      expect(draftOf({ name: "Old", isPrivate: false, game: "ffxiv", ref: 93, attacks: [] }).sequences).toEqual([]);
     });
 
     it("tells a draft that would be saved the same from one that would not", () => {
@@ -86,6 +116,7 @@ describe("attackCatalogs.model", () => {
       expect(sameDraft(a, { ...a, name: "Bahamut Prime" })).toBe(false);
       expect(sameDraft(a, { ...a, isPrivate: true })).toBe(false);
       expect(sameDraft(a, { ...a, attacks: [] })).toBe(false);
+      expect(sameDraft(a, { ...a, sequences: [{ name: "Opening", attacks: [] }] })).toBe(false);
       expect(sameDraft(a, null)).toBe(false);
       expect(sameDraft(null, null)).toBe(true);
     });
@@ -94,7 +125,7 @@ describe("attackCatalogs.model", () => {
       const draft = draftFromPlan("Bahamut", [], plan);
 
       expect(toCatalog({ ...draft, name: " Bahamut " }, "ffxiv", 93)).toEqual({
-        name: "Bahamut", isPrivate: true, game: "ffxiv", ref: 93, attacks: draft.attacks,
+        name: "Bahamut", isPrivate: true, game: "ffxiv", ref: 93, attacks: draft.attacks, sequences: [],
       });
       expect(toCatalog({ ...draft, id: "7" }, "ffxiv", 93).id).toBe("7");
     });
@@ -102,6 +133,7 @@ describe("attackCatalogs.model", () => {
 
   it("says why a save failed: the server's reason when the dialog knows it", () => {
     expect(saveProblem({ status: 400, error: { problem: "tooManyCatalogs" } })).toBe("tooManyCatalogs");
+    expect(saveProblem({ status: 400, error: { problem: "sequenceTooLong" } })).toBe("sequenceTooLong");
     expect(saveProblem({ status: 400, error: { problem: "somethingNew" } })).toBe("failed");
     expect(saveProblem({ status: 400, error: { problem: 5 } })).toBe("failed");
     expect(saveProblem({ status: 401 })).toBe("signIn");

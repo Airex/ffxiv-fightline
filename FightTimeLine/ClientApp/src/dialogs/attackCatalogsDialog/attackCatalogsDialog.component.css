@@ -455,3 +455,57 @@
 .ac-spacer {
   flex: 1 1 auto;
 }
+
+/* the catalog's sequences, after its attacks in the same list */
+.ac-group {
+  font-size: 12px;
+  font-weight: 600;
+  margin-top: 6px;
+  opacity: 0.8;
+  padding: 4px 6px 2px;
+}
+
+.ac-seq-icon {
+  align-items: center;
+  background: var(--soft);
+  border-radius: 6px;
+  display: inline-flex;
+  flex: none;
+  font-size: 14px;
+  height: 26px;
+  justify-content: center;
+  margin-right: 2px;
+  width: 26px;
+}
+
+.ac-seq-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ac-seq-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ac-seq-meta {
+  display: flex;
+  font-size: 12px;
+  gap: 8px;
+  min-width: 0;
+  opacity: 0.65;
+}
+
+.ac-seq-mono {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.ac-seq-names {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

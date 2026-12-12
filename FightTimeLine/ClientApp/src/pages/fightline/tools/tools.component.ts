@@ -9,6 +9,7 @@ import { NzButtonComponent } from "ng-zorro-antd/button";
 import { NzWaveDirective } from "ng-zorro-antd/core/wave";
 import { ɵNzTransitionPatchDirective } from "ng-zorro-antd/core/transition-patch";
 import { NzPopoverDirective } from "ng-zorro-antd/popover";
+import { PopoverToggleDirective } from "../../../helpers/popoverToggle.directive";
 import { PanelColumnsDirective } from "../panel-columns";
 import { NzIconDirective } from "ng-zorro-antd/icon";
 import { TranslatePipe } from "@ngx-translate/core";
@@ -22,7 +23,7 @@ import { TranslatePipe } from "@ngx-translate/core";
     templateUrl: "./tools.component.html",
     styleUrls: ["../toolbar-panel.css", "../toolbar-commands.css", "./tools.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [NgTemplateOutlet, NzTooltipDirective, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, NzPopoverDirective, NzIconDirective, TranslatePipe, PanelColumnsDirective]
+    imports: [NgTemplateOutlet, NzTooltipDirective, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, NzPopoverDirective, PopoverToggleDirective, NzIconDirective, TranslatePipe, PanelColumnsDirective]
 })
 export class ToolsComponent {
   @Input({ required: true }) manager: ToolsManager;

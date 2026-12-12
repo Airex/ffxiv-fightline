@@ -165,6 +165,11 @@ export class SingleAttackComponent implements OnDestroy, ISidePanelComponent {
     this.dispatcher.dispatch("attackCopy", [this.it.id]);
   }
 
+  /** Opens the dialog that adds the attack again later in the fight. */
+  repeat() {
+    this.dispatcher.dispatch("attacksRepeat", [this.it.id]);
+  }
+
   edit() {
     this.dispatcher.dispatch("attackEdit", this.it.id);
   }

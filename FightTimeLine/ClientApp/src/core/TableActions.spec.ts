@@ -14,6 +14,7 @@ import {
   copyAttackAction,
   deleteAttackAction,
   duplicateAttackAction,
+  repeatAttackAction,
   editAttackAction,
   insertAttackAction,
   parseOffset,
@@ -61,6 +62,7 @@ describe("TableActions", () => {
         c.uses.addClassAbility(null, ability, time, false),
       remove: (ids) => c.items.handleDelete(ids),
       copyAttacks: (ids) => c.attacks.copy(ids),
+      repeatAttacks: (ids) => calls.push("repeat " + ids.join(",")),
       pasteAttacks: (time) => c.attacks.paste(time),
       autoPlan: (ids) => calls.push("autoPlan " + ids.join(",")),
     };
@@ -111,7 +113,7 @@ describe("TableActions", () => {
     });
 
     it("apply to a row with an attack only", () => {
-      for (const action of [editAttackAction, insertAttackAction, duplicateAttackAction, copyAttackAction, deleteAttackAction]) {
+      for (const action of [editAttackAction, insertAttackAction, duplicateAttackAction, repeatAttackAction, copyAttackAction, deleteAttackAction]) {
         expect(action.appliesTo({ attack: attack("A") }, host)).toBe(true);
         expect(action.appliesTo({}, host)).toBe(false);
       }
@@ -132,6 +134,12 @@ describe("TableActions", () => {
       duplicateAttackAction.run({ attack: attack("A") }, host);
       expect(names()).toEqual(["00:10 A", "00:10 A", "00:30 B"]);
       c.history.undo();
+      expect(names()).toEqual(["00:10 A", "00:30 B"]);
+    });
+
+    it("repeat an attack through its dialog", () => {
+      repeatAttackAction.run({ attack: attack("B") }, host);
+      expect(host.calls).toEqual(["repeat " + attack("B").id]);
       expect(names()).toEqual(["00:10 A", "00:30 B"]);
     });
 
@@ -277,6 +285,7 @@ describe("TableActions", () => {
       "editAttack",
       "insertAttack",
       "duplicateAttack",
+      "repeatAttack",
       "copyAttack",
       "pasteAttacks",
       "deleteAttack",

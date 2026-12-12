@@ -42,6 +42,29 @@ namespace FightTimeLine.DataModels
           public string Description { get; set; }
      }
 
+     /// <summary>An attack of a sequence: what it is, and how long after the first attack it comes.</summary>
+     public class CatalogSequenceAttack
+     {
+          /// <summary>Whole seconds after the first attack of the sequence; 0 for the first.</summary>
+          [JsonProperty("at")]
+          public int At { get; set; }
+          [JsonProperty("attack")]
+          public CatalogAttack Attack { get; set; }
+     }
+
+     /// <summary>
+     /// A sequence of a catalog: a named run of attacks with the time between them, placed in a
+     /// plan as one unit. A catalog has each name once.
+     /// </summary>
+     public class CatalogSequence
+     {
+          [JsonProperty("name")]
+          public string Name { get; set; }
+          /// <summary>In the order of their time.</summary>
+          [JsonProperty("attacks")]
+          public List<CatalogSequenceAttack> Attacks { get; set; }
+     }
+
      /// <summary>A catalog as it is saved and read whole.</summary>
      public class AttackCatalogData
      {
@@ -61,6 +84,9 @@ namespace FightTimeLine.DataModels
           public long Reference { get; set; }
           [JsonProperty("attacks")]
           public List<CatalogAttack> Attacks { get; set; }
+          /// <summary>Its sequences of attacks; left out when it has none.</summary>
+          [JsonProperty("sequences", NullValueHandling = NullValueHandling.Ignore)]
+          public List<CatalogSequence> Sequences { get; set; }
           /// <summary>Whether the catalog is the caller's own, to change. Read only.</summary>
           [JsonProperty("mine")]
           public bool Mine { get; set; }
@@ -88,6 +114,9 @@ namespace FightTimeLine.DataModels
           /// <summary>How many attacks it has.</summary>
           [JsonProperty("attackCount")]
           public int AttackCount { get; set; }
+          /// <summary>How many sequences it has.</summary>
+          [JsonProperty("sequenceCount")]
+          public int SequenceCount { get; set; }
           [JsonProperty("mine")]
           public bool Mine { get; set; }
           /// <summary>Its owner, or an administrator, may remove it.</summary>
@@ -104,13 +133,20 @@ namespace FightTimeLine.DataModels
      {
           /// <summary>
           /// nameRequired, nameTooLong, gameRequired, bossRequired, attacksRequired, tooManyAttacks,
-          /// attackNameRequired, attackTooLong, tooManyTags, tooManyCatalogs.
+          /// attackNameRequired, attackTooLong, tooManyTags, tooManyCatalogs, tooManySequences,
+          /// sequenceNameRequired, sequenceNameTooLong, sequenceAttacksRequired, sequenceTooLong.
           /// </summary>
           [JsonProperty("problem")]
           public string Problem { get; set; }
-          /// <summary>The place of the attack it is about among those sent, from 0; none for the catalog itself.</summary>
+          /// <summary>
+          /// The place of the attack it is about, from 0: among the attacks sent, or among those
+          /// of the sequence when <see cref="Sequence"/> is given. None for the catalog itself.
+          /// </summary>
           [JsonProperty("attack", NullValueHandling = NullValueHandling.Ignore)]
           public int? Attack { get; set; }
+          /// <summary>The place of the sequence it is about among those sent, from 0; none otherwise.</summary>
+          [JsonProperty("sequence", NullValueHandling = NullValueHandling.Ignore)]
+          public int? Sequence { get; set; }
      }
 
      /// <summary>
@@ -126,9 +162,18 @@ namespace FightTimeLine.DataModels
           public const int MaxSourceLength = 120;
           public const int MaxDescriptionLength = 2000;
           public const long MaxRawDamage = 100_000_000_000;
+          public const int MaxSequences = 50;
+          public const int MaxSequenceNameLength = 100;
+          public const int MaxSequenceAttacks = 100;
+          /// <summary>The last second of a plan's timeline: no attack of a sequence comes later after its first.</summary>
+          public const int MaxSequenceSecond = 59 * 60 + 59;
           /// <summary>How many catalogs an account may have: a bound on what one account can store.</summary>
           public const int MaxCatalogsPerUser = 200;
-          /// <summary>The largest request that saves a catalog, in bytes: 300 attacks with every text at its limit fit.</summary>
+          /// <summary>
+          /// The largest request that saves a catalog, in bytes: 300 attacks with every text at its
+          /// limit fit. Sequences count against the same bound, so a catalog cannot hold every
+          /// sequence at its limit with long descriptions: the request is refused first.
+          /// </summary>
           public const int MaxRequestBytes = 1024 * 1024;
 
           public static readonly IReadOnlyCollection<string> HitPatterns = new[] { "raidwide", "targeted", "stack" };
@@ -144,11 +189,14 @@ namespace FightTimeLine.DataModels
 
           /// <summary>
           /// The catalog as it is kept: texts trimmed, what is empty or unknown left out. Returns
-          /// the problem that stops it from being saved, or null.
+          /// the problem that stops it from being saved, or null. A catalog needs something in
+          /// it: an attack, or a sequence.
           /// </summary>
-          public static AttackCatalogProblem Normalize(AttackCatalogData catalog, out List<CatalogAttack> attacks)
+          public static AttackCatalogProblem Normalize(AttackCatalogData catalog, out List<CatalogAttack> attacks,
+               out List<CatalogSequence> sequences)
           {
                attacks = new List<CatalogAttack>();
+               sequences = new List<CatalogSequence>();
                if (catalog == null)
                     return Problem("attacksRequired");
 
@@ -162,19 +210,72 @@ namespace FightTimeLine.DataModels
                     return Problem("gameRequired");
                if (catalog.Reference <= 0)
                     return Problem("bossRequired");
-               if (catalog.Attacks == null || catalog.Attacks.Count == 0)
+               var sent = catalog.Attacks ?? new List<CatalogAttack>();
+               var sentSequences = catalog.Sequences ?? new List<CatalogSequence>();
+               if (sent.Count == 0 && sentSequences.Count == 0)
                     return Problem("attacksRequired");
-               if (catalog.Attacks.Count > MaxAttacks)
+               if (sent.Count > MaxAttacks)
                     return Problem("tooManyAttacks");
+               if (sentSequences.Count > MaxSequences)
+                    return Problem("tooManySequences");
 
-               for (var i = 0; i < catalog.Attacks.Count; i++)
+               for (var i = 0; i < sent.Count; i++)
                {
-                    var problem = Normalize(catalog.Attacks[i], out var attack);
+                    var problem = Normalize(sent[i], out var attack);
                     if (problem != null)
                          return Problem(problem, i);
                     attacks.Add(attack);
                }
 
+               for (var i = 0; i < sentSequences.Count; i++)
+               {
+                    var problem = Normalize(sentSequences[i], i, out var sequence);
+                    if (problem != null)
+                         return problem;
+                    // a catalog has each name once: a later one of the same name takes its place
+                    sequences.RemoveAll(kept => string.Equals(kept.Name, sequence.Name, StringComparison.OrdinalIgnoreCase));
+                    sequences.Add(sequence);
+               }
+
+               return null;
+          }
+
+          /// <summary>
+          /// The sequence as it is kept: its attacks as a catalog keeps any attack, in the order
+          /// of their time and counted from the first one.
+          /// </summary>
+          private static AttackCatalogProblem Normalize(CatalogSequence sent, int index, out CatalogSequence sequence)
+          {
+               sequence = null;
+               var name = sent?.Name?.Trim();
+               if (string.IsNullOrEmpty(name))
+                    return SequenceProblem("sequenceNameRequired", index);
+               if (name.Length > MaxSequenceNameLength)
+                    return SequenceProblem("sequenceNameTooLong", index);
+               var sentAttacks = sent.Attacks ?? new List<CatalogSequenceAttack>();
+               if (sentAttacks.Count == 0)
+                    return SequenceProblem("sequenceAttacksRequired", index);
+               if (sentAttacks.Count > MaxSequenceAttacks)
+                    return SequenceProblem("sequenceTooLong", index);
+
+               var attacks = new List<CatalogSequenceAttack>();
+               for (var i = 0; i < sentAttacks.Count; i++)
+               {
+                    var problem = Normalize(sentAttacks[i]?.Attack, out var attack);
+                    if (problem != null)
+                         return SequenceProblem(problem, index, i);
+                    attacks.Add(new CatalogSequenceAttack
+                    {
+                         At = Math.Clamp(sentAttacks[i].At, 0, MaxSequenceSecond),
+                         Attack = attack
+                    });
+               }
+
+               // OrderBy keeps the order sent for attacks of the same second
+               attacks = attacks.OrderBy(attack => attack.At).ToList();
+               var first = attacks[0].At;
+               attacks.ForEach(attack => attack.At -= first);
+               sequence = new CatalogSequence { Name = name, Attacks = attacks };
                return null;
           }
 
@@ -247,7 +348,28 @@ namespace FightTimeLine.DataModels
                return string.IsNullOrEmpty(trimmed) ? null : trimmed;
           }
 
+          public static string Serialize(IReadOnlyCollection<CatalogSequence> sequences) =>
+               JsonConvert.SerializeObject(sequences, Json);
+
+          /// <summary>The sequences of a stored catalog; none for a catalog without them and for what cannot be read.</summary>
+          public static List<CatalogSequence> DeserializeSequences(string data)
+          {
+               if (string.IsNullOrWhiteSpace(data))
+                    return new List<CatalogSequence>();
+               try
+               {
+                    return JsonConvert.DeserializeObject<List<CatalogSequence>>(data) ?? new List<CatalogSequence>();
+               }
+               catch (JsonException)
+               {
+                    return new List<CatalogSequence>();
+               }
+          }
+
           private static AttackCatalogProblem Problem(string problem, int? attack = null) =>
                new AttackCatalogProblem { Problem = problem, Attack = attack };
+
+          private static AttackCatalogProblem SequenceProblem(string problem, int sequence, int? attack = null) =>
+               new AttackCatalogProblem { Problem = problem, Sequence = sequence, Attack = attack };
      }
 }

@@ -10,6 +10,7 @@ import { NzButtonComponent } from "ng-zorro-antd/button";
 import { NzWaveDirective } from "ng-zorro-antd/core/wave";
 import { ɵNzTransitionPatchDirective } from "ng-zorro-antd/core/transition-patch";
 import { NzPopoverDirective } from "ng-zorro-antd/popover";
+import { PopoverToggleDirective } from "../../helpers/popoverToggle.directive";
 import { NzIconDirective } from "ng-zorro-antd/icon";
 import { NzRowDirective, NzColDirective } from "ng-zorro-antd/grid";
 import { NzFormDirective, NzFormItemComponent, NzFormLabelComponent, NzFormControlComponent } from "ng-zorro-antd/form";
@@ -24,7 +25,7 @@ import { TranslatePipe } from "@ngx-translate/core";
     templateUrl: "./tableviewoptions.component.html",
     styleUrls: ["./tableviewoptions.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, NzPopoverDirective, NzIconDirective, NzRowDirective, NzColDirective, FormsModule, NzFormDirective, ReactiveFormsModule, NzFormItemComponent, NzFormLabelComponent, NzTooltipDirective, NzFormControlComponent, NzSwitchComponent, NzSliderComponent, NzTagComponent, TranslatePipe]
+    imports: [NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, NzPopoverDirective, PopoverToggleDirective, NzIconDirective, NzRowDirective, NzColDirective, FormsModule, NzFormDirective, ReactiveFormsModule, NzFormItemComponent, NzFormLabelComponent, NzTooltipDirective, NzFormControlComponent, NzSwitchComponent, NzSliderComponent, NzTagComponent, TranslatePipe]
 })
 export class TableViewOptionsComponent implements OnInit, OnDestroy {
 

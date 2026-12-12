@@ -27,6 +27,8 @@ import { CombinedCommand } from "./commands/CombinedCommand";
 import { SetBossCommand } from "./commands/SetBossCommand";
 import { SetPlanSettingCommand } from "./commands/SetPlanSettingCommand";
 import { SetAutoPlanCommand } from "./commands/SetAutoPlanCommand";
+import { SetSequenceCommand } from "./commands/SetSequenceCommand";
+import { normalizeSequence } from "./AttackSequences";
 import { IView, IBossAbility } from "./Models";
 import { Utils, startOffsetConst } from "./Utils";
 
@@ -114,6 +116,12 @@ export class CommandFactory {
           !!data.params.value);
       case "setAutoPlan":
         return new SetAutoPlanCommand(data.params.prev ?? null, data.params.value ?? null);
+      case "setSequence":
+        // read with care: the command comes from another client
+        return new SetSequenceCommand(
+          String(data.params.id),
+          normalizeSequence(data.params.prev),
+          normalizeSequence(data.params.value));
       case "addDowntime":
         return new AddDowntimeCommand(
           data.params.id,

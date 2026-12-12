@@ -25,6 +25,20 @@
           [attr.aria-selected]="i === active" (click)="pick(i)">
           @if (row.kind === "known") {
             <knownAttack class="qa-known" [known]="row.known" [players]="data.players"></knownAttack>
+          } @else if (row.kind === "sequence") {
+            <span class="qa-type" [attr.title]="'dialog.quickAttack.sequence' | translate"><i nz-icon nzType="ordered-list" aria-hidden="true"></i></span>
+            <span class="qa-seq">
+              <span class="qa-seq-name">{{ row.sequence.name }}</span>
+              <span class="qa-seq-meta">
+                <span class="mono">{{ "component.attackPalette.sequenceMeta" | translate: { count: row.sequence.sequence.attacks.length, length: lengthOf(row.sequence) } }}</span>
+                <span class="qa-seq-names">{{ namesOf(row.sequence) }}</span>
+              </span>
+            </span>
+            @if (row.sequence.catalog) {
+              <span class="qa-seq-catalog" [attr.title]="'knownAttack.fromCatalog' | translate: { name: row.sequence.catalog }">
+                <i nz-icon nzType="book" aria-hidden="true"></i>
+              </span>
+            }
           } @else {
             <span class="qa-type"><i nz-icon nzType="plus" aria-hidden="true"></i></span>
             <span class="qa-attack">{{ "dialog.quickAttack.new" | translate: { name: row.name } }}</span>

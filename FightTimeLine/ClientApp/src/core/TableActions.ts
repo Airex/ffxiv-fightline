@@ -56,6 +56,8 @@ export interface TableActionHost {
   /** removes attacks and cooldowns */
   remove(ids: string[]): void;
   copyAttacks(ids: string[]): void;
+  /** opens the dialog that adds the attacks again later in the fight */
+  repeatAttacks(ids: string[]): void;
   /** pastes the copied attacks, the first one at the time */
   pasteAttacks(at: Date): void;
   /** opens Auto-plan; the attacks are what is selected, for its "Selected attacks" */
@@ -226,6 +228,16 @@ export const duplicateAttackAction: TableAction = {
     ]),
 };
 
+/** The attack again later in the fight: several times, evenly spaced, or once at a time. */
+export const repeatAttackAction: TableAction = {
+  id: "repeatAttack",
+  place: "row",
+  label: "tableview.actions.repeatAttack",
+  icon: "retweet",
+  appliesTo: hasAttack,
+  run: (t, host) => host.repeatAttacks([t.attack.id]),
+};
+
 export const copyAttackAction: TableAction = {
   id: "copyAttack",
   place: "row",
@@ -385,6 +397,7 @@ export const attackActions: TableAction[] = [
   editAttackAction,
   insertAttackAction,
   duplicateAttackAction,
+  repeatAttackAction,
   copyAttackAction,
   pasteAttacksAction,
   deleteAttackAction,

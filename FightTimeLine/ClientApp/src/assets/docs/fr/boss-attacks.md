@@ -10,6 +10,7 @@ Une nouvelle attaque commence dans une petite boîte qui s'ouvre là où vous av
 - Les attaques de même nom qui diffèrent par leur type de dégâts, leurs cibles ou leur source sont listées séparément, pour ajouter la bonne.
 - La première attaque listée est celle qui suivait directement l'attaque précédente plus tôt dans le plan, marquée *après …*. Dans une séquence qui se répète, **Entrée** seule ajoute l'attaque suivante.
 - Un nom que le plan ne contient pas est listé comme **Nouvelle attaque** : réglez son type de dégâts, ses cibles et ses dégâts bruts, puis appuyez sur **Entrée**. Un nom que le plan contient est aussi proposé comme nouvelle attaque, pour une attaque qui partage son nom avec une autre et en diffère.
+- Les séquences du plan, et celles des catalogues cochés, sont listées après les attaques. Choisissez-en une et toute la séquence est ajoutée, sa première attaque au temps de la boîte. Voir *Répéter des attaques et séquences* plus bas.
 - **Plus…** (**Ctrl+Entrée**) ouvre la fenêtre de l'attaque avec ce que la boîte contient déjà, pour les étiquettes, la couleur, la description et le reste. L'attaque est ajoutée quand vous l'ajoutez là.
 - **Échap**, ou un clic à côté de la boîte, la ferme sans rien ajouter.
 
@@ -42,6 +43,7 @@ Cliquez sur une attaque pour voir :
 - son moment, son type, ses étiquettes, sa source, ses dégâts bruts et sa description, avec un bouton ✎ pour la modifier ;
 - **Épingler** (le bouton en forme d'épingle, uniquement pour les attaques importées) : une attaque importée depuis FFLogs provient soit des incantations du boss, soit des dégâts subis par votre groupe, et le Filtre n'affiche que l'une des deux (voir [Options Filtre et Affichage](#view-filter)). Une attaque épinglée est affichée quel que soit votre choix ;
 - **Copier** : copie l'attaque et active l'outil *Copier-coller*. Double-cliquez sur la ligne du boss pour la coller à ce moment, puis cliquez sur **Terminé**.
+- **Répéter…** : ajoute l'attaque de nouveau plus tard dans le combat, plusieurs fois ou une fois. Voir *Répéter des attaques et séquences* plus bas.
 - l'atténuation pour cette attaque, expliquée dans [Vérifier l'atténuation](#mitigation) ;
 - **Similaires** : toutes les attaques qui portent le même nom. Cliquez sur un temps pour y aller, ou sur **Tout sélectionner** pour les sélectionner toutes.
 - **Données FFLogs** : les dégâts réels subis par chaque joueur, pour les combats importés.
@@ -51,11 +53,28 @@ Cliquez sur une attaque pour voir :
 Sélectionnez plusieurs attaques avec **Ctrl**+clic, ou avec *Tout sélectionner* dans *Similaires*. Le panneau latéral affiche alors :
 
 - **Distance** : le temps de la première attaque sélectionnée à la dernière. Sélectionnez-en deux pour mesurer l'écart entre elles ;
-- **Copier** et **Supprimer** pour toutes ;
+- **Copier**, **Répéter…**, **Enregistrer comme séquence…** et **Supprimer** pour toutes ;
 - **Définir la couleur** : cliquez sur une couleur pour les colorer toutes d'un coup, ou sur le cercle barré pour leur retirer leur couleur ;
 - **Sélection** : les attaques sélectionnées, dans l'ordre chronologique. Cliquez sur l'une d'elles pour ne sélectionner qu'elle.
 
-Pour dupliquer toute une séquence, sélectionnez-la, cliquez sur **Copier**, puis double-cliquez sur la ligne du boss là où la copie doit commencer. Les attaques gardent leur espacement.
+Pour copier une suite d'attaques une fois, sélectionnez-les, cliquez sur **Copier**, puis double-cliquez sur la ligne du boss là où la copie doit commencer. Les attaques gardent leur espacement. Pour les ajouter de nouveau plusieurs fois, ou les garder sous un nom, voir la section suivante.
+
+## Répéter des attaques et séquences
+
+**Répéter…**, dans le panneau latéral d'une attaque ou de plusieurs attaques sélectionnées, les ajoute de nouveau plus tard dans le combat en gardant leur espacement :
+
+- **Plusieurs fois, à intervalles réguliers** : indiquez le temps du début d'un passage au début du suivant, sous la forme `1:10` ou `70`, et combien de fois. Quand la première attaque est déjà venue plus tôt dans le plan, l'écart entre les deux est proposé.
+- **Une fois, à un moment donné** : indiquez le temps de la première attaque.
+
+Avant que vous cliquiez sur **Répéter**, la fenêtre dit combien d'attaques elle ajoute et quand chaque passage commence. Une attaque que le plan contient déjà à cette seconde n'est pas ajoutée de nouveau, et rien n'est ajouté après 59:59. Les copies sont ensuite sélectionnées, et elles forment une seule étape à annuler. Elles reprennent le type de dégâts, les cibles, les dégâts bruts, les étiquettes, la couleur et la description de l'attaque, pas sa règle de synchronisation FFLogs.
+
+Une **séquence** est une suite nommée d'attaques avec leur espacement, pour une partie du combat qui revient : Limit Cut, une phase d'adds.
+
+- Sélectionnez les attaques et cliquez sur **Enregistrer comme séquence…** dans le panneau latéral. Nommez-la et cliquez sur **Enregistrer**. Les attaques elles-mêmes restent telles quelles.
+- Une séquence est gardée avec le plan : tous ceux qui ouvrent le plan l'ont. Un plan a chaque nom une seule fois : enregistrer sous un nom déjà pris remplace cette séquence, et la fenêtre le dit.
+- Pour la placer, cliquez dessus sous **Séquences** dans la palette d'attaques, ou sur sa pastille, puis double-cliquez sur la ligne du boss : toute la séquence est ajoutée avec sa première attaque à cet endroit, en une seule étape à annuler. La petite boîte d'ajout liste aussi les séquences.
+- **⋯** dans sa ligne de la palette, ou un clic droit sur sa pastille, propose **Modifier…** et **Supprimer**. **Modifier…** ouvre la séquence : renommez-la, tapez un autre temps pour une attaque (les temps comptent à partir de la première attaque), modifiez une attaque avec **✎**, retirez-en une avec **×**, ou cliquez sur **Ajouter une attaque**.
+- Modifier ou supprimer une séquence ne change pas les attaques déjà placées à partir d'elle.
 
 ## Catalogues d'attaques
 
@@ -68,22 +87,24 @@ Ouvrez **☰ → Catalogues d’attaques** :
 - **Nouveau catalogue depuis ce plan** prend les attaques du plan, une fois chacune. Les attaques de même nom qui diffèrent par leur type de dégâts, leurs cibles ou leur source restent séparées. Les groupes comme **Tanks** ou **Cible du boss** sont gardés ; vos joueurs ne le sont pas, car ils appartiennent au plan. Nommez-le et cliquez sur **Enregistrer**. Il faut être connecté.
 - Un catalogue commence **Privé** : vous seul le voyez. Décochez **Privé** pour le lister pour tout le monde, avec votre nom d'utilisateur. Publier des attaques venant d'un rapport FFLogs privé demande d'abord confirmation.
 - Dans votre propre catalogue, vous pouvez le renommer, modifier une attaque avec **✎**, ajouter une **Nouvelle attaque** qui n'est dans aucun plan, retirer des attaques avec **×**, ajouter les attaques du plan ouvert qui lui manquent, et le supprimer. Une attaque s'ouvre dans la fenêtre de l'attaque, sans temps et avec les groupes seulement sous **Cibles**. Rien n'est gardé tant que vous n'avez pas cliqué sur **Enregistrer**.
+- Un catalogue contient aussi des **séquences** (voir *Répéter des attaques et séquences* plus haut). **Nouveau catalogue depuis ce plan** prend les séquences du plan, sans vos joueurs. Dans votre propre catalogue, **Nouvelle séquence** en crée une, **✎** en modifie une, **×** en retire une, et un bouton ajoute les séquences du plan ouvert qui lui manquent. Les séquences d'un catalogue coché sont proposées dans la palette d'attaques, en pastilles et dans la petite boîte d'ajout, avec le nom du catalogue. **Garder une copie dans le plan**, sous **⋯** dans la palette, en fait une séquence du plan, pour la modifier.
 - Le catalogue de quelqu'un d'autre ne peut pas être modifié. **Enregistrer une copie** en fait le vôtre, privé, à modifier à votre guise.
 
 Supprimer votre compte supprime aussi vos catalogues, y compris les publics.
 
 ## La palette d'attaques et les pastilles d'attaques
 
-Quand un combat répète ses attaques, la palette les ajoute de nouveau sans la petite boîte d'ajout : choisissez une attaque une fois, puis double-cliquez sur la ligne du boss là où elle tombe.
+Quand un combat répète ses attaques, la palette les ajoute de nouveau sans la petite boîte d'ajout : choisissez une attaque une fois, puis double-cliquez sur la ligne du boss là où elle tombe.
 
-Ouvrez-la avec **Outils → Palette d'attaques**. Elle s'affiche dans le panneau latéral et y reste : sélectionnez quelque chose et le panneau l'affiche, fermez-le et la palette revient. **×** sur la palette, ou de nouveau **Outils → Palette d'attaques**, la masque.
+Ouvrez-la avec **Outils → Palette d'attaques**. Elle s'affiche dans le panneau latéral et y reste : sélectionnez quelque chose et le panneau l'affiche, fermez-le et la palette revient. **×** sur la palette, ou de nouveau **Outils → Palette d'attaques**, la masque.
 
 - **Dans ce plan** liste les attaques du plan par nom, une fois chacune, avec combien le plan en contient. **Des catalogues** liste les attaques des catalogues cochés que le plan n'a pas encore. À partir de neuf attaques, une ligne de recherche réduit les deux listes.
+- **Séquences** liste les séquences du plan, puis celles des catalogues cochés. Une séquence s'arme et se place comme une attaque : toute la suite, sa première attaque là où vous double-cliquez.
 - Cliquez sur une attaque pour activer l'outil **Tampon**. La barre du haut nomme l'attaque, et chaque double-clic sur la ligne du boss l'ajoute à ce moment, avec ses étiquettes, sa couleur et sa description. Ses dégâts bruts sont ceux de la dernière avant ce temps. Cliquez sur une autre attaque pour tamponner celle-là, ou sur la même pour arrêter. **Terminé** et **Esc** arrêtent aussi.
 - Pointez une attaque du plan pour entourer toutes ses copies sur la frise.
-- Faites un clic droit sur une attaque du plan, ou cliquez sur **⋯** dans sa ligne, pour agir sur toutes ses copies à la fois. **Sélectionner…** les sélectionne toutes. **Modifier…** ouvre la fenêtre de l'attaque sur la dernière copie, sans temps : ce que vous enregistrez va dans chaque copie, dégâts bruts compris, et chaque copie garde son temps. Une couleur en dessous colore toutes les copies, et le cercle barré leur retire leur couleur. Chacune de ces actions est une seule étape à annuler.
+- Faites un clic droit sur une attaque du plan, ou cliquez sur **⋯** dans sa ligne, pour agir sur toutes ses copies à la fois. **Sélectionner…** les sélectionne toutes. **Modifier…** ouvre la fenêtre de l'attaque sur la dernière copie, sans temps : ce que vous enregistrez va dans chaque copie, dégâts bruts compris, et chaque copie garde son temps. Une couleur en dessous colore toutes les copies, et le cercle barré leur retire leur couleur. Chacune de ces actions est une seule étape à annuler.
 
-**Pastilles d'attaques** sous **Affichage** dessine les mêmes attaques en une bande de pastilles au-dessus de la ligne du boss, pour ajouter des attaques pendant que le panneau latéral affiche autre chose. L'option est désactivée au départ. Une pastille fait ce que fait une ligne de la palette : cliquez dessus pour tamponner l'attaque, pointez-la pour entourer ses copies, faites un clic droit pour toutes ses copies. Les pastilles de même nom disent aussi qui l'attaque touche et sa source.
+**Pastilles d'attaques** sous **Affichage** dessine les mêmes attaques en une bande de pastilles au-dessus de la ligne du boss, pour ajouter des attaques pendant que le panneau latéral affiche autre chose. L'option est désactivée au départ. Une pastille fait ce que fait une ligne de la palette : cliquez dessus pour tamponner l'attaque, pointez-la pour entourer ses copies, faites un clic droit pour toutes ses copies. Les pastilles de même nom disent aussi qui l'attaque touche et sa source. Les séquences ont aussi leurs pastilles, après les attaques.
 
 ## Phases
 

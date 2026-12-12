@@ -43,6 +43,7 @@ namespace FightTimeLine.Controllers
          public string Game { get; init; }
          public long Reference { get; init; }
          public int AttackCount { get; init; }
+         public int SequenceCount { get; init; }
          public DateTimeOffset CreateDate { get; init; }
          public DateTimeOffset ModifiedDate { get; init; }
       }
@@ -83,6 +84,7 @@ namespace FightTimeLine.Controllers
                Game = s.Game,
                Reference = s.Reference,
                AttackCount = s.AttackCount,
+               SequenceCount = s.SequenceCount,
                CreateDate = s.CreateDate,
                ModifiedDate = s.ModifiedDate
             });
@@ -132,7 +134,8 @@ namespace FightTimeLine.Controllers
          if (catalog.IsPrivate && !IsOwner(catalog.UserName, name))
             return name == null ? Unauthorized() : Forbid();
 
-         return Json(Whole(catalog, name, AttackCatalogRules.Deserialize(catalog.Data)));
+         return Json(Whole(catalog, name, AttackCatalogRules.Deserialize(catalog.Data),
+            AttackCatalogRules.DeserializeSequences(catalog.Sequences)));
       }
 
       /// <summary>
@@ -147,7 +150,7 @@ namespace FightTimeLine.Controllers
          if (name == null)
             return Unauthorized();
 
-         var problem = AttackCatalogRules.Normalize(request, out var attacks);
+         var problem = AttackCatalogRules.Normalize(request, out var attacks, out var sequences);
          if (problem != null)
             return BadRequest(problem);
 
@@ -191,11 +194,13 @@ namespace FightTimeLine.Controllers
          catalog.IsPrivate = request.IsPrivate;
          catalog.Data = AttackCatalogRules.Serialize(attacks);
          catalog.AttackCount = attacks.Count;
+         catalog.Sequences = sequences.Count > 0 ? AttackCatalogRules.Serialize(sequences) : null;
+         catalog.SequenceCount = sequences.Count;
          catalog.ModifiedDate = now;
 
          await _dataContext.SaveChangesAsync().ConfigureAwait(false);
 
-         return Json(Whole(catalog, name, attacks));
+         return Json(Whole(catalog, name, attacks, sequences));
       }
 
       /// <summary>Removes the caller's own catalogs among those named; an administrator removes any.</summary>
@@ -257,6 +262,7 @@ namespace FightTimeLine.Controllers
             Game = row.Game,
             Reference = row.Reference,
             AttackCount = row.AttackCount,
+            SequenceCount = row.SequenceCount,
             Mine = mine,
             CanRemove = mine || isAdmin,
             CreateDate = row.CreateDate,
@@ -264,7 +270,8 @@ namespace FightTimeLine.Controllers
          };
       }
 
-      private static AttackCatalogData Whole(AttackCatalogEntity catalog, string name, List<CatalogAttack> attacks)
+      private static AttackCatalogData Whole(AttackCatalogEntity catalog, string name, List<CatalogAttack> attacks,
+         List<CatalogSequence> sequences)
       {
          return new AttackCatalogData
          {
@@ -275,6 +282,7 @@ namespace FightTimeLine.Controllers
             Game = catalog.Game,
             Reference = catalog.Reference,
             Attacks = attacks,
+            Sequences = sequences.Count > 0 ? sequences : null,
             Mine = IsOwner(catalog.UserName, name),
             CreateDate = catalog.CreateDate,
             ModifiedDate = catalog.ModifiedDate

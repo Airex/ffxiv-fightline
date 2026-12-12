@@ -1,0 +1,92 @@
+<div class="repeat" (keydown.escape)="cancel()">
+  <header class="hero">
+    <span class="hero-icon"><i nz-icon nzType="retweet" aria-hidden="true"></i></span>
+    <div class="hero-text">
+      <h3 class="hero-title">{{ "dialog.repeatAttacks.title" | translate }}</h3>
+      <p class="hero-sub">
+        @if (subject.count === 1) {
+          {{ "dialog.repeatAttacks.subjectOne" | translate: { name: subject.name, time: subject.from } }}
+        } @else {
+          {{ "dialog.repeatAttacks.subjectMany" | translate: { count: subject.count, from: subject.from, to: subject.to } }}
+        }
+      </p>
+    </div>
+  </header>
+
+  <div class="modes" role="radiogroup" [attr.aria-label]="'dialog.repeatAttacks.how' | translate">
+    <div class="mode" [class.on]="form.kind === 'every'">
+      <label class="mode-head">
+        <input type="radio" name="repeat-kind" [checked]="form.kind === 'every'" (change)="choose('every')" />
+        <span>{{ "dialog.repeatAttacks.every" | translate }}</span>
+      </label>
+      <div class="mode-fields">
+        <div class="field">
+          <label class="label" for="repeat-interval">{{ "dialog.repeatAttacks.interval" | translate }}</label>
+          <input nz-input id="repeat-interval" class="time" autocomplete="off" inputmode="numeric" [ngModel]="form.interval"
+            (ngModelChange)="onInterval($event)" (focus)="choose('every')" (keydown.enter)="onEnter($event)"
+            [nzStatus]="submitted && form.kind === 'every' && problem === 'intervalRequired' ? 'error' : ''"
+            aria-describedby="repeat-note" />
+        </div>
+        <div class="field">
+          <label class="label" for="repeat-count">{{ "dialog.repeatAttacks.count" | translate }}</label>
+          <input nz-input id="repeat-count" class="count" type="number" min="1" [max]="maxRuns" step="1" [(ngModel)]="form.count"
+            (focus)="choose('every')" (keydown.enter)="onEnter($event)"
+            [nzStatus]="submitted && form.kind === 'every' && (problem === 'countRequired' || problem === 'tooManyRuns') ? 'error' : ''"
+            aria-describedby="repeat-note" />
+        </div>
+      </div>
+      <p class="mode-hint">
+        @if (fromPlan && form.kind === 'every') {
+          <i nz-icon nzType="bulb" aria-hidden="true"></i>
+          {{ "dialog.repeatAttacks.fromPlan" | translate: { name: subject.name, interval: form.interval } }}
+        } @else {
+          {{ "dialog.repeatAttacks.intervalHint" | translate }}
+        }
+      </p>
+    </div>
+
+    <div class="mode" [class.on]="form.kind === 'at'">
+      <label class="mode-head">
+        <input type="radio" name="repeat-kind" [checked]="form.kind === 'at'" (change)="choose('at')" />
+        <span>{{ "dialog.repeatAttacks.once" | translate }}</span>
+      </label>
+      <div class="mode-fields">
+        <div class="field">
+          <label class="label" for="repeat-time">{{ "dialog.repeatAttacks.time" | translate }}</label>
+          <input nz-input id="repeat-time" class="time" autocomplete="off" inputmode="numeric" [(ngModel)]="form.time"
+            (focus)="choose('at')" (keydown.enter)="onEnter($event)"
+            [nzStatus]="submitted && form.kind === 'at' && (problem === 'timeRequired' || problem === 'sameTime') ? 'error' : ''"
+            aria-describedby="repeat-note" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="preview" id="repeat-note" aria-live="polite" [class.bad]="!preview && submitted">
+    @if (preview; as p) {
+      <i nz-icon nzType="plus-circle" aria-hidden="true"></i>
+      <span>
+        {{ "dialog.repeatAttacks.preview" | translate: { attacks: p.attacks, starts: p.starts.join(", ") } }}
+        @if (p.more) {
+          {{ "dialog.repeatAttacks.more" | translate: { count: p.more } }}
+        }
+        @if (p.existing) {
+          <span class="aside">{{ "dialog.repeatAttacks.existing" | translate: { count: p.existing } }}</span>
+        }
+        @if (p.dropped) {
+          <span class="warning">{{ "dialog.repeatAttacks.dropped" | translate: { count: p.dropped } }}</span>
+        }
+      </span>
+    } @else {
+      <i nz-icon nzType="info-circle" aria-hidden="true"></i>
+      <span [class.error]="submitted">{{ "dialog.repeatAttacks.problem." + problem | translate: { maxRuns: maxRuns, maxAttacks: maxAttacks } }}</span>
+    }
+  </div>
+
+  <div *nzModalFooter class="footer">
+    <button nz-button type="button" (click)="cancel()">{{ "dialog.cancel" | translate }}</button>
+    <button nz-button nzType="primary" type="button" [disabled]="submitted && !!problem" (click)="repeat()">
+      <span>{{ "dialog.repeatAttacks.ok" | translate }}</span>
+    </button>
+  </div>
+</div>

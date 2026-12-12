@@ -43,3 +43,18 @@ describe("SingleAttackComponent: healing needed", () => {
     expect(panel(p, "Second").healing).toBeUndefined();
   });
 });
+
+describe("SingleAttackComponent: its actions", () => {
+  it("asks to copy the attack, and to repeat it", () => {
+    const p = play(job("WAR", hp(100000)), boss("00:10", "Raidwide", aoe, damage(50000)));
+    const attack = p.holders.bossAttacks.getByName("Raidwide")[0];
+    const dispatch = jest.fn();
+    const data = { items: [attack], mode: "default", refresh: new Subject<void>() } as unknown as SidepanelParams;
+    const view = new SingleAttackComponent({ holders: p.holders, presenter: { fightLevel: 100, view: {}, filter: {} } } as never, { dispatch } as never, data);
+
+    view.copy();
+    view.repeat();
+
+    expect(dispatch.mock.calls).toEqual([["attackCopy", [attack.id]], ["attacksRepeat", [attack.id]]]);
+  });
+});

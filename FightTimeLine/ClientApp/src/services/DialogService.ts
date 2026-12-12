@@ -15,6 +15,8 @@ import { BOX_WIDTH, BoxPoint, boxPosition } from "../dialogs/quickAttackDialog/q
 import type { BossSaveDialogData } from "../dialogs/bossSaveDialog/bossSave.model";
 import type { AutoPlanDialogData } from "../dialogs/autoPlanDialog/autoPlan.model";
 import type { AttackCatalogsData } from "../dialogs/attackCatalogsDialog/attackCatalogs.model";
+import type { RepeatAttacksData, RepeatAttacksResult } from "../dialogs/repeatAttacksDialog/repeatAttacks.model";
+import type { AttackSequenceData, AttackSequenceResult, SequenceDefinition } from "../dialogs/attackSequenceDialog/attackSequence.model";
 import type { IChangeNote } from "./changeNotes.service";
 import type { TableTemplate } from "../pages/fightline/menu/menu.model";
 import type { IGoogleRegisterDialogData } from "../dialogs/googleRegisterDialog/googleRegisterDialog.component";
@@ -29,11 +31,15 @@ import { loadPageStyles } from "../helpers/pageStyles";
 import { isHitTag } from "../core/HitPattern";
 import { AttackCatalogService } from "./AttackCatalogService";
 import { catalogAttackOf, ICatalogAttack } from "../core/AttackCatalogs";
+import { definitionOf } from "../core/AttackLibrary";
+import { AttackSequence, SEQUENCE_LIMITS } from "../core/AttackSequences";
+import type { PlacedSequence } from "../core/Plan/PlanContext";
 
 // Each dialog is loaded when it is first opened, with the styles of the ng-zorro components of
 // pages and dialogs: none of them is needed to show the home page.
 const dialogs = {
   attackCatalogs: () => import("../dialogs/attackCatalogsDialog/attackCatalogsDialog.component").then((m) => m.AttackCatalogsDialogComponent),
+  attackSequence: () => import("../dialogs/attackSequenceDialog/attackSequenceDialog.component").then((m) => m.AttackSequenceDialogComponent),
   autoPlan: () => import("../dialogs/autoPlanDialog/autoPlanDialog.component").then((m) => m.AutoPlanDialogComponent),
   bossAttack: () => import("../dialogs/bossAttackDialog/bossAttackDialog.component").then((m) => m.BossAttackDialogComponent),
   bossSave: () => import("../dialogs/bossSaveDialog/bossSaveDialog.component").then((m) => m.BossSaveDialogComponent),
@@ -50,6 +56,7 @@ const dialogs = {
   login: () => import("../dialogs/loginDialog/loginDialog.component").then((m) => m.LoginDialogComponent),
   quickAttack: () => import("../dialogs/quickAttackDialog/quickAttackDialog.component").then((m) => m.QuickAttackDialogComponent),
   register: () => import("../dialogs/registerDialog/registerDialog.component").then((m) => m.RegisterDialogComponent),
+  repeatAttacks: () => import("../dialogs/repeatAttacksDialog/repeatAttacksDialog.component").then((m) => m.RepeatAttacksDialogComponent),
   settings: () => import("../dialogs/settingsDialog/settingsDialog.component").then((m) => m.SettingsDialogComponent),
   tableView: () => import("../dialogs/tableViewDialog/tableViewDialog.component").then((m) => m.TableViewDialogComponent),
   whatsNew: () => import("../dialogs/whatsNewDialog/whatsNewDialog.component").then((m) => m.WhatsNewDialogComponent),
@@ -251,10 +258,15 @@ export class DialogService {
 
   /**
    * The quick add box for a boss attack at the time, opened at the point of the page (the
-   * pointer), or at the top of the page without one. Resolves to the attack to add, or to
-   * nothing when the box or the attack dialog it led to ("More") was dismissed.
+   * pointer), or at the top of the page without one. Resolves to the attack to add, or to the
+   * sequence chosen in the box with the time of its first attack, or to nothing when the box
+   * or the attack dialog it led to ("More") was dismissed.
    */
-  async newBossAttack(offset: TimeOffset, plan: BossAttackDialogPlan, point?: BoxPoint): Promise<IBossAbility | undefined> {
+  async newBossAttack(
+    offset: TimeOffset,
+    plan: BossAttackDialogPlan,
+    point?: BoxPoint
+  ): Promise<{ attack?: IBossAbility; sequence?: PlacedSequence } | undefined> {
     const place = point && boxPosition(point, { width: window.innerWidth, height: window.innerHeight });
     const quick = await this.result<QuickAttackData, QuickAttackResult>(dialogs.quickAttack, {
       nzTitle: null,
@@ -275,16 +287,20 @@ export class DialogService {
         players: playersOf(plan),
         // the box opens at once and lists them when they are read
         catalogs: plan.bossRef ? this.catalogs.sources(plan.bossRef) : undefined,
+        sequences: plan.holders.sequences,
       },
     });
     if (!quick) {
       return undefined;
     }
+    if ("sequence" in quick) {
+      return { sequence: { attacks: quick.sequence.attacks, offset: quick.offset } };
+    }
     if (!quick.more) {
-      return quick.attack;
+      return { attack: quick.attack };
     }
     return new Promise((resolve) =>
-      this.openBossAttackAddDialog(quick.attack, plan, (result) => resolve(result?.data), { draft: true })
+      this.openBossAttackAddDialog(quick.attack, plan, (result) => resolve(result ? { attack: result.data } : undefined), { draft: true })
     );
   }
 
@@ -365,7 +381,84 @@ export class DialogService {
     return result ? catalogAttackOf(result.data) : undefined;
   }
 
-  /** Names and saves a new boss template: resolves to its name, or undefined when cancelled. */
+  /**
+   * Asks how the boss attacks are repeated later in the fight. Resolves to the rule, or to
+   * nothing when the dialog was dismissed.
+   */
+  openRepeatAttacks(data: RepeatAttacksData): Promise<RepeatAttacksResult | undefined> {
+    return this.result<RepeatAttacksData, RepeatAttacksResult>(dialogs.repeatAttacks, {
+      nzTitle: null,
+      nzWidth: 460,
+      // the dialog puts the cursor in the time between runs itself
+      nzAutofocus: null,
+      nzData: data,
+    });
+  }
+
+  /**
+   * The dialog of a sequence of boss attacks: its name and its attacks. Resolves to the
+   * sequence as it is to be kept, or to nothing when the dialog was dismissed.
+   */
+  openAttackSequence(data: AttackSequenceData): Promise<AttackSequenceResult | undefined> {
+    return this.result<AttackSequenceData, AttackSequenceResult>(dialogs.attackSequence, {
+      nzTitle: null,
+      nzWidth: 560,
+      // the dialog selects the name itself
+      nzAutofocus: null,
+      nzData: data,
+    });
+  }
+
+  /**
+   * The dialog of a sequence of the plan: its attacks can hit the plan's players and are
+   * changed in the attack dialog.
+   * @param others the plan's other sequences
+   */
+  openPlanSequence(
+    sequence: AttackSequence,
+    options: { isNew: boolean; others: readonly AttackSequence[] },
+    plan: BossAttackDialogPlan
+  ): Promise<AttackSequenceResult | undefined> {
+    return this.openAttackSequence({
+      sequence,
+      isNew: options.isNew,
+      others: options.others,
+      room: options.others.length < SEQUENCE_LIMITS.sequences,
+      players: playersOf(plan),
+      editAttack: (attack) => this.openSequenceAttack(attack, plan),
+    });
+  }
+
+  /**
+   * The attack dialog on an attack of a plan's sequence, or on a new one without `attack`:
+   * without a time, a sync rule and phases, as the sequence gives the time. The name of a new
+   * one offers the plan's attacks to fill it in from. Resolves to the attack as a sequence
+   * keeps it, or to nothing when it was cancelled or saved unchanged.
+   */
+  async openSequenceAttack(attack: SequenceDefinition | null, plan: BossAttackDialogPlan): Promise<SequenceDefinition | undefined> {
+    const result = await this.result<BossAttackDialogData, BossAttackDialogResult>(dialogs.bossAttack, {
+      nzTitle: null,
+      nzWidth: 640,
+      // the dialog puts the cursor in the name itself
+      nzAutofocus: null,
+      nzData: {
+        // the dialog works on an attack with a time: one it does not show, and that is dropped after
+        attack: { ...(attack || {}), offset: "00:00" } as IBossAbility,
+        isNew: !attack,
+        noTime: true,
+        tags: plan.presenter.tags.filter((t) => !isHitTag(t)),
+        players: playersOf(plan),
+        planAttacks: attack ? [] : plan.holders.bossAttacks.getAll().map((a) => a.attack),
+        catalogs: !attack && plan.bossRef ? this.catalogs.ready(plan.bossRef) : [],
+        attackNames: [],
+        phases: [],
+        sameName: 0,
+        sync: false,
+      },
+    });
+    return result ? definitionOf(result.data) : undefined;
+  }
+
   /** Auto-plan: settings, a Plan button that applies at once, and what it did. */
   openAutoPlan(data: AutoPlanDialogData): Promise<void> {
     return this.result<AutoPlanDialogData, void>(dialogs.autoPlan, {

@@ -1,5 +1,6 @@
 import { DamageType, IBossAbility } from "../../core/Models";
-import { entryOf, filterPalette, paletteOf, sharedNames } from "./attackPalette.model";
+import { AttackSequence } from "../../core/AttackSequences";
+import { emptyPalette, entryOf, filterPalette, paletteOf, sharedNames } from "./attackPalette.model";
 
 const attack = (id: string, name: string, offset: string, more: Partial<IBossAbility> = {}) => ({
   id,
@@ -44,8 +45,34 @@ describe("attackPalette.model", () => {
     });
 
     it("is empty for a plan without named attacks", () => {
-      expect(paletteOf([attack("x", " ", "00:10")], [])).toEqual({ plan: [], catalog: [] });
+      expect(paletteOf([attack("x", " ", "00:10")], [])).toEqual({ plan: [], catalog: [], sequences: [] });
+      expect(emptyPalette()).toEqual({ plan: [], catalog: [], sequences: [] });
     });
+
+    it("lists the plan's sequences, then those of the picked catalogs", () => {
+      const own: AttackSequence = { id: "s1", name: "Opening", attacks: [{ at: 0, attack: { name: "Akh Rhai" } }, { at: 10, attack: { name: "Akh Morn" } }] };
+      const theirs = { id: "c2", name: "Bob's", attacks: [], sequences: [{ name: "Adds", attacks: [{ at: 0, attack: { name: "Add spawn" } }] }] };
+
+      const palette = paletteOf(plan, [...catalogs, theirs], [own]);
+
+      expect(palette.sequences.map((s) => [s.key, s.name, s.catalog, s.sequence.attacks.length])).toEqual([
+        ["sequence:s1", "Opening", undefined, 2],
+        ["sequence:c2:0", "Adds", "Bob's", 1],
+      ]);
+    });
+  });
+
+  it("finds sequences by a part of their name, or of the name of one of their attacks", () => {
+    const sequences: AttackSequence[] = [
+      { id: "s1", name: "Opening", attacks: [{ at: 0, attack: { name: "Akh Rhai" } }] },
+      { id: "s2", name: "Adds", attacks: [{ at: 0, attack: { name: "Add spawn" } }, { at: 5, attack: { name: "Twin Fury" } }] },
+    ];
+    const palette = paletteOf(plan, [], sequences);
+
+    expect(filterPalette(palette, "open").sequences.map((s) => s.name)).toEqual(["Opening"]);
+    expect(filterPalette(palette, "FURY").sequences.map((s) => s.name)).toEqual(["Adds"]);
+    expect(filterPalette(palette, "giga").sequences).toEqual([]);
+    expect(filterPalette(palette, " ").sequences).toHaveLength(2);
   });
 
   it("finds attacks by a part of their name", () => {

@@ -4,6 +4,7 @@ import * as Holders from "./Holders";
 import { JobMap, BossAttackMap, AbilityUsageMap } from "./Maps";
 import { ExportAbility, ExportData, ExportDataData } from "./ExportModels";
 import type { AutoPlanPlanData } from "./Survival/AutoPlanSettings";
+import type { AttackSequence } from "./AttackSequences";
 import { templateTargets } from "./HitPattern";
 
 export class SerializeController {
@@ -111,6 +112,7 @@ export class SerializeController {
       shieldsCarryOver: this.holders.shieldsCarryOver,
       fromPrivateReport: this.holders.fromPrivateReport || undefined,
       autoPlan: this.holders.autoPlan || undefined,
+      sequences: this.holders.sequences.length ? this.holders.sequences : undefined,
       jobs: this.serializeJobs(),
       abilityMaps: abilitymaps,
       abilities,
@@ -306,6 +308,8 @@ export interface IFightSerializeData {
   fromPrivateReport?: boolean;
   /** The settings the plan was last auto-planned with; missing when it never was. */
   autoPlan?: AutoPlanPlanData;
+  /** The plan's sequences of boss attacks; missing when it has none. */
+  sequences?: AttackSequence[];
   // Id of the last command of the fight that is in the saved data: the commands stored
   // after it are executed on top when the fight is loaded. Fights saved by older versions
   // do not have it: for them it is the commands stored after the time of the save.

@@ -38,7 +38,10 @@ describe("AttackPaletteComponent", () => {
     sources = [];
     palette = new AttackPaletteService({ ready: () => sources, sources: () => Promise.resolve(sources) } as unknown as AttackCatalogService);
     palette.boss = () => 93;
-    seen = { paletteArm: [], paletteMark: [], similarAllClick: [], attacksEditAll: [], attacksSetColor: [], attackCatalogsOpen: [] };
+    seen = {
+      paletteArm: [], paletteMark: [], similarAllClick: [], attacksEditAll: [], attacksSetColor: [], attackCatalogsOpen: [],
+      sequenceEdit: [], sequenceRemove: [], sequenceKeep: [],
+    };
     (Object.keys(seen) as (keyof DispatcherPayloads)[]).forEach((name) => dispatcher.on(name).subscribe((payload) => seen[name].push(payload)));
   });
 
@@ -160,5 +163,92 @@ describe("AttackPaletteComponent", () => {
 
     expect(names(view.shown.plan)).toEqual(["Beta", "Eta", "Theta", "Zeta"]);
     expect(view.total).toBe(9);
+  });
+
+  describe("sequences", () => {
+    const opening = { id: "s1", name: "Opening", attacks: [{ at: 0, attack: { name: "Akh Rhai" } }, { at: 10, attack: { name: "Akh Morn" } }, { at: 42, attack: { name: "Akh Rhai" } }] };
+
+    it("lists the plan's sequences, and those of the catalogs once they are read", async () => {
+      controller.attacks.putSequence(opening);
+      sources = [{ id: "c1", name: "Alice's", attacks: [], sequences: [{ name: "Adds", attacks: [{ at: 0, attack: { name: "Add spawn" } }] }] }];
+
+      const view = open();
+      await Promise.resolve();
+      await Promise.resolve();
+
+      expect(view.shown.sequences.map((s) => [s.name, s.catalog])).toEqual([["Opening", undefined], ["Adds", "Alice's"]]);
+    });
+
+    it("follows the plan when a sequence is kept or removed", () => {
+      const view = open();
+
+      controller.attacks.putSequence(opening);
+      refresh.next();
+      expect(view.shown.sequences.map((s) => s.name)).toEqual(["Opening"]);
+
+      controller.attacks.removeSequence("s1");
+      refresh.next();
+      expect(view.shown.sequences).toEqual([]);
+    });
+
+    it("says how long a sequence is and which attacks it has, each once", () => {
+      controller.attacks.putSequence(opening);
+      const [sequence] = open().shown.sequences;
+
+      expect(open().lengthOf(sequence)).toBe("0:42");
+      expect(open().namesOf(sequence)).toBe("Akh Rhai, Akh Morn");
+    });
+
+    it("counts sequences for the search, and finds them by it", () => {
+      for (let i = 0; i < 9; i++) {
+        controller.attacks.putSequence({ ...opening, id: "s" + i, name: "Sequence " + i });
+      }
+      const view = open();
+
+      expect(view.searchable).toBe(true);
+      view.onQuery("sequence 4");
+      expect(view.shown.sequences.map((s) => s.name)).toEqual(["Sequence 4"]);
+    });
+
+    it("arms a sequence for the Stamp tool, and lets go of it on a second click", () => {
+      controller.attacks.putSequence(opening);
+      const view = open();
+      const [sequence] = view.shown.sequences;
+
+      view.toggleSequence(sequence);
+      palette.arm(sequence);
+      view.toggleSequence(sequence);
+
+      expect(view.armedKey).toBe("sequence:s1");
+      expect(view.armedName).toBe("Opening");
+      expect(seen.paletteArm).toEqual([sequence, null]);
+    });
+
+    it("asks the page to change, delete and keep a sequence", () => {
+      controller.attacks.putSequence(opening);
+      const view = open();
+      const [sequence] = view.shown.sequences;
+
+      view.editSequence(sequence);
+      view.keepSequence(sequence);
+      view.removeSequence(sequence);
+
+      expect(seen.sequenceEdit).toEqual(["s1"]);
+      expect(seen.sequenceKeep).toEqual([sequence.sequence]);
+      expect(seen.sequenceRemove).toEqual(["s1"]);
+      expect(seen.paletteArm).toEqual([]);
+    });
+
+    it("lets go of a sequence that is armed before it is deleted", () => {
+      controller.attacks.putSequence(opening);
+      const view = open();
+      const [sequence] = view.shown.sequences;
+      palette.arm(sequence);
+
+      view.removeSequence(sequence);
+
+      expect(seen.paletteArm).toEqual([null]);
+      expect(seen.sequenceRemove).toEqual(["s1"]);
+    });
   });
 });

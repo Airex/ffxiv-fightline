@@ -106,6 +106,7 @@ export function openAttackCatalogs(
   return dialogs.openAttackCatalogs({
     bossRef: bossRefOf(controller.data.boss),
     planAttacks: holders.bossAttacks.getAll().map((a) => a.attack),
+    planSequences: holders.sequences,
     fromPrivateReport: controller.fromPrivateReport,
     setBoss: (ref) =>
       controller.updateBoss({

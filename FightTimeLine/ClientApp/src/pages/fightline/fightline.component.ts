@@ -57,7 +57,7 @@ import {
 } from "src/services";
 import { FightHubService } from "src/services/FightHubService";
 import { AttackPaletteService } from "src/services/AttackPaletteService";
-import { KnownAttack } from "src/core/AttackLibrary";
+import { KnownSequence, Stampable } from "src/core/AttackSequences";
 import { AttackStripComponent } from "src/components/attackPalette/attackStrip.component";
 import { FightSyncService } from "src/services/FightSyncService";
 import { calculateMitigationForAllAttacks } from "src/core/Defensives/functions";
@@ -274,8 +274,8 @@ export class FightLineComponent implements OnInit, OnDestroy {
     return this.palette.armed?.key || null;
   }
 
-  /** Arms the attack for the Stamp tool and turns the tool on; with none, turns it off. */
-  armStamp(known: KnownAttack | null): void {
+  /** Arms the attack, or the sequence, for the Stamp tool and turns the tool on; with none, turns it off. */
+  armStamp(known: Stampable | null): void {
     this.palette.arm(known);
     if (known) {
       this.toolsManager.setActive("Stamp");
@@ -284,15 +284,26 @@ export class FightLineComponent implements OnInit, OnDestroy {
     }
   }
 
-  /** A chip was clicked: its attack is armed, and the armed one is let go. */
-  toggleStamp(known: KnownAttack): void {
+  /** A chip was clicked: its attack or sequence is armed, and the armed one is let go. */
+  toggleStamp(known: Stampable): void {
     this.armStamp(known.key === this.armedKey ? null : known);
   }
 
-  /** Selects these boss attacks on the timeline and shows them in the side panel. */
+  /** Deletes the plan's sequence; when it is the one armed, it is let go first. */
+  removeSequence(sequence: KnownSequence): void {
+    if (sequence.key === this.armedKey) {
+      this.armStamp(null);
+    }
+    this.fightLineController.attacks.removeSequence(sequence.sequence.id);
+  }
+
+  /**
+   * Selects these boss attacks on the timeline and shows them in the side panel, which opens
+   * for them when it was closed: a chip's "Select all" is used without the panel too.
+   */
   selectAttacks(ids: string[]): void {
     this.planArea.selectBossAttacks(ids);
-    this.sidepanel.setItems(this.fightLineController.items.getItems(ids));
+    this.setSidePanel({ items: ids });
   }
 
   /** Shows the attack palette or hides it: from the Tools panel, or by the close button of the palette. */
@@ -691,9 +702,12 @@ export class FightLineComponent implements OnInit, OnDestroy {
       {
         openBossAttackAddDialog: this.openBossAttackAddDialog.bind(this),
         newBossAttack: (offset, point, callBack) =>
-          this.dialogService.newBossAttack(offset, this.attackDialogPlan, point).then(callBack),
+          this.dialogService.newBossAttack(offset, this.attackDialogPlan, point).then((added) => callBack(added?.attack, added?.sequence)),
         editBossAttacks: (attack, copies, callBack) =>
           this.dialogService.openBossAttackAddDialog(attack, this.attackDialogPlan, (result) => callBack(result?.data), { copies }),
+        repeatAttacks: (attacks, others, callBack) => this.dialogService.openRepeatAttacks({ attacks, others }).then(callBack),
+        editSequence: (sequence, options, callBack) =>
+          this.dialogService.openPlanSequence(sequence, options, this.attackDialogPlan).then(callBack),
       },
       this.gameService,
       this.settingsService,

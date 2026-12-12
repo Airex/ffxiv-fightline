@@ -194,3 +194,37 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* a sequence: its name, then how many attacks it has, how long it is and which they are */
+.qa-seq {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.qa-seq-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.qa-seq-meta {
+  display: flex;
+  font-size: 12px;
+  gap: 8px;
+  min-width: 0;
+  opacity: 0.65;
+}
+
+.qa-seq-names {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.qa-seq-catalog {
+  flex: none;
+  font-size: 12px;
+  opacity: 0.65;
+}

@@ -12,15 +12,19 @@ import { VisStorageService } from "../../services/VisStorageService";
 import { AreaComponent } from "../area/area.component";
 import { KnownAttackComponent, KnownAttackPlayer } from "../knownAttack/knownAttack.component";
 import { ISidePanelComponent, SIDEPANEL_DATA, SidepanelParams } from "../sidepanel/ISidePanelComponent";
+import { formatSeconds } from "../../core/AttackRepeat";
+import { KnownSequence, sequenceLength } from "../../core/AttackSequences";
 import { AttackCopiesMenuComponent } from "./attackCopiesMenu.component";
-import { entryOf, filterPalette, Palette, PaletteEntry, paletteOf, SEARCH_FROM } from "./attackPalette.model";
+import { emptyPalette, entryOf, filterPalette, Palette, PaletteEntry, paletteOf, SEARCH_FROM } from "./attackPalette.model";
+import { SequenceMenuComponent } from "./sequenceMenu.component";
 
 /**
  * The attack palette, in the side panel while nothing is selected (Tools → Attack palette):
- * the plan's attacks, each once, and those of the catalogs picked for its boss. A click arms
- * an attack: the Stamp tool then adds it wherever the boss row is double-clicked. Pointing at
- * an attack marks its copies on the timeline, and its menu changes them all at once. The page
- * does all of it: the palette says what was asked through the dispatcher.
+ * the plan's attacks, each once, those of the catalogs picked for its boss, and the sequences
+ * of both. A click arms an attack or a sequence: the Stamp tool then adds it wherever the boss
+ * row is double-clicked. Pointing at an attack marks its copies on the timeline, and its menu
+ * changes them all at once. The page does all of it: the palette says what was asked through
+ * the dispatcher.
  */
 @Component({
   selector: "attackPalette",
@@ -30,6 +34,7 @@ import { entryOf, filterPalette, Palette, PaletteEntry, paletteOf, SEARCH_FROM }
   imports: [
     AreaComponent,
     AttackCopiesMenuComponent,
+    SequenceMenuComponent,
     FormsModule,
     KnownAttackComponent,
     NzIconDirective,
@@ -43,10 +48,11 @@ import { entryOf, filterPalette, Palette, PaletteEntry, paletteOf, SEARCH_FROM }
 })
 export class AttackPaletteComponent implements OnDestroy, ISidePanelComponent {
   @ViewChild(AttackCopiesMenuComponent) private menu?: AttackCopiesMenuComponent;
+  @ViewChild(SequenceMenuComponent) private sequenceMenu?: SequenceMenuComponent;
 
-  /** Every attack of the palette, and those the search leaves. */
-  all: Palette = { plan: [], catalog: [] };
-  shown: Palette = { plan: [], catalog: [] };
+  /** Every attack and sequence of the palette, and those the search leaves. */
+  all: Palette = emptyPalette();
+  shown: Palette = emptyPalette();
   query = "";
   players: KnownAttackPlayer[] = [];
 
@@ -84,7 +90,7 @@ export class AttackPaletteComponent implements OnDestroy, ISidePanelComponent {
   }
 
   get total(): number {
-    return this.all.plan.length + this.all.catalog.length;
+    return this.all.plan.length + this.all.catalog.length + this.all.sequences.length;
   }
 
   get searchable(): boolean {
@@ -96,7 +102,8 @@ export class AttackPaletteComponent implements OnDestroy, ISidePanelComponent {
     this.players = holders.jobs.getAll().map((j) => ({ id: j.id, name: j.actorName || j.translated || j.job.name }));
     this.all = paletteOf(
       holders.bossAttacks.getAll().map((a) => ({ id: a.id, attack: a.attack })),
-      this.palette.catalogs
+      this.palette.catalogs,
+      holders.sequences
     );
     this.applyQuery();
     if (this.pointed) {
@@ -141,6 +148,41 @@ export class AttackPaletteComponent implements OnDestroy, ISidePanelComponent {
 
   openMenu(event: MouseEvent, entry: PaletteEntry): void {
     this.menu?.open(event, entry);
+  }
+
+  /** Arms the sequence for the Stamp tool; the armed one is let go. */
+  toggleSequence(sequence: KnownSequence): void {
+    this.dispatcher.dispatch("paletteArm", sequence.key === this.armedKey ? null : sequence);
+  }
+
+  /** How long the sequence takes, from its first attack to its last: "0:42". */
+  lengthOf(sequence: KnownSequence): string {
+    return formatSeconds(sequenceLength(sequence.sequence));
+  }
+
+  /** The names of the sequence's attacks in their order, each once: what tells sequences apart at a glance. */
+  namesOf(sequence: KnownSequence): string {
+    return [...new Set(sequence.sequence.attacks.map((a) => a.attack.name))].join(", ");
+  }
+
+  openSequenceMenu(event: MouseEvent, sequence: KnownSequence): void {
+    this.sequenceMenu?.open(event, sequence);
+  }
+
+  editSequence(sequence: KnownSequence): void {
+    this.dispatcher.dispatch("sequenceEdit", sequence.sequence.id);
+  }
+
+  removeSequence(sequence: KnownSequence): void {
+    if (sequence.key === this.armedKey) {
+      this.dispatcher.dispatch("paletteArm", null);
+    }
+    this.dispatcher.dispatch("sequenceRemove", sequence.sequence.id);
+  }
+
+  /** Keeps the catalog's sequence in the plan, where it can be changed. */
+  keepSequence(sequence: KnownSequence): void {
+    this.dispatcher.dispatch("sequenceKeep", sequence.sequence);
   }
 
   selectAll(ids: string[]): void {

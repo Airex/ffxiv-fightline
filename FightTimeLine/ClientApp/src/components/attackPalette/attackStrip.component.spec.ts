@@ -104,4 +104,40 @@ describe("AttackStripComponent", () => {
 
     expect(marks).toEqual([[m1], []]);
   });
+
+  describe("sequences", () => {
+    const opening = { id: "s1", name: "Opening", attacks: [{ at: 0, attack: { name: "Akh Rhai" } }, { at: 10, attack: { name: "Akh Morn" } }, { at: 42, attack: { name: "Akh Rhai" } }] };
+
+    it("has a chip for each sequence of the plan, and lists them again when the plan changes", () => {
+      const { strip } = open();
+      expect(strip.palette.sequences).toEqual([]);
+
+      controller.attacks.putSequence(opening);
+      strip.version = 1;
+
+      expect(strip.palette.sequences.map((s) => [s.key, s.name])).toEqual([["sequence:s1", "Opening"]]);
+      expect(strip.empty).toBe(false);
+      expect(strip.namesOf(strip.palette.sequences[0])).toBe("Akh Rhai, Akh Morn, Akh Rhai");
+    });
+
+    it("has chips for the sequences of the picked catalogs, when they are read", () => {
+      const { strip } = open();
+
+      palette.catalogs = [{ id: "c1", name: "Alice's", attacks: [], sequences: [{ name: "Adds", attacks: [{ at: 0, attack: { name: "Add spawn" } }] }] }];
+      palette.changed.next();
+
+      expect(strip.palette.sequences.map((s) => [s.name, s.catalog])).toEqual([["Adds", "Alice's"]]);
+    });
+
+    it("says which sequence was clicked", () => {
+      controller.attacks.putSequence(opening);
+      const { strip } = open();
+      const added: unknown[] = [];
+      strip.add.subscribe((stampable) => added.push(stampable));
+
+      strip.add.emit(strip.palette.sequences[0]);
+
+      expect(added).toEqual([strip.palette.sequences[0]]);
+    });
+  });
 });

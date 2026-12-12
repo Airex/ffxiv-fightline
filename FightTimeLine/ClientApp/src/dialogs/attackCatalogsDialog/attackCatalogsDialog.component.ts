@@ -19,6 +19,15 @@ import { KnownAttackComponent } from "../../components/knownAttack/knownAttack.c
 import { CATALOG_LIMITS, catalogAttacksOf, catalogProblem, knownOf, MAX_PICKED, missingFrom, withAttack } from "../../core/AttackCatalogs";
 import { ICatalogAttack } from "../../core/AttackCatalogs";
 import { KnownAttack } from "../../core/AttackLibrary";
+import { formatSeconds } from "../../core/AttackRepeat";
+import {
+  CatalogSequence,
+  catalogSequenceOf,
+  missingSequences,
+  sequenceLength,
+  sequenceNamed,
+  withCatalogSequence,
+} from "../../core/AttackSequences";
 import { Encounter } from "../../core/FFLogs";
 import { CustomScrollDirective } from "../../helpers/customScroll.directive";
 import { AttackCatalogService } from "../../services/AttackCatalogService";
@@ -111,6 +120,8 @@ export class AttackCatalogsDialogComponent implements OnInit, AfterViewInit, OnD
   attacks: KnownAttack[] = [];
   /** How many attacks of the plan the catalog shown lacks. */
   missing = 0;
+  /** How many sequences of the plan the catalog shown lacks. */
+  missingRuns = 0;
   saving = false;
   removing = false;
   /** Why the last save did not happen, as the end of a text key. */
@@ -320,7 +331,7 @@ export class AttackCatalogsDialogComponent implements OnInit, AfterViewInit, OnD
   show(row: { id: string }): void {
     this.detailSubscription?.unsubscribe();
     this.problem = null;
-    this.setDraft({ id: row.id, name: "", isPrivate: false, owner: "", mine: false, attacks: [] }, null);
+    this.setDraft({ id: row.id, name: "", isPrivate: false, owner: "", mine: false, attacks: [], sequences: [] }, null);
     this.detailState = "loading";
     this.detailSubscription = this.fights.getCatalog(row.id).subscribe({
       next: (catalog) => {
@@ -354,7 +365,12 @@ export class AttackCatalogsDialogComponent implements OnInit, AfterViewInit, OnD
   }
 
   get canMake(): boolean {
-    return this.signedIn && !!this.boss && this.data.planAttacks.some((a) => (a.name || "").trim());
+    return this.signedIn && !!this.boss && (this.data.planAttacks.some((a) => (a.name || "").trim()) || this.planSequences.length > 0);
+  }
+
+  /** The plan's sequences; none for a caller that knows of none. */
+  private get planSequences(): CatalogSequence[] {
+    return (this.data.planSequences || []).map(catalogSequenceOf);
   }
 
   /** A catalog of the plan's attacks, to name and save. */
@@ -365,7 +381,7 @@ export class AttackCatalogsDialogComponent implements OnInit, AfterViewInit, OnD
     this.detailSubscription?.unsubscribe();
     this.problem = null;
     const name = this.boss.name || this.translate.instant(marker("dialog.attackCatalogs.defaultName"));
-    this.setDraft(draftFromPlan(name, this.myNames, this.data.planAttacks), null);
+    this.setDraft(draftFromPlan(name, this.myNames, this.data.planAttacks, this.data.planSequences || []), null);
     this.detailState = "loaded";
     this.cdr.markForCheck();
     this.focus("attack-catalogs-name", true);
@@ -445,13 +461,81 @@ export class AttackCatalogsDialogComponent implements OnInit, AfterViewInit, OnD
     this.refreshAttacks();
   }
 
+  // ---------------------------------------------------------------- its sequences
+
+  /** Whether the catalog shown takes another sequence. */
+  get canAddSequence(): boolean {
+    return !!this.draft?.mine && this.draft.sequences.length < CATALOG_LIMITS.sequences;
+  }
+
+  /** How long the sequence is, from its first attack to its last: "0:42". */
+  lengthOf(sequence: CatalogSequence): string {
+    return formatSeconds(sequenceLength(sequence));
+  }
+
+  /** The names of its attacks in their order, each once. */
+  namesOf(sequence: CatalogSequence): string {
+    return [...new Set(sequence.attacks.map((a) => a.attack.name))].join(", ");
+  }
+
+  /** Opens the dialog of a sequence of the user's catalog, or of a new one without a place, and takes what it returns. */
+  async editSequence(index?: number): Promise<void> {
+    const draft = this.draft;
+    const current = index === undefined ? null : draft?.sequences[index];
+    if (!draft?.mine || (index !== undefined && !current) || (index === undefined && !this.canAddSequence)) {
+      return;
+    }
+    const others = draft.sequences.filter((s) => s !== current);
+    const result = await this.dialogs.openAttackSequence({
+      // the dialog works on a sequence with an id: a catalog tells its sequences apart by name
+      sequence: { id: "catalog", name: current?.name || "", attacks: current ? [...current.attacks] : [] },
+      isNew: !current,
+      others,
+      room: this.canAddSequence,
+      // a catalog has no players: an attack hits groups
+      players: [],
+      editAttack: (attack) =>
+        this.dialogs.openCatalogAttack(attack, { tags: this.tags, planAttacks: attack ? [] : this.data.planAttacks }),
+    });
+    if (!result || draft !== this.draft) {
+      return;
+    }
+    const sequence = catalogSequenceOf(result);
+    // in its own place; another one that has its name is replaced by it
+    const named = sequenceNamed(others, sequence.name);
+    const kept = draft.sequences.filter((s) => s !== named);
+    draft.sequences = current ? kept.map((s) => (s === current ? sequence : s)) : withCatalogSequence(kept, sequence);
+    this.problem = null;
+    this.refreshAttacks();
+    this.cdr.markForCheck();
+  }
+
+  removeSequence(index: number): void {
+    if (!this.draft?.mine) {
+      return;
+    }
+    this.draft.sequences = this.draft.sequences.filter((_, i) => i !== index);
+    this.refreshAttacks();
+  }
+
+  /** Adds the sequences of the plan that the catalog does not have, as far as it has room. */
+  addMissingSequences(): void {
+    const draft = this.draft;
+    if (!draft?.mine) {
+      return;
+    }
+    const room = Math.max(0, CATALOG_LIMITS.sequences - draft.sequences.length);
+    draft.sequences = [...draft.sequences, ...missingSequences(draft.sequences, this.planSequences).slice(0, room)];
+    this.refreshAttacks();
+  }
+
   async save(): Promise<void> {
     const draft = this.draft;
     const boss = this.boss;
     if (!draft?.mine || !boss || this.saving) {
       return;
     }
-    this.problem = catalogProblem(draft.name, draft.attacks);
+    this.problem = catalogProblem(draft.name, draft.attacks, draft.sequences);
     if (this.problem) {
       this.focus("attack-catalogs-name");
       return;
@@ -559,6 +643,7 @@ export class AttackCatalogsDialogComponent implements OnInit, AfterViewInit, OnD
     const attacks = this.draft?.attacks || [];
     this.attacks = knownOf(attacks);
     this.missing = this.draft?.mine ? missingFrom(attacks, catalogAttacksOf(this.data.planAttacks)).length : 0;
+    this.missingRuns = this.draft?.mine ? missingSequences(this.draft.sequences, this.planSequences).length : 0;
   }
 
   private focus(id: string, select = false): void {

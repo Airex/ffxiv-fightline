@@ -42,6 +42,39 @@
   }
 </sidepanel-area>
 
+<sidepanel-area name="palette.sequences" [header]="'component.attackPalette.sequences' | translate" [count]="shown.sequences.length">
+  @if (shown.sequences.length) {
+    <ul class="sp-list">
+      @for (s of shown.sequences; track s.key) {
+        <li class="ap-row" [class.armed]="s.key === armedKey" (contextmenu)="openSequenceMenu($event, s)">
+          <button type="button" class="ap-main" [attr.aria-pressed]="s.key === armedKey" (click)="toggleSequence(s)">
+            <span class="ap-seq-icon" aria-hidden="true"><i nz-icon nzType="ordered-list"></i></span>
+            <span class="ap-seq-text">
+              <span class="ap-seq-name">{{ s.name }}</span>
+              <span class="ap-seq-meta">
+                <span class="ap-seq-mono">{{ "component.attackPalette.sequenceMeta" | translate: { count: s.sequence.attacks.length, length: lengthOf(s) } }}</span>
+                <span class="ap-seq-names">{{ namesOf(s) }}</span>
+              </span>
+            </span>
+            @if (s.catalog) {
+              <span class="ap-seq-catalog" [attr.title]="'knownAttack.fromCatalog' | translate: { name: s.catalog }">
+                <i nz-icon nzType="book" aria-hidden="true"></i><span class="ap-seq-catalog-name">{{ s.catalog }}</span>
+              </span>
+            }
+          </button>
+          <button type="button" class="sp-icon-btn ap-more" (click)="openSequenceMenu($event, s)"
+            nz-tooltip [nzTooltipTitle]="(s.catalog ? 'component.attackPalette.sequenceKeep' : 'component.attackPalette.sequenceMore') | translate"
+            [attr.aria-label]="('component.attackPalette.sequenceMore' | translate) + ': ' + s.name">
+            <span nz-icon nzType="more"></span>
+          </button>
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="sp-empty">{{ (query.trim() && all.sequences.length ? "component.attackPalette.noMatch" : "component.attackPalette.sequencesEmpty") | translate }}</p>
+  }
+</sidepanel-area>
+
 <sidepanel-area name="palette.catalogs" [header]="'component.attackPalette.fromCatalogs' | translate" [count]="shown.catalog.length">
   @if (shown.catalog.length) {
     <ul class="sp-list">
@@ -64,3 +97,4 @@
 </sidepanel-area>
 
 <attackCopiesMenu (selected)="selectAll($event)" (edited)="editAll($event)" (colored)="colorAll($event)"></attackCopiesMenu>
+<sequenceMenu (edited)="editSequence($event)" (removed)="removeSequence($event)" (kept)="keepSequence($event)"></sequenceMenu>

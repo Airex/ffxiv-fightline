@@ -31,6 +31,10 @@ translations say the same thing. When you write UI text, help or a translation, 
 | The player the boss attacks, a tank | **the boss's target** | `bossTarget`, `@target` | aggro, MT (as a word for it) |
 | A saved set of boss attacks and phases of a fight, to start plans from | **boss template** | `IBoss`, `boss`, `serializeBoss(true)` | preset, boss plan |
 | A saved filter and view | **preset** | `presets` | template |
+| A named set of the attacks of one boss, kept on the site apart from any plan, to offer where an attack is added | **attack catalog** (or **catalog**) | `IAttackCatalog`, `AttackCatalogEntity` | library, template (a boss template has times, a catalog has none) |
+| The list of the plan's attacks, each once, to add again: in the side panel, from Tools | **attack palette**; the strip above the boss row is **attack chips**, the tool that adds is **Stamp** | `AttackPaletteComponent`, `AttackStripComponent`, `StampTool` | toolbox, quick bar |
+| A named run of boss attacks with the time between them, placed as one unit; kept with the plan, carried by a catalog | **sequence** | `AttackSequence`, `holders.sequences`, `SetSequenceCommand` | combo, pattern, block, macro, phase (a phase is a marked part of the fight) |
+| Adding attacks again later in the fight, keeping the time between them | **repeat** | `AttackRepeat.ts`, `RepeatRule` | loop, clone, duplicate (Duplicate is one copy at the same time, in tables) |
 | A problem the plan finds, listed behind the red ⚠ button | **warning**; a player who doesn't survive a hit is a **death** | `Warning`, `Warnings` | error, alert |
 | The level the party plays at | **fight level** | `fightLevel` | sync level, ilvl |
 | Defensives FTL adds until every hit leaves each player above the HP set, from Tools in the toolbar or a table's top bar | **auto-plan**; what it adds are **auto-planned** uses | `autoPlan` (`Survival/AutoPlan.ts`), `AUTO_PLAN_SETTING` | auto-mit, optimizer, solver |
@@ -56,6 +60,10 @@ The translations of the main words as the UI uses them. Use these in help pages 
 | the boss's target | Ziel des Bosses | Cible du boss | ボスのターゲット | BOSS的目标 |
 | boss template | Boss-Vorlage | Modèle de boss | ボステンプレート | 副本模板 |
 | preset | Voreinstellung | Préréglage | プリセット | 预设 |
+| attack catalog | Angriffskatalog | Catalogue d’attaques | 攻撃カタログ | BOSS技能库 |
+| attack palette / attack chips / Stamp | Angriffspalette / Angriffs-Chips / Stempeln | Palette d’attaques / Pastilles d’attaques / Tampon | 攻撃パレット / 攻撃チップ / スタンプ | BOSS技能面板 / BOSS技能标签 / 图章 |
+| sequence | Sequenz | Séquence | シーケンス | 序列 |
+| repeat | Wiederholen | Répéter | 繰り返す | 重复 |
 | warning | Warnung | Avertissement | 警告 | 警告 |
 | fight level | Kampfstufe | Niveau du combat | 戦闘レベル | 战斗等级 |
 | auto-plan | Auto-Plan | Plan auto | 自動プラン | 自动规划 |

@@ -1,0 +1,160 @@
+/* Neutral greys with transparency, as in the other dialogs, so the dialog reads in the light and the dark theme. */
+
+.repeat {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.hero {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+}
+
+.hero-icon {
+  align-items: center;
+  background: rgba(128, 128, 128, 0.1);
+  border-radius: 8px;
+  display: inline-flex;
+  flex: none;
+  font-size: 18px;
+  height: 40px;
+  justify-content: center;
+  width: 40px;
+}
+
+.hero-text {
+  min-width: 0;
+}
+
+.hero-title {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.hero-sub {
+  font-size: 12px;
+  margin: 2px 0 0;
+  opacity: 0.65;
+  overflow-wrap: anywhere;
+}
+
+.modes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* a way to repeat: the one in use is outlined, the other is dimmed until it is chosen */
+.mode {
+  border: 1px solid rgba(128, 128, 128, 0.25);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+}
+
+.mode.on {
+  border-color: #1890ff;
+}
+
+.mode:not(.on) .mode-fields,
+.mode:not(.on) .mode-hint {
+  opacity: 0.55;
+}
+
+.mode-head {
+  align-items: center;
+  cursor: pointer;
+  display: flex;
+  font-weight: 600;
+  gap: 8px;
+  margin: 0;
+}
+
+.mode-head input {
+  accent-color: #1890ff;
+  cursor: pointer;
+  height: 16px;
+  margin: 0;
+  width: 16px;
+}
+
+.mode-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-left: 24px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.label {
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.8;
+}
+
+.time,
+.count {
+  font-variant-numeric: tabular-nums;
+  width: 110px;
+}
+
+.mode-hint {
+  font-size: 12px;
+  margin: 0;
+  opacity: 0.65;
+  padding-left: 24px;
+}
+
+.mode-hint i {
+  color: #d48806;
+  margin-right: 4px;
+}
+
+.preview {
+  align-items: flex-start;
+  background: rgba(128, 128, 128, 0.08);
+  border-radius: 6px;
+  display: flex;
+  gap: 8px;
+  min-height: 38px;
+  padding: 8px 10px;
+}
+
+.preview i {
+  margin-top: 4px;
+  opacity: 0.65;
+}
+
+.preview.bad i {
+  color: #ff4d4f;
+  opacity: 1;
+}
+
+.error {
+  color: #ff4d4f;
+}
+
+.warning {
+  color: #d48806;
+  display: block;
+}
+
+.aside {
+  display: block;
+  opacity: 0.7;
+}
+
+:host-context(body.dark) .warning,
+:host-context(body.dark) .mode-hint i {
+  color: #e8b339;
+}

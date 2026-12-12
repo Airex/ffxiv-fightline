@@ -1,5 +1,6 @@
 import { CatalogSource, withCatalogs } from "../../core/AttackCatalogs";
 import { copiesOf, KnownAttack, knownAttacks } from "../../core/AttackLibrary";
+import { AttackSequence, KnownSequence, knownSequences } from "../../core/AttackSequences";
 import { IBossAbility } from "../../core/Models";
 
 /** An attack of the palette: a known attack with its copies in the plan. */
@@ -11,11 +12,18 @@ export interface PaletteEntry {
   colors: (string | undefined)[];
 }
 
-/** What the palette offers: the plan's attacks, each once, then those of the picked catalogs it lacks. */
+/**
+ * What the palette offers: the plan's attacks, each once, then those of the picked catalogs it
+ * lacks, and the sequences of the plan and of those catalogs.
+ */
 export interface Palette {
   plan: PaletteEntry[];
   catalog: PaletteEntry[];
+  sequences: KnownSequence[];
 }
+
+/** A palette with nothing in it. */
+export const emptyPalette = (): Palette => ({ plan: [], catalog: [], sequences: [] });
 
 /**
  * The palette of a plan. Both lists are by name, and stay in that order while attacks are
@@ -23,7 +31,8 @@ export interface Palette {
  */
 export function paletteOf(
   attacks: readonly { id: string; attack: IBossAbility }[],
-  catalogs: readonly CatalogSource[]
+  catalogs: readonly CatalogSource[],
+  sequences: readonly AttackSequence[] = []
 ): Palette {
   const known = knownAttacks(attacks.map((a) => a.attack));
   const copies = copiesOf(attacks);
@@ -39,6 +48,7 @@ export function paletteOf(
     catalog: withCatalogs(known, catalogs)
       .filter((k) => !!k.catalog)
       .map(entry),
+    sequences: knownSequences(sequences, catalogs),
   };
 }
 
@@ -49,7 +59,14 @@ export function filterPalette(palette: Palette, query: string): Palette {
     return palette;
   }
   const fits = (e: PaletteEntry) => e.known.name.toLowerCase().includes(q);
-  return { plan: palette.plan.filter(fits), catalog: palette.catalog.filter(fits) };
+  return {
+    plan: palette.plan.filter(fits),
+    catalog: palette.catalog.filter(fits),
+    // a sequence is found by its name and by the names of its attacks
+    sequences: palette.sequences.filter(
+      (s) => s.name.toLowerCase().includes(q) || s.sequence.attacks.some((a) => (a.attack.name || "").toLowerCase().includes(q))
+    ),
+  };
 }
 
 /** The entry of the palette that is the attack of the key, wherever it is listed. */

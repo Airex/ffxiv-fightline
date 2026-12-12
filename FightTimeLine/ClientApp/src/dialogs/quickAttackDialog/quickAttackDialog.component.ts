@@ -16,6 +16,8 @@ import { HitPickerComponent } from "../../components/hitPicker/hitPicker.compone
 import { KnownAttackComponent } from "../../components/knownAttack/knownAttack.component";
 import { CatalogSource } from "../../core/AttackCatalogs";
 import { KnownAttack } from "../../core/AttackLibrary";
+import { formatSeconds } from "../../core/AttackRepeat";
+import { KnownSequence, knownSequences, sequenceLength } from "../../core/AttackSequences";
 import { AttackHit } from "../../core/HitPattern";
 import { IBossAbility } from "../../core/Models";
 import { OffsetWheelDirective } from "../../helpers/OffsetWheelDirective";
@@ -33,9 +35,10 @@ import {
 
 /**
  * The quick way to add a boss attack, opened where the plan was clicked: a name, the plan's
- * attacks that fit it, and Enter. An attack the plan has is added again as it is; a new one
- * asks for its damage type, who it hits and its raw damage. "More" opens the attack dialog
- * for the rest. Closes with the attack, or with nothing when it was dismissed.
+ * attacks and sequences that fit it, and Enter. An attack the plan has is added again as it
+ * is; a sequence is placed whole, with its first attack at the time; a new attack asks for
+ * its damage type, who it hits and its raw damage. "More" opens the attack dialog for the
+ * rest. Closes with the attack or the sequence, or with nothing when it was dismissed.
  */
 @Component({
   selector: "quickAttackDialog",
@@ -79,6 +82,8 @@ export class QuickAttackDialogComponent implements AfterViewInit {
   private knownTime: string | null | undefined;
   /** The catalogs picked for the boss, once they are read. */
   private catalogs: readonly CatalogSource[] = [];
+  /** The sequences of the plan, then those of the catalogs. */
+  private sequences: KnownSequence[] = [];
 
   constructor(
     private dialogRef: NzModalRef<QuickAttackDialogComponent, QuickAttackResult>,
@@ -87,10 +92,12 @@ export class QuickAttackDialogComponent implements AfterViewInit {
     private cdr: ChangeDetectorRef
   ) {
     this.time = data.time;
+    this.sequences = knownSequences(data.sequences || [], []);
     this.refresh();
     data.catalogs?.then((catalogs) => {
       if (catalogs.length) {
         this.catalogs = catalogs;
+        this.sequences = knownSequences(data.sequences || [], catalogs);
         this.knownTime = undefined;
         this.refresh();
         this.cdr.markForCheck();
@@ -131,10 +138,20 @@ export class QuickAttackDialogComponent implements AfterViewInit {
     return this.activeRow ? null : "nameRequired";
   }
 
-  /** The label of Add: it names the attack of the plan that Enter adds. */
+  /** The label of Add: it names the attack of the plan, or the sequence, that Enter adds. */
   get addName(): string | null {
     const row = this.activeRow;
-    return row?.kind === "known" ? row.known.name : null;
+    return row?.kind === "known" ? row.known.name : row?.kind === "sequence" ? row.sequence.name : null;
+  }
+
+  /** How long the sequence takes, from its first attack to its last: "0:42". */
+  lengthOf(sequence: KnownSequence): string {
+    return formatSeconds(sequenceLength(sequence.sequence));
+  }
+
+  /** The names of the sequence's attacks in their order, each once. */
+  namesOf(sequence: KnownSequence): string {
+    return [...new Set(sequence.sequence.attacks.map((a) => a.attack.name))].join(", ");
   }
 
   nameChanged(): void {
@@ -155,10 +172,10 @@ export class QuickAttackDialogComponent implements AfterViewInit {
     this.form.hit = hit;
   }
 
-  /** A click adds an attack of the plan at once; the new attack is chosen first, for its fields. */
+  /** A click adds an attack of the plan or a sequence at once; the new attack is chosen first, for its fields. */
   pick(index: number): void {
     this.active = index;
-    if (this.activeRow?.kind === "known") {
+    if (this.activeRow?.kind === "known" || this.activeRow?.kind === "sequence") {
       this.add();
     } else {
       this.focus("quick-attack-name");
@@ -172,7 +189,13 @@ export class QuickAttackDialogComponent implements AfterViewInit {
       this.focus(problem === "nameRequired" ? "quick-attack-name" : "quick-attack-time");
       return;
     }
-    this.dialogRef.close({ attack: attackOf(this.activeRow, this.time, this.form), more: false });
+    const row = this.activeRow;
+    if (row.kind === "sequence") {
+      const offset = (parseTime(this.time) || this.time) as IBossAbility["offset"];
+      this.dialogRef.close({ sequence: row.sequence.sequence, offset });
+      return;
+    }
+    this.dialogRef.close({ attack: attackOf(row, this.time, this.form), more: false });
   }
 
   /** The attack dialog, on what the box has so far: nothing is added until it is saved there. */
@@ -221,7 +244,7 @@ export class QuickAttackDialogComponent implements AfterViewInit {
   }
 
   trackRow(row: QuickRow): string {
-    return row.kind === "known" ? row.known.key : "new";
+    return row.kind === "known" ? row.known.key : row.kind === "sequence" ? row.sequence.key : "new";
   }
 
   private refresh(): void {
@@ -230,7 +253,7 @@ export class QuickAttackDialogComponent implements AfterViewInit {
       this.knownTime = time;
       this.known = knownAt(this.data.attacks, this.time, this.catalogs);
     }
-    this.rows = quickRows(this.known, this.name);
+    this.rows = quickRows(this.known, this.name, undefined, this.sequences);
     this.active = Math.min(this.active, Math.max(0, this.rows.length - 1));
   }
 

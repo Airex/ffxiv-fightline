@@ -248,6 +248,16 @@ export class FightsMockService implements IFightService {
         { name: "Example Buster", type: 1, hitPattern: "targeted", hitTargets: ["@target"], tags: ["Tank Buster"], rawDamage: 280000 },
         { name: "Example Stack", type: 2, hitPattern: "stack", hitTargets: ["@healers"], rawDamage: 400000, source: "Add" },
       ],
+      sequences: [
+        {
+          name: "Example opener",
+          attacks: [
+            { at: 0, attack: { name: "Example Raidwide", type: 2, hitPattern: "raidwide", tags: ["AoE"], rawDamage: 150000 } },
+            { at: 12, attack: { name: "Example Buster", type: 1, hitPattern: "targeted", hitTargets: ["@target"], tags: ["Tank Buster"], rawDamage: 280000 } },
+            { at: 25, attack: { name: "Example Raidwide", type: 2, hitPattern: "raidwide", tags: ["AoE"], rawDamage: 150000 } },
+          ],
+        },
+      ],
     };
   }
 
@@ -262,6 +272,7 @@ export class FightsMockService implements IFightService {
       game: c.game,
       ref: c.ref,
       attackCount: c.attacks.length,
+      sequenceCount: (c.sequences || []).length,
       mine: c.owner === MOCK_USER,
       canRemove: c.owner === MOCK_USER,
       createDate: c.createDate,

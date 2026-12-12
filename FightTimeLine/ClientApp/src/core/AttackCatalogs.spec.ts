@@ -194,6 +194,14 @@ describe("AttackCatalogs", () => {
       expect(catalogProblem("Bahamut", new Array(301).fill(one[0]))).toBe("tooManyAttacks");
       expect(catalogProblem(" Bahamut ", one)).toBeNull();
     });
+
+    it("takes a catalog that has sequences and no attacks, and bounds how many sequences it has", () => {
+      const sequence = { name: "Opening", attacks: [{ at: 0, attack: one[0] }] };
+
+      expect(catalogProblem("Bahamut", [], [sequence])).toBeNull();
+      expect(catalogProblem("Bahamut", one, new Array(51).fill(sequence))).toBe("tooManySequences");
+      expect(catalogProblem("Bahamut", one, new Array(50).fill(sequence))).toBeNull();
+    });
   });
 
   describe("the catalogs picked", () => {

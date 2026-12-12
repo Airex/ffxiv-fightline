@@ -33,6 +33,7 @@ import { NzButtonComponent } from "ng-zorro-antd/button";
 import { NzWaveDirective } from "ng-zorro-antd/core/wave";
 import { ɵNzTransitionPatchDirective } from "ng-zorro-antd/core/transition-patch";
 import { NzPopoverDirective } from "ng-zorro-antd/popover";
+import { PopoverToggleDirective } from "../../../helpers/popoverToggle.directive";
 import { NzIconDirective } from "ng-zorro-antd/icon";
 import { NzCheckboxComponent } from "ng-zorro-antd/checkbox";
 import { FormsModule } from "@angular/forms";
@@ -59,7 +60,7 @@ export interface PresetStatus {
     templateUrl: "./filter.component.html",
     styleUrls: ["../toolbar-panel.css", "./filter.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, NzPopoverDirective, NzIconDirective, NzCheckboxComponent, FormsModule, NgClass, NzSelectComponent, NzOptionComponent, NzTooltipDirective, NzInputDirective, TranslatePipe]
+    imports: [NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, NzPopoverDirective, PopoverToggleDirective, NzIconDirective, NzCheckboxComponent, FormsModule, NgClass, NzSelectComponent, NzOptionComponent, NzTooltipDirective, NzInputDirective, TranslatePipe]
 })
 export class FilterComponent implements OnInit {
   public presenterManager: PresenterManager;

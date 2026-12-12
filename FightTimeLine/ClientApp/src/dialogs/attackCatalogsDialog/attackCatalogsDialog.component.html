@@ -120,6 +120,9 @@
                     <span class="ac-row-meta">
                       <span>{{ row.mine ? ("dialog.attackCatalogs.yours" | translate) : row.owner }}</span>
                       <span>{{ "dialog.attackCatalogs.attackCount" | translate: { count: row.attackCount } }}</span>
+                      @if (row.sequenceCount) {
+                        <span>{{ "dialog.attackCatalogs.sequenceCount" | translate: { count: row.sequenceCount } }}</span>
+                      }
                       @if (row.isPrivate) {
                         <span><i nz-icon nzType="lock" aria-hidden="true"></i> {{ "dialog.attackCatalogs.private" | translate }}</span>
                       }
@@ -216,6 +219,34 @@
             @if (!attacks.length) {
               <li class="ac-empty">{{ "dialog.attackCatalogs.noAttacks" | translate }}</li>
             }
+            <!-- its sequences, in the same list: one place scrolls -->
+            @if (draft.sequences.length) {
+              <li class="ac-group">{{ "dialog.attackCatalogs.sequences" | translate: { count: draft.sequences.length } }}</li>
+            }
+            @for (sequence of draft.sequences; track sequence.name; let i = $index) {
+              <li class="ac-attack ac-sequence">
+                <span class="ac-seq-icon" aria-hidden="true"><i nz-icon nzType="ordered-list"></i></span>
+                <span class="ac-seq-text">
+                  <span class="ac-seq-name">{{ sequence.name }}</span>
+                  <span class="ac-seq-meta">
+                    <span class="ac-seq-mono">{{ "component.attackPalette.sequenceMeta" | translate: { count: sequence.attacks.length, length: lengthOf(sequence) } }}</span>
+                    <span class="ac-seq-names">{{ namesOf(sequence) }}</span>
+                  </span>
+                </span>
+                @if (draft.mine) {
+                  <button type="button" class="ac-edit" (click)="editSequence(i)"
+                    [attr.aria-label]="'dialog.attackCatalogs.editSequence' | translate: { name: sequence.name }"
+                    [attr.title]="'dialog.attackCatalogs.editSequence' | translate: { name: sequence.name }">
+                    <i nz-icon nzType="edit" aria-hidden="true"></i>
+                  </button>
+                  <button type="button" class="ac-remove" (click)="removeSequence(i)"
+                    [attr.aria-label]="'dialog.attackCatalogs.removeSequence' | translate: { name: sequence.name }"
+                    [attr.title]="'dialog.attackCatalogs.removeSequence' | translate: { name: sequence.name }">
+                    <i nz-icon nzType="close" aria-hidden="true"></i>
+                  </button>
+                }
+              </li>
+            }
           </ul>
 
           @if (draft.mine) {
@@ -227,6 +258,15 @@
               @if (missing > 0) {
                 <button nz-button nzType="dashed" nzSize="small" type="button" (click)="addMissing()">
                   <i nz-icon nzType="plus" aria-hidden="true"></i><span>{{ "dialog.attackCatalogs.addMissing" | translate: { count: missing } }}</span>
+                </button>
+              }
+              <button nz-button nzType="dashed" nzSize="small" type="button" [disabled]="!canAddSequence" (click)="editSequence()"
+                nz-tooltip [nzTooltipTitle]="'dialog.attackCatalogs.newSequenceHint' | translate">
+                <i nz-icon nzType="ordered-list" aria-hidden="true"></i><span>{{ "dialog.attackCatalogs.newSequence" | translate }}</span>
+              </button>
+              @if (missingRuns > 0) {
+                <button nz-button nzType="dashed" nzSize="small" type="button" [disabled]="!canAddSequence" (click)="addMissingSequences()">
+                  <i nz-icon nzType="plus" aria-hidden="true"></i><span>{{ "dialog.attackCatalogs.addMissingSequences" | translate: { count: missingRuns } }}</span>
                 </button>
               }
             </div>

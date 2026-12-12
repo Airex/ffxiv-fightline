@@ -52,6 +52,9 @@
     <button nz-button nzSize="small" (click)="copy()">
       <span nz-icon nzType="copy"></span><span>{{ "component.singleAttack.copy" | translate }}</span>
     </button>
+    <button nz-button nzSize="small" (click)="repeat()" nz-tooltip [nzTooltipTitle]="'component.singleAttack.repeatHint' | translate">
+      <span nz-icon nzType="retweet"></span><span>{{ "component.singleAttack.repeat" | translate }}</span>
+    </button>
   </div>
 }
 

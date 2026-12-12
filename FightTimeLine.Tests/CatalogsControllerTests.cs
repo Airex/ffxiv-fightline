@@ -474,5 +474,211 @@ namespace FightTimeLine.Tests
                using (var context = fixture.NewContext())
                     Assert.Empty(context.AttackCatalogs);
           }
+
+          // ---------------------------------------------------------------- sequences
+
+          private static CatalogSequence Opening(string name = "Opening", params (int At, CatalogAttack Attack)[] attacks)
+          {
+               var listed = attacks.Length > 0
+                    ? attacks
+                    : new[] { (0, AkhMorn()), (12, new CatalogAttack { Name = "Gigaflare", Type = 2, HitPattern = "raidwide" }) };
+               return new CatalogSequence
+               {
+                    Name = name,
+                    Attacks = listed.Select(a => new CatalogSequenceAttack { At = a.Item1, Attack = a.Item2 }).ToList()
+               };
+          }
+
+          private static AttackCatalogData WithSequences(AttackCatalogData catalog, params CatalogSequence[] sequences)
+          {
+               catalog.Sequences = sequences.ToList();
+               return catalog;
+          }
+
+          // A sequence of a public catalog is shown to everyone, as its attacks are: the same
+          // rules keep a plan's players and what else a client sends out of it.
+          [Fact]
+          public async Task A_sequence_is_kept_in_the_order_of_its_times_counted_from_its_first_attack()
+          {
+               var fixture = new LogFixture();
+               var sent = JsonConvert.DeserializeObject<AttackCatalogData>(@"{
+                    ""name"": ""Bahamut"", ""game"": ""ffxiv"", ""ref"": 93,
+                    ""attacks"": [{ ""name"": ""Akh Morn"" }],
+                    ""sequences"": [{
+                         ""id"": ""of-a-plan"", ""name"": ""  Limit Cut  "", ""owner"": ""Mallory"",
+                         ""attacks"": [
+                              { ""at"": 40, ""attack"": { ""name"": ""Gigaflare"", ""type"": 2, ""hitPattern"": ""raidwide"", ""offset"": ""09:00"" } },
+                              { ""at"": 10, ""attack"": { ""name"": "" Akh Rhai "", ""hitPattern"": ""targeted"",
+                                   ""hitTargets"": [""job-7"", ""@target""], ""notHealed"": [""job-7""], ""pinned"": true } },
+                              { ""at"": 999999, ""attack"": { ""name"": ""Enrage"" } }
+                         ]
+                    }]
+               }");
+
+               var saved = await SaveAsync(fixture, "Alice", sent);
+
+               var sequence = Assert.Single(saved.Sequences);
+               Assert.Equal("Limit Cut", sequence.Name);
+               Assert.Equal(new[] { 0, 30, AttackCatalogRules.MaxSequenceSecond - 10 }, sequence.Attacks.Select(a => a.At).ToArray());
+               Assert.Equal(new[] { "Akh Rhai", "Gigaflare", "Enrage" }, sequence.Attacks.Select(a => a.Attack.Name).ToArray());
+               Assert.Equal(new[] { "@target" }, sequence.Attacks[0].Attack.HitTargets);
+               using var context = fixture.NewContext();
+               var stored = context.AttackCatalogs.Single();
+               Assert.Equal(1, stored.SequenceCount);
+               Assert.Equal(
+                    @"[{""name"":""Limit Cut"",""attacks"":[" +
+                    @"{""at"":0,""attack"":{""name"":""Akh Rhai"",""hitPattern"":""targeted"",""hitTargets"":[""@target""]}}," +
+                    @"{""at"":30,""attack"":{""name"":""Gigaflare"",""type"":2,""hitPattern"":""raidwide""}}," +
+                    @"{""at"":3589,""attack"":{""name"":""Enrage""}}]}]",
+                    stored.Sequences);
+          }
+
+          [Fact]
+          public async Task A_catalog_without_sequences_stores_none()
+          {
+               var fixture = new LogFixture();
+
+               var saved = await SaveAsync(fixture, "Alice", WithSequences(Catalog()));
+
+               Assert.Null(saved.Sequences);
+               using var context = fixture.NewContext();
+               var stored = context.AttackCatalogs.Single();
+               Assert.Null(stored.Sequences);
+               Assert.Equal(0, stored.SequenceCount);
+          }
+
+          [Fact]
+          public async Task A_catalog_of_sequences_alone_is_saved()
+          {
+               var fixture = new LogFixture();
+               var sent = new AttackCatalogData
+               {
+                    Name = "Bahamut", Game = "ffxiv", Reference = Boss, Sequences = new List<CatalogSequence> { Opening() }
+               };
+
+               var saved = await SaveAsync(fixture, "Alice", sent);
+
+               Assert.Empty(saved.Attacks);
+               Assert.Single(saved.Sequences);
+               using var context = fixture.NewContext();
+               var stored = context.AttackCatalogs.Single();
+               Assert.Equal("[]", stored.Data);
+               Assert.Equal(0, stored.AttackCount);
+               Assert.Equal(1, stored.SequenceCount);
+          }
+
+          [Fact]
+          public async Task A_catalog_has_each_sequence_name_once_and_the_later_one_stays()
+          {
+               var fixture = new LogFixture();
+               var later = Opening("opening", (0, new CatalogAttack { Name = "Flare Breath" }));
+
+               var saved = await SaveAsync(fixture, "Alice", WithSequences(Catalog(), Opening(), Opening("Adds"), later));
+
+               Assert.Equal(new[] { "Adds", "opening" }, saved.Sequences.Select(s => s.Name).ToArray());
+               Assert.Equal("Flare Breath", saved.Sequences[1].Attacks.Single().Attack.Name);
+          }
+
+          [Fact]
+          public async Task Its_owner_takes_the_sequences_out_of_a_catalog()
+          {
+               var fixture = new LogFixture();
+               var made = await SaveAsync(fixture, "Alice", WithSequences(Catalog(), Opening()));
+
+               var changed = await SaveAsync(fixture, "Alice", Catalog(id: made.Id));
+
+               Assert.Null(changed.Sequences);
+               using var context = fixture.NewContext();
+               var stored = context.AttackCatalogs.Single();
+               Assert.Null(stored.Sequences);
+               Assert.Equal(0, stored.SequenceCount);
+          }
+
+          public static IEnumerable<object[]> RefusedSequences()
+          {
+               yield return new object[]
+               {
+                    "tooManySequences",
+                    Enumerable.Range(0, AttackCatalogRules.MaxSequences + 1).Select(i => Opening("Sequence " + i)).ToArray()
+               };
+               yield return new object[] { "sequenceNameRequired", new[] { Opening(" ") } };
+               yield return new object[]
+               {
+                    "sequenceNameTooLong", new[] { Opening(new string('s', AttackCatalogRules.MaxSequenceNameLength + 1)) }
+               };
+               yield return new object[]
+               {
+                    "sequenceAttacksRequired", new[] { new CatalogSequence { Name = "Empty", Attacks = new List<CatalogSequenceAttack>() } }
+               };
+               yield return new object[] { "sequenceAttacksRequired", new[] { new CatalogSequence { Name = "None" } } };
+               yield return new object[]
+               {
+                    "sequenceTooLong",
+                    new[]
+                    {
+                         Opening("Long", Enumerable.Range(0, AttackCatalogRules.MaxSequenceAttacks + 1)
+                              .Select(i => (i, new CatalogAttack { Name = "Attack " + i })).ToArray())
+                    }
+               };
+               yield return new object[] { "attackNameRequired", new[] { Opening("Nameless", (0, AkhMorn()), (5, new CatalogAttack { Name = " " })) } };
+               yield return new object[]
+               {
+                    "attackTooLong",
+                    new[] { Opening("Wordy", (0, new CatalogAttack { Name = new string('a', AttackCatalogRules.MaxAttackNameLength + 1) })) }
+               };
+          }
+
+          [Theory]
+          [MemberData(nameof(RefusedSequences))]
+          public async Task A_catalog_whose_sequence_breaks_a_rule_is_not_saved(string problem, CatalogSequence[] sequences)
+          {
+               var fixture = new LogFixture();
+
+               Assert.Equal(problem, await ProblemAsync(fixture, WithSequences(Catalog(), sequences)));
+
+               using var context = fixture.NewContext();
+               Assert.Empty(context.AttackCatalogs);
+          }
+
+          [Fact]
+          public async Task The_problem_names_the_sequence_and_the_attack_of_it_that_it_is_about()
+          {
+               var fixture = new LogFixture();
+               var broken = Opening("Broken", (0, AkhMorn()), (5, null), (9, AkhMorn()));
+
+               var result = await Controller(fixture, "Alice").Save(WithSequences(Catalog(), Opening(), broken));
+
+               var problem = Assert.IsType<AttackCatalogProblem>(Assert.IsType<BadRequestObjectResult>(result).Value);
+               Assert.Equal("attackNameRequired", problem.Problem);
+               Assert.Equal(1, problem.Sequence);
+               Assert.Equal(1, problem.Attack);
+          }
+
+          [Fact]
+          public async Task A_catalog_is_listed_with_how_many_sequences_it_has_and_read_with_them()
+          {
+               var fixture = new LogFixture();
+               var made = await SaveAsync(fixture, "Alice", WithSequences(Catalog(), Opening(), Opening("Adds")));
+               await SaveAsync(fixture, "Alice", Catalog(name: "Plain"));
+
+               var listed = await ListAsync(fixture, null);
+               var read = Assert.IsType<AttackCatalogData>(
+                    Assert.IsType<JsonResult>(await Controller(fixture, null).Get(made.Id)).Value);
+
+               Assert.Equal(new[] { 2, 0 }, listed.Select(c => c.SequenceCount).ToArray());
+               Assert.Equal(new[] { "Opening", "Adds" }, read.Sequences.Select(s => s.Name).ToArray());
+               Assert.Equal(new[] { 0, 12 }, read.Sequences[0].Attacks.Select(a => a.At).ToArray());
+          }
+
+          // What was stored before sequences, or what cannot be read, is a catalog without them.
+          [Theory]
+          [InlineData(null)]
+          [InlineData("")]
+          [InlineData("not json")]
+          [InlineData("{}")]
+          public void Sequences_that_cannot_be_read_are_none(string stored)
+          {
+               Assert.Empty(AttackCatalogRules.DeserializeSequences(stored));
+          }
      }
 }

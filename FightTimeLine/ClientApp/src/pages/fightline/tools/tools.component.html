@@ -16,7 +16,7 @@
     </button>
   </span>
 } @else {
-  <button #trigger nz-button type="button" nz-popover nzPopoverTrigger="click" nzPopoverPlacement="bottomLeft"
+  <button #trigger nz-button type="button" nz-popover popoverToggle nzPopoverTrigger="click" nzPopoverPlacement="bottomLeft"
     nzPopoverOverlayClassName="tp-popover" [nzPopoverContent]="panelTemplate" [nzPopoverVisible]="open"
     (nzPopoverVisibleChange)="onOpenChange($event)" aria-haspopup="menu" [attr.aria-expanded]="open">
     <i nz-icon nzType="tool" theme="twotone" aria-hidden="true"></i><span class="tp-trigger-label">{{ "fightline.toolbar.tools" | translate }}</span>

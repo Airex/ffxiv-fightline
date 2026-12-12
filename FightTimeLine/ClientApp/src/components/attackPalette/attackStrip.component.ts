@@ -5,27 +5,31 @@ import { ɵNzTransitionPatchDirective } from "ng-zorro-antd/core/transition-patc
 import { NzIconDirective } from "ng-zorro-antd/icon";
 import { NzTooltipDirective } from "ng-zorro-antd/tooltip";
 import { Subscription } from "rxjs";
-import { hitLabel, KnownAttack, summaryOf } from "../../core/AttackLibrary";
+import { hitLabel, summaryOf } from "../../core/AttackLibrary";
+import { KnownSequence, Stampable } from "../../core/AttackSequences";
 import { AttackPaletteService } from "../../services/AttackPaletteService";
 import { VisStorageService } from "../../services/VisStorageService";
 import { AttackCopiesMenuComponent } from "./attackCopiesMenu.component";
-import { entryOf, Palette, PaletteEntry, paletteOf, sharedNames } from "./attackPalette.model";
+import { emptyPalette, entryOf, Palette, PaletteEntry, paletteOf, sharedNames } from "./attackPalette.model";
+import { SequenceMenuComponent } from "./sequenceMenu.component";
 
 /**
  * The attack palette of a table: a strip of chips over it, one for each attack of the plan and
- * of the catalogs picked for its boss. A click on a chip asks the table to add that attack; a
- * table has no row of time to stamp on, so the table decides where. Pointing at a chip marks
- * the rows of its copies, and its menu changes them all at once.
+ * of the catalogs picked for its boss, then one for each sequence. A click on a chip asks the
+ * table to add that attack or sequence; a table has no row of time to stamp on, so the table
+ * decides where. Pointing at a chip marks the rows of its copies, and its menu changes them
+ * all at once.
  */
 @Component({
   selector: "attackStrip",
   templateUrl: "./attackStrip.component.html",
   styleUrls: ["./attackStrip.component.css"],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [AttackCopiesMenuComponent, NgClass, NzIconDirective, NzTooltipDirective, TranslatePipe, ɵNzTransitionPatchDirective],
+  imports: [AttackCopiesMenuComponent, SequenceMenuComponent, NgClass, NzIconDirective, NzTooltipDirective, TranslatePipe, ɵNzTransitionPatchDirective],
 })
 export class AttackStripComponent implements OnDestroy {
   @ViewChild(AttackCopiesMenuComponent) private menu?: AttackCopiesMenuComponent;
+  @ViewChild(SequenceMenuComponent) private sequenceMenu?: SequenceMenuComponent;
 
   /** Changes whenever the plan does: the chips are listed again. */
   @Input() set version(_: unknown) {
@@ -39,16 +43,20 @@ export class AttackStripComponent implements OnDestroy {
   /** The attack that is armed, on the timeline: its chip shows it. */
   @Input() armedKey: string | null = null;
 
-  /** The chip that was clicked: the attack to add, or to arm. */
-  @Output() add = new EventEmitter<KnownAttack>();
+  /** The chip that was clicked: the attack or the sequence to add, or to arm. */
+  @Output() add = new EventEmitter<Stampable>();
   /** The copies to mark; none to unmark. */
   @Output() mark = new EventEmitter<string[]>();
   /** The copies to select, on the timeline. */
   @Output() selected = new EventEmitter<string[]>();
   @Output() editAll = new EventEmitter<string[]>();
   @Output() colorAll = new EventEmitter<{ ids: string[]; color: string }>();
+  /** The plan's sequence to change, to delete, and the catalog's sequence to keep in the plan. */
+  @Output() sequenceEdit = new EventEmitter<KnownSequence>();
+  @Output() sequenceRemove = new EventEmitter<KnownSequence>();
+  @Output() sequenceKeep = new EventEmitter<KnownSequence>();
 
-  palette: Palette = { plan: [], catalog: [] };
+  palette: Palette = emptyPalette();
   /** The attacks that share their name with another one: their chips say who they hit too. */
   private shared = new Set<string>();
 
@@ -73,13 +81,14 @@ export class AttackStripComponent implements OnDestroy {
   }
 
   get empty(): boolean {
-    return !this.palette.plan.length && !this.palette.catalog.length;
+    return !this.palette.plan.length && !this.palette.catalog.length && !this.palette.sequences.length;
   }
 
   refresh(): void {
     this.palette = paletteOf(
       this.visStorage.holders.bossAttacks.getAll().map((a) => ({ id: a.id, attack: a.attack })),
-      this.source.catalogs
+      this.source.catalogs,
+      this.visStorage.holders.sequences
     );
     this.shared = sharedNames(this.palette);
     if (this.pointed) {
@@ -129,5 +138,14 @@ export class AttackStripComponent implements OnDestroy {
 
   openMenu(event: MouseEvent, entry: PaletteEntry): void {
     this.menu?.open(event, entry);
+  }
+
+  openSequenceMenu(event: MouseEvent, sequence: KnownSequence): void {
+    this.sequenceMenu?.open(event, sequence);
+  }
+
+  /** What a sequence's chip says when it is pointed at: its attacks in their order. */
+  namesOf(sequence: KnownSequence): string {
+    return sequence.sequence.attacks.map((a) => a.attack.name).join(", ");
   }
 }
