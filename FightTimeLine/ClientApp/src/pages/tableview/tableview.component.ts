@@ -34,7 +34,6 @@ import { IGameService } from "../../services/game.service-interface";
 import * as FightTimeLineController from "../../core/FightTimeLineController";
 import * as Generators from "../../core/Generators";
 import { ILocalOp } from "../../core/UndoRedo";
-import { SyncFailure } from "../../core/Collab/FightSyncSession";
 import { DescriptiveTemplate } from "../../core/ExportTemplates/DescriptiveTemplate";
 import * as ExportModels from "../../core/ExportModels";
 import { tableWidth } from "../../core/ExportModels";
@@ -109,6 +108,7 @@ import {
   serializeForSave,
 } from "../fightline/planCommands";
 import { bindSelectionEvents } from "../fightline/planEvents";
+import { PlanSync } from "../fightline/planSync";
 import { TableViewOptionsComponent } from "../../components/tableviewoptions/tableviewoptions.component";
 import { AddJobComponent } from "../fightline/addJob/addJob.component";
 import { NzSpaceCompactItemDirective, NzSpaceCompactComponent } from "ng-zorro-antd/space";
@@ -321,6 +321,21 @@ export class TableViewComponent implements OnInit, OnDestroy {
     private changeDetector: ChangeDetectorRef
   ) {
     this.recentAfterChange = new RecentAfterChange(recentService);
+    this.planSync = new PlanSync({
+      sync,
+      settingsService,
+      notification,
+      dialogService,
+      translate,
+      recent: recentService,
+      recentAfterChange: this.recentAfterChange,
+      username: () => this.authenticationService.username,
+      fightId: () => this.fightId,
+      controller: () => this.fightLineController,
+      changed: () => this.scheduleRefresh(),
+      ping: (user) => this.ping(user, false),
+      reloadPage: () => window.location.reload(),
+    });
     const page = this;
     this.host = {
       holders: this.visStorage.holders,
@@ -366,7 +381,6 @@ export class TableViewComponent implements OnInit, OnDestroy {
     };
   }
 
-  private reloading = false;
 
   home() {
     this.router.navigateByUrl("/");
@@ -523,17 +537,9 @@ export class TableViewComponent implements OnInit, OnDestroy {
 
   private tplExecutedSub: Subscription;
   private recentAfterChange: RecentAfterChange;
+  /** Following the plan with the others. */
+  private planSync: PlanSync;
 
-  /** The plan was loaded here and its entry told what it holds. */
-  private described = false;
-
-  /** What the plan holds goes with its recent entry, for the home page. */
-  private describePlan(): void {
-    if (this.fightId && this.fightLineController) {
-      this.described = true;
-      this.recentService.describe(this.fightId, this.fightLineController.summary());
-    }
-  }
 
   /**
    * A new plan started from the home page as a table: the fight is made, the address
@@ -691,7 +697,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
         if (id !== (this.fightId || "").toLowerCase()) {
           this.go(url);
         } else {
-          this.describePlan();
+          this.planSync.describe();
         }
       })
       .catch((reason) => {
@@ -791,7 +797,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
 
             // Follow the fight before its commands are read: what others do from here on
             // is pushed and kept until the fight is loaded, nothing falls in between.
-            const session = this.follow();
+            const session = this.planSync.follow();
 
             // The saved data tells the last command that is in it. Fights saved by
             // older versions do not: for them it is the commands stored after the save.
@@ -837,7 +843,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
                 });
                 this.loadTable();
                 loaded?.();
-                this.describePlan();
+                this.planSync.describe();
                 ref.close();
               },
               error: (error) => {
@@ -1520,75 +1526,9 @@ export class TableViewComponent implements OnInit, OnDestroy {
     }
   }
 
-  /**
-   * Starts following the fight of this page: its changes are stored and go to the others,
-   * theirs come here. `start` of the session it gives tells that the fight is loaded.
-   */
-  private follow() {
-    const settings = this.settingsService.load();
-    const name =
-      settings.teamwork.displayName ||
-      this.authenticationService.username ||
-      "Anonymous";
-
-    return this.sync.open(this.fightId, name, {
-      applyRemote: (data) => this.fightLineController.history.applyRemote(data),
-      changed: () => this.scheduleRefresh(),
-      active: (user) => this.ping(user, false),
-      reload: (reason) => this.reloadFight(reason),
-      stored: () => {
-        this.recentAfterChange.stored();
-        this.describePlan();
-      },
-      userConnected: (user) => this.notification.showUserConnected(user),
-      userDisconnected: (user) => this.notification.showUserDisconnected(user),
-    });
-  }
-
-  stopSession() {
-    this.sync.close();
-  }
-
-  /**
-   * The fight on this page cannot be kept the same as it is for the others. The server
-   * has every change in the order they count in: load the fight from there.
-   */
-  private reloadFight(reason: SyncFailure): void {
-    if (this.reloading) {
-      return;
-    }
-    this.reloading = true;
-    console.warn("The fight is loaded again: " + reason);
-
-    if (!this.sync.mayReload()) {
-      this.notification.error(
-        "This page cannot keep up with the changes to the fight. Reload it to go on."
-      );
-      return;
-    }
-
-    this.notification.warn(
-      reason === "rejected"
-        ? "The server does not take changes to this fight. Loading it again."
-        : "This page is out of step with the fight. Loading it again."
-    );
-    // nothing done on the page from now on is kept: it is not to be changed any more
-    this.dialogService.executeWithLoading(marker("system.loading"), () => {});
-    // what was done here goes to the server first
-    this.sync.reloadWhenStored(
-      reason,
-      () => window.location.reload(),
-      (pending) =>
-        this.notification.warn(
-          this.translate.instant(marker("sync.reloadWaits"), { count: pending }),
-          0
-        )
-    );
-  }
-
   @HostListener("window:unload", ["$event"])
   unloadHandler(event: any) {
-    this.stopSession();
+    this.planSync.close();
   }
 
   @HostListener("window:resize")
@@ -1610,18 +1550,15 @@ export class TableViewComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    // what others changed meanwhile, too; not for a plan that did not load
-    if (this.described) {
-      this.describePlan();
-    }
     if (this.tplExecutedSub) {
       this.tplExecutedSub.unsubscribe();
     }
     this.stopMenuWatch?.();
     this.contextMenu.close();
     // leave the fight session, as the timeline page does: otherwise its
-    // handlers keep applying remote commands after this page is gone
-    this.stopSession();
+    // handlers keep applying remote commands after this page is gone; the
+    // plan's entry gets what others changed meanwhile too
+    this.planSync.leave();
     this.dispatcher.destroy();
   }
 
