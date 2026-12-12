@@ -4,6 +4,7 @@ import {
   changeType,
   conditionProblem,
   describeRule,
+  filledFrom,
   formProblems,
   fromForm,
   newCondition,
@@ -277,6 +278,50 @@ describe("bossAttack.model", () => {
       saved.condition.operands.forEach((o) => {
         expect(factory(o.type, o.payload).process(event, context)).toBe(true);
       });
+    });
+  });
+
+  describe("filledFrom", () => {
+    it("takes all that makes the attack from the plan's one, and keeps the time and the phases", () => {
+      const form = { ...toForm({ offset: "03:00" }), name: "akh", syncDowntime: "d1", syncPreDowntime: "d2" };
+      const known: IBossAbility = {
+        name: "Akh Morn",
+        offset: "01:00",
+        type: DamageType.Magical,
+        tags: ["Share Damage", "Party"],
+        source: "Bahamut",
+        rawDamage: 100000,
+        untargetable: true,
+        color: "red",
+        description: "Shield it",
+        syncSettings: "{}",
+        syncDowntime: "other",
+        pinned: true,
+      };
+
+      expect(filledFrom(form, known)).toEqual({
+        name: "Akh Morn",
+        time: "03:00",
+        type: DamageType.Magical,
+        tags: ["Party"],
+        source: "Bahamut",
+        rawDamage: 100000,
+        untargetable: true,
+        hitPattern: "stack",
+        hitTargets: ["@tanks"],
+        color: "red",
+        description: "Shield it",
+        syncDowntime: "d1",
+        syncPreDowntime: "d2",
+      });
+    });
+
+    it("does not share the tags with the plan's attack", () => {
+      const known: IBossAbility = { name: "Akh Morn", offset: "01:00", tags: ["Party"] };
+
+      filledFrom(toForm({ offset: "03:00" }), known).tags.push("Late");
+
+      expect(known.tags).toEqual(["Party"]);
     });
   });
 

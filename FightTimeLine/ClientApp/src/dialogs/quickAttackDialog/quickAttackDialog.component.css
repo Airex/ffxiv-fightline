@@ -1,0 +1,196 @@
+/* Neutral greys with transparency, as in the other dialogs, so the box reads in the light and the dark theme. */
+
+:host {
+  --physical: #c4464a;
+  --magical: #3b63c9;
+  --line: rgba(128, 128, 128, 0.25);
+  --soft: rgba(128, 128, 128, 0.08);
+  --error: #ff4d4f;
+  --accent: #1890ff;
+  --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
+  display: block;
+}
+
+:host-context(body.dark) {
+  --physical: #e06a6d;
+  --magical: #6f8fe6;
+}
+
+.qa {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mono {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- the time and the name ---- */
+
+.qa-top {
+  display: flex;
+  gap: 6px;
+}
+
+.qa-time {
+  flex: 0 0 68px;
+  text-align: center;
+}
+
+.qa-name {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.qa-error {
+  color: var(--error);
+  font-size: 12px;
+  margin: 0;
+}
+
+.qa-hint {
+  font-size: 12px;
+  margin: 0;
+  opacity: 0.65;
+}
+
+/* ---- the attacks offered ---- */
+
+.qa-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  list-style: none;
+  margin: 0;
+  max-height: 228px;
+  overflow-y: auto;
+  padding: 0;
+}
+
+.qa-item {
+  align-items: center;
+  border-radius: 6px;
+  cursor: pointer;
+  display: flex;
+  gap: 8px;
+  min-height: 36px;
+  padding: 3px 8px 3px 6px;
+}
+
+.qa-item:hover {
+  background: var(--soft);
+}
+
+.qa-item.on {
+  background: var(--accent-soft);
+}
+
+.qa-known {
+  flex: 1 1 auto;
+}
+
+/* the new attack with the name typed: a row as the others */
+.qa-type {
+  align-items: center;
+  background: var(--soft);
+  border-radius: 6px;
+  color: var(--accent);
+  display: inline-flex;
+  flex: none;
+  font-size: 14px;
+  height: 26px;
+  justify-content: center;
+  width: 26px;
+}
+
+.qa-attack {
+  flex: 1 1 auto;
+  font-size: 13px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- a new attack ---- */
+
+.qa-new {
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+}
+
+.qa-types {
+  display: flex;
+}
+
+.qa-types label {
+  flex: 1;
+  text-align: center;
+}
+
+.qa-type-option {
+  align-items: center;
+  display: inline-flex;
+  gap: 6px;
+}
+
+/* the colour of the type, but not on the solid button of the chosen one */
+.qa-types label:not(.ant-radio-button-wrapper-checked) .qa-type-option.physical i {
+  color: var(--physical);
+}
+
+.qa-types label:not(.ant-radio-button-wrapper-checked) .qa-type-option.magical i {
+  color: var(--magical);
+}
+
+.qa-label {
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.8;
+}
+
+.qa-damage {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+}
+
+.qa-damage-input {
+  flex: 0 1 150px;
+}
+
+/* ---- the bottom ---- */
+
+.qa-foot {
+  align-items: center;
+  border-top: 1px solid var(--line);
+  display: flex;
+  gap: 6px;
+  padding-top: 8px;
+}
+
+/* one line: it gives way to the name on the button */
+.qa-keys {
+  flex: 1 1 auto;
+  font-size: 11px;
+  min-width: 0;
+  opacity: 0.55;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.qa-add {
+  max-width: 170px;
+}
+
+.qa-add-name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

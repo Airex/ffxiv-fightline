@@ -4,7 +4,7 @@ import { DamageType, IBossAbility } from "../../core/Models";
 import { PresenterManager } from "../../core/PresentationManager";
 import { Utils } from "../../core/Utils";
 import { LocalStorageService } from "../../services";
-import { PlanAreaActions, PlanAreaActionsHost } from "./planAreaActions";
+import { boxPoint, PlanAreaActions, PlanAreaActionsHost } from "./planAreaActions";
 
 function setUp() {
   localStorage.setItem("lang", "en");
@@ -134,6 +134,30 @@ describe("PlanAreaActions", () => {
     plan.actions.handle({ name: "pullMarkClick", source: "player", payload: { usageId: use.id } });
 
     expect(plan.host.selectUse.mock.calls).toEqual([[use.id]]);
+  });
+
+  it("passes a double click on an empty spot on with where the pointer was", () => {
+    const plan = setUp();
+    const doubleClick = jest.spyOn(plan.controller.items, "notifyDoubleClick").mockImplementation(() => undefined);
+    const time = Utils.getDateFromOffset("0:20").valueOf();
+
+    plan.actions.handle({
+      name: "doubleClickEmpty",
+      source: "boss",
+      payload: { item: null, group: "boss", time, event: { clientX: 500, clientY: 90 } },
+    });
+    plan.actions.handle({ name: "doubleClickEmpty", source: "boss", payload: { item: null, group: "boss", time } });
+
+    expect(doubleClick.mock.calls).toEqual([
+      [null, "boss", new Date(time), { x: 466, y: 104 }],
+      [null, "boss", new Date(time), undefined],
+    ]);
+  });
+
+  it("opens the quick add box under the pointer, a little to its left", () => {
+    expect(boxPoint({ event: { clientX: 500, clientY: 90 } })).toEqual({ x: 466, y: 104 });
+    expect(boxPoint({ event: {} })).toBeUndefined();
+    expect(boxPoint({})).toBeUndefined();
   });
 
   it("shows the time of an item while it is dragged", () => {

@@ -19,7 +19,7 @@
         nz-tooltip
         [nzTooltipTitle]="'fightline.toolbar.addAttack.hint' | translate"
         nzTooltipPlacement="bottom"
-        (click)="newBossAttack()"
+        (click)="newBossAttack($event)"
         >
         <i nz-icon nzType="plus"></i><span>{{ "fightline.toolbar.addAttack" | translate }}</span>
       </button>

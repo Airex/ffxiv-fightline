@@ -32,7 +32,7 @@ Dans les tableaux ouverts avec **Ouvrir en tableau**, vous pouvez modifier le pl
 
 **Attaques**
 
-- **Ajouter une attaque** dans la barre du haut ajoute une attaque 10 secondes après la dernière, avec la même boîte de dialogue que sur le plan.
+- **Ajouter une attaque** dans la barre du haut ajoute une attaque 10 secondes après la dernière, avec la même petite boîte d'ajout que sur le plan.
 - **Plan auto** dans la barre du haut ajoute de l'atténuation jusqu'à ce que chaque coup laisse à chaque joueur plus de PV que voulu, comme sur le plan. Avec une attaque sélectionnée, il peut planifier cette attaque seule.
 - Pointez une ligne et cliquez sur **⋯** à son début, ou faites un clic droit sur la ligne, pour ouvrir son menu : **Modifier l'attaque…**, **Insérer une attaque après…**, **Dupliquer l'attaque**, **Copier l'attaque**, **Coller après cette attaque** et **Supprimer l'attaque**. Les attaques copiées ici peuvent être collées sur le plan, et inversement.
 - Double-cliquez sur le temps ou le nom d'une attaque pour le modifier dans sa cellule. Entrée enregistre, Échap annule.

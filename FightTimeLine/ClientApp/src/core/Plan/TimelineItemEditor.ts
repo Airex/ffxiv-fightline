@@ -14,7 +14,7 @@ import { AbilityUseEditor } from "./AbilityUseEditor";
 import { BossAttackEditor } from "./BossAttackEditor";
 import { DerivedRows } from "./DerivedRows";
 import { PartyEditor } from "./PartyEditor";
-import { bossGroup, PlanContext } from "./PlanContext";
+import { bossGroup, PagePoint, PlanContext } from "./PlanContext";
 
 /**
  * What the timeline does with its items whatever they are (ability uses, stances, boss
@@ -148,8 +148,9 @@ export class TimelineItemEditor {
   /**
    * A double click on the timeline: on a boss attack, edits it; on the boss row, adds an
    * attack; on an ability row, adds a use; on a tank's row, makes it the first boss target.
+   * `point` is where the pointer was: the quick add box for the attack opens there.
    */
-  notifyDoubleClick(itemId: string, group: string, time: Date): void {
+  notifyDoubleClick(itemId: string, group: string, time: Date, point?: PagePoint): void {
     if (itemId !== undefined && itemId !== null) {
       if (this.ctx.idgen.isBossAttack(itemId)) {
         this.attacks.updateBossAttack(itemId);
@@ -163,7 +164,7 @@ export class TimelineItemEditor {
     time.setMilliseconds(0);
 
     if (group === bossGroup || !group) {
-      this.attacks.newBossAttack(time);
+      this.attacks.newBossAttack(time, undefined, point);
       return;
     }
     const map = this.ctx.holders.abilities.get(group);

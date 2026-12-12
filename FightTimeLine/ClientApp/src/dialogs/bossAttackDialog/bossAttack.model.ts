@@ -1,9 +1,25 @@
 import { DamageType, IBossAbility, ISyncData, ISyncSetting, ISyncSettingGroup, isSetting, isSettingGroup, SyncOperation, Combined, Role } from "../../core/Models";
 import { AttackHit, HitPattern, hitOf, isHitTag, sameHit, tagsForHit } from "../../core/HitPattern";
+import { definitionOf } from "../../core/AttackLibrary";
+import { CatalogSource } from "../../core/AttackCatalogs";
 
 /** What the boss attack dialog is opened with. */
 export interface BossAttackDialogData {
   attack: IBossAbility;
+  /**
+   * The attack is not in the plan yet. Without it, an attack is new when it has no name; the
+   * quick add box hands over an attack with a name that is still to be added.
+   */
+  isNew?: boolean;
+  /**
+   * The attack is of a catalog, not of a plan: it has no time, and the dialog shows none. With
+   * no players and without sync, the dialog then asks only for what the attack is.
+   */
+  noTime?: boolean;
+  /** The plan's boss attacks, for a new attack: its name offers them, and one fills in the rest. */
+  planAttacks?: readonly IBossAbility[];
+  /** The catalogs picked for the plan's boss, as far as they are read: offered after the plan's attacks. */
+  catalogs?: readonly CatalogSource[];
   /** The tags to offer: the ones the plan uses. The three that decided who is hit are left out: Hits says it. */
   tags: string[];
   /** The plan's players, to pick who a targeted or stack attack hits. */
@@ -105,6 +121,17 @@ export const toForm = (attack: IBossAbility): AttackForm => ({
   description: attack.description || "",
   syncDowntime: attack.syncDowntime || null,
   syncPreDowntime: attack.syncPreDowntime || null,
+});
+
+/**
+ * The form filled in from an attack the plan has: its name and all that makes it that attack.
+ * The time stays, and so do the phases the form is linked to: they are this attack's own.
+ */
+export const filledFrom = (form: AttackForm, known: IBossAbility): AttackForm => ({
+  ...toForm({ ...definitionOf(known), offset: form.time as IBossAbility["offset"] }),
+  time: form.time,
+  syncDowntime: form.syncDowntime,
+  syncPreDowntime: form.syncPreDowntime,
 });
 
 export type FormProblem = "nameRequired" | "timeRequired" | "timeFormat";

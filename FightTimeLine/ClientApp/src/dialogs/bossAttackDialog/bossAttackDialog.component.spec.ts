@@ -231,4 +231,142 @@ describe("BossAttackDialogComponent", () => {
 
     expect(dialogRef.close).toHaveBeenCalledWith(undefined);
   });
+
+  describe("an attack the plan has", () => {
+    const planAttacks: IBossAbility[] = [
+      { name: "Akh Morn", offset: "01:00", type: DamageType.Magical, rawDamage: 100000, tags: ["Share Damage", "Party"], color: "red", syncSettings: "{}" },
+      { name: "Akh Morn", offset: "05:00", type: DamageType.Magical, rawDamage: 150000, tags: ["Share Damage", "Party"] },
+      { name: "Gigaflare", offset: "02:00", type: DamageType.Physical },
+    ];
+
+    it("offers the plan's attacks for the name of a new attack, not of one that is edited", () => {
+      const added = open({ offset: "03:00" }, { planAttacks });
+      expect(added.nameOptions.map((k) => k.name)).toEqual(["Akh Morn", "Gigaflare"]);
+      added.form.name = "giga";
+      expect(added.nameOptions.map((k) => k.name)).toEqual(["Gigaflare"]);
+
+      const edited = open({ ...akhMorn }, { planAttacks });
+      expect(edited.nameOptions).toEqual([]);
+      expect(edited.sameNamed).toBeNull();
+    });
+
+    it("fills the form in from the attack picked, as it is at the time, and adds it without its sync rule", () => {
+      const dialog = open({ offset: "03:00" }, { planAttacks });
+      dialog.form.name = "akh";
+
+      dialog.fill(dialog.nameOptions[0]);
+
+      expect(dialog.filled.name).toBe("Akh Morn");
+      expect(dialog.form).toEqual(
+        expect.objectContaining({ name: "Akh Morn", time: "03:00", rawDamage: 100000, tags: ["Party"], hitPattern: "stack", color: "red" })
+      );
+
+      dialog.save();
+      expect(dialogRef.close).toHaveBeenCalledWith({
+        updateAllWithSameName: false,
+        data: expect.objectContaining({
+          name: "Akh Morn",
+          offset: "03:00",
+          rawDamage: 100000,
+          tags: ["Party", "Share Damage"],
+          hitPattern: "stack",
+          hitTargets: ["@tanks"],
+          color: "red",
+          syncSettings: null,
+        }),
+      });
+    });
+
+    it("takes the values the attack has at the time of the form", () => {
+      const dialog = open({ offset: "03:00" }, { planAttacks });
+      dialog.form.time = "6:00";
+
+      dialog.fill(dialog.nameOptions.find((k) => k.name === "Akh Morn"));
+
+      expect(dialog.form.rawDamage).toBe(150000);
+      expect(dialog.form.time).toBe("6:00");
+    });
+
+    it("offers to fill in when the name typed is one the plan has, until it is filled in", () => {
+      const dialog = open({ offset: "03:00" }, { planAttacks });
+      expect(dialog.sameNamed).toBeNull();
+
+      dialog.form.name = " gigaflare ";
+      expect(dialog.sameNamed.name).toBe("Gigaflare");
+
+      dialog.fill(dialog.sameNamed);
+      expect(dialog.sameNamed).toBeNull();
+      expect(dialog.form.type).toBe(DamageType.Physical);
+    });
+
+    it("undoes the fill: what the form had comes back, with the name and the time it has now", () => {
+      const dialog = open({ offset: "03:00" }, { planAttacks });
+      dialog.form.rawDamage = 5000;
+      dialog.form.tags = ["Mine"];
+      dialog.form.name = "Akh Morn";
+      dialog.fill(dialog.sameNamed);
+      // a second fill does not become what Undo goes back to
+      dialog.fill(dialog.nameOptions[0]);
+      dialog.form.time = "03:30";
+
+      dialog.undoFill();
+
+      expect(dialog.filled).toBeNull();
+      expect(dialog.form).toEqual(
+        expect.objectContaining({ name: "Akh Morn", time: "03:30", rawDamage: 5000, tags: ["Mine"], hitPattern: "raidwide", color: null })
+      );
+    });
+
+    it("offers the attacks of the picked catalogs after the plan's, and fills in from one", () => {
+      const catalogs = [{ id: "c1", name: "Alice's", attacks: [
+        { name: "Twin Fury", type: DamageType.Physical, hitPattern: "targeted" as const, hitTargets: ["@target"], rawDamage: 90000 },
+        { name: "Gigaflare", type: DamageType.Physical },
+      ] }];
+      const dialog = open({ offset: "03:00" }, { planAttacks, catalogs });
+
+      expect(dialog.nameOptions.map((k) => [k.name, k.catalog])).toEqual([
+        ["Akh Morn", undefined], ["Gigaflare", undefined], ["Twin Fury", "Alice's"],
+      ]);
+      dialog.form.name = "twin fury";
+      expect(dialog.sameNamed.catalog).toBe("Alice's");
+
+      dialog.fill(dialog.sameNamed);
+
+      expect(dialog.filled.catalog).toBe("Alice's");
+      expect(dialog.form).toEqual(expect.objectContaining({
+        name: "Twin Fury", time: "03:00", type: DamageType.Physical, hitPattern: "targeted", hitTargets: ["@target"], rawDamage: 90000,
+      }));
+    });
+
+    it("offers the plan's attacks as their last one is, for an attack of a catalog, which has no time", () => {
+      const dialog = open({ offset: "00:00" }, { planAttacks, noTime: true, sync: false });
+
+      expect(dialog.tabs).toEqual(["attack"]);
+      expect(dialog.nameOptions.find((k) => k.name === "Akh Morn").attack.rawDamage).toBe(150000);
+    });
+
+    it("offers no catalog attack for an attack that is edited", () => {
+      const catalogs = [{ id: "c1", name: "Alice's", attacks: [{ name: "Twin Fury" }] }];
+
+      expect(open({ ...akhMorn }, { planAttacks, catalogs }).nameOptions).toEqual([]);
+    });
+
+    it("adds an attack handed over with its name, and does not offer to fill it in again", () => {
+      const handed: IBossAbility = { name: "Akh Morn", offset: "03:00", type: DamageType.Magical, rawDamage: 100000 };
+      const dialog = open(handed, { isNew: true, planAttacks, sameName: 0 });
+
+      expect(dialog.isNew).toBe(true);
+      expect(dialog.canSaveAll).toBe(false);
+      expect(dialog.sameNamed).toBeNull();
+
+      dialog.save();
+      expect(dialogRef.close).toHaveBeenCalledWith({
+        updateAllWithSameName: false,
+        data: expect.objectContaining({ name: "Akh Morn", offset: "03:00", rawDamage: 100000 }),
+      });
+
+      dialog.form.name = "Gigaflare";
+      expect(dialog.sameNamed.name).toBe("Gigaflare");
+    });
+  });
 });

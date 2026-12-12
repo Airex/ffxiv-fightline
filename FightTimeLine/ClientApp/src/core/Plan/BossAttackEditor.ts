@@ -6,7 +6,7 @@ import { AttackHit, sameHit, withHit } from "../HitPattern";
 import * as M from "../Models";
 import { timeForNewAttack } from "../TableActions";
 import { Utils, startOffsetConst } from "../Utils";
-import { PlanContext } from "./PlanContext";
+import { PagePoint, PlanContext } from "./PlanContext";
 
 /** Where copied boss attacks are kept in the browser, for every plan. */
 const clipboardKey = "copypaste";
@@ -22,20 +22,21 @@ export class BossAttackEditor {
   }
 
   /**
-   * Opens the dialog for a new boss attack and adds what it returns, as one step to undo.
-   * The attack starts at `time`; without one, 10 seconds after the last attack, or at the pull.
-   * Nothing opens for a time before the pull. `added` gets the id of the new attack.
+   * Opens the quick add box for a new boss attack, at `point` of the page when there is one,
+   * and adds what it returns, as one step to undo. The attack starts at `time`; without one,
+   * 10 seconds after the last attack, or at the pull. Nothing opens for a time before the
+   * pull. `added` gets the id of the new attack.
    */
-  newBossAttack(time?: Date, added?: (id: string) => void): void {
+  newBossAttack(time?: Date, added?: (id: string) => void, point?: PagePoint): void {
     const at = new Date(time ?? timeForNewAttack(this.ctx.holders));
     at.setMilliseconds(0);
     if (at < new Date(startOffsetConst)) {
       return;
     }
-    this.ctx.dialogs.openBossAttackAddDialog({ offset: Utils.formatTime(at) }, (result) => {
-      if (result) {
+    this.ctx.dialogs.newBossAttack(Utils.formatTime(at), point, (attack) => {
+      if (attack) {
         const id = this.ctx.idgen.getNextId(M.EntryType.BossAttack);
-        this.addBossAttack(id, result.data);
+        this.addBossAttack(id, attack);
         added?.(id);
       }
     });

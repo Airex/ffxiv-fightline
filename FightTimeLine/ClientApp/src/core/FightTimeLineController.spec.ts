@@ -184,19 +184,25 @@ describe("FightTimeLineController boss attacks", () => {
 });
 
 describe("FightTimeLineController.newBossAttack", () => {
-  /** A plan whose attack dialog returns `answer` and records the attack it was opened with. */
+  /**
+   * A plan whose quick add box returns `answer` at the time it was opened for, and records
+   * that time and the point of the page it was opened at.
+   */
   function withDialog(answer: Partial<IBossAbility> | undefined) {
-    const opened: IBossAbility[] = [];
+    const opened: { offset: string }[] = [];
+    const points: unknown[] = [];
     const fightLine = createFightLine({
-      openBossAttackAddDialog: (attack: IBossAbility, cb: (r: any) => void) => {
-        opened.push(attack);
-        cb(answer && { data: { ...attack, type: DamageType.Physical, ...answer } });
+      newBossAttack: (offset: IBossAbility["offset"], point: unknown, cb: (attack: IBossAbility | undefined) => void) => {
+        opened.push({ offset });
+        points.push(point);
+        cb(answer && { offset, type: DamageType.Physical, ...answer });
       },
-    });
-    return { ...fightLine, opened };
+      // the attack dialog is not what a new attack opens
+    } as Partial<IDialogs> as IDialogs);
+    return { ...fightLine, opened, points };
   }
 
-  it("opens the dialog at the pull when the plan has no attacks, and adds the attack as one undo step", () => {
+  it("opens the quick add box at the pull when the plan has no attacks, and adds the attack as one undo step", () => {
     const fightLine = withDialog({ name: "Opener" });
     const added: string[] = [];
     expect(fightLine.holders.bossAttacks.isEmpty).toBe(true);
@@ -212,7 +218,7 @@ describe("FightTimeLineController.newBossAttack", () => {
     expect(fightLine.holders.bossAttacks.isEmpty).toBe(true);
   });
 
-  it("opens the dialog 10 seconds after the last attack", () => {
+  it("opens the quick add box 10 seconds after the last attack", () => {
     const fightLine = withDialog(undefined);
     addAttack(fightLine, { offset: "1:05" as any });
     addAttack(fightLine, { offset: "0:30" as any });
@@ -222,7 +228,7 @@ describe("FightTimeLineController.newBossAttack", () => {
     expect(fightLine.opened.map((a) => a.offset)).toEqual(["01:15"]);
   });
 
-  it("adds nothing when the dialog is cancelled", () => {
+  it("adds nothing when the quick add box is dismissed", () => {
     const fightLine = withDialog(undefined);
     const added: string[] = [];
 
@@ -251,6 +257,16 @@ describe("FightTimeLineController.newBossAttack", () => {
 
     expect(fightLine.opened.map((a) => a.offset)).toEqual(["00:20"]);
     expect(fightLine.holders.bossAttacks.getAll().map((a) => a.attack.name)).toEqual(["Clicked"]);
+    expect(fightLine.points).toEqual([undefined]);
+  });
+
+  it("opens the quick add box where the pointer was", () => {
+    const fightLine = withDialog(undefined);
+
+    fightLine.controller.items.notifyDoubleClick(undefined, undefined, Utils.getDateFromOffset("0:20"), { x: 300, y: 120 });
+    fightLine.controller.attacks.newBossAttack(undefined, undefined, { x: 40, y: 60 });
+
+    expect(fightLine.points).toEqual([{ x: 300, y: 120 }, { x: 40, y: 60 }]);
   });
 });
 

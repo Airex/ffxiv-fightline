@@ -1,0 +1,429 @@
+/* Neutral greys with transparency, as in the other dialogs, so the dialog reads in the light and the dark theme. */
+
+:host {
+  --physical: #c4464a;
+  --magical: #3b63c9;
+  --line: rgba(128, 128, 128, 0.25);
+  --soft: rgba(128, 128, 128, 0.08);
+  --error: #ff4d4f;
+  --accent: #1890ff;
+  --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
+  display: block;
+}
+
+:host-context(body.dark) {
+  --physical: #e06a6d;
+  --magical: #6f8fe6;
+}
+
+.ac {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* ---- the top ---- */
+
+.ac-hero {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+}
+
+.ac-hero-icon {
+  align-items: center;
+  background: var(--soft);
+  border-radius: 8px;
+  display: inline-flex;
+  flex: none;
+  font-size: 18px;
+  height: 40px;
+  justify-content: center;
+  overflow: hidden;
+  width: 40px;
+}
+
+.ac-hero-icon img {
+  height: 100%;
+  object-fit: cover;
+  width: 100%;
+}
+
+.ac-hero-text {
+  min-width: 0;
+}
+
+.ac-title {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.ac-sub {
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 12px;
+  gap: 2px 12px;
+  margin: 2px 0 0;
+  opacity: 0.65;
+}
+
+.ac-intro,
+.ac-hint {
+  font-size: 12px;
+  margin: 0;
+  opacity: 0.65;
+}
+
+.ac-label {
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.8;
+}
+
+.ac-error {
+  color: var(--error);
+  font-size: 12px;
+  margin: 0;
+}
+
+/* ---- what is loading, failed or empty ---- */
+
+.ac-state {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  font-size: 13px;
+  gap: 8px;
+  padding: 24px 12px;
+  text-align: center;
+}
+
+.ac-state p {
+  margin: 0;
+  opacity: 0.65;
+}
+
+.ac-state-icon {
+  font-size: 22px;
+  opacity: 0.45;
+}
+
+.ac-cover {
+  flex: 1 1 auto;
+  justify-content: center;
+}
+
+.ac-empty {
+  font-size: 12px;
+  list-style: none;
+  margin: 0;
+  opacity: 0.65;
+  padding: 12px 8px;
+}
+
+/* ---- choosing the boss ---- */
+
+.ac-zones {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  height: 360px;
+  overflow-y: auto;
+  padding: 4px 8px 8px;
+}
+
+.ac-zone-name {
+  font-size: 12px;
+  font-weight: 600;
+  margin: 10px 0 4px;
+  opacity: 0.8;
+}
+
+.ac-bosses {
+  display: grid;
+  gap: 2px 8px;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ac-boss {
+  align-items: center;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  font: inherit;
+  gap: 8px;
+  padding: 4px 6px;
+  text-align: left;
+  width: 100%;
+}
+
+.ac-boss:hover {
+  background: var(--soft);
+}
+
+.ac-boss:focus-visible,
+.ac-row-main:focus-visible,
+.ac-edit:focus-visible,
+.ac-remove:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.ac-boss-icon {
+  border-radius: 4px;
+  flex: none;
+  height: 24px;
+  object-fit: cover;
+  width: 24px;
+}
+
+.ac-boss-name {
+  font-size: 13px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- the two halves ---- */
+
+.ac-columns {
+  display: flex;
+  gap: 12px;
+  height: 420px;
+}
+
+.ac-list,
+.ac-detail {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+
+.ac-list {
+  flex: 0 0 300px;
+}
+
+.ac-detail {
+  flex: 1 1 auto;
+  gap: 8px;
+  padding: 10px;
+}
+
+@media (max-width: 700px) {
+  .ac-columns {
+    flex-direction: column;
+    height: auto;
+  }
+
+  .ac-list {
+    flex: none;
+    max-height: 260px;
+  }
+
+  .ac-detail {
+    min-height: 300px;
+  }
+}
+
+/* ---- the catalogs ---- */
+
+.ac-list-top {
+  border-bottom: 1px solid var(--line);
+  padding: 8px;
+}
+
+.ac-list-foot {
+  border-top: 1px solid var(--line);
+  padding: 8px;
+}
+
+.ac-rows {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.ac-catalogs {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+}
+
+.ac-row {
+  align-items: center;
+  border-radius: 6px;
+  display: flex;
+  gap: 2px;
+  padding-left: 6px;
+}
+
+.ac-row:hover {
+  background: var(--soft);
+}
+
+.ac-row.on {
+  background: var(--accent-soft);
+}
+
+.ac-pick {
+  flex: none;
+}
+
+.ac-row-main {
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  font: inherit;
+  min-width: 0;
+  padding: 5px 8px;
+  text-align: left;
+}
+
+.ac-row-name {
+  font-size: 13px;
+  line-height: 18px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ac-row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 11px;
+  gap: 0 8px;
+  line-height: 15px;
+  opacity: 0.65;
+}
+
+/* ---- the catalog shown ---- */
+
+.ac-fields {
+  align-items: flex-end;
+  display: flex;
+  gap: 12px;
+}
+
+.ac-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ac-grow {
+  flex: 1 1 auto;
+}
+
+.ac-private {
+  flex: none;
+  padding-bottom: 5px;
+}
+
+.ac-name {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.ac-attacks-head {
+  align-items: baseline;
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+}
+
+.ac-unsaved {
+  color: var(--accent);
+  font-size: 11px;
+}
+
+.ac-attacks {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 1px;
+  list-style: none;
+  margin: 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px;
+}
+
+.ac-attack {
+  align-items: center;
+  border-radius: 6px;
+  display: flex;
+  gap: 6px;
+  min-height: 36px;
+  padding: 3px 4px 3px 6px;
+}
+
+.ac-attack:hover {
+  background: var(--soft);
+}
+
+.ac-known {
+  flex: 1 1 auto;
+}
+
+.ac-edit,
+.ac-remove {
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  color: inherit;
+  cursor: pointer;
+  flex: none;
+  font-size: 12px;
+  height: 24px;
+  opacity: 0.45;
+  width: 24px;
+}
+
+.ac-edit:hover {
+  color: var(--accent);
+  opacity: 1;
+}
+
+.ac-remove:hover {
+  color: var(--error);
+  opacity: 1;
+}
+
+.ac-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ac-actions {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+}
+
+.ac-spacer {
+  flex: 1 1 auto;
+}

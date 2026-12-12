@@ -2,6 +2,7 @@ import { FightTimeLineController } from "../../core/FightTimeLineController";
 import { visibleFrameTemplate } from "../../core/Frame";
 import { IdGenerator } from "../../core/Generators";
 import { Holders } from "../../core/Holders";
+import { PagePoint } from "../../core/Plan/PlanContext";
 import { PresenterManager } from "../../core/PresentationManager";
 import { IColorsSettings } from "../../services/SettingsService";
 import type { Action, ActionName, EventSource, PlanAreaComponent } from "./planArea/planArea.component";
@@ -26,6 +27,18 @@ export interface PlanAreaActionsHost {
 type Handler = (source: EventSource, event: any) => void;
 
 /**
+ * Where the quick add box opens for a double click on the timeline: under the pointer, a
+ * little to its left, so the place clicked stays in sight and the box's time is under it.
+ * Nothing for an event without a pointer.
+ */
+export function boxPoint(event: { event?: { clientX?: number; clientY?: number } }): PagePoint | undefined {
+  const pointer = event?.event;
+  return typeof pointer?.clientX === "number" && typeof pointer?.clientY === "number"
+    ? { x: pointer.clientX - 34, y: pointer.clientY + 14 }
+    : undefined;
+}
+
+/**
  * What the timeline page does with what the user does on the timeline: one handler per action,
  * mostly passed on to the plan's controller.
  */
@@ -45,7 +58,8 @@ export class PlanAreaActions {
         }
       },
       clickEmpty: (source, event) => this.clickEmpty(source, event),
-      doubleClickEmpty: (_, event) => plan().items.notifyDoubleClick(event.item, event.group, new Date(event.time)),
+      doubleClickEmpty: (_, event) =>
+        plan().items.notifyDoubleClick(event.item, event.group, new Date(event.time), boxPoint(event)),
       doubleClickItem: (_, event) => plan().items.notifyDoubleClick(event.item, event.group, new Date(event.time)),
       doubleClickGroup: (source, event) => {
         if (source !== "player") {

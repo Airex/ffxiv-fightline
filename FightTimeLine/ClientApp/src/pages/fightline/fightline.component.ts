@@ -72,6 +72,8 @@ import {
   planLink,
   prepareSave,
   serializeForSave,
+  bossRefOf,
+  openAttackCatalogs,
 } from "./planCommands";
 import { bindPlanEvents } from "./planEvents";
 import { PlanSync } from "./planSync";
@@ -336,11 +338,17 @@ export class FightLineComponent implements OnInit, OnDestroy {
     bossAbility: M.IBossAbility,
     callBack: (b: any) => void
   ): void {
-    this.dialogService.openBossAttackAddDialog(
-      bossAbility,
-      { holders: this.visStorage.holders, presenter: this.presenterManager, sync: this.gameService.showImport },
-      callBack
-    );
+    this.dialogService.openBossAttackAddDialog(bossAbility, this.attackDialogPlan, callBack);
+  }
+
+  /** What the attack dialogs need to know of the plan. */
+  private get attackDialogPlan() {
+    return {
+      holders: this.visStorage.holders,
+      presenter: this.presenterManager,
+      sync: this.gameService.showImport,
+      bossRef: bossRefOf(this.fightLineController?.data.boss),
+    };
   }
 
   /**
@@ -363,14 +371,21 @@ export class FightLineComponent implements OnInit, OnDestroy {
     });
   }
 
-  /** "+ Attack" of the top bar: the attack dialog, then the new attack selected and in view. */
-  newBossAttack(): void {
-    this.fightLineController.attacks.newBossAttack(undefined, (id) =>
-      // after the timeline has drawn the new item
-      setTimeout(() => {
-        this.planArea.selectBossAttacks([id]);
-        this.sidepanel.setItems(this.fightLineController.items.getItems([id]));
-      })
+  /**
+   * "+ Attack" of the top bar: the quick add box under the button, then the new attack
+   * selected and in view.
+   */
+  newBossAttack(event?: Event): void {
+    const button = (event?.currentTarget as HTMLElement | null)?.getBoundingClientRect?.();
+    this.fightLineController.attacks.newBossAttack(
+      undefined,
+      (id) =>
+        // after the timeline has drawn the new item
+        setTimeout(() => {
+          this.planArea.selectBossAttacks([id]);
+          this.sidepanel.setItems(this.fightLineController.items.getItems([id]));
+        }),
+      button ? { x: button.left, y: button.bottom + 6 } : undefined
     );
   }
 
@@ -403,6 +418,9 @@ export class FightLineComponent implements OnInit, OnDestroy {
         return this.exportData();
       case "bossTemplates":
         return this.openBossTemplates();
+      case "attackCatalogs":
+        openAttackCatalogs(this.fightLineController, this.visStorage.holders, this.gameService.name, this.dialogService);
+        return;
       case "clearUses":
         clearAbilityUses(this.fightLineController, this.dialogService, this.notification, this.translate);
         return;
@@ -599,6 +617,8 @@ export class FightLineComponent implements OnInit, OnDestroy {
       this.visStorage.holders,
       {
         openBossAttackAddDialog: this.openBossAttackAddDialog.bind(this),
+        newBossAttack: (offset, point, callBack) =>
+          this.dialogService.newBossAttack(offset, this.attackDialogPlan, point).then(callBack),
       },
       this.gameService,
       this.settingsService,

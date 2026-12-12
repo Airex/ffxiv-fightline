@@ -89,6 +89,33 @@ export function confirmPrivateTemplate(
     marker("fightline.privateReport.templateOk"));
 }
 
+/** The boss of a plan, as the id of its encounter; 0 for a plan that has none. */
+export const bossRefOf = (boss: Pick<M.IBoss, "ref"> | null | undefined): number => Number(boss?.ref) || 0;
+
+/**
+ * Menu → Attack catalogs: the catalogs of the plan's boss, with the plan's attacks to make one
+ * from. A plan without a boss is told the one chosen there: it is kept with the plan, as the
+ * boss of a template is, and boss templates open on it too.
+ */
+export function openAttackCatalogs(
+  controller: FightTimeLineController,
+  holders: Holders,
+  game: string,
+  dialogs: Pick<DialogService, "openAttackCatalogs">
+): Promise<void> {
+  return dialogs.openAttackCatalogs({
+    bossRef: bossRefOf(controller.data.boss),
+    planAttacks: holders.bossAttacks.getAll().map((a) => a.attack),
+    fromPrivateReport: controller.fromPrivateReport,
+    setBoss: (ref) =>
+      controller.updateBoss({
+        id: "", name: "", userName: "", data: "", isPrivate: false, game,
+        ...(controller.data.boss || {}),
+        ref,
+      }),
+  });
+}
+
 /** The progress bar at the top of the page. */
 export interface PageProgress {
   start(): void;

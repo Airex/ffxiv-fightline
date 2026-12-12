@@ -105,6 +105,8 @@ import {
   planLink,
   prepareSave,
   serializeForSave,
+  bossRefOf,
+  openAttackCatalogs,
 } from "../fightline/planCommands";
 import { bindSelectionEvents } from "../fightline/planEvents";
 import { PlanSync } from "../fightline/planSync";
@@ -254,6 +256,11 @@ export class TableViewComponent implements OnInit, OnDestroy {
   private selectedTarget: TableActionTarget = {};
 
   /** the menu that is open, and what it is for */
+  /** Where the menu of actions was opened. */
+  private menuPoint: { x: number; y: number } | undefined;
+  /** Where the action that runs now was asked for, for what it opens there; unset for a key. */
+  private actionPoint: { x: number; y: number } | undefined;
+
   menu: { groups: MenuGroup[]; target: TableActionTarget; flat: boolean } = {
     groups: [],
     target: {},
@@ -460,6 +467,8 @@ export class TableViewComponent implements OnInit, OnDestroy {
               this.attackDialogPlan,
               callBack
             ),
+          newBossAttack: (offset, point, callBack) =>
+            this.dialogService.newBossAttack(offset, this.attackDialogPlan, point).then(callBack),
         },
         this.gameService,
         this.settingsService,
@@ -636,6 +645,9 @@ export class TableViewComponent implements OnInit, OnDestroy {
         return exportPlan(this.fightLineController);
       case "bossTemplates":
         return this.dialogService.openBossTemplates(true, this.fightLineController.data.boss);
+      case "attackCatalogs":
+        openAttackCatalogs(this.fightLineController, this.visStorage.holders, this.gameService.name, this.dialogService);
+        return;
       case "clearUses":
         clearAbilityUses(this.fightLineController, this.dialogService, this.notification, this.translate);
         return;
@@ -1172,6 +1184,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
       groups[0].length === 1 &&
       !!groups[0][0].choices;
     this.menu = { groups, target, flat };
+    this.menuPoint = { x: event.clientX, y: event.clientY };
     if (row.attack) {
       this.selectedTarget = { ...target };
       this.selectedId = target.itemId || row.attack.id;
@@ -1206,12 +1219,18 @@ export class TableViewComponent implements OnInit, OnDestroy {
 
   runAction(action: TableAction, choice?: TableActionChoice) {
     this.contextMenu.close();
+    // what the action opens, opens where its menu was
+    this.actionPoint = this.menuPoint;
     action.run(this.menu.target, this.host, choice);
+    this.actionPoint = undefined;
   }
 
   /** A button of the top bar: Auto-plan takes the selected attack for "Selected attacks". */
-  runTableAction(action: TableAction) {
+  runTableAction(action: TableAction, event?: Event) {
+    const button = (event?.currentTarget as HTMLElement | null)?.getBoundingClientRect?.();
+    this.actionPoint = button ? { x: button.left, y: button.bottom + 6 } : undefined;
     action.run(this.selectedTarget.attack ? { attack: this.selectedTarget.attack } : {}, this.host);
+    this.actionPoint = undefined;
   }
 
   /** Selects the attack's row and scrolls it into view, as Auto-plan's list of hits asks. */
@@ -1291,19 +1310,26 @@ export class TableViewComponent implements OnInit, OnDestroy {
 
   /** What the boss attack dialog needs to know of the plan. */
   private get attackDialogPlan() {
-    return { holders: this.visStorage.holders, presenter: this.visStorage.presenter, sync: this.gameService.showImport };
+    return {
+      holders: this.visStorage.holders,
+      presenter: this.visStorage.presenter,
+      sync: this.gameService.showImport,
+      bossRef: bossRefOf(this.fightLineController?.data.boss),
+    };
   }
 
+  /**
+   * The quick add box for an attack at the time: where the menu was opened or the button
+   * clicked, or at the top of the page when a key asked for it.
+   */
   private openNewAttack(offset: M.TimeOffset) {
-    this.dialogService.openBossAttackAddDialog(
-      { offset },
-      this.attackDialogPlan,
-      (result) => {
-        if (result) {
-          this.fightLineController.attacks.addBossAttack(null, result.data);
-        }
+    const point = this.actionPoint;
+    this.actionPoint = undefined;
+    this.dialogService.newBossAttack(offset, this.attackDialogPlan, point).then((attack) => {
+      if (attack) {
+        this.fightLineController.attacks.addBossAttack(null, attack);
       }
-    );
+    });
   }
 
   get canUndo(): boolean {

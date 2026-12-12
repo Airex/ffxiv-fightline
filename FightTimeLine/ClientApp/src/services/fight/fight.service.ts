@@ -2,6 +2,7 @@ import { Injectable, Inject } from "@angular/core";
 import { HttpClient } from "@angular/common/http";
 import { Observable } from "rxjs";
 import { IBoss, IFight, IBossSearchEntry } from "../../core/Models";
+import { IAttackCatalog, IAttackCatalogSummary } from "../../core/AttackCatalogs";
 import { ISyncPage, ISyncReceipt } from "../../core/Collab/FightSyncSession";
 import { IFightService } from "./fight.service-interface";
 import * as Gameserviceprovider from "../game.service-provider";
@@ -42,6 +43,38 @@ export class FightsService implements IFightService {
 
   saveBoss(boss: IBoss): Observable<IBoss> {
     return this.httpClient.post<IBoss>(this.basePath + "api/data/saveBoss", boss,
+      {
+        headers: this.headers
+      });
+  }
+
+  getCatalogs(reference: number, mineOnly: boolean): Observable<IAttackCatalogSummary[]> {
+    return this.httpClient.get<IAttackCatalogSummary[]>(
+      this.basePath + `api/catalogs/${encodeURIComponent(this.gameService.name)}/${reference}`,
+      {
+        headers: this.headers,
+        params: { mineOnly: String(mineOnly) }
+      });
+  }
+
+  getCatalog(id: string): Observable<IAttackCatalog> {
+    return this.httpClient.get<IAttackCatalog>(this.basePath + `api/catalogs/${encodeURIComponent(id)}`,
+      {
+        headers: this.headers
+      });
+  }
+
+  saveCatalog(catalog: IAttackCatalog): Observable<IAttackCatalog> {
+    return this.httpClient.post<IAttackCatalog>(this.basePath + "api/catalogs",
+      { ...catalog, game: catalog.game || this.gameService.name },
+      {
+        headers: this.headers
+      });
+  }
+
+  removeCatalogs(ids: string[]): Observable<number> {
+    return this.httpClient.post<number>(this.basePath + "api/catalogs/remove",
+      ids,
       {
         headers: this.headers
       });

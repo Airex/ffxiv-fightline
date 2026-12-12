@@ -4,7 +4,7 @@ import { marker } from "@biesbjerg/ngx-translate-extract-marker";
 export type TableTemplate = "defence" | "descriptive" | "mitigations" | "mitWithAbilities" | "damageTaken" | "cooldownUse";
 
 export type MenuCommandId =
-  | "new" | "load" | "save" | "copyLink" | "export" | "bossTemplates" | "clearUses"
+  | "new" | "load" | "save" | "copyLink" | "export" | "bossTemplates" | "attackCatalogs" | "clearUses"
   | "tableView" | "openTimeline" | "image" | "fflogsImport" | "fflogsBossAttacks" | "comparePull";
 
 /** What the menu asks the page to do. */
@@ -75,6 +75,11 @@ const PLAN_COMMANDS: readonly MenuItem[] = [
     id: "bossTemplates", icon: "profile",
     labelKey: marker("fightline.toolbar.menu.bossTemplates"),
     hintKey: marker("fightline.toolbar.menu.hint.bossTemplates")
+  },
+  {
+    id: "attackCatalogs", icon: "book",
+    labelKey: marker("fightline.toolbar.menu.attackCatalogs"),
+    hintKey: marker("fightline.toolbar.menu.hint.attackCatalogs")
   },
   {
     id: "clearUses", icon: "clear",

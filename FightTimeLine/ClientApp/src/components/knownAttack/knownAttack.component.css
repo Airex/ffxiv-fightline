@@ -1,0 +1,93 @@
+/* Neutral greys with transparency, so the row reads in a dialog and in a list of names,
+   in the light and the dark theme. The colours of the damage types come from the dialog. */
+
+:host {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ka-mono {
+  font-variant-numeric: tabular-nums;
+}
+
+.ka-type {
+  align-items: center;
+  background: var(--soft, rgba(128, 128, 128, 0.08));
+  border-radius: 6px;
+  display: inline-flex;
+  flex: none;
+  font-size: 14px;
+  height: 26px;
+  justify-content: center;
+  width: 26px;
+}
+
+.ka-type.physical {
+  color: var(--physical, #c4464a);
+}
+
+.ka-type.magical {
+  color: var(--magical, #3b63c9);
+}
+
+:host-context(body.dark) .ka-type.physical {
+  color: var(--physical, #e06a6d);
+}
+
+:host-context(body.dark) .ka-type.magical {
+  color: var(--magical, #6f8fe6);
+}
+
+.ka-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ka-name {
+  font-size: 13px;
+  line-height: 17px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ka-meta {
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 11px;
+  gap: 0 8px;
+  line-height: 14px;
+  opacity: 0.65;
+}
+
+.ka-after {
+  font-style: italic;
+}
+
+.ka-count {
+  flex: none;
+  font-size: 11px;
+  opacity: 0.65;
+}
+
+/* an attack the plan does not have: the catalog it is offered from */
+.ka-catalog {
+  align-items: center;
+  display: inline-flex;
+  flex: 0 1 auto;
+  font-size: 11px;
+  gap: 3px;
+  max-width: 40%;
+  min-width: 0;
+  opacity: 0.65;
+}
+
+.ka-catalog-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

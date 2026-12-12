@@ -15,6 +15,21 @@ export interface IDialogs {
       data: M.IBossAbility;
     }) => void
   ) => void;
+  /**
+   * The quick add box for a new boss attack at the time, opened at the point of the page
+   * when there is one. The callback gets the attack to add, or nothing when it was dismissed.
+   */
+  newBossAttack: (
+    offset: M.TimeOffset,
+    point: PagePoint | undefined,
+    callBack: (attack: M.IBossAbility | undefined) => void
+  ) => void;
+}
+
+/** A place on the page as the browser shows it now: where the pointer was, for what opens there. */
+export interface PagePoint {
+  x: number;
+  y: number;
 }
 
 /**

@@ -1,0 +1,255 @@
+<div class="ac">
+  <header class="ac-hero">
+    <span class="ac-hero-icon" aria-hidden="true">
+      @if (boss) {
+        <img [src]="bossIconUrl(boss.id)" alt="" (error)="hideImage($event)" />
+      } @else {
+        <i nz-icon nzType="book"></i>
+      }
+    </span>
+    <div class="ac-hero-text">
+      <h3 class="ac-title">{{ "dialog.attackCatalogs.title" | translate }}</h3>
+      <p class="ac-sub">
+        @if (boss) {
+          <span>{{ boss.name || ("dialog.attackCatalogs.bossOfPlan" | translate) }}</span>
+          @if (boss.zone) {
+            <span>{{ boss.zone }}</span>
+          }
+        } @else {
+          <span>{{ "dialog.attackCatalogs.noBoss" | translate }}</span>
+        }
+      </p>
+    </div>
+  </header>
+
+  @if (!boss) {
+    <!-- ---------------------------------------------------------------- a plan without a boss chooses one -->
+    <p class="ac-intro">{{ "dialog.attackCatalogs.chooseBoss" | translate }}</p>
+    <nz-input-wrapper>
+      <i nzInputPrefix nz-icon nzType="search" aria-hidden="true"></i>
+      <input nz-input id="attack-catalogs-boss" type="text" autocomplete="off" spellcheck="false"
+        [ngModel]="bossQuery" (ngModelChange)="onBossQuery($event)"
+        [placeholder]="'dialog.bossTemplates.bossSearch' | translate"
+        [attr.aria-label]="'dialog.bossTemplates.bossSearch' | translate" />
+    </nz-input-wrapper>
+    <div class="ac-zones" customScroll [attr.aria-busy]="zonesState === 'loading'">
+      @if (zonesState === 'loading') {
+        <div class="ac-state"><nz-spin nzSimple></nz-spin></div>
+      }
+      @if (zonesState === 'error') {
+        <div class="ac-state">
+          <i nz-icon nzType="warning" class="ac-state-icon" aria-hidden="true"></i>
+          <p>{{ "dialog.bossTemplates.zonesError" | translate }}</p>
+          <button nz-button nzSize="small" type="button" (click)="loadZones()">{{ "dialog.bossTemplates.retry" | translate }}</button>
+        </div>
+      }
+      @if (zonesState === 'loaded' && !zones.length) {
+        <p class="ac-empty">{{ "dialog.bossTemplates.noBoss" | translate: { query: bossQuery.trim() } }}</p>
+      }
+      @if (zonesState === 'loaded') {
+        @for (z of zones; track trackById($index, z)) {
+          <section class="ac-zone">
+            <h4 class="ac-zone-name">{{ z.name }}</h4>
+            <ul class="ac-bosses">
+              @for (e of z.encounters; track trackById($index, e)) {
+                <li>
+                  <button type="button" class="ac-boss" (click)="chooseBoss(z, e)">
+                    <img class="ac-boss-icon" [src]="bossIconUrl(e.id)" alt="" loading="lazy" (error)="hideImage($event)" />
+                    <span class="ac-boss-name">{{ e.name }}</span>
+                  </button>
+                </li>
+              }
+            </ul>
+          </section>
+        }
+      }
+    </div>
+  } @else {
+    <p class="ac-intro">{{ "dialog.attackCatalogs.intro" | translate }}</p>
+
+    <div class="ac-columns">
+      <!-- ---------------------------------------------------------------- the catalogs of the boss -->
+      <section class="ac-list" [attr.aria-label]="'dialog.attackCatalogs.title' | translate">
+        <div class="ac-list-top">
+          <nz-input-wrapper class="ac-search">
+            <i nzInputPrefix nz-icon nzType="search" aria-hidden="true"></i>
+            <input nz-input id="attack-catalogs-search" type="text" autocomplete="off" spellcheck="false"
+              [ngModel]="query" (ngModelChange)="onQuery($event)"
+              [placeholder]="'dialog.attackCatalogs.search' | translate"
+              [attr.aria-label]="'dialog.attackCatalogs.search' | translate" />
+          </nz-input-wrapper>
+        </div>
+
+        <div class="ac-rows" customScroll [attr.aria-busy]="listState === 'loading'">
+          @if (listState === 'loading' && !rows.length) {
+            <div class="ac-state"><nz-spin nzSimple></nz-spin></div>
+          }
+          @if (listState === 'error') {
+            <div class="ac-state">
+              <i nz-icon nzType="warning" class="ac-state-icon" aria-hidden="true"></i>
+              <p>{{ "dialog.attackCatalogs.listError" | translate }}</p>
+              <button nz-button nzSize="small" type="button" (click)="loadList()">{{ "dialog.bossTemplates.retry" | translate }}</button>
+            </div>
+          }
+          @if (listState === 'loaded' && !rows.length) {
+            <p class="ac-empty">
+              {{ (query.trim() ? "dialog.attackCatalogs.noMatch" : "dialog.attackCatalogs.listEmpty") | translate: { query: query.trim() } }}
+            </p>
+          }
+          @if (listState !== 'error') {
+            <ul class="ac-catalogs">
+              @for (row of rows; track row.id) {
+                <li class="ac-row" [class.on]="draft?.id === row.id">
+                  <label nz-checkbox class="ac-pick" [ngModel]="row.picked" (ngModelChange)="togglePick(row)"
+                    nz-tooltip [nzTooltipTitle]="'dialog.attackCatalogs.pick' | translate" nzTooltipPlacement="right" [nzTooltipMouseEnterDelay]="0.6"
+                    [attr.aria-label]="'dialog.attackCatalogs.pickNamed' | translate: { name: row.name }"></label>
+                  <button type="button" class="ac-row-main" [attr.aria-current]="draft?.id === row.id ? 'true' : null" (click)="select(row)">
+                    <span class="ac-row-name">{{ row.name }}</span>
+                    <span class="ac-row-meta">
+                      <span>{{ row.mine ? ("dialog.attackCatalogs.yours" | translate) : row.owner }}</span>
+                      <span>{{ "dialog.attackCatalogs.attackCount" | translate: { count: row.attackCount } }}</span>
+                      @if (row.isPrivate) {
+                        <span><i nz-icon nzType="lock" aria-hidden="true"></i> {{ "dialog.attackCatalogs.private" | translate }}</span>
+                      }
+                    </span>
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+
+        <div class="ac-list-foot">
+          @if (signedIn) {
+            <button nz-button type="button" nzBlock [disabled]="!canMake" (click)="newFromPlan()"
+              nz-tooltip [nzTooltipTitle]="(canMake ? 'dialog.attackCatalogs.newFromPlanHint' : 'dialog.attackCatalogs.noPlanAttacks') | translate">
+              <i nz-icon nzType="plus" aria-hidden="true"></i><span>{{ "dialog.attackCatalogs.newFromPlan" | translate }}</span>
+            </button>
+          } @else {
+            <p class="ac-hint">{{ "dialog.attackCatalogs.signIn" | translate }}</p>
+          }
+        </div>
+      </section>
+
+      <!-- ---------------------------------------------------------------- the catalog shown -->
+      <section class="ac-detail">
+        @if (detailState === 'none' && !draft) {
+          <div class="ac-state ac-cover">
+            <i nz-icon nzType="book" class="ac-state-icon" aria-hidden="true"></i>
+            <p>{{ "dialog.attackCatalogs.selectOne" | translate }}</p>
+          </div>
+        }
+        @if (detailState === 'loading') {
+          <div class="ac-state ac-cover"><nz-spin nzSimple></nz-spin></div>
+        }
+        @if (detailState === 'error') {
+          <div class="ac-state ac-cover">
+            <i nz-icon nzType="warning" class="ac-state-icon" aria-hidden="true"></i>
+            <p>{{ "dialog.attackCatalogs.detailError" | translate }}</p>
+            <button nz-button nzSize="small" type="button" (click)="retry()">{{ "dialog.bossTemplates.retry" | translate }}</button>
+          </div>
+        }
+
+        @if (detailState === 'loaded' && draft) {
+          @if (draft.mine) {
+            <div class="ac-fields">
+              <div class="ac-field ac-grow">
+                <label class="ac-label" for="attack-catalogs-name">{{ "dialog.attackCatalogs.name" | translate }}</label>
+                <input nz-input id="attack-catalogs-name" autocomplete="off" maxlength="100" [(ngModel)]="draft.name"
+                  [nzStatus]="problem === 'nameRequired' || problem === 'nameTooLong' ? 'error' : ''"
+                  (keydown.enter)="save()" />
+              </div>
+              <label nz-checkbox class="ac-private" [(ngModel)]="draft.isPrivate"
+                nz-tooltip [nzTooltipTitle]="'dialog.attackCatalogs.privateHint' | translate">
+                {{ "dialog.attackCatalogs.private" | translate }}
+              </label>
+            </div>
+            @if (!draft.isPrivate) {
+              <p class="ac-hint"><i nz-icon nzType="global" aria-hidden="true"></i> {{ "dialog.attackCatalogs.publicHint" | translate }}</p>
+            }
+          } @else {
+            <div class="ac-readonly">
+              <h4 class="ac-name">{{ draft.name }}</h4>
+              <p class="ac-hint">{{ "dialog.attackCatalogs.by" | translate: { owner: draft.owner } }}</p>
+            </div>
+          }
+
+          <div class="ac-attacks-head">
+            <span class="ac-label">{{ "dialog.attackCatalogs.attacks" | translate: { count: attacks.length } }}</span>
+            @if (!draft.id) {
+              <span class="ac-unsaved">{{ "dialog.attackCatalogs.unsaved" | translate }}</span>
+            } @else if (dirty) {
+              <span class="ac-unsaved">{{ "dialog.attackCatalogs.changed" | translate }}</span>
+            }
+          </div>
+
+          <ul class="ac-attacks" customScroll>
+            @for (attack of attacks; track attack.key; let i = $index) {
+              <li class="ac-attack">
+                <knownAttack class="ac-known" [known]="attack"></knownAttack>
+                @if (draft.mine) {
+                  <button type="button" class="ac-edit" (click)="editAttack(i)"
+                    [attr.aria-label]="'dialog.attackCatalogs.editAttack' | translate: { name: attack.name }"
+                    [attr.title]="'dialog.attackCatalogs.editAttack' | translate: { name: attack.name }">
+                    <i nz-icon nzType="edit" aria-hidden="true"></i>
+                  </button>
+                  <button type="button" class="ac-remove" (click)="removeAttack(i)"
+                    [attr.aria-label]="'dialog.attackCatalogs.removeAttack' | translate: { name: attack.name }"
+                    [attr.title]="'dialog.attackCatalogs.removeAttack' | translate: { name: attack.name }">
+                    <i nz-icon nzType="close" aria-hidden="true"></i>
+                  </button>
+                }
+              </li>
+            }
+            @if (!attacks.length) {
+              <li class="ac-empty">{{ "dialog.attackCatalogs.noAttacks" | translate }}</li>
+            }
+          </ul>
+
+          @if (draft.mine) {
+            <div class="ac-add">
+              <button nz-button nzType="dashed" nzSize="small" type="button" [disabled]="!canAddAttack" (click)="newAttack()"
+                nz-tooltip [nzTooltipTitle]="'dialog.attackCatalogs.newAttackHint' | translate">
+                <i nz-icon nzType="plus" aria-hidden="true"></i><span>{{ "dialog.attackCatalogs.newAttack" | translate }}</span>
+              </button>
+              @if (missing > 0) {
+                <button nz-button nzType="dashed" nzSize="small" type="button" (click)="addMissing()">
+                  <i nz-icon nzType="plus" aria-hidden="true"></i><span>{{ "dialog.attackCatalogs.addMissing" | translate: { count: missing } }}</span>
+                </button>
+              }
+            </div>
+          }
+
+          @if (problem) {
+            <p class="ac-error" role="alert">{{ "dialog.attackCatalogs.problem." + problem | translate }}</p>
+          }
+
+          <div class="ac-actions">
+            @if (draft.id && canRemove) {
+              <button nz-button nzType="link" nzDanger type="button" [nzLoading]="removing" nz-popconfirm
+                [nzPopconfirmTitle]="'dialog.attackCatalogs.removeConfirm' | translate: { name: draft.name }"
+                (nzOnConfirm)="remove()">
+                <i nz-icon nzType="delete" aria-hidden="true"></i><span>{{ "dialog.attackCatalogs.remove" | translate }}</span>
+              </button>
+            }
+            <span class="ac-spacer"></span>
+            @if (draft.mine) {
+              <button nz-button nzType="primary" type="button" [nzLoading]="saving" [disabled]="!dirty" (click)="save()">
+                {{ "dialog.save" | translate }}
+              </button>
+            } @else if (signedIn) {
+              <button nz-button type="button" (click)="copy()"
+                nz-tooltip [nzTooltipTitle]="'dialog.attackCatalogs.copyHint' | translate">
+                <i nz-icon nzType="copy" aria-hidden="true"></i><span>{{ "dialog.attackCatalogs.copy" | translate }}</span>
+              </button>
+            }
+          </div>
+        }
+      </section>
+    </div>
+  }
+
+  <div *nzModalFooter class="ac-footer">
+    <button nz-button type="button" (click)="close()">{{ "dialog.close" | translate }}</button>
+  </div>
+</div>
