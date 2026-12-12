@@ -20,11 +20,7 @@ import * as M from "../../core/Models";
 import { JobToAdd } from "../../core/Parties";
 import { NgProgressRef, NgProgressbar } from "ngx-progressbar";
 import { SidepanelComponent } from "../../components/sidepanel/sidepanel.component";
-import {
-  PlanAreaComponent,
-  Action,
-  EventSource,
-} from "./planArea/planArea.component";
+import { PlanAreaComponent, Action } from "./planArea/planArea.component";
 import {
   ToolsManager,
   CopyPasteTool,
@@ -63,7 +59,6 @@ import { FightHubService } from "src/services/FightHubService";
 import { FightSyncService } from "src/services/FightSyncService";
 import { calculateMitigationForAllAttacks } from "src/core/Defensives/functions";
 import { closeCallShare } from "src/core/Survival/CloseCalls";
-import { visibleFrameTemplate } from "src/core/Frame";
 import { SettingsSectionId } from "src/dialogs/settingsDialog/settings.model";
 import { MenuCommand, MenuCommandId, unavailableCommands } from "./menu/menu.model";
 import {
@@ -81,6 +76,7 @@ import {
 } from "./planCommands";
 import { bindPlanEvents } from "./planEvents";
 import { PlanSync } from "./planSync";
+import { PlanAreaActions } from "./planAreaActions";
 import { TranslateService, TranslatePipe } from "@ngx-translate/core";
 import { marker } from "@biesbjerg/ngx-translate-extract-marker";
 import { applyAttackColors } from "../../helpers/attackColors";
@@ -132,6 +128,23 @@ export class FightLineComponent implements OnInit, OnDestroy {
   private presenterManager: PresenterManager;
   jobs = this.gameService.jobRegistry.getJobs();
   private recentAfterChange = new RecentAfterChange(this.recent);
+  /** What the page does with what the user does on the timeline. */
+  private areaActions = new PlanAreaActions({
+    controller: () => this.fightLineController,
+    holders: this.visStorage.holders,
+    presenter: this.visStorage.presenter,
+    idgen: this.idgen,
+    planArea: {
+      clearSelection: () => this.planArea.clearSelection(),
+      updateSelection: (source, event) => this.planArea.updateSelection(source, event),
+      refresh: () => this.planArea.refresh(),
+    },
+    colors: () => this.settingsService.load().colors,
+    setSidePanel: (data) => this.setSidePanel(data),
+    refreshSidePanel: () => this.sidepanel.refresh(),
+    savePresenter: () => this.presenterManager.save(this.fightId),
+    selectUse: (id) => this.dispatcher.dispatch("abilityClick", id),
+  });
   /** Following the plan with the others. */
   private planSync = new PlanSync({
     sync: this.sync,
@@ -207,10 +220,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
       return;
     }
 
-    const actionName = "on" + event.name[0].toUpperCase() + event.name.slice(1);
-    if (this[actionName]) {
-      this[actionName](event.source, event.payload);
-    }
+    this.areaActions.handle(event);
   }
 
   isWarningsVisible() {
@@ -218,166 +228,8 @@ export class FightLineComponent implements OnInit, OnDestroy {
     return Boolean(this.visStorage.holders.warnings.length);
   }
 
-  onSelected(source: EventSource, event) {
-    this.setSidePanel(event.data);
-  }
-
   showWarnings() {
     this.setSidePanel("warnings");
-  }
-
-  /** A click on an HP bar: not healed before its hit; with Ctrl, for everyone the hit reaches. */
-  onHpBarClick(source: EventSource, event: { id: string; multi: boolean }) {
-    this.fightLineController.overlays.clickHpBar(event.id, event.multi);
-  }
-
-  onClickGroup(source: EventSource, event) {
-    if (source === "player") {
-      this.planArea.clearSelection();
-      this.setSidePanel(event);
-    }
-  }
-
-  onClickEmpty(source: EventSource, event) {
-    const downtimesAtTime = this.fightLineController.downtimes.getDowntimesAtTime(
-      event.time
-    );
-    if (
-      downtimesAtTime.length > 0 &&
-      (source === "boss" ||
-        (source === "player" &&
-          this.presenterManager.view.showDowntimesInPartyArea))
-    ) {
-      event.items = downtimesAtTime.map((d) => d.id);
-      this.planArea.clearSelection();
-
-      this.setSidePanel(event);
-    } else {
-      this.planArea.updateSelection(source, event);
-    }
-  }
-
-  onDoubleClickEmpty(source: EventSource, event) {
-    this.fightLineController.items.notifyDoubleClick(
-      event.item,
-      event.group,
-      new Date(event.time)
-    );
-  }
-
-  onDoubleClickItem(source: EventSource, event) {
-    this.fightLineController.items.notifyDoubleClick(
-      event.item,
-      event.group,
-      new Date(event.time)
-    );
-  }
-
-  onDoubleClickGroup(source: EventSource, event) {
-    if (source === "player") {
-      if (!this.fightLineController.items.isJobGroup(event.group)) {
-        this.fightLineController.view.toggleCompactViewAbility(event.group);
-        this.presenterManager.save(this.fightId);
-      } else {
-        this.fightLineController.view.toggleJobCollapsed(event.group);
-        this.presenterManager.save(this.fightId);
-      }
-      setTimeout(() => this.planArea.refresh());
-    }
-  }
-
-  onGroupOrderSwap(source: EventSource, event) {
-    if (source === "player") {
-      const from = event.from;
-      const to = event.to;
-      const fromJob = this.visStorage.holders.jobs.get(from.id);
-      if (fromJob) {
-        const toJob = this.visStorage.holders.jobs.get(to.id);
-        if (toJob) {
-          const ind = fromJob.index;
-          fromJob.index = toJob.index;
-          toJob.index = ind;
-
-          event.handler(true);
-          const fromAbs = this.visStorage.holders.abilities.getByParentId(
-            fromJob.id
-          );
-          fromAbs.forEach((ab) => {
-            ab.applyData({});
-          });
-          const toAbs = this.visStorage.holders.abilities.getByParentId(
-            toJob.id
-          );
-          toAbs.forEach((ab) => {
-            ab.applyData({});
-          });
-
-          this.visStorage.holders.abilities.update([...fromAbs, ...toAbs]);
-        }
-      } else {
-        const abFrom = this.visStorage.holders.abilities.get(from.id);
-        const abTo = this.visStorage.holders.abilities.get(to.id);
-        if (abTo && abFrom && abTo.job.id === abFrom.job.id) {
-          const ind = abFrom.index;
-          abFrom.index = abTo.index;
-          abTo.index = ind;
-          const jf = this.presenterManager.jobFilter(abTo.job.id);
-          jf.abilityOrder ||= {};
-          jf.abilityOrder[abTo.ability.name] =
-            abTo.index - Math.trunc(abTo.index);
-          jf.abilityOrder[abFrom.ability.name] =
-            abFrom.index - Math.trunc(abFrom.index);
-          this.presenterManager.save(this.fightId);
-          event.handler(true);
-        }
-      }
-    }
-  }
-
-  onTimeChanged(source: EventSource, event) {
-    this.fightLineController.downtimes.notifyTimeChanged(event.id, event.date);
-    this.sidepanel.refresh();
-  }
-
-  onDelete(source: EventSource, event) {
-    this.fightLineController.items.handleDelete(event);
-  }
-
-  onMove(source: EventSource, event) {
-    this.fightLineController.items.notifyMove(event);
-  }
-
-  onKeyMove(source: EventSource, event) {
-    this.fightLineController.items.moveSelection(event.delta, event.selection);
-  }
-
-  onVisibleFrameTemplate(source: EventSource, event) {
-    if (source === "player") {
-      const html = visibleFrameTemplate(
-        this.idgen,
-        this.visStorage.holders,
-        this.settingsService.load().colors,
-        this.visStorage.presenter.view.statusesAsRows,
-        this.visStorage.presenter.view.colorfulDurations,
-        event.item
-      );
-      event.handler(html);
-    }
-  }
-
-  onCanMove(source: EventSource, event) {
-    const canMove = this.fightLineController.items.canMove(
-      event.item,
-      event.selection
-    );
-    if (canMove && source === "boss") {
-      this.fightLineController.items.moveBossAttack(event.item);
-    }
-    event.handler(canMove);
-  }
-
-  onItemTooltip(source: EventSource, event) {
-    event.handler(this.fightLineController.items.tooltipOnItemUpdateTime(event.item));
   }
 
   onTable(template: string) {
@@ -705,13 +557,6 @@ export class FightLineComponent implements OnInit, OnDestroy {
       const job = this.visStorage.holders.jobs.get(id);
       return job ? job.actorName || job.translated : id;
     });
-  }
-
-  /** A click on a mark of the comparison selects the planned use it is for. */
-  onPullMarkClick(source: EventSource, event: { usageId: string }) {
-    if (this.visStorage.holders.itemUsages.get(event.usageId)) {
-      this.dispatcher.dispatch("abilityClick", event.usageId);
-    }
   }
 
   replaceBossFFLogsData(code: string, enc: number) {
