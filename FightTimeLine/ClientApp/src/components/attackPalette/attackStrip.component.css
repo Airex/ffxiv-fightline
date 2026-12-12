@@ -135,3 +135,20 @@
   font-size: 12px;
   opacity: 0.6;
 }
+
+/* the sequences come after the attacks, set apart from them */
+.as-sep {
+  align-self: stretch;
+  border-left: 1px solid var(--line);
+  flex: none;
+  margin: 4px 2px;
+}
+
+.as-chip.as-sequence {
+  border-radius: 6px;
+}
+
+.as-seq-icon {
+  font-size: 12px;
+  opacity: 0.7;
+}

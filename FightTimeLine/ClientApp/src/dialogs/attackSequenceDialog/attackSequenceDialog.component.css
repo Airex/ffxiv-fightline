@@ -1,0 +1,183 @@
+/* Neutral greys with transparency, as in the other dialogs, so the dialog reads in the light and the dark theme. */
+
+.seq {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.hero {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+}
+
+.hero-icon {
+  align-items: center;
+  background: rgba(128, 128, 128, 0.1);
+  border-radius: 8px;
+  display: inline-flex;
+  flex: none;
+  font-size: 18px;
+  height: 40px;
+  justify-content: center;
+  width: 40px;
+}
+
+.hero-text {
+  min-width: 0;
+}
+
+.hero-title {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.hero-sub {
+  font-size: 12px;
+  margin: 2px 0 0;
+  opacity: 0.65;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.label {
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.8;
+}
+
+.note {
+  font-size: 12px;
+  margin: 0;
+  min-height: 18px;
+}
+
+.note:not(:has(.error, .warning)) {
+  opacity: 0.65;
+}
+
+.error {
+  color: #ff4d4f;
+}
+
+.warning {
+  color: #d48806;
+}
+
+:host-context(body.dark) .warning {
+  color: #e8b339;
+}
+
+.list-head {
+  align-items: baseline;
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+}
+
+.list-hint {
+  font-size: 12px;
+  opacity: 0.65;
+}
+
+/* the attacks: only this list scrolls, the name and the buttons stay in view */
+.rows {
+  border: 1px solid rgba(128, 128, 128, 0.25);
+  border-radius: 8px;
+  list-style: none;
+  margin: 0;
+  max-height: min(46vh, 420px);
+  overflow-y: auto;
+  padding: 4px;
+}
+
+.row {
+  align-items: center;
+  border-radius: 6px;
+  display: flex;
+  gap: 8px;
+  padding: 4px 6px;
+}
+
+.row:hover,
+.row:focus-within {
+  background: rgba(128, 128, 128, 0.08);
+}
+
+.time {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  width: 72px;
+}
+
+.row-attack {
+  align-items: center;
+  display: flex;
+  flex: 1 1 0;
+  gap: 8px;
+  min-width: 0;
+}
+
+.row-btn {
+  align-items: center;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  color: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  flex: none;
+  height: 28px;
+  justify-content: center;
+  opacity: 0.65;
+  padding: 0;
+  width: 28px;
+}
+
+.row-btn:hover,
+.row-btn:focus-visible {
+  background: rgba(128, 128, 128, 0.16);
+  opacity: 1;
+}
+
+.row-btn.danger:hover,
+.row-btn.danger:focus-visible {
+  color: #ff4d4f;
+}
+
+.row-btn:focus-visible,
+.link:focus-visible {
+  outline: 2px solid #1890ff;
+  outline-offset: 1px;
+}
+
+.list-foot {
+  align-items: baseline;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+}
+
+.link {
+  align-items: center;
+  background: none;
+  border: 0;
+  color: #1890ff;
+  cursor: pointer;
+  display: inline-flex;
+  flex: none;
+  gap: 6px;
+  padding: 2px 0;
+}
+
+.link:disabled {
+  cursor: default;
+  opacity: 0.45;
+}

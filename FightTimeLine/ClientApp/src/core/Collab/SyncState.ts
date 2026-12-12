@@ -23,6 +23,8 @@ export interface ISyncState {
   fromPrivateReport: boolean;
   /** The settings the plan was last auto-planned with, as JSON; empty for none. */
   autoPlan: string;
+  /** Each sequence of boss attacks of the plan, as JSON. */
+  sequences: Map<string, string>;
 }
 
 interface IJobState {
@@ -87,6 +89,7 @@ export function captureSyncState(holders: Holders, boss?: IBoss | null): ISyncSt
     shieldsCarryOver: !!holders.shieldsCarryOver,
     fromPrivateReport: !!holders.fromPrivateReport,
     autoPlan: holders.autoPlan ? JSON.stringify(holders.autoPlan) : "",
+    sequences: new Map((holders.sequences || []).map((s) => [s.id, JSON.stringify(s)] as const)),
   };
 
   for (const job of holders.jobs.getAll()) {
@@ -329,6 +332,18 @@ export function diffSyncState(from: ISyncState, to: ISyncState): ICommandData[] 
       value: to.autoPlan ? JSON.parse(to.autoPlan) : null,
     });
   }
+
+  from.sequences.forEach((sequence, id) => {
+    if (!to.sequences.has(id)) {
+      command("setSequence", { id, prev: JSON.parse(sequence), value: null });
+    }
+  });
+  to.sequences.forEach((sequence, id) => {
+    const was = from.sequences.get(id);
+    if (was !== sequence) {
+      command("setSequence", { id, prev: was ? JSON.parse(was) : null, value: JSON.parse(sequence) });
+    }
+  });
 
   // adding or removing a tank changes the target by itself, differently on each side
   if (from.target !== to.target || addedJobs.length || removedJobs.length) {

@@ -126,7 +126,7 @@ import { NzMenuDirective, NzMenuGroupComponent, NzMenuItemComponent, NzSubMenuCo
 import { NzPopoverDirective } from "ng-zorro-antd/popover";
 import { NzCheckboxComponent } from "ng-zorro-antd/checkbox";
 import { calculateMitigationForAllAttacks } from "../../core/Defensives/functions";
-import { KnownAttack } from "../../core/AttackLibrary";
+import { isKnownSequence, Stampable } from "../../core/AttackSequences";
 import { timeAfter, timeForNewAttack } from "../../core/TableActions";
 import { AttackStripComponent } from "../../components/attackPalette/attackStrip.component";
 import { AttackPaletteService } from "../../services/AttackPaletteService";
@@ -406,6 +406,14 @@ export class TableViewComponent implements OnInit, OnDestroy {
           })
         );
       },
+      // the last of what was added is shown and selected: what Repeat did is seen
+      repeatAttacks: (ids) =>
+        this.fightLineController.attacks.repeatBossAttacks(ids, (added) => {
+          const last = added[added.length - 1];
+          if (last) {
+            setTimeout(() => this.showAttack(last));
+          }
+        }),
       pasteAttacks: (at) => this.fightLineController.attacks.paste(at),
       autoPlan: (ids) =>
         openAutoPlan({
@@ -504,9 +512,12 @@ export class TableViewComponent implements OnInit, OnDestroy {
               callBack
             ),
           newBossAttack: (offset, point, callBack) =>
-            this.dialogService.newBossAttack(offset, this.attackDialogPlan, point).then(callBack),
+            this.dialogService.newBossAttack(offset, this.attackDialogPlan, point).then((added) => callBack(added?.attack, added?.sequence)),
           editBossAttacks: (attack, copies, callBack) =>
             this.dialogService.openBossAttackAddDialog(attack, this.attackDialogPlan, (result) => callBack(result?.data), { copies }),
+          repeatAttacks: (attacks, others, callBack) => this.dialogService.openRepeatAttacks({ attacks, others }).then(callBack),
+          editSequence: (sequence, options, callBack) =>
+            this.dialogService.openPlanSequence(sequence, options, this.attackDialogPlan).then(callBack),
         },
         this.gameService,
         this.settingsService,
@@ -1220,12 +1231,14 @@ export class TableViewComponent implements OnInit, OnDestroy {
   /**
    * A chip of the palette was clicked: another one of that attack, after the selected attack
    * (as Insert attack after does), or after the last one when none is selected. The new row
-   * is selected, so the next chip goes after it.
+   * is selected, so the next chip goes after it. A sequence is added whole, with its first
+   * attack there, and its last attack is selected.
    */
-  stamp(known: KnownAttack): void {
+  stamp(known: Stampable): void {
     const after = this.selectedTarget.attack;
     const at = after ? timeAfter(this.visStorage.holders, after) : timeForNewAttack(this.visStorage.holders);
-    const id = this.fightLineController.attacks.stampAttack(known, at);
+    const attacks = this.fightLineController.attacks;
+    const id = isKnownSequence(known) ? attacks.stampSequence(known.sequence, at).pop() : attacks.stampAttack(known, at);
     if (id) {
       // once the table has followed the change
       setTimeout(() => this.showAttack(id));
@@ -1418,9 +1431,13 @@ export class TableViewComponent implements OnInit, OnDestroy {
   private openNewAttack(offset: M.TimeOffset) {
     const point = this.actionPoint;
     this.actionPoint = undefined;
-    this.dialogService.newBossAttack(offset, this.attackDialogPlan, point).then((attack) => {
-      if (attack) {
-        this.fightLineController.attacks.addBossAttack(null, attack);
+    this.dialogService.newBossAttack(offset, this.attackDialogPlan, point).then((added) => {
+      const attacks = this.fightLineController.attacks;
+      if (added?.sequence) {
+        // a sequence chosen in the box: placed whole, its first attack at the time
+        attacks.stampSequence(added.sequence, Utils.getDateFromOffset(added.sequence.offset));
+      } else if (added?.attack) {
+        attacks.addBossAttack(null, added.attack);
       }
     });
   }

@@ -38,7 +38,7 @@ Die Tasten tun nichts, während du in ein Textfeld tippst oder ein Dialog geöff
 | **↑** / **↓** / **←** / **→** | Zwischen den Jobs wechseln |
 | Der Anfang einer Abkürzung oder eines Namens | Zu diesem Job springen |
 | **Enter** | Den Job hinzufügen |
-| **Esc** | Das Panel schließen. Das schließt auch das Menü und die Panels **Filter**, **Ansicht** und **Werkzeuge**. |
+| **Esc** | Das Panel schließen. Das schließt auch das Menü und die Panels **Filter**, **Ansicht** und **Werkzeuge**. Ein zweiter Klick auf die Schaltfläche eines Panels schließt es ebenfalls. |
 
 Im Menü und in **Werkzeuge** wechseln **↑** und **↓** zwischen den Befehlen, **Home** und **End** springen zum ersten und zum letzten, und **Enter** wählt einen aus.
 

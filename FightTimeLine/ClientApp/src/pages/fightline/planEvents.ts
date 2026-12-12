@@ -1,6 +1,6 @@
 import { getTimeGoodAbilityToUse } from "../../core/Defensives/functions";
 import { baseHeal } from "../../core/Defensives/jobValues";
-import { KnownAttack } from "../../core/AttackLibrary";
+import { Stampable } from "../../core/AttackSequences";
 import { FightTimeLineController } from "../../core/FightTimeLineController";
 import { Holders } from "../../core/Holders";
 import { loadParties, saveParties, setMemberJob, updateMember } from "../../core/Parties";
@@ -47,8 +47,8 @@ export interface PlanEventsHost extends PlanSelectionHost {
   settingsChanged(): void;
   /** Copy & Paste becomes the tool in use, after attacks were copied. */
   startPasting(): void;
-  /** Arms the attack for the Stamp tool and turns the tool on; with none, turns it off. */
-  armStamp(known: KnownAttack | null): void;
+  /** Arms the attack, or the sequence, for the Stamp tool and turns the tool on; with none, turns it off. */
+  armStamp(known: Stampable | null): void;
   /** Marks these boss attacks on the timeline, and no others. */
   markAttacks(ids: string[]): void;
   openAttackCatalogs(): void;
@@ -81,6 +81,14 @@ export function bindPlanEvents(dispatcher: DispatcherService<DispatcherPayloads>
   });
   dispatcher.on("attackEdit").subscribe((id) => plan().attacks.updateBossAttack(id));
   dispatcher.on("attacksEditAll").subscribe((ids) => plan().attacks.updateBossAttacks(ids));
+  // the copies are shown selected: what was added is seen, and is removed or coloured at once
+  dispatcher.on("attacksRepeat").subscribe((ids) => plan().attacks.repeatBossAttacks(ids, (added) => host.show("attacks", added)));
+
+  // sequences of boss attacks
+  dispatcher.on("sequenceSave").subscribe((ids) => plan().attacks.saveAsSequence(ids));
+  dispatcher.on("sequenceEdit").subscribe((id) => plan().attacks.editSequence(id));
+  dispatcher.on("sequenceRemove").subscribe((id) => plan().attacks.removeSequence(id));
+  dispatcher.on("sequenceKeep").subscribe((sequence) => plan().attacks.keepSequence(sequence));
 
   // the attack palette
   dispatcher.on("paletteArm").subscribe((known) => host.armStamp(known));

@@ -2,6 +2,7 @@ import { ISettings } from "../../services/SettingsService";
 import { AddBatchAttacksCommand } from "../commands/AddBatchAttacksCommand";
 import { AddBossAttackCommand } from "../commands/AddBossAttackCommand";
 import { AddDowntimeCommand } from "../commands/AddDowntimeCommand";
+import { normalizeSequences } from "../AttackSequences";
 import { RemoveBossAttackCommand } from "../commands/RemoveBossAttackCommand";
 import { RemoveDownTimeCommand } from "../commands/RemoveDownTimeCommand";
 import { SetBossCommand } from "../commands/SetBossCommand";
@@ -115,6 +116,7 @@ export class PlanLoader {
       holders.shieldsCarryOver = loadedData?.shieldsCarryOver === true;
       holders.fromPrivateReport = loadedData?.fromPrivateReport === true;
       holders.autoPlan = normalizePlanData(loadedData?.autoPlan);
+      holders.sequences = normalizeSequences(loadedData?.sequences);
 
       holders.jobs.clear();
       holders.abilities.clear();

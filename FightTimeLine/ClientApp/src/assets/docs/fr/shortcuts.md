@@ -38,7 +38,7 @@ Les touches ne font rien pendant que vous tapez dans un champ de texte ou quand 
 | **↑** / **↓** / **←** / **→** | Passer d'un job à l'autre |
 | Le début d'une abréviation ou d'un nom | Aller à ce job |
 | **Enter** | Ajouter le job |
-| **Esc** | Fermer le panneau. Cela ferme aussi le menu et les panneaux **Filtre**, **Affichage** et **Outils**. |
+| **Esc** | Fermer le panneau. Cela ferme aussi le menu et les panneaux **Filtre**, **Affichage** et **Outils**. Un second clic sur le bouton d'un panneau le ferme aussi. |
 
 Dans le menu et dans **Outils**, **↑** et **↓** passent d'une commande à l'autre, **Home** et **End** vont à la première et à la dernière, et **Enter** en choisit une.
 

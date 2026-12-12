@@ -29,6 +29,15 @@ describe("MultipleAttackComponent", () => {
     expect(dispatch).toHaveBeenCalledWith("attackCopy", ["a", "c"]);
   });
 
+  it("asks to repeat them, and to keep them as a sequence, in the order of the fight", () => {
+    const component = create([attack("c", 95_000), attack("a", 10_000)]);
+
+    component.repeat();
+    component.saveSequence();
+
+    expect(dispatch.mock.calls).toEqual([["attacksRepeat", ["a", "c"]], ["sequenceSave", ["a", "c"]]]);
+  });
+
   it("shows the colour they share, and none when they differ", () => {
     expect(create([attack("a", 0, "red"), attack("b", 1, "red")]).color).toBe("red");
     expect(create([attack("a", 0), attack("b", 1)]).color).toBe("");

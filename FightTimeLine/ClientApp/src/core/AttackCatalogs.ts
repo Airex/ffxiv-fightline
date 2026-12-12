@@ -1,12 +1,14 @@
 import { attackKey, definitionOf, KnownAttack } from "./AttackLibrary";
+import type { CatalogSequence } from "./AttackSequences";
 import { hitOf, templateTargets } from "./HitPattern";
 import { IBossAbility } from "./Models";
 import { Utils } from "./Utils";
 
 /**
  * Catalogs of boss attacks: named sets of the attacks of one boss, kept on the server apart
- * from any plan. A catalog holds what each attack is, without a time. Its owner changes it;
- * a public one is read by everyone, who can use it and save a copy of their own.
+ * from any plan. A catalog holds what each attack is, without a time, and sequences: named
+ * runs of attacks with the time between them (see AttackSequences). Its owner changes it; a
+ * public one is read by everyone, who can use it and save a copy of their own.
  */
 
 /** A boss attack of a catalog: what the attack is, without a time and without the plan's players. */
@@ -22,6 +24,8 @@ export interface IAttackCatalogSummary {
   /** The boss: the id of its encounter. */
   ref: number;
   attackCount: number;
+  /** How many sequences it has; missing from a server that does not know them. */
+  sequenceCount?: number;
   /** The catalog of whoever is signed in. */
   mine: boolean;
   canRemove: boolean;
@@ -39,17 +43,24 @@ export interface IAttackCatalog {
   game: string;
   ref: number;
   attacks: ICatalogAttack[];
+  /** Its sequences of attacks; missing when it has none. */
+  sequences?: CatalogSequence[];
   mine?: boolean;
   createDate?: string;
   modifiedDate?: string;
 }
 
 /** What the server accepts (AttackCatalogRules): checked here first, to say it before saving. */
-export const CATALOG_LIMITS = { name: 100, attacks: 300 } as const;
+export const CATALOG_LIMITS = { name: 100, attacks: 300, sequences: 50 } as const;
 
-export type CatalogProblem = "nameRequired" | "nameTooLong" | "attacksRequired" | "tooManyAttacks";
+export type CatalogProblem = "nameRequired" | "nameTooLong" | "attacksRequired" | "tooManyAttacks" | "tooManySequences";
 
-export function catalogProblem(name: string, attacks: readonly ICatalogAttack[]): CatalogProblem | null {
+/** A catalog needs a name and something in it: an attack, or a sequence. */
+export function catalogProblem(
+  name: string,
+  attacks: readonly ICatalogAttack[],
+  sequences: readonly CatalogSequence[] = []
+): CatalogProblem | null {
   const trimmed = (name || "").trim();
   if (!trimmed) {
     return "nameRequired";
@@ -57,10 +68,13 @@ export function catalogProblem(name: string, attacks: readonly ICatalogAttack[])
   if (trimmed.length > CATALOG_LIMITS.name) {
     return "nameTooLong";
   }
-  if (!attacks.length) {
+  if (!attacks.length && !sequences.length) {
     return "attacksRequired";
   }
-  return attacks.length > CATALOG_LIMITS.attacks ? "tooManyAttacks" : null;
+  if (attacks.length > CATALOG_LIMITS.attacks) {
+    return "tooManyAttacks";
+  }
+  return sequences.length > CATALOG_LIMITS.sequences ? "tooManySequences" : null;
 }
 
 const asAttack = (attack: ICatalogAttack): IBossAbility => ({ ...attack, offset: "00:00" });
@@ -132,11 +146,12 @@ export function missingFrom(catalog: readonly ICatalogAttack[], attacks: readonl
   return attacks.filter((a) => !has.has(catalogKey(a)));
 }
 
-/** A catalog whose attacks are offered where an attack is added. */
+/** A catalog whose attacks are offered where an attack is added, and its sequences in the attack palette. */
 export interface CatalogSource {
   id: string;
   name: string;
   attacks: readonly ICatalogAttack[];
+  sequences?: readonly CatalogSequence[];
 }
 
 /**

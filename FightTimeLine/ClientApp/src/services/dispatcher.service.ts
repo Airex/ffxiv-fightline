@@ -4,7 +4,7 @@ import { filter, map } from "rxjs/operators";
 import { AbilityMap, AbilityUsageMap } from "../core/Maps";
 import { IBoss, IJobStats } from "../core/Models";
 import { AttackHit } from "../core/HitPattern";
-import { KnownAttack } from "../core/AttackLibrary";
+import { AttackSequence, Stampable } from "../core/AttackSequences";
 
 type EventName<T> = Extract<keyof T, string>;
 
@@ -73,8 +73,18 @@ export type DispatcherPayloads = {
   attackEdit: string;
   /** Opens the attack dialog on these copies of one attack, to change them together. */
   attacksEditAll: string[];
-  /** The attack to arm for the Stamp tool, from the attack palette; null lets go of the armed one. */
-  paletteArm: KnownAttack | null;
+  /** The attack or the sequence to arm for the Stamp tool, from the attack palette; null lets go of the armed one. */
+  paletteArm: Stampable | null;
+  /** Opens the dialog that repeats these boss attacks later in the fight. */
+  attacksRepeat: string[];
+  /** Opens the dialog that keeps these boss attacks as a sequence of the plan. */
+  sequenceSave: string[];
+  /** Opens the plan's sequence of the id, to change it. */
+  sequenceEdit: string;
+  /** Removes the plan's sequence of the id. */
+  sequenceRemove: string;
+  /** Keeps a copy of a catalog's sequence in the plan. */
+  sequenceKeep: AttackSequence;
   /** The boss attacks to mark on the timeline: the copies of the attack pointed at in the palette. None unmarks. */
   paletteMark: string[];
   /** Opens the catalogs of boss attacks. */

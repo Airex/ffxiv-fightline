@@ -1,6 +1,7 @@
 import { knownAttacks } from "../../core/AttackLibrary";
 import { DamageType, IBossAbility } from "../../core/Models";
-import { attackOf, emptyNewAttack, knownAt, quickRows, QuickRow } from "./quickAttack.model";
+import { knownSequences } from "../../core/AttackSequences";
+import { attackOf, emptyNewAttack, knownAt, QUICK_LIMIT, quickRows, QuickRow, SEQUENCE_LIMIT } from "./quickAttack.model";
 
 const attack = (name: string, offset: string, more: Partial<IBossAbility> = {}): IBossAbility =>
   ({ name, offset, type: DamageType.Magical, ...more } as IBossAbility);
@@ -12,12 +13,28 @@ describe("quickAttack.model", () => {
     attack("Gigaflare", "02:00"),
   ];
   const known = knownAttacks(plan);
-  const names = (rows: QuickRow[]) => rows.map((r) => (r.kind === "known" ? r.known.name : "+" + r.name));
+  const names = (rows: QuickRow[]) =>
+    rows.map((r) => (r.kind === "known" ? r.known.name : r.kind === "sequence" ? "~" + r.sequence.name : "+" + r.name));
+  const sequences = knownSequences(
+    ["Opening", "Adds", "Giga loop", "Enrage"].map((name, i) => ({ id: "s" + i, name, attacks: [{ at: 0, attack: { name: "Akh Morn" } }] })),
+    []
+  );
 
   describe("quickRows", () => {
     it("offers the plan's attacks only while nothing is typed", () => {
       expect(names(quickRows(known, ""))).toEqual(["Akh Morn", "Gigaflare"]);
       expect(names(quickRows(known, "   "))).toEqual(["Akh Morn", "Gigaflare"]);
+    });
+
+    it("offers the first sequences after the plan's attacks while nothing is typed", () => {
+      expect(names(quickRows(known, "", QUICK_LIMIT, sequences))).toEqual(["Akh Morn", "Gigaflare", "~Adds", "~Enrage", "~Giga loop"]);
+      expect(SEQUENCE_LIMIT).toBe(3);
+    });
+
+    it("offers the sequences whose name fits after the attacks that fit, before the new attack", () => {
+      expect(names(quickRows(known, "giga", QUICK_LIMIT, sequences))).toEqual(["Gigaflare", "~Giga loop", "+giga"]);
+      expect(names(quickRows(known, "open", QUICK_LIMIT, sequences))).toEqual(["~Opening", "+open"]);
+      expect(names(quickRows(known, "zzz", QUICK_LIMIT, sequences))).toEqual(["+zzz"]);
     });
 
     it("offers the attacks that fit, then a new attack with the name typed", () => {
@@ -102,5 +119,11 @@ describe("quickAttack.model", () => {
     it("lists the attacks as at the end for a time that is not one", () => {
       expect(knownAt(plan, "soon").find((k) => k.name === "Akh Morn").attack.rawDamage).toBe(150000);
     });
+  });
+
+  it("takes a row of a sequence for a new attack with its name, where one attack is asked for", () => {
+    const [row] = quickRows([], "", QUICK_LIMIT, sequences).filter((r) => r.kind === "sequence");
+
+    expect(attackOf(row, "01:30", emptyNewAttack())).toEqual(expect.objectContaining({ name: "Adds", offset: "01:30" }));
   });
 });

@@ -14,6 +14,7 @@ import { HpBarsHolder } from "./Holders/HpBarsHolder";
 import { PullMarksHolder } from "./Holders/PullMarksHolder";
 import type { PlanHealth } from "./Survival/PlanHealth";
 import type { AutoPlanPlanData } from "./Survival/AutoPlanSettings";
+import type { AttackSequence } from "./AttackSequences";
 
 export class Holders {
   itemUsages: AbilityUsageHolder;
@@ -43,6 +44,11 @@ export class Holders {
   fromPrivateReport = false;
   /** The settings the plan was last auto-planned with, for the dialog to start from; null for none. */
   autoPlan: AutoPlanPlanData | null = null;
+  /**
+   * The plan's sequences of boss attacks: named runs that are placed as one unit. Stored with
+   * the plan; never changed in place, a command puts a new list here.
+   */
+  sequences: AttackSequence[] = [];
 
   constructor(
     mainTimeLine: ITimelineContainer,
@@ -87,6 +93,7 @@ export class Holders {
     this.shieldsCarryOver = false;
     this.fromPrivateReport = false;
     this.autoPlan = null;
+    this.sequences = [];
   }
 
   isIn(ids: string[]) {

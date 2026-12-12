@@ -1,5 +1,5 @@
 import { Action, ICustomTimeActions } from "../pages/fightline/planArea/planArea.component";
-import { KnownAttack } from "./AttackLibrary";
+import { isKnownSequence, Stampable } from "./AttackSequences";
 import { BossAttackEditor } from "./Plan/BossAttackEditor";
 import { DowntimeEditor } from "./Plan/DowntimeEditor";
 import { v4 } from "uuid";
@@ -158,13 +158,14 @@ export class CopyPasteTool implements ITool {
  * and shows which one is armed, and the tool lets go of it when it is turned off.
  */
 export interface StampSource {
-  readonly armed: KnownAttack | null;
+  readonly armed: Stampable | null;
   disarm(): void;
 }
 
 /**
  * Stamps a known attack on the boss row: while it is on, a double click on an empty spot adds
- * another one of the armed attack there. It is turned on from the attack palette.
+ * another one of the armed attack there, or the armed sequence with its first attack there. It
+ * is turned on from the attack palette.
  */
 export class StampTool implements ITool {
   constructor(
@@ -186,7 +187,12 @@ export class StampTool implements ITool {
   handleAction(action: Action): boolean {
     const armed = this.source.armed;
     if (armed && action.source === "boss" && action.name === "doubleClickEmpty") {
-      this.attacks.stampAttack(armed, new Date(action.payload.time));
+      const time = new Date(action.payload.time);
+      if (isKnownSequence(armed)) {
+        this.attacks.stampSequence(armed.sequence, time);
+      } else {
+        this.attacks.stampAttack(armed, time);
+      }
       return true;
     }
     return false;

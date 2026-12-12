@@ -109,6 +109,7 @@ function canonical(state: ISyncState): string {
       shieldsCarryOver: state.shieldsCarryOver,
       fromPrivateReport: state.fromPrivateReport,
       autoPlan: state.autoPlan,
+      sequences: entries(state.sequences, (json) => sortKeys(JSON.parse(json))),
     },
     null,
     1

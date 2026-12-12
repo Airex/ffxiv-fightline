@@ -143,6 +143,9 @@
             (mark)="markRows($event)"
             (editAll)="editAllCopies($event)"
             (colorAll)="colorAllCopies($event)"
+            (sequenceEdit)="fightLineController.attacks.editSequence($event.sequence.id)"
+            (sequenceRemove)="fightLineController.attacks.removeSequence($event.sequence.id)"
+            (sequenceKeep)="fightLineController.attacks.keepSequence($event.sequence)"
           ></attackStrip>
         }
         <div class="content noselect" [class.tv-with-palette]="paletteShown" (click)="select(null, $event)">

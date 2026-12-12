@@ -68,7 +68,12 @@ export class AttackCatalogService {
   /** The catalog as it was just read or saved: no need to ask the server for it again. */
   remember(catalog: IAttackCatalog): void {
     if (catalog?.id) {
-      this.read.set(catalog.id, { id: catalog.id, name: catalog.name, attacks: catalog.attacks || [] });
+      this.read.set(catalog.id, {
+        id: catalog.id,
+        name: catalog.name,
+        attacks: catalog.attacks || [],
+        sequences: catalog.sequences || [],
+      });
       this.reading.delete(catalog.id);
     }
   }

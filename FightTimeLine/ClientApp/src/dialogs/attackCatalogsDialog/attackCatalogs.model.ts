@@ -4,6 +4,7 @@ import {
   IAttackCatalogSummary,
   ICatalogAttack,
 } from "../../core/AttackCatalogs";
+import { AttackSequence, CatalogSequence, catalogSequenceOf } from "../../core/AttackSequences";
 import { IBossAbility } from "../../core/Models";
 
 /** What the catalogs dialog is opened with. */
@@ -12,6 +13,8 @@ export interface AttackCatalogsData {
   bossRef: number;
   /** The plan's boss attacks: a catalog is made from them, and one takes those it lacks. */
   planAttacks: readonly IBossAbility[];
+  /** The plan's sequences of attacks: a catalog made from the plan carries them, and one takes those it lacks. */
+  planSequences: readonly AttackSequence[];
   /** The plan was made from a report that is not public on FFLogs: publishing its attacks asks first. */
   fromPrivateReport: boolean;
   /** Tells the plan its boss, for a plan that had none: catalogs are kept by boss. */
@@ -28,6 +31,7 @@ export interface CatalogRow {
   canRemove: boolean;
   isPrivate: boolean;
   attackCount: number;
+  sequenceCount: number;
   /** Its attacks are offered where an attack is added. */
   picked: boolean;
 }
@@ -47,6 +51,7 @@ export function toCatalogRows(
       canRemove: !!s.canRemove,
       isPrivate: !!s.isPrivate,
       attackCount: s.attackCount || 0,
+      sequenceCount: s.sequenceCount || 0,
       picked: picked.includes(s.id),
     }))
     .sort((a, b) => Number(b.mine) - Number(a.mine) || a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
@@ -85,6 +90,7 @@ export interface CatalogDraft {
   /** The user's own, or one they are about to save as theirs: it can be changed. */
   mine: boolean;
   attacks: ICatalogAttack[];
+  sequences: CatalogSequence[];
 }
 
 export function draftOf(catalog: IAttackCatalog): CatalogDraft {
@@ -95,20 +101,27 @@ export function draftOf(catalog: IAttackCatalog): CatalogDraft {
     owner: catalog.owner || "",
     mine: !!catalog.mine,
     attacks: [...(catalog.attacks || [])],
+    sequences: [...(catalog.sequences || [])],
   };
 }
 
 /**
- * A catalog of the plan's attacks, not saved yet. It starts private: making it public is a
- * choice, as it shows the user's name to everyone.
+ * A catalog of the plan's attacks and sequences, not saved yet. It starts private: making it
+ * public is a choice, as it shows the user's name to everyone.
  */
-export function draftFromPlan(bossName: string, existing: readonly string[], attacks: readonly IBossAbility[]): CatalogDraft {
+export function draftFromPlan(
+  bossName: string,
+  existing: readonly string[],
+  attacks: readonly IBossAbility[],
+  sequences: readonly AttackSequence[] = []
+): CatalogDraft {
   return {
     name: uniqueName(bossName.trim(), existing),
     isPrivate: true,
     owner: "",
     mine: true,
     attacks: catalogAttacksOf(attacks),
+    sequences: sequences.map(catalogSequenceOf),
   };
 }
 
@@ -120,6 +133,7 @@ export function copyOf(draft: CatalogDraft, existing: readonly string[]): Catalo
     owner: "",
     mine: true,
     attacks: [...draft.attacks],
+    sequences: [...draft.sequences],
   };
 }
 
@@ -128,7 +142,12 @@ export function sameDraft(a: CatalogDraft | null, b: CatalogDraft | null): boole
   if (!a || !b) {
     return a === b;
   }
-  return a.name.trim() === b.name.trim() && a.isPrivate === b.isPrivate && JSON.stringify(a.attacks) === JSON.stringify(b.attacks);
+  return (
+    a.name.trim() === b.name.trim() &&
+    a.isPrivate === b.isPrivate &&
+    JSON.stringify(a.attacks) === JSON.stringify(b.attacks) &&
+    JSON.stringify(a.sequences) === JSON.stringify(b.sequences)
+  );
 }
 
 export function toCatalog(draft: CatalogDraft, game: string, ref: number): IAttackCatalog {
@@ -139,6 +158,7 @@ export function toCatalog(draft: CatalogDraft, game: string, ref: number): IAtta
     game,
     ref,
     attacks: draft.attacks,
+    sequences: draft.sequences,
   };
 }
 
@@ -152,6 +172,11 @@ export const SERVER_PROBLEMS: readonly string[] = [
   "attackTooLong",
   "tooManyTags",
   "tooManyCatalogs",
+  "tooManySequences",
+  "sequenceNameRequired",
+  "sequenceNameTooLong",
+  "sequenceAttacksRequired",
+  "sequenceTooLong",
 ];
 
 /** What to say when a save failed: the server's reason when it gave one the dialog knows. */

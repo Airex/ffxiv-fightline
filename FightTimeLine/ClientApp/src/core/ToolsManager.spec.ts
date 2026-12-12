@@ -1,6 +1,7 @@
 import { createController, createHolders } from "../tests/testFunctions";
 import { DamageType, IBossAbility } from "./Models";
-import { knownAttacks, KnownAttack } from "./AttackLibrary";
+import { knownAttacks } from "./AttackLibrary";
+import { knownSequences, Stampable } from "./AttackSequences";
 import { CopyPasteTool, DowntimeTool, ITool, StampSource, StampTool, ToolsManager } from "./ToolsManager";
 import { Utils } from "./Utils";
 
@@ -227,7 +228,7 @@ describe("the Stamp tool", () => {
   /** What the attack palette keeps: the armed attack, let go when the tool is turned off. */
   function stampPlan() {
     const plan = createPlan();
-    const source: StampSource & { armed: KnownAttack | null } = {
+    const source: StampSource & { armed: Stampable | null } = {
       armed: null,
       disarm() {
         this.armed = null;
@@ -252,6 +253,26 @@ describe("the Stamp tool", () => {
     expect(plan.tools.handleAction(doubleClick("2:30"))).toBe(true);
 
     expect(names(plan)).toEqual(["Raidwide@00:10", "Raidwide@01:00", "Raidwide@02:30"]);
+  });
+
+  it("adds the armed sequence whole, with its first attack where the boss row is double-clicked", () => {
+    const plan = stampPlan();
+    const [sequence] = knownSequences(
+      [{ id: "s", name: "Opening", attacks: [{ at: 0, attack: { name: "Buster" } }, { at: 12, attack: { name: "Raidwide" } }] }],
+      []
+    );
+    plan.source.armed = sequence;
+    plan.tools.setActive("Stamp");
+
+    expect(plan.tools.current.state).toBe("ready");
+    expect(plan.tools.current.subject).toBe("Opening");
+    expect(plan.tools.handleAction(doubleClick("1:00"))).toBe(true);
+    expect(plan.tools.handleAction(doubleClick("3:00"))).toBe(true);
+
+    expect(names(plan)).toEqual(["Buster@01:00", "Buster@03:00", "Raidwide@01:12", "Raidwide@03:12"]);
+    // each place is one step to undo
+    plan.controller.history.undo();
+    expect(names(plan)).toEqual(["Buster@01:00", "Raidwide@01:12"]);
   });
 
   it("leaves the party's rows, and a double click with nothing armed, alone", () => {

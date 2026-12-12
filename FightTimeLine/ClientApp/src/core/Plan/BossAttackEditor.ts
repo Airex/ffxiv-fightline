@@ -2,11 +2,23 @@ import * as _ from "lodash";
 import { AddBatchAttacksCommand } from "../commands/AddBatchAttacksCommand";
 import { AddBossAttackCommand } from "../commands/AddBossAttackCommand";
 import { ChangeBossAttackCommand } from "../commands/ChangeBossAttackCommand";
+import { SetSequenceCommand } from "../commands/SetSequenceCommand";
 import { KnownAttack, knownAttacks, placeKnown } from "../AttackLibrary";
-import { AttackHit, sameHit, withHit } from "../HitPattern";
+import { repeatOf, RepeatRule } from "../AttackRepeat";
+import {
+  AttackSequence,
+  placeSequence,
+  sameSequence,
+  SequenceAttack,
+  sequenceNamed,
+  sequenceOf,
+  SEQUENCE_LIMITS,
+} from "../AttackSequences";
+import { AttackHit, isHitGroup, sameHit, withHit } from "../HitPattern";
 import * as M from "../Models";
 import { timeForNewAttack } from "../TableActions";
 import { Utils, startOffsetConst } from "../Utils";
+import { v4 } from "uuid";
 import { PagePoint, PlanContext } from "./PlanContext";
 
 /** Where copied boss attacks are kept in the browser, for every plan. */
@@ -24,9 +36,10 @@ export class BossAttackEditor {
 
   /**
    * Opens the quick add box for a new boss attack, at `point` of the page when there is one,
-   * and adds what it returns, as one step to undo. The attack starts at `time`; without one,
+   * and adds what it returns, as one step to undo: an attack, or a sequence chosen in the box,
+   * with its first attack at the time of the box. The attack starts at `time`; without one,
    * 10 seconds after the last attack, or at the pull. Nothing opens for a time before the
-   * pull. `added` gets the id of the new attack.
+   * pull. `added` gets the id of the new attack, or of the first attack of the sequence.
    */
   newBossAttack(time?: Date, added?: (id: string) => void, point?: PagePoint): void {
     const at = new Date(time ?? timeForNewAttack(this.ctx.holders));
@@ -34,7 +47,14 @@ export class BossAttackEditor {
     if (at < new Date(startOffsetConst)) {
       return;
     }
-    this.ctx.dialogs.newBossAttack(Utils.formatTime(at), point, (attack) => {
+    this.ctx.dialogs.newBossAttack(Utils.formatTime(at), point, (attack, sequence) => {
+      if (sequence) {
+        const ids = this.stampSequence(sequence, Utils.getDateFromOffset(sequence.offset));
+        if (ids.length) {
+          added?.(ids[0]);
+        }
+        return;
+      }
       if (attack) {
         const id = this.ctx.idgen.getNextId(M.EntryType.BossAttack);
         this.addBossAttack(id, attack);
@@ -125,6 +145,143 @@ export class BossAttackEditor {
     const id = this.ctx.idgen.getNextId(M.EntryType.BossAttack);
     this.addBossAttack(id, placeKnown(then, offset));
     return id;
+  }
+
+  /**
+   * Adds the attacks again by the rule, each run keeping the time between them, as one step
+   * to undo. An attack the plan has already in that second is not added again. Returns the
+   * ids of what was added.
+   */
+  repeat(ids: string[], rule: RepeatRule): string[] {
+    const own = new Set(ids);
+    const picked = this.ctx.holders.bossAttacks.getByIds(ids).map((m) => m.attack);
+    const others = this.ctx.holders.bossAttacks.getAll().filter((m) => !own.has(m.id)).map((m) => m.attack);
+    return this.addAll(repeatOf(picked, rule, others).attacks);
+  }
+
+  /** Opens the dialog that asks how the attacks are repeated, and adds what it asks for. */
+  repeatBossAttacks(ids: string[], added?: (ids: string[]) => void): void {
+    const maps = this.ctx.holders.bossAttacks.getByIds(ids);
+    if (!maps.length) {
+      return;
+    }
+    const own = new Set(maps.map((m) => m.id));
+    const others = this.ctx.holders.bossAttacks.getAll().filter((m) => !own.has(m.id)).map((m) => m.attack);
+    this.ctx.dialogs.repeatAttacks(maps.map((m) => Utils.clone<M.IBossAbility>(m.attack)), others, (rule) => {
+      if (rule) {
+        added?.(this.repeat([...own], rule));
+      }
+    });
+  }
+
+  /** The plan's sequences of boss attacks. */
+  get sequences(): readonly AttackSequence[] {
+    return this.ctx.holders.sequences;
+  }
+
+  /** Whether the plan can take one more sequence. */
+  get canAddSequence(): boolean {
+    return this.sequences.length < SEQUENCE_LIMITS.sequences;
+  }
+
+  /**
+   * Opens the dialog of a new sequence made of the attacks, and keeps what it returns in the
+   * plan. The attacks themselves stay as they are.
+   */
+  saveAsSequence(ids: string[]): void {
+    const attacks = this.ctx.holders.bossAttacks.getByIds(ids).map((m) => m.attack);
+    const draft = sequenceOf(v4(), "", attacks);
+    if (!draft.attacks.length) {
+      return;
+    }
+    this.ctx.dialogs.editSequence(draft, { isNew: true, others: this.sequences }, (sequence) => {
+      if (sequence) {
+        this.putSequence(sequence);
+      }
+    });
+  }
+
+  /** Opens the dialog of the plan's sequence and keeps what it returns. */
+  editSequence(id: string): void {
+    const sequence = this.sequences.find((s) => s.id === id);
+    if (!sequence) {
+      return;
+    }
+    const others = this.sequences.filter((s) => s.id !== id);
+    this.ctx.dialogs.editSequence(Utils.clone<AttackSequence>(sequence), { isNew: false, others }, (changed) => {
+      if (changed && !sameSequence(sequence, changed)) {
+        this.putSequence(changed);
+      }
+    });
+  }
+
+  /**
+   * Keeps the sequence in the plan, as one step to undo: in place of the one that has its id,
+   * and of another one that has its name, as a plan has each name once. Nothing is kept past
+   * what a plan may hold.
+   */
+  putSequence(sequence: AttackSequence): boolean {
+    const own = this.sequences.find((s) => s.id === sequence.id) || null;
+    const named = sequenceNamed(this.sequences, sequence.name);
+    const replaced = named && named.id !== sequence.id ? named : null;
+    if (!own && !replaced && !this.canAddSequence) {
+      return false;
+    }
+    const commands = replaced ? [new SetSequenceCommand(replaced.id, replaced, null)] : [];
+    commands.push(new SetSequenceCommand(sequence.id, own, sequence));
+    this.ctx.history.combineAndExecute(commands);
+    return true;
+  }
+
+  /**
+   * Keeps a copy of a sequence that is not the plan's (one of a catalog) in the plan, where it
+   * can be changed. Its name gets a number when the plan has that name already: nothing of the
+   * plan is replaced.
+   */
+  keepSequence(sequence: { name: string; attacks: readonly SequenceAttack[] }): boolean {
+    let name = sequence.name;
+    for (let n = 2; sequenceNamed(this.sequences, name); n++) {
+      name = `${sequence.name} (${n})`;
+    }
+    return this.putSequence({ id: v4(), name, attacks: Utils.clone(sequence.attacks) as SequenceAttack[] });
+  }
+
+  removeSequence(id: string): void {
+    const sequence = this.sequences.find((s) => s.id === id);
+    if (sequence) {
+      this.ctx.history.execute(new SetSequenceCommand(id, sequence, null));
+    }
+  }
+
+  /**
+   * Adds the attacks of the sequence with its first at the time, as one step to undo, and
+   * returns their ids. A sequence of the plan or of a catalog: players it names that the plan
+   * does not have are not hit. Nothing is added before the pull, nor after the end of the
+   * timeline.
+   */
+  stampSequence(sequence: { attacks: readonly SequenceAttack[] }, time: Date): string[] {
+    const start = Math.round((new Date(time).valueOf() - startOffsetConst) / 1000);
+    if (start < 0) {
+      return [];
+    }
+    const jobs = this.ctx.holders.jobs;
+    const attacks = placeSequence(sequence, start).attacks.map((attack) => {
+      const targets = attack.hitTargets?.filter((t) => isHitGroup(t) || !!jobs.get(t));
+      const { hitTargets: _, ...rest } = attack;
+      return (targets?.length ? { ...rest, hitTargets: targets } : rest) as M.IBossAbility;
+    });
+    return this.addAll(attacks);
+  }
+
+  /** Adds the attacks as one step to undo and returns their ids. */
+  private addAll(attacks: M.IBossAbility[]): string[] {
+    if (!attacks.length) {
+      return [];
+    }
+    const ids = attacks.map(() => this.ctx.idgen.getNextId(M.EntryType.BossAttack));
+    this.ctx.history.execute(new AddBatchAttacksCommand(attacks.map((a, i) => new AddBossAttackCommand(ids[i], a))));
+    this.ctx.holders.bossAttacks.applyFilter(this.ctx.presenter.filter.attacks);
+    return ids;
   }
 
   toggleBossAttackPin(id: string): void {

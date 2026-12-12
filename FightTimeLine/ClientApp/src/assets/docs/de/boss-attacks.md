@@ -10,6 +10,7 @@ Ein neuer Angriff beginnt in einem kleinen Feld, das sich dort öffnet, wo du ge
 - Angriffe mit demselben Namen, die sich in der Schadensart, darin, wen sie treffen, oder in ihrer Quelle unterscheiden, stehen getrennt in der Liste, damit du den richtigen hinzufügst.
 - Zuerst steht der Angriff, der früher im Plan direkt auf den vorherigen Angriff folgte, markiert mit *nach …*. In einer Abfolge, die sich wiederholt, fügt **Enter** allein den nächsten Angriff hinzu.
 - Ein Name, den der Plan noch nicht hat, steht als **Neuer Angriff** in der Liste: Lege Schadensart, wen er trifft, und rohen Schaden fest und drücke **Enter**. Auch ein Name, den der Plan hat, wird als neuer Angriff angeboten, für einen Angriff, der seinen Namen mit einem anderen teilt und sich von ihm unterscheidet.
+- Die Sequenzen des Plans und die der angehakten Kataloge stehen nach den Angriffen in der Liste. Wähle eine, und die ganze Sequenz wird hinzugefügt, ihr erster Angriff zur Zeit des Feldes. Siehe *Angriffe wiederholen und Sequenzen* weiter unten.
 - **Mehr…** (**Ctrl+Enter**) öffnet den Angriffsdialog mit dem, was das Feld bisher hat, für Tags, Farbe, Beschreibung und den Rest. Der Angriff wird hinzugefügt, wenn du ihn dort hinzufügst.
 - **Esc** oder ein Klick neben das Feld schließt es und fügt nichts hinzu.
 
@@ -42,6 +43,7 @@ Klicke auf einen Angriff, um Folgendes zu sehen:
 - seine Zeit, Art, Tags, Quelle, rohen Schaden und Beschreibung, mit einer ✎-Schaltfläche zum Bearbeiten;
 - **Anheften** (die Schaltfläche mit der Stecknadel, nur bei importierten Angriffen): Ein aus FFLogs importierter Angriff stammt entweder aus den Casts des Bosses oder aus dem Schaden, den deine Party erlitten hat, und der Filter zeigt nur eins von beiden (siehe [Optionen für Filter und Ansicht](#view-filter)). Ein angehefteter Angriff wird immer angezeigt, egal was du wählst;
 - **Kopieren**: kopiert den Angriff und schaltet das Werkzeug *Kopieren & Einfügen* ein. Doppelklicke auf die Boss-Zeile, um ihn zu diesem Zeitpunkt einzufügen, und klicke dann auf **Fertig**.
+- **Wiederholen…**: fügt den Angriff später im Kampf erneut hinzu, mehrmals oder einmal. Siehe *Angriffe wiederholen und Sequenzen* weiter unten.
 - die Mitigation für diesen Angriff, erklärt unter [Mitigation prüfen](#mitigation);
 - **Ähnliche**: jeder Angriff mit demselben Namen. Klicke auf eine Zeit, um dorthin zu springen, oder auf **Alle auswählen**, um alle davon auszuwählen.
 - **FFLogs-Daten**: der tatsächliche Schaden, den jeder Spieler erlitten hat, bei importierten Kämpfen.
@@ -51,11 +53,28 @@ Klicke auf einen Angriff, um Folgendes zu sehen:
 Wähle mehrere Angriffe mit **Ctrl**+Klick aus oder mit *Alle auswählen* unter *Ähnliche*. Die Seitenleiste zeigt dann:
 
 - **Abstand**: die Zeit vom ersten bis zum letzten ausgewählten Angriff. Wähle zwei aus, um den Abstand zwischen ihnen zu messen;
-- **Kopieren** und **Entfernen** für alle;
+- **Kopieren**, **Wiederholen…**, **Als Sequenz speichern…** und **Entfernen** für alle;
 - **Farbe festlegen**: Klicke auf eine Farbe, um alle auf einmal zu färben, oder auf den durchgestrichenen Kreis, um ihnen die Farbe zu nehmen;
 - **Auswahl**: die ausgewählten Angriffe in zeitlicher Reihenfolge. Klicke auf einen, um nur ihn auszuwählen.
 
-Um eine ganze Abfolge zu duplizieren, wähle sie aus, klicke auf **Kopieren** und doppelklicke auf die Boss-Zeile, wo die Kopie beginnen soll. Die Angriffe behalten ihre Abstände.
+Um eine Abfolge von Angriffen einmal zu kopieren, wähle sie aus, klicke auf **Kopieren** und doppelklicke auf die Boss-Zeile, wo die Kopie beginnen soll. Die Angriffe behalten ihre Abstände. Um sie mehrmals erneut hinzuzufügen oder unter einem Namen zu behalten, siehe den nächsten Abschnitt.
+
+## Angriffe wiederholen und Sequenzen
+
+**Wiederholen…**, in der Seitenleiste eines Angriffs oder mehrerer ausgewählter Angriffe, fügt sie später im Kampf erneut hinzu und behält ihre Abstände zueinander:
+
+- **Mehrmals, in gleichen Abständen**: Gib die Zeit vom Beginn eines Durchgangs bis zum Beginn des nächsten an, als `1:10` oder `70`, und wie oft. Kam der erste Angriff im Plan schon einmal vor, wird der Abstand zwischen diesen beiden vorgeschlagen.
+- **Einmal, zu einer Zeit**: Gib die Zeit des ersten Angriffs an.
+
+Bevor du auf **Wiederholen** klickst, sagt der Dialog, wie viele Angriffe er hinzufügt und wann jeder Durchgang beginnt. Ein Angriff, den der Plan in dieser Sekunde schon hat, wird nicht noch einmal hinzugefügt, und nach 59:59 kommt nichts hinzu. Die Kopien sind danach ausgewählt und lassen sich in einem Schritt rückgängig machen. Sie übernehmen Schadensart, wen der Angriff trifft, rohen Schaden, Tags, Farbe und Beschreibung, nicht seine FFLogs-Sync-Regel.
+
+Eine **Sequenz** ist eine benannte Abfolge von Angriffen mit ihren Abständen, für einen Teil des Kampfes, der wiederkommt: Limit Cut, eine Add-Phase.
+
+- Wähle die Angriffe aus und klicke in der Seitenleiste auf **Als Sequenz speichern…**. Gib ihr einen Namen und klicke auf **Speichern**. Die Angriffe selbst bleiben, wie sie sind.
+- Eine Sequenz wird mit dem Plan gespeichert: Jeder, der den Plan öffnet, hat sie. Ein Plan hat jeden Namen einmal: Speichern unter einem vergebenen Namen ersetzt diese Sequenz, und der Dialog sagt das.
+- Um sie zu platzieren, klicke sie unter **Sequenzen** in der Angriffspalette oder ihren Chip an und doppelklicke dann auf die Boss-Zeile: Die ganze Sequenz wird mit ihrem ersten Angriff dort hinzugefügt, als ein Schritt zum Rückgängigmachen. Auch das kleine Feld zum Hinzufügen listet Sequenzen auf.
+- **⋯** in ihrer Zeile der Palette oder ein Rechtsklick auf ihren Chip bietet **Ändern…** und **Löschen**. **Ändern…** öffnet die Sequenz: Benenne sie um, tippe eine andere Zeit für einen Angriff (Zeiten zählen ab dem ersten Angriff), ändere einen Angriff mit **✎**, nimm einen mit **×** heraus oder klicke auf **Angriff hinzufügen**.
+- Eine Sequenz zu ändern oder zu löschen ändert nicht die Angriffe, die schon aus ihr platziert wurden.
 
 ## Angriffskataloge
 
@@ -68,6 +87,7 @@ Ein Katalog ist eine benannte Sammlung der Angriffe eines Bosses, die auf der Se
 - **Neuer Katalog aus diesem Plan** nimmt die Angriffe des Plans, jeden einmal. Angriffe mit demselben Namen, die sich in der Schadensart, darin, wen sie treffen, oder in ihrer Quelle unterscheiden, bleiben getrennt. Gruppen wie **Tanks** oder **Ziel des Bosses** bleiben erhalten; deine Spieler nicht, denn sie gehören zum Plan. Gib ihm einen Namen und klicke auf **Speichern**. Dafür musst du angemeldet sein.
 - Ein Katalog beginnt **Privat**: Nur du siehst ihn. Entferne den Haken bei **Privat**, um ihn für alle aufzulisten, mit deinem Benutzernamen. Vor dem Veröffentlichen von Angriffen aus einem privaten FFLogs-Bericht wird nachgefragt.
 - In deinem eigenen Katalog kannst du ihn umbenennen, einen Angriff mit **✎** ändern, einen **Neuen Angriff** hinzufügen, der in keinem Plan ist, Angriffe mit **×** entfernen, die Angriffe des offenen Plans hinzufügen, die ihm fehlen, und ihn löschen. Ein Angriff öffnet sich im Angriffsdialog, ohne Zeit und nur mit Gruppen unter **Trifft**. Nichts wird behalten, bis du auf **Speichern** klickst.
+- Ein Katalog enthält auch **Sequenzen** (siehe *Angriffe wiederholen und Sequenzen* weiter oben). **Neuer Katalog aus diesem Plan** nimmt die Sequenzen des Plans mit, ohne deine Spieler. In deinem eigenen Katalog legt **Neue Sequenz** eine an, **✎** ändert eine, **×** entfernt eine, und eine Schaltfläche fügt die Sequenzen des offenen Plans hinzu, die ihm fehlen. Die Sequenzen eines angehakten Katalogs werden in der Angriffspalette, als Chips und im kleinen Feld zum Hinzufügen angeboten, mit dem Namen des Katalogs. **Kopie im Plan behalten**, unter **⋯** in der Palette, macht eine zur eigenen des Plans, um sie zu ändern.
 - Den Katalog eines anderen kannst du nicht ändern. **Kopie speichern** macht ihn zu deinem eigenen, privat, zum Ändern nach Belieben.
 
 Löschst du dein Konto, werden auch deine Kataloge gelöscht, die öffentlichen eingeschlossen.
@@ -79,11 +99,12 @@ Wenn ein Kampf seine Angriffe wiederholt, fügt die Palette sie ohne das kleine 
 Öffne sie mit **Werkzeuge → Angriffspalette**. Sie erscheint in der Seitenleiste und bleibt dort: Wählst du etwas aus, zeigt die Seitenleiste das; schließt du es, ist die Palette wieder da. **×** auf der Palette oder noch einmal **Werkzeuge → Angriffspalette** blendet sie aus.
 
 - **In diesem Plan** listet die Angriffe des Plans nach Namen auf, jeden einmal, mit ihrer Anzahl im Plan. **Aus Katalogen** listet die Angriffe der angehakten Kataloge auf, die der Plan noch nicht hat. Ab neun Angriffen grenzt eine Suchzeile beide Listen ein.
+- **Sequenzen** listet die Sequenzen des Plans auf, dann die der angehakten Kataloge. Eine Sequenz wird wie ein Angriff ausgewählt und platziert: die ganze Abfolge, ihr erster Angriff dort, wo du doppelklickst.
 - Klicke einen Angriff an, um das Werkzeug **Stempeln** einzuschalten. Die obere Leiste nennt den Angriff, und jeder Doppelklick auf die Boss-Zeile fügt ihn zu dieser Zeit hinzu, mit seinen Tags, seiner Farbe und seiner Beschreibung. Sein roher Schaden ist der des letzten vor dieser Zeit. Klicke einen anderen Angriff an, um diesen zu stempeln, oder denselben, um aufzuhören. **Fertig** und **Esc** beenden es ebenfalls.
 - Zeige auf einen Angriff des Plans, um alle seine Kopien auf der Zeitleiste zu umranden.
 - Rechtsklicke einen Angriff des Plans oder klicke in seiner Zeile auf **⋯**, um alle seine Kopien auf einmal zu bearbeiten. **Alle auswählen** wählt sie aus. **Alle ändern…** öffnet den Angriffsdialog für die späteste Kopie, ohne Zeit: Was du speicherst, kommt in jede Kopie, der rohe Schaden eingeschlossen, und jede Kopie behält ihre Zeit. Eine Farbe darunter färbt alle Kopien, und der durchgestrichene Kreis nimmt ihnen die Farbe. Jedes davon ist ein Schritt zum Rückgängigmachen.
 
-**Angriffs-Chips** unter **Ansicht** zeichnet dieselben Angriffe als Streifen aus Chips über der Boss-Zeile, um Angriffe hinzuzufügen, während die Seitenleiste etwas anderes zeigt. Die Option ist anfangs aus. Ein Chip tut, was eine Zeile der Palette tut: Klicke ihn an, um den Angriff zu stempeln, zeige auf ihn, um seine Kopien zu umranden, und rechtsklicke ihn für alle seine Kopien. Chips mit demselben Namen sagen zusätzlich, wen der Angriff trifft und welche Quelle er hat.
+**Angriffs-Chips** unter **Ansicht** zeichnet dieselben Angriffe als Streifen aus Chips über der Boss-Zeile, um Angriffe hinzuzufügen, während die Seitenleiste etwas anderes zeigt. Die Option ist anfangs aus. Ein Chip tut, was eine Zeile der Palette tut: Klicke ihn an, um den Angriff zu stempeln, zeige auf ihn, um seine Kopien zu umranden, und rechtsklicke ihn für alle seine Kopien. Chips mit demselben Namen sagen zusätzlich, wen der Angriff trifft und welche Quelle er hat. Auch Sequenzen haben Chips, nach den Angriffen.
 
 ## Phasen
 

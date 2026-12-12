@@ -116,6 +116,38 @@ describe("bindPlanEvents", () => {
     expect(edit).toHaveBeenCalledWith(["a", "b"]);
   });
 
+  it("opens the dialog that repeats attacks, and shows what it added as the selection", () => {
+    const plan = setUp();
+    bindPlanEvents(plan.dispatcher, plan.host);
+    const repeat = jest.spyOn(plan.controller.attacks, "repeatBossAttacks").mockImplementation((_, added) => added(["x", "y"]));
+
+    plan.dispatcher.dispatch("attacksRepeat", ["a", "b"]);
+
+    expect(repeat).toHaveBeenCalledWith(["a", "b"], expect.any(Function));
+    expect(plan.host.show).toHaveBeenCalledWith("attacks", ["x", "y"]);
+  });
+
+  it("keeps, changes, removes and copies sequences of the plan", () => {
+    const plan = setUp();
+    bindPlanEvents(plan.dispatcher, plan.host);
+    const attacks = plan.controller.attacks;
+    const save = jest.spyOn(attacks, "saveAsSequence").mockImplementation(() => undefined);
+    const edit = jest.spyOn(attacks, "editSequence").mockImplementation(() => undefined);
+    const fromCatalog = { id: "c1:0", name: "Adds", attacks: [{ at: 0, attack: { name: "Add spawn" } }] };
+
+    plan.dispatcher.dispatch("sequenceSave", ["a", "b"]);
+    plan.dispatcher.dispatch("sequenceEdit", "s1");
+    plan.dispatcher.dispatch("sequenceKeep", fromCatalog);
+    const kept = plan.holders.sequences[0];
+    plan.dispatcher.dispatch("sequenceRemove", kept.id);
+
+    expect(save).toHaveBeenCalledWith(["a", "b"]);
+    expect(edit).toHaveBeenCalledWith("s1");
+    expect(kept).toEqual(expect.objectContaining({ name: "Adds", attacks: fromCatalog.attacks }));
+    expect(kept.id).not.toBe("c1:0");
+    expect(plan.holders.sequences).toEqual([]);
+  });
+
   it("copies attacks and makes Copy & Paste the tool in use", () => {
     const plan = setUp();
     bindPlanEvents(plan.dispatcher, plan.host);

@@ -30,6 +30,7 @@ describe("AttackCatalogsDialogComponent", () => {
   let catalogs: { picked: jest.Mock; setPicked: jest.Mock; sources: jest.Mock; remember: jest.Mock; forget: jest.Mock };
   let confirm: jest.Mock;
   let openCatalogAttack: jest.Mock;
+  let openAttackSequence: jest.Mock;
   let notification: { warn: jest.Mock; success: jest.Mock; info: jest.Mock; error: jest.Mock };
   let setBoss: jest.Mock;
 
@@ -46,12 +47,12 @@ describe("AttackCatalogsDialogComponent", () => {
   function open(data: Partial<AttackCatalogsData> = {}, signedIn = true) {
     const dialog = new AttackCatalogsDialogComponent(
       dialogRef as unknown as NzModalRef<AttackCatalogsDialogComponent, void>,
-      { bossRef: 93, planAttacks: plan, fromPrivateReport: false, setBoss, ...data },
+      { bossRef: 93, planAttacks: plan, planSequences: [], fromPrivateReport: false, setBoss, ...data },
       fights as unknown as IFightService,
       { name: "ffxiv", dataService: { getZones: () => of(zones) } } as unknown as IGameService,
       { authenticated: signedIn } as IAuthenticationService,
       catalogs as unknown as AttackCatalogService,
-      { confirm, openCatalogAttack } as unknown as DialogService,
+      { confirm, openCatalogAttack, openAttackSequence } as unknown as DialogService,
       notification as unknown as ScreenNotificationsService,
       { instant: (key: string) => key } as unknown as TranslateService,
       { markForCheck: jest.fn() } as unknown as ChangeDetectorRef
@@ -92,6 +93,7 @@ describe("AttackCatalogsDialogComponent", () => {
     };
     confirm = jest.fn(() => Promise.resolve(true));
     openCatalogAttack = jest.fn(() => Promise.resolve(undefined));
+    openAttackSequence = jest.fn(() => Promise.resolve(undefined));
     notification = { warn: jest.fn(), success: jest.fn(), info: jest.fn(), error: jest.fn() };
     setBoss = jest.fn();
   });
@@ -444,5 +446,150 @@ describe("AttackCatalogsDialogComponent", () => {
     open();
 
     expect(catalogs.remember).toHaveBeenCalledWith(expect.objectContaining({ id: "m1" }));
+  });
+
+  describe("sequences", () => {
+    const planSequence = { id: "s1", name: "Opening", attacks: [{ at: 0, attack: { name: "Akh Rhai", hitPattern: "targeted" as const, hitTargets: ["@target", "job-1"] } }, { at: 10, attack: { name: "Akh Morn" } }] };
+    const kept = { name: "Adds", attacks: [{ at: 0, attack: { name: "Add spawn" } }, { at: 42, attack: { name: "Twin Fury" } }] };
+
+    const withSequences = () => {
+      server = [stored("m1", "Mine", { owner: "Bob", mine: true, sequences: [kept] }), stored("a1", "Alice's", { sequences: [kept] })];
+    };
+
+    it("shows the sequences of a catalog, how long each is and which attacks it has", () => {
+      withSequences();
+      const dialog = open();
+
+      expect(dialog.draft.sequences).toEqual([kept]);
+      expect(dialog.lengthOf(kept)).toBe("0:42");
+      expect(dialog.namesOf(kept)).toBe("Add spawn, Twin Fury");
+    });
+
+    it("takes the plan's sequences into a catalog made of the plan, and saves them", async () => {
+      const dialog = open({ planSequences: [planSequence] });
+
+      await dialog.newFromPlan();
+      await dialog.save();
+
+      const sent = fights.saveCatalog.mock.calls[0][0] as IAttackCatalog;
+      expect(sent.sequences.map((s) => s.name)).toEqual(["Opening"]);
+      // a catalog has no players
+      expect(sent.sequences[0].attacks[0].attack.hitTargets).toEqual(["@target"]);
+    });
+
+    it("makes a catalog of a plan that has sequences and no attacks", () => {
+      expect(open({ planAttacks: [], planSequences: [planSequence] }).canMake).toBe(true);
+      expect(open({ planAttacks: [], planSequences: [] }).canMake).toBe(false);
+    });
+
+    it("counts the sequences of the plan that the user's catalog lacks, and adds them", () => {
+      withSequences();
+      const dialog = open({ planSequences: [planSequence, { ...planSequence, id: "s2", name: "adds" }] });
+
+      // "adds" is a name the catalog has: only "Opening" is lacking
+      expect(dialog.missingRuns).toBe(1);
+      dialog.addMissingSequences();
+
+      expect(dialog.draft.sequences.map((s) => s.name)).toEqual(["Adds", "Opening"]);
+      expect(dialog.missingRuns).toBe(0);
+      expect(dialog.dirty).toBe(true);
+    });
+
+    it("removes a sequence from the user's catalog", () => {
+      withSequences();
+      const dialog = open();
+
+      dialog.removeSequence(0);
+
+      expect(dialog.draft.sequences).toEqual([]);
+      expect(dialog.dirty).toBe(true);
+    });
+
+    it("changes a sequence in its dialog: without players, its attacks through the catalog's attack dialog", async () => {
+      withSequences();
+      const dialog = open();
+      openAttackSequence.mockImplementationOnce(async (data) => {
+        await data.editAttack({ name: "Add spawn" });
+        await data.editAttack(null);
+        return { id: data.sequence.id, name: "Adds, later", attacks: [{ at: 0, attack: { name: "Add spawn", hitTargets: ["job-1"], hitPattern: "targeted" } }] };
+      });
+
+      await dialog.editSequence(0);
+
+      const data = openAttackSequence.mock.calls[0][0];
+      expect(data).toEqual(expect.objectContaining({ isNew: false, others: [], players: [], room: true }));
+      expect(data.sequence).toEqual({ id: "catalog", name: "Adds", attacks: kept.attacks });
+      expect(openCatalogAttack).toHaveBeenNthCalledWith(1, { name: "Add spawn" }, expect.objectContaining({ planAttacks: [] }));
+      expect(openCatalogAttack).toHaveBeenNthCalledWith(2, null, expect.objectContaining({ planAttacks: plan }));
+      expect(dialog.draft.sequences).toEqual([{ name: "Adds, later", attacks: [{ at: 0, attack: { name: "Add spawn", hitPattern: "targeted" } }] }]);
+      expect(dialog.dirty).toBe(true);
+    });
+
+    it("adds a sequence made in the catalog, and lets a name another one has replace that one", async () => {
+      withSequences();
+      const dialog = open();
+      const made = { id: "catalog", name: "Enrage", attacks: [{ at: 0, attack: { name: "Enrage" } }] };
+      openAttackSequence.mockResolvedValueOnce(made).mockResolvedValueOnce({ ...made, name: "adds" });
+
+      await dialog.editSequence();
+      expect(openAttackSequence.mock.calls[0][0]).toEqual(expect.objectContaining({ isNew: true, others: [kept] }));
+      expect(dialog.draft.sequences.map((s) => s.name)).toEqual(["Adds", "Enrage"]);
+
+      await dialog.editSequence(1);
+      expect(dialog.draft.sequences.map((s) => s.name)).toEqual(["adds"]);
+    });
+
+    it("changes nothing when the sequence dialog is cancelled, or another catalog is shown by then", async () => {
+      withSequences();
+      const dialog = open();
+      await dialog.editSequence(0);
+      expect(dialog.dirty).toBe(false);
+
+      let answer: (value: unknown) => void;
+      openAttackSequence.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+      const editing = dialog.editSequence(0);
+      dialog.show({ id: "a1" });
+      answer({ id: "catalog", name: "Changed", attacks: kept.attacks });
+      await editing;
+
+      expect(dialog.draft.sequences).toEqual([kept]);
+    });
+
+    it("does not open the sequence dialog on somebody else's catalog, nor past what a catalog holds", async () => {
+      withSequences();
+      const dialog = open();
+      dialog.show({ id: "a1" });
+      await dialog.editSequence(0);
+      await dialog.editSequence();
+      dialog.removeSequence(0);
+      dialog.addMissingSequences();
+
+      expect(openAttackSequence).not.toHaveBeenCalled();
+      expect(dialog.draft.sequences).toEqual([kept]);
+
+      dialog.show({ id: "m1" });
+      dialog.draft.sequences = Array.from({ length: 50 }, (_, i) => ({ name: "Sequence " + i, attacks: kept.attacks }));
+      await dialog.editSequence();
+      expect(dialog.canAddSequence).toBe(false);
+      expect(openAttackSequence).not.toHaveBeenCalled();
+    });
+
+    it("saves a catalog that has sequences and no attacks", async () => {
+      withSequences();
+      const dialog = open();
+      dialog.removeAttack(0);
+
+      await dialog.save();
+
+      expect(dialog.problem).toBeNull();
+      expect((fights.saveCatalog.mock.calls[0][0] as IAttackCatalog).sequences).toEqual([kept]);
+    });
+
+    it("lists a catalog with how many sequences it has", () => {
+      withSequences();
+      fights.getCatalogs.mockReturnValueOnce(of(summaries().map((s) => ({ ...s, sequenceCount: 1 }))));
+
+      expect(open().rows.map((r) => r.sequenceCount)).toEqual([1, 1]);
+    });
   });
 });

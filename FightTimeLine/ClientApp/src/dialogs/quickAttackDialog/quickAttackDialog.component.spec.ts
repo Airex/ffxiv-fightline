@@ -24,7 +24,8 @@ describe("QuickAttackDialogComponent", () => {
       ...data,
     }, cdr as unknown as ChangeDetectorRef);
 
-  const names = (box: QuickAttackDialogComponent) => box.rows.map((r) => (r.kind === "known" ? r.known.name : "+" + r.name));
+  const names = (box: QuickAttackDialogComponent) =>
+    box.rows.map((r) => (r.kind === "known" ? r.known.name : r.kind === "sequence" ? "~" + r.sequence.name : "+" + r.name));
 
   const key = (name: string, target: Partial<HTMLElement> = { id: "quick-attack-name" }, more: KeyboardEventInit = {}) => {
     const event = new KeyboardEvent("keydown", { key: name, cancelable: true, ...more });
@@ -251,5 +252,73 @@ describe("QuickAttackDialogComponent", () => {
 
     expect(dialogRef.destroy).toHaveBeenCalled();
     expect(dialogRef.close).not.toHaveBeenCalled();
+  });
+
+  describe("sequences", () => {
+    const opening = { id: "s1", name: "Opening", attacks: [{ at: 0, attack: { name: "Akh Rhai" } }, { at: 10, attack: { name: "Akh Morn" } }, { at: 42, attack: { name: "Akh Rhai" } }] };
+
+    it("lists the plan's sequences after its attacks", () => {
+      const box = open({ sequences: [opening] });
+
+      expect(names(box)).toEqual(["Akh Morn", "Akh Rhai", "Gigaflare", "~Opening"]);
+      const row = box.rows[3];
+      expect(row.kind === "sequence" && box.lengthOf(row.sequence)).toBe("0:42");
+      expect(row.kind === "sequence" && box.namesOf(row.sequence)).toBe("Akh Rhai, Akh Morn");
+    });
+
+    it("places the sequence that fits what is typed on Enter, at the time of the box", () => {
+      const box = open({ sequences: [opening] });
+      box.name = "open";
+      box.nameChanged();
+
+      expect(names(box)).toEqual(["~Opening", "+open"]);
+      expect(box.addName).toBe("Opening");
+      expect(box.isNew).toBe(false);
+      box.onKey(key("Enter"));
+      jest.runAllTimers();
+
+      expect(dialogRef.close).toHaveBeenCalledWith({ sequence: opening, offset: "03:10" });
+    });
+
+    it("places a sequence at a click, at the time typed", () => {
+      const box = open({ sequences: [opening] });
+      box.time = "4:05";
+
+      box.pick(3);
+
+      expect(dialogRef.close).toHaveBeenCalledWith({ sequence: opening, offset: "04:05" });
+    });
+
+    it("does not place a sequence at a time that is none", () => {
+      const box = open({ sequences: [opening] });
+      box.time = "soon";
+
+      box.pick(3);
+
+      expect(dialogRef.close).not.toHaveBeenCalled();
+      expect(box.problem).toBe("timeFormat");
+    });
+
+    it("offers the sequences of the catalogs picked for the boss once they are read, after the plan's own", async () => {
+      const catalogs = Promise.resolve([{ id: "c1", name: "Alice's", attacks: [], sequences: [{ name: "Adds", attacks: [{ at: 0, attack: { name: "Add spawn" } }] }] }]);
+
+      const box = open({ sequences: [opening], catalogs });
+      expect(names(box)).toEqual(["Akh Morn", "Akh Rhai", "Gigaflare", "~Opening"]);
+      await catalogs;
+
+      expect(names(box)).toEqual(["Akh Morn", "Akh Rhai", "Gigaflare", "~Opening", "~Adds"]);
+      const row = box.rows[4];
+      expect(row.kind === "sequence" && row.sequence.catalog).toBe("Alice's");
+      expect(cdr.markForCheck).toHaveBeenCalled();
+    });
+
+    it("hands a new attack with the sequence's name over to the attack dialog on More", () => {
+      const box = open({ sequences: [opening] });
+      box.active = 3;
+
+      box.more();
+
+      expect(dialogRef.close).toHaveBeenCalledWith({ attack: expect.objectContaining({ name: "Opening", offset: "03:10" }), more: true });
+    });
   });
 });

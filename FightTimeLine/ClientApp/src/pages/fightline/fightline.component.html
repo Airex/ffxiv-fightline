@@ -140,6 +140,9 @@
         (selected)="selectAttacks($event)"
         (editAll)="fightLineController.attacks.updateBossAttacks($event)"
         (colorAll)="fightLineController.attacks.setAttacksColor($event.ids, $event.color)"
+        (sequenceEdit)="fightLineController.attacks.editSequence($event.sequence.id)"
+        (sequenceRemove)="removeSequence($event)"
+        (sequenceKeep)="fightLineController.attacks.keepSequence($event.sequence)"
       ></attackStrip>
     }
   </planArea>

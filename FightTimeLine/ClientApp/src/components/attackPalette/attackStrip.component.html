@@ -29,6 +29,22 @@
         <i nz-icon nzType="book" class="as-count" aria-hidden="true"></i>
       </button>
     }
+    @if (palette.sequences.length) {
+      <span class="as-sep" aria-hidden="true"></span>
+    }
+    @for (s of palette.sequences; track s.key) {
+      <button type="button" class="as-chip as-sequence" [class.armed]="s.key === armedKey" [class.as-catalog]="!!s.catalog"
+        [attr.aria-pressed]="place === 'timeline' ? s.key === armedKey : null"
+        (click)="add.emit(s)" (contextmenu)="openSequenceMenu($event, s)"
+        [attr.title]="(hints.chip | translate: { name: s.name }) + '\n' + namesOf(s)">
+        <i nz-icon nzType="ordered-list" class="as-seq-icon" aria-hidden="true"></i>
+        <span class="as-name">{{ s.name }}</span>
+        <span class="as-count">{{ s.sequence.attacks.length }}</span>
+        @if (s.catalog) {
+          <i nz-icon nzType="book" class="as-count" aria-hidden="true"></i>
+        }
+      </button>
+    }
     @if (empty) {
       <span class="as-empty">{{ "component.attackPalette.planEmpty" | translate }}</span>
     }
@@ -37,3 +53,4 @@
 
 <attackCopiesMenu [canSelect]="place === 'timeline'" (selected)="selected.emit($event)" (edited)="editAll.emit($event)"
   (colored)="colorAll.emit($event)"></attackCopiesMenu>
+<sequenceMenu (edited)="sequenceEdit.emit($event)" (removed)="sequenceRemove.emit($event)" (kept)="sequenceKeep.emit($event)"></sequenceMenu>

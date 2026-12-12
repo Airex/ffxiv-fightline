@@ -15,6 +15,12 @@
     <button nz-button nzSize="small" (click)="copy()">
       <span nz-icon nzType="copy"></span><span>{{ "component.multipleAttack.copy" | translate }}</span>
     </button>
+    <button nz-button nzSize="small" (click)="repeat()" nz-tooltip [nzTooltipTitle]="'component.multipleAttack.repeatHint' | translate">
+      <span nz-icon nzType="retweet"></span><span>{{ "component.multipleAttack.repeat" | translate }}</span>
+    </button>
+    <button nz-button nzSize="small" (click)="saveSequence()" nz-tooltip [nzTooltipTitle]="'component.multipleAttack.sequenceHint' | translate">
+      <span nz-icon nzType="ordered-list"></span><span>{{ "component.multipleAttack.sequence" | translate }}</span>
+    </button>
     <button nz-button nzSize="small" nzDanger (click)="remove()">
       <span nz-icon nzType="delete"></span><span>{{ "component.multipleAttack.remove" | translate }}</span>
     </button>

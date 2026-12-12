@@ -73,6 +73,16 @@ export class MultipleAttackComponent implements OnDestroy, ISidePanelComponent {
     this.dispatcher.dispatch("attackCopy", this.sorted.map(t => t.id));
   }
 
+  /** Opens the dialog that adds them again later in the fight, keeping the time between them. */
+  repeat() {
+    this.dispatcher.dispatch("attacksRepeat", this.sorted.map(t => t.id));
+  }
+
+  /** Opens the dialog that keeps them as a sequence of the plan, to place as one unit. */
+  saveSequence() {
+    this.dispatcher.dispatch("sequenceSave", this.sorted.map(t => t.id));
+  }
+
   /** Colours them at once: it was chosen first and saved with a button of its own. */
   setColor(color: string) {
     this.dispatcher.dispatch("attacksSetColor", { ids: this.items.map(i => i.id), color: color || undefined });

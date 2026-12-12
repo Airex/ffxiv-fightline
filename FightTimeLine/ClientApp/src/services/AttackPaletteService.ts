@@ -1,7 +1,7 @@
 import { Injectable } from "@angular/core";
 import { Subject } from "rxjs";
 import { CatalogSource } from "../core/AttackCatalogs";
-import { KnownAttack } from "../core/AttackLibrary";
+import { Stampable } from "../core/AttackSequences";
 import { StampSource } from "../core/ToolsManager";
 import { AttackCatalogService } from "./AttackCatalogService";
 
@@ -13,8 +13,8 @@ import { AttackCatalogService } from "./AttackCatalogService";
  */
 @Injectable({ providedIn: "root" })
 export class AttackPaletteService implements StampSource {
-  /** The attack a double click on the boss row adds, while the Stamp tool is on. */
-  armed: KnownAttack | null = null;
+  /** The attack, or the sequence, a double click on the boss row adds while the Stamp tool is on. */
+  armed: Stampable | null = null;
   /** The catalogs picked for the plan's boss, with their attacks, as far as they are read. */
   catalogs: readonly CatalogSource[] = [];
   /** Tells that the armed attack or the catalogs changed. */
@@ -26,7 +26,7 @@ export class AttackPaletteService implements StampSource {
 
   constructor(private picked: AttackCatalogService) {}
 
-  arm(known: KnownAttack | null): void {
+  arm(known: Stampable | null): void {
     if ((known?.key || null) === (this.armed?.key || null)) {
       return;
     }

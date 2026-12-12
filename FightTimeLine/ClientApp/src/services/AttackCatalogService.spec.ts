@@ -107,6 +107,18 @@ describe("AttackCatalogService", () => {
     expect(fights.getCatalog).toHaveBeenCalledTimes(1);
   });
 
+  it("offers the sequences of a catalog with its attacks, none for a catalog without them", async () => {
+    const { service } = setUp();
+    const sequences = [{ name: "Opening", attacks: [{ at: 0, attack: { name: "Akh Morn" } }] }];
+    service.setPicked(93, "a", true);
+    service.setPicked(93, "b", true);
+
+    service.remember({ ...catalog("a", "With"), sequences });
+    service.remember(catalog("b", "Without"));
+
+    expect(service.ready(93).map((s) => [s.name, s.sequences])).toEqual([["With", sequences], ["Without", []]]);
+  });
+
   it("forgets a catalog that was removed", async () => {
     const { service } = setUp();
     service.setPicked(93, "a", true);
