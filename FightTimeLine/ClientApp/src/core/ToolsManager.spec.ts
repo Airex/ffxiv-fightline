@@ -1,6 +1,7 @@
 import { createController, createHolders } from "../tests/testFunctions";
 import { DamageType, IBossAbility } from "./Models";
-import { CopyPasteTool, DowntimeTool, ITool, ToolsManager } from "./ToolsManager";
+import { knownAttacks, KnownAttack } from "./AttackLibrary";
+import { CopyPasteTool, DowntimeTool, ITool, StampSource, StampTool, ToolsManager } from "./ToolsManager";
 import { Utils } from "./Utils";
 
 /** The lines a tool draws on the timeline, by their id. */
@@ -215,5 +216,69 @@ describe("the Copy & Paste tool", () => {
     plan.tools.setActive("Copy & Paste");
 
     expect(plan.tools.handleAction(doubleClick("1:00", "player"))).toBe(false);
+  });
+});
+
+describe("the Stamp tool", () => {
+  const attack = (name: string, offset: string) => ({ name, offset, type: DamageType.Magical, tags: [] } as IBossAbility);
+  const names = (plan: ReturnType<typeof createPlan>) =>
+    plan.holders.bossAttacks.getAll().map(a => a.attack.name + "@" + Utils.formatTime(a.start)).sort();
+
+  /** What the attack palette keeps: the armed attack, let go when the tool is turned off. */
+  function stampPlan() {
+    const plan = createPlan();
+    const source: StampSource & { armed: KnownAttack | null } = {
+      armed: null,
+      disarm() {
+        this.armed = null;
+      },
+    };
+    plan.tools.register(new StampTool(plan.controller.attacks, source));
+    return { ...plan, source };
+  }
+
+  const known = (plan: ReturnType<typeof stampPlan>, name: string) =>
+    knownAttacks(plan.holders.bossAttacks.getAll().map(a => a.attack)).find(k => k.name === name);
+
+  it("adds the armed attack wherever the boss row is double-clicked, as often as it is", () => {
+    const plan = stampPlan();
+    plan.controller.attacks.addBossAttack("", attack("Raidwide", "0:10"));
+    plan.source.armed = known(plan, "Raidwide");
+    plan.tools.setActive("Stamp");
+
+    expect(plan.tools.current.state).toBe("ready");
+    expect(plan.tools.current.subject).toBe("Raidwide");
+    expect(plan.tools.handleAction(doubleClick("1:00"))).toBe(true);
+    expect(plan.tools.handleAction(doubleClick("2:30"))).toBe(true);
+
+    expect(names(plan)).toEqual(["Raidwide@00:10", "Raidwide@01:00", "Raidwide@02:30"]);
+  });
+
+  it("leaves the party's rows, and a double click with nothing armed, alone", () => {
+    const plan = stampPlan();
+    plan.controller.attacks.addBossAttack("", attack("Raidwide", "0:10"));
+    plan.tools.setActive("Stamp");
+    expect(plan.tools.current.state).toBe("empty");
+    expect(plan.tools.handleAction(doubleClick("1:00"))).toBe(false);
+
+    plan.source.armed = known(plan, "Raidwide");
+    expect(plan.tools.handleAction(doubleClick("1:00", "player"))).toBe(false);
+
+    expect(names(plan)).toEqual(["Raidwide@00:10"]);
+  });
+
+  it("lets go of the armed attack when it is turned off, or another tool is turned on", () => {
+    const plan = stampPlan();
+    plan.controller.attacks.addBossAttack("", attack("Raidwide", "0:10"));
+    plan.source.armed = known(plan, "Raidwide");
+    plan.tools.setActive("Stamp");
+
+    plan.tools.setActive(null);
+    expect(plan.source.armed).toBeNull();
+
+    plan.source.armed = known(plan, "Raidwide");
+    plan.tools.setActive("Stamp");
+    plan.tools.setActive("Phases");
+    expect(plan.source.armed).toBeNull();
   });
 });

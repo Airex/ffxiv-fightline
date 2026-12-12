@@ -1,0 +1,39 @@
+<div class="as" role="toolbar" [attr.aria-label]="'component.attackPalette.header' | translate">
+  <span class="as-title" nz-tooltip [nzTooltipTitle]="hints.strip | translate">
+    <i nz-icon nzType="appstore" aria-hidden="true"></i>{{ "component.attackPalette.chips" | translate }}
+  </span>
+  <div class="as-chips">
+    @for (e of palette.plan; track e.known.key) {
+      <button type="button" class="as-chip" [class.armed]="e.known.key === armedKey"
+        [attr.aria-pressed]="place === 'timeline' ? e.known.key === armedKey : null"
+        (click)="add.emit(e.known)" (contextmenu)="openMenu($event, e)"
+        (mouseenter)="point(e)" (mouseleave)="point(null)" (focus)="point(e)" (blur)="point(null)"
+        [attr.title]="hints.chip | translate: { name: e.known.name }">
+        <span class="as-dot" [ngClass]="type(e)" aria-hidden="true"></span>
+        <span class="as-name">{{ e.known.name }}</span>
+        @if (detail(e); as more) {
+          <span class="as-detail">{{ more }}</span>
+        }
+        <span class="as-count">×{{ e.known.count }}</span>
+      </button>
+    }
+    @for (e of palette.catalog; track e.known.key) {
+      <button type="button" class="as-chip as-catalog" [class.armed]="e.known.key === armedKey"
+        [attr.aria-pressed]="place === 'timeline' ? e.known.key === armedKey : null" (click)="add.emit(e.known)"
+        [attr.title]="'knownAttack.fromCatalog' | translate: { name: e.known.catalog }">
+        <span class="as-dot" [ngClass]="type(e)" aria-hidden="true"></span>
+        <span class="as-name">{{ e.known.name }}</span>
+        @if (detail(e); as more) {
+          <span class="as-detail">{{ more }}</span>
+        }
+        <i nz-icon nzType="book" class="as-count" aria-hidden="true"></i>
+      </button>
+    }
+    @if (empty) {
+      <span class="as-empty">{{ "component.attackPalette.planEmpty" | translate }}</span>
+    }
+  </div>
+</div>
+
+<attackCopiesMenu [canSelect]="place === 'timeline'" (selected)="selected.emit($event)" (edited)="editAll.emit($event)"
+  (colored)="colorAll.emit($event)"></attackCopiesMenu>

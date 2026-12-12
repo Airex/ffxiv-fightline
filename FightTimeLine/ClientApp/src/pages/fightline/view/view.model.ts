@@ -50,6 +50,11 @@ export const VIEW_GROUPS: readonly ViewGroup[] = [
         hintKey: marker("fightline.toolbar.view.hint.attackColorBy"),
         choices: ATTACK_COLOR_CHOICES
       },
+      {
+        key: "attackChips",
+        labelKey: marker("view.attackChips"),
+        hintKey: marker("fightline.toolbar.view.hint.attackChips")
+      },
     ]
   },
   {

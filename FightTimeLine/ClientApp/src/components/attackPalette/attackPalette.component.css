@@ -1,0 +1,79 @@
+/* The colours are the side panel's (sidepanel.component.css, .sp-drawer). */
+
+:host {
+  display: block;
+}
+
+.ap-hint {
+  margin: 4px 0 0;
+}
+
+.ap-search {
+  margin: 0 0 10px;
+}
+
+.ap-row {
+  align-items: center;
+  border-radius: 6px;
+  display: flex;
+  gap: 2px;
+}
+
+.ap-row:hover {
+  background: var(--surface-sunk);
+}
+
+/* the attack the Stamp tool adds */
+.ap-row.armed {
+  background: var(--accent-soft);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.ap-main {
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  flex: 1 1 auto;
+  font: inherit;
+  min-height: 38px;
+  min-width: 0;
+  padding: 4px 6px;
+  text-align: left;
+}
+
+.ap-main:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.ap-known {
+  flex: 1 1 auto;
+  /* the row of an attack, on the side panel's surfaces */
+  --soft: var(--surface-sunk);
+}
+
+.ap-row:hover .ap-known,
+.ap-row.armed .ap-known {
+  --soft: var(--surface);
+}
+
+.ap-more {
+  flex: none;
+  margin-right: 2px;
+  opacity: 0;
+}
+
+.ap-row:hover .ap-more,
+.ap-more:focus-visible {
+  opacity: 1;
+}
+
+.ap-catalogs {
+  align-items: center;
+  display: inline-flex;
+  gap: 6px;
+  margin-top: 8px;
+}

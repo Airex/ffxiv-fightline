@@ -22,6 +22,7 @@ import { JobComponent } from "../job/job.component";
 import { JobAbilityComponent } from "../jobAbility/jobAbility.component";
 import { DownTimeComponent } from "../downtime/downtime.component";
 import { WarningsComponent } from "../warnings/warnings.component";
+import { AttackPaletteComponent } from "../attackPalette/attackPalette.component";
 import { IForSidePanel } from "../../core/Holders/BaseHolder";
 import { Holders } from "../../core/Holders";
 import { VisStorageService } from "../../services/VisStorageService";
@@ -45,6 +46,7 @@ const VIEWS: Record<SidePanelContent, [Type<unknown>, Type<unknown>?]> = {
   jobAbility: [JobAbilityComponent],
   downtime: [DownTimeComponent, MultipleDownTimeComponent],
   warnings: [WarningsComponent],
+  palette: [AttackPaletteComponent],
 };
 
 /**
@@ -75,8 +77,30 @@ export class SidepanelComponent implements OnDestroy {
 
   @Input() mode: SidePanelMode = "default";
 
+  /**
+   * What the panel shows while nothing is selected: the attack palette, when it is turned on.
+   * With one, the panel goes back to it instead of closing; without one it closes, as before.
+   */
+  @Input() set home(value: SidePanelContent | null | undefined) {
+    const next = value || undefined;
+    const was = this.homeContent;
+    if (next === was) {
+      return;
+    }
+    this.homeContent = next;
+    if (next && !this.sideNavOpened) {
+      this.open(next);
+    } else if (!next && was && this.content === was) {
+      this.shut();
+    }
+  }
+  private homeContent: SidePanelContent | undefined;
+
   /** The panel was closed by its close button or Escape: what is selected is let go too. */
   @Output() closed = new EventEmitter<void>();
+
+  /** The close button was used on what the panel shows while nothing is selected: it is turned off. */
+  @Output() homeClosed = new EventEmitter<void>();
 
   constructor(
     private visStorage: VisStorageService,
@@ -110,14 +134,27 @@ export class SidepanelComponent implements OnDestroy {
     if (event.key !== "Escape" || event.defaultPrevented || isEditable(event.target)) {
       return;
     }
+    // what is shown while nothing is selected stays through Escape: only its close button turns it off
+    if (this.showsHome) {
+      return;
+    }
     event.preventDefault();
     this.dismiss();
   }
 
   /** Closed by whoever uses the page. */
   dismiss(): void {
+    if (this.showsHome) {
+      this.shut();
+      this.homeClosed.emit();
+      return;
+    }
     this.close();
     this.closed.emit();
+  }
+
+  private get showsHome(): boolean {
+    return !!this.homeContent && this.content === this.homeContent;
   }
 
   /**
@@ -129,7 +166,8 @@ export class SidepanelComponent implements OnDestroy {
     if (!this.sideNavOpened) {
       return;
     }
-    if (this.content === "warnings") {
+    // a view of no items: it reads the plan itself
+    if (this.content === "warnings" || this.content === "palette") {
       this.refresher.next();
       return;
     }
@@ -233,11 +271,20 @@ export class SidepanelComponent implements OnDestroy {
     }
   }
 
+  /** Nothing is selected any more: back to what the panel shows then, or closed without one. */
+  private close() {
+    if (!this.homeContent) {
+      this.shut();
+    } else if (!this.showsHome || !this.sideNavOpened) {
+      this.open(this.homeContent);
+    }
+  }
+
   /**
    * Lets go of what was shown, and of the view once the drawer has slid away (it slides out
    * empty otherwise), so that the view stops listening.
    */
-  private close() {
+  private shut() {
     this.sideNavOpened = false;
     this.key = undefined;
     this.content = undefined;

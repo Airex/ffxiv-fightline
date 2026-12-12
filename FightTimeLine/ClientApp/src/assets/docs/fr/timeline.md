@@ -50,3 +50,4 @@ Le panneau **Outils** liste les outils et dit à quoi sert chacun. Un outil fait
 
 - **Phases.** Double-cliquez sur la ligne du boss une fois là où une phase commence et une fois là où elle se termine. Voir [Attaques du boss et phases](#boss-attacks).
 - **Copier-coller.** Double-cliquez sur la ligne du boss pour coller à ce moment les attaques du boss copiées. Il peut être activé dès que des attaques du boss sont copiées.
+- **Palette d'attaques.** Affiche les attaques du plan dans le panneau latéral. Cliquez-y sur une attaque pour activer l'outil **Tampon** : chaque double-clic sur la ligne du boss ajoute alors cette attaque à ce moment. Voir [Attaques du boss et phases](#boss-attacks).

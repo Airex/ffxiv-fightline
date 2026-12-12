@@ -24,6 +24,9 @@ function setUp() {
     setSidePanel: jest.fn(),
     settingsChanged: jest.fn(),
     startPasting: jest.fn(),
+    armStamp: jest.fn(),
+    markAttacks: jest.fn(),
+    openAttackCatalogs: jest.fn(),
     updateFilter: jest.fn(),
     updateView: jest.fn(),
     openTable: jest.fn(),
@@ -86,6 +89,31 @@ describe("bindPlanEvents", () => {
     plan.dispatcher.dispatch("attacksSetColor", { ids: [a.id], color: "#00ff00" });
     plan.dispatcher.dispatch("attacksSetColor", { ids: [a.id], color: null });
     expect(plan.holders.bossAttacks.get(a.id).attack.color).toBeUndefined();
+  });
+
+  it("passes what the attack palette asks on to the page", () => {
+    const plan = setUp();
+    bindPlanEvents(plan.dispatcher, plan.host);
+    const known = { key: "k", name: "Akh Morn", count: 1, attack: { name: "Akh Morn", offset: "00:10" } as IBossAbility };
+
+    plan.dispatcher.dispatch("paletteArm", known);
+    plan.dispatcher.dispatch("paletteArm", null);
+    plan.dispatcher.dispatch("paletteMark", ["a", "b"]);
+    plan.dispatcher.dispatch("attackCatalogsOpen");
+
+    expect(plan.host.armStamp.mock.calls).toEqual([[known], [null]]);
+    expect(plan.host.markAttacks).toHaveBeenCalledWith(["a", "b"]);
+    expect(plan.host.openAttackCatalogs).toHaveBeenCalled();
+  });
+
+  it("opens the attack dialog on all copies of an attack", () => {
+    const plan = setUp();
+    bindPlanEvents(plan.dispatcher, plan.host);
+    const edit = jest.spyOn(plan.controller.attacks, "updateBossAttacks").mockImplementation(() => undefined);
+
+    plan.dispatcher.dispatch("attacksEditAll", ["a", "b"]);
+
+    expect(edit).toHaveBeenCalledWith(["a", "b"]);
   });
 
   it("copies attacks and makes Copy & Paste the tool in use", () => {

@@ -63,7 +63,7 @@ Ein Katalog ist eine benannte Sammlung der Angriffe eines Bosses, die auf der Se
 
 Öffne **☰ → Angriffskataloge**:
 
-- Kataloge gehören zu einem Boss. Ein Plan aus einem FFLogs-Bericht oder einer Boss-Vorlage kennt seinen Boss; ein anderer Plan bittet dich einmal, ihn zu wählen, und merkt ihn sich.
+- Kataloge gehören zu einem Boss. Ein Plan aus einem FFLogs-Bericht oder einer Boss-Vorlage kennt seinen Boss; ein anderer Plan bittet dich einmal, ihn zu wählen, und merkt ihn sich. **Ändern** neben dem Namen des Bosses wählt einen anderen, wenn der erste nicht der richtige war.
 - Die Liste zeigt deine Kataloge für den Boss und die öffentlichen aller anderen. **Hake** die an, die angeboten werden sollen. Die Auswahl bleibt in diesem Browser und gilt für all deine Pläne dieses Bosses; du kannst bis zu 8 anhaken.
 - **Neuer Katalog aus diesem Plan** nimmt die Angriffe des Plans, jeden einmal. Angriffe mit demselben Namen, die sich in der Schadensart, darin, wen sie treffen, oder in ihrer Quelle unterscheiden, bleiben getrennt. Gruppen wie **Tanks** oder **Ziel des Bosses** bleiben erhalten; deine Spieler nicht, denn sie gehören zum Plan. Gib ihm einen Namen und klicke auf **Speichern**. Dafür musst du angemeldet sein.
 - Ein Katalog beginnt **Privat**: Nur du siehst ihn. Entferne den Haken bei **Privat**, um ihn für alle aufzulisten, mit deinem Benutzernamen. Vor dem Veröffentlichen von Angriffen aus einem privaten FFLogs-Bericht wird nachgefragt.
@@ -71,6 +71,19 @@ Ein Katalog ist eine benannte Sammlung der Angriffe eines Bosses, die auf der Se
 - Den Katalog eines anderen kannst du nicht ändern. **Kopie speichern** macht ihn zu deinem eigenen, privat, zum Ändern nach Belieben.
 
 Löschst du dein Konto, werden auch deine Kataloge gelöscht, die öffentlichen eingeschlossen.
+
+## Die Angriffspalette und Angriffs-Chips
+
+Wenn ein Kampf seine Angriffe wiederholt, fügt die Palette sie ohne das kleine Feld zum Hinzufügen erneut hinzu: Wähle einen Angriff einmal und doppelklicke dann auf die Boss-Zeile, wo er landen soll.
+
+Öffne sie mit **Werkzeuge → Angriffspalette**. Sie erscheint in der Seitenleiste und bleibt dort: Wählst du etwas aus, zeigt die Seitenleiste das; schließt du es, ist die Palette wieder da. **×** auf der Palette oder noch einmal **Werkzeuge → Angriffspalette** blendet sie aus.
+
+- **In diesem Plan** listet die Angriffe des Plans nach Namen auf, jeden einmal, mit ihrer Anzahl im Plan. **Aus Katalogen** listet die Angriffe der angehakten Kataloge auf, die der Plan noch nicht hat. Ab neun Angriffen grenzt eine Suchzeile beide Listen ein.
+- Klicke einen Angriff an, um das Werkzeug **Stempeln** einzuschalten. Die obere Leiste nennt den Angriff, und jeder Doppelklick auf die Boss-Zeile fügt ihn zu dieser Zeit hinzu, mit seinen Tags, seiner Farbe und seiner Beschreibung. Sein roher Schaden ist der des letzten vor dieser Zeit. Klicke einen anderen Angriff an, um diesen zu stempeln, oder denselben, um aufzuhören. **Fertig** und **Esc** beenden es ebenfalls.
+- Zeige auf einen Angriff des Plans, um alle seine Kopien auf der Zeitleiste zu umranden.
+- Rechtsklicke einen Angriff des Plans oder klicke in seiner Zeile auf **⋯**, um alle seine Kopien auf einmal zu bearbeiten. **Alle auswählen** wählt sie aus. **Alle ändern…** öffnet den Angriffsdialog für die späteste Kopie, ohne Zeit: Was du speicherst, kommt in jede Kopie, der rohe Schaden eingeschlossen, und jede Kopie behält ihre Zeit. Eine Farbe darunter färbt alle Kopien, und der durchgestrichene Kreis nimmt ihnen die Farbe. Jedes davon ist ein Schritt zum Rückgängigmachen.
+
+**Angriffs-Chips** unter **Ansicht** zeichnet dieselben Angriffe als Streifen aus Chips über der Boss-Zeile, um Angriffe hinzuzufügen, während die Seitenleiste etwas anderes zeigt. Die Option ist anfangs aus. Ein Chip tut, was eine Zeile der Palette tut: Klicke ihn an, um den Angriff zu stempeln, zeige auf ihn, um seine Kopien zu umranden, und rechtsklicke ihn für alle seine Kopien. Chips mit demselben Namen sagen zusätzlich, wen der Angriff trifft und welche Quelle er hat.
 
 ## Phasen
 

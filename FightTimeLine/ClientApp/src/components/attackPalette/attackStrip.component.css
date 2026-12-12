@@ -1,0 +1,137 @@
+/* Neutral greys with transparency, so the strip reads over a table in the light and the dark theme. */
+
+:host {
+  --physical: #c4464a;
+  --magical: #3b63c9;
+  --line: rgba(128, 128, 128, 0.3);
+  --soft: rgba(128, 128, 128, 0.1);
+  --accent: #1890ff;
+  display: block;
+}
+
+:host-context(body.dark) {
+  --physical: #e06a6d;
+  --magical: #6f8fe6;
+}
+
+.as {
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  box-sizing: border-box;
+  display: flex;
+  gap: 10px;
+  height: 100%;
+  padding: 0 8px;
+}
+
+.as-title {
+  align-items: center;
+  display: inline-flex;
+  flex: none;
+  font-size: 12px;
+  font-weight: 600;
+  gap: 6px;
+  opacity: 0.75;
+}
+
+.as-chips {
+  align-items: center;
+  display: flex;
+  flex: 1 1 auto;
+  gap: 6px;
+  min-width: 0;
+  overflow-x: auto;
+  padding: 2px 0;
+  scrollbar-width: thin;
+}
+
+.as-chip {
+  align-items: center;
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  flex: none;
+  font: inherit;
+  font-size: 12.5px;
+  gap: 6px;
+  line-height: 20px;
+  padding: 1px 10px 1px 8px;
+}
+
+.as-chip:hover {
+  background: var(--soft);
+  border-color: var(--accent);
+}
+
+.as-chip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* the attack the Stamp tool adds */
+.as-chip.armed {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  border-color: var(--accent);
+  border-style: solid;
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+/* over the boss row the chips start where the row does, after the column of the labels */
+:host(.plan-chips) .as-title {
+  min-width: 155px;
+}
+
+/* an attack of a catalog: the plan does not have it yet */
+.as-chip.as-catalog {
+  border-style: dashed;
+}
+
+.as-dot {
+  background: currentColor;
+  border-radius: 50%;
+  flex: none;
+  height: 7px;
+  opacity: 0.45;
+  width: 7px;
+}
+
+.as-dot.physical {
+  background: var(--physical);
+  opacity: 1;
+}
+
+.as-dot.magical {
+  background: var(--magical);
+  opacity: 1;
+}
+
+.as-name {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* who the attack hits, for an attack that shares its name with another */
+.as-detail {
+  font-size: 11px;
+  max-width: 160px;
+  opacity: 0.7;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.as-count {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.6;
+}
+
+.as-empty {
+  font-size: 12px;
+  opacity: 0.6;
+}

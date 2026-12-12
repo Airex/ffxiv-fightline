@@ -1,6 +1,6 @@
-import { ChangeBossAttackCommand } from "../../core/commands/ChangeBossAttackCommand";
 import { getTimeGoodAbilityToUse } from "../../core/Defensives/functions";
 import { baseHeal } from "../../core/Defensives/jobValues";
+import { KnownAttack } from "../../core/AttackLibrary";
 import { FightTimeLineController } from "../../core/FightTimeLineController";
 import { Holders } from "../../core/Holders";
 import { loadParties, saveParties, setMemberJob, updateMember } from "../../core/Parties";
@@ -47,6 +47,11 @@ export interface PlanEventsHost extends PlanSelectionHost {
   settingsChanged(): void;
   /** Copy & Paste becomes the tool in use, after attacks were copied. */
   startPasting(): void;
+  /** Arms the attack for the Stamp tool and turns the tool on; with none, turns it off. */
+  armStamp(known: KnownAttack | null): void;
+  /** Marks these boss attacks on the timeline, and no others. */
+  markAttacks(ids: string[]): void;
+  openAttackCatalogs(): void;
   updateFilter(): void;
   updateView(): void;
   openTable(template: string): void;
@@ -66,17 +71,7 @@ export function bindPlanEvents(dispatcher: DispatcherService<DispatcherPayloads>
   dispatcher.on("updateView").subscribe(() => host.updateView());
 
   // boss attacks
-  dispatcher.on("attacksSetColor").subscribe(({ ids, color }) => {
-    plan().history.combineAndExecute(
-      ids
-        .filter((id) => host.holders.bossAttacks.get(id))
-        .map((id) => {
-          const { color: _, ...attack } = host.holders.bossAttacks.get(id).attack;
-          // the attack is replaced: merged into it, no colour could take its colour away
-          return new ChangeBossAttackCommand(id, color ? { ...attack, color } : attack, false, true);
-        })
-    );
-  });
+  dispatcher.on("attacksSetColor").subscribe(({ ids, color }) => plan().attacks.setAttacksColor(ids, color));
   dispatcher.on("toggleAttackPin").subscribe((id) => plan().attacks.toggleBossAttackPin(id));
   dispatcher.on("setAttackHit").subscribe((v) => plan().attacks.setAttackHit(v.attackId, v.hit));
   dispatcher.on("setNotHealed").subscribe((v) => plan().attacks.setNotHealed(v.attackId, [v.jobId], v.notHealed));
@@ -85,6 +80,12 @@ export function bindPlanEvents(dispatcher: DispatcherService<DispatcherPayloads>
     host.startPasting();
   });
   dispatcher.on("attackEdit").subscribe((id) => plan().attacks.updateBossAttack(id));
+  dispatcher.on("attacksEditAll").subscribe((ids) => plan().attacks.updateBossAttacks(ids));
+
+  // the attack palette
+  dispatcher.on("paletteArm").subscribe((known) => host.armStamp(known));
+  dispatcher.on("paletteMark").subscribe((ids) => host.markAttacks(ids));
+  dispatcher.on("attackCatalogsOpen").subscribe(() => host.openAttackCatalogs());
   dispatcher.on("attacksRemove").subscribe((ids) => plan().items.handleDelete(ids));
 
   // jobs

@@ -1,7 +1,21 @@
 import { defaultView, IView } from "../../../core/Models";
 import { setViewOption, VIEW_GROUPS } from "./view.model";
 
+// jest runs the specs in node; the project has no node typings, so its globals are declared here
+declare const require: (id: string) => any;
+declare const __dirname: string;
+
 describe("the options of the View panel", () => {
+  // the panel shows each on/off option with a picture of what it draws: an option without
+  // one gets an empty box
+  it("has a picture for every option that is on or off", () => {
+    const template: string = require("fs").readFileSync(require("path").join(__dirname, "view.component.html"), "utf8");
+    const pictured = Array.from(template.matchAll(/@case \('(\w+)'\)/g)).map(m => m[1]);
+    const switches = VIEW_GROUPS.flatMap(g => g.options).filter(o => !o.choices).map(o => o.key as string);
+
+    expect([...pictured].sort()).toEqual([...switches].sort());
+  });
+
   // an option added to the view has to get a place in the panel
   it("has every view option once", () => {
     const keys = VIEW_GROUPS.flatMap(g => g.options.map(o => o.key));

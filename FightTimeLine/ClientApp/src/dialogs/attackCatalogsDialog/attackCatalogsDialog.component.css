@@ -65,7 +65,30 @@
   font-size: 12px;
   gap: 2px 12px;
   margin: 2px 0 0;
+}
+
+/* the texts are dimmed, the link among them is not */
+.ac-sub > span {
   opacity: 0.65;
+}
+
+/* a link in the line under the title */
+.ac-link {
+  background: none;
+  border: 0;
+  color: var(--accent);
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
+}
+
+.ac-link:hover {
+  text-decoration: underline;
+}
+
+.ac-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .ac-intro,
@@ -165,6 +188,11 @@
 
 .ac-boss:hover {
   background: var(--soft);
+}
+
+/* the boss the plan has now */
+.ac-boss.on {
+  background: var(--accent-soft);
 }
 
 .ac-boss:focus-visible,

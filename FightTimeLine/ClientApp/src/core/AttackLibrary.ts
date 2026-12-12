@@ -181,6 +181,23 @@ export function withName(known: readonly KnownAttack[], name: string): KnownAtta
   return n ? known.filter((k) => k.name.toLowerCase() === n) : [];
 }
 
+/**
+ * The ids of the plan's attacks by what they are (attackKey): the copies of each attack, in
+ * the order of the fight. Attacks without a name are left out, as they are from the known ones.
+ */
+export function copiesOf(attacks: readonly { id: string; attack: IBossAbility }[]): Map<string, string[]> {
+  const copies = new Map<string, string[]>();
+  attacks
+    .filter((a) => nameOf(a.attack))
+    .slice()
+    .sort((a, b) => time(a.attack) - time(b.attack))
+    .forEach((a) => {
+      const key = attackKey(a.attack);
+      copies.set(key, [...(copies.get(key) || []), a.id]);
+    });
+  return copies;
+}
+
 /** What a list says of an attack beside its name, which is how attacks with one name are told apart. */
 export interface AttackSummary {
   /** "physical", "magical" or "unaspected". */

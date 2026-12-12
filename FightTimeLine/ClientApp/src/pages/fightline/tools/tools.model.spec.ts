@@ -16,7 +16,14 @@ describe("the tools of a plan", () => {
     const keys = TOOLS.flatMap(t => [t.labelKey, t.hintKey, ...Object.values(t.steps), ...(t.idleHintKey ? [t.idleHintKey] : [])]);
 
     expect(new Set(keys).size).toBe(keys.length);
-    expect(TOOLS.map(t => t.name)).toEqual(["Phases", "Copy & Paste"]);
+    expect(TOOLS.map(t => t.name)).toEqual(["Phases", "Copy & Paste", "Stamp"]);
+  });
+
+  // Stamp is turned on from the attack palette: a row of it could arm nothing
+  it("does not list a tool that is turned on from somewhere else", () => {
+    const rows = toolRows([tool("Phases", "start"), tool("Stamp", "empty")]);
+
+    expect(rows.map(r => r.name)).toEqual(["Phases"]);
   });
 
   it("lists the tools with what they are for", () => {
@@ -73,7 +80,14 @@ describe("the tool that is on", () => {
     expect(activeTool(tool("Phases", "elsewhere"))!.stepKey).toBeNull();
     expect(activeTool(tool("Phases"))!.stepKey).toBeNull();
     expect(activeTool(tool("Sticky Attacks", "start"))).toEqual({
-      name: "Sticky Attacks", id: null, labelKey: "Sticky Attacks", stepKey: null, count: 0
+      name: "Sticky Attacks", id: null, labelKey: "Sticky Attacks", stepKey: null, count: 0, subject: ""
     });
+  });
+
+  it("names the attack that Stamp adds", () => {
+    expect(activeTool({ ...tool("Stamp", "ready"), subject: "Akh Morn" })).toMatchObject({
+      id: "stamp", stepKey: "fightline.toolbar.tools.stamp.ready", subject: "Akh Morn"
+    });
+    expect(activeTool(tool("Stamp", "empty"))!.stepKey).toBeNull();
   });
 });

@@ -50,3 +50,4 @@ Das Panel **Werkzeuge** führt die Werkzeuge auf und sagt, wofür jedes da ist. 
 
 - **Phasen.** Doppelklicke einmal auf die Boss-Zeile, wo eine Phase beginnt, und einmal, wo sie endet. Siehe [Boss-Angriffe und Phasen](#boss-attacks).
 - **Kopieren & Einfügen.** Doppelklicke auf die Boss-Zeile, um kopierte Boss-Angriffe zu diesem Zeitpunkt einzufügen. Es lässt sich einschalten, sobald Boss-Angriffe kopiert sind.
+- **Angriffspalette.** Zeigt die Angriffe des Plans in der Seitenleiste. Klicke dort einen an, um das Werkzeug **Stempeln** einzuschalten: Jeder Doppelklick auf die Boss-Zeile fügt diesen Angriff dann zu dieser Zeit hinzu. Siehe [Boss-Angriffe und Phasen](#boss-attacks).

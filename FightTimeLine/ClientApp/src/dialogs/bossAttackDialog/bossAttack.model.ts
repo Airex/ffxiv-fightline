@@ -16,6 +16,11 @@ export interface BossAttackDialogData {
    * no players and without sync, the dialog then asks only for what the attack is.
    */
   noTime?: boolean;
+  /**
+   * The attack stands for this many copies of it in the plan, which are all changed: the
+   * dialog says so. It shows no time then (`noTime`), as each copy keeps its own.
+   */
+  copies?: number;
   /** The plan's boss attacks, for a new attack: its name offers them, and one fills in the rest. */
   planAttacks?: readonly IBossAbility[];
   /** The catalogs picked for the plan's boss, as far as they are read: offered after the plan's attacks. */

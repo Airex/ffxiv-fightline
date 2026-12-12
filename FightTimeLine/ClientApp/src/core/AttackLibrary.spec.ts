@@ -1,4 +1,4 @@
-import { attackKey, definitionOf, knownAttacks, placeKnown, suggestAttacks, withName } from "./AttackLibrary";
+import { attackKey, copiesOf, definitionOf, knownAttacks, placeKnown, suggestAttacks, withName } from "./AttackLibrary";
 import { DamageType, IBossAbility } from "./Models";
 
 const attack = (name: string, offset: string, more: Partial<IBossAbility> = {}): IBossAbility =>
@@ -211,6 +211,21 @@ describe("AttackLibrary", () => {
       expect(withName(known, " akh morn ").length).toBe(2);
       expect(withName(known, "akh")).toEqual([]);
       expect(withName(known, "")).toEqual([]);
+    });
+  });
+
+  describe("copiesOf", () => {
+    it("gives the ids of each attack's copies in the order of the fight, by what the attack is", () => {
+      const morn = attack("Akh Morn", "05:00");
+      const copies = copiesOf([
+        { id: "late", attack: morn },
+        { id: "early", attack: attack("Akh Morn", "01:00", { rawDamage: 5 }) },
+        { id: "stack", attack: attack("Akh Morn", "02:00", { hitPattern: "stack", hitTargets: ["@tanks"] }) },
+        { id: "none", attack: attack(" ", "03:00") },
+      ]);
+
+      expect(copies.get(attackKey(morn))).toEqual(["early", "late"]);
+      expect([...copies.values()]).toEqual([["early", "late"], ["stack"]]);
     });
   });
 

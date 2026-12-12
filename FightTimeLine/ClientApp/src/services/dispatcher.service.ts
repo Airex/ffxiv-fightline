@@ -4,6 +4,7 @@ import { filter, map } from "rxjs/operators";
 import { AbilityMap, AbilityUsageMap } from "../core/Maps";
 import { IBoss, IJobStats } from "../core/Models";
 import { AttackHit } from "../core/HitPattern";
+import { KnownAttack } from "../core/AttackLibrary";
 
 type EventName<T> = Extract<keyof T, string>;
 
@@ -70,6 +71,14 @@ export type DispatcherPayloads = {
   };
   attackCopy: string[];
   attackEdit: string;
+  /** Opens the attack dialog on these copies of one attack, to change them together. */
+  attacksEditAll: string[];
+  /** The attack to arm for the Stamp tool, from the attack palette; null lets go of the armed one. */
+  paletteArm: KnownAttack | null;
+  /** The boss attacks to mark on the timeline: the copies of the attack pointed at in the palette. None unmarks. */
+  paletteMark: string[];
+  /** Opens the catalogs of boss attacks. */
+  attackCatalogsOpen: void;
   attacksSetColor:{
     ids: string[],
     color: string

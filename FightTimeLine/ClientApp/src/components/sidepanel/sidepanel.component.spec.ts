@@ -4,6 +4,7 @@ import { SidepanelComponent } from "./sidepanel.component";
 import { SingleAttackComponent } from "../singleAttack/singleAttack.component";
 import { MultipleAttackComponent } from "../multipleAttack/multipleAttack.component";
 import { WarningsComponent } from "../warnings/warnings.component";
+import { AttackPaletteComponent } from "../attackPalette/attackPalette.component";
 import { SIDEPANEL_DATA, SidepanelParams } from "./ISidePanelComponent";
 
 type Item = { id: string; sidePanelComponentName?: string; version?: number };
@@ -161,5 +162,106 @@ describe("SidepanelComponent", () => {
       component.onResizeEnd();
       expect(create().width).toBe(480);
     });
+  });
+
+  // Tools → Attack palette: the palette is what the panel shows while nothing is selected
+  describe("with a view for when nothing is selected", () => {
+    let homeClosed: jest.Mock;
+    let closed: jest.Mock;
+
+    beforeEach(() => {
+      homeClosed = jest.fn();
+      closed = jest.fn();
+      component.homeClosed.subscribe(homeClosed);
+      component.closed.subscribe(closed);
+      component.home = "palette";
+    });
+
+    it("opens with that view, and names it", () => {
+      expect(component.sideNavOpened).toBe(true);
+      expect(shown()).toBe(AttackPaletteComponent);
+      expect(component.kind).toBe("component.sidepanel.kind.palette");
+    });
+
+    it("shows what is selected, and goes back to the view when nothing is", () => {
+      component.setSidePanel({ items: ["a"] });
+      expect(shown()).toBe(SingleAttackComponent);
+
+      component.setSidePanel(null);
+
+      expect(component.sideNavOpened).toBe(true);
+      expect(shown()).toBe(AttackPaletteComponent);
+    });
+
+    it("goes back to the view when the close button is used on a selection, and lets the selection go", () => {
+      component.setSidePanel({ items: ["a"] });
+
+      component.dismiss();
+
+      expect(closed).toHaveBeenCalledTimes(1);
+      expect(homeClosed).not.toHaveBeenCalled();
+      expect(shown()).toBe(AttackPaletteComponent);
+    });
+
+    it("closes, and says the view was closed, when the close button is used on the view itself", () => {
+      component.dismiss();
+
+      expect(component.sideNavOpened).toBe(false);
+      expect(homeClosed).toHaveBeenCalledTimes(1);
+      expect(closed).not.toHaveBeenCalled();
+    });
+
+    it("stays through Escape on the view, and closes a selection on Escape as before", () => {
+      const escape = () => ({ key: "Escape", defaultPrevented: false, target: document.body, preventDefault: jest.fn() });
+
+      const onHome = escape();
+      component.onKeydown(onHome as unknown as KeyboardEvent);
+      expect(onHome.preventDefault).not.toHaveBeenCalled();
+      expect(component.sideNavOpened).toBe(true);
+
+      component.setSidePanel({ items: ["a"] });
+      const onSelection = escape();
+      component.onKeydown(onSelection as unknown as KeyboardEvent);
+      expect(onSelection.preventDefault).toHaveBeenCalled();
+      expect(shown()).toBe(AttackPaletteComponent);
+    });
+
+    it("goes back to the view when the selected item is removed from the plan", () => {
+      component.setSidePanel({ items: ["a"] });
+      delete plan.a;
+
+      component.refresh();
+
+      expect(shown()).toBe(AttackPaletteComponent);
+    });
+
+    it("tells the view to read the plan again on a refresh", () => {
+      const refreshed = jest.fn();
+      params().refresh.subscribe(refreshed);
+
+      component.refresh();
+
+      expect(refreshed).toHaveBeenCalledTimes(1);
+    });
+
+    it("closes when the view is turned off, unless something is selected", () => {
+      component.home = null;
+      expect(component.sideNavOpened).toBe(false);
+
+      component.home = "palette";
+      component.setSidePanel({ items: ["a"] });
+      component.home = null;
+      expect(shown()).toBe(SingleAttackComponent);
+      component.setSidePanel(null);
+      expect(component.sideNavOpened).toBe(false);
+    });
+  });
+
+  it("closes as before without a view for when nothing is selected", () => {
+    component.setSidePanel({ items: ["a"] });
+
+    component.setSidePanel(null);
+
+    expect(component.sideNavOpened).toBe(false);
   });
 });

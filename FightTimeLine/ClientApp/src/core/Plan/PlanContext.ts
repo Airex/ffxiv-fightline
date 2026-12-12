@@ -24,6 +24,16 @@ export interface IDialogs {
     point: PagePoint | undefined,
     callBack: (attack: M.IBossAbility | undefined) => void
   ) => void;
+  /**
+   * The attack dialog on an attack that stands for all its copies in the plan: without a time,
+   * as each copy keeps its own. The callback gets the attack as it was changed, or nothing when
+   * the dialog was cancelled or saved unchanged.
+   */
+  editBossAttacks: (
+    attack: M.IBossAbility,
+    copies: number,
+    callBack: (attack: M.IBossAbility | undefined) => void
+  ) => void;
 }
 
 /** A place on the page as the browser shows it now: where the pointer was, for what opens there. */

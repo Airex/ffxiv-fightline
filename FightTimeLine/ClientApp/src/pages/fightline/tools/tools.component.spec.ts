@@ -68,6 +68,12 @@ describe("ToolsComponent", () => {
       const component = create();
       const asked = jest.fn();
       component.autoPlan.subscribe(asked);
+      const palette = jest.fn();
+      component.palette.subscribe(palette);
+      component.open = true;
+      component.togglePalette();
+      expect(palette).toHaveBeenCalledTimes(1);
+      expect(component.open).toBe(false);
       component.onOpenChange(true);
 
       component.openAutoPlan();

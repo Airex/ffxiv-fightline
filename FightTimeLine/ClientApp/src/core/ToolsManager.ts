@@ -1,4 +1,5 @@
 import { Action, ICustomTimeActions } from "../pages/fightline/planArea/planArea.component";
+import { KnownAttack } from "./AttackLibrary";
 import { BossAttackEditor } from "./Plan/BossAttackEditor";
 import { DowntimeEditor } from "./Plan/DowntimeEditor";
 import { v4 } from "uuid";
@@ -10,6 +11,8 @@ export interface ITool {
   readonly state?: string;
   /** How many things the tool has to work with, if it counts any: the copied attacks. */
   readonly count?: number;
+  /** What the tool works with, if it has a name: the attack that is stamped. */
+  readonly subject?: string;
   handleAction(action: Action): boolean;
   activate(): void;
   deactivate(): void;
@@ -148,6 +151,55 @@ export class CopyPasteTool implements ITool {
   refresh(): void {
 
   }
+}
+
+/**
+ * The attack the Stamp tool adds. It is kept apart from the tool: the attack palette arms it
+ * and shows which one is armed, and the tool lets go of it when it is turned off.
+ */
+export interface StampSource {
+  readonly armed: KnownAttack | null;
+  disarm(): void;
+}
+
+/**
+ * Stamps a known attack on the boss row: while it is on, a double click on an empty spot adds
+ * another one of the armed attack there. It is turned on from the attack palette.
+ */
+export class StampTool implements ITool {
+  constructor(
+    private attacks: BossAttackEditor,
+    private source: StampSource
+  ) {}
+
+  name = "Stamp";
+
+  /** `empty` while no attack is armed. */
+  get state(): "empty" | "ready" {
+    return this.source.armed ? "ready" : "empty";
+  }
+
+  get subject(): string | undefined {
+    return this.source.armed?.name;
+  }
+
+  handleAction(action: Action): boolean {
+    const armed = this.source.armed;
+    if (armed && action.source === "boss" && action.name === "doubleClickEmpty") {
+      this.attacks.stampAttack(armed, new Date(action.payload.time));
+      return true;
+    }
+    return false;
+  }
+
+  activate(): void {}
+
+  /** Done, Esc or another tool: no attack stays armed. */
+  deactivate(): void {
+    this.source.disarm();
+  }
+
+  refresh(): void {}
 }
 
 export class ToolsManager {

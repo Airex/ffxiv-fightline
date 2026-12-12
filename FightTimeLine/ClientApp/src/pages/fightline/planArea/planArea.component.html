@@ -1,4 +1,6 @@
 <div class="main-content" keyHandler (command)="onCommand($event)">
+  <!-- what the page puts above the boss row: the attack chips of View → Attack Chips -->
+  <ng-content select="[planTop]"></ng-content>
   <nz-splitter nzLayout="vertical" class="plan-split" (nzResize)="onSplitResize($event)">
     <nz-splitter-panel [nzDefaultSize]="bossAreaSize + '%'" [nzSize]="bossSize" nzMin="10%" nzMax="50%">
       <div class="boss-area" #bossArea>

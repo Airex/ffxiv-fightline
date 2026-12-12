@@ -448,6 +448,26 @@ export class PlanAreaComponent
     }
   }
 
+  /**
+   * Marks these boss attacks on the boss row, and unmarks every other one: the copies of the
+   * attack pointed at in the attack palette.
+   */
+  markBossAttacks(ids: string[]): void {
+    const wanted = new Set(ids);
+    const toUpdate: DataItem[] = [];
+    this.bossContainer.items.get().forEach((it: DataItem) => {
+      const b = new ClassNameBuilder(it.className);
+      b.set({ "palette-copy": wanted.has(String(it.id)) });
+      if (b.isChanged()) {
+        it.className = b.build();
+        toUpdate.push(it);
+      }
+    });
+    if (toUpdate.length) {
+      this.bossContainer.items.update(toUpdate);
+    }
+  }
+
   private setSelectionOfBossAttacks(ids: string[]): void {
     const toUpdate: any[] = [];
 

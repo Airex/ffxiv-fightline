@@ -121,6 +121,56 @@ describe("AttackCatalogsDialogComponent", () => {
     expect(fights.getCatalogs).toHaveBeenCalledWith(94, false);
   });
 
+  // a boss chosen by mistake stayed the plan's boss until the plan was opened again
+  it("chooses another boss for a plan that has one, and shows that boss's catalogs", async () => {
+    const dialog = open();
+    expect(dialog.pickingBoss).toBe(false);
+    expect(dialog.draft.id).toBe("m1");
+
+    await dialog.changeBoss();
+    expect(dialog.pickingBoss).toBe(true);
+    expect(dialog.zones[0].encounters.map((e) => e.name)).toEqual(["Bahamut", "Twintania"]);
+    server = [stored("t1", "Twintania's", { ref: 94 })];
+
+    dialog.chooseBoss(dialog.zones[0], dialog.zones[0].encounters[1]);
+
+    expect(setBoss).toHaveBeenCalledWith(94);
+    expect(dialog.pickingBoss).toBe(false);
+    expect(dialog.boss).toEqual({ id: 94, name: "Twintania", zone: "Savage" });
+    expect(fights.getCatalogs).toHaveBeenLastCalledWith(94, false);
+    expect(dialog.rows.map((r) => r.name)).toEqual(["Twintania's"]);
+    expect(dialog.draft.id).toBe("t1");
+  });
+
+  it("keeps the boss when the list is left, or the same boss is chosen again", async () => {
+    const dialog = open();
+
+    await dialog.changeBoss();
+    dialog.keepBoss();
+    expect(dialog.pickingBoss).toBe(false);
+
+    await dialog.changeBoss();
+    dialog.chooseBoss(dialog.zones[0], dialog.zones[0].encounters[0]);
+
+    expect(dialog.pickingBoss).toBe(false);
+    expect(setBoss).not.toHaveBeenCalled();
+    expect(fights.getCatalogs).toHaveBeenCalledTimes(1);
+    expect(dialog.draft.id).toBe("m1");
+  });
+
+  it("asks before another boss is chosen while a catalog has changes that are not saved", async () => {
+    confirm.mockResolvedValue(false);
+    const dialog = open();
+    dialog.draft.name = "Changed";
+
+    await dialog.changeBoss();
+    expect(dialog.pickingBoss).toBe(false);
+
+    confirm.mockResolvedValue(true);
+    await dialog.changeBoss();
+    expect(dialog.pickingBoss).toBe(true);
+  });
+
   it("picks a catalog for the boss and reads its attacks at once", () => {
     const dialog = open();
 
