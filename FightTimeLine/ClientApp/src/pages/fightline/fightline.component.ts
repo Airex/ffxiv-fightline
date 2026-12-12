@@ -77,6 +77,7 @@ import {
 import { bindPlanEvents } from "./planEvents";
 import { PlanSync } from "./planSync";
 import { PlanAreaActions } from "./planAreaActions";
+import { PullPanel } from "./planPull";
 import { TranslateService, TranslatePipe } from "@ngx-translate/core";
 import { marker } from "@biesbjerg/ngx-translate-extract-marker";
 import { applyAttackColors } from "../../helpers/attackColors";
@@ -95,7 +96,6 @@ import { ToolsComponent } from "./tools/tools.component";
 import { NzTooltipDirective } from "ng-zorro-antd/tooltip";
 import { Warnings } from "../../core/Warnings";
 import { planHealth } from "../../core/Survival/PlanHealth";
-import { DEFAULT_ON_TIME_SECONDS, onTimeWindowMs, PullData, pullParam, readPull } from "../../core/PullComparison";
 import { PullBarComponent } from "./pullBar/pullBar.component";
 
 /** How long the plan has to stay as it is before its warnings are worked out again. */
@@ -144,6 +144,29 @@ export class FightLineComponent implements OnInit, OnDestroy {
     refreshSidePanel: () => this.sidepanel.refresh(),
     savePresenter: () => this.presenterManager.save(this.fightId),
     selectUse: (id) => this.dispatcher.dispatch("abilityClick", id),
+  });
+  /** The plan compared with a pull, in the bar under the timeline. */
+  pullPanel = new PullPanel({
+    controller: () => this.fightLineController,
+    holders: this.visStorage.holders,
+    presenter: this.visStorage.presenter,
+    settingsService: this.settingsService,
+    gameService: this.gameService,
+    dialogService: this.dialogService,
+    notification: this.notification,
+    translate: this.translate,
+    progress: {
+      start: () => this.progressBar.start(),
+      set: (n) => this.progressBar.set(n),
+      complete: () => this.progressBar.complete(),
+    },
+    fflogsCode: () => this.fflogsCode,
+    fightId: () => this.fightId,
+    openTable: (fightId, pull) =>
+      window.open(
+        this.router.serializeUrl(this.router.createUrlTree(["/table", fightId, "pullComparison"], { queryParams: { pull } })),
+        "_blank"
+      ),
   });
   /** Following the plan with the others. */
   private planSync = new PlanSync({
@@ -363,7 +386,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
       case "fflogsBossAttacks":
         return this.importBossAttacksFromFFLogs();
       case "comparePull":
-        return this.comparePullFromFFLogs();
+        return this.pullPanel.compareFromFFLogs();
     }
   }
 
@@ -466,96 +489,6 @@ export class FightLineComponent implements OnInit, OnDestroy {
           this.notification.showUnableToImport();
           stop(ref);
         });
-    });
-  }
-
-  /**
-   * Compares the plan with a pull: the pull is read as the import reads it, but kept apart from
-   * the plan. Not saved and not shared; another comparison, Close or a reload drops it.
-   */
-  comparePullFromFFLogs(code: string = null): void {
-    this.dialogService.openImportFromFFLogs(code || this.fflogsCode).then((result) => {
-      if (!result) {
-        return;
-      }
-      const fight = parseInt(result.fightId);
-      this.dialogService.executeWithLoading(marker("system.loading"), (ref) => {
-        const stop = () => {
-          this.progressBar.complete();
-          ref.close();
-        };
-        this.progressBar.start();
-        this.gameService.dataService
-          .getEvents(result.reportId, fight, {}, (percentage) => this.progressBar.set(percentage * 100))
-          .then((parser) => {
-            const pull = readPull(parser, this.gameService.jobRegistry, this.settingsService.load(), result.reportId, fight);
-            this.openPullComparison(pull);
-            stop();
-          })
-          .catch((error) => {
-            console.error(error);
-            this.notification.showUnableToImport();
-            stop();
-          });
-      });
-    });
-  }
-
-  /** The on-time window of the comparison, in seconds: the user's, kept in the settings. */
-  pullWindowSeconds = DEFAULT_ON_TIME_SECONDS;
-
-  private openPullComparison(pull: PullData): void {
-    this.pullWindowSeconds = onTimeWindowMs(this.settingsService.load().main?.pullOnTimeSeconds) / 1000;
-    // the marks show at once; the view the plan keeps is not changed
-    this.presenterManager.setViewForTab("pullComparison", true);
-    this.setPullComparison(pull);
-  }
-
-  private setPullComparison(pull: PullData | undefined): void {
-    this.fightLineController.overlays.setPullComparison(
-      pull && {
-        pull,
-        onTimeMs: this.pullWindowSeconds * 1000,
-        translate: (key, params) => this.translate.instant(key, params),
-      }
-    );
-  }
-
-  /** The bar's window changed: kept for next time, and the comparison worked out again. */
-  setPullWindow(seconds: number): void {
-    const s = this.settingsService.load();
-    s.main = { ...s.main, pullOnTimeSeconds: seconds };
-    this.settingsService.save(s);
-    this.pullWindowSeconds = seconds;
-    this.setPullComparison(this.fightLineController.overlays.comparedPull);
-  }
-
-  closePullComparison(): void {
-    this.setPullComparison(undefined);
-    this.presenterManager.endViewForTab("pullComparison");
-  }
-
-  /** Opens the comparison as a table in a tab of its own, which reads the pull again from its link. */
-  openPullTable(): void {
-    const pull = this.fightLineController.overlays.comparedPull;
-    if (!pull || !this.fightId) {
-      return;
-    }
-    window.open(
-      this.router.serializeUrl(
-        this.router.createUrlTree(["/table", this.fightId, "pullComparison"], {
-          queryParams: { pull: pullParam(pull) },
-        })
-      ),
-      "_blank"
-    );
-  }
-
-  /** The names of the plan's jobs the pull has no player for. */
-  get pullUnmatchedJobs(): string[] {
-    return (this.fightLineController?.overlays.pullResult?.unmatchedJobs ?? []).map((id) => {
-      const job = this.visStorage.holders.jobs.get(id);
-      return job ? job.actorName || job.translated : id;
     });
   }
 

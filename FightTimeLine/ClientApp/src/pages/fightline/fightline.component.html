@@ -129,13 +129,13 @@
     <pullBar
       [pull]="pull"
       [result]="fightLineController.overlays.pullResult"
-      [unmatchedJobs]="pullUnmatchedJobs"
+      [unmatchedJobs]="pullPanel.unmatchedJobs"
       [unmatchedPlayers]="fightLineController.overlays.pullResult?.unmatchedPlayers ?? []"
-      [seconds]="pullWindowSeconds"
+      [seconds]="pullPanel.seconds"
       [tableDisabled]="!fightId"
-      (windowChange)="setPullWindow($event)"
-      (openTable)="openPullTable()"
-      (closed)="closePullComparison()"
+      (windowChange)="pullPanel.setWindow($event)"
+      (openTable)="pullPanel.openTable()"
+      (closed)="pullPanel.close()"
     ></pullBar>
   }
   <sidepanel #sidepanel (closed)="planArea.clearSelection()"></sidepanel>
