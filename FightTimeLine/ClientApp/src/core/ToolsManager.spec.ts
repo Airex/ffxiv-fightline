@@ -20,8 +20,8 @@ function createPlan() {
   const holders = createHolders();
   const controller = createController(holders);
   const planArea = fakePlanArea();
-  const phases = new DowntimeTool(planArea, controller);
-  const copyPaste = new CopyPasteTool(controller);
+  const phases = new DowntimeTool(planArea, controller.downtimes);
+  const copyPaste = new CopyPasteTool(controller.attacks);
   const tools = new ToolsManager();
   tools.register(phases);
   tools.register(copyPaste);

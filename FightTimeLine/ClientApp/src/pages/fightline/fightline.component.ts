@@ -1127,9 +1127,9 @@ export class FightLineComponent implements OnInit, OnDestroy {
     this.subscribeToDispatcher(this.dispatcher);
 
     this.toolsManager.register(
-      new DowntimeTool(this.planArea, this.fightLineController)
+      new DowntimeTool(this.planArea, this.fightLineController.downtimes)
     );
-    this.toolsManager.register(new CopyPasteTool(this.fightLineController));
+    this.toolsManager.register(new CopyPasteTool(this.fightLineController.attacks));
 
     setTimeout(() => {
       this.onStart(this.route.snapshot);
