@@ -163,6 +163,8 @@ namespace FightTimeLine.DataModels
      {
           public int Fights { get; set; }
           public int Bosses { get; set; }
+          /// <summary>Catalogs of boss attacks.</summary>
+          public int Catalogs { get; set; }
      }
 
      /// <summary>The ID token that Sign in with Google gave the page.</summary>

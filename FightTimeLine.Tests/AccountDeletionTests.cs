@@ -31,6 +31,9 @@ namespace FightTimeLine.Tests
                context.Fights.Add(new FightEntity { Identifier = BobPlan, Name = "b", UserName = "Bob", Data = "" });
                context.Bosses.Add(new BossEntity { Identifier = AliceTemplate, Name = "a", UserName = "Alice", IsPrivate = false, Data = "" });
                context.Bosses.Add(new BossEntity { Identifier = BobTemplate, Name = "b", UserName = "Bob", IsPrivate = false, Data = "" });
+               context.AttackCatalogs.Add(Catalog("alice public", "Alice", isPrivate: false));
+               context.AttackCatalogs.Add(Catalog("alice private", "Alice", isPrivate: true));
+               context.AttackCatalogs.Add(Catalog("bob public", "Bob", isPrivate: false));
                context.Commands.Add(new CommandEntity { Fight = AlicePlan, UserName = "Alice", Body = "alice in her plan" });
                context.Commands.Add(new CommandEntity { Fight = AlicePlan, UserName = "Bob", Body = "bob in alice's plan" });
                context.Commands.Add(new CommandEntity { Fight = BobPlan, UserName = "Alice", Body = "alice in bob's plan" });
@@ -40,6 +43,15 @@ namespace FightTimeLine.Tests
                context.Sessions.Add(new SessionEntity { Fight = BobPlan, UserName = "Bob" });
                await context.SaveChangesAsync();
                return fixture;
+          }
+
+          private static AttackCatalogEntity Catalog(string name, string owner, bool isPrivate)
+          {
+               return new AttackCatalogEntity
+               {
+                    Identifier = Guid.NewGuid(), Name = name, UserName = owner, IsPrivate = isPrivate, Game = "ffxiv",
+                    Reference = 93, Data = "[]"
+               };
           }
 
           private static UsersController SignedIn(AuthFixture fixture, string name)
@@ -64,11 +76,14 @@ namespace FightTimeLine.Tests
                var removed = Assert.IsType<DeleteAccountResult>(Assert.IsType<JsonResult>(result).Value);
                Assert.Equal(1, removed.Fights);
                Assert.Equal(1, removed.Bosses);
+               Assert.Equal(2, removed.Catalogs);
                using var context = fixture.NewContext();
                Assert.Equal(new[] { "Bob" }, context.Users.Select(it => it.Name).ToArray());
                Assert.Equal(new[] { BobPlan }, context.Fights.Select(it => it.Identifier).ToArray());
                // a public template goes too
                Assert.Equal(new[] { BobTemplate }, context.Bosses.Select(it => it.Identifier).ToArray());
+               // her catalogs of boss attacks go, the public one too: it shows her name
+               Assert.Equal(new[] { "bob public" }, context.AttackCatalogs.Select(it => it.Name).ToArray());
                // the history of her plan goes, Bob's edit in it included
                Assert.DoesNotContain(context.Commands, it => it.Fight == AlicePlan);
                Assert.Equal(new[] { BobPlan }, context.Sessions.Select(it => it.Fight).Distinct().ToArray());

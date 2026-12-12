@@ -53,6 +53,23 @@ jobs:
     name: Server (dotnet test)
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # The migrations are run against a real MySQL, of the version the site's database has
+    # (8.0; local development runs them on 8.4): the in-memory database of the other tests
+    # takes any schema. The server lives for this job only, so its password is of this run
+    # and not a secret.
+    services:
+      mysql:
+        # mysql:8.0, pinned to the image so a moved tag cannot change what runs
+        image: mysql:8.0@sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b
+        env:
+          MYSQL_ROOT_PASSWORD: ci-${{ github.run_id }}-${{ github.run_attempt }}
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 --silent"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=24
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -65,4 +82,7 @@ jobs:
 
       # Release: in Debug the web project runs npm install when ClientApp has no node_modules
       - name: Tests
+        env:
+          # without it the tests of the migrations are skipped (SchemaMigratorTests)
+          FTL_TEST_MYSQL: server=127.0.0.1;port=3306;uid=root;pwd=ci-${{ github.run_id }}-${{ github.run_attempt }}
         run: dotnet test FightTimeLine.Tests/FightTimeLine.Tests.csproj -c Release

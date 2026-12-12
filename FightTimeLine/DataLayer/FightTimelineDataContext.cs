@@ -43,25 +43,18 @@ namespace FightTimeLine.DataLayer
           public DateTimeOffset? ModifiedDate { get; set; }
      }
 
-     // GoogleSubject and its index are created with a new database only (there are no
-     // migrations): on a database that exists they are created by hand,
-     //   ALTER TABLE Users ADD COLUMN GoogleSubject varchar(255) NULL;
-     //   CREATE UNIQUE INDEX IX_Users_GoogleSubject ON Users (GoogleSubject);
+     // The schema is changed with migrations (DataLayer/Migrations, see its README). Everything
+     // here but the Password column is in the first one, which a database made before migrations
+     // has to have already: the statements that were run by hand for it are what SchemaMigrator
+     // reports for a database that lacks one.
      // A unique index lets any number of rows have no Google account (NULL).
-     // PasswordHash, the same way,
-     //   ALTER TABLE Users ADD COLUMN PasswordHash varchar(255) NULL;
-     // and the Password column, which kept passwords in plain text before they were hashed, is
-     // dropped once no row has one (SELECT COUNT(*) FROM Users WHERE Password IS NOT NULL; is 0),
+     // The unique index of Name needs a column of a set length. MySQL compares names as the
+     // collation of the column does (in most, "Alice" is "alice"), in the index as in a query.
+     // Still by hand, as it needs a look at the data first: the Password column, which kept
+     // passwords in plain text before they were hashed, is dropped once no row has one
+     // (SELECT COUNT(*) FROM Users WHERE Password IS NOT NULL; is 0),
      //   ALTER TABLE Users DROP COLUMN Password;
-     // and the unique index of Name, which needs a column of a set length. Names used twice,
-     // or too long, have to be found and dealt with first: these two have to return nothing,
-     //   SELECT Name, COUNT(*) FROM Users GROUP BY Name HAVING COUNT(*) > 1;
-     //   SELECT Id, Name FROM Users WHERE CHAR_LENGTH(Name) > 255;
-     // then
-     //   ALTER TABLE Users MODIFY Name varchar(255) NULL;
-     //   CREATE UNIQUE INDEX IX_Users_Name ON Users (Name);
-     // MySQL compares names as the collation of the column does (in most, "Alice" is "alice"),
-     // in the index as in the query that finds names used twice.
+     // No migration drops it: a database made since never had it.
      [Table("Users")]
      [Index(nameof(GoogleSubject), IsUnique = true)]
      [Index(nameof(Name), IsUnique = true)]
@@ -96,16 +89,9 @@ namespace FightTimeLine.DataLayer
           public string GoogleSubject { get; set; }
      }
 
-     // The commands of a fight are read by fight and id. The index is created with a new
-     // database only (there are no migrations): on a database that exists it is created by hand,
-     //   CREATE INDEX IX_Commands_Fight_Id ON Commands (Fight, Id);
-     // and, for the fights themselves,
-     //   CREATE INDEX IX_Fights_Identifier ON Fights (Identifier);
-     // Origin and Number, and their index, the same way,
-     //   ALTER TABLE Commands ADD COLUMN Origin varchar(64) NULL, ADD COLUMN Number int NULL;
-     //   CREATE UNIQUE INDEX IX_Commands_Fight_Origin_Number ON Commands (Fight, Origin, Number);
-     // Commands stored before, and those of clients that send no editing session, have NULL
-     // there: a unique index lets any number of rows have NULL.
+     // The commands of a fight are read by fight and id, hence the index of the two.
+     // Origin and Number: commands stored before them, and those of clients that send no
+     // editing session, have NULL there, and a unique index lets any number of rows have NULL.
      [Table("Commands")]
      [Index(nameof(Fight), nameof(Id))]
      [Index(nameof(Fight), nameof(Origin), nameof(Number), IsUnique = true)]
@@ -138,6 +124,48 @@ namespace FightTimeLine.DataLayer
           public DateTimeOffset? LastTouched { get; set; }
      }
 
+     /// <summary>
+     /// A named set of boss attacks of one boss, kept apart from any plan: what each attack is,
+     /// without a time. Its owner saves and changes it; a public one is read by everyone, who
+     /// can use it and save a copy of their own.
+     /// </summary>
+     [Table("AttackCatalogs")]
+     [Index(nameof(Identifier), IsUnique = true)]
+     [Index(nameof(Game), nameof(Reference))]
+     [Index(nameof(UserName))]
+     public class AttackCatalogEntity
+     {
+          public const int MaxNameLength = 100;
+          public const int MaxGameLength = 32;
+
+          [Key]
+          public int Id { get; set; }
+          public Guid Identifier { get; set; }
+          [Required]
+          [MaxLength(MaxNameLength)]
+          public string Name { get; set; }
+          /// <summary>The owner: the account signed in when the catalog was made, never a name a client sent.</summary>
+          [Required]
+          [MaxLength(UserEntity.MaxNameLength)]
+          public string UserName { get; set; }
+          public bool IsPrivate { get; set; }
+          [Required]
+          [MaxLength(MaxGameLength)]
+          public string Game { get; set; }
+          /// <summary>The boss: the id of its encounter, as a boss template has it.</summary>
+          public long Reference { get; set; }
+          /// <summary>
+          /// The attacks, as JSON the server wrote itself from what it accepted (see
+          /// AttackCatalogRules): no players, no FFLogs data, nothing a client added on its own.
+          /// </summary>
+          [Required]
+          public string Data { get; set; }
+          /// <summary>How many attacks <see cref="Data"/> holds, so that a list need not read it.</summary>
+          public int AttackCount { get; set; }
+          public DateTimeOffset CreateDate { get; set; }
+          public DateTimeOffset ModifiedDate { get; set; }
+     }
+
      public interface IFightTimelineDbContext
      {
           DbSet<BossEntity> Bosses { get; set; }
@@ -145,6 +173,7 @@ namespace FightTimeLine.DataLayer
           DbSet<UserEntity> Users { get; set; }
           DbSet<CommandEntity> Commands { get; set; }
           DbSet<SessionEntity> Sessions { get; set; }
+          DbSet<AttackCatalogEntity> AttackCatalogs { get; set; }
      }
 
 
@@ -155,13 +184,11 @@ namespace FightTimeLine.DataLayer
           public DbSet<UserEntity> Users { get; set; }
           public DbSet<CommandEntity> Commands { get; set; }
           public DbSet<SessionEntity> Sessions { get; set; }
+          public DbSet<AttackCatalogEntity> AttackCatalogs { get; set; }
 
           /// <summary>
           /// The keys that encrypt the site's cookies (the FFLogs connection), shared by every
-          /// instance and kept across restarts. Created with a new database only (there are no
-          /// migrations): on a database that exists it is created by hand, before the release,
-          ///   CREATE TABLE DataProtectionKeys (Id int NOT NULL AUTO_INCREMENT PRIMARY KEY,
-          ///     FriendlyName longtext NULL, Xml longtext NULL);
+          /// instance and kept across restarts.
           /// The keys are stored as they are: whoever reads this table can read the cookies.
           /// </summary>
           public DbSet<DataProtectionKey> DataProtectionKeys { get; set; }
