@@ -25,13 +25,15 @@ export const PLD: JobDef = {
   defaultStats: tankStats(440),
   // The Balance's standard opener (its Dawntrail sheet): Holy Spirit cast before the pull, the
   // potion after Riot Blade, Fight or Flight and Imperator after Royal Authority
-  example: {
-    prepull: [{ a: 7384, at: -1.75 }],
-    steps: [
-      9, 15, -1, 3539, 20, 36921, 16459, 23, 25747, 25748, 16461, 25749, 16461, 25750, 36922, 3538, 16460, 36918, 36919,
-      7384,
-    ],
-  },
+  openers: [
+    {
+      prepull: [{ a: 7384, at: -1.75 }],
+      steps: [
+        9, 15, -1, 3539, 20, 36921, 16459, 23, 25747, 25748, 16461, 25749, 16461, 25750, 36922, 3538, 16460, 36918, 36919,
+        7384,
+      ],
+    },
+  ],
   icons: "Paladin",
   roleIcons: "tank",
   resources: [],

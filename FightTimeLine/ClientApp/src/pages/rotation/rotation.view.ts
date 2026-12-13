@@ -283,7 +283,7 @@ export interface GaugeChart {
 
 /** The value of each gauge over time as a stepped line: a gauge changes at once, not gradually. */
 export function gaugeCharts(result: SimResult, job: RotationJob, scale: Scale, height: number): GaugeChart[] {
-  return job.resources.map((resource) => {
+  return job.resources.filter((resource) => !resource.hidden).map((resource) => {
     const points = result.series[resource.index];
     // a gauge that can hold more for a while is drawn to that
     const max = Math.max(resource.max, resource.maxWith?.max ?? 0);
@@ -394,6 +394,8 @@ export function warningsOf(result: SimResult, job: RotationJob): RotationWarning
         list.push({ ...base, level: "error", key: "rotation.warning.noRoom", params: {} });
       } else if (error.code === "status") {
         list.push({ ...base, level: "error", key: error.not ? "rotation.warning.blockedBy" : "rotation.warning.needsStatus", params: {}, other: job.statuses[error.status].name });
+      } else if (error.code === "gauge") {
+        list.push({ ...base, level: "error", key: error.full ? "rotation.warning.gaugeFull" : "rotation.warning.gaugeHeld", params: {}, other: job.resources[error.resource].name });
       } else if (error.code === "combo") {
         list.push({ ...base, level: "error", key: "rotation.warning.needsCombo", params: {}, other: job.byId.get(error.from)?.name });
       } else if (error.code === "resource") {

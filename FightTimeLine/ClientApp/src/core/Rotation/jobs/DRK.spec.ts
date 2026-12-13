@@ -33,13 +33,13 @@ describe("Dark Knight rotation data", () => {
     expect(text.match(/Duration: 15s/g).length).toBe(2);
     expect(status("delirium")).toMatchObject({ stacks: 3, duration: 15 });
     expect(status("bloodWeapon")).toMatchObject({ stacks: 3, duration: 15 });
-    expect(status("bloodWeapon").onGcdGain).toContainEqual({ resource: resource("blood").index, amount: 10 });
+    expect(status("bloodWeapon").onGcdGain).toContainEqual(expect.objectContaining({ resource: resource("blood").index, amount: 10 }));
   });
 
   it("takes the Delirium weaponskills by the stacks left, not by the combo", () => {
     ["Scarlet Delirium", "Comeuppance", "Torcleaver"].forEach((name, i) => {
       expect(tooltip(name)).toContain("Can only be executed while under the effect of Delirium");
-      expect(action(name).requires).toEqual([{ status: status("delirium").index, stacks: 3 - i, not: false }]);
+      expect(action(name).requires).toMatchObject([{ status: status("delirium").index, stacks: 3 - i, not: false }]);
       expect(action(name).comboFrom).toBe(0);
       expect(action(name).preservesCombo).toBe(true);
     });
@@ -47,9 +47,9 @@ describe("Dark Knight rotation data", () => {
 
   it("costs and gives Blood Gauge as the tooltips say", () => {
     expect(tooltip("Bloodspiller")).toContain("Blood Gauge Cost: 50");
-    expect(action("Bloodspiller").cost).toEqual([{ resource: resource("blood").index, amount: 50, freeWith: -1 }]);
+    expect(action("Bloodspiller").cost).toMatchObject([{ resource: resource("blood").index, amount: 50, freeWith: -1 }]);
     expect(tooltip("Souleater")).toContain("Combo Bonus: Increases Blood Gauge by 20");
-    expect(action("Souleater").comboGain).toEqual([{ resource: resource("blood").index, amount: 20 }]);
+    expect(action("Souleater").comboGain).toMatchObject([{ resource: resource("blood").index, amount: 20 }]);
     expect(action("Souleater").comboFrom).toBe(action("Syphon Strike").id);
     expect(action("Syphon Strike").comboFrom).toBe(action("Hard Slash").id);
     expect(action("Hard Slash").comboStarter).toBe(true);
@@ -94,7 +94,7 @@ describe("Dark Knight rotation data", () => {
   });
 
   it("has an example that is the job's own actions", () => {
-    const example = job.def.example;
+    const example = job.def.openers[0];
     [...example.prepull.map((s) => s.a), ...example.steps].forEach((id) => expect(job.byId.has(id), String(id)).toBe(true));
   });
 });

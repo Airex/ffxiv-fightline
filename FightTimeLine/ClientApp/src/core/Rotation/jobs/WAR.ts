@@ -31,13 +31,15 @@ export const WAR: JobDef = {
   defaultStats: tankStats(462),
   // The Balance's Dawntrail opener: Tomahawk before the pull, Infuriate as the fight starts,
   // Inner Release and the potion after Storm's Eye
-  example: {
-    prepull: [{ a: 46, at: -0.7 }],
-    steps: [
-      INFURIATE, 31, 37, 45, 7389, -1, 16465, 7387, 7386, 3549, 7386, 3549, 7386, 3549, 36924, INFURIATE, 25753, 36925,
-      16465, 31, 37, 42, 3549, INFURIATE, 16465,
-    ],
-  },
+  openers: [
+    {
+      prepull: [{ a: 46, at: -0.7 }],
+      steps: [
+        INFURIATE, 31, 37, 45, 7389, -1, 16465, 7387, 7386, 3549, 7386, 3549, 7386, 3549, 36924, INFURIATE, 25753, 36925,
+        16465, 31, 37, 42, 3549, INFURIATE, 16465,
+      ],
+    },
+  ],
   icons: "Warrior",
   roleIcons: "tank",
   resources: [

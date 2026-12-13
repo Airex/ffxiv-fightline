@@ -134,8 +134,13 @@
       }
       @if (isEmpty) {
         <span class="rp-note">
-          @if (job.def.example) {
+          @if (openers.length === 1) {
             <button nz-button nzType="primary" type="button" (click)="loadExample()">{{ "rotation.example" | translate }}</button>
+          } @else if (openers.length > 1) {
+            <!-- a job with several usual openers: they are listed to pick from -->
+            <button nz-button nzType="primary" type="button" nz-popover popoverToggle nzPopoverTrigger="click" nzPopoverPlacement="bottomRight"
+              nzPopoverOverlayClassName="tp-popover" [nzPopoverContent]="openersPanel" [nzPopoverVisible]="!!open.openers"
+              (nzPopoverVisibleChange)="open.openers = $event" aria-haspopup="dialog">{{ "rotation.examples._" | translate }}</button>
           }
         </span>
       }
@@ -313,6 +318,24 @@
         <button type="button" class="tp-link" (click)="clear('loop')" [disabled]="!hasLoop">{{ "rotation.saved.clearLoop" | translate }}</button>
         <button type="button" class="tp-link" (click)="clear('all')" [disabled]="isEmpty">{{ "rotation.saved.clearAll" | translate }}</button>
       </span>
+    </section>
+  </div>
+</ng-template>
+
+<ng-template #openersPanel>
+  <div class="tp-panel rp-panel noselect" role="dialog" tabindex="-1" [attr.aria-label]="'rotation.examples._' | translate">
+    <section class="tp-cell">
+      <h3 class="tp-title">{{ "rotation.examples._" | translate }}</h3>
+      <ul class="rp-saved">
+        @for (opener of openers; track $index) {
+          <li class="rp-saved-row">
+            <button type="button" class="rp-saved-open" (click)="loadExample($index)">
+              <span class="rp-saved-name">{{ opener.name }}</span>
+            </button>
+          </li>
+        }
+      </ul>
+      <p class="tp-hint">{{ "rotation.examples.hint" | translate }}</p>
     </section>
   </div>
 </ng-template>

@@ -5,7 +5,7 @@ import type { Translation } from "../../../core/Models";
 import { CustomScrollDirective } from "../../../helpers/customScroll.directive";
 import { StepPick } from "../../../core/Rotation/edit";
 import { CustomBuff, PartyBuffSetting, RotationJob } from "../../../core/Rotation/model";
-import { BuffWindow, cleanCustomBuff, defOf, isCustom, newCustomBuff, PARTY_BUFFS } from "../../../core/Rotation/partyBuffs";
+import { BuffWindow, cleanCustomBuff, defOf, isCustom, newCustomBuff, partyBuffsFor } from "../../../core/Rotation/partyBuffs";
 import { PlacedStep, SimResult } from "../../../core/Rotation/simulate";
 import {
   burstBands, clock, damageBars, DamageBar, dropIndex, effectParts, gaugeCharts, GaugeChart, Lane, LaneBar, partyLanes, RotationView,
@@ -258,7 +258,7 @@ export class RotationTrackComponent implements OnChanges {
   /** The buffs of the catalogue that are not in the rotation yet. */
   get options(): BuffOption[] {
     const melee = !!this.job?.def.melee;
-    return PARTY_BUFFS.filter((def) => !this.buffOf(def.key)).map((def) => ({
+    return partyBuffsFor(this.job).filter((def) => !this.buffOf(def.key)).map((def) => ({
       setting: { buff: def.key, first: def.first },
       ...(this.buffName ? this.buffName(def.key) : { name: def.name }),
       job: def.job,

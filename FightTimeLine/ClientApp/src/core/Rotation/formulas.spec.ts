@@ -31,6 +31,11 @@ describe("rotation formulas at level 100", () => {
     expect(gcdTime(2.5, 420)).toBe(2.5);
     expect(gcdTime(2.5, 837)).toBe(2.45);
     expect(gcdTime(2.5, 420, 10)).toBe(2.25);
+    // a Monk's Greased Lightning, a Ninja's trait, a Samurai's Fuka
+    expect(gcdTime(2.5, 420, 20)).toBe(2);
+    expect(gcdTime(2.5, 420, 15)).toBe(2.12);
+    expect(gcdTime(2.5, 420, 13)).toBe(2.17);
+    expect(gcdTime(1.3, 420, 13)).toBe(1.13);
     expect(gcdTime(1.5, 420)).toBe(1.5);
   });
 

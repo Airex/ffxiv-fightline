@@ -1,8 +1,8 @@
 // the project has no @types/node: what this spec uses of Node, declared in this module only
 declare const __dirname: string;
 declare function require(id: string): any;
-const { existsSync } = require("fs");
-const { join } = require("path");
+const { existsSync, readdirSync } = require("fs");
+const { basename, dirname, join } = require("path");
 import { compileJob, loadRotationJob, ROTATION_JOBS } from "./index";
 import { emptyRotation, JobDef, POTION, RawJob, RotationJob } from "../model";
 import { simulate } from "../simulate";
@@ -20,6 +20,8 @@ describe("rotation jobs", () => {
         for (const action of job.actions) {
           const file = join(__dirname, "../../../", decodeURIComponent(action.icon));
           expect(existsSync(file), `${action.name.en}: ${action.icon}`).toBe(true);
+          // letter for letter: the site's server tells capitals apart, this machine may not
+          expect(readdirSync(dirname(file)), `${action.name.en}: ${action.icon}`).toContain(basename(file));
         }
       });
 
@@ -45,10 +47,12 @@ describe("rotation jobs", () => {
         expect(byGroup.size).toBe(job.groups);
         // a weaponskill is on the global cooldown only, unless it has a recast of its own beside it
         const raw: RawJob = require(`../data/${name}.json`);
-        for (const a of job.actions.filter((x) => x.gcd)) {
+        // (a ninjutsu is on the mudra's timer and takes its own time: NIN.spec.ts has those)
+        for (const a of job.actions.filter((x) => x.gcd && !x.fixed)) {
           const own = raw.actions.find((r) => r.id === a.id).group !== 58;
           expect(a.cd >= 0, a.name.en).toBe(own);
-          expect(a.global, a.name.en).toBe(own ? 2.5 : a.recast);
+          // (Vicewinder's 3 s are not in the game data: its model has them)
+          expect(a.global, a.name.en).toBe(a.spec.global ?? (own ? 2.5 : a.recast));
         }
         job.actions.filter((a) => !a.gcd).forEach((a) => expect(a.global, a.name.en).toBe(0));
       });
@@ -65,19 +69,28 @@ describe("rotation jobs", () => {
         expect(job.chainKeeps.length).toBe(new Set(job.actions.filter((a) => a.chain >= 0).map((a) => a.chain)).size);
       });
 
-      it("has a usual opener that plays as it is", () => {
-        const example = job.def.example;
-        expect(example, "every job of the planner has its opener").toBeDefined();
-        const doc = { ...emptyRotation(job), prepull: example.prepull.map((s) => ({ ...s })), steps: example.steps.map((a) => ({ a })) };
-        doc.loopStart = doc.steps.length;
-        const played = simulate(job, doc);
-        const failed = played.placed.filter((p) => !p.ok).map((p) => `${p.at.toFixed(2)} ${p.action?.name.en} ${JSON.stringify(p.error)}`);
-        expect(failed).toEqual([]);
-        // no weaponskill late, and nothing lost over a gauge's cap
-        expect(played.idle).toBeCloseTo(0, 6);
-        played.wasted.forEach((w, i) => expect(w, job.resources[i].id).toBe(0));
-        // an opener is a burst: well over what the job averages
-        expect(played.total.pps).toBeGreaterThan(400);
+      it("has usual openers that play as they are", () => {
+        const openers = job.def.openers || [];
+        expect(openers.length, "every job of the planner has its opener").toBeGreaterThan(0);
+        // a job with several names each of them
+        expect(new Set(openers.map((o) => o.name)).size).toBe(openers.length);
+        openers.forEach((o) => expect(!!o.name, "named when there are several").toBe(openers.length > 1));
+        for (const example of openers) {
+          const doc = { ...emptyRotation(job), prepull: example.prepull.map((s) => ({ ...s })), steps: example.steps.map((a) => ({ a })) };
+          doc.loopStart = doc.steps.length;
+          const played = simulate(job, doc);
+          const failed = played.placed.filter((p) => !p.ok).map((p) => `${example.name || ""} ${p.at.toFixed(2)} ${p.action?.name.en} ${JSON.stringify(p.error)}`);
+          expect(failed).toEqual([]);
+          // no weaponskill late, and nothing lost over a gauge's cap
+          expect(played.idle, example.name).toBeCloseTo(0, 6);
+          // (a gauge that is full at the pull loses a little before its first use: a Monk's chakra)
+          played.wasted.forEach((w, i) => {
+            const resource = job.resources[i];
+            expect(w, `${example.name || ""} ${resource.id}`).toBeLessThanOrEqual(resource.start >= resource.max ? resource.max / 2 : 1e-6);
+          });
+          // an opener is a burst: well over what the job averages
+          expect(played.total.pps, example.name).toBeGreaterThan(400);
+        }
       });
 
       it("uses the potency of the tooltip", () => {
@@ -92,7 +105,19 @@ describe("rotation jobs", () => {
             expect(tooltip, `${action.name.en} potency`).toMatch(new RegExp(`potency of ${number(action.potency)}\\b`));
           }
           if (action.comboFrom && action.comboPotency !== action.potency) {
-            expect(tooltip, `${action.name.en} combo`).toContain(`Combo Potency: ${number(action.comboPotency)}`);
+            const said = [`Combo Potency: ${number(action.comboPotency)}`, `Potency is increased to ${number(action.comboPotency)} when executed after`];
+            expect(said.some((text) => tooltip.includes(text)), `${action.name.en} combo: ${said[0]}`).toBe(true);
+          }
+          // a positional: what the tooltip gives for the rear or the flank
+          const side = action.spec.positional;
+          if (side) {
+            const where = side.side === "rear" ? "Rear" : "Flank";
+            if (action.positional.potency !== action.potency) {
+              expect(tooltip, `${action.name.en} ${side.side}`).toContain(`${number(action.positional.potency)} when executed from a target's ${side.side}`);
+            }
+            if (action.comboFrom && action.positional.combo !== action.comboPotency && action.positional.combo !== action.positional.potency) {
+              expect(tooltip, `${action.name.en} ${side.side} combo`).toContain(`${where} Combo Potency: ${number(action.positional.combo)}`);
+            }
           }
           if (action.dot) {
             expect(tooltip, `${action.name.en} tick`).toMatch(new RegExp(`potency of ${action.dot.potency}\\b|Potency: ${action.dot.potency}\\b`));
@@ -103,16 +128,31 @@ describe("rotation jobs", () => {
           }
           for (const variant of action.when) {
             if (variant.potency) {
-              expect(tooltip, `${action.name.en} under ${job.statuses[variant.status].id}`).toContain(`${job.statuses[variant.status].name.en} Potency: ${number(variant.potency)}`);
+              const status = job.statuses[variant.status].name.en;
+              const said = [
+                `${status} Potency: ${number(variant.potency)}`,
+                `${status} Bonus: Potency is increased to ${number(variant.potency)}`,
+                `Potency increases up to ${number(variant.potency)} as stacks of ${status}`,
+                `Potencies are increased by ${variant.potency - (action.comboPotency || action.potency)} while under the effect of ${status}`,
+              ];
+              expect(said.some((text) => tooltip.includes(text)), `${action.name.en} under ${job.statuses[variant.status].id}: ${said[0]}`).toBe(true);
             }
           }
           if (action.critical && action.direct) {
             expect(tooltip, `${action.name.en} sure hit`).toContain("critical direct hit");
+          } else if (action.critical) {
+            expect(tooltip, `${action.name.en} sure critical hit`).toContain("Delivers a critical hit");
           }
           // a gauge cost the tooltip states (MP costs are not in tooltips)
-          const cost = /Cost: (\d+)/.exec(tooltip);
+          // or stacks of a status: the action needs that status then
+          const cost = /([A-Z][A-Za-z' -]*?) Cost: (\d+)/.exec(tooltip);
           if (cost && !action.utility) {
-            expect(action.cost.map((c) => c.amount), `${action.name.en} cost`).toContain(Number(cost[1]));
+            const spent = job.statuses.find((status) => status.name.en === cost[1]);
+            if (spent) {
+              expect(action.requires.some((r) => r.statuses.includes(spent.index)), `${action.name.en} needs ${cost[1]}`).toBe(true);
+            } else {
+              expect(action.cost.map((c) => c.amount), `${action.name.en} cost`).toContain(Number(cost[2]));
+            }
           }
         }
       });

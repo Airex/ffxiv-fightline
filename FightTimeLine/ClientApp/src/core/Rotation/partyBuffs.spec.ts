@@ -1,6 +1,6 @@
 import {
-  buffsAt, buffsOfJob, buildBuffTimeline, cleanCustomBuff, defOf, isCustom, moveBuffUse, newCustomBuff, nextBuffStart, PARTY_BUFFS,
-  partyBuff, withBuff, withoutBuff,
+  buffsAt, buffsOfJob, buildBuffTimeline, cleanCustomBuff, defOf, isCustom, moveBuffUse, newCustomBuff, nextBuffStart, ownBuffs, PARTY_BUFFS,
+  partyBuff, partyBuffsFor, withBuff, withoutBuff, withoutOwnBuffs,
 } from "./partyBuffs";
 
 describe("party buffs", () => {
@@ -8,6 +8,20 @@ describe("party buffs", () => {
     const keys = PARTY_BUFFS.map((b) => b.key);
     expect(new Set(keys).size).toBe(keys.length);
     PARTY_BUFFS.forEach((b) => expect(b.damage || b.critical || b.directHit, b.key).toBeTruthy());
+  });
+
+  it("leaves out the buff a job gives itself: it is one of the job's own statuses", () => {
+    const dragoon = { def: { statuses: [{ id: "battleLitany", raw: 786, duration: 20, critical: 0.1, party: "DRG.litany" }, { id: "lanceCharge", raw: 1864, duration: 20 }] } };
+    const tank = { def: { statuses: [{ id: "noMercy", raw: 1831, duration: 20 }] } };
+    expect(ownBuffs(dragoon)).toEqual(["DRG.litany"]);
+    expect(ownBuffs(tank)).toEqual([]);
+    expect(ownBuffs(undefined)).toEqual([]);
+    expect(partyBuffsFor(dragoon).length).toBe(PARTY_BUFFS.length - 1);
+    expect(partyBuffsFor(dragoon).some((b) => b.key === "DRG.litany")).toBe(false);
+    expect(partyBuffsFor(tank)).toBe(PARTY_BUFFS);
+    const settings = [{ buff: "DRG.litany", first: 5.6 }, { buff: "SCH.chain", first: 7 }];
+    expect(withoutOwnBuffs(dragoon, settings)).toEqual([{ buff: "SCH.chain", first: 7 }]);
+    expect(withoutOwnBuffs(tank, settings)).toBe(settings);
   });
 
   it("offers a job's buffs at their usual times, the ones for one player off", () => {

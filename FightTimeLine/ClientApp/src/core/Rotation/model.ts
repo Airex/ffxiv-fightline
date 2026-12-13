@@ -85,11 +85,21 @@ export interface ResourceDef {
   step?: number;
   /** While this status is up the gauge holds more: Bloodfest and the Powder Gauge. */
   maxWith?: { status: string; max: number };
+  /** It only holds anything while this status is up: Lemure Shroud and Enshroud. */
+  needs?: string;
+  /** Filling it when it is full is no loss worth telling: a Monk's Nadi opened a second time. */
+  noWaste?: boolean;
+  /** Not drawn as a chart: a count the model keeps beside the gauges the game shows. */
+  hidden?: boolean;
 }
 
 export interface Gain {
   resource: string;
   amount: number;
+  /** Only when one of these statuses was up as the action was used. */
+  whenStatus?: string | string[];
+  /** Only on a critical hit: counted at the chance of one, so a gauge fills by fractions. */
+  onCritical?: boolean;
 }
 
 export interface StatusDef {
@@ -105,19 +115,45 @@ export interface StatusDef {
   damage?: number;
   /** While it lasts, each weaponskill or spell that hits spends a stack and gains these. */
   onGcd?: Gain[];
+  /** ...and deals this much potency more: the shadow of Bunshin. */
+  onGcdHit?: number;
   /** A status the job keeps up through the fight: the time it is down is a warning. */
   upkeep?: boolean;
   /** The potion's status: the main stat bonus of the potion in the settings. */
   potion?: boolean;
-  /** It ends when the next weaponskill or spell is used: Ready to Rip. */
-  endsOnGcd?: boolean;
+  /**
+   * It ends when the next weaponskill or spell is used: Ready to Rip. "combo": only when one
+   * that is part of a combo is (Raiju Ready and a Ninja's melee weaponskills).
+   */
+  endsOnGcd?: boolean | "combo";
   /** Granted a stack at a time: with all its stacks it turns into this status. */
   full?: string;
+  /** Added to the rates of critical and direct hits of the job's own actions: 0.1 is 10 points. */
+  critical?: number;
+  directHit?: number;
+  /** Percent it shortens the global cooldown, cast times and the auto-attack delay by. */
+  haste?: number;
+  /** Statuses of one group shut each other out: granting one ends the others (a Monk's forms). */
+  group?: string;
+  /**
+   * The party buff of the catalogue this status is (Battle Litany for a Dragoon): the job gives
+   * it itself, so the catalogue's is neither offered nor counted for it.
+   */
+  party?: string;
+  /** While it lasts a weaponskill counts as continuing its combo, and spends a stack: Meikyo Shisui. */
+  anyCombo?: boolean;
+  /** While it lasts, gauges fill by themselves: a Monk's chakra from the party under Brotherhood. */
+  tick?: { every: number; gain: Gain[] };
+  /** Percent it shortens the auto-attack delay by, and nothing else: Riddle of Wind. */
+  autoHaste?: number;
 }
 
 export interface Requirement {
   /** A status that must be active... */
   status?: string;
+  /** ...or one of several, or all of several. */
+  any?: string[];
+  all?: string[];
   /** ...with exactly this many stacks. */
   stacks?: number;
   /** The status must not be active: the game shows another action in its place then. */
@@ -129,6 +165,22 @@ export interface Cost {
   amount: number;
   /** A status that pays instead, and is spent. */
   freeWith?: string;
+  /**
+   * The action can be used without it: when the gauge has it, it is spent and the action deals
+   * this much more potency (Aeolian Edge and Kazematoi).
+   */
+  bonus?: number;
+  /** With `bonus`: it takes all the gauge has, and the bonus counts for each `amount` of it (Six-sided Star). */
+  all?: boolean;
+}
+
+/** Gauges an action empties together: a Samurai's Sen for Iaijutsu. */
+export interface Spend {
+  of: string[];
+  /** It needs exactly this many of them to hold something; without it, at least one. */
+  exactly?: number;
+  /** What each gauge it empties gives. */
+  gain?: Gain;
 }
 
 export interface Grant {
@@ -137,8 +189,9 @@ export interface Grant {
   delay?: number;
   /** The step option that must be on for it to happen. */
   option?: string;
-  /** Only when this status was up as the action was used. */
+  /** Only when this status was up as the action was used; not when that one was. */
   whenStatus?: string;
+  unlessStatus?: string;
   /** Adds one stack to the status instead of granting it whole. */
   addStack?: boolean;
   /** Only prolongs the status by this many seconds, and only if it is up. */
@@ -149,6 +202,8 @@ export interface Grant {
 export interface Variant {
   status: string;
   potency?: number;
+  /** Its potency from the right side, for an action with a positional. */
+  positional?: number;
   /** No cast time. */
   instant?: boolean;
   /** No cost. */
@@ -158,6 +213,8 @@ export interface Variant {
   direct?: boolean;
   /** The status is not spent by it; else it loses a stack, or ends. */
   keep?: boolean;
+  /** It deals this much more: 1.3 for a ninjutsu under Kassatsu. */
+  damage?: number;
 }
 
 /** A hit that lands later than the use: a pet's attack. */
@@ -174,6 +231,8 @@ export interface DotDef {
   duration: number;
   /** An area on the ground: its ticks take the buffs of the moment they land, not of the use. */
   ground?: boolean;
+  /** Only when the action continues its combo: Chaotic Spring. */
+  combo?: boolean;
 }
 
 /** A switch on one step of a rotation, such as whether a shield breaks. */
@@ -186,6 +245,12 @@ export interface StepOptionDef {
 
 export interface ActionSpec {
   id: number;
+  /** The name of its icon file, where that is not the action's English name letter for letter. */
+  icon?: string;
+  /** An action whose name is added to its own in brackets: the Raiton of Ten Chi Jin. */
+  under?: number;
+  /** It does not count as a weaponskill for the statuses that count them (`onGcd`). */
+  noOnGcd?: boolean;
   potency?: number;
   /** Potency when it continues its combo, and what it gains and grants then. */
   combo?: { potency: number; gain?: Gain[]; grant?: Grant[] };
@@ -215,6 +280,44 @@ export interface ActionSpec {
   utility?: boolean;
   /** Its combo is not the game data's: the game tracks it another way. */
   noCombo?: boolean;
+  /** The action its combo continues from, where the game data names what that one was at a lower level. */
+  comboFrom?: number;
+  /** For the combos it counts as this action: Raiden Thrust as True Thrust. */
+  comboAs?: number;
+  /** It can only be used as the next step of its combo, though the game data does not mark it. */
+  mustCombo?: boolean;
+  /** What it deals from the right side of the enemy; `potency` and `combo` are what it deals from elsewhere. */
+  positional?: { side: "rear" | "flank"; potency?: number; combo?: number };
+  spend?: Spend;
+  /**
+   * What gauges must look like for the game to show it: `empty`, these hold nothing (Perfect
+   * Balance and the Beast Chakra); `notAllFull`, not every one of these is full (with both Nadi
+   * open the game shows Phantom Rush in its place).
+   */
+  gauges?: { empty?: string[]; notAllFull?: string[] };
+  /** Its cast time and its recast at level 100, where a trait changed what the game data has. */
+  cast?: number;
+  recast?: number;
+  /** Seconds of global cooldown it starts, before speed, where the game data does not have it: Vicewinder's 3. */
+  global?: number;
+  /**
+   * What the game shows after it, once each: Vicewinder readies Hunter's Coil and Swiftskin's
+   * Coil. An action with `needsReady` can only be used when another readied it, and is then no
+   * longer ready. An ability that is ready is so until the next weaponskill.
+   */
+  readies?: string[];
+  needsReady?: string;
+  /** A weaponskill whose own recast speed does not shorten: Soul Slice. */
+  fixedRecast?: boolean;
+  /** It has no cast time before the pull: Soulsow, which the game casts at once outside a fight. */
+  instantBefore?: boolean;
+  /** The action whose recast and charges it uses: a ninjutsu, the mudra's. */
+  recastOf?: number;
+  /**
+   * Seconds on the global cooldown it takes whatever the game data says, and of those the seconds
+   * before it lands (a ninjutsu's mudras). Speed does not shorten them.
+   */
+  fixed?: { global: number; cast?: number };
 }
 
 export interface JobDef {
@@ -228,6 +331,8 @@ export interface JobDef {
   jobMod: number;
   /** The damage trait of the role: 1.2 ranged, 1.3 casters and healers, 1 others. */
   trait: number;
+  /** Percent a trait shortens the global cooldown, cast times and the auto-attack delay by: Monk, Ninja. */
+  haste?: number;
   autoAttack: { potency: number; delay: number };
   /** "sks": skill speed shortens the global cooldown; "sps": spell speed. */
   speed: "sks" | "sps";
@@ -240,8 +345,16 @@ export interface JobDef {
   actions: ActionSpec[];
   /** How the stats of a pet differ from the player's. */
   pet?: { mainStatOffset: number; jobMod: number };
-  /** A rotation to start from: the job's usual opener. */
-  example?: { prepull: PrepullStep[]; steps: number[] };
+  /** Rotations to start from: the job's usual openers, the most usual first. */
+  openers?: Opener[];
+}
+
+/** A rotation to start from. */
+export interface Opener {
+  /** What its chart is called, for a job that has several. */
+  name?: string;
+  prepull: PrepullStep[];
+  steps: number[];
 }
 
 /** An action ready for the simulation: the game data and the job model in one. */
@@ -264,8 +377,10 @@ export interface RotationAction {
   lock: number;
   potency: number;
   comboFrom: number;
+  /** What the combos take it for: its own id, or the action it stands in for. */
+  comboAs: number;
   comboPotency: number;
-  comboGain: { resource: number; amount: number }[];
+  comboGain: CompiledGain[];
   comboGrant: CompiledGrant[];
   /** Another action continues a combo from it. */
   comboStarter: boolean;
@@ -274,7 +389,7 @@ export interface RotationAction {
   chain: number;
   /** It can only be used as the next step of its combo: an action the game swaps in. */
   mustCombo: boolean;
-  when: { status: number; potency?: number; instant?: boolean; free?: boolean; critical?: boolean; direct?: boolean; keep?: boolean }[];
+  when: { status: number; potency?: number; positional?: number; instant?: boolean; free?: boolean; critical?: boolean; direct?: boolean; keep?: boolean; damage?: number }[];
   critical: boolean;
   direct: boolean;
   /** Recast groups it shortens. */
@@ -282,9 +397,18 @@ export interface RotationAction {
   targets?: "all" | number;
   /** It hits the boss: it waits while the boss cannot be targeted. */
   needsTarget: boolean;
-  requires: { status: number; stacks: number; not: boolean }[];
-  cost: { resource: number; amount: number; freeWith: number }[];
-  gain: { resource: number; amount: number }[];
+  requires: CompiledRequirement[];
+  cost: { resource: number; amount: number; freeWith: number; bonus: number; all: boolean }[];
+  gauges?: { empty: number[]; notAllFull: number[] };
+  gain: CompiledGain[];
+  /** Potency and combo potency from the right side, when it has one. */
+  positional?: { potency: number; combo: number };
+  spend?: { of: number[]; exactly: number; gain?: CompiledGain };
+  /** Speed does not shorten its recast, its cast or the global cooldown it starts. */
+  fixed: boolean;
+  /** The follow-ups it readies, and the one it needs to have been readied (-1 for none): indexes in the job's `ready`. */
+  readies: number[];
+  needsReady: number;
   grant: CompiledGrant[];
   consume: number[];
   hits: DelayedHit[];
@@ -295,6 +419,27 @@ export interface RotationAction {
   spec: ActionSpec;
 }
 
+/** A requirement with its statuses looked up: one of `statuses`, or with `all` every one. */
+export interface CompiledRequirement {
+  /** The first of `statuses`: the one a message names. */
+  status: number;
+  statuses: number[];
+  all: boolean;
+  stacks: number;
+  not: boolean;
+}
+
+export interface CompiledGain {
+  resource: number;
+  amount: number;
+  /** Statuses one of which must be up; empty for always. */
+  when: number[];
+  onCritical: boolean;
+}
+
+/** The key of the step option of an action with a positional: off when the side was missed. */
+export const POSITIONAL = "positional";
+
 /** A grant with its statuses looked up. */
 export interface CompiledGrant {
   status: number;
@@ -302,6 +447,7 @@ export interface CompiledGrant {
   option?: string;
   /** -1 for none. */
   whenStatus: number;
+  unlessStatus: number;
   addStack: boolean;
   extend: number;
 }
@@ -309,15 +455,20 @@ export interface CompiledGrant {
 export interface RotationStatus extends StatusDef {
   index: number;
   name: Translation;
-  onGcdGain: { resource: number; amount: number }[];
+  onGcdGain: CompiledGain[];
   /** The status it turns into with all its stacks, -1 for none. */
   fullIndex: number;
+  /** The other statuses of its group. */
+  others: number[];
+  tickGain: CompiledGain[];
 }
 
 export interface RotationResource extends ResourceDef {
   index: number;
   /** The status that raises its maximum, -1 for none. */
   maxStatus: number;
+  /** The status it needs to hold anything, -1 for none. */
+  needsStatus: number;
 }
 
 export interface RotationJob {
@@ -332,6 +483,11 @@ export interface RotationJob {
   groups: number;
   /** For each combo of the job: true when using it leaves the other combos as they are. */
   chainKeeps: boolean[];
+  /**
+   * The follow-ups actions ready for each other, each with the first action that readies it
+   * (for messages). `weave`: only abilities need it, and it is gone with the next weaponskill.
+   */
+  ready: { id: string; by: number; weave: boolean }[];
   potions: RawPotion[];
 }
 

@@ -164,6 +164,15 @@ describe("RotationTrackComponent", () => {
       expect(track.isOff("SCH.chain")).toBe(false);
     });
 
+    it("does not offer a job the buff it gives itself", async () => {
+      const { track } = withBuffs();
+      expect(track.options.some((o) => o.setting.buff === "DRG.litany")).toBe(true);
+      track.job = await loadRotationJob("DRG");
+      expect(track.options.some((o) => o.setting.buff === "DRG.litany")).toBe(false);
+      expect(track.options.some((o) => o.setting.buff === "MNK.brotherhood")).toBe(true);
+      track.job = job;
+    });
+
     it("offers the buffs that are not there yet, and adds the one picked", () => {
       const { track, changed } = withBuffs();
       track.openPicker(click);

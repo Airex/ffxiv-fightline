@@ -1,6 +1,8 @@
 import { DamageScale, damageScale, expectedHitFactor, gcdTime, hitFactor } from "./formulas";
 import {
+  CompiledGain,
   CompiledGrant,
+  POSITIONAL,
   POTION,
   PrepullStep,
   RotationAction,
@@ -9,7 +11,7 @@ import {
   RotationSettings,
   RotationStep,
 } from "./model";
-import { BuffTimeline, buffsAt, buildBuffTimeline } from "./partyBuffs";
+import { BuffTimeline, buffsAt, buildBuffTimeline, withoutOwnBuffs } from "./partyBuffs";
 
 /*
   Plays a rotation: the actions in the order given, each as early as the game allows.
@@ -51,12 +53,20 @@ export interface SimConfig {
   perPotency: number;
   buffs: BuffTimeline;
   downtime: [number, number][];
-  /** The statuses that raise the job's own damage, and the potion's. */
-  damageStatuses: { index: number; damage: number }[];
+  /**
+   * The statuses that raise the job's own damage: by a factor, or through the rates of critical
+   * and direct hits. `gain` is all of it as one factor on an ordinary hit.
+   */
+  damageStatuses: { index: number; damage: number; critical: number; directHit: number; gain: number; ahead: number }[];
   potionStatus: number;
   autoDelay: number;
   autoPotency: number;
-  /** Recast and cast times with the job's speed, by their base time. */
+  /** Percent the job's trait shortens the global cooldown by, and the statuses that add to it. */
+  haste: number;
+  hasteStatuses: { index: number; haste: number }[];
+  /** The statuses that shorten the delay of auto-attacks only. */
+  autoStatuses: { index: number; haste: number }[];
+  /** Recast and cast times with the job's speed, by their base time and the haste. */
   times: Map<number, number>;
 }
 
@@ -78,22 +88,41 @@ export function buildConfig(job: RotationJob, settings: RotationSettings): SimCo
     scale,
     baseHit,
     perPotency: scale.action[0] * baseHit,
-    buffs: buildBuffTimeline(settings.party || [], fight, job.def.melee),
+    // a buff the job gives itself is one of its statuses: the party's copy of it does not count
+    buffs: buildBuffTimeline(withoutOwnBuffs(job, settings.party || []), fight, job.def.melee),
     downtime,
-    damageStatuses: job.statuses.filter((s) => s.damage).map((s) => ({ index: s.index, damage: s.damage })),
+    damageStatuses: job.statuses
+      .filter((s) => s.damage || s.critical || s.directHit)
+      .map((s) => ({
+        index: s.index,
+        damage: s.damage || 1,
+        critical: s.critical || 0,
+        directHit: s.directHit || 0,
+        gain: ((s.damage || 1) * expectedHitFactor(scale, s.critical || 0, s.directHit || 0)) / baseHit,
+        // Seconds of it a search counts as held. One the job keeps up all the time is granted again
+        // before it ends anyway, so only half of the longest it lasts counts: granting it earlier adds nothing.
+        ahead: s.upkeep ? Math.min(30, (s.maxDuration || s.duration) / 2) : 30,
+      })),
     potionStatus: job.statuses.find((s) => s.potion)?.index ?? -1,
     autoDelay: job.def.autoAttack.delay,
     autoPotency: job.def.autoAttack.potency,
+    haste: job.def.haste || 0,
+    hasteStatuses: job.statuses.filter((s) => s.haste).map((s) => ({ index: s.index, haste: s.haste })),
+    autoStatuses: job.statuses.filter((s) => s.autoHaste).map((s) => ({ index: s.index, haste: s.autoHaste })),
     times: new Map(),
   };
 }
 
-/** `base` seconds of recast or cast on the global cooldown, at the job's speed. */
-export function scaledTime(cfg: SimConfig, base: number): number {
-  let time = cfg.times.get(base);
+/**
+ * `base` seconds of recast or cast on the global cooldown, at the job's speed and with `haste`
+ * percent off: the job's own when none is given.
+ */
+export function scaledTime(cfg: SimConfig, base: number, haste = cfg.haste): number {
+  const key = Math.round(base * 1000) * 100 + haste;
+  let time = cfg.times.get(key);
   if (time === undefined) {
-    time = gcdTime(base, cfg.speed);
-    cfg.times.set(base, time);
+    time = gcdTime(base, cfg.speed, haste);
+    cfg.times.set(key, time);
   }
   return time;
 }
@@ -137,6 +166,10 @@ interface Pending {
   src: number;
   /** The action whose damage over time it is a tick of. */
   dotOf: number;
+  /** A gauge it fills instead of hitting: what a status gives by the second. */
+  gain?: { resource: number; amount: number };
+  /** What multiplies it besides the buffs of the moment it lands: a ninjutsu under Kassatsu. */
+  scale?: number;
 }
 
 export interface SimState {
@@ -159,6 +192,8 @@ export interface SimState {
   /** For each combo of the job: the action it stands at (0 for none), and until when. */
   combo: number[];
   comboUntil: number[];
+  /** For each follow-up of the job: 1 when an action readied it and it was not used yet. */
+  ready: number[];
   pending: Pending[];
   regenAt: number[];
   autoAt: number;
@@ -178,6 +213,8 @@ export type StepError =
   | { code: "noRoom" }
   /** A status it needs is missing, or (`not`) one that shuts it out is up. */
   | { code: "status"; status: number; stacks: number; not?: boolean }
+  /** A gauge shuts it out: it holds something, or (`full`) it is full with the others the action names. */
+  | { code: "gauge"; resource: number; full?: boolean }
   /** An action that only exists as the next step of its combo, used without the step before. */
   | { code: "combo"; from: number }
   | { code: "resource"; resource: number; amount: number; has: number }
@@ -261,6 +298,7 @@ export function newSim(cfg: SimConfig, log = false): Sim {
     cdEnd: new Array(job.groups).fill(-Infinity),
     combo: job.chainKeeps.map(() => 0),
     comboUntil: job.chainKeeps.map(() => -Infinity),
+    ready: job.ready.map(() => 0),
     pending: [],
     regenAt: job.resources.map((r) => (r.regen ? 0 : Infinity)),
     autoAt: 0,
@@ -294,6 +332,7 @@ export function cloneState(s: SimState): SimState {
     cdEnd: s.cdEnd.slice(),
     combo: s.combo.slice(),
     comboUntil: s.comboUntil.slice(),
+    ready: s.ready.slice(),
     pending: s.pending.slice(),
     regenAt: s.regenAt.slice(),
     wasted: s.wasted.slice(),
@@ -316,13 +355,14 @@ function maxOf(sim: Sim, index: number, at: number): number {
 
 function addResource(sim: Sim, index: number, amount: number, at: number, placed: PlacedStep | null, regen = false) {
   const s = sim.state;
+  const resource = sim.cfg.job.resources[index];
   const max = maxOf(sim, index, at);
   const value = s.res[index] + amount;
   if (value > max) {
     if (regen) {
       // before the pull a full gauge loses nothing worth telling
       s.wastedRegen[index] += at > 0 ? value - max : 0;
-    } else {
+    } else if (!resource.noWaste) {
       s.wasted[index] += value - max;
       placed?.wasted.push({ resource: index, amount: value - max });
     }
@@ -336,6 +376,12 @@ function grantStatus(sim: Sim, index: number, at: number, grant?: CompiledGrant)
   const def = sim.cfg.job.statuses[index];
   const duration = def.duration || Infinity;
   const active = s.until[index] > at;
+  // statuses of one group shut each other out
+  for (const other of def.others) {
+    if (s.until[other] > at) {
+      removeStatus(sim, other, at);
+    }
+  }
   if (grant?.extend) {
     // only makes a status that is up last longer
     if (!active) {
@@ -355,6 +401,15 @@ function grantStatus(sim: Sim, index: number, at: number, grant?: CompiledGrant)
   } else {
     s.until[index] = def.maxDuration && active ? Math.min(s.until[index] + duration, at + def.maxDuration) : at + duration;
     s.stacks[index] = def.stacks || 0;
+    // what it gives by the second while it lasts
+    for (let k = 1; def.tick && k <= Math.floor(duration / def.tick.every); k++) {
+      for (const gain of def.tickGain) {
+        addPending(sim, {
+          at: at + k * def.tick.every, grant: -1, kind: "action", potency: 0, potion: 0, factor: 0, sure: 0, own: false, src: -1, dotOf: 0,
+          gain: { resource: gain.resource, amount: gain.amount },
+        });
+      }
+    }
   }
   const log = sim.log;
   if (log) {
@@ -385,24 +440,62 @@ function spendStack(sim: Sim, index: number, at: number) {
   }
 }
 
-/** What the job's own statuses multiply its damage by at `at`. */
-function ownFactor(sim: Sim, at: number): number {
-  let factor = 1;
-  for (const status of sim.cfg.damageStatuses) {
-    if (sim.state.until[status.index] > at) {
-      factor *= status.damage;
+/** Empties the gauges that only hold anything under a status that is over. */
+function settle(sim: Sim, at: number) {
+  const s = sim.state;
+  for (const resource of sim.cfg.job.resources) {
+    if (resource.needsStatus >= 0 && s.res[resource.index] > 0 && !(s.until[resource.needsStatus] > at)) {
+      s.res[resource.index] = 0;
+      const ended = s.until[resource.needsStatus];
+      sim.log?.series[resource.index].push([Math.max(0, ended > -Infinity ? Math.min(ended, at) : at), 0]);
     }
   }
-  return factor;
+}
+
+/** Percent off the global cooldown and the auto-attack delay at `at`: the job's trait and its statuses. */
+function hasteAt(sim: Sim, at: number): number {
+  let haste = sim.cfg.haste;
+  for (const status of sim.cfg.hasteStatuses) {
+    if (sim.state.until[status.index] > at) {
+      haste += status.haste;
+    }
+  }
+  return haste;
 }
 
 /**
- * What the party's buffs make of a hit at `at`, critical and direct hits averaged in.
- * `sure`: the hit is always critical (1), always direct (2), or both (3).
+ * What buffs make of a hit at `at`, critical and direct hits averaged in: the party's, and with
+ * `own` the job's own statuses. `sure`: the hit is always critical (1), always direct (2), or both (3).
  */
-function partyFactor(cfg: SimConfig, at: number, sure = 0): number {
-  const buffs = buffsAt(cfg.buffs, at);
-  return buffs.damage * hitFactor(cfg.scale, buffs.critical, buffs.directHit, (sure & 1) > 0, (sure & 2) > 0);
+function buffFactor(sim: Sim, at: number, sure: number, own: boolean): number {
+  const cfg = sim.cfg;
+  // a hit before the pull lands with the pull
+  const buffs = buffsAt(cfg.buffs, Math.max(0, at));
+  let damage = buffs.damage;
+  let critical = buffs.critical;
+  let directHit = buffs.directHit;
+  if (own) {
+    for (const status of cfg.damageStatuses) {
+      if (sim.state.until[status.index] > at) {
+        damage *= status.damage;
+        critical += status.critical;
+        directHit += status.directHit;
+      }
+    }
+  }
+  return damage * hitFactor(cfg.scale, critical, directHit, (sure & 1) > 0, (sure & 2) > 0);
+}
+
+/** The chance of a critical hit at `at`, with every buff of its rate. */
+function criticalChance(sim: Sim, at: number): number {
+  const cfg = sim.cfg;
+  let rate = cfg.scale.criticalRate + buffsAt(cfg.buffs, Math.max(0, at)).critical;
+  for (const status of cfg.damageStatuses) {
+    if (sim.state.until[status.index] > at) {
+      rate += status.critical;
+    }
+  }
+  return Math.min(1, rate);
 }
 
 function potionUp(sim: Sim, at: number): number {
@@ -462,15 +555,29 @@ export function advance(sim: Sim, to: number) {
     }
     if (what === 0) {
       const p = s.pending.shift();
-      if (p.grant >= 0) {
+      if (p.gain) {
+        addResource(sim, p.gain.resource, p.gain.amount, p.at, null, true);
+      } else if (p.grant >= 0) {
         grantStatus(sim, p.grant, Math.max(0, p.at));
       } else {
-        const factor = p.factor >= 0 ? p.factor : partyFactor(cfg, p.at, p.sure) * (p.own ? ownFactor(sim, p.at) : 1);
-        deal(sim, p.at, p.kind, p.potency, p.potion >= 0 ? p.potion : potionUp(sim, p.at), factor, p.src);
+        const factor = (p.factor >= 0 ? p.factor : buffFactor(sim, p.at, p.sure, p.own)) * (p.scale ?? 1);
+        const potion = p.potion >= 0 ? p.potion : potionUp(sim, p.at);
+        deal(sim, p.at, p.kind, p.potency, potion, factor, p.src);
+        if (sim.log && p.src >= 0 && p.kind === "action") {
+          // a cast: what buffs made of it is known as it lands
+          sim.log.placed[p.src].factor = (factor * cfg.scale.action[potion]) / cfg.perPotency;
+        }
       }
     } else if (what === 1) {
-      deal(sim, at, "auto", cfg.autoPotency, potionUp(sim, at), partyFactor(cfg, at) * ownFactor(sim, at), -1);
-      s.autoAt = at + cfg.autoDelay;
+      deal(sim, at, "auto", cfg.autoPotency, potionUp(sim, at), buffFactor(sim, at, 0, true), -1);
+      // haste shortens the delay of auto-attacks as it does the global cooldown
+      let delay = (cfg.autoDelay * (100 - hasteAt(sim, at))) / 100;
+      for (const status of cfg.autoStatuses) {
+        if (s.until[status.index] > at) {
+          delay *= (100 - status.haste) / 100;
+        }
+      }
+      s.autoAt = at + delay;
     } else {
       const resource = cfg.job.resources[what - 2];
       addResource(sim, what - 2, at <= 0 ? resource.regen.before : resource.regen.amount, at, null, true);
@@ -511,9 +618,14 @@ export function use(sim: Sim, action: RotationAction, step: RotationStep, ref?: 
   let wait = 0;
   let error: StepError | undefined;
 
+  // what shortens the global cooldown is what is up as the action is pressed
+  const haste = hasteAt(sim, pressed);
+  const timed = (base: number) => (action.fixed ? base : scaledTime(cfg, base, haste));
   // a weaponskill's own recast gets shorter with speed, as the global cooldown does
-  const recast = action.cd >= 0 ? (action.gcd ? scaledTime(cfg, action.recast) : action.recast) : 0;
-  const ready = action.cd >= 0 ? s.cdEnd[action.cd] - (action.charges - 1) * recast : -Infinity;
+  const recast = action.cd >= 0 ? (action.gcd && !action.spec.fixedRecast ? timed(action.recast) : action.recast) : 0;
+  // a status that pays for the use takes no charge: it need not be ready (a ninjutsu under Kassatsu)
+  const paid = action.when.some((v) => v.free && s.until[v.status] > pressed);
+  const ready = action.cd >= 0 && !paid ? s.cdEnd[action.cd] - (action.charges - 1) * recast : -Infinity;
   if (ready > start + EPS) {
     // a weaponskill does not wait for a recast of its own; an ability may, while it fits (below)
     if ((action.gcd && !prepull) || (prepull && ready - start > MAX_WAIT)) {
@@ -548,14 +660,21 @@ export function use(sim: Sim, action: RotationAction, step: RotationStep, ref?: 
     return ENDED;
   }
   advance(sim, start);
+  settle(sim, start);
 
   const up = (status: number) => s.until[status] > start;
   // what the action is under the statuses that are up: the first that applies
   const variant = action.when.find((v) => up(v.status));
-  const comboed = !!action.comboFrom && s.combo[action.chain] === action.comboFrom && s.comboUntil[action.chain] >= start;
+  // a status that lets a weaponskill of a combo count as its next step, whatever came before
+  // (not the combos that run beside everything: Meikyo Shisui does not affect Iaijutsu)
+  const anyCombo =
+    action.chain >= 0 && !cfg.job.chainKeeps[action.chain] ? cfg.job.statuses.find((status) => status.anyCombo && up(status.index)) : undefined;
+  const comboed =
+    !!action.comboFrom && (!!anyCombo || (s.combo[action.chain] === action.comboFrom && s.comboUntil[action.chain] >= start));
   if (!error) {
     for (const r of action.requires) {
-      if (r.not ? up(r.status) : !up(r.status) || (r.stacks && s.stacks[r.status] !== r.stacks)) {
+      const met = (r.all ? r.statuses.every(up) : r.statuses.some(up)) && (!r.stacks || s.stacks[r.status] === r.stacks);
+      if (met === r.not) {
         error = { code: "status", status: r.status, stacks: r.stacks, ...(r.not ? { not: true } : {}) };
         break;
       }
@@ -564,15 +683,32 @@ export function use(sim: Sim, action: RotationAction, step: RotationStep, ref?: 
   if (!error && action.mustCombo && !comboed) {
     error = { code: "combo", from: action.comboFrom };
   }
+  if (!error && action.needsReady >= 0 && !s.ready[action.needsReady]) {
+    error = { code: "combo", from: cfg.job.ready[action.needsReady].by };
+  }
   if (!error && !variant?.free) {
     for (const c of action.cost) {
       // a gauge that held more for a while has lost what was over
       s.res[c.resource] = Math.min(s.res[c.resource], maxOf(sim, c.resource, start));
-      if (!(c.freeWith >= 0 && up(c.freeWith)) && s.res[c.resource] < c.amount) {
+      if (!c.bonus && !(c.freeWith >= 0 && up(c.freeWith)) && s.res[c.resource] < c.amount) {
         error = { code: "resource", resource: c.resource, amount: c.amount, has: s.res[c.resource] };
         break;
       }
     }
+  }
+  if (!error && action.gauges) {
+    const held = action.gauges.empty.find((r) => s.res[r] > 0);
+    const full = action.gauges.notAllFull;
+    if (held !== undefined) {
+      error = { code: "gauge", resource: held };
+    } else if (full.length && full.every((r) => s.res[r] >= maxOf(sim, r, start))) {
+      error = { code: "gauge", resource: full[0], full: true };
+    }
+  }
+  // the gauges it empties together: how many hold something
+  const filled = action.spend ? action.spend.of.filter((r) => s.res[r] > 0) : [];
+  if (!error && action.spend && (action.spend.exactly ? filled.length !== action.spend.exactly : !filled.length)) {
+    error = { code: "resource", resource: action.spend.of[0], amount: action.spend.exactly || 1, has: filled.length };
   }
 
   // the potion of a loop waits for the pass in which it is ready
@@ -605,31 +741,66 @@ export function use(sim: Sim, action: RotationAction, step: RotationStep, ref?: 
     return skipped ? SKIPPED : FAILED;
   }
 
-  // which of its grants count is decided by what was up before it changed anything
-  const counts = (g: CompiledGrant) => (g.whenStatus < 0 || up(g.whenStatus)) && (!g.option || optionOn(action, step, g.option));
+  // which of its grants and gains count is decided by what was up before it changed anything
+  const counts = (g: CompiledGrant) =>
+    (g.whenStatus < 0 || up(g.whenStatus)) && (g.unlessStatus < 0 || !up(g.unlessStatus)) && (!g.option || optionOn(action, step, g.option));
   const granted = [...action.grant, ...(comboed ? action.comboGrant : [])].filter(counts);
+  const sure = (action.critical || variant?.critical ? 1 : 0) + (action.direct || variant?.direct ? 2 : 0);
+  const gained = [...action.gain, ...(comboed ? action.comboGain : [])]
+    .filter((g) => !g.when.length || g.when.some(up))
+    .map((g) => ({ resource: g.resource, amount: g.onCritical ? g.amount * (sure & 1 ? 1 : criticalChance(sim, start)) : g.amount }));
 
+  // potency a gauge adds when it has what the action would take
+  let bonus = 0;
   if (!variant?.free) {
     for (const c of action.cost) {
       if (c.freeWith >= 0 && up(c.freeWith)) {
         spendStack(sim, c.freeWith, start);
-      } else {
+      } else if (!c.bonus) {
         addResource(sim, c.resource, -c.amount, start, placed);
+      } else if (s.res[c.resource] >= c.amount) {
+        const times = c.all ? Math.floor(s.res[c.resource] / c.amount) : 1;
+        addResource(sim, c.resource, c.all ? -s.res[c.resource] : -c.amount, start, placed);
+        bonus += c.bonus * times;
       }
     }
   }
-  if (action.cd >= 0) {
+  for (const r of filled) {
+    addResource(sim, r, -s.res[r], start, placed);
+    if (action.spend.gain) {
+      gained.push({ resource: action.spend.gain.resource, amount: action.spend.gain.amount });
+    }
+  }
+  // a use a status pays for takes no charge either: a ninjutsu under Kassatsu
+  if (action.cd >= 0 && !variant?.free) {
     s.cdEnd[action.cd] = Math.max(s.cdEnd[action.cd], start) + recast;
   }
   for (const r of action.reduce) {
     s.cdEnd[r.cd] -= r.seconds;
   }
 
+  if (action.needsReady >= 0) {
+    s.ready[action.needsReady] = 0;
+  }
+  if (action.gcd) {
+    // the abilities the weaponskill before readied are gone with this one
+    for (let i = 0; i < s.ready.length; i++) {
+      if (cfg.job.ready[i].weave) {
+        s.ready[i] = 0;
+      }
+    }
+  }
+  for (const follow of action.readies) {
+    s.ready[follow] = 1;
+  }
   s.weaves = action.gcd ? 0 : s.weaves + 1;
   if (action.gcd) {
     if (action.chain >= 0) {
-      s.combo[action.chain] = comboed || !action.comboFrom ? action.id : 0;
+      s.combo[action.chain] = comboed || !action.comboFrom ? action.comboAs : 0;
       s.comboUntil[action.chain] = start + COMBO_TIME;
+      if (anyCombo) {
+        spendStack(sim, anyCombo.index, start);
+      }
     }
     if (!action.preservesCombo) {
       // an ordinary weaponskill ends the other combos, but for those that run beside everything
@@ -639,20 +810,23 @@ export function use(sim: Sim, action: RotationAction, step: RotationStep, ref?: 
         }
       }
     }
-    // what only lasts until the next weaponskill ends here, before this one grants its own
+    // what only lasts until the next weaponskill ends here, before this one grants its own;
+    // not what this one spends a stack of itself (Executioner and its two weaponskills)
+    const inCombo = action.chain >= 0 && !cfg.job.chainKeeps[action.chain];
     for (const status of cfg.job.statuses) {
-      if (status.endsOnGcd && up(status.index)) {
+      if (status.endsOnGcd && (status.endsOnGcd !== "combo" || inCombo) && up(status.index) && !action.consume.includes(status.index)) {
         removeStatus(sim, status.index, start);
       }
     }
     s.idle += Math.max(0, late);
   }
 
-  const cast = action.cast > 0 && !variant?.instant ? scaledTime(cfg, action.cast) : 0;
+  const cast = action.cast > 0 && !variant?.instant && !(prepull && action.spec.instantBefore) ? timed(action.cast) : 0;
   s.last = start;
-  s.free = start + (cast > 0 ? cast + CASTER_TAX : action.lock || cfg.lock);
+  // the mudras of a ninjutsu are no cast: the ninjutsu after them takes the time of an ability
+  s.free = start + (cast > 0 ? cast + (action.fixed ? action.lock || cfg.lock : CASTER_TAX) : action.lock || cfg.lock);
   if (action.gcd) {
-    s.gcdAt = start + Math.max(scaledTime(cfg, action.global), cast);
+    s.gcdAt = start + Math.max(timed(action.global), cast);
   }
   if (placed) {
     placed.end = s.free;
@@ -662,16 +836,22 @@ export function use(sim: Sim, action: RotationAction, step: RotationStep, ref?: 
   }
 
   const enemies = cfg.targets;
-  const base = variant?.potency ?? (comboed ? action.comboPotency : action.potency);
-  const sure = (action.critical || variant?.critical ? 1 : 0) + (action.direct || variant?.direct ? 2 : 0);
+  // from the right side of the enemy, unless the step says the side was missed
+  const sided = action.positional && optionOn(action, step, POSITIONAL) ? action.positional : undefined;
+  const base =
+    (variant?.potency !== undefined
+      ? (sided && variant.positional) || variant.potency
+      : comboed
+        ? sided?.combo ?? action.comboPotency
+        : sided?.potency ?? action.potency) + bonus;
   if (base > 0) {
     const potency = base * targetFactor(action.targets, enemies);
+    const more = variant?.damage ?? 1;
     if (cast > 0) {
       // a cast lands when it ends, with the buffs of that moment
-      addPending(sim, { at: start + cast, grant: -1, kind: "action", potency, potion: -1, factor: -1, sure, own: true, src, dotOf: 0 });
+      addPending(sim, { at: start + cast, grant: -1, kind: "action", potency, potion: -1, factor: -1, sure, own: true, src, dotOf: 0, scale: more });
     } else {
-      const at = Math.max(0, start);
-      const factor = partyFactor(cfg, at, sure) * ownFactor(sim, start);
+      const factor = buffFactor(sim, start, sure, true) * more;
       const potion = potionUp(sim, start);
       deal(sim, start, "action", potency, potion, factor, src);
       if (placed) {
@@ -696,31 +876,30 @@ export function use(sim: Sim, action: RotationAction, step: RotationStep, ref?: 
     }
   }
   // gains come after the grants: a status that widens a gauge (Bloodfest) is up when it is filled
-  for (const g of action.gain) {
+  for (const g of gained) {
     addResource(sim, g.resource, g.amount, start, placed);
   }
-  if (comboed) {
-    for (const g of action.comboGain) {
-      addResource(sim, g.resource, g.amount, start, placed);
-    }
-  }
-  if (action.gcd && base > 0) {
+  // a weaponskill or a spell: not a ninjutsu, which the game counts as neither
+  if (action.gcd && base > 0 && (action.kind === "weaponskill" || action.kind === "spell") && !action.spec.noOnGcd) {
     for (const status of cfg.job.statuses) {
       if (status.onGcdGain.length && s.until[status.index] > start && s.stacks[status.index] > 0) {
         for (const g of status.onGcdGain) {
           addResource(sim, g.resource, g.amount, start, placed);
+        }
+        if (status.onGcdHit) {
+          deal(sim, start, "action", status.onGcdHit, potionUp(sim, start), buffFactor(sim, start, 0, true), src);
         }
         spendStack(sim, status.index, start);
       }
     }
   }
 
-  if (action.dot) {
+  if (action.dot && (comboed || !action.dot.combo)) {
     const dot = action.dot;
     // using it again replaces what is left of it
     s.pending = s.pending.filter((p) => p.dotOf !== action.id);
     const potency = dot.potency * targetFactor(action.targets, enemies);
-    const factor = dot.ground ? -1 : partyFactor(cfg, Math.max(0, start)) * ownFactor(sim, start);
+    const factor = dot.ground ? -1 : buffFactor(sim, start, 0, true);
     const potion = dot.ground ? -1 : potionUp(sim, start);
     for (let tick = 0; tick < Math.floor(dot.duration / TICK); tick++) {
       // the server's ticks are not in step with the use: on average the first comes half a tick in

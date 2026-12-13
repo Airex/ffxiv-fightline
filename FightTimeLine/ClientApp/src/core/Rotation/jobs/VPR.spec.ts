@@ -1,0 +1,162 @@
+import { loadRotationJob } from "./index";
+import { RawJob, RotationJob } from "../model";
+import { PlacedStep, simulate, SimResult } from "../simulate";
+import { exampleOf, rotationOf } from "../testing";
+import data from "../data/VPR.json";
+
+const A = {
+  steelFangs: 34606, reavingFangs: 34607, huntersSting: 34608, swiftskinsSting: 34609, flanksting: 34610, flanksbane: 34611,
+  hindsting: 34612, hindsbane: 34613, deathRattle: 34634, vicewinder: 34620, huntersCoil: 34621, swiftskinsCoil: 34622,
+  twinfangBite: 34636, twinbloodBite: 34637, uncoiledFury: 34633, uncoiledTwinfang: 34644, uncoiledTwinblood: 34645,
+  reawaken: 34626, first: 34627, second: 34628, third: 34629, fourth: 34630, firstLegacy: 34640, secondLegacy: 34641,
+  ouroboros: 34631, serpentsIre: 34647,
+};
+const OFFERINGS = 0;
+const COIL = 1;
+const TRIBUTE = 2;
+
+describe("Viper rotation data", () => {
+  let job: RotationJob;
+  const tooltip = (id: number) => (data as RawJob).actions.find((a) => a.id === id).description;
+  const play = (steps: number[]): SimResult => simulate(job, rotationOf(job, steps));
+  const at = (result: SimResult, id: number, n = 0): PlacedStep => result.placed.filter((p) => p.action.id === id)[n];
+  const gauge = (result: SimResult, resource: number, time = Infinity) => result.series[resource].filter(([t]) => t <= time + 1e-6).pop()[1];
+  const status = (id: string) => job.statuses.find((s) => s.id === id);
+
+  beforeAll(async () => {
+    job = await loadRotationJob("VPR");
+  });
+
+  it("says in its tooltips what the model says", () => {
+    expect(tooltip(A.steelFangs)).toContain("Honed Steel Potency: 300");
+    expect(tooltip(A.steelFangs)).toContain("Grants Honed Reavers");
+    expect(tooltip(A.steelFangs)).toContain("Effect cannot be stacked with Honed Steel");
+    expect(tooltip(A.huntersSting)).toContain("Hunter's Instinct Effect: Increases damage dealt by 10%");
+    expect(tooltip(A.huntersSting)).toContain("Can only be executed after successfully landing Steel Fangs or Reaving Fangs");
+    expect(tooltip(A.swiftskinsSting)).toContain("auto-attack delay by 15%");
+    expect(status("huntersInstinct")).toMatchObject({ duration: 40, damage: 1.1 });
+    expect(status("swiftscaled")).toMatchObject({ duration: 40, haste: 15 });
+    expect(tooltip(A.flanksting)).toContain("Potencies are increased by 100 while under the effect of Flankstung Venom");
+    expect(tooltip(A.flanksting)).toContain("Grants Hindstung Venom");
+    expect(tooltip(A.flanksting)).toContain("Effect cannot be stacked with other viper venom effects");
+    expect(tooltip(A.flanksting)).toContain("Increases Serpent Offerings Gauge by 10");
+    expect(tooltip(A.flanksting)).toContain("Can only be executed after successfully landing Hunter's Sting");
+    expect(tooltip(A.hindsbane)).toContain("Can only be executed after successfully landing Swiftskin's Sting");
+    expect(tooltip(A.hindsbane)).toContain("Grants Flankstung Venom");
+    expect(tooltip(A.deathRattle)).toContain("after successfully landing Flanksting Strike, Flanksbane Fang, Hindsting Strike, or Hindsbane Fang");
+    expect(tooltip(A.vicewinder)).toContain("Grants a Rattling Coil, up to a maximum of 3");
+    expect(tooltip(A.vicewinder)).toContain("Maximum Charges: 2");
+    expect(tooltip(A.huntersCoil)).toContain("Increases potency of Twinfang Bite by 50");
+    expect(tooltip(A.huntersCoil)).toContain("Increases Serpent Offerings Gauge by 5");
+    expect(tooltip(A.twinfangBite)).toContain("Grants Swiftskin's Venom when executed after Hunter's Coil");
+    expect(tooltip(A.uncoiledFury)).toContain("Rattling Coil Cost: 1");
+    expect(tooltip(A.uncoiledFury)).toContain("Grants Poised for Twinfang");
+    expect(tooltip(A.reawaken)).toContain("Grants 5 stacks of Anguine Tribute");
+    expect(tooltip(A.reawaken)).toContain("Serpent Offerings Gauge Cost: 50");
+    expect(tooltip(A.first)).toContain("Potency is increased to 680 when executed after Reawaken");
+    expect(tooltip(A.second)).toContain("Potency is increased to 680 when executed after First Generation");
+    expect(tooltip(A.first)).toContain("Anguine Tribute Cost: 1");
+    expect(tooltip(A.firstLegacy)).toContain("Can only be executed after successfully landing First Generation");
+    expect(tooltip(A.ouroboros)).toContain("Reawakened effect expires upon execution");
+    expect(tooltip(A.serpentsIre)).toContain("Grants one stack of Rattling Coil");
+    expect(tooltip(A.serpentsIre)).toContain("Grants Ready to Reawaken");
+    // the global cooldowns of other lengths are the game data's
+    expect([A.reawaken, A.first, A.huntersCoil, A.ouroboros, A.uncoiledFury].map((id) => job.byId.get(id).global)).toEqual([2.2, 2, 3, 3, 3.5]);
+    expect(job.byId.get(A.vicewinder)).toMatchObject({ gcd: true, global: 3, charges: 2, recast: 40 });
+  });
+
+  it("plays the combo of the two blades from either first step, each step only in its place", () => {
+    const result = play([A.steelFangs, A.huntersSting, A.flanksting, A.reavingFangs, A.swiftskinsSting, A.hindsting, A.steelFangs, A.huntersSting, A.flanksbane]);
+    expect(result.errors).toBe(0);
+    // Reaving Fangs after Steel Fangs has Honed Reavers; each last step has the venom the one before it granted
+    expect(result.placed.map((p) => p.potency)).toEqual([200, 300, 400, 300, 300, 500, 300, 300, 500]);
+    expect(gauge(result, OFFERINGS)).toBe(30);
+    expect(play([A.huntersSting]).placed[0].error).toEqual({ code: "combo", from: A.steelFangs });
+    expect(play([A.steelFangs, A.flanksting]).placed[1].error).toEqual({ code: "combo", from: A.huntersSting });
+    expect(play([A.steelFangs, A.huntersSting, A.hindsting]).placed[2].error).toEqual({ code: "combo", from: A.swiftskinsSting });
+  });
+
+  it("keeps one venom, and one of Honed Steel and Honed Reavers, at a time", () => {
+    const result = play([A.steelFangs, A.huntersSting, A.flanksting, A.reavingFangs, A.huntersSting, A.flanksbane]);
+    const up = (id: string) => result.spans.filter((s) => s.status === status(id).index).map((s) => [+s.from.toFixed(2), +s.to.toFixed(2)]);
+    // Hindstung Venom from Flanksting Strike at 5 s ends when Flanksbane Fang grants Hindsbane Venom
+    expect(up("hindstungVenom")).toEqual([[5, at(result, A.flanksbane).at]]);
+    expect(up("honedReavers")[0]).toEqual([0, at(result, A.reavingFangs).at]);
+  });
+
+  it("readies Death Rattle with a last step of the combo, once", () => {
+    const result = play([A.steelFangs, A.deathRattle, A.huntersSting, A.flanksting, A.deathRattle, A.deathRattle]);
+    expect(at(result, A.deathRattle, 0).error).toEqual({ code: "combo", from: A.flanksting });
+    expect(at(result, A.deathRattle, 1).potency).toBe(280);
+    expect(at(result, A.deathRattle, 2).error.code).toBe("combo");
+  });
+
+  it("readies both Coils with Vicewinder, and Twinfang Bite and Twinblood Bite with each Coil", () => {
+    expect(play([A.steelFangs, A.huntersCoil]).placed[1].error).toEqual({ code: "combo", from: A.vicewinder });
+    const result = play([A.steelFangs, A.vicewinder, A.huntersCoil, A.twinfangBite, A.twinbloodBite, A.swiftskinsCoil, A.twinbloodBite, A.twinfangBite, A.huntersCoil, A.huntersSting, A.twinfangBite]);
+    expect(result.placed.slice(0, 8).every((p) => p.ok)).toBe(true);
+    // each Bite has the venom of the Coil, then the one the other Bite granted
+    expect([3, 4, 6, 7].map((i) => result.placed[i].potency)).toEqual([170, 170, 170, 170]);
+    expect([at(result, A.huntersCoil, 0).potency, at(result, A.swiftskinsCoil).potency]).toEqual([680, 680]);
+    // a Coil once for each Vicewinder; the combo of the two blades goes on around them
+    expect(at(result, A.huntersCoil, 1).error).toEqual({ code: "combo", from: A.vicewinder });
+    expect(at(result, A.huntersSting).ok).toBe(true);
+    expect(at(result, A.twinfangBite, 2).error).toEqual({ code: "combo", from: A.huntersCoil });
+    // a Bite that was not woven is gone with the next weaponskill
+    const late = play([A.steelFangs, A.vicewinder, A.huntersCoil, A.twinfangBite, A.swiftskinsCoil, A.twinbloodBite, A.twinfangBite, A.steelFangs, A.twinbloodBite]);
+    expect(late.placed.slice(0, 7).every((p) => p.ok)).toBe(true);
+    expect(late.placed[8].error).toEqual({ code: "combo", from: A.huntersCoil });
+    expect(gauge(result, COIL)).toBe(1);
+    expect(gauge(result, OFFERINGS)).toBe(10);
+    // the wrong Bite first has no venom
+    const wrong = play([A.steelFangs, A.vicewinder, A.huntersCoil, A.twinbloodBite, A.twinfangBite]);
+    expect([3, 4].map((i) => wrong.placed[i].potency)).toEqual([120, 170]);
+  });
+
+  it("starts global cooldowns of 3 s with Vicewinder and the Coils, shorter under Swiftscaled", () => {
+    const result = play([A.steelFangs, A.vicewinder, A.huntersCoil, A.swiftskinsCoil, A.steelFangs, A.steelFangs]);
+    const times = result.placed.map((p) => p.at);
+    expect([times[2] - times[1], times[3] - times[2], times[4] - times[3]].map((t) => +t.toFixed(2))).toEqual([3, 3, 3]);
+    // Swiftskin's Coil granted Swiftscaled: 2.5 s become 2.12 s
+    expect(times[5] - times[4]).toBeCloseTo(2.12, 6);
+  });
+
+  it("spends a Rattling Coil on Uncoiled Fury, with its two abilities after it", () => {
+    expect(play([A.steelFangs, A.uncoiledFury]).placed[1].error).toMatchObject({ code: "resource", resource: COIL, amount: 1, has: 0 });
+    const result = play([A.steelFangs, A.serpentsIre, A.uncoiledFury, A.uncoiledTwinfang, A.uncoiledTwinblood, A.uncoiledTwinfang, A.steelFangs]);
+    expect([at(result, A.uncoiledFury).potency, at(result, A.uncoiledTwinfang, 0).potency, at(result, A.uncoiledTwinblood).potency]).toEqual([680, 170, 170]);
+    // the weave is full, and it is ready once
+    expect(at(result, A.uncoiledTwinfang, 1).ok).toBe(false);
+    expect(at(result, A.steelFangs, 1).at - at(result, A.uncoiledFury).at).toBeCloseTo(3.5, 6);
+  });
+
+  it("reawakens for five weaponskills of 2 s, each Generation stronger after the one before it", () => {
+    expect(play([A.steelFangs, A.reawaken]).placed[1].error).toMatchObject({ code: "resource", resource: OFFERINGS, amount: 50, has: 0 });
+    const steps = [A.steelFangs, A.serpentsIre, A.reawaken, A.first, A.firstLegacy, A.second, A.secondLegacy, A.fourth, A.third, A.ouroboros, A.first, A.steelFangs];
+    const result = play(steps);
+    expect(at(result, A.reawaken).potency).toBe(750);
+    // the fourth before the third: neither follows the one before it
+    expect([A.first, A.second, A.fourth, A.third].map((id) => at(result, id).potency)).toEqual([680, 680, 480, 480]);
+    expect([at(result, A.firstLegacy).potency, at(result, A.secondLegacy).potency]).toEqual([320, 320]);
+    expect(at(result, A.second).at - at(result, A.first, 0).at).toBeCloseTo(2, 6);
+    expect(at(result, A.first, 0).at - at(result, A.reawaken).at).toBeCloseTo(2.2, 6);
+    // Ouroboros takes the last Anguine Tribute and ends Reawakened
+    expect(at(result, A.ouroboros).potency).toBe(1150);
+    expect(at(result, A.first, 1).error.code).toBe("status");
+    expect(gauge(result, TRIBUTE)).toBe(0);
+    expect(play([A.steelFangs, A.firstLegacy]).placed[1].error).toEqual({ code: "combo", from: A.first });
+  });
+
+  it("plays the usual opener", () => {
+    const result = simulate(job, exampleOf(job));
+    expect(result.errors).toBe(0);
+    expect(at(result, A.reawaken).ok).toBe(true);
+    expect([A.first, A.second, A.third, A.fourth].map((id) => at(result, id).potency)).toEqual([680, 680, 680, 680]);
+    expect(at(result, A.ouroboros).potency).toBe(1150);
+    // the combo of the two blades goes on after Reawaken: Hindsting Strike follows Swiftskin's Sting
+    expect(at(result, A.hindsting).potency).toBe(400);
+    expect(at(result, A.deathRattle).potency).toBe(280);
+    expect(result.placed.filter((p) => p.action.id === A.uncoiledFury).length).toBe(2);
+    expect(gauge(result, COIL)).toBe(1);
+  });
+});

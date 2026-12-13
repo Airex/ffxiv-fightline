@@ -99,9 +99,10 @@ describe("rotation page view model", () => {
     const lanes = statusLanes(result, job, scale);
     expect(lanes.map((l) => l.key)).toEqual(["darkside", "darkArts", "bloodWeapon", "delirium", "scorn", "saltedEarth", "medicated"]);
     const darkside = lanes[0].bars[0];
-    expect(darkside.from).toBeCloseTo(0.8, 6);
+    // Edge of Shadow right after the potion placed 0.3 s before the pull
+    expect(darkside.from).toBeCloseTo(0.35, 6);
     expect(darkside.to).toBe(result.end);
-    expect(darkside.width).toBeCloseTo((result.end - 0.8) * 44, 6);
+    expect(darkside.width).toBeCloseTo((result.end - 0.35) * 44, 6);
     // Dark Arts ends when the second Edge of Shadow spends it
     expect(lanes[1].bars[0].to).toBeCloseTo(10.3, 6);
     expect(statusLanes(simulate(job, rotationOf(job, [A.hardSlash])), job, scale)).toEqual([]);
@@ -147,7 +148,8 @@ describe("rotation page view model", () => {
     expect(blood.area.endsWith("Z")).toBe(true);
     expect(valueAt(blood.points, 7)).toBe(20);
     expect(valueAt(blood.points, 20)).toBe(0);
-    expect(valueAt(mp.points, 0.5)).toBe(7600);
+    expect(valueAt(mp.points, 0.3)).toBe(7600);
+    expect(valueAt(mp.points, 0.5)).toBe(4600);
     expect(mp.max).toBe(10000);
   });
 
@@ -163,6 +165,17 @@ describe("rotation page view model", () => {
     expect(Math.max(...bars.map((b) => b.share))).toBe(1);
     expect(bars[1].pps).toBeCloseTo(bars[1].dps / result.cfg.perPotency, 6);
     expect(damageBars([], 1, scale, 0, 2.5)).toEqual([]);
+  });
+
+  it("draws no chart for a count the game does not show, and says what a gauge shuts out", async () => {
+    const monk = await loadRotationJob("MNK");
+    // Dragon Kick, Perfect Balance, Leaping Opo, then Perfect Balance again with a Beast Chakra open
+    const result = simulate(monk, rotationOf(monk, [74, 69, 36945, 69]));
+    const charts = gaugeCharts(result, monk, makeScale(44, 0, result.end, 0.65), 30);
+    expect(charts.map((c) => c.key)).not.toContain("beast");
+    expect(charts.map((c) => c.key)).toContain("opoChakra");
+    const list = warningsOf(result, monk);
+    expect(list.map((w) => [w.key, w.other?.en])).toContainEqual(["rotation.warning.gaugeHeld", "Beast Chakra"]);
   });
 
   describe("warnings", () => {
@@ -201,7 +214,7 @@ describe("rotation page view model", () => {
       doc.prepull = [{ a: POTION, at: -0.2 }];
       const list = warningsOf(simulate(job, doc), job);
       expect(list[0].key).toBe("rotation.warning.clip");
-      expect(list[0].params).toEqual({ seconds: "0.90" });
+      expect(list[0].params).toEqual({ seconds: "0.45" });
       // MP is full and nothing spends it: every Syphon Strike loses its 600; the last Souleater 20 Blood
       const wasted = list.filter((w) => w.key === "rotation.warning.wasted");
       expect(wasted.filter((w) => w.other.en === "MP").map((w) => w.params.amount)).toEqual([600, 600, 600, 600, 600, 600]);

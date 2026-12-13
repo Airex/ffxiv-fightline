@@ -29,13 +29,15 @@ export const GNB: JobDef = {
   defaultStats: tankStats(440),
   // The Balance's opener of patch 7.4: Lightning Shot before the pull, Bloodfest as the fight
   // starts, No Mercy and the potion woven late after Brutal Shell
-  example: {
-    prepull: [{ a: 16143, at: -0.7 }],
-    steps: [
-      16164, 16137, 16139, 16138, -1, 16146, 16156, 16159, 25760, 16165, 16153, 16147, 16157, 16150, 16158, 36937, 36938,
-      36939, 16145, 16146, 16156,
-    ],
-  },
+  openers: [
+    {
+      prepull: [{ a: 16143, at: -0.7 }],
+      steps: [
+        16164, 16137, 16139, 16138, -1, 16146, 16156, 16159, 25760, 16165, 16153, 16147, 16157, 16150, 16158, 36937, 36938,
+        36939, 16145, 16146, 16156,
+      ],
+    },
+  ],
   icons: "Gunbreaker",
   roleIcons: "tank",
   resources: [

@@ -58,7 +58,7 @@ describe("RotationComponent", () => {
     const first = build();
     await first.page.ngOnInit();
     expect(first.page.job.job).toBe("PLD");
-    expect(first.page.jobChoices.map((c) => c.job)).toEqual(["PLD", "WAR", "DRK", "GNB"]);
+    expect(first.page.jobChoices.map((c) => c.job)).toEqual(["PLD", "WAR", "DRK", "GNB", "MNK", "DRG", "NIN", "SAM", "RPR", "VPR"]);
     // a Paladin has no gauge the planner counts; its usual opener starts with a Holy Spirit cast before the pull
     expect(first.page.result.series).toEqual([]);
     first.page.loadExample();
@@ -488,6 +488,62 @@ describe("RotationComponent", () => {
     expect(tip(A.saltedEarth)).toContain('rotation.tip.dot {"potency":50,"seconds":15}');
     expect(tip(A.livingShadow)).toContain('rotation.tip.hits {"potency":2450,"count":5}');
     expect(tip(POTION)).toContain("Gemdraught of Strength");
+    page.ngOnDestroy();
+  });
+
+  it("describes what the melee jobs add: sides, gauges an ability can do without, sets of gauges, ninjutsu", async () => {
+    const { page } = await opened();
+    const tip = async (name: string, id: number) => {
+      await page.newRotation(name);
+      page.showTip({ currentTarget: { getBoundingClientRect: () => ({ left: 10, top: 500 }) } } as unknown as PointerEvent, page.job.byId.get(id));
+      return page.tip.lines.join(" | ");
+    };
+    // Dragoon: Chaotic Spring from the rear, Drakesbane only after its combo
+    expect(await tip("DRG", 25772)).toContain('rotation.tip.rear {"potency":340}');
+    expect(await tip("DRG", 36952)).toContain('rotation.tip.after {"name":"Fang and Claw"}');
+    // Samurai: Midare Setsugekka takes the three Sen and is a critical hit, not a direct one
+    const midare = await tip("SAM", 7487);
+    expect(midare).toContain('rotation.tip.spend {"count":3,"name":"Setsu, Getsu, Ka"}');
+    expect(midare).toContain("rotation.tip.sureCritical");
+    expect(midare).not.toContain("rotation.tip.sure |");
+    // Monk: Leaping Opo with its Fury and in its forms; Twin Snakes in one of three; Perfect Balance and the Beast Chakra
+    const opo = await tip("MNK", 36945);
+    expect(opo).toContain('rotation.tip.bonus {"potency":200,"amount":"1","name":"Opo-opo\'s Fury"}');
+    expect(opo).toContain('rotation.tip.variantCritical {"name":"Opo-opo Form, Formless Fist, Perfect Balance"}');
+    expect(opo).not.toContain("rotation.tip.gain");
+    expect(await tip("MNK", 61)).toContain('rotation.tip.needsAny {"name":"Raptor Form, Formless Fist, Perfect Balance"}');
+    expect(await tip("MNK", 69)).toContain('rotation.tip.gaugeEmpty {"name":"Beast Chakra"}');
+    expect(await tip("MNK", 36948)).toContain('rotation.tip.gaugeFull {"name":"Lunar Nadi, Solar Nadi"}');
+    expect(await tip("MNK", 16476)).toContain('rotation.tip.bonusEach {"potency":80,"amount":"1","name":"Chakra"}');
+    // Ninja: Raiton with its mudras, on their charges, and stronger under Kassatsu
+    const raiton = await tip("NIN", 2267);
+    expect(raiton).toContain('rotation.tip.takes {"seconds":2.5}');
+    expect(raiton).toContain('rotation.tip.charges {"seconds":20,"charges":2}');
+    expect(raiton).toContain('rotation.tip.variantDamage {"percent":30,"name":"Kassatsu"}');
+    // Viper: a Coil only after Vicewinder
+    expect(await tip("VPR", 34621)).toContain('rotation.tip.after {"name":"Vicewinder"}');
+    expect(await tip("VPR", 34621)).toContain('rotation.tip.takes {"seconds":3}');
+    page.ngOnDestroy();
+  });
+
+  it("lists the openers of a job that has several, and starts from the one picked", async () => {
+    const { page } = await opened();
+    expect(page.openers.length).toBe(1);
+    await page.newRotation("MNK");
+    expect(page.openers.map((o) => o.name)).toEqual(["Double Lunar, buffs at 5 s", "Double Lunar, buffs at 7 s", "Solar Lunar, buffs at 5 s", "Solar Lunar, buffs at 7 s"]);
+    page.open.openers = true;
+    page.loadExample(2);
+    expect(page.open.openers).toBe(false);
+    expect(ids(page.doc)).toEqual(page.job.def.openers[2].steps);
+    expect(page.doc.prepull).toEqual([{ a: 4262, at: -5 }]);
+    expect(page.result.errors).toBe(0);
+    // one step to undo; an opener that is not there changes nothing
+    page.undo();
+    expect(page.isEmpty).toBe(true);
+    page.loadExample(9);
+    expect(page.isEmpty).toBe(true);
+    // a Dragoon gives Battle Litany itself: the party's is not on offer for it
+    expect(page.buffJobs.map((j) => j.job)).toEqual(["DRK", "SCH", "WAR"].filter((j) => j === "SCH"));
     page.ngOnDestroy();
   });
 

@@ -13,8 +13,8 @@ export function rotationOf(job: RotationJob, steps: number[], loopStart = steps.
   return { ...emptyRotation(job), steps: steps.map((a) => ({ a })), loopStart };
 }
 
-/** The job's usual opener, from its data. */
-export function exampleOf(job: RotationJob): RotationDoc {
-  const example = job.def.example;
+/** The job's usual opener, from its data: the first, or the one at `index`. */
+export function exampleOf(job: RotationJob, index = 0): RotationDoc {
+  const example = job.def.openers[index];
   return { ...rotationOf(job, example.steps), prepull: example.prepull.map((s) => ({ ...s })) };
 }

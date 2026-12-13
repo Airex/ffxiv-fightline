@@ -3,7 +3,7 @@ import { TranslatePipe } from "@ngx-translate/core";
 import type { Translation } from "../../../core/Models";
 import { gcdTime } from "../../../core/Rotation/formulas";
 import { PartyBuffSetting, RotationJob, RotationSettings, RotationStats } from "../../../core/Rotation/model";
-import { buffsOfJob, defOf, PARTY_BUFFS, partyBuff } from "../../../core/Rotation/partyBuffs";
+import { buffsOfJob, defOf, partyBuff, partyBuffsFor, withoutOwnBuffs } from "../../../core/Rotation/partyBuffs";
 import { MAX_FIGHT, MIN_FIGHT } from "../../../core/Rotation/storage";
 import { CustomScrollDirective } from "../../../helpers/customScroll.directive";
 import { clock, effectParts } from "../rotation.view";
@@ -67,7 +67,7 @@ export class RotationSettingsComponent {
 
   /** The global cooldown the speed gives. */
   get gcd(): string {
-    return gcdTime(2.5, this.settings.stats.speed).toFixed(2);
+    return gcdTime(2.5, this.settings.stats.speed, this.job?.def.haste || 0).toFixed(2);
   }
 
   get fightClock(): string {
@@ -115,14 +115,14 @@ export class RotationSettingsComponent {
   }
 
   hasBuffs(job: string): boolean {
-    return PARTY_BUFFS.some((b) => b.job === job);
+    return partyBuffsFor(this.job).some((b) => b.job === job);
   }
 
   /** Adds a job's buffs at their usual times, or takes them out. */
   toggleJob(job: string): void {
     const party = this.inParty(job)
       ? this.settings.party.filter((b) => partyBuff(b.buff)?.job !== job)
-      : [...this.settings.party, ...buffsOfJob(job)];
+      : [...this.settings.party, ...withoutOwnBuffs(this.job, buffsOfJob(job))];
     this.changed.emit({ party });
   }
 

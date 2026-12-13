@@ -29,8 +29,8 @@ describe("rotation simulation", () => {
 
     it("starts each weaponskill on the global cooldown and weaves abilities between", () => {
       expect(named(result, "Unmend").at).toBe(-1);
-      // the potion's animation is long: Edge of Shadow comes after it, still before Hard Slash
-      expect(named(result, "Edge of Shadow").at).toBeCloseTo(0.8, 6);
+      // the potion at -0.3 s: Edge of Shadow comes after it, still before Hard Slash
+      expect(named(result, "Edge of Shadow").at).toBeCloseTo(0.35, 6);
       expect(named(result, "Hard Slash").at).toBeCloseTo(1.5, 6);
       expect(named(result, "Living Shadow").at).toBeCloseTo(2.15, 6);
       expect(named(result, "Syphon Strike").at).toBeCloseTo(4, 6);
@@ -120,9 +120,9 @@ describe("rotation simulation", () => {
       const doc = rotationOf(job, [A.hardSlash]);
       doc.prepull = [{ a: POTION, at: -0.3 }];
       const result = play(doc);
-      expect(named(result, "Hard Slash").at).toBeCloseTo(0.8, 6);
-      expect(named(result, "Hard Slash").clip).toBeCloseTo(0.8, 6);
-      expect(result.idle).toBeCloseTo(0.8, 6);
+      expect(named(result, "Hard Slash").at).toBeCloseTo(0.35, 6);
+      expect(named(result, "Hard Slash").clip).toBeCloseTo(0.35, 6);
+      expect(result.idle).toBeCloseTo(0.35, 6);
     });
   });
 

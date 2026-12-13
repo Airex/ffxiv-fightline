@@ -40,13 +40,15 @@ export const DRK: JobDef = {
   speed: "sks",
   defaultStats: tankStats(462),
   // the opener most guides give: The Blackest Night and Unmend before the pull, then the burst
-  example: {
-    prepull: [{ a: 7393, at: -3 }, { a: 3624, at: -1 }, { a: -1, at: -0.3 }],
-    steps: [
-      16470, 3617, 16472, 3623, 3632, 7390, 36932, 3639, 16470, 36928, 25757, 16470, 36929, 3643, 16470, 36930,
-      25757, 16470, 7392, 25755,
-    ],
-  },
+  openers: [
+    {
+      prepull: [{ a: 7393, at: -3 }, { a: 3624, at: -1 }, { a: -1, at: -0.3 }],
+      steps: [
+        16470, 3617, 16472, 3623, 3632, 7390, 36932, 3639, 16470, 36928, 25757, 16470, 36929, 3643, 16470, 36930,
+        25757, 16470, 7392, 25755,
+      ],
+    },
+  ],
   icons: "Dark Knight",
   roleIcons: "tank",
   // its strength is the player's without the job's own base, and its weapon has no job modifier

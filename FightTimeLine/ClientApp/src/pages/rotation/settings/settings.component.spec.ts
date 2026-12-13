@@ -57,6 +57,28 @@ describe("RotationSettingsComponent", () => {
     expect(component.settings.potion).toBe(job.potions[1].id);
   });
 
+  it("does not offer a Dragoon its own Battle Litany, and shows a Monk the global cooldown of its trait", async () => {
+    const dragoon = new RotationSettingsComponent();
+    dragoon.job = await loadRotationJob("DRG");
+    dragoon.settings = defaultSettings(dragoon.job);
+    dragoon.changed.subscribe((c) => (dragoon.settings = { ...dragoon.settings, ...c }));
+    expect(dragoon.hasBuffs("DRG")).toBe(false);
+    expect(dragoon.hasBuffs("SCH")).toBe(true);
+    dragoon.toggleJob("DRG");
+    expect(dragoon.settings.party).toEqual([]);
+    // no tenacity for a melee DPS
+    expect(dragoon.stats.map((f) => f.key)).toEqual(["weaponDamage", "mainStat", "criticalHit", "determination", "directHit", "speed"]);
+    const monk = new RotationSettingsComponent();
+    monk.job = await loadRotationJob("MNK");
+    monk.settings = defaultSettings(monk.job);
+    expect(monk.gcd).toBe("2.00");
+    const ninja = new RotationSettingsComponent();
+    ninja.job = await loadRotationJob("NIN");
+    ninja.settings = defaultSettings(ninja.job);
+    expect(ninja.stats[1].label).toBe("rotation.settings.stat.Dexterity");
+    expect(ninja.gcd).toBe("2.12");
+  });
+
   it("adds a job's buffs at their usual times and takes them out again", () => {
     const { component } = panel();
     expect(component.hasBuffs("SCH")).toBe(true);

@@ -1,5 +1,5 @@
 import type { Translation } from "../Models";
-import { CustomBuff, PartyBuffSetting } from "./model";
+import { CustomBuff, JobDef, PartyBuffSetting } from "./model";
 
 /*
   The damage buffs other jobs give the player whose rotation is planned.
@@ -108,6 +108,23 @@ export function defOf(setting: PartyBuffSetting): PartyBuffDef | undefined {
 /** The settings of every buff of `job`, at its usual time. The party-wide ones are on. */
 export function buffsOfJob(job: string): PartyBuffSetting[] {
   return PARTY_BUFFS.filter((b) => b.job === job).map((b) => (b.single ? { buff: b.key, first: b.first, off: true } : { buff: b.key, first: b.first }));
+}
+
+/** The keys of the catalogue's buffs a job gives itself: they are statuses of its own rotation. */
+export function ownBuffs(job: { def: Pick<JobDef, "statuses"> } | undefined): string[] {
+  return (job?.def.statuses || []).filter((s) => s.party).map((s) => s.party);
+}
+
+/** The catalogue for a player of `job`: without the buffs the job gives itself. */
+export function partyBuffsFor(job: { def: Pick<JobDef, "statuses"> } | undefined): PartyBuffDef[] {
+  const own = ownBuffs(job);
+  return own.length ? PARTY_BUFFS.filter((b) => !own.includes(b.key)) : PARTY_BUFFS;
+}
+
+/** The buffs of the settings without the ones the job gives itself. */
+export function withoutOwnBuffs(job: { def: Pick<JobDef, "statuses"> } | undefined, settings: PartyBuffSetting[]): PartyBuffSetting[] {
+  const own = ownBuffs(job);
+  return own.length ? settings.filter((b) => !own.includes(b.buff)) : settings;
 }
 
 // ---------------------------------------------------------------- changing the party's buffs

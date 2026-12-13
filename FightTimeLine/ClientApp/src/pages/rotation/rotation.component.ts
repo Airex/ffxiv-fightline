@@ -15,9 +15,9 @@ import {
 } from "../../core/Rotation/edit";
 import { gcdTime } from "../../core/Rotation/formulas";
 import { loadRotationJob, ROTATION_JOBS } from "../../core/Rotation/jobs";
-import { emptyRotation, PartyBuffSetting, POTION, RotationAction, RotationDoc, RotationJob, RotationSettings, StepOptionDef } from "../../core/Rotation/model";
+import { emptyRotation, Opener, PartyBuffSetting, POTION, RotationAction, RotationDoc, RotationJob, RotationSettings, StepOptionDef } from "../../core/Rotation/model";
 import { Change, fill, improve, ImproveResult } from "../../core/Rotation/optimize";
-import { defOf, moveBuffUse, PARTY_BUFFS, partyBuff, withBuff, withoutBuff } from "../../core/Rotation/partyBuffs";
+import { defOf, moveBuffUse, partyBuff, partyBuffsFor, withBuff, withoutBuff } from "../../core/Rotation/partyBuffs";
 import { PlacedStep, simulate, SimResult } from "../../core/Rotation/simulate";
 import {
   cleanRotation, loadLibrary, MAX_NAME, newId, packedJob, packRotation, RotationLibrary, saveLibrary, SavedRotation, unpackRotation,
@@ -272,7 +272,7 @@ export class RotationComponent implements OnInit, OnDestroy {
   }
 
   get gcd(): string {
-    return this.doc ? gcdTime(2.5, this.doc.settings.stats.speed).toFixed(2) : "";
+    return this.doc ? gcdTime(2.5, this.doc.settings.stats.speed, this.job?.def.haste || 0).toFixed(2) : "";
   }
 
   get errorCount(): number {
@@ -383,13 +383,19 @@ export class RotationComponent implements OnInit, OnDestroy {
     this.open.rotations = false;
   }
 
-  /** Starts from the job's usual opener. */
-  loadExample(): void {
-    const example = this.job?.def.example;
+  /** The openers the job's data has: one for most jobs, several for some. */
+  get openers(): Opener[] {
+    return this.job?.def.openers || [];
+  }
+
+  /** Starts from one of the job's usual openers. */
+  loadExample(index = 0): void {
+    const example = this.openers[index];
     if (!example || !this.doc) {
       return;
     }
     const steps = example.steps.map((a) => ({ a }));
+    this.open.openers = false;
     this.apply({ ...this.doc, prepull: example.prepull.map((s) => ({ ...s })), steps, loopStart: steps.length }, null);
   }
 
@@ -603,10 +609,17 @@ export class RotationComponent implements OnInit, OnDestroy {
       const potion = this.job.potions.find((p) => p.id === this.doc.settings.potion) ?? this.job.potions[0];
       lines.push(`${this.name(potion.name)}: +${potion.max}, ${potion.duration} s`);
     }
+    const status = (index: number) => this.name(this.job.statuses[index].name);
+    const gauge = (index: number) => this.name(this.job.resources[index].name);
+    const list = (names: string[]) => names.join(", ");
     if (action.potency) {
       lines.push(action.comboFrom && action.comboPotency !== action.potency
         ? t("rotation.tip.comboPotency", { potency: action.potency, combo: action.comboPotency, from: this.name(this.job.byId.get(action.comboFrom)?.name) })
         : t("rotation.tip.potency", { potency: action.potency }));
+    }
+    const side = action.spec.positional;
+    if (side && action.positional) {
+      lines.push(t(`rotation.tip.${side.side}`, { potency: action.comboFrom ? action.positional.combo : action.positional.potency }));
     }
     if (action.dot) {
       lines.push(t("rotation.tip.dot", { potency: action.dot.potency, seconds: action.dot.duration }));
@@ -614,16 +627,25 @@ export class RotationComponent implements OnInit, OnDestroy {
     if (action.hits.length) {
       lines.push(t("rotation.tip.hits", { potency: action.hits.reduce((sum, h) => sum + h.potency, 0), count: action.hits.length }));
     }
+    // what it is under a status: several statuses with the same effect (a Monk's forms) are one line
+    const critical = action.when.filter((v) => v.critical && !v.potency).map((v) => status(v.status));
+    if (critical.length) {
+      lines.push(t("rotation.tip.variantCritical", { name: list(critical) }));
+    }
     for (const v of action.when) {
       if (v.potency) {
-        lines.push(t("rotation.tip.variant", { potency: v.potency, name: this.name(this.job.statuses[v.status].name) }));
+        lines.push(t("rotation.tip.variant", { potency: v.potency, name: status(v.status) }));
+      }
+      if (v.damage) {
+        lines.push(t("rotation.tip.variantDamage", { percent: Math.round((v.damage - 1) * 100), name: status(v.status) }));
       }
     }
     if (action.critical || action.direct) {
-      lines.push(t("rotation.tip.sure"));
+      lines.push(t(action.critical && action.direct ? "rotation.tip.sure" : "rotation.tip.sureCritical"));
     }
     if (action.gcd) {
-      lines.push(t("rotation.tip.gcd"));
+      // a weaponskill of another length than the usual: a ninjutsu with its mudras, a Reaper's reaping
+      lines.push(action.fixed || action.global !== 2.5 ? t("rotation.tip.takes", { seconds: action.global }) : t("rotation.tip.gcd"));
     }
     if (action.cd >= 0) {
       lines.push(action.charges > 1 ? t("rotation.tip.charges", { seconds: action.recast, charges: action.charges }) : t("rotation.tip.recast", { seconds: action.recast }));
@@ -631,18 +653,39 @@ export class RotationComponent implements OnInit, OnDestroy {
     if (action.mustCombo) {
       lines.push(t("rotation.tip.after", { name: this.name(this.job.byId.get(action.comboFrom)?.name) }));
     }
+    if (action.needsReady >= 0) {
+      lines.push(t("rotation.tip.after", { name: this.name(this.job.byId.get(this.job.ready[action.needsReady].by)?.name) }));
+    }
     for (const c of action.cost) {
-      lines.push(t("rotation.tip.cost", { amount: this.format(c.amount), name: this.name(this.job.resources[c.resource].name) }));
+      if (c.bonus) {
+        lines.push(t(c.all ? "rotation.tip.bonusEach" : "rotation.tip.bonus", { potency: c.bonus, amount: this.format(c.amount), name: gauge(c.resource) }));
+      } else {
+        lines.push(t("rotation.tip.cost", { amount: this.format(c.amount), name: gauge(c.resource) }));
+      }
+    }
+    if (action.spend) {
+      const names = list(action.spend.of.map(gauge));
+      lines.push(action.spend.exactly ? t("rotation.tip.spend", { count: action.spend.exactly, name: names }) : t("rotation.tip.spendAll", { name: names }));
     }
     for (const r of action.requires) {
-      lines.push(t(r.not ? "rotation.tip.notWith" : "rotation.tip.needs", { name: this.name(this.job.statuses[r.status].name) }));
+      const names = list(r.statuses.map(status));
+      lines.push(t(r.not ? "rotation.tip.notWith" : r.statuses.length > 1 && !r.all ? "rotation.tip.needsAny" : "rotation.tip.needs", { name: names }));
     }
+    if (action.gauges?.empty.length) {
+      lines.push(t("rotation.tip.gaugeEmpty", { name: list(action.gauges.empty.map(gauge)) }));
+    }
+    if (action.gauges?.notAllFull.length) {
+      lines.push(t("rotation.tip.gaugeFull", { name: list(action.gauges.notAllFull.map(gauge)) }));
+    }
+    // what it always gives: not what comes only under a status or on a critical hit
     for (const g of [...action.gain, ...action.comboGain]) {
-      lines.push(t("rotation.tip.gain", { amount: this.format(g.amount), name: this.name(this.job.resources[g.resource].name) }));
+      if (!g.when.length && !g.onCritical) {
+        lines.push(t("rotation.tip.gain", { amount: this.format(g.amount), name: gauge(g.resource) }));
+      }
     }
     for (const g of [...action.grant, ...action.comboGrant]) {
-      if (!g.extend) {
-        lines.push(t("rotation.tip.grants", { name: this.name(this.job.statuses[g.status].name) }));
+      if (!g.extend && g.whenStatus < 0 && g.unlessStatus < 0) {
+        lines.push(t("rotation.tip.grants", { name: status(g.status) }));
       }
     }
     return lines;
@@ -952,6 +995,6 @@ export class RotationComponent implements OnInit, OnDestroy {
 
   /** Jobs whose buffs the party can have. */
   get buffJobs(): PartyJob[] {
-    return this.partyJobs.filter((j) => PARTY_BUFFS.some((b) => b.job === j.job));
+    return this.partyJobs.filter((j) => partyBuffsFor(this.job).some((b) => b.job === j.job));
   }
 }
