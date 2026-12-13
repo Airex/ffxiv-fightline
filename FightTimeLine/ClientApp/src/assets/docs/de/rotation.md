@@ -87,9 +87,9 @@ Beide suchen, sie beweisen nichts: Das Ergebnis ist eine gute Rotation, nicht im
 - **Revolverklinge.** Blutpatronen lässt den Balken 30 Sekunden lang 6 Patronen fassen. Was am Ende über 3 liegt, geht verloren.
 - **Positionsangriffe.** Eine Waffenfertigkeit trifft von ihrer Seite, solange ihr Schritt nicht sagt, dass sie verfehlt hat. Neuausrichtung steht in der Leiste und ändert hier nichts.
 - **Dein eigener Gruppen-Buff.** Litanei der Schlacht, Bruderschaft, Dokumori und Arkaner Kreis sind Fähigkeiten deiner Rotation, wenn du ihren Job spielst. Du platzierst sie selbst, und unter Gruppen-Buffs werden sie nicht angeboten.
-- **Dragoon.** Die Sprünge dauern länger als andere Fähigkeiten: Hochsprung und Wyrmodem 0,8 Sekunden, Sternensturz 1,5, sodass neben Sternensturz nichts passt.
+- **Dragoon.** Die Sprünge dauern länger als andere Fähigkeiten: Hochsprung und Wyrmodem 0,8 Sekunden, Sternensturz 1,6, sodass Sternensturz allein eingeschoben wird.
 - **Mönch.** Im Spiel öffnet sich ein Chakra zufällig. Hier öffnet eine Waffenfertigkeit den Anteil eines Chakras, den ihre Chance auf einen kritischen Treffer ergibt, der Balken füllt sich also in Bruchteilen. Unter Bruderschaft gibt die Gruppe ein halbes Chakra pro Sekunde, was einer Gruppe von acht entspricht. Der Kampf beginnt mit fünf. Die Opener enthalten Formwechsel vor dem Pull, den Drachentritt braucht, und Verbotenes Chakra, sobald fünf Chakren offen sind. Neuordnung der Himmel öffnet immer das Mondnadi.
-- **Ninja.** Ein Ninjutsu ist ein Schritt mit seinen Mudras darin, und Tempo verkürzt es nicht. Die drei Ninjutsu von Ten Chi Jin sind eigene Schritte. Der Schatten von Doppeltes Ich macht seinen Schaden mit deinen eigenen Buffs.
+- **Ninja.** Ein Ninjutsu ist ein Schritt mit seinen Mudras darin, und Tempo verkürzt es nicht. Nach seinen Mudras dauert es 0,8 Sekunden bis zur nächsten Aktion, sodass eine Fähigkeit danach passt. Die drei Ninjutsu von Ten Chi Jin sind eigene Schritte. Der Schatten von Doppeltes Ich macht seinen Schaden mit deinen eigenen Buffs.
 - **Samurai.** Meditieren und Kenki durch Treffer unter Tengentsu werden nicht gezählt.
 - **Schnitter.** Große Mahd rechnet mit allen acht Stapeln Totenopfer, sechs Sekunden nach Arkaner Kreis. Seelensaat hat vor dem Pull keine Wirkzeit.
 - **Viper.** Harter Otterngriff startet einen GCD von 3 Sekunden, wie die Griffe danach.

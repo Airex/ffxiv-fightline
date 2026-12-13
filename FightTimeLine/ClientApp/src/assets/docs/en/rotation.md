@@ -87,9 +87,9 @@ Both search, they do not prove: the result is a good rotation, not always the be
 - **Gunbreaker.** Bloodfest lets the gauge hold 6 cartridges for 30 seconds. What is over 3 when it ends is lost.
 - **Positionals.** A weaponskill hits from its side unless its step says it missed. True North is on the bar and changes nothing here.
 - **Your own party buff.** Battle Litany, Brotherhood, Dokumori and Arcane Circle are abilities of your rotation when you play their job. You place them yourself, and they are not offered under Party buffs.
-- **Dragoon.** The jumps take longer than other abilities: High Jump and Dragonfire Dive 0.8 seconds, Stardiver 1.5, so nothing fits beside Stardiver.
+- **Dragoon.** The jumps take longer than other abilities: High Jump and Dragonfire Dive 0.8 seconds, Stardiver 1.6, so Stardiver is woven alone.
 - **Monk.** In the game a chakra opens by chance. Here a weaponskill opens the part of one that its critical hit chance gives, so the gauge fills by fractions. Under Brotherhood the party adds half a chakra a second, which is a party of eight. The fight starts with five. The openers have Form Shift before the pull, which Dragon Kick needs, and the Forbidden Chakra whenever five chakra are open. Celestial Revolution always opens the Lunar Nadi.
-- **Ninja.** A ninjutsu is one step with its mudras in it, and speed does not shorten it. The three ninjutsu of Ten Chi Jin are steps of their own. The shadow of Bunshin deals its damage with your own buffs.
+- **Ninja.** A ninjutsu is one step with its mudras in it, and speed does not shorten it. It takes 0.8 seconds after its mudras before the next action, so one ability fits after it. The three ninjutsu of Ten Chi Jin are steps of their own. The shadow of Bunshin deals its damage with your own buffs.
 - **Samurai.** Meditate, and Kenki from being hit under Tengentsu, are not counted.
 - **Reaper.** Plentiful Harvest counts on all eight stacks of Immortal Sacrifice, six seconds after Arcane Circle. Soulsow has no cast time before the pull.
 - **Viper.** Vicewinder starts a GCD of 3 seconds, like the Coils after it.

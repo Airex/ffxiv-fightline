@@ -157,14 +157,13 @@ describe("Dragoon rotation data", () => {
   });
 
   it("has room for nothing beside Stardiver, and for two with High Jump", () => {
-    // at a lock of 0.65 s: at 0.5 s one ability just fits beside Stardiver in 2.5 s (0.5 + 1.5 + 0.5)
-    const longer = (doc: ReturnType<typeof rotationOf>) => {
-      doc.settings.lock = 0.65;
-    };
-    const beside = play([A.trueThrust, A.geirskogul, A.trueThrust, A.stardiver, A.nastrond], longer);
+    // Stardiver locks 1.6 s: at the default lock of 0.5 s nothing fits beside it in 2.5 s,
+    // neither after it (0.5 + 1.6 + 0.5) nor before it (0.5 + 0.5 + 1.6)
+    expect(job.byId.get(A.stardiver).lock).toBe(1.6);
+    const beside = play([A.trueThrust, A.geirskogul, A.trueThrust, A.stardiver, A.nastrond]);
     expect(at(beside, A.stardiver).ok).toBe(true);
     expect(at(beside, A.nastrond).error).toEqual({ code: "noRoom" });
-    const before = play([A.trueThrust, A.geirskogul, A.trueThrust, A.nastrond, A.stardiver], longer);
+    const before = play([A.trueThrust, A.geirskogul, A.trueThrust, A.nastrond, A.stardiver]);
     expect(at(before, A.stardiver).error).toEqual({ code: "noRoom" });
     const jump = play([A.trueThrust, A.highJump, A.mirage, A.trueThrust]);
     expect(jump.errors).toBe(0);

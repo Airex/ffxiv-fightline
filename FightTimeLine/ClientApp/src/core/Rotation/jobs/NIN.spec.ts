@@ -17,10 +17,9 @@ const KAZEMATOI = 1;
 describe("Ninja rotation data", () => {
   let job: RotationJob;
   const tooltip = (id: number) => (data as RawJob).actions.find((a) => a.id === id).description;
-  const play = (steps: number[], prepull: { a: number; at: number }[] = [], lock?: number): SimResult => {
+  const play = (steps: number[], prepull: { a: number; at: number }[] = []): SimResult => {
     const doc = rotationOf(job, steps);
     doc.prepull = prepull;
-    doc.settings.lock = lock ?? doc.settings.lock;
     return simulate(job, doc);
   };
   const at = (result: SimResult, id: number, n = 0): PlacedStep => result.placed.filter((p) => p.action.id === id)[n];
@@ -94,8 +93,9 @@ describe("Ninja rotation data", () => {
     // both charges used at 2.12 s and 4.62 s: the first is back at 22.12 s
     expect(at(result, A.raiton, 1).error).toMatchObject({ code: "notReady" });
     expect((at(result, A.raiton, 1).error as { wait: number }).wait).toBeCloseTo(22.12 - 6.62, 2);
-    // at a lock of 0.65 s: at 0.5 s the 1.5 s after the mudras just hold the ninjutsu and two abilities (3 × 0.5)
-    const woven = play([A.spinningEdge, A.raiton, A.dream, A.dokumori, A.spinningEdge], [], 0.65);
+    // a ninjutsu locks 0.8 s after its mudras: of the 1.5 s left, one ability of 0.5 s takes what remains
+    expect([A.fuma, A.raiton, A.suiton, A.tcjFuma, A.tcjRaiton, A.tcjSuiton].map((id) => job.byId.get(id).lock)).toEqual([0.8, 0.8, 0.8, 0.8, 0.8, 0.8]);
+    const woven = play([A.spinningEdge, A.raiton, A.dream, A.dokumori, A.spinningEdge]);
     expect(at(woven, A.dream).ok).toBe(true);
     expect(at(woven, A.dokumori).error).toEqual({ code: "noRoom" });
   });
@@ -130,10 +130,12 @@ describe("Ninja rotation data", () => {
     expect(at(wrong, A.raiton).error).toEqual({ code: "status", status: tcj, stacks: 0, not: true });
     const kassatsu = play([A.spinningEdge, A.kassatsu, A.tenChiJin]);
     expect(at(kassatsu, A.tenChiJin).error).toMatchObject({ code: "status", not: true });
-    // nothing else while it lasts, though it would fit in time: no ability, no potion between its ninjutsu.
+    // nothing else while it lasts, though it would fit in time: no ability, no potion. Between its
+    // ninjutsu nothing fits in time (0.8 s of lock in 1 s), so they are pressed before the first:
+    // Ten Chi Jin at 0.5 s is over at 1 s, and each would be over at 1.5 s, before 2.12 s.
     // Tenri Jindo once after it
     const tenri = play([
-      A.spinningEdge, A.tenChiJin, A.tcjFuma, A.tenriJindo, A.tcjRaiton, A.dokumori, POTION, A.tcjSuiton, A.tenriJindo, A.spinningEdge, A.tenriJindo,
+      A.spinningEdge, A.tenChiJin, A.tenriJindo, A.dokumori, POTION, A.tcjFuma, A.tcjRaiton, A.tcjSuiton, A.tenriJindo, A.spinningEdge, A.tenriJindo,
     ]);
     const only = { code: "status", status: tcj, stacks: 0, not: true };
     expect(at(tenri, A.tenriJindo, 0).error).toEqual(only);

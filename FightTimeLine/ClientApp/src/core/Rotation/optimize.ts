@@ -371,6 +371,22 @@ function worthOf(job: RotationJob, cfg: SimConfig): Worth {
   // A point of gauge is worth what the action that can always spend it makes of it: one with no
   // recast of its own and no status to wait for. The others are worth more than their cost.
   const resource = job.resources.map(() => 0);
+  /**
+   * The action needs a status besides `index` that cannot be counted on while `index` lasts:
+   * every action that grants it, and not `index` with it, has a recast longer than that. (Zesho
+   * Meppo needs Higi, from Dokumori every two minutes; Meisui lasts half a minute.)
+   */
+  const comesLate = (a: RotationAction, index: number): boolean => {
+    const lasts = job.statuses[index].duration;
+    const grants = (g: RotationAction) => [...g.grant, ...g.comboGrant];
+    return a.requires.some((r) => {
+      if (r.not || r.statuses.includes(index)) {
+        return false;
+      }
+      const granters = job.actions.filter((g) => grants(g).some((x) => r.statuses.includes(x.status)));
+      return granters.length > 0 && granters.every((g) => !grants(g).some((x) => x.status === index) && g.cd >= 0 && g.recast > lasts);
+    });
+  };
   const statusWorth = (index: number, stacks: number, depth: number): number => {
     if (depth <= 0) {
       return 0;
@@ -388,8 +404,11 @@ function worthOf(job: RotationJob, cfg: SimConfig): Worth {
         if (variant) {
           const better = dealt(a, variant.positional ?? variant.potency ?? alone(a), a.critical || !!variant.critical, a.direct || !!variant.direct);
           const free = variant.free ? a.cost.reduce((sum, c) => sum + c.amount * resource[c.resource], 0) : 0;
-          // an action that could not be used without the status (it needs another one) is worth all of it
-          best = Math.max(best, better - Math.max(0, own(a)) * (a.requires.some((r) => !r.not) ? 0 : 1) + free);
+          // an action that could not be used without the status (it needs another one) is worth all
+          // of it; not one whose other status will not come while this one lasts: the status is
+          // only worth what it adds when that one does come
+          const all = a.requires.some((r) => !r.not) && !comesLate(a, index);
+          best = Math.max(best, better - Math.max(0, own(a)) * (all ? 0 : 1) + free);
         }
         // a status that pays a cost is worth what it saves
         for (const c of a.cost) {

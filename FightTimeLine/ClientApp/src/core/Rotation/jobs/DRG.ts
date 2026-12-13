@@ -13,8 +13,8 @@ import { MELEE_ROLE_ACTIONS, meleeStats } from "./roles";
    - Battle Litany is the Dragoon's own here, so the party's is not offered a second time.
    - Life Surge makes the next weaponskill a critical hit, and is spent by it.
   Not from tooltips, and about right: the animation of the jumps is longer than that of other
-  abilities (High Jump and Dragonfire Dive 0.8 s, Stardiver 1.5 s). At the default lock of 0.5 s
-  one ability still fits beside Stardiver in a global cooldown of 2.5 s; at a longer lock none does.
+  abilities (High Jump and Dragonfire Dive 0.8 s, Stardiver 1.6 s: about 1.5 s of animation and a
+  little latency). At the default lock of 0.5 s Stardiver is woven alone in a global cooldown of 2.5 s.
   Jump is not listed: at level 100 it is High Jump.
 */
 
@@ -106,7 +106,7 @@ export const DRG: JobDef = {
     { id: 36953, potency: 550, targets: 50, requires: [{ status: "dragonsFlight" }], consume: ["dragonsFlight"] }, // Rise of the Dragon
     { id: 3555, potency: 280, targets: 50, grant: [{ status: "lifeOfTheDragon" }, { status: "nastrondReady" }] }, // Geirskogul
     { id: 7400, potency: 720, targets: 50, requires: [{ status: "nastrondReady" }], consume: ["nastrondReady"] }, // Nastrond
-    { id: 16480, potency: 840, targets: 40, lock: 1.5, requires: [{ status: "lifeOfTheDragon" }], grant: [{ status: "starcrossReady" }] }, // Stardiver
+    { id: 16480, potency: 840, targets: 40, lock: 1.6, requires: [{ status: "lifeOfTheDragon" }], grant: [{ status: "starcrossReady" }] }, // Stardiver
     // Starcross Ready ends with Life of the Dragon
     { id: 36956, potency: 1000, targets: 40, requires: [{ status: "starcrossReady" }, { status: "lifeOfTheDragon" }], consume: ["starcrossReady"] }, // Starcross
     { id: 25773, potency: 440, targets: 50, cost: [{ resource: FOCUS, amount: 2 }] }, // Wyrmwind Thrust

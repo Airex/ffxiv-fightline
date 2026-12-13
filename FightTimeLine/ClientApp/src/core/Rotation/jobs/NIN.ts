@@ -18,7 +18,8 @@ import { MELEE_ROLE_ACTIONS, meleeStats } from "./roles";
      Ninki Gauge by 5. Phantom Kamaitachi is the shadow's own attack and spends none.
    - Dokumori is the Ninja's own here, so the party's is not offered a second time.
   Not from tooltips, and about right: the shadow of Bunshin deals its damage with the Ninja's own
-  buffs. Hollow Nozuchi, the extra hits in Doton, is not counted.
+  buffs. A ninjutsu takes 0.8 s after its mudras before the next action, so one ability fits
+  after it. Hollow Nozuchi, the extra hits in Doton, is not counted.
 */
 
 const NINKI = "ninki";
@@ -34,6 +35,7 @@ const ninki = (amount: number) => ({ resource: NINKI, amount });
 const ninjutsu = (mudras: number, spec: ActionSpec): ActionSpec => ({
   recastOf: TEN,
   fixed: { global: mudras * 0.5 + 1.5, cast: mudras * 0.5 },
+  lock: 0.8,
   ...spec,
   when: [{ status: "kassatsu", free: true, damage: 1.3 }],
   requires: [...(spec.requires || []), { status: "tenChiJin", not: true }],
@@ -45,6 +47,7 @@ const tcj = (stacks: number, spec: ActionSpec): ActionSpec => ({
   fixed: { global: stacks === 1 ? 1.5 : 1 },
   requires: [{ status: "tenChiJin", stacks }],
   consume: ["tenChiJin"],
+  lock: 0.8,
   ...spec,
 });
 
