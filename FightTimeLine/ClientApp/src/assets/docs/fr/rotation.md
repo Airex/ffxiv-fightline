@@ -1,6 +1,6 @@
 # Planificateur de rotation
 
-Le planificateur de rotation est une page à part, distincte des plans. Vous construisez la rotation d'un job en mettant ses capacités dans l'ordre, et la page la joue : quand chaque capacité commence, ce qu'elle inflige, quels statuts et quelles jauges elle laisse, et ce qui ne va pas. Il fonctionne pour les quatre tanks au niveau 100 : **Paladin, Guerrier, Chevalier Noir et Pistosabreur**. Les autres jobs suivront.
+Le planificateur de rotation est une page à part, distincte des plans. Vous construisez la rotation d'un job en mettant ses capacités dans l'ordre, et la page la joue : quand chaque capacité commence, ce qu'elle inflige, quels statuts et quelles jauges elle laisse, et ce qui ne va pas. Il fonctionne au niveau 100 pour les quatre tanks et les six DPS de mêlée : **Paladin, Guerrier, Chevalier Noir, Pistosabreur, Moine, Chevalier dragon, Ninja, Samouraï, Faucheur et Rôdeur vipère**. Les autres jobs suivront.
 
 Ouvrez-le depuis la page d'accueil avec **Planificateur de rotation** (touche `R`).
 
@@ -19,12 +19,13 @@ Ouvrez-le depuis la page d'accueil avec **Planificateur de rotation** (touche `R
 - **Après le pull**, c'est l'**ordre** des capacités qui compte. Vous ne réglez pas leurs temps : chacune commence dès que le jeu le permet.
 - **Avant le pull**, c'est le **temps** qui compte. Déposez une capacité à gauche de *Pull*, faites-la glisser pour la déplacer, ou sélectionnez-la et saisissez les secondes dans le panneau latéral.
 - **Déplacez** une capacité en la faisant glisser. **Retirez-la** avec `Delete`, en la ramenant sur la barre, ou avec **Supprimer** dans le panneau latéral.
-- Certaines capacités ont un interrupteur dans le panneau latéral. Pour *Nuit noirissime*, il dit si le bouclier se brise, ce qui donne Arts ténébreux.
-- **Partir de l'ouverture habituelle** remplit une rotation vide avec l'ouverture courante du job.
+- Certaines capacités ont un interrupteur dans le panneau latéral. Pour *Nuit noirissime*, il dit si le bouclier se brise, ce qui donne Arts ténébreux. Pour une technique d'arme qui inflige plus de dos ou de flanc, il dit si elle a touché de ce côté : c'est le cas tant que vous ne le désactivez pas.
+- **Partir de l'ouverture habituelle** remplit une rotation vide avec l'ouverture courante du job. Un job qui en a plusieurs (Moine, Ninja) les liste sous **Partir d'une ouverture**.
 
 ## Les règles du jeu
 
-- **Un GCD n'est jamais retardé.** Une capacité n'est intercalée que si son animation est terminée quand la technique d'arme suivante peut commencer. **Deux capacités tiennent donc entre deux GCD**, ou un médicament et une capacité. Une troisième est marquée en rouge et laissée de côté, elle ne repousse pas le GCD. *Blocage d'animation*, sous **Combat et statistiques**, règle la durée d'une capacité.
+- **Un GCD n'est jamais retardé.** Une capacité n'est intercalée que si son animation est terminée quand la technique d'arme suivante peut commencer. **Deux capacités tiennent donc entre deux GCD**, et un médicament compte pour l'une d'elles. Une troisième est marquée en rouge et laissée de côté, elle ne repousse pas le GCD. *Blocage d'animation*, sous **Combat et statistiques**, règle la durée d'une capacité.
+- Tous les GCD ne durent pas 2,5 secondes. Ceux du Moine et du Ninja sont plus courts par un trait, Fûka et Vélocité les raccourcissent tant qu'ils durent, et certaines techniques d'arme ont leur propre durée : les fauchages d'un Faucheur sous Linceul du lémure 1,5 seconde, un ninjutsu avec ses mudrâs 2 à 3. La piste dessine chacune à sa longueur.
 - Une capacité en recharge attend, tant qu'elle tient encore avant le prochain GCD. Sinon, elle est marquée et laissée de côté.
 - Une technique d'arme à laquelle il manque une jauge ou un statut est marquée et laissée de côté, de même qu'une capacité utilisée sans ce qu'il lui faut.
 - Les **avertissements** signalent ce qui coûte des dégâts sans être une erreur : une technique d'arme hors de son combo, une jauge qui dépasse son maximum, un statut comme Ténèbres intérieures qui est tombé.
@@ -62,6 +63,7 @@ Les buffs qui augmentent vos dégâts sont sur la piste, dans les lignes sous **
 
 - **Améliorer** garde votre rotation et essaie de petits changements : une capacité quelques places plus tôt ou plus tard, une capacité de dégâts ou le médicament là où il y a de la place, une technique d'arme à la place d'une autre, une étape inutilisable retirée. Un changement reste quand les dégâts augmentent, et la liste des changements est affichée. Les défenses restent où vous les avez mises. Le tout s'annule en une fois.
 - **Remplir** ajoute des capacités après celles qui sont là, jusqu'au temps indiqué pour l'ouverture ou sur la durée indiquée pour la boucle. Il essaie les techniques d'arme du job et leurs weaves, un GCD à la fois, et garde les meilleures lignes. Il place aussi le médicament et n'ajoute jamais de défense.
+- Une boucle écrite par Remplir peut sortir plus courte ou plus longue de quelques GCD que demandé. Les dix techniques d'arme d'un Chevalier dragon n'entrent pas un nombre entier de fois dans deux minutes, et une boucle qui finit au milieu d'un combo ne pourrait pas recommencer. Quand rien ne se répète tel quel, Remplir déplace les premiers passages dans l'ouverture et boucle ce qui suit.
 
 Les deux cherchent, ils ne prouvent rien : le résultat est une bonne rotation, pas toujours la meilleure. Ils suivent le combat que vous avez réglé : ajoutez d'abord les buffs du groupe.
 
@@ -77,9 +79,17 @@ Les deux cherchent, ils ne prouvent rien : le résultat est une bonne rotation,
 
 ## Ce que les modèles laissent de côté
 
-- Un médicament prend environ 1,1 seconde avant la capacité suivante, une capacité 0,65 seconde sauf si vous le changez.
+- Une capacité prend 0,65 seconde avant la suivante sauf si vous le changez, un médicament aussi.
 - Les statistiques par défaut correspondent à peu près à un équipement de niveau d'objet 790 sans matéria. Saisissez les vôtres.
 - **Chevalier Noir.** Nuit noirissime donne Arts ténébreux 2 secondes après son utilisation, si vous dites que le bouclier se brise. Le moment réel dépend du boss. Les coups d'Ombre vivante arrivent 6,8 secondes après son utilisation, puis toutes les 2,2 secondes. Ils prennent le médicament qui était actif à ce moment-là, mais pas Ténèbres intérieures.
 - **Paladin.** Les PM ne sont pas comptés : un Paladin n'en manque pas dans une rotation normale, donc rien n'en manque ici.
 - **Guerrier.** Tant que Chaos naissant est actif, le jeu affiche Chaos intérieur à la place de Sape-fendeur : Sape-fendeur est alors inutilisable. Chaque Sape-fendeur utilisé sur une charge de Relâchement bestial compte pour Trépidation bestiale : le troisième le permet.
 - **Pistosabreur.** Cartouche de sang permet à la jauge de contenir 6 cartouches pendant 30 secondes. Ce qui dépasse 3 à la fin est perdu.
+- **Positionnels.** Une technique d'arme touche de son côté tant que son étape ne dit pas qu'elle a manqué. Vrai Nord est dans la barre et ne change rien ici.
+- **Votre propre buff de groupe.** Litanie combattante, Fraternité, Dokumori et Cercle arcanique sont des capacités de votre rotation quand vous jouez leur job. Vous les placez vous-même, et elles ne sont pas proposées sous Buffs de groupe.
+- **Chevalier dragon.** Les sauts durent plus longtemps que les autres capacités : Grand saut et Piqué du dragon 0,8 seconde, Plongeon céleste 1,5, si bien que rien ne tient à côté de Plongeon céleste.
+- **Moine.** En jeu, un chakra s'ouvre par hasard. Ici, une technique d'arme ouvre la part de chakra que donne sa chance de coup critique : la jauge se remplit donc par fractions. Sous Fraternité, le groupe ajoute un demi-chakra par seconde, ce qui correspond à un groupe de huit. Le combat commence avec cinq. Les ouvertures contiennent Glissement de posture avant le pull, dont Tacle du dragon a besoin, et Chakra interdit dès que cinq chakras sont ouverts. Révolution céleste ouvre toujours le Nadi lunaire.
+- **Ninja.** Un ninjutsu est une seule étape qui contient ses mudrâs, et la vitesse ne le raccourcit pas. Les trois ninjutsu de Ten Chi Jin sont des étapes à part. L'ombre de Bunshin inflige ses dégâts avec vos propres buffs.
+- **Samouraï.** Mokusô et le Kenki gagné en étant touché sous Tengentsû ne sont pas comptés.
+- **Faucheur.** Moisson abondante compte sur les huit degrés d'Offrande à la Mort, six secondes après Cercle arcanique. Semence d'âmes n'a pas de temps d'incantation avant le pull.
+- **Rôdeur vipère.** Anneaux de l'effroi lance un GCD de 3 secondes, comme les Anneaux qui suivent.

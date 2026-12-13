@@ -1,6 +1,6 @@
 # Rotationsplaner
 
-Der Rotationsplaner ist eine eigene Seite, getrennt von den Plänen. Du baust die Rotation eines Jobs, indem du seine Fähigkeiten in eine Reihenfolge bringst, und die Seite spielt sie durch: wann jede Fähigkeit beginnt, wie viel Schaden sie macht, welche Status und Balken sie hinterlässt und was schiefgeht. Es gibt ihn für die vier Tanks auf Stufe 100: **Paladin, Krieger, Dunkelritter und Revolverklinge**. Die anderen Jobs folgen.
+Der Rotationsplaner ist eine eigene Seite, getrennt von den Plänen. Du baust die Rotation eines Jobs, indem du seine Fähigkeiten in eine Reihenfolge bringst, und die Seite spielt sie durch: wann jede Fähigkeit beginnt, wie viel Schaden sie macht, welche Status und Balken sie hinterlässt und was schiefgeht. Es gibt ihn auf Stufe 100 für die vier Tanks und die sechs Nahkampf-DPS: **Paladin, Krieger, Dunkelritter, Revolverklinge, Mönch, Dragoon, Ninja, Samurai, Schnitter und Viper**. Die anderen Jobs folgen.
 
 Öffne ihn auf der Startseite mit **Rotationsplaner** (Taste `R`).
 
@@ -19,12 +19,13 @@ Der Rotationsplaner ist eine eigene Seite, getrennt von den Plänen. Du baust di
 - **Nach dem Pull** zählt die **Reihenfolge** der Fähigkeiten. Ihre Zeiten legst du nicht fest: Jede beginnt, sobald das Spiel es erlaubt.
 - **Vor dem Pull** zählt die **Zeit**. Lege eine Fähigkeit links von *Pull* ab, ziehe sie, um sie zu verschieben, oder wähle sie aus und trage die Sekunden in der Seitenleiste ein.
 - **Verschiebe** eine Fähigkeit durch Ziehen. **Entferne** sie mit `Delete`, indem du sie zurück auf die Leiste ziehst, oder mit **Entfernen** in der Seitenleiste.
-- Manche Fähigkeiten haben einen Schalter in der Seitenleiste. Bei *Schwärzeste Nacht* ist es, ob der Schild bricht, was Dunkle Künste gibt.
-- **Mit dem üblichen Opener beginnen** füllt eine leere Rotation mit dem gängigen Opener des Jobs.
+- Manche Fähigkeiten haben einen Schalter in der Seitenleiste. Bei *Schwärzeste Nacht* ist es, ob der Schild bricht, was Dunkle Künste gibt. Bei einer Waffenfertigkeit, die von hinten oder von der Flanke mehr Schaden macht, ist es, ob sie von dieser Seite getroffen hat: Das tut sie, solange du den Schalter nicht ausschaltest.
+- **Mit dem üblichen Opener beginnen** füllt eine leere Rotation mit dem gängigen Opener des Jobs. Ein Job mit mehreren (Mönch, Ninja) listet sie unter **Mit einem Opener beginnen** auf.
 
 ## Die Regeln, nach denen gespielt wird
 
-- **Ein GCD wird nie verzögert.** Eine Fähigkeit wird nur dazwischengeschoben, wenn ihre Animation vorbei ist, sobald die nächste Waffenfertigkeit beginnen kann. Also **passen zwei Fähigkeiten zwischen zwei GCDs**, oder eine Arznei und eine. Eine dritte wird rot markiert und ausgelassen, sie schiebt den GCD nicht nach hinten. *Animationssperre* unter **Kampf und Werte** legt fest, wie lange eine Fähigkeit dauert.
+- **Ein GCD wird nie verzögert.** Eine Fähigkeit wird nur dazwischengeschoben, wenn ihre Animation vorbei ist, sobald die nächste Waffenfertigkeit beginnen kann. Also **passen zwei Fähigkeiten zwischen zwei GCDs**, und eine Arznei zählt als eine davon. Eine dritte wird rot markiert und ausgelassen, sie schiebt den GCD nicht nach hinten. *Animationssperre* unter **Kampf und Werte** legt fest, wie lange eine Fähigkeit dauert.
+- Nicht jeder GCD dauert 2,5 Sekunden. Bei Mönch und Ninja ist er durch ein Merkmal kürzer, Fuka und Vipernhatz verkürzen ihn, solange sie aktiv sind, und manche Waffenfertigkeiten haben eine eigene Dauer: die Mäher eines Schnitters unter Lemurenschleier 1,5 Sekunden, ein Ninjutsu mit seinen Mudras 2 bis 3. Die Spur zeichnet jede so lang, wie sie ist.
 - Eine Fähigkeit, deren Abklingzeit noch läuft, wartet darauf, solange sie noch vor den nächsten GCD passt. Wenn nicht, wird sie markiert und ausgelassen.
 - Eine Waffenfertigkeit, der ein Balken oder ein Status fehlt, wird markiert und ausgelassen, ebenso eine Fähigkeit ohne das, was sie braucht.
 - **Warnungen** nennen, was Schaden kostet, ohne falsch zu sein: eine Waffenfertigkeit außerhalb ihrer Kombo, ein Balken über seinem Maximum, ein Status wie Dunkle Seite, der ausgelaufen ist.
@@ -62,6 +63,7 @@ Buffs, die deinen Schaden erhöhen, liegen auf der Spur, in den Zeilen unter **G
 
 - **Verbessern** behält deine Rotation und probiert kleine Änderungen: eine Fähigkeit ein paar Plätze früher oder später, eine Schadensfähigkeit oder die Arznei, wo eine passt, eine Waffenfertigkeit statt einer anderen, ein nicht nutzbarer Schritt wird entfernt. Eine Änderung bleibt, wenn der Schaden steigt, und alle Änderungen werden aufgelistet. Defensiv-Cooldowns bleiben, wo du sie hingelegt hast. Es ist ein einziger Schritt zum Rückgängigmachen.
 - **Auffüllen** fügt Fähigkeiten nach den vorhandenen hinzu, bis zu der Zeit, die du für den Opener angibst, oder der Länge für die Schleife. Es probiert die Waffenfertigkeiten des Jobs und ihre Weaves, einen GCD nach dem anderen, und behält die besten Linien. Auch die Arznei wird platziert, Defensiv-Cooldowns nie.
+- Eine Schleife, die Auffüllen schreibt, kann ein paar GCDs kürzer oder länger werden als verlangt. Die zehn Waffenfertigkeiten eines Dragoons passen nicht ganzzahlig in zwei Minuten, und eine Schleife, die mitten in einer Kombo endet, könnte nicht neu beginnen. Wo sich nichts unverändert wiederholt, verschiebt Auffüllen die ersten Durchläufe in den Opener und wiederholt, was danach kommt.
 
 Beide suchen, sie beweisen nichts: Das Ergebnis ist eine gute Rotation, nicht immer die beste. Sie richten sich nach dem Kampf, den du eingestellt hast, füge also zuerst die Buffs der Gruppe hinzu.
 
@@ -77,9 +79,17 @@ Beide suchen, sie beweisen nichts: Das Ergebnis ist eine gute Rotation, nicht im
 
 ## Was die Modelle auslassen
 
-- Eine Arznei braucht etwa 1,1 Sekunden bis zur nächsten Fähigkeit, eine Fähigkeit 0,65 Sekunden, wenn du es nicht änderst.
+- Eine Fähigkeit braucht 0,65 Sekunden bis zur nächsten, wenn du es nicht änderst, eine Arznei ebenso.
 - Die voreingestellten Werte entsprechen etwa Ausrüstung der Gegenstandsstufe 790 ohne Materia. Trage deine eigenen ein.
 - **Dunkelritter.** Schwärzeste Nacht gibt Dunkle Künste 2 Sekunden nach dem Einsatz, wenn du sagst, dass der Schild bricht. Wann er wirklich bricht, hängt vom Boss ab. Die Treffer von Schattenschemen kommen 6,8 Sekunden nach dem Einsatz und dann alle 2,2 Sekunden. Sie nehmen die Arznei mit, die beim Einsatz aktiv war, aber nicht Dunkle Seite.
 - **Paladin.** MP werden nicht gezählt: Einem Paladin gehen sie in einer normalen Rotation nicht aus, also fehlen sie hier nie.
 - **Krieger.** Solange Saat des Chaos aktiv ist, zeigt das Spiel Inneres Chaos an der Stelle von Niedermähen, also ist Niedermähen dann nicht nutzbar. Jedes Niedermähen auf einem Stapel von Urbefreiung zählt für Urbeben: Das dritte erlaubt es.
 - **Revolverklinge.** Blutpatronen lässt den Balken 30 Sekunden lang 6 Patronen fassen. Was am Ende über 3 liegt, geht verloren.
+- **Positionsangriffe.** Eine Waffenfertigkeit trifft von ihrer Seite, solange ihr Schritt nicht sagt, dass sie verfehlt hat. Neuausrichtung steht in der Leiste und ändert hier nichts.
+- **Dein eigener Gruppen-Buff.** Litanei der Schlacht, Bruderschaft, Dokumori und Arkaner Kreis sind Fähigkeiten deiner Rotation, wenn du ihren Job spielst. Du platzierst sie selbst, und unter Gruppen-Buffs werden sie nicht angeboten.
+- **Dragoon.** Die Sprünge dauern länger als andere Fähigkeiten: Hochsprung und Wyrmodem 0,8 Sekunden, Sternensturz 1,5, sodass neben Sternensturz nichts passt.
+- **Mönch.** Im Spiel öffnet sich ein Chakra zufällig. Hier öffnet eine Waffenfertigkeit den Anteil eines Chakras, den ihre Chance auf einen kritischen Treffer ergibt, der Balken füllt sich also in Bruchteilen. Unter Bruderschaft gibt die Gruppe ein halbes Chakra pro Sekunde, was einer Gruppe von acht entspricht. Der Kampf beginnt mit fünf. Die Opener enthalten Formwechsel vor dem Pull, den Drachentritt braucht, und Verbotenes Chakra, sobald fünf Chakren offen sind. Neuordnung der Himmel öffnet immer das Mondnadi.
+- **Ninja.** Ein Ninjutsu ist ein Schritt mit seinen Mudras darin, und Tempo verkürzt es nicht. Die drei Ninjutsu von Ten Chi Jin sind eigene Schritte. Der Schatten von Doppeltes Ich macht seinen Schaden mit deinen eigenen Buffs.
+- **Samurai.** Meditieren und Kenki durch Treffer unter Tengentsu werden nicht gezählt.
+- **Schnitter.** Große Mahd rechnet mit allen acht Stapeln Totenopfer, sechs Sekunden nach Arkaner Kreis. Seelensaat hat vor dem Pull keine Wirkzeit.
+- **Viper.** Harter Otterngriff startet einen GCD von 3 Sekunden, wie die Griffe danach.

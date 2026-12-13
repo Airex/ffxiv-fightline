@@ -1,6 +1,6 @@
 # Rotation planner
 
-The rotation planner is a page of its own, apart from plans. You build the rotation of one job by putting its abilities in order, and the page plays it: when each ability starts, what it deals, which statuses and gauges it leaves, and what goes wrong. It works for the four tanks at level 100: **Paladin, Warrior, Dark Knight and Gunbreaker**. The other jobs follow.
+The rotation planner is a page of its own, apart from plans. You build the rotation of one job by putting its abilities in order, and the page plays it: when each ability starts, what it deals, which statuses and gauges it leaves, and what goes wrong. It works at level 100 for the four tanks and the six melee DPS: **Paladin, Warrior, Dark Knight, Gunbreaker, Monk, Dragoon, Ninja, Samurai, Reaper and Viper**. The other jobs follow.
 
 Open it from the home page with **Rotation planner** (key `R`).
 
@@ -19,12 +19,13 @@ Open it from the home page with **Rotation planner** (key `R`).
 - **After the pull** abilities go by their **order**. You do not set their times: each starts as soon as the game allows.
 - **Before the pull** abilities go by **time**. Drop one to the left of *Pull*, drag it to move it, or select it and type the seconds in the side panel.
 - **Move** an ability by dragging it. **Remove** it with `Delete`, by dragging it back onto the bar, or with **Remove** in the side panel.
-- Some abilities have a switch in the side panel. For *The Blackest Night* it is whether the shield breaks, which gives Dark Arts.
-- **Start from the usual opener** fills an empty rotation with the job's common opener.
+- Some abilities have a switch in the side panel. For *The Blackest Night* it is whether the shield breaks, which gives Dark Arts. For a weaponskill that deals more from the rear or the flank it is whether it hit from that side: it does unless you switch it off.
+- **Start from the usual opener** fills an empty rotation with the job's common opener. A job with several (Monk, Ninja) lists them under **Start from an opener**.
 
 ## The rules it plays by
 
-- **A GCD is never delayed.** An ability is woven only if its animation is over when the next weaponskill can start. So **two abilities fit between two GCDs**, or a potion and one. A third is marked in red and left out, it does not push the GCD back. *Animation lock* under **Fight and stats** sets how long an ability takes.
+- **A GCD is never delayed.** An ability is woven only if its animation is over when the next weaponskill can start. So **two abilities fit between two GCDs**, and a potion counts as one of them. A third is marked in red and left out, it does not push the GCD back. *Animation lock* under **Fight and stats** sets how long an ability takes.
+- Not every GCD is 2.5 seconds. A Monk's and a Ninja's are shorter by a trait, Fuka and Swiftscaled shorten them while they last, and some weaponskills take a time of their own: a Reaper's reapings 1.5 seconds, a Ninja's ninjutsu 2 to 3 with its mudras. The track draws each as long as it is.
 - An ability on its recast waits for it as long as it still fits before the next GCD. If it does not, it is marked and left out.
 - A weaponskill that needs a gauge or a status it does not have is marked and left out, and so is an ability used without what it needs.
 - **Warnings** tell what costs damage without being wrong: a weaponskill used out of its combo, gauge lost over its cap, a status such as Darkside that dropped.
@@ -62,6 +63,7 @@ Buffs that raise your damage are on the track, in the lanes under **Party buffs*
 
 - **Improve** keeps your rotation and tries small changes: an ability a few places earlier or later, a damage ability or the potion where one fits, one weaponskill for another, a step that cannot be used taken out. It keeps a change when the damage goes up, and lists what it changed. Defensives stay where you put them. It is one step to undo.
 - **Fill** adds abilities after the ones that are there, up to the time you give for the opener or the length you give for the loop. It tries the job's weaponskills and weaves one GCD at a time and keeps the best lines. It places the potion too, and never adds a defensive.
+- A loop that Fill writes may come out a few GCDs shorter or longer than you asked. A Dragoon's ten weaponskills do not go into two minutes a whole number of times, and a loop that ends in the middle of a combo could not start again. Where nothing repeats as it is, Fill moves the first passes into the opener and loops what follows.
 
 Both search, they do not prove: the result is a good rotation, not always the best one. They follow the fight you set, so add the party's buffs first.
 
@@ -77,9 +79,17 @@ Both search, they do not prove: the result is a good rotation, not always the be
 
 ## What the models leave out
 
-- A potion takes about 1.1 seconds before the next ability, an ability 0.65 seconds unless you change it.
+- An ability takes 0.65 seconds before the next one unless you change it, and so does a potion.
 - The default stats are about what item level 790 gear gives without materia. Enter your own.
 - **Dark Knight.** The Blackest Night gives Dark Arts 2 seconds after its use, if you say the shield breaks. When it really breaks depends on the boss. Living Shadow's hits come 6.8 seconds after its use and then every 2.2 seconds. They take the potion that was up when it was used, and not Darkside.
 - **Paladin.** MP is not counted: a Paladin does not run out in a normal rotation, so nothing is ever short of it here.
 - **Warrior.** While Nascent Chaos is up the game shows Inner Chaos in place of Fell Cleave, so Fell Cleave cannot be used then. Each Fell Cleave used on a stack of Inner Release counts toward Primal Wrath: the third allows it.
 - **Gunbreaker.** Bloodfest lets the gauge hold 6 cartridges for 30 seconds. What is over 3 when it ends is lost.
+- **Positionals.** A weaponskill hits from its side unless its step says it missed. True North is on the bar and changes nothing here.
+- **Your own party buff.** Battle Litany, Brotherhood, Dokumori and Arcane Circle are abilities of your rotation when you play their job. You place them yourself, and they are not offered under Party buffs.
+- **Dragoon.** The jumps take longer than other abilities: High Jump and Dragonfire Dive 0.8 seconds, Stardiver 1.5, so nothing fits beside Stardiver.
+- **Monk.** In the game a chakra opens by chance. Here a weaponskill opens the part of one that its critical hit chance gives, so the gauge fills by fractions. Under Brotherhood the party adds half a chakra a second, which is a party of eight. The fight starts with five. The openers have Form Shift before the pull, which Dragon Kick needs, and the Forbidden Chakra whenever five chakra are open. Celestial Revolution always opens the Lunar Nadi.
+- **Ninja.** A ninjutsu is one step with its mudras in it, and speed does not shorten it. The three ninjutsu of Ten Chi Jin are steps of their own. The shadow of Bunshin deals its damage with your own buffs.
+- **Samurai.** Meditate, and Kenki from being hit under Tengentsu, are not counted.
+- **Reaper.** Plentiful Harvest counts on all eight stacks of Immortal Sacrifice, six seconds after Arcane Circle. Soulsow has no cast time before the pull.
+- **Viper.** Vicewinder starts a GCD of 3 seconds, like the Coils after it.
