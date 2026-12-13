@@ -24,7 +24,25 @@ npm run rotation:data -- DRK   # one job
 Run it after a game patch, look at the diff of the JSON files, and run the specs: they compare
 the hand-made models with the tooltips and fail where a potency, a cost or a duration changed.
 
+## Looking things up
+
+`lookup.mjs` reads what a model needs and the data file does not hold:
+
+```sh
+npm run rotation:lookup -- actions DRG            # every action of the data file with its tooltip
+npm run rotation:lookup -- traits DRG             # the traits: what level 100 changes
+npm run rotation:lookup -- status "Power Surge"   # Status rows by name: id, stacks, text
+npm run rotation:lookup -- names 25773            # a tooltip in de, fr, ja and cn: the name of a gauge
+npm run rotation:lookup -- job DRG                # the modifier of the main stat
+npm run rotation:lookup -- weapon "Lancer's Arm"  # auto-attack delay and weapon damage
+```
+
 ## Adding a job
+
+With Claude Code a job is added in two roles, set up in `.claude` at the repository root: the
+`rotation-job` skill plans the job's model in the main session and reviews the result, and the
+`rotation-job-builder` subagent builds it from that plan. By hand the steps are the same.
+
 
 A job needs three things:
 
@@ -33,12 +51,24 @@ A job needs three things:
    Then run this script.
 2. Its model, `src/core/Rotation/jobs/<JOB>.ts`: what the tooltips say in words. Potency and
    combo potency, what an action costs, needs, gives and grants, its gauges and statuses.
-   The four tanks are the examples (`PLD.ts` for cast times and potency that changes with a
-   status, `WAR.ts` for sure critical hits and recasts that get shorter, `GNB.ts` for
-   weaponskills with a recast of their own), and `model.ts` documents every field. Give the job
-   its usual opener as `example`: a spec plays it and fails if a step cannot be used. What the tooltips leave out
-   (how much MP "Restores MP" is, when a pet hits) comes from the community's sim work; say so
-   in the file's header.
+   `model.ts` documents every field, and the jobs that are there are the examples:
+   - the tanks: `PLD.ts` for cast times and potency that changes with a status, `WAR.ts` for
+     sure critical hits and recasts that get shorter, `GNB.ts` for weaponskills with a recast
+     of their own;
+   - `DRG.ts` for positionals, combos the game data ties to a lower level's action
+     (`comboFrom`, `comboAs`), and a party buff the job gives itself (`party`);
+   - `SAM.ts` for a status that shortens the global cooldown (`haste`), gauges emptied
+     together (`spend`), and a trait that changed a cast time or a recast (`cast`, `recast`);
+   - `MNK.ts` for a job without combos: forms (`group`, a requirement of `any`), a gauge that
+     adds potency when it is there (`bonus`), and a gauge that fills by chance (`onCritical`);
+   - `NIN.ts` for an action that is several presses in one step (`fixed`, `recastOf`);
+   - `RPR.ts` for gauges that exist only under a status (`needs`);
+   - `VPR.ts` for what the game shows after an action, once (`readies`, `needsReady`).
+
+   Give the job its usual openers as `openers` (one is enough; a job with several names each):
+   a spec plays them and fails if a step cannot be used. What the tooltips leave out (how much
+   MP "Restores MP" is, when a pet hits, how long a jump locks you) comes from the community's
+   sim work; say so in the file's header.
 3. A line in `LOADERS` of `src/core/Rotation/jobs/index.ts`, and a spec like `DRK.spec.ts` for
    what `jobs.spec.ts` does not check for every job (statuses, costs, requirements).
 
