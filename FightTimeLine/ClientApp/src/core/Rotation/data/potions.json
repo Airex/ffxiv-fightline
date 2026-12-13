@@ -1,0 +1,70 @@
+[
+  {
+    "id": 49234,
+    "name": {
+      "en": "Grade 4 Gemdraught of Strength",
+      "de": "Juwelenremedium der Stärke IV",
+      "fr": "Philtre prodigieux de force IV",
+      "ja": "剛力の宝薬G4",
+      "cn": "Grade 4 Gemdraught of Strength"
+    },
+    "stat": "Strength",
+    "itemLevel": 770,
+    "status": 49,
+    "duration": 30,
+    "percent": 10,
+    "max": 541,
+    "recast": 270
+  },
+  {
+    "id": 45995,
+    "name": {
+      "en": "Grade 3 Gemdraught of Strength",
+      "de": "Juwelenremedium der Stärke III",
+      "fr": "Philtre prodigieux de force III",
+      "ja": "剛力の宝薬G3",
+      "cn": "Grade 3 Gemdraught of Strength"
+    },
+    "stat": "Strength",
+    "itemLevel": 740,
+    "status": 49,
+    "duration": 30,
+    "percent": 10,
+    "max": 461,
+    "recast": 270
+  },
+  {
+    "id": 44162,
+    "name": {
+      "en": "Grade 2 Gemdraught of Strength",
+      "de": "Juwelenremedium der Stärke II",
+      "fr": "Philtre prodigieux de force II",
+      "ja": "剛力の宝薬G2",
+      "cn": "Grade 2 Gemdraught of Strength"
+    },
+    "stat": "Strength",
+    "itemLevel": 710,
+    "status": 49,
+    "duration": 30,
+    "percent": 10,
+    "max": 392,
+    "recast": 270
+  },
+  {
+    "id": 44157,
+    "name": {
+      "en": "Grade 1 Gemdraught of Strength",
+      "de": "Juwelenremedium der Stärke I",
+      "fr": "Philtre prodigieux de force I",
+      "ja": "剛力の宝薬",
+      "cn": "Grade 1 Gemdraught of Strength"
+    },
+    "stat": "Strength",
+    "itemLevel": 690,
+    "status": 49,
+    "duration": 30,
+    "percent": 10,
+    "max": 351,
+    "recast": 270
+  }
+]
