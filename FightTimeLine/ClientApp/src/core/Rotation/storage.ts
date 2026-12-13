@@ -1,5 +1,6 @@
 import { defaultSettings, PrepullStep, RotationDoc, RotationJob, RotationSettings, RotationStats, RotationStep } from "./model";
 import { cleanCustomBuff, isCustom, partyBuff } from "./partyBuffs";
+import { isObject, MAX_NAME, numberOr } from "./library";
 
 /*
   Keeping and sharing rotations.
@@ -8,22 +9,20 @@ import { cleanCustomBuff, isCustom, partyBuff } from "./partyBuffs";
   small, its settings only where they differ from the defaults. Nothing goes to the server.
   A link can come from anyone, so whatever is read goes through `cleanRotation` first, which
   keeps only what a rotation can hold, within sane limits.
+  The browser's list of rotations is in `library.ts`, passed on from here.
 */
 
-/** Where the rotations of this browser are kept. */
-export const ROTATIONS_KEY = "rotations";
+export {
+  loadLibrary, MAX_NAME, newId, readLibrary, ROTATIONS_KEY, saveLibrary, withoutSaved, withSaved,
+} from "./library";
+export type { RotationLibrary, RotationStore, SavedRotation } from "./library";
 
 export const MAX_STEPS = 3000;
 export const MAX_PREPULL = 20;
-export const MAX_NAME = 80;
 export const MIN_FIGHT = 10;
 export const MAX_FIGHT = 1800;
 /** How long before the pull an action can be placed. */
 export const MAX_PREPULL_TIME = 30;
-
-const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
-const numberOr = (v: unknown, fallback: number, min: number, max: number): number =>
-  typeof v === "number" && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : fallback;
 
 function cleanStep(raw: unknown, job: RotationJob): RotationStep | null {
   // an id the job does not have is kept (the page marks it), a value that is no id is not
@@ -223,68 +222,4 @@ export function unpackRotation(text: string, job: RotationJob): RotationDoc | nu
     .map((p, i) => ({ a: packed.t[p[0]], at: typeof p[1] === "number" ? p[1] / 100 : -1, o: isObject(packed.o) ? packed.o[-1 - i] : undefined }));
   const settings = { ...defaultSettings(job), ...(isObject(packed.x) ? packed.x : {}) };
   return cleanRotation({ name: packed.n, steps, prepull, loopStart: packed.l, settings }, job);
-}
-
-// ---------------------------------------------------------------- the browser's list
-
-export interface SavedRotation {
-  id: string;
-  name: string;
-  job: string;
-  /** When it was last saved, in milliseconds since 1970. */
-  modified: number;
-  doc: RotationDoc;
-}
-
-export interface RotationLibrary {
-  version: 1;
-  items: SavedRotation[];
-}
-
-/** The part of the local storage the list needs. */
-export interface RotationStore {
-  getObject<T>(key: string): T;
-  setObject(key: string, value: object): void;
-}
-
-export function newId(): string {
-  const c = (globalThis as { crypto?: { randomUUID?: () => string } }).crypto;
-  return c?.randomUUID ? c.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
-}
-
-/** The list as stored, whatever is stored: an entry that cannot be read is left out. */
-export function readLibrary(raw: unknown): RotationLibrary {
-  if (!isObject(raw) || !Array.isArray(raw.items)) {
-    return { version: 1, items: [] };
-  }
-  const items = raw.items
-    .filter(isObject)
-    .filter((i) => typeof i.id === "string" && typeof i.job === "string" && isObject(i.doc))
-    .map((i) => ({
-      id: i.id as string,
-      name: typeof i.name === "string" ? i.name.slice(0, MAX_NAME) : "",
-      job: i.job as string,
-      modified: numberOr(i.modified, 0, 0, Number.MAX_SAFE_INTEGER),
-      // cleaned against its job when it is opened
-      doc: i.doc as unknown as RotationDoc,
-    }));
-  return { version: 1, items };
-}
-
-export function loadLibrary(store: RotationStore): RotationLibrary {
-  return readLibrary(store.getObject<unknown>(ROTATIONS_KEY));
-}
-
-export function saveLibrary(store: RotationStore, library: RotationLibrary): void {
-  store.setObject(ROTATIONS_KEY, library);
-}
-
-/** The list with `doc` saved under `id`: over the entry with that id, or as a new one. Newest first. */
-export function withSaved(library: RotationLibrary, id: string, doc: RotationDoc, now = Date.now()): RotationLibrary {
-  const item: SavedRotation = { id, name: doc.name, job: doc.job, modified: now, doc };
-  return { version: 1, items: [item, ...library.items.filter((i) => i.id !== id)] };
-}
-
-export function withoutSaved(library: RotationLibrary, id: string): RotationLibrary {
-  return { version: 1, items: library.items.filter((i) => i.id !== id) };
 }

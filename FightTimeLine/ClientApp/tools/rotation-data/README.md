@@ -69,7 +69,8 @@ A job needs three things:
    a spec plays them and fails if a step cannot be used. What the tooltips leave out (how much
    MP "Restores MP" is, when a pet hits, how long a jump locks you) comes from the community's
    sim work; say so in the file's header.
-3. A line in `LOADERS` of `src/core/Rotation/jobs/index.ts`, and a spec like `DRK.spec.ts` for
+3. A line in `LOADERS` of `src/core/Rotation/jobs/index.ts`, a line in `src/core/Rotation/jobNames.ts`
+   (the home page lists the jobs from it), and a spec like `DRK.spec.ts` for
    what `jobs.spec.ts` does not check for every job (statuses, costs, requirements).
 
 Party buffs are in `src/core/Rotation/partyBuffs.ts`, with the percent, duration and recast of

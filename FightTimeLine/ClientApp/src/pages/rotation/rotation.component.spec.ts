@@ -401,6 +401,65 @@ describe("RotationComponent", () => {
     page.ngOnDestroy();
   });
 
+  /** A library of two Dark Knight rotations, the newer one first, with the older one open last. */
+  function twoSaved(data: Record<string, unknown>) {
+    const newer = { id: "newer", name: "Newer", job: "DRK", modified: 2000, doc: { ...exampleOf(job), name: "Newer" } };
+    const older = { id: "older", name: "Older", job: "DRK", modified: 1000, doc: { ...exampleOf(job), name: "Older" } };
+    data[ROTATIONS_KEY] = { version: 1, items: [newer, older] };
+    data[CURRENT_KEY] = "older";
+  }
+
+  it("starts a new rotation for the job the home page asks for, saves nothing, and takes the job out of the address", async () => {
+    window.location.hash = "#job=WAR";
+    const { page, data } = build();
+    await page.ngOnInit();
+    expect(page.job.job).toBe("WAR");
+    expect(page.isEmpty).toBe(true);
+    expect(page.id).toBeNull();
+    expect(data[ROTATIONS_KEY]).toBeUndefined();
+    expect(window.location.hash).toBe("");
+    page.ngOnDestroy();
+  });
+
+  it("opens the saved rotation the home page asks for, and takes it out of the address", async () => {
+    const made = build();
+    twoSaved(made.data);
+    made.data[CURRENT_KEY] = "newer";
+    window.location.hash = "#open=older";
+    await made.page.ngOnInit();
+    expect(made.page.doc.name).toBe("Older");
+    expect(made.page.id).toBe("older");
+    expect(made.data[CURRENT_KEY]).toBe("older");
+    expect(window.location.hash).toBe("");
+    made.page.ngOnDestroy();
+  });
+
+  it("opens the rotation open last when the home page asks for one it does not have, or for a job it does not know", async () => {
+    for (const hash of ["#open=nope", "#job=XYZ"]) {
+      const made = build();
+      twoSaved(made.data);
+      window.location.hash = hash;
+      await made.page.ngOnInit();
+      expect(made.page.doc.name).toBe("Older");
+      expect(made.page.id).toBe("older");
+      expect(made.page.failed).toBe(false);
+      expect(window.location.hash).toBe("");
+      made.page.ngOnDestroy();
+    }
+  });
+
+  it("opens a link before what the home page asks for, and leaves the link in the address", async () => {
+    const doc = { ...exampleOf(job), name: "Shared" };
+    const hash = `#r=${packRotation(doc, job)}&job=WAR`;
+    window.location.hash = hash;
+    const { page } = build();
+    await page.ngOnInit();
+    expect(page.doc).toEqual(doc);
+    expect(page.fromLink).toBe(true);
+    expect(window.location.hash).toBe(hash);
+    page.ngOnDestroy();
+  });
+
   it("changes settings as steps that can be undone", async () => {
     const { page } = await opened();
     page.loadExample();

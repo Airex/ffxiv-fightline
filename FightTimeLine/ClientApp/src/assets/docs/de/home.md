@@ -9,9 +9,18 @@ Auf der Startseite beginnst du einen Plan oder kehrst zu einem zurück. Klicke a
 | **Neuer leerer Plan** | Öffnet eine leere Zeitleiste ohne Boss und ohne Party. |
 | **Neuer Plan als Tabelle** | Öffnet einen leeren Plan in der Tabelle **Mitigation mit Fähigkeiten**, um mit einem Angriff pro Zeile zu planen. Siehe [Tabellenansichten](#tables). |
 | **Aus FFLogs importieren** | Öffnet den Import-Dialog, in dem du einen Bericht und einen Kampf auswählst. Siehe [Import aus FFLogs](#fflogs). |
-| **Rotationsplaner** | Öffnet eine eigene Seite, getrennt von den Plänen, um Opener und Schleife eines Jobs zu bauen und ihren Schaden zu sehen. Siehe [Rotationsplaner](#rotation). |
 | **Boss-Vorlagen** | Beginnt einen Plan mit einer vorbereiteten Boss-Zeitleiste. Siehe [Boss-Vorlagen](#templates). |
 | **Gespeicherten Plan öffnen** | Listet die Pläne, die in deinem Konto gespeichert sind. Dafür musst du angemeldet sein. |
+
+## Rotationsplaner
+
+Der Rotationsplaner ist ein eigenes Werkzeug, getrennt von den Plänen. Deshalb hat er auf der Startseite eine eigene Spalte, neben **Plan beginnen**. Auf einem Handy wird er nicht angezeigt.
+
+- **Planer öffnen** (Taste `R`) öffnet die Rotation, an der du zuletzt gearbeitet hast.
+- **Rotation beginnen**: Klicke auf einen Job, um den Planer mit einer neuen, leeren Rotation für ihn zu öffnen.
+- **Deine Rotationen** listet die letzten drei Rotationen, die in diesem Browser gespeichert sind. Klicke auf eine, um sie zu öffnen.
+
+Siehe [Rotationsplaner](#rotation).
 
 ## Das Suchfeld
 

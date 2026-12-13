@@ -23,6 +23,7 @@ import {
   cleanRotation, loadLibrary, MAX_NAME, newId, packedJob, packRotation, RotationLibrary, saveLibrary, SavedRotation, unpackRotation,
   withoutSaved, withSaved,
 } from "../../core/Rotation/storage";
+import { RotationMarkComponent } from "../../components/rotationMark/rotationMark.component";
 import { ToolbarComponent } from "../../components/toolbar/toolbar.component";
 import { CustomScrollDirective } from "../../helpers/customScroll.directive";
 import { localeFor } from "../../helpers/locale";
@@ -87,7 +88,7 @@ interface Tip {
   imports: [
     ToolbarComponent, RotationTrackComponent, RotationSettingsComponent, TranslatePipe, NzButtonComponent, NzWaveDirective,
     ɵNzTransitionPatchDirective, NzIconDirective, NzPopoverDirective, PopoverToggleDirective, NzSpaceCompactComponent,
-    NzSpaceCompactItemDirective, NzTooltipDirective, CustomScrollDirective,
+    NzSpaceCompactItemDirective, NzTooltipDirective, CustomScrollDirective, RotationMarkComponent,
   ],
 })
 export class RotationComponent implements OnInit, OnDestroy {
@@ -172,6 +173,24 @@ export class RotationComponent implements OnInit, OnDestroy {
           this.fromLink = true;
         }
       }
+      // from the home page: a saved rotation to open, or a job to start a new one for
+      const open = this.doc ? null : this.addressValue("open");
+      const start = this.doc ? null : this.addressValue("job");
+      if (open !== null || start !== null) {
+        this.clearAddress();
+      }
+      if (open !== null) {
+        const item = this.library.items.find((i) => i.id === open);
+        if (item && ROTATION_JOBS.includes(item.job)) {
+          const job = await loadRotationJob(item.job);
+          this.show(job, cleanRotation(item.doc, job), item.id);
+        }
+      }
+      if (!this.doc && start !== null && ROTATION_JOBS.includes(start)) {
+        // not saved until it is changed
+        const job = await loadRotationJob(start);
+        this.show(job, emptyRotation(job), null);
+      }
       if (!this.doc) {
         const current = this.library.items.find((i) => i.id === this.storage.getString(CURRENT_KEY)) ?? this.library.items[0];
         if (current && ROTATION_JOBS.includes(current.job)) {
@@ -204,6 +223,27 @@ export class RotationComponent implements OnInit, OnDestroy {
   private linkText(): string | null {
     const match = /[#&]r=([A-Za-z0-9_-]+)/.exec(globalThis.location?.hash || "");
     return match ? match[1] : null;
+  }
+
+  /** A value of the address after "#", as the home page writes it: "#open=<id>" or "#job=<JOB>". */
+  private addressValue(key: "open" | "job"): string | null {
+    const match = new RegExp(`[#&]${key}=([A-Za-z0-9_-]+)`).exec(globalThis.location?.hash || "");
+    return match ? match[1] : null;
+  }
+
+  /**
+   * Takes what the home page asked for out of the address, so a reload opens the rotation in work
+   * and not the same one again. A link's "#r=" stays: it is what the page shares.
+   */
+  private clearAddress(): void {
+    // (the browser's history: "History" in this file is the undo history)
+    const browser = globalThis as {
+      history?: { replaceState?: (data: unknown, unused: string, url: string) => void };
+      location?: { pathname: string; search: string };
+    };
+    if (browser.history?.replaceState && browser.location) {
+      browser.history.replaceState(null, "", browser.location.pathname + browser.location.search);
+    }
   }
 
   private setLanguage(lang: string): void {

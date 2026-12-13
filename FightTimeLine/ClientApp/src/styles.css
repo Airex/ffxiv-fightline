@@ -340,6 +340,19 @@ body.dark {
   --curve-shield: #e6c15a;
 }
 
+/* The rotation planner's own accent: its mark, its column on the home page and its page.
+   The ink is for text and icons drawn on the accent as a fill: white on the light violet,
+   a dark ink on the dark theme's, where white would be too faint to read. */
+:root {
+  --rotation-accent: #6d4fd8;
+  --rotation-accent-ink: #ffffff;
+}
+
+body.dark {
+  --rotation-accent: #a594ff;
+  --rotation-accent-ink: #1a1333;
+}
+
 /* frame, grid and axis: thin and quiet, so the items carry the colour */
 
 .vis-timeline {

@@ -2,7 +2,7 @@
 
 Le planificateur de rotation est une page à part, distincte des plans. Vous construisez la rotation d'un job en mettant ses capacités dans l'ordre, et la page la joue : quand chaque capacité commence, ce qu'elle inflige, quels statuts et quelles jauges elle laisse, et ce qui ne va pas. Il fonctionne au niveau 100 pour les quatre tanks, les six DPS de mêlée et les trois DPS physiques à distance : **Paladin, Guerrier, Chevalier Noir, Pistosabreur, Moine, Chevalier dragon, Ninja, Samouraï, Faucheur, Rôdeur vipère, Barde, Machiniste et Danseur**. Les autres jobs suivront.
 
-Ouvrez-le depuis la page d'accueil avec **Planificateur de rotation** (touche `R`).
+Ouvrez-le depuis sa place sur la page d'accueil : **Ouvrir le planificateur** (touche `R`), un job sous **Commencer une rotation**, ou l'une de **Vos rotations**.
 
 ## La page
 

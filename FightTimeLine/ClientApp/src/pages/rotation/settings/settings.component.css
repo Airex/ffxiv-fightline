@@ -3,6 +3,16 @@
   width: min(980px, calc(100vw - 16px));
 }
 
+/* the planner's own violet, over the blue that toolbar-panel.css gives a panel in both themes */
+.tp-panel.rs {
+  --accent: var(--rotation-accent);
+}
+
+/* a switch that is on: its knob in the ink drawn on the accent, not white (faint on the dark violet) */
+.tp-panel.rs [aria-checked="true"] > .tp-switch::after {
+  background: var(--rotation-accent-ink);
+}
+
 .rs-columns {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));

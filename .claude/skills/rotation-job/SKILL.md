@@ -49,7 +49,7 @@ Things that went wrong before, to plan around:
 
 Start the builder with the Agent tool, `subagent_type: "rotation-job-builder"`, and the plan as its prompt. If that type is not offered in this session, use `general-purpose` with `model: "opus"` and put the text of `.claude/agents/rotation-job-builder.md` before the plan.
 
-One builder at a time: jobs share files (`LOADERS`, `FILLED`, `jobs.mjs`, the help page). An engine change that several jobs need goes first, as a run of its own. While a builder works, plan the next job, and do not touch the files it is working on.
+One builder at a time: jobs share files (`LOADERS`, `jobNames.ts`, `FILLED`, `jobs.mjs`, the help page). An engine change that several jobs need goes first, as a run of its own. While a builder works, plan the next job, and do not touch the files it is working on.
 
 ## 4. Review
 

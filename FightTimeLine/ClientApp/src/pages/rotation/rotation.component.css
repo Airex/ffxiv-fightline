@@ -1,6 +1,7 @@
 /*
   The rotation planner's page. Tokens as on the home page and the toolbar panels; the track
-  itself takes the timeline's (--tl-*).
+  itself takes the timeline's (--tl-*). Its accent is the planner's own violet
+  (--rotation-accent, styles.css), in place of the blue of plans.
 */
 :host {
   --ink: #1b2233;
@@ -8,7 +9,7 @@
   --surface: #ffffff;
   --surface-sunk: #f2f4f8;
   --line: #dde2ea;
-  --accent: #1677ff;
+  --accent: var(--rotation-accent);
   --bad: #d5373c;
   --caution: #b76e00;
   --slot: #dfe4ec;
@@ -25,13 +26,51 @@
   --surface: #1f1f1f;
   --surface-sunk: #171717;
   --line: #383838;
-  --accent: #3c8ef0;
+  /* toolbar-panel.css, loaded first, sets its blue here too */
+  --accent: var(--rotation-accent);
   --bad: #ff6b6f;
   --caution: #f5b84a;
   --slot: #101010;
 }
 
 /* ---- In the toolbar ---- */
+
+/* the planner's mark and name, where a plan has its own name */
+.rp-brand {
+  align-items: center;
+  display: inline-flex;
+  flex: none;
+  gap: 8px;
+}
+
+.rp-brand-name {
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 16px;
+  font-stretch: 87.5%;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.rp-brand-sep {
+  background: var(--line);
+  flex: none;
+  height: 22px;
+  margin: 0 10px 0 12px;
+  width: 1px;
+}
+
+/* the panels are drawn in an overlay: this beats the blue that toolbar-panel.css gives them */
+.tp-panel.rp-panel {
+  --accent: var(--rotation-accent);
+}
+
+/* a switch that is on, in a panel or beside a selected step: its knob in the ink drawn on the
+   accent, not white (faint on the light violet of the dark theme) */
+.tp-panel.rp-panel [aria-checked="true"] > .tp-switch::after,
+.rp [aria-checked="true"] > .tp-switch::after {
+  background: var(--rotation-accent-ink);
+}
 
 .rp-title {
   align-items: center;
@@ -140,7 +179,27 @@
   margin-left: 10px;
 }
 
-/* on a window too narrow for the bar, the buttons keep their icons and the name gives way */
+/*
+  On a window too narrow for the bar, in three steps: the rotation's name gets shorter, then the
+  planner's name goes (still read out; the mark stays), then the buttons keep only their icons.
+*/
+@media (max-width: 1600px) {
+  .rp-name {
+    width: 150px;
+  }
+}
+
+@media (max-width: 1480px) {
+  .rp-brand-name {
+    clip-path: inset(50%);
+    height: 1px;
+    overflow: hidden;
+    position: absolute;
+    white-space: nowrap;
+    width: 1px;
+  }
+}
+
 @media (max-width: 1320px) {
   .rp-item .tp-trigger-label {
     clip-path: inset(50%);
@@ -149,10 +208,6 @@
     position: absolute;
     white-space: nowrap;
     width: 1px;
-  }
-
-  .rp-name {
-    width: 150px;
   }
 }
 
@@ -556,7 +611,7 @@
 .rp-ghost-flag {
   background: var(--accent);
   border-radius: 4px;
-  color: #fff;
+  color: var(--rotation-accent-ink);
   font-size: 12px;
   font-weight: 600;
   padding: 3px 8px;
@@ -666,7 +721,7 @@
   opacity: 0.3;
 }
 
-/* weaponskills in the red of a damage role, abilities in the blue of the accent */
+/* weaponskills in the red of a damage role, abilities in the violet of the accent */
 .on .rp-glyph .g { fill: var(--dps); }
 .on .rp-glyph .o { fill: var(--accent); }
 .on .rp-glyph .n { fill: var(--ink); opacity: 0.75; }
@@ -842,4 +897,39 @@
     height: var(--rp-side-height);
     width: auto;
   }
+}
+
+/* ---- ng-zorro's buttons, in the planner's violet ---- */
+/*
+  On the page, in the toolbar and in the panels drawn in an overlay: all carry this page's
+  attribute, but not all are inside its host, so no :host here. With that attribute, the second
+  class and :not([disabled]), these outweigh ng-zorro's own rules (three classes or attributes at
+  most) in both themes, whatever order the style sheets come in; the dark theme is a sheet of its
+  own. A disabled button stays as ng-zorro draws it. The click's wave takes the button's border.
+*/
+.ant-btn.ant-btn-primary:not([disabled]) {
+  background: var(--rotation-accent);
+  border-color: var(--rotation-accent);
+  color: var(--rotation-accent-ink);
+}
+
+.ant-btn.ant-btn-primary:not([disabled]):hover,
+.ant-btn.ant-btn-primary:not([disabled]):focus-visible {
+  background: color-mix(in srgb, var(--rotation-accent) 86%, var(--rotation-accent-ink));
+  border-color: color-mix(in srgb, var(--rotation-accent) 86%, var(--rotation-accent-ink));
+  color: var(--rotation-accent-ink);
+}
+
+.ant-btn.ant-btn-primary:not([disabled]):active {
+  background: color-mix(in srgb, var(--rotation-accent) 86%, #000);
+  border-color: color-mix(in srgb, var(--rotation-accent) 86%, #000);
+  color: var(--rotation-accent-ink);
+}
+
+/* a default button: its text and border, where ng-zorro would turn them blue */
+.ant-btn:not(.ant-btn-primary):not(.ant-btn-dangerous):not(.ant-btn-link):not(.ant-btn-text):not([disabled]):hover,
+.ant-btn:not(.ant-btn-primary):not(.ant-btn-dangerous):not(.ant-btn-link):not(.ant-btn-text):not([disabled]):focus,
+.ant-btn:not(.ant-btn-primary):not(.ant-btn-dangerous):not(.ant-btn-link):not(.ant-btn-text):not([disabled]):active {
+  border-color: var(--rotation-accent);
+  color: var(--rotation-accent);
 }

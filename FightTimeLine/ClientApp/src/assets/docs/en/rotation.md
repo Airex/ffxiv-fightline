@@ -2,7 +2,7 @@
 
 The rotation planner is a page of its own, apart from plans. You build the rotation of one job by putting its abilities in order, and the page plays it: when each ability starts, what it deals, which statuses and gauges it leaves, and what goes wrong. It works at level 100 for the four tanks, the six melee DPS and the three ranged physical DPS: **Paladin, Warrior, Dark Knight, Gunbreaker, Monk, Dragoon, Ninja, Samurai, Reaper, Viper, Bard, Machinist and Dancer**. The other jobs follow.
 
-Open it from the home page with **Rotation planner** (key `R`).
+Open it from its place on the home page: **Open the planner** (key `R`), a job under **Start a rotation**, or one of **Your rotations**.
 
 ## The page
 

@@ -1,4 +1,10 @@
 <toolbar [showHome]="true">
+  <!-- the planner's own mark and name: a tool of its own, apart from plans -->
+  <span class="rp-brand">
+    <rotation-mark></rotation-mark>
+    <span class="rp-brand-name">{{ "home.rotation" | translate }}</span>
+  </span>
+  <span class="rp-brand-sep" aria-hidden="true"></span>
   @if (doc && job) {
     <span class="rp-title">
       <!-- the job of the rotation: pressed, it starts a new rotation for another job -->

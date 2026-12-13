@@ -4,6 +4,7 @@ declare function require(id: string): any;
 const { existsSync, readdirSync } = require("fs");
 const { basename, dirname, join } = require("path");
 import { compileJob, loadRotationJob, ROTATION_JOBS } from "./index";
+import { ROTATION_JOB_NAMES } from "../jobNames";
 import { emptyRotation, JobDef, POTION, RawJob, RotationJob } from "../model";
 import { gcdTime, speedForGcd } from "../formulas";
 import { simulate } from "../simulate";
@@ -179,6 +180,10 @@ describe("rotation jobs", () => {
     const def = { job: "X", resources: [], statuses: [], actions: [{ id: 1 }] } as unknown as JobDef;
     expect(() => compileJob(def, raw, [])).toThrow("no action 1");
     expect(() => compileJob({ ...def, actions: [], statuses: [{ id: "s", raw: 5, duration: 1 }] }, raw, [])).toThrow("no status 5");
+  });
+
+  it("lists the same jobs, in the same order, for the pages that do not load the planner", () => {
+    expect(ROTATION_JOB_NAMES).toEqual(ROTATION_JOBS);
   });
 
   it("rejects a job it has no data for", async () => {

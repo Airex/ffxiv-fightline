@@ -9,6 +9,8 @@
 }
 
 .rt-host {
+  /* the planner's own violet, in place of the timeline's blue: the Loop flag, its lines, the caret */
+  --tl-accent: var(--rotation-accent);
   --label: 132px;
   --lane-own: color-mix(in srgb, var(--tl-text) 26%, transparent);
   --lane-party: #f47230;
@@ -167,7 +169,7 @@
 
 .rt-flag.loop {
   background: var(--tl-accent);
-  color: #fff;
+  color: var(--rotation-accent-ink);
   cursor: grab;
   touch-action: none;
 }
@@ -496,7 +498,7 @@
 .rt-caret-time {
   background: var(--tl-accent);
   border-radius: 3px;
-  color: #fff;
+  color: var(--rotation-accent-ink);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
   left: 6px;
@@ -561,7 +563,7 @@
   background: var(--tl-accent);
   border: 0;
   border-radius: 4px;
-  color: #fff;
+  color: var(--rotation-accent-ink);
   cursor: pointer;
   display: inline-flex;
   flex: none;
@@ -843,7 +845,9 @@
   background: var(--tl-accent);
 }
 
+/* the knob in the ink drawn on the accent: white would be faint on the dark theme's light violet */
 [aria-checked="true"] > .rt-switch::after {
+  background: var(--rotation-accent-ink);
   transform: translateX(12px);
 }
 
