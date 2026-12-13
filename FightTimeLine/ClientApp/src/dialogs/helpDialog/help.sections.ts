@@ -27,6 +27,7 @@ export const HELP_SECTIONS: readonly HelpSection[] = [
   { id: "party", title: "Jobs and abilities", titleKey: marker("help.section.party"), group: GROUP_PLANNING },
   { id: "mitigation", title: "Checking mitigation", titleKey: marker("help.section.mitigation"), group: GROUP_PLANNING },
   { id: "view-filter", title: "Filter and View options", titleKey: marker("help.section.view-filter"), group: GROUP_PLANNING },
+  { id: "rotation", title: "Rotation planner", titleKey: marker("help.section.rotation"), group: GROUP_PLANNING },
   { id: "fflogs", title: "Importing from FFLogs", titleKey: marker("help.section.fflogs"), group: GROUP_DATA },
   { id: "templates", title: "Boss templates", titleKey: marker("help.section.templates"), group: GROUP_DATA },
   { id: "tables", title: "Table views", titleKey: marker("help.section.tables"), group: GROUP_DATA },

@@ -9,6 +9,7 @@ La page d'accueil vous permet de commencer un plan ou d'en reprendre un. Cliquez
 | **Nouveau plan vierge** | Ouvre une frise vide, sans boss et sans groupe. |
 | **Nouveau plan en tableau** | Ouvre un plan vide dans le tableau **Atténuations avec capacités**, pour planifier avec une attaque par ligne. Voir [Vues en tableau](#tables). |
 | **Importer depuis FFLogs** | Ouvre la fenêtre d'import, où vous choisissez un rapport et un combat. Voir [Importer depuis FFLogs](#fflogs). |
+| **Planificateur de rotation** | Ouvre une page à part, distincte des plans, pour construire l'ouverture et la boucle d'un job et voir leurs dégâts. Voir [Planificateur de rotation](#rotation). |
 | **Modèles de boss** | Démarre un plan à partir d'une frise de boss préparée. Voir [Modèles de boss](#templates). |
 | **Ouvrir un plan enregistré** | Liste les plans enregistrés sur votre compte. Vous devez être connecté. |
 
@@ -34,6 +35,7 @@ Vous pouvez aussi coller un lien FFLogs **n'importe où sur la page**, ou le fai
 | `N` | Nouveau plan vierge |
 | `G` | Nouveau plan en tableau |
 | `I` | Importer depuis FFLogs |
+| `R` | Planificateur de rotation |
 | `T` | Modèles de boss |
 | `O` | Ouvrir un plan enregistré |
 | `?` | Cette aide |
