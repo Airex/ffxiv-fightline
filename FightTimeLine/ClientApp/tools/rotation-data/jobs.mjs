@@ -30,5 +30,44 @@ JOBS.GNB = {
   statuses: [1831, 3886, 1842, 1843, 1844, 2686, 3839, 3840, 5051, 49],
 };
 
+JOBS.DRG = {
+  categories: ["DRG", "LNC DRG"],
+  // Power Surge, Lance Charge, Battle Litany, Life of the Dragon, Life Surge, Dive Ready, Dragon's Flight,
+  // Nastrond Ready, Starcross Ready, Draconian Fire, Enhanced Piercing Talon, Medicated
+  statuses: [2720, 1864, 786, 3177, 116, 1243, 3845, 3844, 3846, 1863, 1870, 49],
+};
+// the other melee DPS: their statuses are filled in as each job's model is written
+JOBS.MNK = {
+  categories: ["MNK", "PGL MNK"],
+  // Opo-opo Form, Raptor Form, Coeurl Form, Formless Fist, Perfect Balance, Riddle of Fire, Fire's Rumination,
+  // Riddle of Wind, Wind's Rumination, Brotherhood, Medicated
+  statuses: [107, 108, 109, 2513, 110, 1181, 3843, 2687, 3842, 1185, 49],
+};
+JOBS.NIN = {
+  categories: ["NIN", "ROG NIN"],
+  // Shadow Walker, Kassatsu, Ten Chi Jin, Tenri Jindo Ready, Higi, Meisui, Bunshin, Phantom Kamaitachi Ready,
+  // Raiju Ready, Kunai's Bane, Dokumori, Medicated
+  statuses: [3848, 497, 1186, 3851, 3850, 2689, 1954, 2723, 2690, 3906, 3849, 49],
+};
+JOBS.SAM = {
+  categories: ["SAM"],
+  // Fugetsu, Fuka, Meikyo Shisui, Tendo, Tsubame-gaeshi Ready, Ogi Namikiri Ready, Zanshin Ready, Enhanced Enpi, Medicated
+  statuses: [1298, 1299, 1233, 3856, 3852, 2959, 3855, 1236, 49],
+};
+JOBS.RPR = {
+  categories: ["RPR"],
+  // Death's Design, Soul Reaver, Executioner, Enhanced Gibbet, Enhanced Gallows, Enshrouded, Oblatio,
+  // Enhanced Void Reaping, Enhanced Cross Reaping, Arcane Circle, Bloodsown Circle, Immortal Sacrifice, Ideal Host,
+  // Perfectio Occulta, Perfectio Parata, Soulsow, Medicated
+  statuses: [2586, 2587, 3858, 2588, 2589, 2593, 3857, 2590, 2591, 2599, 2601, 2592, 3905, 3859, 3860, 2594, 49],
+};
+JOBS.VPR = {
+  categories: ["VPR"],
+  // Honed Steel, Honed Reavers, Hunter's Instinct, Swiftscaled, Flankstung Venom, Flanksbane Venom, Hindstung Venom,
+  // Hindsbane Venom, Grimhunter's Venom, Grimskin's Venom, Hunter's Venom, Swiftskin's Venom, Fellhunter's Venom,
+  // Fellskin's Venom, Poised for Twinfang, Poised for Twinblood, Ready to Reawaken, Reawakened, Medicated
+  statuses: [3672, 3772, 3668, 3669, 3645, 3646, 3647, 3648, 3649, 3650, 3657, 3658, 3659, 3660, 3665, 3666, 3671, 3670, 49],
+};
+
 /** The main stats potions are read for. */
-export const POTION_STATS = ["Strength"];
+export const POTION_STATS = ["Strength", "Dexterity"];

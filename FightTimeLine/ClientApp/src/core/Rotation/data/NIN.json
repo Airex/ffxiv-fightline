@@ -1,0 +1,1702 @@
+{
+  "job": "NIN",
+  "version": "a6763f1ad063eb10",
+  "actions": [
+    {
+      "id": 2240,
+      "name": {
+        "en": "Spinning Edge",
+        "de": "Wirbelklinge",
+        "fr": "Lame tournoyante",
+        "ja": "双刃旋",
+        "cn": "双刃旋"
+      },
+      "level": 1,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 300.\nAdditional Effect: Increases Ninki Gauge by 5"
+    },
+    {
+      "id": 2241,
+      "name": {
+        "en": "Shade Shift",
+        "de": "Superkniff",
+        "fr": "Décalage d'ombre",
+        "ja": "残影",
+        "cn": "残影"
+      },
+      "level": 2,
+      "kind": "Ability",
+      "recast": 120,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 21,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Create shadows that nullify damage up to 20% of maximum HP.\nDuration: 20s"
+    },
+    {
+      "id": 2242,
+      "name": {
+        "en": "Gust Slash",
+        "de": "Windschlitzer",
+        "fr": "Tourbillon tailladant",
+        "ja": "風断ち",
+        "cn": "绝风"
+      },
+      "level": 4,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 2240,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 240.\nCombo Action: Spinning Edge\nCombo Potency: 400\nCombo Bonus: Increases Ninki Gauge by 5"
+    },
+    {
+      "id": 2245,
+      "name": {
+        "en": "Hide",
+        "de": "Verstecken",
+        "fr": "Dissimulation",
+        "ja": "かくれる",
+        "cn": "隐遁"
+      },
+      "level": 10,
+      "kind": "Ability",
+      "recast": 20,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 3,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Blend in with your surroundings, making it impossible for most enemies to detect you, but reducing movement speed by 50%. Has no effect on enemies 10 levels higher than your own, or certain enemies with special sight.\nAdditional Effect: Restores 2 charges to all mudra\nThe effect of Doton ends upon execution of Hide.\nCannot be executed while in combat.\nEffect ends upon use of any action other than Sprint, or upon reuse of Hide."
+    },
+    {
+      "id": 2246,
+      "name": {
+        "en": "Assassinate",
+        "de": "Meuchelsprung",
+        "fr": "Assassinement",
+        "ja": "終撃",
+        "cn": "断绝"
+      },
+      "level": 40,
+      "kind": "Ability",
+      "recast": 60,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 10,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 200."
+    },
+    {
+      "id": 2247,
+      "name": {
+        "en": "Throwing Dagger",
+        "de": "Wurfmesser",
+        "fr": "Dagues de jet",
+        "ja": "投刃",
+        "cn": "飞刀"
+      },
+      "level": 15,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers a ranged attack with a potency of 200.\nAdditional Effect: Increases Ninki Gauge by 5"
+    },
+    {
+      "id": 2248,
+      "name": {
+        "en": "Mug",
+        "de": "Ausrauben",
+        "fr": "Rapine",
+        "ja": "ぶんどる",
+        "cn": "夺取"
+      },
+      "level": 15,
+      "kind": "Ability",
+      "recast": 120,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 22,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 150.\nAdditional Effect: Increases target's damage taken by 5%\nDuration: 20s\nAdditional Effect: Increases the chance of additional items being dropped by target if Mug is dealt before, or as, the finishing blow"
+    },
+    {
+      "id": 2254,
+      "name": {
+        "en": "Death Blossom",
+        "de": "Todesblüte",
+        "fr": "Roseraie fatale",
+        "ja": "血花五月雨",
+        "cn": "血雨飞花"
+      },
+      "level": 38,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 100 to all nearby enemies.\nAdditional Effect: Increases Ninki Gauge by 5"
+    },
+    {
+      "id": 2255,
+      "name": {
+        "en": "Aeolian Edge",
+        "de": "Äolusklinge",
+        "fr": "Lame éolienne",
+        "ja": "旋風刃",
+        "cn": "旋风刃"
+      },
+      "level": 26,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 2242,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 220.\n280 when executed from a target's rear.\nCombo Action: Gust Slash\nCombo Potency: 400\nRear Combo Potency: 460\nPotencies are increased by 100 while under the effect of Kazematoi.\nCombo Bonus: Increases Ninki Gauge by 15"
+    },
+    {
+      "id": 2258,
+      "name": {
+        "en": "Trick Attack",
+        "de": "Trickattacke",
+        "fr": "Attaque sournoise",
+        "ja": "だまし討ち",
+        "cn": "攻其不备"
+      },
+      "level": 18,
+      "kind": "Ability",
+      "recast": 60,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 9,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 300.\n400 when executed from a target's rear.\nAdditional Effect: Increases damage you deal target by 10%\nDuration: 15s\nCan only be executed while under the effect of Hidden."
+    },
+    {
+      "id": 2259,
+      "name": {
+        "en": "Ten",
+        "de": "Ten",
+        "fr": "Ten",
+        "ja": "天の印",
+        "cn": "天之印"
+      },
+      "level": 30,
+      "kind": "Ability",
+      "recast": 20,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 4,
+      "group2": 58,
+      "charges": 2,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Make the ritual mudra hand gesture for “heaven.”\nDuration: 6s\nMaximum Charges: 2\nTriggers the cooldown of weaponskills, mudra, and Ninjutsu upon execution.\nConversely, execution of weaponskills triggers the cooldown of this action."
+    },
+    {
+      "id": 2260,
+      "name": {
+        "en": "Ninjutsu",
+        "de": "Ninjutsu",
+        "fr": "Ninjutsu",
+        "ja": "忍術",
+        "cn": "忍术"
+      },
+      "level": 30,
+      "kind": "Ability",
+      "recast": 1.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Executes a specific ninjutsu action coinciding with the combination of mudra made immediately beforehand.\nIf any other action is used before the mudra are combined and the ninjutsu executed, Ninjutsu will fail.\nTriggers the cooldown of weaponskills, mudra, and Ninjutsu upon execution.\nConversely, execution of weaponskills triggers the cooldown of this action.\nRestores 2 charges to all mudra when Hide is executed while outside of combat."
+    },
+    {
+      "id": 2261,
+      "name": {
+        "en": "Chi",
+        "de": "Chi",
+        "fr": "Chi",
+        "ja": "地の印",
+        "cn": "地之印"
+      },
+      "level": 35,
+      "kind": "Ability",
+      "recast": 20,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 4,
+      "group2": 58,
+      "charges": 2,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Make the ritual mudra hand gesture for “earth.”\nDuration: 6s\nMaximum Charges: 2\nTriggers the cooldown of weaponskills, mudra, and Ninjutsu upon execution.\nConversely, execution of weaponskills triggers the cooldown of this action."
+    },
+    {
+      "id": 2262,
+      "name": {
+        "en": "Shukuchi",
+        "de": "Shukuchi",
+        "fr": "Shukuchi",
+        "ja": "縮地",
+        "cn": "缩地"
+      },
+      "level": 40,
+      "kind": "Ability",
+      "recast": 60,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 16,
+      "group2": 71,
+      "charges": 2,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Move quickly to the specified location.\nMaximum Charges: 2\nCannot be executed while bound."
+    },
+    {
+      "id": 2263,
+      "name": {
+        "en": "Jin",
+        "de": "Jin",
+        "fr": "Jin",
+        "ja": "人の印",
+        "cn": "人之印"
+      },
+      "level": 45,
+      "kind": "Ability",
+      "recast": 20,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 4,
+      "group2": 58,
+      "charges": 2,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Make the ritual mudra hand gesture for “man.”\nDuration: 6s\nMaximum Charges: 2\nTriggers the cooldown of weaponskills, mudra, and Ninjutsu upon execution.\nConversely, execution of weaponskills triggers the cooldown of this action."
+    },
+    {
+      "id": 2264,
+      "name": {
+        "en": "Kassatsu",
+        "de": "Kassatsu",
+        "fr": "Kassatsu",
+        "ja": "活殺自在",
+        "cn": "生杀予夺"
+      },
+      "level": 50,
+      "kind": "Ability",
+      "recast": 60,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 11,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Allows the execution of a single ninjutsu without consumption of mudra charges.\nAdditional Effect: Increases damage for the next ninjutsu action by 30%\nDuration: 15s\nRecast timer of mudra is not affected by the execution of this action."
+    },
+    {
+      "id": 2265,
+      "name": {
+        "en": "Fuma Shuriken",
+        "de": "Fuma Shuriken",
+        "fr": "Fûma Shuriken",
+        "ja": "風魔手裏剣",
+        "cn": "风魔手里剑"
+      },
+      "level": 30,
+      "kind": "Ability",
+      "recast": 1.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers a ranged ninjutsu attack with a potency of 500.\nMudra Combination: Any one of the Ten, Chi, or Jin mudra\nTriggers the cooldown of weaponskills, mudra, and Ninjutsu upon execution.\n\n※This action cannot be assigned to a hotbar.\n※Ninjutsu changes to Fuma Shuriken when requirements for execution are met."
+    },
+    {
+      "id": 2266,
+      "name": {
+        "en": "Katon",
+        "de": "Katon",
+        "fr": "Katon",
+        "ja": "火遁の術",
+        "cn": "火遁之术"
+      },
+      "level": 35,
+      "kind": "Ability",
+      "recast": 1.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Deals fire damage with a potency of 350 to target and all enemies nearby it.\nMudra Combination: Chi→Ten or Jin→Ten\nTriggers the cooldown of weaponskills, mudra, and Ninjutsu upon execution.\n\n※This action cannot be assigned to a hotbar.\n※Ninjutsu changes to Katon when requirements for execution are met."
+    },
+    {
+      "id": 2267,
+      "name": {
+        "en": "Raiton",
+        "de": "Raiton",
+        "fr": "Raiton",
+        "ja": "雷遁の術",
+        "cn": "雷遁之术"
+      },
+      "level": 35,
+      "kind": "Ability",
+      "recast": 1.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Deals lightning damage with a potency of 740.\nAdditional Effect: Grants a stack of Raiju Ready\nDuration: 30s\nMaximum Stacks: 3\nEffect of Raiju Ready ends upon execution of any melee weaponskill.\nMudra Combination: Ten→Chi or Jin→Chi\nTriggers the cooldown of weaponskills, mudra, and Ninjutsu upon execution.\n\n※This action cannot be assigned to a hotbar.\n※Ninjutsu changes to Raiton when requirements for execution are met."
+    },
+    {
+      "id": 2268,
+      "name": {
+        "en": "Hyoton",
+        "de": "Hyoton",
+        "fr": "Hyôton",
+        "ja": "氷遁の術",
+        "cn": "冰遁之术"
+      },
+      "level": 45,
+      "kind": "Ability",
+      "recast": 1.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Deals ice damage with a potency of 350.\nAdditional Effect: Bind\nDuration: 15s\nMudra Combination: Ten→Jin or Chi→Jin\nCancels auto-attack upon execution.\nTriggers the cooldown of weaponskills, mudra, and Ninjutsu upon execution.\n\n※This action cannot be assigned to a hotbar.\n※Ninjutsu changes to Hyoton when requirements for execution are met."
+    },
+    {
+      "id": 2269,
+      "name": {
+        "en": "Huton",
+        "de": "Huton",
+        "fr": "Fûton",
+        "ja": "風遁の術",
+        "cn": "风遁之术"
+      },
+      "level": 45,
+      "kind": "Ability",
+      "recast": 1.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Deals wind damage with a potency of 240 to target and all enemies nearby it.\nAdditional Effect: Grants Shadow Walker\nShadow Walker Effect: Allows execution of actions which require the effect of Hidden, without being under that effect\nDuration: 20s\nMudra Combination: Jin→Chi→Ten or Chi→Jin→Ten\nTriggers the cooldown of weaponskills, mudra, and Ninjutsu upon execution.\n\n※This action cannot be assigned to a hotbar.\n※Ninjutsu changes to Huton when requirements for execution are met."
+    },
+    {
+      "id": 2270,
+      "name": {
+        "en": "Doton",
+        "de": "Doton",
+        "fr": "Doton",
+        "ja": "土遁の術",
+        "cn": "土遁之术"
+      },
+      "level": 45,
+      "kind": "Ability",
+      "recast": 1.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Creates a patch of corrupted earth, dealing damage with a potency of 80 to any enemies who enter.\nDuration: 18s\nAdditional Effect: Heavy +40%\nMudra Combination: Ten→Jin→Chi or Jin→Ten→Chi\nTriggers the cooldown of weaponskills, mudra, and Ninjutsu upon execution.\n\n※This action cannot be assigned to a hotbar.\n※Ninjutsu changes to Doton when requirements for execution are met."
+    },
+    {
+      "id": 2271,
+      "name": {
+        "en": "Suiton",
+        "de": "Suiton",
+        "fr": "Suiton",
+        "ja": "水遁の術",
+        "cn": "水遁之术"
+      },
+      "level": 45,
+      "kind": "Ability",
+      "recast": 1.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Deals water damage with a potency of 580.\nAdditional Effect: Grants Shadow Walker\nShadow Walker Effect: Allows execution of actions which require the effect of Hidden, without being under that effect\nDuration: 20s\nMudra Combination: Ten→Chi→Jin or Chi→Ten→Jin\nTriggers the cooldown of weaponskills, mudra, and Ninjutsu upon execution.\n\n※This action cannot be assigned to a hotbar.\n※Ninjutsu changes to Suiton when requirements for execution are met."
+    },
+    {
+      "id": 2272,
+      "name": {
+        "en": "Rabbit Medium",
+        "de": "Hasenmedium",
+        "fr": "Kuchiyose",
+        "ja": "口寄せの術",
+        "cn": "通灵之术"
+      },
+      "level": 30,
+      "kind": "Ability",
+      "recast": 1.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Thumpity thump thump, thumpity thump thump..."
+    },
+    {
+      "id": 3563,
+      "name": {
+        "en": "Armor Crush",
+        "de": "Harnischbrecher",
+        "fr": "Perce-armure",
+        "ja": "強甲破点突",
+        "cn": "强甲破点突"
+      },
+      "level": 54,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 2242,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 240.\n300 when executed from a target's flank.\nCombo Action: Gust Slash\nCombo Potency: 440\nFlank Combo Potency: 500\nCombo Bonus: Grants 2 stacks of Kazematoi\nKazematoi Effect: Increases potency of Aeolian Edge by 100\nMaximum Stacks: 5\nCombo Bonus: Increases Ninki Gauge by 15"
+    },
+    {
+      "id": 3566,
+      "name": {
+        "en": "Dream Within a Dream",
+        "de": "Ternäre Trance",
+        "fr": "Rêve dans un rêve",
+        "ja": "夢幻三段",
+        "cn": "梦幻三段"
+      },
+      "level": 56,
+      "kind": "Ability",
+      "recast": 60,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 12,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers a threefold attack, each hit with a potency of 180."
+    },
+    {
+      "id": 7401,
+      "name": {
+        "en": "Hellfrog Medium",
+        "de": "Krötenmedium",
+        "fr": "Kuchiyose Ogama",
+        "ja": "口寄せの術・大蝦蟇",
+        "cn": "通灵之术·大虾蟆"
+      },
+      "level": 62,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 1,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Deals fire damage with a potency of 250 to target and all enemies nearby it.\nNinki Gauge Cost: 50\nShares a recast timer with Bhavacakra."
+    },
+    {
+      "id": 7402,
+      "name": {
+        "en": "Bhavacakra",
+        "de": "Rad des Werdens",
+        "fr": "Bhavacakra",
+        "ja": "六道輪廻",
+        "cn": "六道轮回"
+      },
+      "level": 68,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 1,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Deals unaspected damage with a potency of 400.\nMeisui Bonus: Potency is increased to 550 when under the effect of Meisui\nNinki Gauge Cost: 50\nShares a recast timer with Hellfrog Medium."
+    },
+    {
+      "id": 7403,
+      "name": {
+        "en": "Ten Chi Jin",
+        "de": "Ten Chi Jin",
+        "fr": "Ten Chi Jin",
+        "ja": "天地人",
+        "cn": "天地人"
+      },
+      "level": 70,
+      "kind": "Ability",
+      "recast": 120,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 20,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Temporarily converts each of the three mudra into a ninjutsu action. Executing one of these actions will convert the remaining mudra into different ninjutsu actions until all three have been executed or the Ten Chi Jin effect expires.\nDuration: 6s\nAdditional Effect: Grants Tenri Jindo Ready\nDuration: 30s\nOnly ninjutsu available while active. The same ninjutsu cannot be executed twice.\nCannot be executed while under the effect of Kassatsu."
+    },
+    {
+      "id": 7541,
+      "name": {
+        "en": "Second Wind",
+        "de": "Chakra",
+        "fr": "Second souffle",
+        "ja": "内丹",
+        "cn": "内丹"
+      },
+      "level": 8,
+      "kind": "Ability",
+      "recast": 120,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 50,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Instantly restores own HP.\nCure Potency: 800"
+    },
+    {
+      "id": 7542,
+      "name": {
+        "en": "Bloodbath",
+        "de": "Blutbad",
+        "fr": "Bain de sang",
+        "ja": "ブラッドバス",
+        "cn": "浴血"
+      },
+      "level": 12,
+      "kind": "Ability",
+      "recast": 90,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 47,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Converts a portion of physical damage dealt into HP.\nDuration: 20s"
+    },
+    {
+      "id": 7546,
+      "name": {
+        "en": "True North",
+        "de": "Neuausrichtung",
+        "fr": "Vrai Nord",
+        "ja": "トゥルーノース",
+        "cn": "真北"
+      },
+      "level": 50,
+      "kind": "Ability",
+      "recast": 45,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 46,
+      "group2": 51,
+      "charges": 2,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Nullifies all action direction requirements.\nDuration: 10s\nMaximum Charges: 2"
+    },
+    {
+      "id": 7548,
+      "name": {
+        "en": "Arm's Length",
+        "de": "Abtausch",
+        "fr": "Portée de bras",
+        "ja": "アームズレングス",
+        "cn": "亲疏自行"
+      },
+      "level": 32,
+      "kind": "Ability",
+      "recast": 120,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 49,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Nullifies most knockback and draw-in effects.\nDuration: 6s\nAdditional Effect: When you are struck by a physical attack, the striker will be afflicted with Slow +20%\nDuration: 15s"
+    },
+    {
+      "id": 7549,
+      "name": {
+        "en": "Feint",
+        "de": "Zermürben",
+        "fr": "Restreinte",
+        "ja": "牽制",
+        "cn": "牵制"
+      },
+      "level": 22,
+      "kind": "Ability",
+      "recast": 90,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 48,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Lowers target's physical damage dealt by 10% and magic damage dealt by 5%.\nDuration: 15s"
+    },
+    {
+      "id": 7863,
+      "name": {
+        "en": "Leg Sweep",
+        "de": "Stolperfalle",
+        "fr": "Fauchage de jambe",
+        "ja": "レッグスウィープ",
+        "cn": "扫腿"
+      },
+      "level": 10,
+      "kind": "Ability",
+      "recast": 40,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 44,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Stuns target.\nDuration: 3s"
+    },
+    {
+      "id": 16488,
+      "name": {
+        "en": "Hakke Mujinsatsu",
+        "de": "Hakke Mujinsatsu",
+        "fr": "Hakke Mujinsatsu",
+        "ja": "八卦無刃殺",
+        "cn": "八卦无刃杀"
+      },
+      "level": 52,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 2254,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 100 to all nearby enemies.\nCombo Action: Death Blossom\nCombo Potency: 120\nCombo Bonus: Increases Ninki Gauge by 5"
+    },
+    {
+      "id": 16489,
+      "name": {
+        "en": "Meisui",
+        "de": "Meisui",
+        "fr": "Meisui",
+        "ja": "命水",
+        "cn": "命水"
+      },
+      "level": 72,
+      "kind": "Ability",
+      "recast": 120,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 19,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Dispels Shadow Walker, increasing the Ninki Gauge by 50.\nAdditional Effect: Grants Meisui\nDuration: 30s\nMeisui Effect: Increases the potency of Zesho Meppo to 850 and Bhavacakra to 550\nCan only be executed while in combat and under the effect of Shadow Walker."
+    },
+    {
+      "id": 16491,
+      "name": {
+        "en": "Goka Mekkyaku",
+        "de": "Goka Mekkyaku",
+        "fr": "Gôka Mekkyaku",
+        "ja": "劫火滅却の術",
+        "cn": "劫火灭却之术"
+      },
+      "level": 76,
+      "kind": "Ability",
+      "recast": 1.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Deals fire damage with a potency of 850 to target and all enemies nearby it.\nMudra Combination: Chi→Ten or Jin→Ten\nCan only be executed while under the effect of Kassatsu.\nTriggers the cooldown of weaponskills, mudra, and Ninjutsu upon execution.\n\n※This action cannot be assigned to a hotbar.\n※Ninjutsu changes to Goka Mekkyaku when requirements for execution are met."
+    },
+    {
+      "id": 16492,
+      "name": {
+        "en": "Hyosho Ranryu",
+        "de": "Hyosho Ranryu",
+        "fr": "Hyôshô Ranryû",
+        "ja": "氷晶乱流の術",
+        "cn": "冰晶乱流之术"
+      },
+      "level": 76,
+      "kind": "Ability",
+      "recast": 1.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Deals ice damage with a potency of 1,300.\nMudra Combination: Ten→Jin or Chi→Jin\nCan only be executed while under the effect of Kassatsu.\nTriggers the cooldown of weaponskills, mudra, and Ninjutsu upon execution.\n\n※This action cannot be assigned to a hotbar.\n※Ninjutsu changes to Hyosho Ranryu when requirements for execution are met."
+    },
+    {
+      "id": 16493,
+      "name": {
+        "en": "Bunshin",
+        "de": "Doppeltes Ich",
+        "fr": "Bunshin",
+        "ja": "分身の術",
+        "cn": "分身之术"
+      },
+      "level": 80,
+      "kind": "Ability",
+      "recast": 90,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 15,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Grants 5 stacks of Bunshin, each stack allowing your shadow to attack enemies each time you execute a weaponskill. Shadow attack potency varies based on the attack executed, but is not affected by combo bonuses.\nMelee Attack Potency: 160\nRanged Attack Potency: 160\nArea Attack Potency: 80\nNinki Gauge increases by 5 each time your shadow lands an attack.\nDuration: 30s\nAdditional Effect: Grants Phantom Kamaitachi Ready\nDuration: 45s\nNinki Gauge Cost: 50"
+    },
+    {
+      "id": 17413,
+      "name": {
+        "en": "Spinning Edge",
+        "de": "Wirbelklinge",
+        "fr": "Lame tournoyante",
+        "ja": "双刃旋",
+        "cn": "双刃旋"
+      },
+      "level": 80,
+      "kind": "Weaponskill",
+      "recast": 0,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 0,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": false,
+      "role": false,
+      "description": ""
+    },
+    {
+      "id": 17414,
+      "name": {
+        "en": "Gust Slash",
+        "de": "Windschlitzer",
+        "fr": "Tourbillon tailladant",
+        "ja": "風断ち",
+        "cn": "绝风"
+      },
+      "level": 80,
+      "kind": "Weaponskill",
+      "recast": 0,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 0,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": false,
+      "role": false,
+      "description": ""
+    },
+    {
+      "id": 17415,
+      "name": {
+        "en": "Aeolian Edge",
+        "de": "Äolusklinge",
+        "fr": "Lame éolienne",
+        "ja": "旋風刃",
+        "cn": "旋风刃"
+      },
+      "level": 80,
+      "kind": "Weaponskill",
+      "recast": 0,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 0,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": false,
+      "role": false,
+      "description": ""
+    },
+    {
+      "id": 17417,
+      "name": {
+        "en": "Armor Crush",
+        "de": "Harnischbrecher",
+        "fr": "Perce-armure",
+        "ja": "強甲破点突",
+        "cn": "强甲破点突"
+      },
+      "level": 80,
+      "kind": "Weaponskill",
+      "recast": 0,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 0,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": false,
+      "role": false,
+      "description": ""
+    },
+    {
+      "id": 17418,
+      "name": {
+        "en": "Throwing Dagger",
+        "de": "Wurfmesser",
+        "fr": "Dagues de jet",
+        "ja": "投刃",
+        "cn": "飞刀"
+      },
+      "level": 80,
+      "kind": "Weaponskill",
+      "recast": 0,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 0,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": false,
+      "role": false,
+      "description": ""
+    },
+    {
+      "id": 17419,
+      "name": {
+        "en": "Death Blossom",
+        "de": "Todesblüte",
+        "fr": "Roseraie fatale",
+        "ja": "血花五月雨",
+        "cn": "血雨飞花"
+      },
+      "level": 80,
+      "kind": "Weaponskill",
+      "recast": 0,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 0,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": false,
+      "role": false,
+      "description": ""
+    },
+    {
+      "id": 17420,
+      "name": {
+        "en": "Hakke Mujinsatsu",
+        "de": "Hakke Mujinsatsu",
+        "fr": "Hakke Mujinsatsu",
+        "ja": "八卦無刃殺",
+        "cn": "八卦无刃杀"
+      },
+      "level": 80,
+      "kind": "Weaponskill",
+      "recast": 0,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 0,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": false,
+      "role": false,
+      "description": ""
+    },
+    {
+      "id": 18805,
+      "name": {
+        "en": "Ten",
+        "de": "Ten",
+        "fr": "Ten",
+        "ja": "天の印",
+        "cn": "天之印"
+      },
+      "level": 30,
+      "kind": "Ability",
+      "recast": 0.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Make the ritual mudra hand gesture for “heaven.”\nDuration: 6s\nTriggers the cooldown of weaponskills, mudra, and Ninjutsu upon execution.\nConversely, execution of weaponskills triggers the cooldown of this action."
+    },
+    {
+      "id": 18806,
+      "name": {
+        "en": "Chi",
+        "de": "Chi",
+        "fr": "Chi",
+        "ja": "地の印",
+        "cn": "地之印"
+      },
+      "level": 35,
+      "kind": "Ability",
+      "recast": 0.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Make the ritual mudra hand gesture for “earth.”\nDuration: 6s\nTriggers the cooldown of weaponskills, mudra, and Ninjutsu upon execution.\nConversely, execution of weaponskills triggers the cooldown of this action."
+    },
+    {
+      "id": 18807,
+      "name": {
+        "en": "Jin",
+        "de": "Jin",
+        "fr": "Jin",
+        "ja": "人の印",
+        "cn": "人之印"
+      },
+      "level": 45,
+      "kind": "Ability",
+      "recast": 0.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Make the ritual mudra hand gesture for “man.”\nDuration: 6s\nTriggers the cooldown of weaponskills, mudra, and Ninjutsu upon execution.\nConversely, execution of weaponskills triggers the cooldown of this action."
+    },
+    {
+      "id": 18873,
+      "name": {
+        "en": "Fuma Shuriken",
+        "de": "Fuma Shuriken",
+        "fr": "Fûma Shuriken",
+        "ja": "風魔手裏剣",
+        "cn": "风魔手里剑"
+      },
+      "level": 30,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers a ranged ninjutsu attack with a potency of 500.\nMudra Combination: Any one of the Ten, Chi, or Jin mudra\nTriggers the cooldown of weaponskills, mudra, and Ninjutsu upon execution.\n\n※This action cannot be assigned to a hotbar.\n※Ninjutsu changes to Fuma Shuriken when requirements for execution are met."
+    },
+    {
+      "id": 18874,
+      "name": {
+        "en": "Fuma Shuriken",
+        "de": "Fuma Shuriken",
+        "fr": "Fûma Shuriken",
+        "ja": "風魔手裏剣",
+        "cn": "风魔手里剑"
+      },
+      "level": 30,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers a ranged ninjutsu attack with a potency of 500.\nMudra Combination: Any one of the Ten, Chi, or Jin mudra\nTriggers the cooldown of weaponskills, mudra, and Ninjutsu upon execution.\n\n※This action cannot be assigned to a hotbar.\n※Ninjutsu changes to Fuma Shuriken when requirements for execution are met."
+    },
+    {
+      "id": 18875,
+      "name": {
+        "en": "Fuma Shuriken",
+        "de": "Fuma Shuriken",
+        "fr": "Fûma Shuriken",
+        "ja": "風魔手裏剣",
+        "cn": "风魔手里剑"
+      },
+      "level": 30,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers a ranged ninjutsu attack with a potency of 500.\nMudra Combination: Any one of the Ten, Chi, or Jin mudra\nTriggers the cooldown of weaponskills, mudra, and Ninjutsu upon execution.\n\n※This action cannot be assigned to a hotbar.\n※Ninjutsu changes to Fuma Shuriken when requirements for execution are met."
+    },
+    {
+      "id": 18876,
+      "name": {
+        "en": "Katon",
+        "de": "Katon",
+        "fr": "Katon",
+        "ja": "火遁の術",
+        "cn": "火遁之术"
+      },
+      "level": 35,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Deals fire damage with a potency of 350 to target and all enemies nearby it.\nMudra Combination: Chi→Ten or Jin→Ten\nTriggers the cooldown of weaponskills, mudra, and Ninjutsu upon execution.\n\n※This action cannot be assigned to a hotbar.\n※Ninjutsu changes to Katon when requirements for execution are met."
+    },
+    {
+      "id": 18877,
+      "name": {
+        "en": "Raiton",
+        "de": "Raiton",
+        "fr": "Raiton",
+        "ja": "雷遁の術",
+        "cn": "雷遁之术"
+      },
+      "level": 35,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Deals lightning damage with a potency of 740.\nAdditional Effect: Grants a stack of Raiju Ready\nDuration: 30s\nMaximum Stacks: 3\nEffect of Raiju Ready ends upon execution of any melee weaponskill.\nMudra Combination: Ten→Chi or Jin→Chi\nTriggers the cooldown of weaponskills, mudra, and Ninjutsu upon execution.\n\n※This action cannot be assigned to a hotbar.\n※Ninjutsu changes to Raiton when requirements for execution are met."
+    },
+    {
+      "id": 18878,
+      "name": {
+        "en": "Hyoton",
+        "de": "Hyoton",
+        "fr": "Hyôton",
+        "ja": "氷遁の術",
+        "cn": "冰遁之术"
+      },
+      "level": 45,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Deals ice damage with a potency of 350.\nAdditional Effect: Bind\nDuration: 15s\nMudra Combination: Ten→Jin or Chi→Jin\nCancels auto-attack upon execution.\nTriggers the cooldown of weaponskills, mudra, and Ninjutsu upon execution.\n\n※This action cannot be assigned to a hotbar.\n※Ninjutsu changes to Raiton when requirements for execution are met."
+    },
+    {
+      "id": 18879,
+      "name": {
+        "en": "Huton",
+        "de": "Huton",
+        "fr": "Fûton",
+        "ja": "風遁の術",
+        "cn": "风遁之术"
+      },
+      "level": 45,
+      "kind": "Ability",
+      "recast": 1.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Deals fire damage with a potency of 240 to target and all enemies nearby it.\nAdditional Effect: Grants Shadow Walker\nShadow Walker Effect: Allows execution of actions which require the effect of Hidden, without being under that effect\nDuration: 20s\nMudra Combination: Jin→Chi→Ten or Chi→Jin→Ten\nTriggers the cooldown of weaponskills, mudra, and Ninjutsu upon execution.\n\n※This action cannot be assigned to a hotbar.\n※Ninjutsu changes to Huton when requirements for execution are met."
+    },
+    {
+      "id": 18880,
+      "name": {
+        "en": "Doton",
+        "de": "Doton",
+        "fr": "Doton",
+        "ja": "土遁の術",
+        "cn": "土遁之术"
+      },
+      "level": 45,
+      "kind": "Ability",
+      "recast": 1.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Creates a patch of corrupted earth, dealing damage with a potency of 80 to any enemies who enter.\nDuration: 18s\nAdditional Effect: Heavy +40%\nMudra Combination: Ten→Jin→Chi or Jin→Ten→Chi\nTriggers the cooldown of weaponskills, mudra, and Ninjutsu upon execution.\n\n※This action cannot be assigned to a hotbar.\n※Ninjutsu changes to Doton when requirements for execution are met."
+    },
+    {
+      "id": 18881,
+      "name": {
+        "en": "Suiton",
+        "de": "Suiton",
+        "fr": "Suiton",
+        "ja": "水遁の術",
+        "cn": "水遁之术"
+      },
+      "level": 45,
+      "kind": "Ability",
+      "recast": 1.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Deals water damage with a potency of 580.\nAdditional Effect: Grants Shadow Walker\nShadow Walker Effect: Allows execution of actions which require the effect of Hidden, without being under that effect\nDuration: 20s\nMudra Combination: Ten→Chi→Jin or Chi→Ten→Jin\nTriggers the cooldown of weaponskills, mudra, and Ninjutsu upon execution.\n\n※This action cannot be assigned to a hotbar.\n※Ninjutsu changes to Suiton when requirements for execution are met."
+    },
+    {
+      "id": 25774,
+      "name": {
+        "en": "Phantom Kamaitachi",
+        "de": "Phantom-Kamaitachi",
+        "fr": "Kamaitachi fantôme",
+        "ja": "残影鎌鼬",
+        "cn": "残影镰鼬"
+      },
+      "level": 82,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Your shadow deals wind damage to target and all enemies within 5 yalms with a potency of 700.\nAdditional Effect: Increases Ninki Gauge by 10\nCan only be executed while under the effect of Phantom Kamaitachi Ready."
+    },
+    {
+      "id": 25775,
+      "name": {
+        "en": "Phantom Kamaitachi",
+        "de": "Phantom-Kamaitachi",
+        "fr": "Kamaitachi fantôme",
+        "ja": "残影鎌鼬",
+        "cn": "残影镰鼬"
+      },
+      "level": 82,
+      "kind": "Weaponskill",
+      "recast": 0,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 0,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": false,
+      "role": false,
+      "description": ""
+    },
+    {
+      "id": 25776,
+      "name": {
+        "en": "Hollow Nozuchi",
+        "de": "Nozuchi-Schemen",
+        "fr": "Nozuchi spectral",
+        "ja": "幻影野槌",
+        "cn": "幻影野槌"
+      },
+      "level": 86,
+      "kind": "Ability",
+      "recast": 0,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 0,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "All enemies standing in the corrupted earth of Doton take additional earth damage with a potency of 70.\nRequires Hakke Mujinsatsu to be executed as a combo action or upon executing Katon, Goka Mekkyaku, or Phantom Kamaitachi.\nEffect can only be triggered while Doton is active.\n\n※This action cannot be assigned to a hotbar."
+    },
+    {
+      "id": 25777,
+      "name": {
+        "en": "Forked Raiju",
+        "de": "Tanzendes Raiju",
+        "fr": "Griffe de Raijû",
+        "ja": "月影雷獣爪",
+        "cn": "月影雷兽爪"
+      },
+      "level": 90,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Rushes target and delivers a lightning attack with a potency of 700.\nAdditional Effect: Increases Ninki Gauge by 5\nCan only be executed while under the effect of Raiju Ready.\nCannot be executed while bound."
+    },
+    {
+      "id": 25778,
+      "name": {
+        "en": "Fleeting Raiju",
+        "de": "Brüllendes Raiju",
+        "fr": "Croc de Raijû",
+        "ja": "月影雷獣牙",
+        "cn": "月影雷兽牙"
+      },
+      "level": 90,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Deals lightning damage with a potency of 700.\nAdditional Effect: Increases Ninki Gauge by 5\nCan only be executed while under the effect of Raiju Ready."
+    },
+    {
+      "id": 25878,
+      "name": {
+        "en": "Forked Raiju",
+        "de": "Tanzendes Raiju",
+        "fr": "Griffe de Raijû",
+        "ja": "月影雷獣爪",
+        "cn": "月影雷兽爪"
+      },
+      "level": 90,
+      "kind": "Weaponskill",
+      "recast": 0,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 0,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": false,
+      "role": false,
+      "description": ""
+    },
+    {
+      "id": 25879,
+      "name": {
+        "en": "Fleeting Raiju",
+        "de": "Brüllendes Raiju",
+        "fr": "Croc de Raijû",
+        "ja": "月影雷獣牙",
+        "cn": "月影雷兽牙"
+      },
+      "level": 90,
+      "kind": "Weaponskill",
+      "recast": 0,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 0,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": false,
+      "role": false,
+      "description": ""
+    },
+    {
+      "id": 36957,
+      "name": {
+        "en": "Dokumori",
+        "de": "Dokumori",
+        "fr": "Dokumori",
+        "ja": "毒盛の術",
+        "cn": "介毒之术"
+      },
+      "level": 66,
+      "kind": "Ability",
+      "recast": 120,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 22,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack to all enemies in a cone before you with a potency of 400.\nAdditional Effect: Increases target's damage taken by 5%\nDuration: 20s\nAdditional Effect: Increases the chance of additional items being dropped by target if Dokumori is dealt before, or as, the finishing blow\nAdditional Effect: Increases Ninki Gauge by 40\nAdditional Effect: Grants Higi\nDuration: 30s"
+    },
+    {
+      "id": 36958,
+      "name": {
+        "en": "Kunai's Bane",
+        "de": "Blendendes Raiju",
+        "fr": "Kunai explosifs",
+        "ja": "百雷銃",
+        "cn": "百雷铳"
+      },
+      "level": 92,
+      "kind": "Ability",
+      "recast": 60,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 9,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Deals damage to target and all enemies nearby it with a potency of 700.\nAdditional Effect: Afflicts target with Kunai's Bane\nKunai's Bane Effect: Increases damage you deal target by 10%\nDuration: 15s\nCan only be executed while Hidden."
+    },
+    {
+      "id": 36959,
+      "name": {
+        "en": "Deathfrog Medium",
+        "de": "Weg der Kröte",
+        "fr": "Kuchiyose Gamasen",
+        "ja": "口寄せの術・蝦蟇仙",
+        "cn": "通灵之术·虾蟆仙"
+      },
+      "level": 96,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 1,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Deals fire damage with a potency of 400 to target and all enemies nearby it.\nNinki Gauge Cost: 50\nCan only be executed while under the effect of Higi.\nShares a recast timer with Bhavacakra.\n\n※This action cannot be assigned to a hotbar.\n※Hellfrog Medium changes to Deathfrog Medium when requirements for execution are met."
+    },
+    {
+      "id": 36960,
+      "name": {
+        "en": "Zesho Meppo",
+        "de": "Zesho Meppo",
+        "fr": "Zeshô Meppô",
+        "ja": "是生滅法",
+        "cn": "是生灭法"
+      },
+      "level": 96,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 1,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Deals unaspected damage with a potency of 700.\nMeisui Bonus: Potency is increased to 850\nNinki Gauge Cost: 50\nCan only be executed while under the effect of Higi.\nShares a recast timer with Hellfrog Medium.\n\n※This action cannot be assigned to a hotbar.\n※Bhavacakra changes to Zesho Meppo when requirements for execution are met."
+    },
+    {
+      "id": 36961,
+      "name": {
+        "en": "Tenri Jindo",
+        "de": "Tenri Jindo",
+        "fr": "Tenri Jindô",
+        "ja": "天理人道",
+        "cn": "天理人道"
+      },
+      "level": 100,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 2,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Deals unaspected damage to target and all enemies nearby it with a potency of 1,100.\nCan only be executed while under the effect of Tenri Jindo Ready.\n\n※This action cannot be assigned to a hotbar.\n※Ten Chi Jin changes to Tenri Jindo when requirements for execution are met."
+    }
+  ],
+  "statuses": [
+    {
+      "id": 3848,
+      "name": {
+        "en": "Shadow Walker",
+        "de": "In die Schatten",
+        "fr": "Camouflage shinobi",
+        "ja": "忍隠",
+        "cn": "忍隐"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 497,
+      "name": {
+        "en": "Kassatsu",
+        "de": "Kassatsu",
+        "fr": "Kassatsu",
+        "ja": "活殺自在",
+        "cn": "生杀予夺"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 1186,
+      "name": {
+        "en": "Ten Chi Jin",
+        "de": "Ten Chi Jin",
+        "fr": "Ten Chi Jin",
+        "ja": "天地人",
+        "cn": "天地人"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 3851,
+      "name": {
+        "en": "Tenri Jindo Ready",
+        "de": "Tenri Jindo",
+        "fr": "Tenri Jindô préparé",
+        "ja": "天理人道実行可",
+        "cn": "天理人道预备"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 3850,
+      "name": {
+        "en": "Higi",
+        "de": "Higi",
+        "fr": "Technique interdite",
+        "ja": "秘技実行可",
+        "cn": "秘技预备"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 2689,
+      "name": {
+        "en": "Meisui",
+        "de": "Meisui",
+        "fr": "Meisui",
+        "ja": "命水",
+        "cn": "命水"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 1954,
+      "name": {
+        "en": "Bunshin",
+        "de": "Doppeltes Ich",
+        "fr": "Bunshin",
+        "ja": "分身の術",
+        "cn": "分身之术"
+      },
+      "maxStacks": 5
+    },
+    {
+      "id": 2723,
+      "name": {
+        "en": "Phantom Kamaitachi Ready",
+        "de": "Kamaitachi-bereit",
+        "fr": "Kamaitachi fantôme préparé",
+        "ja": "残影鎌鼬実行可",
+        "cn": "残影镰鼬预备"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 2690,
+      "name": {
+        "en": "Raiju Ready",
+        "de": "Raiju",
+        "fr": "Technique de Raijû préparée",
+        "ja": "月影雷獣実行可",
+        "cn": "月影雷兽预备"
+      },
+      "maxStacks": 3
+    },
+    {
+      "id": 3906,
+      "name": {
+        "en": "Kunai's Bane",
+        "de": "Blendendes Raiju",
+        "fr": "Kunai explosifs",
+        "ja": "百雷銃",
+        "cn": "百雷铳"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 3849,
+      "name": {
+        "en": "Dokumori",
+        "de": "Dokumori",
+        "fr": "Dokumori",
+        "ja": "毒盛の術",
+        "cn": "介毒之术"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 49,
+      "name": {
+        "en": "Medicated",
+        "de": "Stärkung",
+        "fr": "Médicamenté",
+        "ja": "強化薬",
+        "cn": "强化药"
+      },
+      "maxStacks": 0
+    }
+  ]
+}

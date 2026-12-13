@@ -1,5 +1,73 @@
 [
   {
+    "id": 49235,
+    "name": {
+      "en": "Grade 4 Gemdraught of Dexterity",
+      "de": "Juwelenremedium der Geschicklichkeit IV",
+      "fr": "Philtre prodigieux de dextérité IV",
+      "ja": "眼力の宝薬G4",
+      "cn": "Grade 4 Gemdraught of Dexterity"
+    },
+    "stat": "Dexterity",
+    "itemLevel": 770,
+    "status": 49,
+    "duration": 30,
+    "percent": 10,
+    "max": 541,
+    "recast": 270
+  },
+  {
+    "id": 45996,
+    "name": {
+      "en": "Grade 3 Gemdraught of Dexterity",
+      "de": "Juwelenremedium der Geschicklichkeit III",
+      "fr": "Philtre prodigieux de dextérité III",
+      "ja": "眼力の宝薬G3",
+      "cn": "Grade 3 Gemdraught of Dexterity"
+    },
+    "stat": "Dexterity",
+    "itemLevel": 740,
+    "status": 49,
+    "duration": 30,
+    "percent": 10,
+    "max": 461,
+    "recast": 270
+  },
+  {
+    "id": 44163,
+    "name": {
+      "en": "Grade 2 Gemdraught of Dexterity",
+      "de": "Juwelenremedium der Geschicklichkeit II",
+      "fr": "Philtre prodigieux de dextérité II",
+      "ja": "眼力の宝薬G2",
+      "cn": "Grade 2 Gemdraught of Dexterity"
+    },
+    "stat": "Dexterity",
+    "itemLevel": 710,
+    "status": 49,
+    "duration": 30,
+    "percent": 10,
+    "max": 392,
+    "recast": 270
+  },
+  {
+    "id": 44158,
+    "name": {
+      "en": "Grade 1 Gemdraught of Dexterity",
+      "de": "Juwelenremedium der Geschicklichkeit I",
+      "fr": "Philtre prodigieux de dextérité I",
+      "ja": "眼力の宝薬",
+      "cn": "Grade 1 Gemdraught of Dexterity"
+    },
+    "stat": "Dexterity",
+    "itemLevel": 690,
+    "status": 49,
+    "duration": 30,
+    "percent": 10,
+    "max": 351,
+    "recast": 270
+  },
+  {
     "id": 49234,
     "name": {
       "en": "Grade 4 Gemdraught of Strength",

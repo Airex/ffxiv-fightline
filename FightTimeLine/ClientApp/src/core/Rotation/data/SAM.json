@@ -1,0 +1,1097 @@
+{
+  "job": "SAM",
+  "version": "a6763f1ad063eb10",
+  "actions": [
+    {
+      "id": 7477,
+      "name": {
+        "en": "Hakaze",
+        "de": "Hakaze",
+        "fr": "Hakaze",
+        "ja": "刃風",
+        "cn": "刃风"
+      },
+      "level": 1,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 200.\nAdditional Effect: Increases Kenki Gauge by 5"
+    },
+    {
+      "id": 7478,
+      "name": {
+        "en": "Jinpu",
+        "de": "Jinpu",
+        "fr": "Jinpû",
+        "ja": "陣風",
+        "cn": "阵风"
+      },
+      "level": 4,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 7477,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 140.\nCombo Action: Gyofu\nCombo Potency: 300\nCombo Bonus: Grants Fugetsu\nFugetsu Effect: Increases damage dealt by 13%\nDuration: 40s\nCombo Bonus: Increases Kenki Gauge by 5"
+    },
+    {
+      "id": 7479,
+      "name": {
+        "en": "Shifu",
+        "de": "Shifu",
+        "fr": "Shifû",
+        "ja": "士風",
+        "cn": "士风"
+      },
+      "level": 18,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 7477,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 140.\nCombo Action: Gyofu\nCombo Potency: 300\nCombo Bonus: Grants Fuka\nFuka Effect: Reduces weaponskill cast time and recast time, spell cast time and recast time, and auto-attack delay by 13%\nDuration: 40s\nCombo Bonus: Increases Kenki Gauge by 5"
+    },
+    {
+      "id": 7480,
+      "name": {
+        "en": "Yukikaze",
+        "de": "Yukikaze",
+        "fr": "Yukikaze",
+        "ja": "雪風",
+        "cn": "雪风"
+      },
+      "level": 50,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 7477,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 160.\nCombo Action: Gyofu\nCombo Potency: 340\nCombo Bonus: Increases Kenki Gauge by 15\nCombo Bonus: Grants Setsu"
+    },
+    {
+      "id": 7481,
+      "name": {
+        "en": "Gekko",
+        "de": "Gekko",
+        "fr": "Gekkô",
+        "ja": "月光",
+        "cn": "月光"
+      },
+      "level": 30,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 7478,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 160.\n210 when executed from a target's rear.\nCombo Action: Jinpu\nCombo Potency: 370\nRear Combo Potency: 420\nCombo Bonus: Increases Kenki Gauge by 10\nCombo Bonus: Grants Getsu"
+    },
+    {
+      "id": 7482,
+      "name": {
+        "en": "Kasha",
+        "de": "Kasha",
+        "fr": "Kasha",
+        "ja": "花車",
+        "cn": "花车"
+      },
+      "level": 40,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 7479,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 160.\n210 when executed from a target's flank.\nCombo Action: Shifu\nCombo Potency: 370\nFlank Combo Potency: 420\nCombo Bonus: Increases Kenki Gauge by 10\nCombo Bonus: Grants Ka"
+    },
+    {
+      "id": 7483,
+      "name": {
+        "en": "Fuga",
+        "de": "Fuga",
+        "fr": "Fûga",
+        "ja": "風雅",
+        "cn": "风雅"
+      },
+      "level": 26,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 90 to all enemies in a cone before you.\nAdditional Effect: Increases Kenki Gauge by 5"
+    },
+    {
+      "id": 7484,
+      "name": {
+        "en": "Mangetsu",
+        "de": "Mangetsu",
+        "fr": "Mangetsu",
+        "ja": "満月",
+        "cn": "满月"
+      },
+      "level": 35,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 7483,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 100 to all nearby enemies.\nCombo Action: Fuko\nCombo Potency: 120\nCombo Bonus: Grants Fugetsu\nFugetsu Effect: Increases damage dealt by 13%\nDuration: 40s\nCombo Bonus: Increases Kenki Gauge by 10\nCombo Bonus: Grants Getsu"
+    },
+    {
+      "id": 7485,
+      "name": {
+        "en": "Oka",
+        "de": "Oka",
+        "fr": "Ôka",
+        "ja": "桜花",
+        "cn": "樱花"
+      },
+      "level": 45,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 7483,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 100 to all nearby enemies.\nCombo Action: Fuko\nCombo Potency: 120\nCombo Bonus: Grants Fuka\nFuka Effect: Reduces weaponskill cast time and recast time, spell cast time and recast time, and auto-attack delay by 13%\nDuration: 40s\nCombo Bonus: Increases Kenki Gauge by 10\nCombo Bonus: Grants Ka"
+    },
+    {
+      "id": 7486,
+      "name": {
+        "en": "Enpi",
+        "de": "Enpi",
+        "fr": "Enpi",
+        "ja": "燕飛",
+        "cn": "燕飞"
+      },
+      "level": 15,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers a ranged attack with a potency of 100.\nEnhanced Enpi Potency: 270\nAdditional Effect: Increases Kenki Gauge by 10"
+    },
+    {
+      "id": 7487,
+      "name": {
+        "en": "Midare Setsugekka",
+        "de": "Midare Setsugekka",
+        "fr": "Midare Setsugekka",
+        "ja": "乱れ雪月花",
+        "cn": "纷乱雪月花"
+      },
+      "level": 50,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 1.8,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers a critical hit with a potency of 680.\nDamage dealt is increased when under an effect that raises critical hit rate.\nAdditional Effect: Grants Tsubame-gaeshi Ready\nDuration: 30s\nAdditional Effect: Grants a stack of Meditation, up to a maximum of 3\nCan only be executed after accumulating 3 Sen.\n\n※This action cannot be assigned to a hotbar.\n※Iaijutsu changes to Midare Setsugekka when requirements for execution are met."
+    },
+    {
+      "id": 7488,
+      "name": {
+        "en": "Tenka Goken",
+        "de": "Tenka Goken",
+        "fr": "Tenka Goken",
+        "ja": "天下五剣",
+        "cn": "天下五剑"
+      },
+      "level": 40,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 1.8,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 300 to all nearby enemies.\nAdditional Effect: Grants Tsubame-gaeshi Ready\nDuration: 30s\nAdditional Effect: Grants a stack of Meditation, up to a maximum of 3\nCan only be executed after accumulating 2 Sen.\n\n※This action cannot be assigned to a hotbar.\n※Iaijutsu changes to Tenka Goken when requirements for execution are met."
+    },
+    {
+      "id": 7489,
+      "name": {
+        "en": "Higanbana",
+        "de": "Higanbana",
+        "fr": "Higanbana",
+        "ja": "彼岸花",
+        "cn": "彼岸花"
+      },
+      "level": 30,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 1.8,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 200.\nAdditional Effect: Damage over time\nPotency: 50\nDuration: 60s\nAdditional Effect: Grants a stack of Meditation, up to a maximum of 3\nCan only be executed after accumulating 1 Sen.\n\n※This action cannot be assigned to a hotbar.\n※Iaijutsu changes to Higanbana when requirements for execution are met."
+    },
+    {
+      "id": 7490,
+      "name": {
+        "en": "Hissatsu: Shinten",
+        "de": "Hissatsu: Shinten",
+        "fr": "Hissatsu : Shinten",
+        "ja": "必殺剣・震天",
+        "cn": "必杀剑·震天"
+      },
+      "level": 52,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 2,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 250.\nKenki Gauge Cost: 25"
+    },
+    {
+      "id": 7491,
+      "name": {
+        "en": "Hissatsu: Kyuten",
+        "de": "Hissatsu: Kyuten",
+        "fr": "Hissatsu : Kyûten",
+        "ja": "必殺剣・九天",
+        "cn": "必杀剑·九天"
+      },
+      "level": 62,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 1,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 100 to all nearby enemies.\nKenki Gauge Cost: 25"
+    },
+    {
+      "id": 7492,
+      "name": {
+        "en": "Hissatsu: Gyoten",
+        "de": "Hissatsu: Gyoten",
+        "fr": "Hissatsu : Gyôten",
+        "ja": "必殺剣・暁天",
+        "cn": "必杀剑·晓天"
+      },
+      "level": 54,
+      "kind": "Ability",
+      "recast": 5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 5,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Rushes target and delivers an attack with a potency of 100.\nKenki Gauge Cost: 10\nCannot be executed while bound."
+    },
+    {
+      "id": 7493,
+      "name": {
+        "en": "Hissatsu: Yaten",
+        "de": "Hissatsu: Yaten",
+        "fr": "Hissatsu : Yaten",
+        "ja": "必殺剣・夜天",
+        "cn": "必杀剑·夜天"
+      },
+      "level": 56,
+      "kind": "Ability",
+      "recast": 10,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 6,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 100.\nAdditional Effect: 10-yalm backstep\nAdditional Effect: Grants Enhanced Enpi\nDuration: 15s\nKenki Gauge Cost: 10\nCannot be executed while bound."
+    },
+    {
+      "id": 7495,
+      "name": {
+        "en": "Hagakure",
+        "de": "Hagakure",
+        "fr": "Hagakure",
+        "ja": "葉隠",
+        "cn": "叶隐"
+      },
+      "level": 68,
+      "kind": "Ability",
+      "recast": 5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 4,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Converts Setsu, Getsu, and Ka into Kenki. Each Sen converted increases your Kenki Gauge by 10. Can only be executed if under the effect of at least one of the three statuses."
+    },
+    {
+      "id": 7496,
+      "name": {
+        "en": "Hissatsu: Guren",
+        "de": "Hissatsu: Guren",
+        "fr": "Hissatsu : Guren",
+        "ja": "必殺剣・紅蓮",
+        "cn": "必杀剑·红莲"
+      },
+      "level": 70,
+      "kind": "Ability",
+      "recast": 120,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 22,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack to all enemies in a straight line before you with a potency of 400.\nKenki Gauge Cost: 25\nShares a recast timer with Hissatsu: Senei."
+    },
+    {
+      "id": 7497,
+      "name": {
+        "en": "Meditate",
+        "de": "Meditieren",
+        "fr": "Mokusô",
+        "ja": "黙想",
+        "cn": "默想"
+      },
+      "level": 60,
+      "kind": "Ability",
+      "recast": 60,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 13,
+      "group2": 58,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Gradually increases your Kenki Gauge.\nDuration: 15s\nAdditional Effect: Grants stacks of Meditation when used in combat, up to a maximum of 3\nKenki Gauge not affected when used outside battle.\nEffect ends upon using another action or moving (including facing a different direction).\nCancels auto-attack upon execution.\nTriggers the cooldown of weaponskills upon execution. Cannot be executed during the cooldown of weaponskills."
+    },
+    {
+      "id": 7498,
+      "name": {
+        "en": "Third Eye",
+        "de": "Drittes Auge",
+        "fr": "Troisième œil",
+        "ja": "心眼",
+        "cn": "心眼"
+      },
+      "level": 6,
+      "kind": "Ability",
+      "recast": 15,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 7,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Reduces the amount of damage taken by the next attack by 10%.\nDuration: 4s\nAdditional Effect: Increases Kenki Gauge by 10 when hit"
+    },
+    {
+      "id": 7499,
+      "name": {
+        "en": "Meikyo Shisui",
+        "de": "Meikyo Shisui",
+        "fr": "Meikyô Shisui",
+        "ja": "明鏡止水",
+        "cn": "明镜止水"
+      },
+      "level": 50,
+      "kind": "Ability",
+      "recast": 55,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 19,
+      "group2": 71,
+      "charges": 2,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Execute up to 3 weaponskill combos without meeting combo prerequisites. Does not affect Iaijutsu or Ogi Namikiri.\nDuration: 20s\nAdditional Effect: Successfully landing Gekko grants Fugetsu, and successfully landing Kasha grants Fuka\nAdditional Effect: Grants Tendo\nDuration: 30s\nMaximum Charges: 2"
+    },
+    {
+      "id": 7541,
+      "name": {
+        "en": "Second Wind",
+        "de": "Chakra",
+        "fr": "Second souffle",
+        "ja": "内丹",
+        "cn": "内丹"
+      },
+      "level": 8,
+      "kind": "Ability",
+      "recast": 120,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 50,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Instantly restores own HP.\nCure Potency: 800"
+    },
+    {
+      "id": 7542,
+      "name": {
+        "en": "Bloodbath",
+        "de": "Blutbad",
+        "fr": "Bain de sang",
+        "ja": "ブラッドバス",
+        "cn": "浴血"
+      },
+      "level": 12,
+      "kind": "Ability",
+      "recast": 90,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 47,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Converts a portion of physical damage dealt into HP.\nDuration: 20s"
+    },
+    {
+      "id": 7546,
+      "name": {
+        "en": "True North",
+        "de": "Neuausrichtung",
+        "fr": "Vrai Nord",
+        "ja": "トゥルーノース",
+        "cn": "真北"
+      },
+      "level": 50,
+      "kind": "Ability",
+      "recast": 45,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 46,
+      "group2": 51,
+      "charges": 2,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Nullifies all action direction requirements.\nDuration: 10s\nMaximum Charges: 2"
+    },
+    {
+      "id": 7548,
+      "name": {
+        "en": "Arm's Length",
+        "de": "Abtausch",
+        "fr": "Portée de bras",
+        "ja": "アームズレングス",
+        "cn": "亲疏自行"
+      },
+      "level": 32,
+      "kind": "Ability",
+      "recast": 120,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 49,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Nullifies most knockback and draw-in effects.\nDuration: 6s\nAdditional Effect: When you are struck by a physical attack, the striker will be afflicted with Slow +20%\nDuration: 15s"
+    },
+    {
+      "id": 7549,
+      "name": {
+        "en": "Feint",
+        "de": "Zermürben",
+        "fr": "Restreinte",
+        "ja": "牽制",
+        "cn": "牵制"
+      },
+      "level": 22,
+      "kind": "Ability",
+      "recast": 90,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 48,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Lowers target's physical damage dealt by 10% and magic damage dealt by 5%.\nDuration: 15s"
+    },
+    {
+      "id": 7863,
+      "name": {
+        "en": "Leg Sweep",
+        "de": "Stolperfalle",
+        "fr": "Fauchage de jambe",
+        "ja": "レッグスウィープ",
+        "cn": "扫腿"
+      },
+      "level": 10,
+      "kind": "Ability",
+      "recast": 40,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 44,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Stuns target.\nDuration: 3s"
+    },
+    {
+      "id": 7867,
+      "name": {
+        "en": "Iaijutsu",
+        "de": "Iaijutsu",
+        "fr": "Iaijutsu",
+        "ja": "居合術",
+        "cn": "居合术"
+      },
+      "level": 30,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 1.8,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Executes a weaponskill depending on current number of Sen stored in Sen Gauge.\n1 Sen: Higanbana\n2 Sen: Tenka Goken\n3 Sen: Midare Setsugekka\nWhile under the effect of Tendo, Tenka Goken changes to Tendo Goken, and Midare Setsugekka changes to Tendo Setsugekka."
+    },
+    {
+      "id": 16481,
+      "name": {
+        "en": "Hissatsu: Senei",
+        "de": "Hissatsu: Senei",
+        "fr": "Hissatsu : Sen'ei",
+        "ja": "必殺剣・閃影",
+        "cn": "必杀剑·闪影"
+      },
+      "level": 72,
+      "kind": "Ability",
+      "recast": 120,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 22,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 800.\nKenki Gauge Cost: 25\nShares a recast timer with Hissatsu: Guren."
+    },
+    {
+      "id": 16482,
+      "name": {
+        "en": "Ikishoten",
+        "de": "Ikishoten",
+        "fr": "Ikishôten",
+        "ja": "意気衝天",
+        "cn": "意气冲天"
+      },
+      "level": 68,
+      "kind": "Ability",
+      "recast": 120,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 20,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Increases Kenki Gauge by 50.\nAdditional Effect: Grants Ogi Namikiri Ready\nDuration: 30s\nAdditional Effect: Grants Zanshin Ready\nDuration: 30s\nCan only be executed while in combat."
+    },
+    {
+      "id": 16483,
+      "name": {
+        "en": "Tsubame-gaeshi",
+        "de": "Tsubamegaeshi",
+        "fr": "Tsubamegaeshi",
+        "ja": "燕返し",
+        "cn": "燕回返"
+      },
+      "level": 74,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Repeats the previously executed iaijutsu.\nCannot be used to repeat Higanbana.\nCan only be executed while under the effect of Tsubame-gaeshi Ready."
+    },
+    {
+      "id": 16485,
+      "name": {
+        "en": "Kaeshi: Goken",
+        "de": "Kaeshi Goken",
+        "fr": "Kaeshi Goken",
+        "ja": "返し五剣",
+        "cn": "回返五剑"
+      },
+      "level": 74,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 300 to all nearby enemies.\n\n※This action cannot be assigned to a hotbar.\n※Tsubame-gaeshi changes to Kaeshi: Goken when requirements for execution are met."
+    },
+    {
+      "id": 16486,
+      "name": {
+        "en": "Kaeshi: Setsugekka",
+        "de": "Kaeshi Setsugekka",
+        "fr": "Kaeshi Setsugekka",
+        "ja": "返し雪月花",
+        "cn": "回返雪月花"
+      },
+      "level": 74,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers a critical hit with a potency of 680.\nDamage dealt is increased when under an effect that raises critical hit rate.\n\n※This action cannot be assigned to a hotbar.\n※Tsubame-gaeshi changes to Kaeshi: Setsugekka when requirements for execution are met."
+    },
+    {
+      "id": 16487,
+      "name": {
+        "en": "Shoha",
+        "de": "Shoha",
+        "fr": "Shôha",
+        "ja": "照破",
+        "cn": "照破"
+      },
+      "level": 80,
+      "kind": "Ability",
+      "recast": 15,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 8,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack to all enemies in a straight line before you with a potency of 640 for the first enemy, and 40% less for all remaining enemies.\nCan only be executed after accumulating three stacks of Meditation by executing Iaijutsu, Meditate, or Ogi Namikiri while in combat.\nConsumes all stacks of Meditation upon execution."
+    },
+    {
+      "id": 25780,
+      "name": {
+        "en": "Fuko",
+        "de": "Fuko",
+        "fr": "Fûkô",
+        "ja": "風光",
+        "cn": "风光"
+      },
+      "level": 86,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 100 to all nearby enemies.\nAdditional Effect: Increases Kenki Gauge by 10"
+    },
+    {
+      "id": 25781,
+      "name": {
+        "en": "Ogi Namikiri",
+        "de": "Ogi Namikiri",
+        "fr": "Ôgi : Namikiri",
+        "ja": "奥義波切",
+        "cn": "奥义斩浪"
+      },
+      "level": 90,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 1.8,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers a critical hit to all enemies in a cone before you with a potency of 1,000 for the first enemy, and 40% less for all remaining enemies.\nDamage dealt is increased when under an effect that raises critical hit rate.\nGrants a stack of Meditation, up to a maximum of 3.\nCan only be executed while under the effect of Ogi Namikiri Ready."
+    },
+    {
+      "id": 25782,
+      "name": {
+        "en": "Kaeshi: Namikiri",
+        "de": "Kaeshi Namikiri",
+        "fr": "Kaeshi Namikiri",
+        "ja": "返し波切",
+        "cn": "回返斩浪"
+      },
+      "level": 90,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers a critical hit to all enemies in a cone before you with a potency of 1,000 for the first enemy, and 40% less for all remaining enemies.\nDamage dealt is increased when under an effect that raises critical hit rate.\n\n※This action cannot be assigned to a hotbar.\n※Ogi Namikiri changes to Kaeshi: Namikiri when requirements for execution are met."
+    },
+    {
+      "id": 36962,
+      "name": {
+        "en": "Tengentsu",
+        "de": "Tengentsu",
+        "fr": "Tengentsû",
+        "ja": "天眼通",
+        "cn": "天眼通"
+      },
+      "level": 82,
+      "kind": "Ability",
+      "recast": 15,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 7,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Reduces the amount of damage taken by the next attack by 10%.\nDuration: 4s\nAdditional Effect: Grants Tengentsu's Foresight and increases Kenki Gauge by 10 when hit\nTengentsu's Foresight Effect: Gradually restores your HP and reduces damage taken by 10%\nDuration: 9s\nCure Potency: 200"
+    },
+    {
+      "id": 36963,
+      "name": {
+        "en": "Gyofu",
+        "de": "Gyofu",
+        "fr": "Gyôfû",
+        "ja": "暁風",
+        "cn": "晓风"
+      },
+      "level": 92,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 240.\nAdditional Effect: Increases Kenki Gauge by 5"
+    },
+    {
+      "id": 36964,
+      "name": {
+        "en": "Zanshin",
+        "de": "Zanshin",
+        "fr": "Zanshin",
+        "ja": "残心",
+        "cn": "残心"
+      },
+      "level": 96,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 3,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack to all enemies in a cone before you with a potency of 940 for the first enemy, and 40% less for all remaining enemies.\nKenki Gauge Cost: 50\nCan only be executed while under the effect of Zanshin Ready."
+    },
+    {
+      "id": 36965,
+      "name": {
+        "en": "Tendo Goken",
+        "de": "Tendo Goken",
+        "fr": "Tendô Goken",
+        "ja": "天道五剣",
+        "cn": "天道五剑"
+      },
+      "level": 100,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 1.8,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 410 to all nearby enemies.\nAdditional Effect: Grants Tsubame-gaeshi Ready\nDuration: 30s\nAdditional Effect: Grants a stack of Meditation, up to a maximum of 3\nCan only be executed while under the effect of Tendo, and after accumulating 2 Sen.\n\n※This action cannot be assigned to a hotbar.\n※Iaijutsu changes to Tendo Goken when requirements for execution are met."
+    },
+    {
+      "id": 36966,
+      "name": {
+        "en": "Tendo Setsugekka",
+        "de": "Tendo Setsugekka",
+        "fr": "Tendô Setsugekka",
+        "ja": "天道雪月花",
+        "cn": "天道雪月花"
+      },
+      "level": 100,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 1.8,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers a critical hit with a potency of 1,100.\nDamage dealt is increased when under an effect that raises critical hit rate.\nAdditional Effect: Grants Tsubame-gaeshi Ready\nDuration: 30s\nAdditional Effect: Grants a stack of Meditation, up to a maximum of 3\nCan only be executed while under the effect of Tendo, and after accumulating 3 Sen.\n\n※This action cannot be assigned to a hotbar.\n※Iaijutsu changes to Tendo Setsugekka when requirements for execution are met."
+    },
+    {
+      "id": 36967,
+      "name": {
+        "en": "Tendo Kaeshi Goken",
+        "de": "Tendo Kaeshi Goken",
+        "fr": "Tendô Kaeshi Goken",
+        "ja": "天道返し五剣",
+        "cn": "天道回返五剑"
+      },
+      "level": 100,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 410 to all nearby enemies.\n\n※This action cannot be assigned to a hotbar.\n※Tsubame-gaeshi changes to Tendo Kaeshi Goken when requirements for execution are met."
+    },
+    {
+      "id": 36968,
+      "name": {
+        "en": "Tendo Kaeshi Setsugekka",
+        "de": "Tendo Kaeshi Setsugekka",
+        "fr": "Tendô Kaeshi Setsugekka",
+        "ja": "天道返し雪月花",
+        "cn": "天道回返雪月花"
+      },
+      "level": 100,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers a critical hit with a potency of 1,100.\nDamage dealt is increased when under an effect that raises critical hit rate.\n\n※This action cannot be assigned to a hotbar.\n※Tsubame-gaeshi changes to Tendo Kaeshi Setsugekka when requirements for execution are met."
+    }
+  ],
+  "statuses": [
+    {
+      "id": 1298,
+      "name": {
+        "en": "Fugetsu",
+        "de": "Fugetsu",
+        "fr": "Fûgetsu",
+        "ja": "風月",
+        "cn": "风月"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 1299,
+      "name": {
+        "en": "Fuka",
+        "de": "Fuka",
+        "fr": "Fûka",
+        "ja": "風花",
+        "cn": "风花"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 1233,
+      "name": {
+        "en": "Meikyo Shisui",
+        "de": "Meikyo Shisui",
+        "fr": "Meikyô Shisui",
+        "ja": "明鏡止水",
+        "cn": "明镜止水"
+      },
+      "maxStacks": 3
+    },
+    {
+      "id": 3856,
+      "name": {
+        "en": "Tendo",
+        "de": "Tendo",
+        "fr": "Tendô",
+        "ja": "天道",
+        "cn": "天道"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 3852,
+      "name": {
+        "en": "Tsubame-gaeshi Ready",
+        "de": "Tsubamegaeshi",
+        "fr": "Tsubamegaeshi préparé",
+        "ja": "燕返し実行可",
+        "cn": "燕回返预备"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 2959,
+      "name": {
+        "en": "Ogi Namikiri Ready",
+        "de": "Ogi Namikiri",
+        "fr": "Ôgi : Namikiri préparée",
+        "ja": "奥義波切実行可",
+        "cn": "奥义斩浪预备"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 3855,
+      "name": {
+        "en": "Zanshin Ready",
+        "de": "Zanshin",
+        "fr": "Zanshin préparé",
+        "ja": "残心実行可",
+        "cn": "残心预备"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 1236,
+      "name": {
+        "en": "Enhanced Enpi",
+        "de": "Verbessertes Enpi",
+        "fr": "Enpi amélioré",
+        "ja": "燕飛効果アップ",
+        "cn": "燕飞效果提高"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 49,
+      "name": {
+        "en": "Medicated",
+        "de": "Stärkung",
+        "fr": "Médicamenté",
+        "ja": "強化薬",
+        "cn": "强化药"
+      },
+      "maxStacks": 0
+    }
+  ]
+}
