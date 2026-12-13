@@ -1,0 +1,163 @@
+import { PrepullStep, RotationDoc, RotationSettings, RotationStep } from "./model";
+import { MAX_PREPULL, MAX_PREPULL_TIME, MAX_STEPS } from "./storage";
+
+/*
+  Changes to a rotation. Each returns a new rotation and leaves the one it was given alone,
+  so the page can keep the old ones for undo.
+*/
+
+/** A step picked on the page: before the pull, or one of the opener and loop. */
+export interface StepPick {
+  part: "prepull" | "main";
+  index: number;
+}
+
+const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+
+/** A time before the pull, in tenths of a second. */
+export function prepullTime(at: number): number {
+  return Math.round(clamp(at, -MAX_PREPULL_TIME, 0) * 10) / 10;
+}
+
+/**
+ * Adds a step at `index` of the opener and loop. At the border between the two it joins the
+ * loop when `intoLoop` is set, else the opener.
+ */
+export function insertStep(doc: RotationDoc, index: number, step: RotationStep, intoLoop = false): RotationDoc {
+  if (doc.steps.length >= MAX_STEPS) {
+    return doc;
+  }
+  const at = clamp(index, 0, doc.steps.length);
+  const steps = doc.steps.slice();
+  steps.splice(at, 0, step);
+  const grows = at < doc.loopStart || (at === doc.loopStart && !intoLoop);
+  return { ...doc, steps, loopStart: doc.loopStart + (grows ? 1 : 0) };
+}
+
+export function removeStep(doc: RotationDoc, index: number): RotationDoc {
+  if (index < 0 || index >= doc.steps.length) {
+    return doc;
+  }
+  const steps = doc.steps.slice();
+  steps.splice(index, 1);
+  return { ...doc, steps, loopStart: doc.loopStart - (index < doc.loopStart ? 1 : 0) };
+}
+
+/** Moves the step at `from` so that it comes before what is at `to` now (`to` as for `insertStep`). */
+export function moveStep(doc: RotationDoc, from: number, to: number, intoLoop = false): RotationDoc {
+  if (from < 0 || from >= doc.steps.length) {
+    return doc;
+  }
+  const step = doc.steps[from];
+  const without = removeStep(doc, from);
+  return insertStep(without, to > from ? to - 1 : to, step, intoLoop);
+}
+
+export function addPrepull(doc: RotationDoc, step: RotationStep, at: number): RotationDoc {
+  if (doc.prepull.length >= MAX_PREPULL) {
+    return doc;
+  }
+  const added: PrepullStep = { ...step, at: prepullTime(at) };
+  return { ...doc, prepull: [...doc.prepull, added] };
+}
+
+export function removePrepull(doc: RotationDoc, index: number): RotationDoc {
+  return { ...doc, prepull: doc.prepull.filter((_, i) => i !== index) };
+}
+
+export function setPrepullTime(doc: RotationDoc, index: number, at: number): RotationDoc {
+  return { ...doc, prepull: doc.prepull.map((s, i) => (i === index ? { ...s, at: prepullTime(at) } : s)) };
+}
+
+export function removePick(doc: RotationDoc, pick: StepPick): RotationDoc {
+  return pick.part === "prepull" ? removePrepull(doc, pick.index) : removeStep(doc, pick.index);
+}
+
+/** The loop starts at the step at `index`; at the end of the steps there is no loop. */
+export function setLoopStart(doc: RotationDoc, index: number): RotationDoc {
+  return { ...doc, loopStart: clamp(Math.round(index), 0, doc.steps.length) };
+}
+
+/** Sets an option of a step; `isDefault` when the value is the option's default, which is not stored. */
+export function setStepOption(doc: RotationDoc, pick: StepPick, key: string, value: boolean, isDefault: boolean): RotationDoc {
+  const change = <T extends RotationStep>(step: T): T => {
+    const options = { ...step.o };
+    if (isDefault) {
+      delete options[key];
+    } else {
+      options[key] = value;
+    }
+    const { o, ...rest } = step;
+    return (Object.keys(options).length ? { ...rest, o: options } : rest) as T;
+  };
+  return pick.part === "prepull"
+    ? { ...doc, prepull: doc.prepull.map((s, i) => (i === pick.index ? change(s) : s)) }
+    : { ...doc, steps: doc.steps.map((s, i) => (i === pick.index ? change(s) : s)) };
+}
+
+export type RotationPart = "prepull" | "opener" | "loop" | "all";
+
+/** Empties a part of the rotation. */
+export function clearPart(doc: RotationDoc, part: RotationPart): RotationDoc {
+  switch (part) {
+    case "prepull":
+      return { ...doc, prepull: [] };
+    case "opener":
+      return { ...doc, steps: doc.steps.slice(doc.loopStart), loopStart: 0 };
+    case "loop":
+      return { ...doc, steps: doc.steps.slice(0, doc.loopStart) };
+    default:
+      return { ...doc, prepull: [], steps: [], loopStart: 0 };
+  }
+}
+
+export function setSettings(doc: RotationDoc, change: Partial<RotationSettings>): RotationDoc {
+  return { ...doc, settings: { ...doc.settings, ...change } };
+}
+
+/** What was done to a rotation, to take back and do again. */
+export class History<T> {
+  private past: T[] = [];
+  private future: T[] = [];
+
+  constructor(private readonly limit = 200) {}
+
+  get canUndo(): boolean {
+    return this.past.length > 0;
+  }
+
+  get canRedo(): boolean {
+    return this.future.length > 0;
+  }
+
+  /** Call with the value that is about to be replaced. */
+  record(before: T): void {
+    this.past.push(before);
+    if (this.past.length > this.limit) {
+      this.past.shift();
+    }
+    this.future = [];
+  }
+
+  /** The value before `current`, or `current` when there is none. */
+  undo(current: T): T {
+    if (!this.past.length) {
+      return current;
+    }
+    this.future.push(current);
+    return this.past.pop();
+  }
+
+  redo(current: T): T {
+    if (!this.future.length) {
+      return current;
+    }
+    this.past.push(current);
+    return this.future.pop();
+  }
+
+  clear(): void {
+    this.past = [];
+    this.future = [];
+  }
+}

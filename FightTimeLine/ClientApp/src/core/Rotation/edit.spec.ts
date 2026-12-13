@@ -1,0 +1,106 @@
+import { addPrepull, clearPart, History, insertStep, moveStep, prepullTime, removePick, removeStep, setLoopStart, setPrepullTime, setSettings, setStepOption } from "./edit";
+import { RotationDoc } from "./model";
+
+const doc = (steps: number[], loopStart = steps.length): RotationDoc => ({
+  v: 1, job: "DRK", name: "", prepull: [], steps: steps.map((a) => ({ a })), loopStart,
+  settings: { fight: 600, stats: null, partyBonus: true, lock: 0.65, targets: 1, potion: 0, party: [], downtime: [] },
+});
+const ids = (d: RotationDoc) => d.steps.map((s) => s.a);
+
+describe("rotation edits", () => {
+  it("inserts into the opener or the loop at their border", () => {
+    const base = doc([1, 2, 3, 4], 2);
+    const intoOpener = insertStep(base, 2, { a: 9 });
+    expect(ids(intoOpener)).toEqual([1, 2, 9, 3, 4]);
+    expect(intoOpener.loopStart).toBe(3);
+    const intoLoop = insertStep(base, 2, { a: 9 }, true);
+    expect(ids(intoLoop)).toEqual([1, 2, 9, 3, 4]);
+    expect(intoLoop.loopStart).toBe(2);
+    expect(insertStep(base, 0, { a: 9 }).loopStart).toBe(3);
+    expect(insertStep(base, 4, { a: 9 }).loopStart).toBe(2);
+    expect(base.steps.length).toBe(4);
+  });
+
+  it("removes a step and keeps the loop where it was", () => {
+    const base = doc([1, 2, 3, 4], 2);
+    expect(removeStep(base, 0).loopStart).toBe(1);
+    expect(removeStep(base, 3).loopStart).toBe(2);
+    expect(ids(removeStep(base, 1))).toEqual([1, 3, 4]);
+    expect(removeStep(base, 9)).toBe(base);
+  });
+
+  it("moves a step before the one it is dropped on", () => {
+    const base = doc([1, 2, 3, 4, 5]);
+    expect(ids(moveStep(base, 0, 3))).toEqual([2, 3, 1, 4, 5]);
+    expect(ids(moveStep(base, 4, 1))).toEqual([1, 5, 2, 3, 4]);
+    expect(ids(moveStep(base, 2, 2))).toEqual([1, 2, 3, 4, 5]);
+    // out of the opener into the loop
+    const looped = moveStep(doc([1, 2, 3, 4], 2), 0, 4, true);
+    expect(ids(looped)).toEqual([2, 3, 4, 1]);
+    expect(looped.loopStart).toBe(1);
+  });
+
+  it("places steps before the pull by time, in tenths", () => {
+    expect(prepullTime(-2.96)).toBe(-3);
+    expect(prepullTime(4)).toBe(0);
+    expect(prepullTime(-99)).toBe(-30);
+    let d = addPrepull(doc([1]), { a: 7 }, -3.04);
+    expect(d.prepull).toEqual([{ a: 7, at: -3 }]);
+    d = setPrepullTime(d, 0, -1.26);
+    expect(d.prepull[0].at).toBe(-1.3);
+    expect(removePick(d, { part: "prepull", index: 0 }).prepull).toEqual([]);
+    expect(ids(removePick(d, { part: "main", index: 0 }))).toEqual([]);
+  });
+
+  it("sets where the loop starts", () => {
+    expect(setLoopStart(doc([1, 2, 3]), 1).loopStart).toBe(1);
+    expect(setLoopStart(doc([1, 2, 3]), 99).loopStart).toBe(3);
+    expect(setLoopStart(doc([1, 2, 3]), -4).loopStart).toBe(0);
+  });
+
+  it("stores a step option only when it is not the default", () => {
+    let d = setStepOption(doc([1, 2]), { part: "main", index: 1 }, "breaks", false, false);
+    expect(d.steps[1]).toEqual({ a: 2, o: { breaks: false } });
+    d = setStepOption(d, { part: "main", index: 1 }, "breaks", true, true);
+    expect(d.steps[1]).toEqual({ a: 2 });
+    const before = setStepOption(addPrepull(doc([]), { a: 5 }, -3), { part: "prepull", index: 0 }, "breaks", false, false);
+    expect(before.prepull[0]).toEqual({ a: 5, at: -3, o: { breaks: false } });
+  });
+
+  it("clears a part", () => {
+    const base = addPrepull(doc([1, 2, 3, 4], 2), { a: 7 }, -1);
+    expect(ids(clearPart(base, "opener"))).toEqual([3, 4]);
+    expect(clearPart(base, "opener").loopStart).toBe(0);
+    expect(ids(clearPart(base, "loop"))).toEqual([1, 2]);
+    expect(clearPart(base, "prepull").prepull).toEqual([]);
+    const all = clearPart(base, "all");
+    expect([all.steps.length, all.prepull.length, all.loopStart]).toEqual([0, 0, 0]);
+  });
+
+  it("changes settings without touching the rest", () => {
+    const base = doc([1]);
+    const changed = setSettings(base, { fight: 300 });
+    expect(changed.settings.fight).toBe(300);
+    expect(changed.settings.lock).toBe(0.65);
+    expect(base.settings.fight).toBe(600);
+  });
+
+  it("takes changes back and does them again", () => {
+    const history = new History<number>(3);
+    expect(history.canUndo).toBe(false);
+    expect(history.undo(1)).toBe(1);
+    history.record(1);
+    history.record(2);
+    expect(history.undo(3)).toBe(2);
+    expect(history.canRedo).toBe(true);
+    expect(history.redo(2)).toBe(3);
+    expect(history.undo(3)).toBe(2);
+    // a new change drops what could be done again
+    history.record(2);
+    expect(history.canRedo).toBe(false);
+    [5, 6, 7, 8].forEach((v) => history.record(v));
+    expect([history.undo(9), history.undo(8), history.undo(7), history.undo(6)]).toEqual([8, 7, 6, 6]);
+    history.clear();
+    expect(history.canUndo || history.canRedo).toBe(false);
+  });
+});

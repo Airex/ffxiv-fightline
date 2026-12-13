@@ -1,0 +1,205 @@
+import { loadRotationJob } from "./jobs";
+import { POTION, RotationDoc, RotationJob } from "./model";
+import { fill, improve, improveNow } from "./optimize";
+import { simulate } from "./simulate";
+import { DRK as A, exampleOf, rotationOf } from "./testing";
+
+describe("rotation optimizer", () => {
+  let job: RotationJob;
+  const damage = (doc: RotationDoc) => simulate(job, doc).total.damage;
+  const ids = (doc: RotationDoc) => doc.steps.map((s) => s.a);
+
+  beforeAll(async () => {
+    job = await loadRotationJob("DRK");
+  });
+
+  describe("Fill", () => {
+    it("builds an opener about as good as the usual one", () => {
+      const usual = exampleOf(job);
+      const result = fill(job, { ...usual, steps: [], loopStart: 0 }, { part: "opener", length: 21.5 });
+      const played = simulate(job, result.doc);
+      expect(result.added).toBe(result.doc.steps.length);
+      expect(played.errors).toBe(0);
+      expect(played.idle).toBeCloseTo(0, 6);
+      expect(played.end).toBeCloseTo(21.5, 6);
+      expect(played.total.damage / damage(usual)).toBeGreaterThan(0.99);
+      // it keeps what is before the pull (the potion is drunk there already) and adds no defensive
+      expect(result.doc.prepull).toEqual(usual.prepull);
+      expect(ids(result.doc).some((a) => a === POTION || job.byId.get(a).utility)).toBe(false);
+      expect(result.doc.loopStart).toBe(result.doc.steps.length);
+    });
+
+    it("goes on from the steps that are there", () => {
+      const usual = exampleOf(job);
+      const result = fill(job, usual, { part: "opener", length: 40 });
+      expect(ids(result.doc).slice(0, usual.steps.length)).toEqual(ids(usual));
+      expect(result.added).toBeGreaterThan(8);
+      const played = simulate(job, result.doc);
+      expect(played.errors).toBe(0);
+      expect(played.end).toBeGreaterThanOrEqual(40);
+      expect(played.end).toBeLessThan(43);
+    });
+
+    it("adds nothing to a part that is long enough", () => {
+      const usual = exampleOf(job);
+      const result = fill(job, usual, { part: "opener", length: 10 });
+      expect(result.added).toBe(0);
+      expect(result.doc).toBe(usual);
+    });
+
+    it("builds a loop that repeats without an error", () => {
+      const usual = exampleOf(job);
+      usual.settings.fight = 400;
+      const result = fill(job, usual, { part: "loop", length: 120 });
+      expect(result.doc.loopStart).toBe(usual.steps.length);
+      expect(ids(result.doc).slice(0, usual.steps.length)).toEqual(ids(usual));
+      const played = simulate(job, result.doc);
+      expect(played.errors).toBe(0);
+      expect(played.loop.period).toBeCloseTo(120, 6);
+      expect(played.loop.passes).toBe(4);
+      // a Dark Knight's two-minute loop is worth about 318 potency a second
+      expect(played.looped.pps).toBeGreaterThan(305);
+      expect(played.looped.pps).toBeLessThan(335);
+      expect(played.down[0].seconds).toBe(0);
+    });
+
+    it("inserts opener steps before a loop that is there", () => {
+      const doc = rotationOf(job, [A.hardSlash, A.syphon, A.souleater], 0);
+      const result = fill(job, doc, { part: "opener", length: 10 });
+      expect(result.doc.loopStart).toBe(result.added);
+      expect(ids(result.doc).slice(result.doc.loopStart)).toEqual([A.hardSlash, A.syphon, A.souleater]);
+    });
+
+    it("uses the party's buffs when there are some", () => {
+      const doc = { ...exampleOf(job), steps: [], loopStart: 0 };
+      doc.settings = { ...doc.settings, party: [{ buff: "AST.divination", first: 7 }, { buff: "SCH.chain", first: 7 }] };
+      const result = fill(job, doc, { part: "opener", length: 30 });
+      expect(simulate(job, result.doc).errors).toBe(0);
+    });
+  });
+
+  describe("Improve", () => {
+    it("adds a damage ability that was left out", () => {
+      const usual = exampleOf(job);
+      // without Carve and Spit and the second Shadowbringer
+      const worse = { ...usual, steps: usual.steps.filter((s, i) => s.a !== A.carve && i !== 16) };
+      worse.loopStart = worse.steps.length;
+      const result = improveNow(job, worse, { budget: 20000 });
+      expect(result.finished).toBe(true);
+      expect(result.after.damage).toBeGreaterThan(result.before.damage * 1.03);
+      expect(ids(result.doc)).toContain(A.carve);
+      expect(ids(result.doc).filter((a) => a === A.shadowbringer).length).toBe(2);
+      expect(result.changes.some((c) => c.kind === "add")).toBe(true);
+      expect(simulate(job, result.doc).errors).toBe(0);
+    });
+
+    it("takes out a step that cannot be used", () => {
+      const doc = rotationOf(job, [A.hardSlash, A.bloodspiller, A.syphon, A.souleater]);
+      const result = improveNow(job, doc, { budget: 20000 });
+      expect(result.before.errors).toBe(1);
+      expect(result.after.errors).toBe(0);
+      expect(result.changes[0]).toEqual({ kind: "remove", action: A.bloodspiller, at: 1 });
+    });
+
+    it("leaves a defensive where it was put", () => {
+      const doc = rotationOf(job, [A.hardSlash, A.rampart, A.syphon, A.reprisal, A.souleater]);
+      const result = improveNow(job, doc, { budget: 20000 });
+      const kept = ids(result.doc);
+      expect(kept.indexOf(A.rampart)).toBeGreaterThan(kept.indexOf(A.hardSlash));
+      expect(kept.indexOf(A.rampart)).toBeLessThan(kept.indexOf(A.syphon));
+      expect(kept.indexOf(A.reprisal)).toBeLessThan(kept.indexOf(A.souleater));
+      expect(result.changes.every((c) => c.action !== A.rampart && c.action !== A.reprisal)).toBe(true);
+    });
+
+    it("changes nothing in a rotation no small change makes better", () => {
+      const usual = exampleOf(job);
+      const result = improveNow(job, usual, { budget: 20000 });
+      expect(result.after.damage).toBeGreaterThanOrEqual(result.before.damage);
+      if (!result.changes.length) {
+        expect(result.doc).toBe(usual);
+      }
+    });
+
+    it("stops when its time is up and says so", () => {
+      let clock = 0;
+      const usual = exampleOf(job);
+      const worse = { ...usual, steps: usual.steps.filter((s) => s.a !== A.edge) };
+      worse.loopStart = worse.steps.length;
+      // each look at the clock is a millisecond: the budget runs out during the first round
+      const result = improveNow(job, worse, { budget: 5, now: () => clock++ });
+      expect(result.finished).toBe(false);
+    });
+
+    it("hands back what it has so far while it works", () => {
+      let clock = 0;
+      const usual = exampleOf(job);
+      const worse = { ...usual, steps: usual.steps.filter((s) => s.a !== A.carve) };
+      worse.loopStart = worse.steps.length;
+      const steps = improve(job, worse, { budget: 1e9, now: () => (clock += 20) });
+      const first = steps.next();
+      expect(first.done).toBe(false);
+      expect(first.value.before.damage).toBeCloseTo(damage(worse), 3);
+    });
+  });
+});
+
+describe("rotation optimizer and the potion", () => {
+  let job: RotationJob;
+  beforeAll(async () => {
+    job = await loadRotationJob("DRK");
+  });
+  const potions = (doc: RotationDoc) => simulate(job, doc).placed.filter((p) => p.action?.id === POTION);
+
+  it("lets Fill drink the potion in an opener that has none", () => {
+    const usual = exampleOf(job);
+    const without = { ...usual, prepull: usual.prepull.filter((s) => s.a !== POTION), steps: [] as RotationDoc["steps"], loopStart: 0 };
+    const result = fill(job, without, { part: "opener", length: 21.5 });
+    const used = potions(result.doc);
+    expect(used.length).toBe(1);
+    expect(used[0].ok).toBe(true);
+    // early: the whole burst is under it
+    expect(used[0].at).toBeLessThan(5);
+    expect(simulate(job, result.doc).errors).toBe(0);
+    // and it is worth it: more than the same opener without one
+    const dry = { ...result.doc, steps: result.doc.steps.filter((s) => s.a !== POTION) };
+    dry.loopStart = dry.steps.length;
+    expect(simulate(job, result.doc).total.damage).toBeGreaterThan(simulate(job, dry).total.damage * 1.03);
+  });
+
+  it("puts the potion in the loop, where it is drunk in the passes it is ready in", () => {
+    const usual = exampleOf(job);
+    usual.settings.fight = 600;
+    const result = fill(job, usual, { part: "loop", length: 120 });
+    expect(result.doc.steps.slice(result.doc.loopStart).filter((s) => s.a === POTION).length).toBe(1);
+    const played = simulate(job, result.doc);
+    expect(played.errors).toBe(0);
+    const inLoop = played.placed.filter((p) => p.action?.id === POTION && p.part === "loop");
+    // five passes in ten minutes: ready again once, about six minutes in
+    expect(inLoop.map((p) => !!p.skipped)).toEqual([true, true, false, true, true]);
+    const second = inLoop.find((p) => p.ok);
+    expect(second.at).toBeGreaterThan(270);
+    expect(second.at).toBeLessThan(400);
+    expect(inLoop.every((p) => !p.error)).toBe(true);
+  });
+
+  it("lets Improve add the potion to a rotation without one", () => {
+    const usual = exampleOf(job);
+    const without = { ...usual, prepull: usual.prepull.filter((s) => s.a !== POTION) };
+    const result = improveNow(job, without, { budget: 20000 });
+    expect(result.doc.steps.some((s) => s.a === POTION)).toBe(true);
+    expect(result.after.errors).toBe(0);
+    expect(result.after.damage).toBeGreaterThan(result.before.damage * 1.02);
+  });
+
+  it("counts a second potion in the opener as an error, not as one to pass over", () => {
+    const doc = exampleOf(job);
+    doc.steps = [...doc.steps.slice(0, 2), { a: POTION }, ...doc.steps.slice(2)];
+    doc.loopStart = doc.steps.length;
+    const played = simulate(job, doc);
+    const second = played.placed.find((p) => p.action?.id === POTION && p.part === "opener");
+    expect(second.ok).toBe(false);
+    expect(second.skipped).toBeUndefined();
+    expect(second.error.code).toBe("notReady");
+    expect(played.errors).toBe(1);
+  });
+});
