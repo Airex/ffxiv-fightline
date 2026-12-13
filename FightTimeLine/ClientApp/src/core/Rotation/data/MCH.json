@@ -1,0 +1,1075 @@
+{
+  "job": "MCH",
+  "version": "a6763f1ad063eb10",
+  "actions": [
+    {
+      "id": 2864,
+      "name": {
+        "en": "Rook Autoturret",
+        "de": "Selbstschuss-Gyrocopter TURM",
+        "fr": "Auto-tourelle Tour",
+        "ja": "オートタレット・ルーク",
+        "cn": "车式浮空炮塔"
+      },
+      "level": 40,
+      "kind": "Ability",
+      "recast": 6,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 3,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Deploys a single-target battle turret which attacks using Volley Fire, dealing damage with a potency of 35.\nPotency increases as Battery Gauge exceeds required cost at time of deployment, up to a maximum of 70.\nBattery Gauge Cost: 50\nDuration: 9s\nConsumes Battery Gauge upon execution.\nShuts down when time expires or upon execution of Rook Overdrive.\nShares a recast timer with Rook Overdrive."
+    },
+    {
+      "id": 2866,
+      "name": {
+        "en": "Split Shot",
+        "de": "Feuer frei",
+        "fr": "Tir scindé",
+        "ja": "スプリットショット",
+        "cn": "分裂弹"
+      },
+      "level": 1,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 140.\nAdditional Effect: Increases Heat Gauge by 5"
+    },
+    {
+      "id": 2868,
+      "name": {
+        "en": "Slug Shot",
+        "de": "Flintenlaufgeschoss",
+        "fr": "Tir de balle",
+        "ja": "スラッグショット",
+        "cn": "独头弹"
+      },
+      "level": 2,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 2866,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 100.\nCombo Action: Split Shot or Heated Split Shot\nCombo Potency: 210\nCombo Bonus: Increases Heat Gauge by 5"
+    },
+    {
+      "id": 2870,
+      "name": {
+        "en": "Spread Shot",
+        "de": "Splitterschuss",
+        "fr": "Tir dispersé",
+        "ja": "スプレッドショット",
+        "cn": "散射"
+      },
+      "level": 18,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 110 to all enemies in a cone before you.\nAdditional Effect: Increases Heat Gauge by 5"
+    },
+    {
+      "id": 2872,
+      "name": {
+        "en": "Hot Shot",
+        "de": "Explosivgeschoss",
+        "fr": "Tir déchaîné",
+        "ja": "ホットショット",
+        "cn": "热弹"
+      },
+      "level": 4,
+      "kind": "Weaponskill",
+      "recast": 40,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 8,
+      "group2": 58,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 240.\nAdditional Effect: Increases Battery Gauge by 20\nThis weaponskill does not share a recast timer with any other actions."
+    },
+    {
+      "id": 2873,
+      "name": {
+        "en": "Clean Shot",
+        "de": "Sauberer Schuss",
+        "fr": "Tir net",
+        "ja": "クリーンショット",
+        "cn": "狙击弹"
+      },
+      "level": 26,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 2868,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 100.\nCombo Action: Slug Shot or Heated Slug Shot\nCombo Potency: 270\nCombo Bonus: Increases Heat Gauge by 5\nCombo Bonus: Increases Battery Gauge by 10"
+    },
+    {
+      "id": 2874,
+      "name": {
+        "en": "Gauss Round",
+        "de": "Gauß-Geschoss",
+        "fr": "Décharge Gauss",
+        "ja": "ガウスラウンド",
+        "cn": "虹吸弹"
+      },
+      "level": 15,
+      "kind": "Ability",
+      "recast": 30,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 15,
+      "group2": 71,
+      "charges": 3,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 130.\nMaximum Charges: 3"
+    },
+    {
+      "id": 2876,
+      "name": {
+        "en": "Reassemble",
+        "de": "Justieren",
+        "fr": "Réassemblage",
+        "ja": "整備",
+        "cn": "整备"
+      },
+      "level": 10,
+      "kind": "Ability",
+      "recast": 55,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 18,
+      "group2": 73,
+      "charges": 2,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Guarantees that next weaponskill is a critical direct hit.\nDuration: 5s\nIncreases damage dealt when under an effect that raises critical hit rate or direct hit rate.\nThis action does not affect damage over time effects.\nMaximum Charges: 2"
+    },
+    {
+      "id": 2878,
+      "name": {
+        "en": "Wildfire",
+        "de": "Wildfeuer",
+        "fr": "Flambée",
+        "ja": "ワイルドファイア",
+        "cn": "野火"
+      },
+      "level": 45,
+      "kind": "Ability",
+      "recast": 120,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 20,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Covers target's body in a slow-burning pitch. Action is changed to Detonator for the duration of the effect.\nDeals damage when time expires or upon executing Detonator.\nPotency is increased by 240 for each of your own weaponskills you land prior to the end of the effect.\nCan be stacked up to 6 times.\nDuration: 10s"
+    },
+    {
+      "id": 2887,
+      "name": {
+        "en": "Dismantle",
+        "de": "Zerlegen",
+        "fr": "Brise-arme",
+        "ja": "ウェポンブレイク",
+        "cn": "武装解除"
+      },
+      "level": 62,
+      "kind": "Ability",
+      "recast": 120,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 19,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Lowers target's damage dealt by 10%.\nDuration: 10s"
+    },
+    {
+      "id": 2890,
+      "name": {
+        "en": "Ricochet",
+        "de": "Rikoschettschuss",
+        "fr": "Ricochet",
+        "ja": "リコシェット",
+        "cn": "弹射"
+      },
+      "level": 50,
+      "kind": "Ability",
+      "recast": 30,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 16,
+      "group2": 72,
+      "charges": 3,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Deals damage to target and all enemies nearby it with a potency of 130 for the first enemy, and 30% less for all remaining enemies.\nMaximum Charges: 3"
+    },
+    {
+      "id": 7410,
+      "name": {
+        "en": "Heat Blast",
+        "de": "Hitzeschuss",
+        "fr": "Pyro-explosion",
+        "ja": "ヒートブラスト",
+        "cn": "热冲击"
+      },
+      "level": 35,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 200.\nAdditional Effect: Reduces the recast time of both Gauss Round and Ricochet by 15s\nCan only be executed when firearm is Overheated.\nThis weaponskill does not share a recast timer with any other actions. Upon execution, the recast timer for this action will be applied to all other weaponskills and magic actions."
+    },
+    {
+      "id": 7411,
+      "name": {
+        "en": "Heated Split Shot",
+        "de": "Höllenfeuer frei",
+        "fr": "Tir scindé chauffé",
+        "ja": "ヒートスプリットショット",
+        "cn": "热分裂弹"
+      },
+      "level": 54,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 220.\nAdditional Effect: Increases Heat Gauge by 5"
+    },
+    {
+      "id": 7412,
+      "name": {
+        "en": "Heated Slug Shot",
+        "de": "Höllen-Flintenlaufgeschoss",
+        "fr": "Tir de balle chauffé",
+        "ja": "ヒートスラッグショット",
+        "cn": "热独头弹"
+      },
+      "level": 60,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 2866,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 140.\nCombo Action: Heated Split Shot\nCombo Potency: 320\nCombo Bonus: Increases Heat Gauge by 5"
+    },
+    {
+      "id": 7413,
+      "name": {
+        "en": "Heated Clean Shot",
+        "de": "Sauberer Höllenschuss",
+        "fr": "Tir net chauffé",
+        "ja": "ヒートクリーンショット",
+        "cn": "热狙击弹"
+      },
+      "level": 64,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 2868,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 160.\nCombo Action: Heated Slug Shot\nCombo Potency: 420\nCombo Bonus: Increases Heat Gauge by 5\nCombo Bonus: Increases Battery Gauge by 10"
+    },
+    {
+      "id": 7414,
+      "name": {
+        "en": "Barrel Stabilizer",
+        "de": "Laufstabilisator",
+        "fr": "Stabilisateur de canon",
+        "ja": "バレルヒーター",
+        "cn": "枪管加热"
+      },
+      "level": 66,
+      "kind": "Ability",
+      "recast": 120,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 21,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Grants Hypercharged.\nDuration: 30s\nAdditional Effect: Grants Full Metal Machinist\nDuration: 30s\nCan only be executed while in combat."
+    },
+    {
+      "id": 7415,
+      "name": {
+        "en": "Rook Overdrive",
+        "de": "TURM-Überhitzung",
+        "fr": "Surmultiplication de Tour",
+        "ja": "オーバードライブ・ルーク",
+        "cn": "超档车式炮塔"
+      },
+      "level": 40,
+      "kind": "Ability",
+      "recast": 15,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 4,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Orders the rook autoturret to use Rook Overload.\nRook Overload Potency: 160\nPotency increases as Battery Gauge exceeds required cost at time of deployment, up to a maximum of 320.\nThe rook autoturret shuts down after execution. If this action is not used manually while the rook autoturret is active, it will be triggered automatically immediately before shutting down.\nShares a recast timer with Rook Autoturret."
+    },
+    {
+      "id": 7416,
+      "name": {
+        "en": "Rook Overload",
+        "de": "TURM-Überladung",
+        "fr": "Surcharge de Tour",
+        "ja": "オーバーロード・ルーク",
+        "cn": "超负荷车式炮塔"
+      },
+      "level": 40,
+      "kind": "Ability",
+      "recast": 0,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 0,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 160.\nPotency increases as Battery Gauge exceeds required cost at time of deployment, up to a maximum of 320.\nThe rook autoturret shuts down after execution. If this action is not used manually while the rook autoturret is active, it will be triggered automatically immediately before shutting down.\n\n※This action cannot be assigned to a hotbar."
+    },
+    {
+      "id": 7418,
+      "name": {
+        "en": "Flamethrower",
+        "de": "Flammenwerfer",
+        "fr": "Lance-flammes",
+        "ja": "フレイムスロアー",
+        "cn": "火焰喷射器"
+      },
+      "level": 70,
+      "kind": "Ability",
+      "recast": 60,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 13,
+      "group2": 58,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers damage over time to all enemies in a cone before you.\nPotency: 120\nDuration: 10s\nEffect ends upon using another action or moving (including facing a different direction).\nCancels auto-attack upon execution.\nTriggers the cooldown of weaponskills upon execution. Cannot be executed during the cooldown of weaponskills."
+    },
+    {
+      "id": 7541,
+      "name": {
+        "en": "Second Wind",
+        "de": "Chakra",
+        "fr": "Second souffle",
+        "ja": "内丹",
+        "cn": "内丹"
+      },
+      "level": 8,
+      "kind": "Ability",
+      "recast": 120,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 50,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Instantly restores own HP.\nCure Potency: 800"
+    },
+    {
+      "id": 7548,
+      "name": {
+        "en": "Arm's Length",
+        "de": "Abtausch",
+        "fr": "Portée de bras",
+        "ja": "アームズレングス",
+        "cn": "亲疏自行"
+      },
+      "level": 32,
+      "kind": "Ability",
+      "recast": 120,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 49,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Nullifies most knockback and draw-in effects.\nDuration: 6s\nAdditional Effect: When you are struck by a physical attack, the striker will be afflicted with Slow +20%\nDuration: 15s"
+    },
+    {
+      "id": 7551,
+      "name": {
+        "en": "Head Graze",
+        "de": "Haarscharfer Schuss",
+        "fr": "Écorche-tête",
+        "ja": "ヘッドグレイズ",
+        "cn": "伤头"
+      },
+      "level": 24,
+      "kind": "Ability",
+      "recast": 30,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 44,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Interrupts the use of a target's action."
+    },
+    {
+      "id": 7553,
+      "name": {
+        "en": "Foot Graze",
+        "de": "Stolperschuss",
+        "fr": "Écorche-pied",
+        "ja": "フットグレイズ",
+        "cn": "伤足"
+      },
+      "level": 10,
+      "kind": "Ability",
+      "recast": 30,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 42,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Binds target.\nDuration: 10s\nCancels auto-attack upon execution.\nTarget unbound if damage taken."
+    },
+    {
+      "id": 7554,
+      "name": {
+        "en": "Leg Graze",
+        "de": "Beinschuss",
+        "fr": "Écorche-jambe",
+        "ja": "レッググレイズ",
+        "cn": "伤腿"
+      },
+      "level": 6,
+      "kind": "Ability",
+      "recast": 30,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 43,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Afflicts target with Heavy +40%.\nDuration: 10s"
+    },
+    {
+      "id": 7557,
+      "name": {
+        "en": "Peloton",
+        "de": "Peloton",
+        "fr": "Peloton",
+        "ja": "プロトン",
+        "cn": "速行"
+      },
+      "level": 20,
+      "kind": "Ability",
+      "recast": 5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 41,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Increases movement speed of self and nearby party members.\nDuration: 30s\nEffect ends when enmity is generated. Has no effect in battle."
+    },
+    {
+      "id": 16497,
+      "name": {
+        "en": "Auto Crossbow",
+        "de": "Armbrust",
+        "fr": "Arbalète automatique",
+        "ja": "オートボウガン",
+        "cn": "自动弩"
+      },
+      "level": 52,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 180 to all enemies in a cone before you.\nCan only be executed when firearm is Overheated.\nThis weaponskill does not share a recast timer with any other actions. Upon execution, the recast timer for this action will be applied to all other weaponskills and magic actions."
+    },
+    {
+      "id": 16498,
+      "name": {
+        "en": "Drill",
+        "de": "Bohrer",
+        "fr": "Foreuse",
+        "ja": "ドリル",
+        "cn": "钻头"
+      },
+      "level": 58,
+      "kind": "Weaponskill",
+      "recast": 20,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 5,
+      "group2": 58,
+      "charges": 2,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 660.\nMaximum Charges: 2\nShares a recast timer with Bioblaster."
+    },
+    {
+      "id": 16499,
+      "name": {
+        "en": "Bioblaster",
+        "de": "Bioblaster",
+        "fr": "Lance-toxine",
+        "ja": "バイオブラスト",
+        "cn": "毒菌冲击"
+      },
+      "level": 72,
+      "kind": "Weaponskill",
+      "recast": 20,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 5,
+      "group2": 58,
+      "charges": 2,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 50 to all enemies in a cone before you.\nAdditional Effect: Damage over time\nPotency: 50\nDuration: 15s\nMaximum Charges: 2\nShares a recast timer with Drill."
+    },
+    {
+      "id": 16500,
+      "name": {
+        "en": "Air Anchor",
+        "de": "Luftanker",
+        "fr": "Ancre aérienne",
+        "ja": "エアアンカー",
+        "cn": "空气锚"
+      },
+      "level": 76,
+      "kind": "Weaponskill",
+      "recast": 40,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 9,
+      "group2": 58,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 660.\nAdditional Effect: Increases Battery Gauge by 20\nThis weaponskill does not share a recast timer with any other actions."
+    },
+    {
+      "id": 16501,
+      "name": {
+        "en": "Automaton Queen",
+        "de": "Automaton DAME",
+        "fr": "Automate Reine",
+        "ja": "オートマトン・クイーン",
+        "cn": "后式自走人偶"
+      },
+      "level": 80,
+      "kind": "Ability",
+      "recast": 6,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 3,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Deploys an Automaton Queen to fight at your side.\nPotency of Automaton Queen actions increases as Battery Gauge exceeds required cost at time of deployment.\nBattery Gauge Cost: 50\nDuration: 12s\nConsumes Battery Gauge upon execution.\nShuts down when time expires or upon execution of Queen Overdrive.\nShares a recast timer with Queen Overdrive."
+    },
+    {
+      "id": 16502,
+      "name": {
+        "en": "Queen Overdrive",
+        "de": "DAME-Überhitzung",
+        "fr": "Surmultiplication de Reine",
+        "ja": "オーバードライブ・クイーン",
+        "cn": "超档后式人偶"
+      },
+      "level": 80,
+      "kind": "Ability",
+      "recast": 15,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 4,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Orders the Automaton Queen to use Pile Bunker.\nPile Bunker Potency: 340\nPotency increases as Battery Gauge exceeds required cost at time of deployment, up to a maximum of 680.\nThe Automaton Queen shuts down after execution. If this action is not used manually while the Automaton Queen is active, it will be triggered automatically immediately before shutting down.\nShares a recast timer with Automaton Queen."
+    },
+    {
+      "id": 16503,
+      "name": {
+        "en": "Pile Bunker",
+        "de": "Pressluftramme",
+        "fr": "Marteau piqueur",
+        "ja": "クイーン・パイルバンカー",
+        "cn": "打桩枪"
+      },
+      "level": 80,
+      "kind": "Ability",
+      "recast": 0,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 0,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 340.\nPotency increases as Battery Gauge exceeds required cost at time of deployment, up to a maximum of 680.\nIf this action is not used manually while the Automaton Queen is active, it will be triggered automatically immediately before shutting down.\n\n※This action cannot be assigned to a hotbar."
+    },
+    {
+      "id": 16504,
+      "name": {
+        "en": "Arm Punch",
+        "de": "Eiserne Faust",
+        "fr": "Coup de poing",
+        "ja": "クイーン・アームパンチ",
+        "cn": "铁臂拳"
+      },
+      "level": 80,
+      "kind": "Weaponskill",
+      "recast": 1.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 120.\nPotency increases as Battery Gauge exceeds required cost at time of deployment, up to a maximum of 240.\n\n※This action cannot be assigned to a hotbar."
+    },
+    {
+      "id": 16766,
+      "name": {
+        "en": "Detonator",
+        "de": "Detonator",
+        "fr": "Détonateur",
+        "ja": "デトネーター",
+        "cn": "起爆"
+      },
+      "level": 45,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 1,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Ends the effect of Wildfire, dealing damage to the target.\nCan only be executed while under the effect of Wildfire.\n\n※This action cannot be assigned to a hotbar.\n※Wildfire changes to Detonator when requirements for execution are met."
+    },
+    {
+      "id": 16889,
+      "name": {
+        "en": "Tactician",
+        "de": "Taktiker",
+        "fr": "Tacticien",
+        "ja": "タクティシャン",
+        "cn": "策动"
+      },
+      "level": 56,
+      "kind": "Ability",
+      "recast": 120,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 22,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Reduces damage taken by self and nearby party members by 15%.\nDuration: 15s\nEffect cannot be stacked with bard's Troubadour or dancer's Shield Samba."
+    },
+    {
+      "id": 17206,
+      "name": {
+        "en": "Roller Dash",
+        "de": "Rollender Ansturm",
+        "fr": "Roues véloces",
+        "ja": "クイーン・ローラーダッシュ",
+        "cn": "滚轮冲"
+      },
+      "level": 80,
+      "kind": "Weaponskill",
+      "recast": 3,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Rushes target and delivers an attack with a potency of 240.\nPotency increases as Battery Gauge exceeds required cost at time of deployment, up to a maximum of 480.\n\n※This action cannot be assigned to a hotbar."
+    },
+    {
+      "id": 17209,
+      "name": {
+        "en": "Hypercharge",
+        "de": "Hyperladung",
+        "fr": "Hypercharge",
+        "ja": "ハイパーチャージ",
+        "cn": "超荷"
+      },
+      "level": 30,
+      "kind": "Ability",
+      "recast": 10,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 2,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Grants 5 stacks of Overheated, each stack allowing the execution of Blazing Shot or Auto Crossbow.\nDuration: 10s\nOverheated Effect: Increases the potency of single-target weaponskills by 20\nHeat Gauge Cost: 50\nOverheated effect only applicable to machinist job actions."
+    },
+    {
+      "id": 25786,
+      "name": {
+        "en": "Scattergun",
+        "de": "Schrotflinte",
+        "fr": "Fusil à pompe",
+        "ja": "スキャッターガン",
+        "cn": "霰弹枪"
+      },
+      "level": 82,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 130 to all enemies in a cone before you.\nAdditional Effect: Increases Heat Gauge by 10"
+    },
+    {
+      "id": 25787,
+      "name": {
+        "en": "Crowned Collider",
+        "de": "DAME-Dynamitron",
+        "fr": "Collisionneur royal",
+        "ja": "クイーン・コレダー",
+        "cn": "王室对撞机"
+      },
+      "level": 86,
+      "kind": "Ability",
+      "recast": 0,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 0,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 390.\nPotency increases as Battery Gauge exceeds required cost at time of deployment, up to a maximum of 780.\nThe Automaton Queen shuts down after execution. If this action is not used manually while the Automaton Queen is active, it will be triggered automatically immediately before shutting down.\n\n※This action cannot be assigned to a hotbar."
+    },
+    {
+      "id": 25788,
+      "name": {
+        "en": "Chain Saw",
+        "de": "Kreissäge",
+        "fr": "Tronçonneuses rotatives",
+        "ja": "回転のこぎり",
+        "cn": "回转飞锯"
+      },
+      "level": 90,
+      "kind": "Weaponskill",
+      "recast": 60,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 12,
+      "group2": 58,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack to all enemies in a straight line before you with a potency of 660 for the first enemy, and 25% less for all remaining enemies.\nAdditional Effect: Increases Battery Gauge by 20\nAdditional Effect: Grants Excavator Ready\nDuration: 30s\nThis weaponskill does not share a recast timer with any other actions."
+    },
+    {
+      "id": 36978,
+      "name": {
+        "en": "Blazing Shot",
+        "de": "Brandschuss",
+        "fr": "Tir ardent",
+        "ja": "ブレイズショット",
+        "cn": "烈焰弹"
+      },
+      "level": 68,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 240.\nAdditional Effect: Reduces the recast time of both Double Check and Checkmate by 15s\nCan only be executed when firearm is Overheated.\nThis weaponskill does not share a recast timer with any other actions. Upon execution, the recast timer for this action will be applied to all other weaponskills and magic actions."
+    },
+    {
+      "id": 36979,
+      "name": {
+        "en": "Double Check",
+        "de": "Doppelschach",
+        "fr": "Double échec",
+        "ja": "ダブルチェック",
+        "cn": "双将"
+      },
+      "level": 92,
+      "kind": "Ability",
+      "recast": 30,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 15,
+      "group2": 71,
+      "charges": 3,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack to target and all enemies nearby it with a potency of 180 for the first enemy, and 30% less for all remaining enemies.\nMaximum Charges: 3"
+    },
+    {
+      "id": 36980,
+      "name": {
+        "en": "Checkmate",
+        "de": "Schachmatt",
+        "fr": "Échec et mat",
+        "ja": "チェックメイト",
+        "cn": "将死"
+      },
+      "level": 92,
+      "kind": "Ability",
+      "recast": 30,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 16,
+      "group2": 72,
+      "charges": 3,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack to target and all enemies nearby it with a potency of 180 for the first enemy, and 30% less for all remaining enemies.\nMaximum Charges: 3"
+    },
+    {
+      "id": 36981,
+      "name": {
+        "en": "Excavator",
+        "de": "Exkavator",
+        "fr": "Excavation",
+        "ja": "エクスカベーター",
+        "cn": "掘地飞轮"
+      },
+      "level": 96,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack to target and all enemies nearby it with a potency of 660 for the first enemy, and 25% less for all remaining enemies.\nAdditional Effect: Increases Battery Gauge by 20\nCan only be executed while under the effect of Excavator Ready.\n\n※This action cannot be assigned to a hotbar.\n※Chain Saw changes to Excavator when requirements for execution are met."
+    },
+    {
+      "id": 36982,
+      "name": {
+        "en": "Full Metal Field",
+        "de": "Aus allen Rohren",
+        "fr": "Rafale de métal",
+        "ja": "フルメタルバースト",
+        "cn": "全金属爆发"
+      },
+      "level": 100,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers a critical direct hit to target and all enemies nearby it with a potency of 900 for the first enemy, and 25% less for all remaining enemies.\nDamage dealt is increased when under an effect that raises critical hit rate or direct hit rate.\nThis action is not affected by Reassemble.\nCan only be executed while under the effect of Full Metal Machinist."
+    }
+  ],
+  "statuses": [
+    {
+      "id": 851,
+      "name": {
+        "en": "Reassembled",
+        "de": "Justiert",
+        "fr": "Réassemblage",
+        "ja": "整備",
+        "cn": "整备"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 2688,
+      "name": {
+        "en": "Overheated",
+        "de": "Überhitzung",
+        "fr": "Surchauffe",
+        "ja": "オーバーヒート",
+        "cn": "过热"
+      },
+      "maxStacks": 5
+    },
+    {
+      "id": 3864,
+      "name": {
+        "en": "Hypercharged",
+        "de": "Hyperladung",
+        "fr": "Hypercharge préparée",
+        "ja": "ハイパーチャージ実行可",
+        "cn": "超荷预备"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 3866,
+      "name": {
+        "en": "Full Metal Machinist",
+        "de": "Aus allen Rohren",
+        "fr": "Rafale de métal préparée",
+        "ja": "フルメタルバースト実行可",
+        "cn": "全金属爆发预备"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 3865,
+      "name": {
+        "en": "Excavator Ready",
+        "de": "Exkavator",
+        "fr": "Excavation préparée",
+        "ja": "エクスカベーター実行可",
+        "cn": "掘地飞轮预备"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 861,
+      "name": {
+        "en": "Wildfire",
+        "de": "Wildfeuer",
+        "fr": "Flambée",
+        "ja": "ワイルドファイア",
+        "cn": "野火"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 49,
+      "name": {
+        "en": "Medicated",
+        "de": "Stärkung",
+        "fr": "Médicamenté",
+        "ja": "強化薬",
+        "cn": "强化药"
+      },
+      "maxStacks": 0
+    }
+  ]
+}

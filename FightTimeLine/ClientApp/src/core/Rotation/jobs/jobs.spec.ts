@@ -5,7 +5,15 @@ const { existsSync, readdirSync } = require("fs");
 const { basename, dirname, join } = require("path");
 import { compileJob, loadRotationJob, ROTATION_JOBS } from "./index";
 import { emptyRotation, JobDef, POTION, RawJob, RotationJob } from "../model";
+import { gcdTime, speedForGcd } from "../formulas";
 import { simulate } from "../simulate";
+
+/**
+ * The potency a second an opener must pass: a burst, well over what the job averages. 400 for the
+ * tanks and melee. A Bard's is lower by nature, as much of its damage is in its DoTs and songs and
+ * its ranged trait raises damage outside potency: The Balance's three Bard openers make 325 to 329.
+ */
+const OPENER_FLOOR: Record<string, number> = { BRD: 300 };
 
 /** Every job's model against the game data it was written from. */
 describe("rotation jobs", () => {
@@ -78,6 +86,13 @@ describe("rotation jobs", () => {
         for (const example of openers) {
           const doc = { ...emptyRotation(job), prepull: example.prepull.map((s) => ({ ...s })), steps: example.steps.map((a) => ({ a })) };
           doc.loopStart = doc.steps.length;
+          // at the speed of the global cooldown it is made for, as picking it on the page sets it
+          if (example.gcd) {
+            const speed = speedForGcd(example.gcd, job.def.haste || 0);
+            expect(speed, example.name).not.toBeNull();
+            doc.settings = { ...doc.settings, stats: { ...doc.settings.stats, speed } };
+            expect(gcdTime(2.5, speed, job.def.haste || 0), example.name).toBe(example.gcd);
+          }
           const played = simulate(job, doc);
           const failed = played.placed.filter((p) => !p.ok).map((p) => `${example.name || ""} ${p.at.toFixed(2)} ${p.action?.name.en} ${JSON.stringify(p.error)}`);
           expect(failed).toEqual([]);
@@ -89,7 +104,7 @@ describe("rotation jobs", () => {
             expect(w, `${example.name || ""} ${resource.id}`).toBeLessThanOrEqual(resource.start >= resource.max ? resource.max / 2 : 1e-6);
           });
           // an opener is a burst: well over what the job averages
-          expect(played.total.pps, example.name).toBeGreaterThan(400);
+          expect(played.total.pps, example.name).toBeGreaterThan(OPENER_FLOOR[name] ?? 400);
         }
       });
 

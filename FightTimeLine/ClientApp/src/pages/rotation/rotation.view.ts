@@ -444,6 +444,8 @@ export function warningsOf(result: SimResult, job: RotationJob): RotationWarning
         list.push({ ...base, level: "error", key: error.not ? "rotation.warning.blockedBy" : "rotation.warning.needsStatus", params: {}, other: job.statuses[error.status].name });
       } else if (error.code === "gauge") {
         list.push({ ...base, level: "error", key: error.full ? "rotation.warning.gaugeFull" : "rotation.warning.gaugeHeld", params: {}, other: job.resources[error.resource].name });
+      } else if (error.code === "combat") {
+        list.push({ ...base, level: "error", key: "rotation.warning.inCombat", params: {} });
       } else if (error.code === "combo") {
         list.push({ ...base, level: "error", key: "rotation.warning.needsCombo", params: {}, other: job.byId.get(error.from)?.name });
       } else if (error.code === "resource") {

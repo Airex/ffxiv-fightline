@@ -331,6 +331,9 @@
           <li class="rp-saved-row">
             <button type="button" class="rp-saved-open" (click)="loadExample($index)">
               <span class="rp-saved-name">{{ opener.name }}</span>
+              @if (opener.gcd) {
+                <span class="rp-saved-date">{{ openerGcd(opener) }}</span>
+              }
             </button>
           </li>
         }

@@ -91,6 +91,19 @@ export interface ResourceDef {
   noWaste?: boolean;
   /** Not drawn as a chart: a count the model keeps beside the gauges the game shows. */
   hidden?: boolean;
+  /**
+   * What a search counts as held of it, at most. For a gauge something besides the job's own
+   * actions fills (a Dancer's Esprit, from the party): what is above this is lost to the cap before
+   * long, so it is worth spending, not holding.
+   */
+  heldUpTo?: number;
+  /**
+   * It belongs to whichever of these statuses is up, and holds at most its `max` under it: a
+   * Bard's Repertoire, 3 under the Wanderer's Minuet, 4 under Army's Paeon, none under Mage's
+   * Ballad. It empties when that status ends or one of them is granted; with none up it holds nothing.
+   * `max` is then the most it holds under any of them.
+   */
+  under?: { status: string; max: number }[];
 }
 
 export interface Gain {
@@ -100,12 +113,16 @@ export interface Gain {
   whenStatus?: string | string[];
   /** Only on a critical hit: counted at the chance of one, so a gauge fills by fractions. */
   onCritical?: boolean;
+  /** Its chance, from 0 to 1, as a whole gain at the average rate: see `Grant.chance`. */
+  chance?: number;
 }
 
 export interface StatusDef {
   id: string;
-  /** Its row in the game data, for its name. */
+  /** Its row in the game data, for its name; 0 for one the game has no row for (see `nameOf`). */
   raw: number;
+  /** A status the game shows no row for, named after this action: the Automaton Queen being out. */
+  nameOf?: number;
   duration: number;
   /** Granting it again adds to the time left, up to this many seconds. */
   maxDuration?: number;
@@ -142,8 +159,15 @@ export interface StatusDef {
   party?: string;
   /** While it lasts a weaponskill counts as continuing its combo, and spends a stack: Meikyo Shisui. */
   anyCombo?: boolean;
-  /** While it lasts, gauges fill by themselves: a Monk's chakra from the party under Brotherhood. */
-  tick?: { every: number; gain: Gain[] };
+  /**
+   * While it lasts, gauges fill by themselves every `every` seconds from when it was granted: a
+   * Monk's chakra from the party under Brotherhood. With a `chance` (0 to 1) each tick only adds
+   * to a hidden counter, and the tick's effect happens when the counter reaches 1: whole effects at
+   * their average rate (a Bard's songs: an 80% chance of a Repertoire every 3 s). Statuses whose
+   * ticks name the same `proc` share that counter. `reduce`: recasts the effect shortens (Mage's
+   * Ballad's Repertoire takes 7.5 s off Heartbreak Shot). Such ticks stop when the status ends.
+   */
+  tick?: { every: number; gain: Gain[]; chance?: number; proc?: string; reduce?: { action: number; seconds: number }[] };
   /** Percent it shortens the auto-attack delay by, and nothing else: Riddle of Wind. */
   autoHaste?: number;
   /**
@@ -151,6 +175,38 @@ export interface StatusDef {
    * three ninjutsu.
    */
   exclusive?: boolean;
+  /**
+   * With `exclusive`: what does nothing for damage (`utility`, the role actions among them) and
+   * the potion can still be used while it lasts. A Dancer's dances.
+   */
+  allowsUtility?: boolean;
+  /**
+   * While it lasts, the job's weaponskills that hit one enemy (no `targets`) deal this much more
+   * potency, in a combo or not: Overheated's 20.
+   */
+  weaponskillPotency?: number;
+  /**
+   * It is on the target, and counts: each of the job's own weaponskills that lands while it is up
+   * adds a stack, up to `max`. When it ends, or an action `detonates` it, it deals `potency` for
+   * each stack, with the buffs and the potion that were up when it was granted: Wildfire.
+   */
+  detonate?: { potency: number; max: number };
+  /**
+   * Its stacks say how strong it is, not how many uses are left: it is granted with a count
+   * (`Grant.stacksFrom`, `Grant.bySpend`), and an action that spends it spends it whole.
+   */
+  strength?: boolean;
+  /** Damage dealt by the job's own actions by its stacks, from one: Radiant Finale, 1.02, 1.04 and 1.06 for one, two and three codas. */
+  damageByStacks?: number[];
+  /** Percent it shortens the global cooldown and the rest by (as `haste`), by its stacks from one: Army's Muse, 1, 2, 4 and 12. */
+  hasteByStacks?: number[];
+  /** Percent it shortens them by for each point of this gauge while it lasts: Army's Paeon, 4 for each Repertoire. */
+  hastePer?: { resource: string; haste: number };
+  /**
+   * What it leaves when it runs out by itself (not when something ends it) with something in the
+   * gauge `stacksFrom`: this status, with that many stacks. Army's Paeon leaves Army's Ethos.
+   */
+  leaves?: { status: string; stacksFrom: string };
 }
 
 export interface Requirement {
@@ -177,6 +233,23 @@ export interface Cost {
   bonus?: number;
   /** With `bonus`: it takes all the gauge has, and the bonus counts for each `amount` of it (Six-sided Star). */
   all?: boolean;
+  /**
+   * It takes all the gauge has, at least `amount`, and the action's `hits` grow with what is
+   * over: in a straight line from their potency at `amount` to this many times it with the gauge
+   * full. Automaton Queen: 2, from 50 Battery to 100.
+   */
+  growHits?: number;
+  /**
+   * It takes all the gauge has, at least `amount`, and the action's potency grows with what it
+   * took: in a straight line from `potency` at `amount` to this with the gauge full. Apex Arrow:
+   * 140 at 20 Soul Voice to 700 at 100.
+   */
+  growTo?: number;
+  /**
+   * It takes all the gauge has, at least `amount`, and the action deals the potency of this table
+   * for what it took, from 1: Pitch Perfect, 100, 220 and 360 for one, two and three Repertoire.
+   */
+  byAmount?: number[];
 }
 
 /** Gauges an action empties together: a Samurai's Sen for Iaijutsu. */
@@ -201,6 +274,22 @@ export interface Grant {
   addStack?: boolean;
   /** Only prolongs the status by this many seconds, and only if it is up. */
   extend?: number;
+  /**
+   * Its chance, from 0 to 1. Each try adds the chance to a hidden counter of the effect, shared
+   * by every action that grants this status by chance; when the counter reaches 1 the status is
+   * granted and 1 is taken off. So a proc comes whole, at its average rate: Hawk's Eye at 35% on
+   * every third Burst Shot. One that comes while the status is up only grants it again.
+   */
+  chance?: number;
+  /**
+   * It is granted with as many stacks as this gauge holds, or this status has, as the action is
+   * used, and not at all when that is none: Army's Muse with the Repertoire of Army's Paeon.
+   */
+  stacksFrom?: { resource?: string; status?: string };
+  /** It is granted with as many stacks as the gauges the action empties (`spend`): Radiant Finale, by its codas. */
+  bySpend?: boolean;
+  /** Only when this gauge held at least `amount` as the action was used: Blast Arrow Ready after Apex Arrow with 80 Soul Voice. */
+  atLeast?: { resource: string; amount: number };
 }
 
 /** What an action is while a status is up: Holy Spirit under Divine Might. The first that applies counts. */
@@ -220,6 +309,8 @@ export interface Variant {
   keep?: boolean;
   /** It deals this much more: 1.3 for a ninjutsu under Kassatsu. */
   damage?: number;
+  /** It strikes this many times, each with its potency: Refulgent Arrow under Barrage, three. */
+  hits?: number;
 }
 
 /** A hit that lands later than the use: a pet's attack. */
@@ -228,6 +319,12 @@ export interface DelayedHit {
   potency: number;
   /** How its damage spreads over targets, as `ActionDef.targets`. */
   targets?: "all" | number;
+  /**
+   * What an action that cuts the pet short (`cutsPet`) does with it, when it has not landed yet:
+   * "drop" it (the Queen's Arm Punches), or "finish": it comes at once (Pile Bunker and Crowned
+   * Collider, each as long after the first of them as it was).
+   */
+  cut?: "drop" | "finish";
 }
 
 export interface DotDef {
@@ -238,6 +335,11 @@ export interface DotDef {
   ground?: boolean;
   /** Only when the action continues its combo: Chaotic Spring. */
   combo?: boolean;
+  /**
+   * The status on the target that shows it, granted with it for as long as it lasts: what tells
+   * an action that starts it over (`ActionSpec.refresh`) that it is there.
+   */
+  status?: string;
 }
 
 /** A switch on one step of a rotation, such as whether a shield breaks. */
@@ -316,6 +418,27 @@ export interface ActionSpec {
   fixedRecast?: boolean;
   /** It has no cast time before the pull: Soulsow, which the game casts at once outside a fight. */
   instantBefore?: boolean;
+  /** It can only be used once the fight has started, not before the pull: Barrel Stabilizer. */
+  inCombat?: boolean;
+  /**
+   * It cuts short the pet the action `of` called (Queen Overdrive): see `DelayedHit.cut`.
+   * `status`, the pet being out, then ends with the pet's last hit.
+   */
+  cutsPet?: { of: number; status?: string };
+  /** It ends this status at once, which deals what it holds (`StatusDef.detonate`): Detonator. */
+  detonates?: string;
+  /**
+   * The actions whose damage over time it starts over, each only while it is on the target (its
+   * `dot.status` is up): full duration, with the buffs and the potion of now. Iron Jaws.
+   */
+  refresh?: number[];
+  /**
+   * Statuses whose tick effect (`StatusDef.tick`) it brings about at once, for sure, for each that
+   * is up: Empyreal Arrow gives the Repertoire of the song that is sung.
+   */
+  ticks?: string[];
+  /** Its potency by the stacks of this status as it is used, from one: Radiant Encore, by the codas of the Finale before it. */
+  potencyBy?: { status: string; potency: number[] };
   /** The action whose recast and charges it uses: a ninjutsu, the mudra's. */
   recastOf?: number;
   /**
@@ -352,12 +475,41 @@ export interface JobDef {
   pet?: { mainStatOffset: number; jobMod: number };
   /** Rotations to start from: the job's usual openers, the most usual first. */
   openers?: Opener[];
+  /**
+   * Actions that take turns, in this order: a Bard's songs. Fill uses the first one first, and
+   * each next one once the one before has been used `after` seconds ago, in the first ability slot
+   * from then on, and never one out of turn; Improve keeps their order. Placed by hand they are
+   * played wherever they are. A loop Fill makes for such a job is as long as the turns, or one
+   * weaponskill longer, never shorter: the first one comes round again only then.
+   */
+  order?: { id: number; after: number }[];
+  /**
+   * Abilities kept for a burst: Fill and Improve use them only within `within` seconds after the
+   * action `after` was used, and an ability of them that is ready before waits. Without `after`
+   * the burst starts each round of `order`, with its first action (a Bard's buffs, after the
+   * Wanderer's Minuet); a Dancer's Devilment comes after Quadruple Technical Finish. Placed by
+   * hand they are played wherever they are. A loop Fill makes for a job with a burst is as long as
+   * asked, or one weaponskill longer, as for one with turns.
+   */
+  burst?: { ids: number[]; within: number; after?: number };
+  /**
+   * Weaponskills Fill uses as soon as their recast and what they need allow, the first of the list
+   * first: a player does not hold them, and a loop that holds one finds it back later in each pass
+   * and loses a use of it (a Dancer's Technical Step, Standard Step and Finishing Move). Improve
+   * and steps placed by hand are not bound by it.
+   */
+  onRecast?: number[];
 }
 
 /** A rotation to start from. */
 export interface Opener {
   /** What its chart is called, for a job that has several. */
   name?: string;
+  /**
+   * The global cooldown its chart is made for, in seconds, of a 2.5 s weaponskill or spell: picking
+   * it sets the rotation's speed to the lowest that gives it. None for a chart made for any speed.
+   */
+  gcd?: number;
   prepull: PrepullStep[];
   steps: number[];
 }
@@ -394,7 +546,7 @@ export interface RotationAction {
   chain: number;
   /** It can only be used as the next step of its combo: an action the game swaps in. */
   mustCombo: boolean;
-  when: { status: number; potency?: number; positional?: number; instant?: boolean; free?: boolean; critical?: boolean; direct?: boolean; keep?: boolean; damage?: number }[];
+  when: { status: number; potency?: number; positional?: number; instant?: boolean; free?: boolean; critical?: boolean; direct?: boolean; keep?: boolean; damage?: number; hits?: number }[];
   critical: boolean;
   direct: boolean;
   /** Recast groups it shortens. */
@@ -403,7 +555,7 @@ export interface RotationAction {
   /** It hits the boss: it waits while the boss cannot be targeted. */
   needsTarget: boolean;
   requires: CompiledRequirement[];
-  cost: { resource: number; amount: number; freeWith: number; bonus: number; all: boolean }[];
+  cost: { resource: number; amount: number; freeWith: number; bonus: number; all: boolean; growHits: number; growTo: number; byAmount?: number[] }[];
   gauges?: { empty: number[]; notAllFull: number[] };
   gain: CompiledGain[];
   /** Potency and combo potency from the right side, when it has one. */
@@ -421,6 +573,24 @@ export interface RotationAction {
   dot?: DotDef;
   options: StepOptionDef[];
   utility: boolean;
+  /** It cannot be used before the pull. */
+  inCombat: boolean;
+  /** The pet it cuts short: the action that called it, and the status of its being out (-1 for none). */
+  cutsPet?: { of: number; status: number };
+  /** The status it ends at once, -1 for none. */
+  detonates: number;
+  /** The status on the target that shows its damage over time, -1 for none. */
+  dotStatus: number;
+  /** The actions whose damage over time it starts over (`ActionSpec.refresh`). */
+  refresh: number[];
+  /** The statuses whose tick effect it brings about (`ActionSpec.ticks`). */
+  ticks: number[];
+  /**
+   * Its potency by the stacks of a status (`ActionSpec.potencyBy`). `usual`: what a search counts
+   * on, the potency for the stacks the status is granted with (its `stacks`), or for one when it
+   * gets them another way (Radiant Encore, by the codas).
+   */
+  potencyBy?: { status: number; potency: number[]; usual: number };
   spec: ActionSpec;
 }
 
@@ -440,6 +610,9 @@ export interface CompiledGain {
   /** Statuses one of which must be up; empty for always. */
   when: number[];
   onCritical: boolean;
+  /** Its chance, and its counter in `RotationJob.procs`; -1 for a sure gain. */
+  chance: number;
+  proc: number;
 }
 
 /** The key of the step option of an action with a positional: off when the side was missed. */
@@ -455,6 +628,13 @@ export interface CompiledGrant {
   unlessStatus: number;
   addStack: boolean;
   extend: number;
+  /** Its chance, and its counter in `RotationJob.procs`; -1 for a sure grant. */
+  chance?: number;
+  proc?: number;
+  /** The gauge, or the status, whose count it is granted with (-1 for none), or the gauges the action empties. */
+  stacksFrom?: { resource: number; status: number };
+  bySpend?: boolean;
+  atLeast?: { resource: number; amount: number };
 }
 
 export interface RotationStatus extends StatusDef {
@@ -466,6 +646,13 @@ export interface RotationStatus extends StatusDef {
   /** The other statuses of its group. */
   others: number[];
   tickGain: CompiledGain[];
+  /** For a tick with a chance: its counter in `RotationJob.procs` (-1: a sure tick), and the recasts it shortens. */
+  tickProc: number;
+  tickReduce: { cd: number; seconds: number }[];
+  /** `leaves` with its status and gauge looked up. */
+  leavesTo?: { status: number; resource: number };
+  /** `hastePer` with its gauge looked up. */
+  hasteGauge?: { resource: number; haste: number };
 }
 
 export interface RotationResource extends ResourceDef {
@@ -474,6 +661,8 @@ export interface RotationResource extends ResourceDef {
   maxStatus: number;
   /** The status it needs to hold anything, -1 for none. */
   needsStatus: number;
+  /** `under` with its statuses looked up; empty for none. */
+  underStatuses: { status: number; max: number }[];
 }
 
 export interface RotationJob {
@@ -493,6 +682,14 @@ export interface RotationJob {
    * (for messages). `weave`: only abilities need it, and it is gone with the next weaponskill.
    */
   ready: { id: string; by: number; weave: boolean }[];
+  /** The hidden counters of the effects that come by chance (`Grant.chance`), by a key of each. */
+  procs: string[];
+  /** The actions that take turns (`JobDef.order`), in their order. */
+  order: { action: number; after: number }[];
+  /** The abilities kept for a burst (`JobDef.burst`), and the action whose use starts it; null for none. */
+  burst: { actions: number[]; within: number; anchor: number } | null;
+  /** The weaponskills Fill uses as soon as it can (`JobDef.onRecast`), in their order. */
+  onRecast: number[];
   potions: RawPotion[];
 }
 

@@ -238,6 +238,15 @@ describe("rotation page view model", () => {
     expect(list.map((w) => [w.key, w.other?.en])).toContainEqual(["rotation.warning.gaugeHeld", "Beast Chakra"]);
   });
 
+  it("says an ability only for the fight was placed before the pull", async () => {
+    const machinist = await loadRotationJob("MCH");
+    // Barrel Stabilizer before the pull, then Heated Split Shot
+    const doc = rotationOf(machinist, [7411]);
+    doc.prepull = [{ a: 7414, at: -2 }];
+    const list = warningsOf(simulate(machinist, doc), machinist);
+    expect(list.map((w) => [w.level, w.key, w.action?.id])).toEqual([["error", "rotation.warning.inCombat", 7414]]);
+  });
+
   describe("warnings", () => {
     it("finds nothing to fix in the usual opener", () => {
       expect(warningsOf(simulate(job, exampleOf(job)), job)).toEqual([]);

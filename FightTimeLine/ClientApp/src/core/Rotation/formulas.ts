@@ -62,6 +62,31 @@ export function gcdTime(base: number, speed: number, haste = 0): number {
   return Math.max(0, fl((scaled * (100 - haste)) / 1000) / 100);
 }
 
+/**
+ * The lowest speed whose global cooldown, for a weaponskill or spell of 2.5 seconds with `haste`
+ * percent from the job's trait, is `gcd` seconds; null when no speed gives it. Speed only lowers
+ * the global cooldown, so the speeds that give it are one run of whole numbers.
+ */
+export function speedForGcd(gcd: number, haste = 0): number | null {
+  const at = (speed: number) => Math.round(gcdTime(2.5, speed, haste) * 100);
+  const want = Math.round(gcd * 100);
+  // the lowest speed at or under the global cooldown wanted (the cooldown keeps hundredths of a second)
+  let low = LEVEL.sub;
+  let high = LEVEL.sub + 20000;
+  if (Math.abs(gcd * 100 - want) > 1e-6 || at(low) < want || at(high) > want) {
+    return null;
+  }
+  while (low < high) {
+    const middle = Math.floor((low + high) / 2);
+    if (at(middle) <= want) {
+      high = middle;
+    } else {
+      low = middle + 1;
+    }
+  }
+  return at(low) === want ? low : null;
+}
+
 export function mainStatMultiplier(mainStat: number, role: "tank" | "other"): number {
   const value = (MAIN_STAT_POWER[role] * (mainStat - LEVEL.main)) / LEVEL.main;
   return Math.max(0, (Math.trunc(value) + 100) / 100);
@@ -116,11 +141,12 @@ export function damageScale(
     dot: pair((_, main) => mainStatMultiplier(main, job.role) * det * tnc * weapon * spd * job.trait),
     // the role's damage trait does not count for auto-attacks
     auto: pair((_, main) => mainStatMultiplier(main, job.role) * det * tnc * autoWeapon * spd),
-    // a pet has its own stat scaling, no party bonus and no job modifier on its weapon
+    // a pet has its own stat scaling, no party bonus and no job modifier on its weapon; the
+    // role's damage trait counts for it ("base action damage and autoturret damage" of a Machinist)
     pet: pair((own) =>
       job.pet
         ? mainStatMultiplier(own + job.pet.mainStatOffset, "other") * det * tnc *
-          weaponMultiplier(stats.weaponDamage, job.pet.jobMod)
+          weaponMultiplier(stats.weaponDamage, job.pet.jobMod) * job.trait
         : 0
     ),
     criticalRate: criticalRate(stats.criticalHit),

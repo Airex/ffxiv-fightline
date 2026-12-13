@@ -1,4 +1,5 @@
 import { Subject } from "rxjs";
+import { speedForGcd } from "../../core/Rotation/formulas";
 import { loadRotationJob } from "../../core/Rotation/jobs";
 import { POTION, RotationDoc, RotationJob } from "../../core/Rotation/model";
 import { packRotation, ROTATIONS_KEY } from "../../core/Rotation/storage";
@@ -58,7 +59,7 @@ describe("RotationComponent", () => {
     const first = build();
     await first.page.ngOnInit();
     expect(first.page.job.job).toBe("PLD");
-    expect(first.page.jobChoices.map((c) => c.job)).toEqual(["PLD", "WAR", "DRK", "GNB", "MNK", "DRG", "NIN", "SAM", "RPR", "VPR"]);
+    expect(first.page.jobChoices.map((c) => c.job)).toEqual(["PLD", "WAR", "DRK", "GNB", "MNK", "DRG", "NIN", "SAM", "RPR", "VPR", "BRD", "MCH", "DNC"]);
     // a Paladin has no gauge the planner counts; its usual opener starts with a Holy Spirit cast before the pull
     expect(first.page.result.series).toEqual([]);
     first.page.loadExample();
@@ -89,6 +90,49 @@ describe("RotationComponent", () => {
     expect(page.isEmpty).toBe(true);
     page.redo();
     expect(page.doc.prepull.length).toBe(3);
+    page.ngOnDestroy();
+  });
+
+  it("sets the speed for an opener made for a global cooldown, in the same step, and says so", async () => {
+    const made = build();
+    const { page, notification } = made;
+    await page.ngOnInit();
+    await page.newRotation("BRD");
+    expect(page.gcd).toBe("2.50");
+    // the Adjusted Standard Opener is made for 2.48
+    expect(page.openers[0].gcd).toBe(2.48);
+    expect(page.openerGcd(page.openers[0])).toBe('rotation.examples.gcd {"gcd":"2.48"}');
+    page.loadExample(0);
+    const speed = page.doc.settings.stats.speed;
+    expect(page.gcd).toBe("2.48");
+    expect(speed).toBe(speedForGcd(2.48));
+    expect(page.result.errors).toBe(0);
+    expect(notification.info).toHaveBeenCalledWith(
+      `rotation.examples.speedSet {"stat":"rotation.settings.skillSpeed","speed":${speed},"gcd":"2.48"}`,
+      4000
+    );
+    // one step back takes the opener and the speed together
+    page.undo();
+    expect(page.isEmpty).toBe(true);
+    expect(page.gcd).toBe("2.50");
+    page.ngOnDestroy();
+  });
+
+  it("leaves the speed alone when the opener's global cooldown is already the rotation's", async () => {
+    const { page, notification } = build();
+    await page.ngOnInit();
+    await page.newRotation("BRD");
+    const stats = page.doc.settings.stats;
+    // the 3-6-9 Opener is played at 2.50, which the default stats give
+    expect(page.openers[2].gcd).toBe(2.5);
+    page.loadExample(2);
+    expect(page.doc.settings.stats).toBe(stats);
+    expect(notification.info).not.toHaveBeenCalled();
+    // and an opener made for any speed does not change it either
+    await page.newRotation("DRK");
+    expect(page.openerGcd(page.openers[0])).toBe("");
+    page.loadExample();
+    expect(notification.info).not.toHaveBeenCalled();
     page.ngOnDestroy();
   });
 

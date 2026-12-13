@@ -21,6 +21,16 @@ export const MELEE_ROLE_ACTIONS: ActionSpec[] = [
   { id: 7548, utility: true }, // Arm's Length
 ];
 
+/** The role actions of a ranged physical DPS: Bard, Machinist and Dancer. */
+export const RANGED_ROLE_ACTIONS: ActionSpec[] = [
+  { id: 7541, utility: true }, // Second Wind
+  { id: 7548, utility: true }, // Arm's Length
+  { id: 7551, utility: true }, // Head Graze
+  { id: 7553, utility: true }, // Foot Graze
+  { id: 7554, utility: true }, // Leg Graze
+  { id: 7557, utility: true }, // Peloton
+];
+
 /**
  * About what the item level 790 tank gear of patch 7.4 gives without materia (weapon 795).
  * `baseStrength`: 440 times the job's modifier, which is part of the strength of the character window.
@@ -34,5 +44,14 @@ export function tankStats(baseStrength: number): RotationStats {
  * tank's has tenacity. `baseStat`: 440 times the job's modifier of its main stat.
  */
 export function meleeStats(baseStat: number): RotationStats {
+  return { weaponDamage: 158, mainStat: 6008 + baseStat, determination: 2080, criticalHit: 3150, directHit: 1015, speed: 420, tenacity: 420 };
+}
+
+/**
+ * The same for a ranged physical DPS, and the same approximation: aiming gear has the main stat
+ * of slaying gear, and direct hit where a tank's has tenacity. `baseStat`: 440 times the job's
+ * modifier of its main stat.
+ */
+export function rangedStats(baseStat: number): RotationStats {
   return { weaponDamage: 158, mainStat: 6008 + baseStat, determination: 2080, criticalHit: 3150, directHit: 1015, speed: 420, tenacity: 420 };
 }

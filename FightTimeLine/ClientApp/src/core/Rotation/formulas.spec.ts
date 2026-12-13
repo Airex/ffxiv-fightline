@@ -1,6 +1,6 @@
 import {
   criticalMultiplier, criticalRate, damageScale, determinationMultiplier, directHitRate, expectedHitFactor, gcdTime,
-  mainStatMultiplier, speedMultiplier, tenacityMultiplier, weaponMultiplier, withPotion,
+  mainStatMultiplier, speedForGcd, speedMultiplier, tenacityMultiplier, weaponMultiplier, withPotion,
 } from "./formulas";
 import { RawPotion, RotationStats } from "./model";
 
@@ -37,6 +37,22 @@ describe("rotation formulas at level 100", () => {
     expect(gcdTime(2.5, 420, 13)).toBe(2.17);
     expect(gcdTime(1.3, 420, 13)).toBe(1.13);
     expect(gcdTime(1.5, 420)).toBe(1.5);
+  });
+
+  it("finds the lowest speed for a global cooldown", () => {
+    for (const [gcd, haste] of [[2.5, 0], [2.49, 0], [2.48, 0], [2.45, 0], [2.4, 0], [2.12, 15], [2.0, 20]]) {
+      const speed = speedForGcd(gcd, haste);
+      expect(speed, `${gcd} ${haste}`).not.toBeNull();
+      expect(gcdTime(2.5, speed, haste), `${gcd} ${haste}`).toBe(gcd);
+      // one point less does not give it, unless it is the lowest speed there is
+      if (speed > 420) {
+        expect(gcdTime(2.5, speed - 1, haste), `${gcd} ${haste}`).toBeGreaterThan(gcd);
+      }
+    }
+    expect(speedForGcd(2.5)).toBe(420);
+    // more than speed at its lowest gives, or a time between two hundredths that no speed gives
+    expect(speedForGcd(2.51)).toBeNull();
+    expect(speedForGcd(2.495)).toBeNull();
   });
 
   it("gives a tank less for its main stat than another role", () => {

@@ -13,7 +13,7 @@ import {
   addPrepull, clearPart, History, insertStep, moveStep, removePick, removePrepull, removeStep, RotationPart, setLoopStart,
   setPrepullTime, setSettings, setStepOption, StepPick,
 } from "../../core/Rotation/edit";
-import { gcdTime } from "../../core/Rotation/formulas";
+import { gcdTime, speedForGcd } from "../../core/Rotation/formulas";
 import { loadRotationJob, ROTATION_JOBS } from "../../core/Rotation/jobs";
 import { emptyRotation, Opener, PartyBuffSetting, POTION, RotationAction, RotationDoc, RotationJob, RotationSettings, StepOptionDef } from "../../core/Rotation/model";
 import { Change, fill, improve, ImproveResult } from "../../core/Rotation/optimize";
@@ -388,7 +388,10 @@ export class RotationComponent implements OnInit, OnDestroy {
     return this.job?.def.openers || [];
   }
 
-  /** Starts from one of the job's usual openers. */
+  /**
+   * Starts from one of the job's usual openers. One made for a global cooldown sets the speed to
+   * the lowest that gives it, in the same step, and says so.
+   */
   loadExample(index = 0): void {
     const example = this.openers[index];
     if (!example || !this.doc) {
@@ -396,7 +399,23 @@ export class RotationComponent implements OnInit, OnDestroy {
     }
     const steps = example.steps.map((a) => ({ a }));
     this.open.openers = false;
-    this.apply({ ...this.doc, prepull: example.prepull.map((s) => ({ ...s })), steps, loopStart: steps.length }, null);
+    let next: RotationDoc = { ...this.doc, prepull: example.prepull.map((s) => ({ ...s })), steps, loopStart: steps.length };
+    const haste = this.job?.def.haste || 0;
+    const stats = this.doc.settings.stats;
+    const speed = example.gcd && gcdTime(2.5, stats.speed, haste) !== example.gcd ? speedForGcd(example.gcd, haste) : null;
+    if (speed !== null) {
+      next = setSettings(next, { stats: { ...stats, speed } });
+    }
+    this.apply(next, null);
+    if (speed !== null) {
+      const stat = this.translate.instant(this.job?.def.speed === "sps" ? "rotation.settings.spellSpeed" : "rotation.settings.skillSpeed");
+      this.notification.info(this.translate.instant("rotation.examples.speedSet", { stat, speed, gcd: example.gcd.toFixed(2) }), 4000);
+    }
+  }
+
+  /** The global cooldown an opener is made for, as the list shows it; empty for none. */
+  openerGcd(opener: Opener): string {
+    return opener.gcd ? this.translate.instant("rotation.examples.gcd", { gcd: opener.gcd.toFixed(2) }) : "";
   }
 
   // ---- the selected step

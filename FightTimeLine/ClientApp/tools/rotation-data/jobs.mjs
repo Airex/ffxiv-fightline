@@ -69,5 +69,21 @@ JOBS.VPR = {
   statuses: [3672, 3772, 3668, 3669, 3645, 3646, 3647, 3648, 3649, 3650, 3657, 3658, 3659, 3660, 3665, 3666, 3671, 3670, 49],
 };
 
+// the ranged physical DPS: their statuses are filled in as each job's model is written
+JOBS.BRD = {
+  categories: ["BRD", "ARC BRD"],
+  // the Wanderer's Minuet, Mage's Ballad, Army's Paeon, Raging Strikes, Battle Voice, Radiant Finale, Radiant Encore Ready,
+  // Barrage, Resonant Arrow Ready, Hawk's Eye, Blast Arrow Ready, Army's Muse, Army's Ethos, Caustic Bite, Stormbite, Medicated
+  statuses: [2216, 2217, 2218, 125, 141, 2964, 3863, 128, 3862, 3861, 2692, 1932, 1933, 1200, 1201, 49],
+};
+JOBS.MCH = { categories: ["MCH"], statuses: [851, 2688, 3864, 3866, 3865, 861, 49] };
+JOBS.DNC = {
+  categories: ["DNC"],
+  // Silken Symmetry, Silken Flow, Flourishing Symmetry, Flourishing Flow, Threefold Fan Dance, Fourfold Fan Dance,
+  // Standard Step, Technical Step, Standard Finish, Technical Finish, Devilment, Esprit, Flourishing Finish,
+  // Dance of the Dawn Ready, Last Dance Ready, Finishing Move Ready, Flourishing Starfall, Medicated
+  statuses: [2693, 2694, 3017, 3018, 1820, 2699, 1818, 1819, 1821, 1822, 1825, 1847, 2698, 3869, 3867, 3868, 2700, 49],
+};
+
 /** The main stats potions are read for. */
 export const POTION_STATS = ["Strength", "Dexterity"];

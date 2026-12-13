@@ -206,6 +206,57 @@ describe("rotation optimizer and the potion", () => {
   });
 });
 
+describe("rotation optimizer and a Machinist's Queen and Wildfire", () => {
+  it("spends every Overheated stack on Blazing Shot, puts Wildfire on the Hypercharge window and calls the Queen", async () => {
+    const job = await loadRotationJob("MCH");
+    const queen = 16501, wildfire = 2878, hypercharge = 17209, blazing = 36978;
+    const opener = fill(job, emptyRotation(job), { part: "opener", length: 30 });
+    const looped = fill(job, opener.doc, { part: "loop", length: 120 });
+    const played = simulate(job, looped.doc);
+    expect(played.errors).toBe(0);
+    const used = (id: number) => played.placed.filter((p) => p.ok && p.action?.id === id);
+    expect(used(queen).length).toBeGreaterThanOrEqual(12);
+    // under Overheated only Blazing Shot: five of them in each window, nothing else between
+    const gcds = played.placed.filter((p) => p.ok && p.action?.gcd);
+    for (const h of used(hypercharge).filter((h) => h.at < played.end - 10)) {
+      const inside = gcds.filter((p) => p.at > h.at && p.at < h.at + 10);
+      expect(inside.slice(0, 5).map((p) => p.action.id)).toEqual([blazing, blazing, blazing, blazing, blazing]);
+    }
+    // each Wildfire, the opener's too, has a Hypercharge window in its ten seconds and counts six weaponskills
+    const fires = used(wildfire);
+    expect(fires.filter((p) => p.part === "loop").length).toBeGreaterThanOrEqual(3);
+    for (const fire of fires) {
+      expect(used(hypercharge).some((h) => Math.abs(h.at - fire.at) < 4)).toBe(true);
+      expect(fire.potency).toBe(1440);
+    }
+  }, 60000);
+
+  it("fills a loop of four minutes that gives back the Heat and Battery it takes", async () => {
+    // A pass of two minutes makes about two and a half Hypercharges' worth of Heat: a loop of
+    // four repeats without losing it, if each pass ends with the gauge it began with.
+    const job = await loadRotationJob("MCH");
+    const wildfire = 2878, hypercharge = 17209, blazing = 36978;
+    const opener = fill(job, emptyRotation(job), { part: "opener", length: 30 });
+    const looped = fill(job, opener.doc, { part: "loop", length: 240 });
+    const played = simulate(job, looped.doc);
+    expect(played.errors).toBe(0);
+    expect(looped.doc.loopStart).toBe(opener.doc.steps.length);
+    expect(Math.abs(played.loop.period - 240)).toBeLessThanOrEqual(7.5 + 1e-6);
+    const heat = job.resources.find((r) => r.id === "heat").index;
+    const battery = job.resources.find((r) => r.id === "battery").index;
+    expect(played.wasted[heat]).toBe(0);
+    expect(played.wasted[battery]).toBe(0);
+    const used = (id: number) => played.placed.filter((p) => p.ok && p.action?.id === id);
+    const gcds = played.placed.filter((p) => p.ok && p.action?.gcd);
+    for (const h of used(hypercharge).filter((h) => h.at < played.end - 10)) {
+      expect(gcds.filter((p) => p.at > h.at && p.at < h.at + 10).slice(0, 5).map((p) => p.action.id)).toEqual([blazing, blazing, blazing, blazing, blazing]);
+    }
+    expect(used(wildfire).length).toBe(5);
+    used(wildfire).forEach((fire) => expect(fire.potency).toBe(1440));
+    expect(played.looped.pps).toBeGreaterThan(285);
+  }, 120000);
+});
+
 /**
  * What a filled loop of each job deals in potency a second, and whether it comes out at the
  * length asked for: a Dragoon's ten weaponskills do not go into two minutes, so its loop is a
@@ -224,6 +275,9 @@ const FILLED: Record<string, { pps: [number, number]; exact: boolean | null }> =
   NIN: { pps: [330, 400], exact: false },
   RPR: { pps: [330, 400], exact: false },
   VPR: { pps: [390, 460], exact: null },
+  BRD: { pps: [210, 260], exact: false },
+  MCH: { pps: [270, 330], exact: false },
+  DNC: { pps: [210, 260], exact: false },
 };
 
 describe("rotation optimizer for every job", () => {
