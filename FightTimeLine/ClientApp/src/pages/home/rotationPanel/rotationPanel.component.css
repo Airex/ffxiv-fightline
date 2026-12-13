@@ -70,23 +70,68 @@
   color: var(--ink);
 }
 
+/*
+  The look of the Start a plan buttons beside it (.action and .action-primary in
+  home.component.css), in the planner's violet: the main button of its column.
+*/
 .rn-open {
+  --accent: var(--rotation-accent);
+
+  position: relative;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  height: 40px;
-  padding: 0 10px 0 14px;
-  border-radius: 10px;
+  /* a little tighter than .action: the French text is 148px at 15px and the column is narrow */
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 8px;
   font-size: 14.5px;
   font-weight: 600;
-  background: var(--rotation-accent);
-  color: var(--rotation-accent-ink);
-  transition: background-color 0.15s;
+  color: var(--ink);
+  background: linear-gradient(
+    110deg,
+    color-mix(in srgb, var(--accent) 24%, var(--action-base)),
+    var(--action-base)
+  );
+  border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
+  transition: border-color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+}
+
+/* the lit strip on the left edge */
+.rn-open::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent);
 }
 
 .rn-open:hover {
-  background: color-mix(in srgb, var(--rotation-accent) 88%, #000);
+  color: var(--ink);
+  border-color: var(--accent);
+  transform: translateX(3px);
+  box-shadow: 0 0 20px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.rn-open > .anticon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  font-size: 18px;
   color: var(--rotation-accent-ink);
+  background: var(--accent);
+  border: 1px solid var(--accent);
+}
+
+.rn-open-name {
+  flex: 1;
+  min-width: 0;
 }
 
 /* as on the home page's actions; home's own rule for kbd does not reach this component */
@@ -100,9 +145,9 @@ kbd {
   font-family: var(--display);
   font-size: 12px;
   font-weight: 600;
-  color: var(--rotation-accent-ink);
-  background: color-mix(in srgb, var(--rotation-accent-ink) 18%, transparent);
-  border: 1px solid color-mix(in srgb, var(--rotation-accent-ink) 35%, transparent);
+  color: var(--ink-soft);
+  background: var(--surface-sunk);
+  border: 1px solid var(--line);
   border-bottom-width: 2px;
   border-radius: 5px;
 }
@@ -198,5 +243,5 @@ kbd {
 
 @media (prefers-reduced-motion: reduce) {
   .rn-open, .rn-job, .rn-rotation { transition: none; }
-  .rn-job:hover { transform: none; }
+  .rn-open:hover, .rn-job:hover { transform: none; }
 }

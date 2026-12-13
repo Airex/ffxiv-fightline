@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, Inject, OnInit } from "@angular/core";
 import { RouterLink } from "@angular/router";
 import { TranslatePipe, TranslateService } from "@ngx-translate/core";
+import { NzIconDirective } from "ng-zorro-antd/icon";
 import { NzTooltipDirective } from "ng-zorro-antd/tooltip";
 import { RotationMarkComponent } from "../../../components/rotationMark/rotationMark.component";
 import { ROTATION_JOB_NAMES } from "../../../core/Rotation/jobNames";
@@ -21,7 +22,7 @@ import { PanelGroup, panelGroups, recentRotations } from "./rotationPanel.model"
   templateUrl: "./rotationPanel.component.html",
   styleUrls: ["./rotationPanel.component.css"],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [RotationMarkComponent, RouterLink, TranslatePipe, NzTooltipDirective],
+  imports: [RotationMarkComponent, RouterLink, TranslatePipe, NzIconDirective, NzTooltipDirective],
 })
 export class RotationPanelComponent implements OnInit {
 
