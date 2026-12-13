@@ -1474,7 +1474,7 @@
 	"rotation.warnings.start": "Die Rotation ist leer. Ziehe Fähigkeiten auf die Spur, beginne mit dem üblichen Opener oder lass sie von Optimieren auffüllen.",
 	"rotation.warnings.none": "Nichts zu beheben: Jede Fähigkeit ist nutzbar und keine kommt zu spät.",
 	"rotation.warning.notReady": "{{name}} ist nicht bereit: noch {{seconds}} s Abklingzeit.",
-	"rotation.warning.noRoom": "{{name}} passt hier nicht: Der nächste GCD würde sich verzögern. Zwischen zwei GCDs passen zwei Fähigkeiten, oder eine Arznei und eine.",
+	"rotation.warning.noRoom": "{{name}} passt hier nicht: Der nächste GCD würde sich verzögern. Zwischen zwei GCDs passen höchstens zwei Fähigkeiten, eine Arznei zählt als eine, und eine Fähigkeit mit langer Animation lässt weniger Platz.",
 	"rotation.warning.needsStatus": "{{name}} braucht {{other}}.",
 	"rotation.warning.needsResource": "{{name}} braucht {{amount}} {{other}}: vorhanden sind {{has}}.",
 	"rotation.warning.unknown": "Eine Fähigkeit, die dieser Job nicht hat.",

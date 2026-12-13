@@ -1474,7 +1474,7 @@
 	"rotation.warnings.start": "La rotation est vide. Faites glisser des capacités sur la piste, partez de l'ouverture habituelle ou laissez Optimiser la remplir.",
 	"rotation.warnings.none": "Rien à corriger : chaque capacité est utilisable et aucune n'est en retard.",
 	"rotation.warning.notReady": "{{name}} n'est pas prête : encore {{seconds}} s de recharge.",
-	"rotation.warning.noRoom": "{{name}} ne tient pas ici : elle retarderait le prochain GCD. Deux capacités tiennent entre deux GCD, ou un médicament et une.",
+	"rotation.warning.noRoom": "{{name}} ne tient pas ici : elle retarderait le prochain GCD. Deux capacités au plus tiennent entre deux GCD, un médicament comptant pour une, et une capacité à longue animation laisse moins de place.",
 	"rotation.warning.needsStatus": "{{name}} a besoin de {{other}}.",
 	"rotation.warning.needsResource": "{{name}} a besoin de {{amount}} {{other}} : il y en a {{has}}.",
 	"rotation.warning.unknown": "Une capacité que ce job n'a pas.",

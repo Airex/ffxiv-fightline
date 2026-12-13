@@ -1490,7 +1490,7 @@
 	"rotation.tip.gain": "Gives {{amount}} {{name}}",
 	"rotation.tip.grants": "Grants {{name}}",
 	"rotation.option.shieldBreaks": "The shield breaks (gives Dark Arts)",
-	"rotation.warning.noRoom": "{{name}} does not fit here: it would delay the next GCD. Two abilities fit between two GCDs, or a potion and one.",
+	"rotation.warning.noRoom": "{{name}} does not fit here: it would delay the next GCD. At most two abilities fit between two GCDs, a potion counting as one, and an ability with a long animation leaves room for fewer.",
 	"rotation.settings.effect.once": "{{duration}} s, once",
 	"rotation.buffs._": "Party buffs",
 	"rotation.buffs.add": "Add a buff",

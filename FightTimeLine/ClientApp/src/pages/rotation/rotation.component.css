@@ -263,12 +263,30 @@
 
 /* ---- The dock: the action bar and what is selected ---- */
 
+/*
+ * The dock keeps one height, whatever the bar or the warnings hold, so the track above it does
+ * not jump: the bar shows two rows of slots, each under a group title (the groups stack when the
+ * bar is narrow, so a second row may be the next group's), the rest of the bar and a long list of
+ * warnings scroll inside it.
+ */
 .rp-dock {
+  --rp-bar-pad-top: 10px;
+  --rp-bar-pad-bottom: 8px;
+  --rp-title-line: 16px;
+  --rp-title-gap: 5px;
+  --rp-slot: 40px;
+  --rp-slot-gap: 4px;
+  --rp-dock-border: 1px;
+  /* the gap between two groups, one above the other */
+  --rp-group-gap: 10px;
+  /* two rows of slots, each under its group's title */
+  --rp-bar-height: calc(var(--rp-bar-pad-top) + 2 * (var(--rp-title-line) + var(--rp-title-gap) + var(--rp-slot)) + var(--rp-group-gap) + var(--rp-bar-pad-bottom));
+  --rp-dock-height: calc(var(--rp-bar-height) + var(--rp-dock-border));
   background: var(--surface);
-  border-top: 1px solid var(--line);
+  border-top: var(--rp-dock-border) solid var(--line);
   display: flex;
   flex: none;
-  max-height: 46%;
+  height: var(--rp-dock-height);
   min-height: 0;
 }
 
@@ -277,10 +295,11 @@
   display: flex;
   flex: 1 1 auto;
   flex-wrap: wrap;
-  gap: 10px 22px;
+  gap: var(--rp-group-gap) 22px;
+  min-height: 0;
   min-width: 0;
   overflow: auto;
-  padding: 10px 16px 8px;
+  padding: var(--rp-bar-pad-top) 16px var(--rp-bar-pad-bottom);
 }
 
 .rp-group {
@@ -291,14 +310,15 @@
   color: var(--ink-soft);
   font-size: 12px;
   font-weight: 500;
-  margin: 0 0 5px;
+  line-height: var(--rp-title-line);
+  margin: 0 0 var(--rp-title-gap);
 }
 
 /* slots as on a hotbar: a dark well under each icon */
 .rp-slots {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: var(--rp-slot-gap);
 }
 
 .rp-slot {
@@ -306,10 +326,10 @@
   border: 0;
   border-radius: 7px;
   cursor: grab;
-  height: 40px;
+  height: var(--rp-slot);
   padding: 2px;
   touch-action: none;
-  width: 40px;
+  width: var(--rp-slot);
 }
 
 .rp-slot img {
@@ -340,9 +360,11 @@
   border-left: 1px solid var(--line);
   flex: none;
   font-size: 13px;
+  min-height: 0;
+  /* the credit of the site (two lines, fixed in the corner) sits under it: the list stops above it */
+  margin-bottom: 36px;
   overflow: auto;
-  /* the credit of the site sits in the corner under it */
-  padding: 10px 14px 40px;
+  padding: 10px 14px 6px;
   width: 340px;
 }
 
@@ -802,14 +824,22 @@
 
 /* On a narrow window the selected step moves under the action bar */
 @media (max-width: 900px) {
+  /* the bar and the selected step stack, each with a height of its own that scrolls */
   .rp-dock {
+    --rp-side-height: 160px;
     flex-direction: column;
-    max-height: 55%;
+    height: calc(var(--rp-bar-height) + var(--rp-side-height) + var(--rp-dock-border));
+  }
+
+  .rp-bar {
+    flex: none;
+    height: var(--rp-bar-height);
   }
 
   .rp-side {
     border-left: 0;
     border-top: 1px solid var(--line);
+    height: var(--rp-side-height);
     width: auto;
   }
 }

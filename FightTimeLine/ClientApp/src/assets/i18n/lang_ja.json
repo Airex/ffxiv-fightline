@@ -1474,7 +1474,7 @@
 	"rotation.warnings.start": "スキル回しは空です。アビリティをトラックにドラッグするか、一般的な開幕から始めるか、「最適化」で自動入力します。",
 	"rotation.warnings.none": "直すところはありません。すべてのアビリティが使用でき、遅れもありません。",
 	"rotation.warning.notReady": "{{name}} は使用できません：リキャストが残り {{seconds}}秒です。",
-	"rotation.warning.noRoom": "{{name}} はここに入りません：次のGCDが遅れます。GCDの間に入るアビリティは2つ、薬品を使うなら薬品ともう1つです。",
+	"rotation.warning.noRoom": "{{name}} はここに入りません：次のGCDが遅れます。GCDの間に入るアビリティは最大2つで、薬品も1つに数えます。アニメーションの長いアビリティがあると、入る数は減ります。",
 	"rotation.warning.needsStatus": "{{name}} には「{{other}}」が必要です。",
 	"rotation.warning.needsResource": "{{name}} には {{other}} が {{amount}} 必要です（現在 {{has}}）。",
 	"rotation.warning.unknown": "このジョブにないアビリティです。",
