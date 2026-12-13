@@ -1427,7 +1427,7 @@
 	"rotation.view.damage": "Damage",
 	"rotation.view.damageHint": "Damage a second, in bars of 2.5 s",
 	"rotation.view.repeats": "Loop repeats",
-	"rotation.view.repeatsHint": "The loop played again to the end of the fight, faded",
+	"rotation.view.repeatsHint": "The loop played again to the end of the fight, faded. Off: the track ends where the loop starts again",
 	"rotation.summary.dps": "DPS, estimate",
 	"rotation.summary.dpsHint": "Damage a second over the rotation, from your stats, with critical and direct hits at their average. The formulas are the community's, so take it as an estimate.",
 	"rotation.summary.pps": "Potency a second",

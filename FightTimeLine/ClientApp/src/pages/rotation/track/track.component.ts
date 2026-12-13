@@ -8,8 +8,8 @@ import { CustomBuff, PartyBuffSetting, RotationJob } from "../../../core/Rotatio
 import { BuffWindow, cleanCustomBuff, defOf, isCustom, newCustomBuff, partyBuffsFor } from "../../../core/Rotation/partyBuffs";
 import { PlacedStep, SimResult } from "../../../core/Rotation/simulate";
 import {
-  burstBands, clock, damageBars, DamageBar, dropIndex, effectParts, gaugeCharts, GaugeChart, Lane, LaneBar, partyLanes, RotationView,
-  Scale, seconds, statusLanes, StepBox, stepBoxes, Tick, ticks, toTime, toX, valueAt,
+  burstBands, clock, damageBars, DamageBar, downtimeBands, dropIndex, effectParts, gaugeCharts, GaugeChart, Lane, LaneBar, partyLanes,
+  RotationView, Scale, seconds, shownEnd, statusLanes, StepBox, stepBoxes, Tick, ticks, toTime, toX, valueAt,
 } from "../rotation.view";
 import { switched } from "../settings/settings.component";
 
@@ -108,6 +108,8 @@ export class RotationTrackComponent implements OnChanges {
   /** The average damage a second, as a share of the tallest bar. */
   average = 0;
   pullX = 0;
+  /** Where the track ends: the fight's end, or where the loop starts again when its repeats are hidden. */
+  end = 0;
   endX = 0;
   loopX: number | null = null;
   passes: { x: number; n: number }[] = [];
@@ -146,7 +148,10 @@ export class RotationTrackComponent implements OnChanges {
     }
     this.axis = ticks(scale);
     this.pullX = toX(scale, 0);
-    this.endX = toX(scale, result.end);
+    // with the repeats hidden every lane ends where the loop starts again
+    const end = shownEnd(result, view.repeats);
+    this.end = end;
+    this.endX = toX(scale, end);
     this.loopX = result.loop ? toX(scale, result.loop.at) : null;
     this.passes = [];
     if (result.loop && view.repeats) {
@@ -160,15 +165,15 @@ export class RotationTrackComponent implements OnChanges {
       }
     }
     const windows: BuffWindow[] = result.cfg.buffs.windows;
-    this.statuses = view.statuses ? statusLanes(result, job, scale) : [];
-    this.party = view.party && this.buffName ? partyLanes(windows, (this.buffs || []).map((b) => b.buff), scale, result.end, this.buffName) : [];
+    this.statuses = view.statuses ? statusLanes(result, job, scale, end) : [];
+    this.party = view.party && this.buffName ? partyLanes(windows, (this.buffs || []).map((b) => b.buff), scale, end, this.buffName) : [];
     if (this.panel?.key && !this.buffOf(this.panel.key)) {
       this.panel = null;
     }
-    this.bursts = view.bursts ? burstBands(windows, scale, result.end) : [];
-    this.downtime = result.cfg.downtime.map(([from, to]) => ({ from, to, x: toX(scale, from), width: (to - from) * scale.pps }));
-    this.gauges = view.gauges ? gaugeCharts(result, job, scale, GAUGE_HEIGHT) : [];
-    this.bars = view.damage ? damageBars(result.events, result.cfg.perPotency, scale, result.end, BUCKET) : [];
+    this.bursts = view.bursts ? burstBands(windows, scale, end) : [];
+    this.downtime = downtimeBands(result.cfg.downtime, scale, end);
+    this.gauges = view.gauges ? gaugeCharts(result, job, scale, GAUGE_HEIGHT, end) : [];
+    this.bars = view.damage ? damageBars(result.events, result.cfg.perPotency, scale, end, BUCKET) : [];
     const top = Math.max(1, ...this.bars.map((b) => b.dps));
     this.average = result.total.dps / top;
   }
@@ -511,7 +516,7 @@ export class RotationTrackComponent implements OnChanges {
   }
 
   overGauge(event: PointerEvent, gauge: GaugeChart): void {
-    const time = Math.max(0, Math.min(this.result.end, this.timeAt(event.clientX)));
+    const time = Math.max(0, Math.min(this.end, this.timeAt(event.clientX)));
     this.hover = {
       ...this.place(event),
       title: this.name(gauge.name),

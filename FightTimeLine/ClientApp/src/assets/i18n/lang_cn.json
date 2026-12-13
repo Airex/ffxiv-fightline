@@ -1444,7 +1444,7 @@
 	"rotation.view.damage": "伤害",
 	"rotation.view.damageHint": "每秒伤害，每2.5秒一条",
 	"rotation.view.repeats": "循环段的重复",
-	"rotation.view.repeatsHint": "循环段重复到战斗结束，以淡色显示",
+	"rotation.view.repeatsHint": "循环段重复到战斗结束，以淡色显示。关闭时：轨道在循环段再次开始处结束",
 	"rotation.summary.dps": "DPS（估算）",
 	"rotation.summary.dpsHint": "整个循环的每秒伤害，按你的属性计算，暴击和直击取平均值。公式来自玩家社区，请将其视为估算。",
 	"rotation.summary.pps": "每秒威力",

@@ -35,7 +35,7 @@ import { ScreenNotificationsService } from "../../services/ScreenNotificationsSe
 import { DialogService } from "../../services/DialogService";
 import {
   clock, DEFAULT_VIEW, DEFAULT_ZOOM, makeScale, MAX_ZOOM, MIN_ZOOM, readView, RotationView, RotationWarning, Scale, seconds,
-  VIEW_KEY, VIEW_OPTIONS, warningsOf,
+  shownEnd, VIEW_KEY, VIEW_OPTIONS, warningsOf,
 } from "./rotation.view";
 import { PartyJob, RotationSettingsComponent } from "./settings/settings.component";
 import { DropTarget, RotationTrackComponent } from "./track/track.component";
@@ -243,9 +243,18 @@ export class RotationComponent implements OnInit, OnDestroy {
       return;
     }
     this.result = simulate(this.job, this.doc);
-    const earliest = Math.min(0, ...this.doc.prepull.map((s) => s.at));
-    this.scale = makeScale(this.zoom, earliest, this.result.end, this.doc.settings.lock);
+    this.rescale();
+    // the warnings cover the whole fight, the repeats of the loop shown or not
     this.warnings = warningsOf(this.result, this.job).map((w) => ({ ...w, text: this.warningText(w) }));
+  }
+
+  /** The scale of the track, which ends where the track ends: earlier when the repeats of the loop are hidden. */
+  private rescale(): void {
+    if (!this.result || !this.doc) {
+      return;
+    }
+    const earliest = Math.min(0, ...this.doc.prepull.map((s) => s.at));
+    this.scale = makeScale(this.zoom, earliest, shownEnd(this.result, this.view.repeats), this.doc.settings.lock);
   }
 
   private warningText(warning: RotationWarning): string {
@@ -762,6 +771,9 @@ export class RotationComponent implements OnInit, OnDestroy {
   toggleView(key: keyof RotationView): void {
     this.view = { ...this.view, [key]: !this.view[key] };
     this.storage.setObject(VIEW_KEY, this.view);
+    if (key === "repeats") {
+      this.rescale();
+    }
   }
 
   showHelp(): void {

@@ -4,8 +4,8 @@ import { simulate } from "../../core/Rotation/simulate";
 import { DRK as A, exampleOf, rotationOf } from "../../core/Rotation/testing";
 import { defOf, partyBuff } from "../../core/Rotation/partyBuffs";
 import {
-  burstBands, clock, damageBars, DEFAULT_VIEW, dropIndex, effectParts, gaugeCharts, makeScale, partyLanes, readView, seconds, statusLanes,
-  StepBox, stepBoxes, ticks, toTime, toX, valueAt, warningsOf,
+  burstBands, clock, damageBars, DEFAULT_VIEW, downtimeBands, dropIndex, effectParts, gaugeCharts, makeScale, partyLanes, readView, seconds,
+  shownEnd, statusLanes, StepBox, stepBoxes, ticks, toTime, toX, valueAt, warningsOf,
 } from "./rotation.view";
 
 describe("rotation page view model", () => {
@@ -73,6 +73,48 @@ describe("rotation page view model", () => {
     const scale = makeScale(44, 0, result.end, 0.65);
     expect(stepBoxes(result, scale, true).length).toBe(12);
     expect(stepBoxes(result, scale, false).length).toBe(3);
+  });
+
+  describe("where the track ends", () => {
+    /** A three-step loop from the pull, played to the end of a fight of `fight` seconds. */
+    const looped = (fight: number) => {
+      const doc = rotationOf(job, [A.hardSlash, A.syphon, A.souleater], 0);
+      doc.settings.fight = fight;
+      return simulate(job, doc);
+    };
+
+    it("is the end of the fight while the repeats are shown", () => {
+      const result = looped(30);
+      expect(result.loop.passes).toBeGreaterThan(1);
+      expect(shownEnd(result, true)).toBe(result.end);
+    });
+
+    it("is where the second pass starts when the repeats are hidden", () => {
+      const result = looped(30);
+      const second = result.placed.find((p) => p.pass === 1);
+      expect(shownEnd(result, false)).toBeCloseTo(second.at, 6);
+      expect(shownEnd(result, false)).toBeLessThan(result.end);
+      // never after the end of the fight
+      expect(shownEnd({ ...result, loop: { ...result.loop, period: 1000 } }, false)).toBe(result.end);
+    });
+
+    it("is the end of the fight without a loop, or with a single pass", () => {
+      const open = simulate(job, rotationOf(job, [A.hardSlash, A.syphon]));
+      expect(open.loop).toBeUndefined();
+      expect(shownEnd(open, false)).toBe(open.end);
+      const once = looped(5);
+      expect(once.loop.passes).toBe(1);
+      expect(shownEnd(once, false)).toBe(once.end);
+    });
+
+    it("stops the rail of the last weaponskill drawn there", () => {
+      const result = looped(30);
+      const scale = makeScale(44, 0, result.end, 0.65);
+      const boxes = stepBoxes(result, scale, false);
+      const last = boxes[boxes.length - 1];
+      expect(last.placed.action.id).toBe(A.souleater);
+      expect(last.x + last.rail).toBeLessThanOrEqual(toX(scale, shownEnd(result, false)) + 1e-6);
+    });
   });
 
   describe("steps that cannot be used", () => {
@@ -168,6 +210,32 @@ describe("rotation page view model", () => {
     expect(statusLanes(simulate(job, rotationOf(job, [A.hardSlash])), job, scale)).toEqual([]);
   });
 
+  it("ends the lanes of the statuses where it is told", () => {
+    const result = simulate(job, exampleOf(job));
+    const scale = makeScale(44, -3, result.end, 0.65);
+    const lanes = statusLanes(result, job, scale, 9);
+    // Darkside is up across 9 s: it ends there
+    const darkside = lanes.find((l) => l.key === "darkside").bars[0];
+    expect(darkside.to).toBe(9);
+    expect(darkside.width).toBeCloseTo((9 - 0.2) * 44, 6);
+    expect(lanes.every((l) => l.bars.every((b) => b.from < 9 && b.to <= 9))).toBe(true);
+    // a status that only comes up after it has no lane
+    const late = result.spans.filter((s) => s.from >= 9).map((s) => job.statuses[s.status].id);
+    const early = new Set(result.spans.filter((s) => s.from < 9).map((s) => job.statuses[s.status].id));
+    const gone = late.filter((id) => !early.has(id));
+    expect(gone.length).toBeGreaterThan(0);
+    const keys = lanes.map((l) => l.key);
+    expect(gone.filter((id) => keys.includes(id))).toEqual([]);
+  });
+
+  it("draws the downtime up to where it is told", () => {
+    const scale = makeScale(44, 0, 60, 0.65);
+    const bands = downtimeBands([[10, 20], [30, 40], [50, 55]], scale, 35);
+    expect(bands.map((b) => [b.from, b.to])).toEqual([[10, 20], [30, 35]]);
+    expect(bands[0]).toEqual({ from: 10, to: 20, x: toX(scale, 10), width: 10 * 44 });
+    expect(bands[1].width).toBe(5 * 44);
+  });
+
   it("draws the party's buffs and the shade of the ones for everyone", () => {
     const doc = exampleOf(job);
     doc.settings.fight = 200;
@@ -213,6 +281,20 @@ describe("rotation page view model", () => {
     expect(mp.max).toBe(10000);
   });
 
+  it("ends a gauge where it is told", () => {
+    const result = simulate(job, exampleOf(job));
+    const scale = makeScale(44, -3, result.end, 0.65);
+    const [whole] = gaugeCharts(result, job, scale, 30);
+    const [cut] = gaugeCharts(result, job, scale, 30, 9);
+    expect(whole.points.some(([time]) => time >= 9)).toBe(true);
+    expect(cut.points.length).toBeGreaterThan(1);
+    expect(cut.points.slice(1).every(([time]) => time < 9)).toBe(true);
+    expect(cut.path.endsWith(`H${+toX(scale, 9).toFixed(1)}`)).toBe(true);
+    expect(whole.path.endsWith(`H${+toX(scale, result.end).toFixed(1)}`)).toBe(true);
+    // the same line as the whole one up to there
+    expect(valueAt(cut.points, 7)).toBe(valueAt(whole.points, 7));
+  });
+
   it("sums damage in bars of a global cooldown", () => {
     const result = simulate(job, exampleOf(job));
     const scale = makeScale(44, -3, result.end, 0.65);
@@ -225,6 +307,19 @@ describe("rotation page view model", () => {
     expect(Math.max(...bars.map((b) => b.share))).toBe(1);
     expect(bars[1].pps).toBeCloseTo(bars[1].dps / result.cfg.perPotency, 6);
     expect(damageBars([], 1, scale, 0, 2.5)).toEqual([]);
+  });
+
+  it("sums damage only up to where it is told", () => {
+    const result = simulate(job, exampleOf(job));
+    const scale = makeScale(44, -3, result.end, 0.65);
+    const whole = damageBars(result.events, result.cfg.perPotency, scale, result.end, 2.5);
+    const bars = damageBars(result.events, result.cfg.perPotency, scale, 10, 2.5);
+    expect(bars.length).toBe(4);
+    expect(bars[3].to).toBe(10);
+    // what was dealt after 10 s is not put in the last bar
+    const before = result.events.filter((e) => e.at < 10).reduce((sum, e) => sum + e.damage, 0);
+    expect(bars.reduce((sum, b) => sum + b.dps * (b.to - b.from), 0)).toBeCloseTo(before, 3);
+    expect(bars[3].dps).toBeCloseTo(whole[3].dps, 6);
   });
 
   it("draws no chart for a count the game does not show, and says what a gauge shuts out", async () => {

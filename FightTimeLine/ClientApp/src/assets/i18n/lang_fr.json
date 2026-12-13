@@ -1444,7 +1444,7 @@
 	"rotation.view.damage": "Dégâts",
 	"rotation.view.damageHint": "Dégâts par seconde, en barres de 2,5 s",
 	"rotation.view.repeats": "Répétitions de la boucle",
-	"rotation.view.repeatsHint": "La boucle rejouée jusqu'à la fin du combat, estompée",
+	"rotation.view.repeatsHint": "La boucle rejouée jusqu'à la fin du combat, estompée. Désactivé : la piste s'arrête là où la boucle recommence",
 	"rotation.summary.dps": "DPS, estimation",
 	"rotation.summary.dpsHint": "Dégâts par seconde sur la rotation, d'après vos statistiques, coups critiques et directs à leur moyenne. Les formules viennent de la communauté : prenez ce chiffre comme une estimation.",
 	"rotation.summary.pps": "Puissance par seconde",

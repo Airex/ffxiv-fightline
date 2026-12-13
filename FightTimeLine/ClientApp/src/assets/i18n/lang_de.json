@@ -1444,7 +1444,7 @@
 	"rotation.view.damage": "Schaden",
 	"rotation.view.damageHint": "Schaden pro Sekunde, in Balken von 2,5 s",
 	"rotation.view.repeats": "Wiederholungen der Schleife",
-	"rotation.view.repeatsHint": "Die Schleife bis zum Ende des Kampfes noch einmal gespielt, blasser",
+	"rotation.view.repeatsHint": "Die Schleife bis zum Ende des Kampfes noch einmal gespielt, blasser. Aus: Die Spur endet, wo die Schleife wieder beginnt",
 	"rotation.summary.dps": "DPS, Schätzung",
 	"rotation.summary.dpsHint": "Schaden pro Sekunde über die Rotation, aus deinen Werten, kritische und direkte Treffer im Durchschnitt. Die Formeln stammen aus der Community, nimm die Zahl also als Schätzung.",
 	"rotation.summary.pps": "Attacke-Wert pro Sekunde",

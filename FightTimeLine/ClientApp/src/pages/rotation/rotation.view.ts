@@ -80,6 +80,19 @@ export function makeScale(pps: number, earliest: number, end: number, lock: numb
   return { pps, before, span, width: Math.round(span * pps), gcd: Math.round(Math.min(42, weave * 1.4)), weave };
 }
 
+/**
+ * Where the track ends. With the repeats of the loop hidden it ends where the loop starts again,
+ * for every lane; the numbers of the page still cover the whole fight.
+ */
+export function shownEnd(result: SimResult, repeats: boolean): number {
+  const loop = result.loop;
+  if (repeats || !loop || loop.passes < 2) {
+    return result.end;
+  }
+  // with two passes or more, the period is the time from the first pass's start to the second's
+  return Math.min(result.end, loop.at + loop.period);
+}
+
 export const toX = (scale: Scale, time: number): number => (time + scale.before) * scale.pps;
 export const toTime = (scale: Scale, x: number): number => x / scale.pps - scale.before;
 
@@ -174,7 +187,8 @@ export function stepBoxes(result: SimResult, scale: Scale, repeats: boolean): St
     boxes.push(box);
   });
   if (lastGcd) {
-    lastGcd.rail = Math.min(lastGcd.rail, Math.max(0, toX(scale, result.end) - lastGcd.x));
+    // the last one drawn stops where the track ends
+    lastGcd.rail = Math.min(lastGcd.rail, Math.max(0, toX(scale, shownEnd(result, repeats)) - lastGcd.x));
   }
   stack(boxes.filter((b) => b.placed.action?.gcd), scale.gcd);
   stack(boxes.filter((b) => !b.placed.action?.gcd), scale.weave);
@@ -260,15 +274,27 @@ export interface Lane {
 
 const bar = (scale: Scale, from: number, to: number): LaneBar => ({ from, to, x: toX(scale, from), width: Math.max(2, (to - from) * scale.pps) });
 
-/** One lane for each status of the job that was up at some time, in the job's order. */
-export function statusLanes(result: SimResult, job: RotationJob, scale: Scale): Lane[] {
+/** One lane for each status of the job that was up before `end`, in the job's order; a status up at `end` ends there. */
+export function statusLanes(result: SimResult, job: RotationJob, scale: Scale, end = result.end): Lane[] {
   return job.statuses
     .map((status) => ({
       key: status.id,
       name: status.name,
-      bars: result.spans.filter((s) => s.status === status.index).map((s) => bar(scale, Math.max(s.from, -scale.before), s.to)),
+      bars: result.spans
+        .filter((s) => s.status === status.index && s.from < end)
+        .map((s) => bar(scale, Math.max(s.from, -scale.before), Math.min(s.to, end))),
     }))
     .filter((lane) => lane.bars.length);
+}
+
+/** The phases the boss cannot be attacked in, as bands behind the track, up to `end`. */
+export function downtimeBands(downtime: [number, number][], scale: Scale, end: number): LaneBar[] {
+  return downtime
+    .filter(([from]) => from < end)
+    .map(([from, to]) => {
+      const until = Math.min(to, end);
+      return { from, to: until, x: toX(scale, from), width: (until - from) * scale.pps };
+    });
 }
 
 /** One lane for each party buff of `keys`, in that order; a buff that is off has no bars. */
@@ -329,10 +355,11 @@ export interface GaugeChart {
   points: [number, number][];
 }
 
-/** The value of each gauge over time as a stepped line: a gauge changes at once, not gradually. */
-export function gaugeCharts(result: SimResult, job: RotationJob, scale: Scale, height: number): GaugeChart[] {
+/** The value of each gauge over time as a stepped line, up to `end`: a gauge changes at once, not gradually. */
+export function gaugeCharts(result: SimResult, job: RotationJob, scale: Scale, height: number, end = result.end): GaugeChart[] {
   return job.resources.filter((resource) => !resource.hidden).map((resource) => {
-    const points = result.series[resource.index];
+    // the first point is kept whatever its time: it is the value the line starts from
+    const points = result.series[resource.index].filter(([time], i) => i === 0 || time < end);
     // a gauge that can hold more for a while is drawn to that
     const max = Math.max(resource.max, resource.maxWith?.max ?? 0);
     const y = (value: number) => +(height - 1 - (value / max) * (height - 2)).toFixed(1);
@@ -343,7 +370,7 @@ export function gaugeCharts(result: SimResult, job: RotationJob, scale: Scale, h
       path += i === 0 ? `M${x},${y(value)}` : `H${x}V${y(value)}`;
       lastY = y(value);
     });
-    const endX = +toX(scale, result.end).toFixed(1);
+    const endX = +toX(scale, end).toFixed(1);
     path += `H${endX}`;
     const startX = points.length ? +toX(scale, points[0][0]).toFixed(1) : 0;
     return { key: resource.id, name: resource.name, max, path, area: `${path}V${height}H${startX}Z`, points: points.length ? points : [[0, lastY]] };
@@ -374,11 +401,14 @@ export interface DamageBar {
   share: number;
 }
 
-/** Damage a second in buckets of `size` seconds from the pull. */
+/** Damage a second in buckets of `size` seconds from the pull to `end`; damage after `end` is left out. */
 export function damageBars(events: DamageEvent[], perPotency: number, scale: Scale, end: number, size: number): DamageBar[] {
   const count = Math.max(0, Math.ceil(end / size - 1e-6));
   const sums = new Array(count).fill(0);
   for (const e of events) {
+    if (e.at >= end) {
+      continue;
+    }
     const bucket = Math.min(count - 1, Math.floor(e.at / size));
     if (bucket >= 0) {
       sums[bucket] += e.damage;

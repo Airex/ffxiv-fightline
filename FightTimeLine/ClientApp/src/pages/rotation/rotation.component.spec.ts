@@ -505,6 +505,35 @@ describe("RotationComponent", () => {
     next.page.ngOnDestroy();
   });
 
+  it("ends the track where the loop starts again when its repeats are hidden, and keeps the numbers of the whole fight", async () => {
+    const { page } = await opened();
+    // a combo of three weaponskills, looped from the first
+    for (const id of [A.hardSlash, A.syphon, A.souleater]) {
+      page.barDown(press(), job.byId.get(id));
+      release();
+    }
+    page.selected = { part: "main", index: 0 };
+    page.toggleLoopHere();
+    page.onSettings({ fight: 60 });
+    const { result } = page;
+    expect(result.loop.passes).toBeGreaterThan(1);
+    const whole = page.scale;
+    const second = result.placed.find((p) => p.pass === 1).at;
+    page.toggleView("repeats");
+    // the same simulation, a shorter track
+    expect(page.result).toBe(result);
+    expect(page.scale.span).toBeCloseTo(page.scale.before + Math.max(second, 10) + 6, 6);
+    expect(page.scale.width).toBeLessThan(whole.width);
+    expect(page.result.total).toEqual(result.total);
+    page.toggleView("repeats");
+    expect(page.scale).toEqual(whole);
+    // other options leave the scale as it is
+    const kept = page.scale;
+    page.toggleView("gauges");
+    expect(page.scale).toBe(kept);
+    page.ngOnDestroy();
+  });
+
   it("follows the language of the site", async () => {
     const { page, changed } = await opened();
     page.loadExample();

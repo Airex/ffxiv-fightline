@@ -3,7 +3,7 @@ import { loadRotationJob } from "../../../core/Rotation/jobs";
 import { POTION, RotationDoc, RotationJob } from "../../../core/Rotation/model";
 import { simulate } from "../../../core/Rotation/simulate";
 import { DRK as A, exampleOf, rotationOf } from "../../../core/Rotation/testing";
-import { DEFAULT_VIEW, makeScale, RotationView, toX } from "../rotation.view";
+import { clock, DEFAULT_VIEW, makeScale, RotationView, toX } from "../rotation.view";
 import { RotationTrackComponent } from "./track.component";
 
 describe("RotationTrackComponent", () => {
@@ -57,6 +57,68 @@ describe("RotationTrackComponent", () => {
     expect(shown.boxes.length).toBe(12);
     expect(shown.passes.map((p) => p.n)).toEqual([2, 3, 4]);
     expect(shown.loopX).toBe(toX(shown.scale, 0));
+  });
+
+  describe("with the repeats of the loop hidden", () => {
+    /** A loop from the pull played for two and a half minutes, with a party buff and a downtime in its repeats. */
+    const looped = () => {
+      const doc = rotationOf(job, [A.hardSlash, A.edge, A.syphon, A.souleater], 0);
+      doc.settings.fight = 150;
+      doc.settings.party = [{ buff: "SCH.chain", first: 2 }];
+      doc.settings.downtime = [[5, 9], [30, 40]];
+      return doc;
+    };
+    /** Everything the track draws along time, as [what, from, to] in pixels. */
+    const drawn = (track: RotationTrackComponent): [string, number, number][] => [
+      ...track.boxes.map((b): [string, number, number] => ["step", b.x, b.x + b.rail]),
+      ...track.statuses.flatMap((l) => l.bars.map((b): [string, number, number] => [l.key, b.x, b.x + b.width])),
+      ...track.party.flatMap((l) => l.bars.map((b): [string, number, number] => [l.key, b.x, b.x + b.width])),
+      ...track.bursts.map((b): [string, number, number] => ["burst", b.x, b.x + b.width]),
+      ...track.downtime.map((b): [string, number, number] => ["downtime", b.x, b.x + b.width]),
+      ...track.gauges.flatMap((g) => g.points.slice(1).map(([time]): [string, number, number] => [g.key, toX(track.scale, time), toX(track.scale, time)])),
+      ...track.bars.map((b): [string, number, number] => ["damage", b.x, b.x + b.width]),
+      ...track.passes.map((p): [string, number, number] => ["pass", p.x, p.x]),
+    ];
+
+    it("draws nothing after the start of the second pass", () => {
+      const doc = looped();
+      const { track } = draw(doc, { ...DEFAULT_VIEW, repeats: false });
+      const second = track.result.placed.find((p) => p.pass === 1).at;
+      expect(track.result.loop.passes).toBeGreaterThan(2);
+      const end = toX(track.scale, second);
+      expect(track.endX).toBeCloseTo(end, 6);
+      const past = drawn(track).filter(([, from, to]) => from >= end - 1e-6 || to > end + 1e-6);
+      expect(past).toEqual([]);
+      // each kind of lane is still drawn before it
+      const kinds = new Set(drawn(track).map(([what]) => what));
+      for (const kind of ["step", "darkside", "SCH.chain", "burst", "downtime", "blood", "damage"]) {
+        expect(kinds.has(kind)).toBe(true);
+      }
+      // a gauge's line ends there too
+      expect(track.gauges[0].path.endsWith(`H${+end.toFixed(1)}`)).toBe(true);
+      // the average stays the whole fight's
+      expect(track.average * Math.max(...track.bars.map((b) => b.dps))).toBeCloseTo(track.result.total.dps, 6);
+    });
+
+    it("draws to the end of the fight while the repeats are shown", () => {
+      const { track } = draw(looped());
+      const end = toX(track.scale, track.result.end);
+      expect(track.endX).toBe(end);
+      const second = toX(track.scale, track.result.placed.find((p) => p.pass === 1).at);
+      const after = drawn(track).filter(([, from]) => from > second + 1e-6).map(([what]) => what);
+      for (const kind of ["step", "SCH.chain", "burst", "downtime", "damage", "pass"]) {
+        expect(after).toContain(kind);
+      }
+      expect(track.bars[track.bars.length - 1].to).toBe(track.result.end);
+      expect(track.downtime.map((b) => [b.from, b.to])).toEqual([[5, 9], [30, 40]]);
+    });
+
+    it("reads a gauge only up to where the track ends", () => {
+      const { track } = draw(looped(), { ...DEFAULT_VIEW, repeats: false });
+      const second = track.result.placed.find((p) => p.pass === 1).at;
+      track.overGauge({ clientX: 132 + toX(track.scale, 50), clientY: 150 } as PointerEvent, track.gauges[0]);
+      expect(track.hover.lines[0].startsWith(`${clock(second)}:`)).toBe(true);
+    });
   });
 
   it("grows the row of steps by the levels of the steps moved out of the way, and only then", () => {

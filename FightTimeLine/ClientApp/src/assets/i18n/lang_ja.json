@@ -1444,7 +1444,7 @@
 	"rotation.view.damage": "ダメージ",
 	"rotation.view.damageHint": "1秒あたりのダメージを2.5秒ごとの棒で表示",
 	"rotation.view.repeats": "ループの繰り返し",
-	"rotation.view.repeatsHint": "戦闘の終わりまで繰り返したループを薄く表示",
+	"rotation.view.repeatsHint": "戦闘の終わりまで繰り返したループを薄く表示。オフ：トラックはループが再び始まる所で終わります",
 	"rotation.summary.dps": "DPS（推定）",
 	"rotation.summary.dpsHint": "スキル回し全体の1秒あたりのダメージです。入力したステータスから計算し、クリティカルとダイレクトヒットは平均値で扱います。計算式は有志によるもののため、推定値としてご覧ください。",
 	"rotation.summary.pps": "1秒あたりの威力",
