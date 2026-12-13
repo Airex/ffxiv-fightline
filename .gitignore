@@ -269,3 +269,8 @@ GoFightTimeLineBackstage
 
 # what tools/fflogs-seed read from FFLogs: looked through and published, never committed
 /FightTimeLine/ClientApp/fflogs-seed/
+
+# Claude Code: what a session leaves behind, and the settings of one machine
+.claude/worktrees/
+.claude/scheduled_tasks.lock
+.claude/settings.local.json
