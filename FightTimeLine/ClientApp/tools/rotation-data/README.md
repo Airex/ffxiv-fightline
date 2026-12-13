@@ -28,12 +28,15 @@ the hand-made models with the tooltips and fail where a potency, a cost or a dur
 
 A job needs three things:
 
-1. A line in [`jobs.mjs`](jobs.mjs): the names of the `ClassJobCategory` rows of its actions
+1. An entry in [`jobs.mjs`](jobs.mjs): the names of the `ClassJobCategory` rows of its actions
    (a job that starts as a class has two) and the ids of the `Status` rows its model names.
    Then run this script.
 2. Its model, `src/core/Rotation/jobs/<JOB>.ts`: what the tooltips say in words. Potency and
    combo potency, what an action costs, needs, gives and grants, its gauges and statuses.
-   `DRK.ts` is the example, and `model.ts` documents every field. What the tooltips leave out
+   The four tanks are the examples (`PLD.ts` for cast times and potency that changes with a
+   status, `WAR.ts` for sure critical hits and recasts that get shorter, `GNB.ts` for
+   weaponskills with a recast of their own), and `model.ts` documents every field. Give the job
+   its usual opener as `example`: a spec plays it and fails if a step cannot be used. What the tooltips leave out
    (how much MP "Restores MP" is, when a pet hits) comes from the community's sim work; say so
    in the file's header.
 3. A line in `LOADERS` of `src/core/Rotation/jobs/index.ts`, and a spec like `DRK.spec.ts` for

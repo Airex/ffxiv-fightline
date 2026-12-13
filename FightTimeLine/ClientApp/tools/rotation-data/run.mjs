@@ -81,7 +81,7 @@ async function chineseNames(sheet) {
 
 async function readJob(job, cnActions, cnStatuses) {
   const config = JOBS[job];
-  const fields = `${nameFields},ClassJobLevel,ActionCategory.Name,Recast100ms,Cast100ms,ActionCombo@as(raw),CooldownGroup,MaxCharges,IsPlayerAction,IsRoleAction,PreservesCombo`;
+  const fields = `${nameFields},ClassJobLevel,ActionCategory.Name,Recast100ms,Cast100ms,ActionCombo@as(raw),CooldownGroup,AdditionalCooldownGroup,MaxCharges,IsPlayerAction,IsRoleAction,PreservesCombo`;
   const categories = config.categories.map((c) => `ClassJobCategory.Name="${c}"`).join(" ");
   const own = await search("Action", `+(${categories}) +IsPvP=false`, fields, "Description");
   // the actions every job of the role has (Rampart, Feint)
@@ -103,7 +103,10 @@ async function readJob(job, cnActions, cnStatuses) {
       cast: r.fields.Cast100ms / 10,
       comboFrom: r.fields["ActionCombo@as(raw)"] || 0,
       group: r.fields.CooldownGroup,
-      charges: r.fields.MaxCharges,
+      // a weaponskill with a recast of its own is in two groups: its own and the global cooldown's
+      group2: r.fields.AdditionalCooldownGroup,
+      // the sheet has the charges before traits add to them; the tooltip says what level 100 has
+      charges: Number(/Maximum Charges: (\d+)/.exec(r.transient?.Description || "")?.[1] ?? r.fields.MaxCharges),
       player: r.fields.IsPlayerAction,
       preservesCombo: r.fields.PreservesCombo,
       // its icon is in the role's folder, not the job's
