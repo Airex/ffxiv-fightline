@@ -10,6 +10,7 @@
     "test:watch": "jest --watch",
     "lint": "ng lint",
     "e2e": "ng e2e",
+    "fflogs:seed": "node --use-system-ca tools/fflogs-seed/run.mjs",
     "i18n:init": "ngx-translate-extract --input ./src --output ./src/assets/i18n/template.json --key-as-default-value --replace --format json --marker TRANSLATE",
     "i18n:extract": "ngx-translate-extract --input ./src --output ./src/assets/i18n/lang_{en,de,fr,ja,cn}.json --clean --format json --marker TRANSLATE"
   },
