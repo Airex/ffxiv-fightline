@@ -1,0 +1,930 @@
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, HostListener, Inject, OnDestroy, OnInit, ViewChild } from "@angular/core";
+import { Subscription } from "rxjs";
+import { TranslatePipe, TranslateService } from "@ngx-translate/core";
+import { NzButtonComponent } from "ng-zorro-antd/button";
+import { NzWaveDirective } from "ng-zorro-antd/core/wave";
+import { ɵNzTransitionPatchDirective } from "ng-zorro-antd/core/transition-patch";
+import { NzIconDirective } from "ng-zorro-antd/icon";
+import { NzPopoverDirective } from "ng-zorro-antd/popover";
+import { NzSpaceCompactComponent, NzSpaceCompactItemDirective } from "ng-zorro-antd/space";
+import { NzTooltipDirective } from "ng-zorro-antd/tooltip";
+import type { Translation } from "../../core/Models";
+import {
+  addPrepull, clearPart, History, insertStep, moveStep, removePick, removePrepull, removeStep, RotationPart, setLoopStart,
+  setPrepullTime, setSettings, setStepOption, StepPick,
+} from "../../core/Rotation/edit";
+import { gcdTime } from "../../core/Rotation/formulas";
+import { loadRotationJob, ROTATION_JOBS } from "../../core/Rotation/jobs";
+import { emptyRotation, PartyBuffSetting, POTION, RotationAction, RotationDoc, RotationJob, RotationSettings, StepOptionDef } from "../../core/Rotation/model";
+import { Change, fill, improve, ImproveResult } from "../../core/Rotation/optimize";
+import { defOf, moveBuffUse, PARTY_BUFFS, partyBuff, withBuff, withoutBuff } from "../../core/Rotation/partyBuffs";
+import { PlacedStep, simulate, SimResult } from "../../core/Rotation/simulate";
+import {
+  cleanRotation, loadLibrary, MAX_NAME, newId, packedJob, packRotation, RotationLibrary, saveLibrary, SavedRotation, unpackRotation,
+  withoutSaved, withSaved,
+} from "../../core/Rotation/storage";
+import { ToolbarComponent } from "../../components/toolbar/toolbar.component";
+import { CustomScrollDirective } from "../../helpers/customScroll.directive";
+import { localeFor } from "../../helpers/locale";
+import { PopoverToggleDirective } from "../../helpers/popoverToggle.directive";
+import * as Gameserviceinterface from "../../services/game.service-interface";
+import { gameServiceToken } from "../../services/game.service-provider";
+import { LanguageService } from "../../services/LanguageService";
+import { LocalStorageService } from "../../services/LocalStorageService";
+import { ScreenNotificationsService } from "../../services/ScreenNotificationsService";
+import { DialogService } from "../../services/DialogService";
+import {
+  clock, DEFAULT_VIEW, DEFAULT_ZOOM, makeScale, MAX_ZOOM, MIN_ZOOM, readView, RotationView, RotationWarning, Scale, seconds,
+  VIEW_KEY, VIEW_OPTIONS, warningsOf,
+} from "./rotation.view";
+import { PartyJob, RotationSettingsComponent } from "./settings/settings.component";
+import { DropTarget, RotationTrackComponent } from "./track/track.component";
+
+/** The rotation the page opens on: the one that was open last. */
+export const CURRENT_KEY = "rotationCurrent";
+
+/** A group of the action bar. */
+interface BarGroup {
+  key: string;
+  title: string;
+  actions: RotationAction[];
+}
+
+/** What is being dragged: an action from the bar, a step of the track, or the loop's flag. */
+interface Drag {
+  action: RotationAction | null;
+  from: "bar" | "loop" | StepPick;
+  startX: number;
+  startY: number;
+  x: number;
+  y: number;
+  moved: boolean;
+}
+
+/** A warning with its text in the page's language. */
+interface WarningLine extends RotationWarning {
+  text: string;
+}
+
+/** A card about an action of the bar. */
+interface Tip {
+  x: number;
+  y: number;
+  action: RotationAction;
+  lines: string[];
+}
+
+/**
+ * The rotation planner: a job's rotation built by dragging actions onto a track, played by the
+ * simulation on every change, with its damage, statuses, gauges and warnings.
+ * A rotation is kept in this browser and shared as a link; the server is not involved.
+ */
+@Component({
+  selector: "rotation",
+  templateUrl: "./rotation.component.html",
+  styleUrls: ["../fightline/toolbar-panel.css", "./rotation.component.css"],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [
+    ToolbarComponent, RotationTrackComponent, RotationSettingsComponent, TranslatePipe, NzButtonComponent, NzWaveDirective,
+    ɵNzTransitionPatchDirective, NzIconDirective, NzPopoverDirective, PopoverToggleDirective, NzSpaceCompactComponent,
+    NzSpaceCompactItemDirective, NzTooltipDirective, CustomScrollDirective,
+  ],
+})
+export class RotationComponent implements OnInit, OnDestroy {
+  @ViewChild(RotationTrackComponent) track?: RotationTrackComponent;
+
+  readonly jobs = ROTATION_JOBS;
+  readonly viewOptions = VIEW_OPTIONS;
+  readonly maxName = MAX_NAME;
+
+  loading = true;
+  failed = false;
+  job: RotationJob | null = null;
+  doc: RotationDoc | null = null;
+  result: SimResult | null = null;
+  scale: Scale | null = null;
+  warnings: WarningLine[] = [];
+  groups: BarGroup[] = [];
+  partyJobs: PartyJob[] = [];
+
+  view: RotationView = { ...DEFAULT_VIEW };
+  zoom = DEFAULT_ZOOM;
+  lang = "en";
+  selected: StepPick | null = null;
+  drag: Drag | null = null;
+  drop: DropTarget | null = null;
+  tip: Tip | null = null;
+
+  /** The id the rotation is saved under; null for one from a link that was not changed yet. */
+  id: string | null = null;
+  library: RotationLibrary = { version: 1, items: [] };
+  fromLink = false;
+  /** The rotation a click on Delete asks about again. */
+  deleting: string | null = null;
+
+  /** Panels of the toolbar that are open. */
+  open: Record<string, boolean> = {};
+
+  // Optimize
+  working: "improve" | "fill" | null = null;
+  improved: { gain: number; changes: Change[]; finished: boolean; errors: number } | null = null;
+  fillPart: "opener" | "loop" = "opener";
+  fillLength = 30;
+  private stopImprove = false;
+
+  private readonly history = new History<RotationDoc>();
+  private numbers = new Intl.NumberFormat("en", { maximumFractionDigits: 0 });
+  private decimals = new Intl.NumberFormat("en", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  private saveTimer: ReturnType<typeof setTimeout> | null = null;
+  private languageSubscription?: Subscription;
+
+  constructor(
+    private storage: LocalStorageService,
+    private language: LanguageService,
+    private translate: TranslateService,
+    private notification: ScreenNotificationsService,
+    private dialogs: DialogService,
+    private cdr: ChangeDetectorRef,
+    @Inject(gameServiceToken) private gameService: Gameserviceinterface.IGameService
+  ) {}
+
+  // ---------------------------------------------------------------- start and end
+
+  async ngOnInit(): Promise<void> {
+    this.setLanguage(this.language.current);
+    this.languageSubscription = this.language.changed.subscribe((lang) => {
+      this.setLanguage(lang);
+      this.refresh();
+      this.cdr.markForCheck();
+    });
+    this.view = readView(this.storage.getObject<unknown>(VIEW_KEY));
+    this.library = loadLibrary(this.storage);
+    this.partyJobs = this.gameService.jobRegistry.getJobs().map((j) => ({ job: j.name, icon: j.icon }));
+
+    try {
+      const link = this.linkText();
+      const linkJob = link ? packedJob(link) : null;
+      if (link && linkJob && ROTATION_JOBS.includes(linkJob)) {
+        const job = await loadRotationJob(linkJob);
+        const doc = unpackRotation(link, job);
+        if (doc) {
+          this.show(job, doc, null);
+          this.fromLink = true;
+        }
+      }
+      if (!this.doc) {
+        const current = this.library.items.find((i) => i.id === this.storage.getString(CURRENT_KEY)) ?? this.library.items[0];
+        if (current && ROTATION_JOBS.includes(current.job)) {
+          const job = await loadRotationJob(current.job);
+          this.show(job, cleanRotation(current.doc, job), current.id);
+        } else {
+          const job = await loadRotationJob(ROTATION_JOBS[0]);
+          this.show(job, emptyRotation(job), null);
+        }
+      }
+    } catch (error) {
+      console.error(error);
+      this.failed = true;
+    }
+    this.loading = false;
+    this.cdr.markForCheck();
+  }
+
+  ngOnDestroy(): void {
+    this.languageSubscription?.unsubscribe();
+    this.endDrag();
+    this.stopImprove = true;
+    if (this.saveTimer) {
+      clearTimeout(this.saveTimer);
+      this.saveNow();
+    }
+  }
+
+  /** The rotation in the address, after "#r=". */
+  private linkText(): string | null {
+    const match = /[#&]r=([A-Za-z0-9_-]+)/.exec(globalThis.location?.hash || "");
+    return match ? match[1] : null;
+  }
+
+  private setLanguage(lang: string): void {
+    this.lang = lang === "jp" ? "ja" : lang;
+    const locale = localeFor(lang);
+    this.numbers = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
+    this.decimals = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  }
+
+  /** Opens a rotation on the page, with nothing to undo. */
+  private show(job: RotationJob, doc: RotationDoc, id: string | null): void {
+    this.job = job;
+    this.doc = doc;
+    this.id = id;
+    this.fromLink = false;
+    this.selected = null;
+    this.improved = null;
+    this.history.clear();
+    this.groups = [
+      { key: "gcd", title: "rotation.bar.weaponskills", actions: job.actions.filter((a) => a.gcd && !a.utility) },
+      { key: "ogcd", title: "rotation.bar.abilities", actions: job.actions.filter((a) => !a.gcd && !a.utility) },
+      { key: "other", title: "rotation.bar.other", actions: job.actions.filter((a) => a.utility) },
+    ].filter((g) => g.actions.length);
+    if (id) {
+      this.storage.setString(CURRENT_KEY, id);
+    }
+    this.refresh();
+  }
+
+  // ---------------------------------------------------------------- what is shown
+
+  /** Plays the rotation again and works out everything the page shows from it. */
+  private refresh(): void {
+    if (!this.job || !this.doc) {
+      return;
+    }
+    this.result = simulate(this.job, this.doc);
+    const earliest = Math.min(0, ...this.doc.prepull.map((s) => s.at));
+    this.scale = makeScale(this.zoom, earliest, this.result.end, this.doc.settings.lock);
+    this.warnings = warningsOf(this.result, this.job).map((w) => ({ ...w, text: this.warningText(w) }));
+  }
+
+  private warningText(warning: RotationWarning): string {
+    const text = this.translate.instant(warning.key, {
+      ...warning.params,
+      name: warning.action ? this.name(warning.action.name) : "",
+      other: warning.other ? this.name(warning.other) : "",
+    });
+    return warning.pass > 0 ? this.translate.instant("rotation.warning.inPass", { pass: warning.pass + 1, text }) : text;
+  }
+
+  name(translation: Translation | undefined): string {
+    return translation ? translation[this.lang as keyof Translation] || translation.en : "";
+  }
+
+  readonly format = (value: number): string => this.numbers.format(value);
+
+  decimal(value: number): string {
+    return this.decimals.format(value);
+  }
+
+  clock(time: number): string {
+    return clock(time);
+  }
+
+  get gcd(): string {
+    return this.doc ? gcdTime(2.5, this.doc.settings.stats.speed).toFixed(2) : "";
+  }
+
+  get errorCount(): number {
+    return this.warnings.filter((w) => w.level === "error").length;
+  }
+
+  get jobIcon(): string | undefined {
+    return this.partyJobs.find((j) => j.job === this.job?.job)?.icon;
+  }
+
+  get hasLoop(): boolean {
+    return !!this.doc && this.doc.loopStart < this.doc.steps.length;
+  }
+
+  get isEmpty(): boolean {
+    return !!this.doc && !this.doc.steps.length && !this.doc.prepull.length;
+  }
+
+  /** Names and icons of the party's buffs: from the app's job data, or the buff's own. */
+  readonly buffName = (key: string): { name: Translation; icon?: string } => {
+    // a buff of the user's own has the name they gave it
+    const own = this.doc?.settings.party.find((b) => b.buff === key);
+    const def = partyBuff(key) ?? (own ? defOf(own) : undefined);
+    if (def?.name) {
+      return { name: def.name, icon: def.icon };
+    }
+    const ability = def ? this.gameService.jobRegistry.getAbilityForJob(def.job, def.ability) : undefined;
+    const fallback = def?.ability ?? key;
+    return {
+      name: ability?.translation ?? { en: fallback, de: fallback, fr: fallback, ja: fallback, cn: fallback },
+      icon: ability?.icon,
+    };
+  };
+
+  // ---------------------------------------------------------------- changing the rotation
+
+  /** Replaces the rotation with a changed one, as a step that can be undone. */
+  private apply(next: RotationDoc, select?: StepPick | null): void {
+    if (!this.doc || next === this.doc) {
+      return;
+    }
+    this.history.record(this.doc);
+    this.doc = next;
+    if (select !== undefined) {
+      this.selected = select;
+    }
+    this.improved = null;
+    this.refresh();
+    this.scheduleSave();
+  }
+
+  get canUndo(): boolean {
+    return this.history.canUndo;
+  }
+
+  get canRedo(): boolean {
+    return this.history.canRedo;
+  }
+
+  undo(): void {
+    if (this.doc && this.history.canUndo) {
+      this.doc = this.history.undo(this.doc);
+      this.afterHistory();
+    }
+  }
+
+  redo(): void {
+    if (this.doc && this.history.canRedo) {
+      this.doc = this.history.redo(this.doc);
+      this.afterHistory();
+    }
+  }
+
+  private afterHistory(): void {
+    this.selected = null;
+    this.improved = null;
+    this.refresh();
+    this.scheduleSave();
+  }
+
+  rename(event: Event): void {
+    const name = (event.target as HTMLInputElement).value.trim().slice(0, MAX_NAME);
+    if (this.doc && name !== this.doc.name) {
+      this.apply({ ...this.doc, name });
+    }
+  }
+
+  onSettings(change: Partial<RotationSettings>): void {
+    this.apply(setSettings(this.doc, change));
+  }
+
+  // ---- the party's buffs, changed on the track
+
+  onBuffChanged(buff: PartyBuffSetting): void {
+    this.apply(setSettings(this.doc, { party: withBuff(this.doc.settings.party, buff) }));
+  }
+
+  onBuffRemoved(key: string): void {
+    this.apply(setSettings(this.doc, { party: withoutBuff(this.doc.settings.party, key) }));
+  }
+
+  onBuffMoved(move: { key: string; index: number; seconds: number }): void {
+    this.apply(setSettings(this.doc, { party: moveBuffUse(this.doc.settings.party, move.key, move.index, move.seconds) }));
+  }
+
+  clear(part: RotationPart): void {
+    this.apply(clearPart(this.doc, part), null);
+    this.open.rotations = false;
+  }
+
+  /** Starts from the job's usual opener. */
+  loadExample(): void {
+    const example = this.job?.def.example;
+    if (!example || !this.doc) {
+      return;
+    }
+    const steps = example.steps.map((a) => ({ a }));
+    this.apply({ ...this.doc, prepull: example.prepull.map((s) => ({ ...s })), steps, loopStart: steps.length }, null);
+  }
+
+  // ---- the selected step
+
+  get selectedPlaced(): PlacedStep | null {
+    const s = this.selected;
+    if (!s || !this.result) {
+      return null;
+    }
+    return this.result.placed.find((p) => p.pass === 0 && (p.part === "prepull") === (s.part === "prepull") && p.index === s.index) ?? null;
+  }
+
+  get selectedWarnings(): WarningLine[] {
+    const placed = this.selectedPlaced;
+    const id = placed && this.result ? this.result.placed.indexOf(placed) : -1;
+    return id < 0 ? [] : this.warnings.filter((w) => w.id === id);
+  }
+
+  optionOn(option: StepOptionDef): boolean {
+    const s = this.selected;
+    if (!s || !this.doc) {
+      return option.default;
+    }
+    const step = s.part === "prepull" ? this.doc.prepull[s.index] : this.doc.steps[s.index];
+    return step?.o?.[option.key] ?? option.default;
+  }
+
+  toggleOption(option: StepOptionDef): void {
+    const value = !this.optionOn(option);
+    this.apply(setStepOption(this.doc, this.selected, option.key, value, value === option.default));
+  }
+
+  setSelectedTime(event: Event): void {
+    const value = Number((event.target as HTMLInputElement).value);
+    if (this.selected?.part === "prepull" && Number.isFinite(value)) {
+      this.apply(setPrepullTime(this.doc, this.selected.index, -Math.abs(value)));
+    }
+  }
+
+  removeSelected(): void {
+    if (this.selected && this.doc) {
+      this.apply(removePick(this.doc, this.selected), null);
+    }
+  }
+
+  /** The loop starts at the selected step; on the step it starts at already, there is no loop any more. */
+  toggleLoopHere(): void {
+    const s = this.selected;
+    if (s?.part === "main" && this.doc) {
+      this.apply(setLoopStart(this.doc, this.doc.loopStart === s.index && this.hasLoop ? this.doc.steps.length : s.index));
+    }
+  }
+
+  get loopStartsAtSelected(): boolean {
+    return this.selected?.part === "main" && this.hasLoop && this.doc.loopStart === this.selected.index;
+  }
+
+  pickWarning(warning: WarningLine): void {
+    const placed = warning.id >= 0 ? this.result?.placed[warning.id] : null;
+    if (!placed) {
+      return;
+    }
+    this.selected = placed.pass === 0 ? { part: placed.part === "prepull" ? "prepull" : "main", index: placed.index } : null;
+    this.track?.reveal(placed.at);
+  }
+
+  // ---------------------------------------------------------------- dragging
+
+  /** A press on an action of the bar: a click adds it, a drag places it. */
+  barDown(event: PointerEvent, action: RotationAction): void {
+    this.beginDrag(event, action, "bar");
+  }
+
+  stepDown(press: { event: PointerEvent; placed: PlacedStep }): void {
+    const placed = press.placed;
+    if (placed.pass > 0) {
+      // a repeat of the loop shows the step it repeats
+      this.selected = { part: "main", index: placed.index };
+      return;
+    }
+    this.beginDrag(press.event, placed.action, { part: placed.part === "prepull" ? "prepull" : "main", index: placed.index });
+  }
+
+  loopDown(event: PointerEvent): void {
+    this.beginDrag(event, null, "loop");
+  }
+
+  private beginDrag(event: PointerEvent, action: RotationAction | null, from: Drag["from"]): void {
+    if (event.button !== 0 || !this.doc) {
+      return;
+    }
+    event.preventDefault();
+    this.tip = null;
+    this.drag = { action, from, startX: event.clientX, startY: event.clientY, x: event.clientX, y: event.clientY, moved: false };
+    window.addEventListener("pointermove", this.onMove);
+    window.addEventListener("pointerup", this.onUp);
+    window.addEventListener("pointercancel", this.onCancel);
+  }
+
+  private endDrag(): void {
+    window.removeEventListener("pointermove", this.onMove);
+    window.removeEventListener("pointerup", this.onUp);
+    window.removeEventListener("pointercancel", this.onCancel);
+    this.drag = null;
+    this.drop = null;
+  }
+
+  private readonly onMove = (event: PointerEvent): void => {
+    const drag = this.drag;
+    if (!drag || !this.doc) {
+      return;
+    }
+    drag.x = event.clientX;
+    drag.y = event.clientY;
+    drag.moved = drag.moved || Math.hypot(drag.x - drag.startX, drag.y - drag.startY) > 4;
+    if (drag.moved && this.track) {
+      this.track.nudge(drag.x);
+      const target = this.track.dropAt(drag.x, drag.y, this.doc.steps.length, this.doc.loopStart);
+      // the loop's flag goes among the steps after the pull only
+      this.drop = drag.from === "loop" && target?.part === "prepull" ? null : target;
+    }
+    this.cdr.markForCheck();
+  };
+
+  private readonly onCancel = (): void => {
+    this.endDrag();
+    this.cdr.markForCheck();
+  };
+
+  private readonly onUp = (event: PointerEvent): void => {
+    const drag = this.drag;
+    const drop = this.drop;
+    const overBar = !!(event.target as HTMLElement | null)?.closest?.(".rp-bar");
+    this.endDrag();
+    if (!drag || !this.doc) {
+      return;
+    }
+    if (!drag.moved) {
+      this.clicked(drag);
+    } else if (drag.from === "loop") {
+      if (drop?.part === "main") {
+        this.apply(setLoopStart(this.doc, drop.index));
+      }
+    } else if (drop) {
+      this.dropped(drag, drop);
+    } else if (drag.from !== "bar" && overBar) {
+      // dragged back onto the bar: taken out of the rotation
+      this.apply(removePick(this.doc, drag.from), null);
+    }
+    this.cdr.markForCheck();
+  };
+
+  private clicked(drag: Drag): void {
+    if (drag.from === "loop") {
+      return;
+    }
+    if (drag.from !== "bar") {
+      this.selected = drag.from;
+      return;
+    }
+    // a click on the bar adds the action after the selected step, or at the end
+    const after = this.selected?.part === "main" ? this.selected.index + 1 : this.doc.steps.length;
+    const intoLoop = this.hasLoop && after >= this.doc.loopStart && !(this.selected?.part === "main" && this.selected.index < this.doc.loopStart);
+    this.apply(insertStep(this.doc, after, { a: drag.action.id }, intoLoop), { part: "main", index: after });
+    if (this.result) {
+      const placed = this.result.placed.find((p) => p.part !== "prepull" && p.pass === 0 && p.index === after);
+      setTimeout(() => placed && this.track?.reveal(placed.at));
+    }
+  }
+
+  private dropped(drag: Drag, drop: DropTarget): void {
+    const doc = this.doc;
+    const from = drag.from as "bar" | StepPick;
+    const step = from === "bar" ? { a: drag.action.id } : from.part === "prepull" ? { a: doc.prepull[from.index].a, o: doc.prepull[from.index].o } : doc.steps[from.index];
+    if (drop.part === "prepull") {
+      if (from !== "bar" && from.part === "prepull") {
+        this.apply(setPrepullTime(doc, from.index, drop.at), from);
+      } else {
+        const base = from === "bar" ? doc : removeStep(doc, from.index);
+        this.apply(addPrepull(base, step, drop.at), { part: "prepull", index: base.prepull.length });
+      }
+      return;
+    }
+    if (from === "bar") {
+      this.apply(insertStep(doc, drop.index, step, drop.intoLoop), { part: "main", index: drop.index });
+    } else if (from.part === "prepull") {
+      const { o, ...plain } = step;
+      this.apply(insertStep(removePrepull(doc, from.index), drop.index, o ? { ...plain, o } : plain, drop.intoLoop), { part: "main", index: drop.index });
+    } else {
+      const index = drop.index > from.index ? drop.index - 1 : drop.index;
+      this.apply(moveStep(doc, from.index, drop.index, drop.intoLoop), { part: "main", index });
+    }
+  }
+
+  // ---- the card of an action on the bar
+
+  showTip(event: PointerEvent, action: RotationAction): void {
+    if (this.drag) {
+      return;
+    }
+    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    this.tip = { x: Math.min(rect.left, window.innerWidth - 270), y: rect.top - 8, action, lines: this.describe(action) };
+  }
+
+  /** What an action does, from the job's model: potency, recast, what it needs and gives. */
+  private describe(action: RotationAction): string[] {
+    const t = (key: string, params?: object) => this.translate.instant(key, params);
+    const lines: string[] = [];
+    if (action.id === POTION && this.job && this.doc) {
+      const potion = this.job.potions.find((p) => p.id === this.doc.settings.potion) ?? this.job.potions[0];
+      lines.push(`${this.name(potion.name)}: +${potion.max}, ${potion.duration} s`);
+    }
+    if (action.potency) {
+      lines.push(action.comboFrom && action.comboPotency !== action.potency
+        ? t("rotation.tip.comboPotency", { potency: action.potency, combo: action.comboPotency, from: this.name(this.job.byId.get(action.comboFrom)?.name) })
+        : t("rotation.tip.potency", { potency: action.potency }));
+    }
+    if (action.dot) {
+      lines.push(t("rotation.tip.dot", { potency: action.dot.potency, seconds: action.dot.duration }));
+    }
+    if (action.hits.length) {
+      lines.push(t("rotation.tip.hits", { potency: action.hits.reduce((sum, h) => sum + h.potency, 0), count: action.hits.length }));
+    }
+    lines.push(action.gcd
+      ? t("rotation.tip.gcd")
+      : action.charges > 1 ? t("rotation.tip.charges", { seconds: action.recast, charges: action.charges }) : t("rotation.tip.recast", { seconds: action.recast }));
+    for (const c of action.cost) {
+      lines.push(t("rotation.tip.cost", { amount: this.format(c.amount), name: this.name(this.job.resources[c.resource].name) }));
+    }
+    for (const r of action.requires) {
+      lines.push(t("rotation.tip.needs", { name: this.name(this.job.statuses[r.status].name) }));
+    }
+    for (const g of [...action.gain, ...action.comboGain]) {
+      lines.push(t("rotation.tip.gain", { amount: this.format(g.amount), name: this.name(this.job.resources[g.resource].name) }));
+    }
+    for (const g of action.grant) {
+      lines.push(t("rotation.tip.grants", { name: this.name(this.job.statuses[g.status].name) }));
+    }
+    return lines;
+  }
+
+  // ---------------------------------------------------------------- keys
+
+  @HostListener("window:keydown", ["$event"])
+  onKey(event: KeyboardEvent): void {
+    const target = event.target as HTMLElement | null;
+    if (!this.doc || target?.closest?.("input, textarea, select, [contenteditable], .cdk-overlay-container")) {
+      return;
+    }
+    const control = event.ctrlKey || event.metaKey;
+    const key = event.key.toLowerCase();
+    if (control && key === "z") {
+      event.preventDefault();
+      event.shiftKey ? this.redo() : this.undo();
+    } else if (control && key === "y") {
+      event.preventDefault();
+      this.redo();
+    } else if ((event.key === "Delete" || event.key === "Backspace") && this.selected) {
+      event.preventDefault();
+      this.removeSelected();
+    } else if (event.key === "Escape") {
+      this.selected = null;
+    } else if ((event.key === "ArrowLeft" || event.key === "ArrowRight") && this.selected?.part === "main") {
+      event.preventDefault();
+      const index = Math.min(this.doc.steps.length - 1, Math.max(0, this.selected.index + (event.key === "ArrowLeft" ? -1 : 1)));
+      this.selected = { part: "main", index };
+      const placed = this.selectedPlaced;
+      if (placed) {
+        this.track?.reveal(placed.at);
+      }
+    } else if (event.key === "+" || event.key === "=") {
+      this.setZoom(this.zoom + 6);
+    } else if (event.key === "-") {
+      this.setZoom(this.zoom - 6);
+    }
+  }
+
+  setZoom(zoom: number): void {
+    this.zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.round(zoom)));
+    this.refresh();
+  }
+
+  get canZoomIn(): boolean {
+    return this.zoom < MAX_ZOOM;
+  }
+
+  get canZoomOut(): boolean {
+    return this.zoom > MIN_ZOOM;
+  }
+
+  toggleView(key: keyof RotationView): void {
+    this.view = { ...this.view, [key]: !this.view[key] };
+    this.storage.setObject(VIEW_KEY, this.view);
+  }
+
+  showHelp(): void {
+    this.dialogs.openHelp("rotation");
+  }
+
+  // ---------------------------------------------------------------- optimize
+
+  /** Tries small changes for a few seconds, a little at a time so the page stays alive. */
+  runImprove(): void {
+    if (this.working || !this.job || !this.doc) {
+      return;
+    }
+    this.working = "improve";
+    this.improved = null;
+    this.stopImprove = false;
+    const start = this.doc;
+    const steps = improve(this.job, start, { budget: 6000 });
+    const finish = (result: ImproveResult) => {
+      this.working = null;
+      if (result.changes.length && this.doc === start) {
+        this.apply(result.doc, null);
+      }
+      this.improved = {
+        gain: result.before.damage > 0 ? result.after.damage / result.before.damage - 1 : 0,
+        changes: result.changes,
+        finished: result.finished,
+        errors: result.before.errors - result.after.errors,
+      };
+      this.cdr.markForCheck();
+    };
+    let latest: ImproveResult | null = null;
+    const turn = () => {
+      const next = steps.next();
+      latest = next.value ?? latest;
+      if (next.done || this.stopImprove) {
+        finish(next.done ? next.value : { ...latest, finished: false });
+      } else {
+        setTimeout(turn);
+      }
+    };
+    setTimeout(turn);
+  }
+
+  cancelImprove(): void {
+    this.stopImprove = true;
+  }
+
+  changeText(change: Change): string {
+    const action = this.name(this.job.byId.get(change.action)?.name);
+    if (change.kind === "replace") {
+      return this.translate.instant("rotation.optimize.replaced", { name: action, by: this.name(this.job.byId.get(change.by)?.name) });
+    }
+    return this.translate.instant(`rotation.optimize.${change.kind === "move" ? "moved" : change.kind === "add" ? "added" : "removed"}`, { name: action });
+  }
+
+  setFillPart(part: "opener" | "loop"): void {
+    this.fillPart = part;
+    this.fillLength = part === "loop" ? 120 : Math.max(30, Math.ceil(((this.result?.loop?.at ?? this.result?.end ?? 0) + 10) / 10) * 10);
+  }
+
+  setFillLength(event: Event): void {
+    const value = Number((event.target as HTMLInputElement).value);
+    if (Number.isFinite(value)) {
+      this.fillLength = Math.min(600, Math.max(5, Math.round(value)));
+    }
+  }
+
+  runFill(): void {
+    if (this.working || !this.job || !this.doc) {
+      return;
+    }
+    this.working = "fill";
+    // after the page has drawn that it is working
+    setTimeout(() => {
+      const result = fill(this.job, this.doc, { part: this.fillPart, length: this.fillLength });
+      this.working = null;
+      if (result.added) {
+        this.apply(result.doc, null);
+        this.notification.success(this.translate.instant("rotation.optimize.filled", { count: result.added }));
+      } else {
+        this.notification.info(this.translate.instant("rotation.optimize.nothingToFill"));
+      }
+      this.cdr.markForCheck();
+    }, 30);
+  }
+
+  // ---------------------------------------------------------------- saving and sharing
+
+  private scheduleSave(): void {
+    if (this.saveTimer) {
+      clearTimeout(this.saveTimer);
+    }
+    this.saveTimer = setTimeout(() => this.saveNow(), 400);
+  }
+
+  private saveNow(): void {
+    this.saveTimer = null;
+    if (!this.doc) {
+      return;
+    }
+    // a rotation gets its place in the list with its first change
+    this.id = this.id ?? newId();
+    this.fromLink = false;
+    this.library = withSaved(loadLibrary(this.storage), this.id, this.doc);
+    saveLibrary(this.storage, this.library);
+    this.storage.setString(CURRENT_KEY, this.id);
+  }
+
+  /** Keeps a rotation opened from a link, as it is. */
+  keep(): void {
+    this.saveNow();
+    this.notification.success(this.translate.instant("rotation.saved.kept"));
+  }
+
+  async openSaved(item: SavedRotation): Promise<void> {
+    if (this.saveTimer) {
+      clearTimeout(this.saveTimer);
+      this.saveNow();
+    }
+    this.open.rotations = false;
+    if (!ROTATION_JOBS.includes(item.job)) {
+      return;
+    }
+    const job = await loadRotationJob(item.job);
+    this.show(job, cleanRotation(item.doc, job), item.id);
+    this.cdr.markForCheck();
+  }
+
+  newRotation(): void {
+    if (this.saveTimer) {
+      clearTimeout(this.saveTimer);
+      this.saveNow();
+    }
+    this.open.rotations = false;
+    this.show(this.job, emptyRotation(this.job), null);
+  }
+
+  duplicate(): void {
+    if (!this.doc) {
+      return;
+    }
+    if (this.saveTimer) {
+      clearTimeout(this.saveTimer);
+      this.saveNow();
+    }
+    const name = this.translate.instant("rotation.saved.copyOf", { name: this.doc.name || this.translate.instant("rotation.untitled") }).slice(0, MAX_NAME);
+    this.show(this.job, { ...this.doc, name }, null);
+    this.saveNow();
+    this.open.rotations = false;
+  }
+
+  /** The first click asks, the second deletes. */
+  deleteSaved(item: SavedRotation): void {
+    if (this.deleting !== item.id) {
+      this.deleting = item.id;
+      return;
+    }
+    this.deleting = null;
+    this.library = withoutSaved(loadLibrary(this.storage), item.id);
+    saveLibrary(this.storage, this.library);
+    if (item.id === this.id) {
+      if (this.saveTimer) {
+        clearTimeout(this.saveTimer);
+        this.saveTimer = null;
+      }
+      this.show(this.job, emptyRotation(this.job), null);
+    }
+  }
+
+  savedName(item: SavedRotation): string {
+    return item.name || this.translate.instant("rotation.untitled");
+  }
+
+  savedDate(item: SavedRotation): string {
+    return item.modified ? new Date(item.modified).toLocaleDateString(localeFor(this.lang), { month: "short", day: "numeric" }) : "";
+  }
+
+  jobIconOf(job: string): string | undefined {
+    return this.partyJobs.find((j) => j.job === job)?.icon;
+  }
+
+  /** The link that carries the whole rotation. */
+  get link(): string {
+    return this.job && this.doc ? `${globalThis.location?.origin ?? ""}/rotation#r=${packRotation(this.doc, this.job)}` : "";
+  }
+
+  async share(): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(this.link);
+      this.notification.success(this.translate.instant("rotation.share.copied"));
+    } catch {
+      this.notification.warn(this.translate.instant("rotation.share.failed"));
+      this.open.share = true;
+    }
+  }
+
+  /** Saves the rotation as a file, to keep or to send. */
+  exportFile(): void {
+    if (!this.doc) {
+      return;
+    }
+    const blob = new Blob([JSON.stringify(this.doc, null, 2)], { type: "application/json" });
+    const anchor = document.createElement("a");
+    anchor.href = URL.createObjectURL(blob);
+    anchor.download = `${(this.doc.name || "rotation").replace(/[^\p{L}\p{N} _-]+/gu, "").trim() || "rotation"}.${this.doc.job}.json`;
+    anchor.click();
+    setTimeout(() => URL.revokeObjectURL(anchor.href), 1000);
+  }
+
+  async importFile(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = "";
+    if (!file) {
+      return;
+    }
+    try {
+      const raw = JSON.parse(await file.text());
+      const jobName = typeof raw?.job === "string" && ROTATION_JOBS.includes(raw.job) ? raw.job : null;
+      if (!jobName) {
+        throw new Error("job");
+      }
+      const job = await loadRotationJob(jobName);
+      if (this.saveTimer) {
+        clearTimeout(this.saveTimer);
+        this.saveNow();
+      }
+      this.show(job, cleanRotation(raw, job), null);
+      this.saveNow();
+      this.open.rotations = false;
+    } catch {
+      this.notification.error(this.translate.instant("rotation.saved.importFailed"));
+    }
+    this.cdr.markForCheck();
+  }
+
+  seconds(time: number): string {
+    return seconds(time);
+  }
+
+  /** Jobs whose buffs the party can have. */
+  get buffJobs(): PartyJob[] {
+    return this.partyJobs.filter((j) => PARTY_BUFFS.some((b) => b.job === j.job));
+  }
+}

@@ -1,0 +1,114 @@
+<div class="tp-panel rs noselect" customScroll role="dialog" tabindex="-1" [attr.aria-label]="'rotation.settings._' | translate">
+  <div class="rs-columns">
+    <section class="tp-cell" aria-labelledby="rs-fight">
+      <h3 class="tp-title" id="rs-fight">{{ "rotation.settings.fight" | translate }}</h3>
+      <label class="rs-field">
+        <span class="rs-name">{{ "rotation.settings.length" | translate }}</span>
+        <span class="rs-input">
+          <input type="number" [min]="minFight" [max]="maxFight" step="10" [value]="settings.fight" (change)="setFight($event)" />
+          <span class="rs-unit">s</span>
+        </span>
+        <span class="rs-note">{{ fightClock }}</span>
+      </label>
+      <label class="rs-field">
+        <span class="rs-name">{{ "rotation.settings.targets" | translate }}</span>
+        <span class="rs-input"><input type="number" min="1" max="20" step="1" [value]="settings.targets" (change)="setTargets($event)" /></span>
+      </label>
+      <label class="rs-field">
+        <span class="rs-name">{{ "rotation.settings.lock" | translate }}</span>
+        <span class="rs-input">
+          <input type="number" min="0.3" max="1.5" step="0.05" [value]="settings.lock" (change)="setLock($event)" />
+          <span class="rs-unit">s</span>
+        </span>
+      </label>
+      <p class="tp-hint">{{ "rotation.settings.lockHint" | translate }}</p>
+
+      <h4 class="rs-sub">{{ "rotation.settings.downtime" | translate }}</h4>
+      @for (d of settings.downtime; track $index; let i = $index) {
+        <div class="rs-range">
+          <span class="rs-input"><input type="number" min="0" [max]="settings.fight" step="1" [value]="d[0]" (change)="setDowntime(i, 0, $event)"
+            [attr.aria-label]="'rotation.settings.from' | translate" /><span class="rs-unit">s</span></span>
+          <span aria-hidden="true">–</span>
+          <span class="rs-input"><input type="number" min="0" [max]="settings.fight" step="1" [value]="d[1]" (change)="setDowntime(i, 1, $event)"
+            [attr.aria-label]="'rotation.settings.to' | translate" /><span class="rs-unit">s</span></span>
+          <button type="button" class="rs-remove" (click)="removeDowntime(i)" [attr.aria-label]="'rotation.settings.removeDowntime' | translate">×</button>
+        </div>
+      }
+      <button type="button" class="tp-link" (click)="addDowntime()">{{ "rotation.settings.addDowntime" | translate }}</button>
+      <p class="tp-hint">{{ "rotation.settings.downtimeHint" | translate }}</p>
+    </section>
+
+    <section class="tp-cell" aria-labelledby="rs-stats">
+      <h3 class="tp-title" id="rs-stats">{{ "rotation.settings.stats" | translate }}</h3>
+      @for (field of stats; track field.key) {
+        <label class="rs-field">
+          <span class="rs-name">{{ field.label | translate }}</span>
+          <span class="rs-input"><input type="number" min="0" max="99999" step="1" [value]="settings.stats[field.key]" (change)="setStat(field.key, $event)" /></span>
+          @if (field.key === 'speed') {
+            <span class="rs-note">{{ "rotation.settings.gcd" | translate: { seconds: gcd } }}</span>
+          }
+        </label>
+      }
+      <button type="button" class="tp-switch-row" role="switch" [attr.aria-checked]="settings.partyBonus" (click)="togglePartyBonus()">
+        <span class="tp-switch-text">
+          <span class="tp-switch-label">{{ "rotation.settings.partyBonus" | translate }}</span>
+          <span class="tp-hint">{{ "rotation.settings.partyBonusHint" | translate }}</span>
+        </span>
+        <span class="tp-switch" aria-hidden="true"></span>
+      </button>
+      @if (job.potions.length) {
+        <label class="rs-field rs-wide">
+          <span class="rs-name">{{ "rotation.settings.potion" | translate }}</span>
+          <select [value]="settings.potion" (change)="setPotion($event)">
+            @for (p of job.potions; track p.id) {
+              <option [value]="p.id" [selected]="p.id === settings.potion">{{ name(p.name) }} (+{{ p.max }})</option>
+            }
+          </select>
+        </label>
+      }
+      <p class="tp-hint">{{ "rotation.settings.statsHint" | translate }}</p>
+    </section>
+
+    <section class="tp-cell" aria-labelledby="rs-party">
+      <h3 class="tp-title" id="rs-party">{{ "rotation.settings.party" | translate }}</h3>
+      <p class="tp-hint rs-top">{{ "rotation.settings.partyHint" | translate }}</p>
+      <div class="rs-jobs">
+        @for (j of partyJobs; track j.job) {
+          @if (hasBuffs(j.job)) {
+            <button type="button" class="rs-job" [class.on]="inParty(j.job)" [attr.aria-pressed]="inParty(j.job)" (click)="toggleJob(j.job)" [title]="j.job">
+              @if (j.icon) {
+                <img [src]="j.icon" alt="" />
+              }
+              <span>{{ j.job }}</span>
+            </button>
+          }
+        }
+      </div>
+      @if (!settings.party.length) {
+        <p class="rs-empty">{{ "rotation.settings.partyEmpty" | translate }}</p>
+      }
+      @for (b of settings.party; track b.buff) {
+        <div class="rs-buff" [class.off]="b.off">
+          <button type="button" class="rs-buff-toggle" role="switch" [attr.aria-checked]="!b.off" (click)="toggleBuff(b)">
+            @if (buffName(b.buff).icon; as icon) {
+              <img [src]="icon" alt="" />
+            }
+            <span class="rs-buff-text">
+              <span class="rs-buff-name">{{ name(buffName(b.buff).name) }}</span>
+              <span class="rs-buff-effect">
+                @for (part of effect(b); track part.key; let last = $last) {
+                  {{ part.key | translate: part.params }}@if (!last) {, }
+                }
+              </span>
+            </span>
+            <span class="tp-switch" aria-hidden="true"></span>
+          </button>
+          <label class="rs-first">
+            <span>{{ "rotation.settings.first" | translate }}</span>
+            <span class="rs-input"><input type="number" min="0" [max]="settings.fight" step="0.5" [value]="b.first" [disabled]="!!b.off" (change)="setFirst(b, $event)" /><span class="rs-unit">s</span></span>
+          </label>
+        </div>
+      }
+    </section>
+  </div>
+</div>

@@ -1,0 +1,753 @@
+/*
+  The rotation planner's page. Tokens as on the home page and the toolbar panels; the track
+  itself takes the timeline's (--tl-*).
+*/
+:host {
+  --ink: #1b2233;
+  --ink-soft: #5b6578;
+  --surface: #ffffff;
+  --surface-sunk: #f2f4f8;
+  --line: #dde2ea;
+  --accent: #1677ff;
+  --bad: #d5373c;
+  --caution: #b76e00;
+  --slot: #dfe4ec;
+  --display: "Bahnschrift", "DIN Alternate", "DIN Next", "Roboto Condensed", "Arial Narrow", sans-serif;
+
+  color: var(--ink);
+  display: block;
+  height: 100%;
+}
+
+:host-context(body.dark) {
+  --ink: #ececec;
+  --ink-soft: #a3a3a3;
+  --surface: #1f1f1f;
+  --surface-sunk: #171717;
+  --line: #383838;
+  --accent: #3c8ef0;
+  --bad: #ff6b6f;
+  --caution: #f5b84a;
+  --slot: #101010;
+}
+
+/* ---- In the toolbar ---- */
+
+.rp-title {
+  align-items: center;
+  display: inline-flex;
+  flex: 0 1 auto;
+  gap: 8px;
+  min-width: 120px;
+}
+
+.rp-job {
+  flex: none;
+  height: 26px;
+  width: 26px;
+}
+
+.rp-name {
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: inherit;
+  font-family: var(--display);
+  font-size: 16px;
+  font-stretch: 87.5%;
+  font-weight: 600;
+  height: 30px;
+  min-width: 0;
+  padding: 0 6px;
+  text-overflow: ellipsis;
+  width: 220px;
+}
+
+.rp-name:hover {
+  border-color: var(--line);
+}
+
+.rp-name:focus {
+  background: var(--surface);
+  border-color: var(--accent);
+  outline: 0;
+}
+
+.rp-item {
+  flex: none;
+  margin-left: 10px;
+}
+
+/* on a window too narrow for the bar, the buttons keep their icons and the name gives way */
+@media (max-width: 1320px) {
+  .rp-item .tp-trigger-label {
+    clip-path: inset(50%);
+    height: 1px;
+    overflow: hidden;
+    position: absolute;
+    white-space: nowrap;
+    width: 1px;
+  }
+
+  .rp-name {
+    width: 150px;
+  }
+}
+
+/* ---- The page ---- */
+
+.rp {
+  background: var(--surface-sunk);
+  display: flex;
+  flex-direction: column;
+  /* the shared toolbar is 44px tall */
+  height: calc(100% - 44px);
+  min-height: 0;
+  position: relative;
+}
+
+.rp.dragging,
+.rp.dragging * {
+  cursor: grabbing !important;
+}
+
+.rp-state {
+  color: var(--ink-soft);
+  margin: 48px auto;
+}
+
+.rp-summary {
+  align-items: center;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 6px 28px;
+  min-height: 52px;
+  padding: 6px 16px;
+}
+
+.rp-stat {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.rp-value {
+  font-family: var(--display);
+  font-size: 19px;
+  font-stretch: 87.5%;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.rp-stat.main .rp-value {
+  font-size: 24px;
+}
+
+.rp-value.caution {
+  color: var(--caution);
+}
+
+.rp-what {
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
+.rp-fill {
+  flex: 1;
+}
+
+.rp-note {
+  align-items: center;
+  color: var(--ink-soft);
+  display: inline-flex;
+  font-size: 13px;
+  gap: 10px;
+}
+
+.rp-chip {
+  align-items: center;
+  background: color-mix(in srgb, var(--caution) 16%, transparent);
+  border: 0;
+  border-radius: 14px;
+  color: var(--caution);
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  gap: 6px;
+  height: 28px;
+  padding: 0 12px;
+}
+
+.rp-chip.bad {
+  background: color-mix(in srgb, var(--bad) 16%, transparent);
+  color: var(--bad);
+}
+
+.rp-chip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.rp-track {
+  flex: 1 1 auto;
+  min-height: 120px;
+  overflow: hidden;
+}
+
+/* ---- The dock: the action bar and what is selected ---- */
+
+.rp-dock {
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex: none;
+  max-height: 46%;
+  min-height: 0;
+}
+
+.rp-bar {
+  align-content: flex-start;
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: 10px 22px;
+  min-width: 0;
+  overflow: auto;
+  padding: 10px 16px 8px;
+}
+
+.rp-group {
+  min-width: 0;
+}
+
+.rp-group-title {
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 500;
+  margin: 0 0 5px;
+}
+
+/* slots as on a hotbar: a dark well under each icon */
+.rp-slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.rp-slot {
+  background: var(--slot);
+  border: 0;
+  border-radius: 7px;
+  cursor: grab;
+  height: 40px;
+  padding: 2px;
+  touch-action: none;
+  width: 40px;
+}
+
+.rp-slot img {
+  border-radius: 6px;
+  display: block;
+  height: 36px;
+  pointer-events: none;
+  width: 36px;
+}
+
+.rp-slot:hover img {
+  filter: brightness(1.12);
+}
+
+.rp-slot:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.rp-bar-hint {
+  color: var(--ink-soft);
+  flex: 1 0 100%;
+  font-size: 12px;
+  margin: 0;
+}
+
+.rp-side {
+  border-left: 1px solid var(--line);
+  flex: none;
+  font-size: 13px;
+  overflow: auto;
+  /* the credit of the site sits in the corner under it */
+  padding: 10px 14px 40px;
+  width: 340px;
+}
+
+.rp-side-title {
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 15px;
+  font-stretch: 87.5%;
+  font-weight: 600;
+  margin: 0 0 6px;
+}
+
+.rp-side-empty {
+  color: var(--ink-soft);
+  margin: 0;
+}
+
+.rp-warnings {
+  list-style: none;
+  margin: 0 -6px;
+  padding: 0;
+}
+
+.rp-warning-row {
+  background: none;
+  border: 0;
+  border-left: 3px solid var(--caution);
+  border-radius: 0 6px 6px 0;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  font: inherit;
+  gap: 8px;
+  margin-bottom: 3px;
+  padding: 4px 6px 4px 8px;
+  text-align: left;
+  width: 100%;
+}
+
+.rp-warning-row.bad {
+  border-left-color: var(--bad);
+}
+
+.rp-warning-row:hover:not(:disabled) {
+  background: var(--surface-sunk);
+}
+
+.rp-warning-row:disabled {
+  cursor: default;
+}
+
+.rp-warning-time {
+  color: var(--ink-soft);
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  width: 34px;
+}
+
+.rp-warning-text {
+  min-width: 0;
+}
+
+.rp-picked {
+  align-items: center;
+  display: flex;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.rp-picked-icon {
+  border-radius: 7px;
+  flex: none;
+  height: 40px;
+  width: 40px;
+}
+
+.rp-picked-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.rp-picked-name {
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 16px;
+  font-stretch: 87.5%;
+  font-weight: 600;
+  line-height: 1.2;
+  margin: 0;
+}
+
+.rp-picked-time {
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+  margin: 0;
+}
+
+.rp-close {
+  align-self: flex-start;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  color: var(--ink-soft);
+  cursor: pointer;
+  font-size: 20px;
+  height: 28px;
+  line-height: 1;
+  width: 28px;
+}
+
+.rp-close:hover {
+  background: var(--surface-sunk);
+  color: var(--ink);
+}
+
+.rp-fact {
+  font-variant-numeric: tabular-nums;
+  margin: 0 0 6px;
+}
+
+.rp-warning {
+  border-left: 3px solid var(--caution);
+  margin: 0 0 4px;
+  padding: 1px 0 1px 8px;
+}
+
+.rp-warning.bad {
+  border-left-color: var(--bad);
+}
+
+.rp-field {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  margin: 8px 0;
+}
+
+.rp-field.inline {
+  justify-content: flex-start;
+  margin: 0;
+}
+
+.rp-field input {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--ink);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  height: 28px;
+  padding: 0 6px;
+  text-align: right;
+  width: 76px;
+}
+
+.rp-field input:focus {
+  border-color: var(--accent);
+  outline: 0;
+}
+
+.rp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+/* ---- What follows the pointer ---- */
+
+.rp-ghost {
+  left: 0;
+  pointer-events: none;
+  position: fixed;
+  top: 0;
+  transform: translate(-50%, -50%);
+  z-index: 1100;
+}
+
+.rp-ghost img {
+  border-radius: 7px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+  display: block;
+  height: 40px;
+  opacity: 0.92;
+  width: 40px;
+}
+
+.rp-ghost-flag {
+  background: var(--accent);
+  border-radius: 4px;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 8px;
+}
+
+.rp-tip {
+  background: var(--tl-tooltip-bg);
+  border-radius: 8px;
+  box-shadow: var(--tl-shadow);
+  color: var(--tl-text);
+  font-size: 12.5px;
+  line-height: 1.45;
+  max-width: 260px;
+  padding: 8px 10px;
+  pointer-events: none;
+  position: fixed;
+  transform: translateY(-100%);
+  z-index: 1100;
+}
+
+.rp-tip-title {
+  font-weight: 600;
+}
+
+.rp-tip-line {
+  color: var(--tl-muted);
+}
+
+/* ---- Panels of the toolbar ---- */
+
+.rp-panel {
+  width: min(400px, calc(100vw - 16px));
+}
+
+.rp-view {
+  /* the colours of the track's lanes, for the pictures of the options */
+  --lane-party: #f47230;
+  --lane-gauge: #00b894;
+  --lane-damage: #257de0;
+  width: min(400px, calc(100vw - 16px));
+}
+
+::ng-deep body.dark .rp-view {
+  --lane-party: #e76624;
+  --lane-gauge: #00a888;
+  --lane-damage: #338ced;
+}
+
+/* ---- The small picture of a View option, as in the plan's View panel ----
+   Drawn in grey while the option is off and in the colours of the track when it is on. */
+
+.rp-glyph {
+  background: var(--surface-sunk);
+  border-radius: 6px;
+  flex: none;
+  height: 36px;
+  padding: 2px 3px;
+  width: 58px;
+}
+
+.tp-switch-row:hover .rp-glyph {
+  background: var(--surface);
+}
+
+.rp-glyph * {
+  fill: var(--ink-soft);
+  opacity: 0.8;
+}
+
+.rp-glyph .r {
+  opacity: 0.38;
+}
+
+.rp-glyph .s,
+.rp-glyph .ga-area {
+  opacity: 0.2;
+}
+
+.rp-glyph .n,
+.rp-glyph .st {
+  opacity: 0.55;
+}
+
+.rp-glyph .cv,
+.rp-glyph .avg {
+  fill: none;
+  stroke: var(--ink-soft);
+  stroke-linejoin: round;
+  stroke-width: 1.6;
+}
+
+.rp-glyph .avg {
+  opacity: 0.5;
+  stroke-dasharray: 3 2;
+  stroke-width: 1;
+}
+
+.on .rp-glyph * {
+  opacity: 1;
+}
+
+.on .rp-glyph .r {
+  opacity: 0.34;
+}
+
+.on .rp-glyph .s {
+  opacity: 0.3;
+}
+
+/* weaponskills in the red of a damage role, abilities in the blue of the accent */
+.on .rp-glyph .g { fill: var(--dps); }
+.on .rp-glyph .o { fill: var(--accent); }
+.on .rp-glyph .n { fill: var(--ink); opacity: 0.75; }
+.on .rp-glyph .st { fill: var(--ink-soft); opacity: 0.75; }
+.on .rp-glyph .pa { fill: var(--lane-party); }
+.on .rp-glyph .pa.s { opacity: 0.3; }
+.on .rp-glyph .ga { stroke: var(--lane-gauge); }
+.on .rp-glyph .ga-area { fill: var(--lane-gauge); opacity: 0.2; }
+.on .rp-glyph .dm { fill: var(--lane-damage); }
+.on .rp-glyph .avg { opacity: 0.8; stroke: var(--ink-soft); }
+.on .rp-glyph .ac { fill: var(--accent); }
+
+.rp-panel-foot {
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rp-panel-foot .tp-links {
+  flex-wrap: wrap;
+}
+
+.rp-panel-foot > button[nz-button] {
+  align-self: flex-start;
+}
+
+.rp-lead {
+  margin: 4px 0 10px;
+}
+
+.rp-saved {
+  list-style: none;
+  margin: 0 -8px 6px;
+  max-height: 320px;
+  overflow: auto;
+  padding: 0;
+}
+
+.rp-saved-row {
+  align-items: center;
+  border-radius: 8px;
+  display: flex;
+}
+
+.rp-saved-row:hover {
+  background: var(--surface-sunk);
+}
+
+.rp-saved-row.current {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.rp-saved-open {
+  align-items: center;
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  flex: 1;
+  font: inherit;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px 8px;
+  text-align: left;
+}
+
+.rp-saved-open img {
+  flex: none;
+  height: 20px;
+  width: 20px;
+}
+
+.rp-saved-name {
+  flex: 1;
+  font-weight: 500;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rp-saved-date {
+  color: var(--ink-soft);
+  flex: none;
+  font-size: 12px;
+}
+
+.rp-saved-delete {
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  color: var(--ink-soft);
+  cursor: pointer;
+  flex: none;
+  font: inherit;
+  font-size: 12.5px;
+  height: 28px;
+  margin-right: 4px;
+  min-width: 28px;
+  padding: 0 6px;
+}
+
+.rp-saved-delete:hover,
+.rp-saved-delete.sure {
+  color: var(--bad);
+}
+
+.rp-saved-delete.sure {
+  font-weight: 600;
+}
+
+.rp-file {
+  cursor: pointer;
+}
+
+.rp-file input {
+  display: none;
+}
+
+.rp-working {
+  color: var(--ink-soft);
+  margin-left: 10px;
+}
+
+.rp-result {
+  margin-top: 10px;
+}
+
+.rp-result p {
+  margin: 0 0 4px;
+}
+
+.rp-result-gain {
+  font-weight: 600;
+}
+
+.rp-result-gain .tp-link {
+  margin-left: 8px;
+}
+
+.rp-changes {
+  color: var(--ink-soft);
+  margin: 0;
+  padding-left: 18px;
+}
+
+.rp-fill-row {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+}
+
+/* On a narrow window the selected step moves under the action bar */
+@media (max-width: 900px) {
+  .rp-dock {
+    flex-direction: column;
+    max-height: 55%;
+  }
+
+  .rp-side {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+    width: auto;
+  }
+}

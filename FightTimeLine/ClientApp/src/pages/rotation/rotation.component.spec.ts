@@ -1,0 +1,484 @@
+import { Subject } from "rxjs";
+import { loadRotationJob } from "../../core/Rotation/jobs";
+import { POTION, RotationDoc, RotationJob } from "../../core/Rotation/model";
+import { packRotation, ROTATIONS_KEY } from "../../core/Rotation/storage";
+import { DRK as A, exampleOf } from "../../core/Rotation/testing";
+import { CURRENT_KEY, RotationComponent } from "./rotation.component";
+import { VIEW_KEY } from "./rotation.view";
+
+/** The page built by hand, with the services it needs replaced by what a test can look into. */
+function build() {
+  const data: Record<string, unknown> = {};
+  const storage = {
+    getObject: <T>(key: string) => data[key] as T,
+    setObject: (key: string, value: object) => (data[key] = JSON.parse(JSON.stringify(value))),
+    getString: (key: string) => (data[key] as string) ?? null,
+    setString: (key: string, value: string) => (data[key] = value),
+  };
+  const changed = new Subject<string>();
+  const language = { current: "en", changed };
+  const translate = { instant: (key: string, params?: object) => (params ? `${key} ${JSON.stringify(params)}` : key) };
+  const notification = { success: jest.fn(), info: jest.fn(), warn: jest.fn(), error: jest.fn() };
+  const dialogs = { openHelp: jest.fn() };
+  const cdr = { markForCheck: jest.fn() };
+  const gameService = {
+    jobRegistry: {
+      getJobs: () => [{ name: "DRK", icon: "drk.png" }, { name: "SCH", icon: "sch.png" }, { name: "WAR", icon: "war.png" }],
+      getAbilityForJob: (job: string, name: string) => (name === "Chain Stratagem" ? { translation: { en: name, de: "Kettenstrategem" }, icon: "chain.png" } : undefined),
+    },
+  };
+  const page = new RotationComponent(storage as any, language as any, translate as any, notification as any, dialogs as any, cdr as any, gameService as any);
+  return { page, data, changed, notification, dialogs };
+}
+
+const press = (x = 0, y = 0, button = 0) => ({ button, clientX: x, clientY: y, preventDefault: () => undefined } as unknown as PointerEvent);
+const move = (x: number, y: number) => window.dispatchEvent(new MouseEvent("pointermove", { clientX: x, clientY: y }));
+const release = (target: EventTarget = window) => target.dispatchEvent(new MouseEvent("pointerup", { bubbles: true }));
+const ids = (doc: RotationDoc) => doc.steps.map((s) => s.a);
+
+describe("RotationComponent", () => {
+  let job: RotationJob;
+  beforeAll(async () => {
+    job = await loadRotationJob("DRK");
+  });
+  afterEach(() => {
+    window.location.hash = "";
+    jest.useRealTimers();
+  });
+
+  async function opened() {
+    const made = build();
+    await made.page.ngOnInit();
+    return made;
+  }
+
+  it("opens on an empty rotation of the first job", async () => {
+    const { page } = await opened();
+    expect(page.loading).toBe(false);
+    expect(page.job.job).toBe("DRK");
+    expect(page.isEmpty).toBe(true);
+    expect(page.result.placed).toEqual([]);
+    expect(page.groups.map((g) => g.key)).toEqual(["gcd", "ogcd", "other"]);
+    expect(page.groups[1].actions.some((a) => a.id === POTION)).toBe(true);
+    expect(page.jobIcon).toBe("drk.png");
+    expect(page.buffJobs.map((j) => j.job)).toEqual(["SCH"]);
+    page.ngOnDestroy();
+  });
+
+  it("starts from the usual opener, and takes it back", async () => {
+    const { page } = await opened();
+    page.loadExample();
+    expect(page.result.errors).toBe(0);
+    expect(page.doc.steps.length).toBe(20);
+    expect(page.warnings).toEqual([]);
+    expect(page.canUndo).toBe(true);
+    page.undo();
+    expect(page.isEmpty).toBe(true);
+    page.redo();
+    expect(page.doc.prepull.length).toBe(3);
+    page.ngOnDestroy();
+  });
+
+  it("adds an ability clicked on the bar after the selected step, or at the end", async () => {
+    const { page } = await opened();
+    const hardSlash = job.byId.get(A.hardSlash);
+    page.barDown(press(), hardSlash);
+    release();
+    page.barDown(press(), job.byId.get(A.souleater));
+    release();
+    expect(ids(page.doc)).toEqual([A.hardSlash, A.souleater]);
+    expect(page.selected).toEqual({ part: "main", index: 1 });
+    page.selected = { part: "main", index: 0 };
+    page.barDown(press(), job.byId.get(A.syphon));
+    release();
+    expect(ids(page.doc)).toEqual([A.hardSlash, A.syphon, A.souleater]);
+    // the right button does nothing
+    page.barDown(press(0, 0, 2), hardSlash);
+    expect(page.drag).toBeNull();
+    page.ngOnDestroy();
+  });
+
+  it("drops a dragged ability where the track says", async () => {
+    const { page } = await opened();
+    page.loadExample();
+    const target = { part: "main", index: 2, intoLoop: false, x: 0 };
+    page.track = { dropAt: () => target, nudge: () => undefined, reveal: () => undefined } as any;
+    page.barDown(press(10, 10), job.byId.get(A.rampart));
+    move(60, 60);
+    expect(page.drag.moved).toBe(true);
+    expect(page.drop).toBe(target);
+    release();
+    expect(page.doc.steps[2].a).toBe(A.rampart);
+    expect(page.selected).toEqual({ part: "main", index: 2 });
+    expect(page.drag).toBeNull();
+    page.ngOnDestroy();
+  });
+
+  it("moves a step, takes it before the pull, and brings it back", async () => {
+    const { page } = await opened();
+    page.loadExample();
+    let target: any = { part: "main", index: 5, intoLoop: false, x: 0 };
+    page.track = { dropAt: () => target, nudge: () => undefined, reveal: () => undefined } as any;
+    const first = page.result.placed.find((p) => p.part === "opener");
+    page.stepDown({ event: press(5, 5), placed: first });
+    move(80, 5);
+    release();
+    expect(ids(page.doc).slice(0, 5)).toEqual([A.hardSlash, A.livingShadow, A.syphon, A.souleater, A.edge]);
+
+    target = { part: "prepull", at: -0.7, x: 0 };
+    page.stepDown({ event: press(5, 5), placed: page.result.placed.find((p) => p.part === "opener" && p.index === 4) });
+    move(80, 5);
+    release();
+    expect(page.doc.prepull.map((s) => [s.a, s.at])).toContainEqual([A.edge, -0.7]);
+    expect(page.doc.steps.length).toBe(19);
+
+    // a step before the pull dragged along it changes its time
+    target = { part: "prepull", at: -5, x: 0 };
+    page.stepDown({ event: press(5, 5), placed: page.result.placed.find((p) => p.part === "prepull" && p.action.id === A.tbn) });
+    move(80, 5);
+    release();
+    expect(page.doc.prepull.find((s) => s.a === A.tbn).at).toBe(-5);
+
+    target = { part: "main", index: 0, intoLoop: false, x: 0 };
+    page.stepDown({ event: press(5, 5), placed: page.result.placed.find((p) => p.part === "prepull" && p.action.id === A.edge) });
+    move(80, 5);
+    release();
+    expect(page.doc.steps[0].a).toBe(A.edge);
+    expect(page.doc.prepull.some((s) => s.a === A.edge)).toBe(false);
+    page.ngOnDestroy();
+  });
+
+  it("selects a step that is pressed and not moved, and removes one dragged back onto the bar", async () => {
+    const { page } = await opened();
+    page.loadExample();
+    page.track = { dropAt: (): null => null, nudge: () => undefined, reveal: () => undefined } as any;
+    const placed = page.result.placed.find((p) => p.part === "opener" && p.index === 3);
+    page.stepDown({ event: press(5, 5), placed });
+    release();
+    expect(page.selected).toEqual({ part: "main", index: 3 });
+    expect(page.selectedPlaced).toBe(placed);
+
+    const bar = document.createElement("div");
+    bar.className = "rp-bar";
+    document.body.appendChild(bar);
+    page.stepDown({ event: press(5, 5), placed });
+    move(80, 400);
+    release(bar);
+    expect(page.doc.steps.length).toBe(19);
+    expect(page.selected).toBeNull();
+    bar.remove();
+    page.ngOnDestroy();
+  });
+
+  it("starts the loop where its flag is dropped, or at the selected step", async () => {
+    const { page } = await opened();
+    page.loadExample();
+    expect(page.hasLoop).toBe(false);
+    page.track = { dropAt: () => ({ part: "main", index: 12, intoLoop: false, x: 0 }), nudge: () => undefined, reveal: () => undefined } as any;
+    page.loopDown(press(5, 5));
+    move(90, 5);
+    release();
+    expect(page.doc.loopStart).toBe(12);
+    expect(page.hasLoop).toBe(true);
+    expect(page.result.loop.at).toBeCloseTo(14, 6);
+
+    page.selected = { part: "main", index: 6 };
+    page.toggleLoopHere();
+    expect(page.doc.loopStart).toBe(6);
+    expect(page.loopStartsAtSelected).toBe(true);
+    page.toggleLoopHere();
+    expect(page.hasLoop).toBe(false);
+    page.ngOnDestroy();
+  });
+
+  it("tells what is wrong with the selected step, in the page's language", async () => {
+    const { page } = await opened();
+    page.loadExample();
+    page.selected = { part: "main", index: 18 };
+    page.barDown(press(), job.byId.get(A.bloodspiller));
+    release();
+    expect(page.errorCount).toBe(1);
+    expect(page.selectedWarnings.length).toBe(1);
+    expect(page.selectedWarnings[0].text).toContain("rotation.warning.needsResource");
+    expect(page.selectedWarnings[0].text).toContain('"name":"Bloodspiller"');
+    expect(page.selectedWarnings[0].text).toContain('"other":"Blood Gauge"');
+    page.pickWarning(page.warnings[0]);
+    expect(page.selected).toEqual({ part: "main", index: 19 });
+    page.removeSelected();
+    expect(page.warnings).toEqual([]);
+    page.ngOnDestroy();
+  });
+
+  it("sets an option of a step and its time before the pull", async () => {
+    const { page } = await opened();
+    page.loadExample();
+    page.selected = { part: "prepull", index: 0 };
+    const option = job.byId.get(A.tbn).options[0];
+    expect(page.optionOn(option)).toBe(true);
+    page.toggleOption(option);
+    expect(page.optionOn(option)).toBe(false);
+    expect(page.doc.prepull[0].o).toEqual({ breaks: false });
+    // without Dark Arts the opener's last Edge of Shadow has no MP
+    expect(page.errorCount).toBe(1);
+    page.toggleOption(option);
+    expect(page.doc.prepull[0].o).toBeUndefined();
+    page.setSelectedTime({ target: { value: "4.5" } } as unknown as Event);
+    expect(page.doc.prepull[0].at).toBe(-4.5);
+    page.ngOnDestroy();
+  });
+
+  it("answers the keyboard", async () => {
+    const { page } = await opened();
+    page.loadExample();
+    const key = (k: string, extra: object = {}) => page.onKey({ key: k, target: document.body, preventDefault: () => undefined, ...extra } as unknown as KeyboardEvent);
+    page.selected = { part: "main", index: 0 };
+    key("ArrowRight");
+    expect(page.selected.index).toBe(1);
+    key("Delete");
+    expect(page.doc.steps.length).toBe(19);
+    key("z", { ctrlKey: true });
+    expect(page.doc.steps.length).toBe(20);
+    key("y", { ctrlKey: true });
+    expect(page.doc.steps.length).toBe(19);
+    const zoom = page.zoom;
+    key("+");
+    expect(page.zoom).toBeGreaterThan(zoom);
+    key("-");
+    expect(page.zoom).toBe(zoom);
+    // typing in a field is left alone
+    const input = document.createElement("input");
+    page.selected = { part: "main", index: 0 };
+    page.onKey({ key: "Delete", target: input, preventDefault: () => undefined } as unknown as KeyboardEvent);
+    expect(page.doc.steps.length).toBe(19);
+    key("Escape");
+    expect(page.selected).toBeNull();
+    page.ngOnDestroy();
+  });
+
+  it("keeps the zoom within its limits", async () => {
+    const { page } = await opened();
+    page.setZoom(1000);
+    expect(page.canZoomIn).toBe(false);
+    page.setZoom(1);
+    expect(page.canZoomOut).toBe(false);
+    expect(page.scale.pps).toBe(page.zoom);
+    page.ngOnDestroy();
+  });
+
+  it("saves a rotation with its first change and opens on it next time", async () => {
+    jest.useFakeTimers();
+    const first = await opened();
+    expect(first.data[ROTATIONS_KEY]).toBeUndefined();
+    first.page.loadExample();
+    first.page.rename({ target: { value: "  My opener " } } as unknown as Event);
+    jest.advanceTimersByTime(500);
+    const saved = (first.data[ROTATIONS_KEY] as any).items;
+    expect(saved.length).toBe(1);
+    expect(saved[0].name).toBe("My opener");
+    expect(first.data[CURRENT_KEY]).toBe(first.page.id);
+
+    const again = build();
+    Object.assign(again.data, first.data);
+    await again.page.ngOnInit();
+    expect(again.page.doc.name).toBe("My opener");
+    expect(again.page.doc.steps.length).toBe(20);
+    expect(again.page.id).toBe(first.page.id);
+    first.page.ngOnDestroy();
+    again.page.ngOnDestroy();
+  });
+
+  it("saves at once when the page is left", async () => {
+    const { page, data } = await opened();
+    page.loadExample();
+    page.ngOnDestroy();
+    expect((data[ROTATIONS_KEY] as any).items.length).toBe(1);
+  });
+
+  it("makes a new rotation, a copy, and deletes after asking", async () => {
+    const { page, data } = await opened();
+    page.loadExample();
+    page.duplicate();
+    expect(page.library.items.length).toBe(2);
+    expect(page.doc.name).toContain("rotation.saved.copyOf");
+    const copy = page.library.items[0];
+    page.deleteSaved(copy);
+    expect(page.deleting).toBe(copy.id);
+    expect(page.library.items.length).toBe(2);
+    page.deleteSaved(copy);
+    expect(page.library.items.length).toBe(1);
+    // it was the open one: the page is empty again
+    expect(page.isEmpty).toBe(true);
+    await page.openSaved(page.library.items[0]);
+    expect(page.doc.steps.length).toBe(20);
+    page.newRotation();
+    expect(page.isEmpty).toBe(true);
+    expect(page.id).toBeNull();
+    expect((data[ROTATIONS_KEY] as any).items.length).toBe(1);
+    page.ngOnDestroy();
+  });
+
+  it("opens the rotation of a link, and keeps it only when asked or changed", async () => {
+    const doc = { ...exampleOf(job), name: "Shared" };
+    window.location.hash = `#r=${packRotation(doc, job)}`;
+    const { page, data, notification } = await opened();
+    expect(page.doc).toEqual(doc);
+    expect(page.fromLink).toBe(true);
+    expect(page.id).toBeNull();
+    expect(data[ROTATIONS_KEY]).toBeUndefined();
+    expect(page.link.endsWith(`/rotation#r=${packRotation(doc, job)}`)).toBe(true);
+    page.keep();
+    expect(page.fromLink).toBe(false);
+    expect((data[ROTATIONS_KEY] as any).items[0].name).toBe("Shared");
+    expect(notification.success).toHaveBeenCalled();
+    page.ngOnDestroy();
+  });
+
+  it("opens on an empty rotation when the link cannot be read", async () => {
+    window.location.hash = "#r=garbage";
+    const { page } = await opened();
+    expect(page.isEmpty).toBe(true);
+    expect(page.failed).toBe(false);
+    page.ngOnDestroy();
+  });
+
+  it("changes settings as steps that can be undone", async () => {
+    const { page } = await opened();
+    page.loadExample();
+    const before = page.result.total.dps;
+    page.onSettings({ party: [{ buff: "SCH.chain", first: 7 }] });
+    expect(page.result.total.dps).toBeGreaterThan(before);
+    expect(page.buffName("SCH.chain")).toEqual({ name: { en: "Chain Stratagem", de: "Kettenstrategem" }, icon: "chain.png" });
+    expect(page.buffName("AST.balance").name.en).toBe("The Balance");
+    expect(page.buffName("DRG.litany").name.en).toBe("Battle Litany");
+    page.undo();
+    expect(page.result.total.dps).toBeCloseTo(before, 6);
+    page.ngOnDestroy();
+  });
+
+  it("takes what the track changes about the party's buffs", async () => {
+    const { page } = await opened();
+    page.loadExample();
+    const before = page.result.total.dps;
+    page.onBuffChanged({ buff: "AST.divination", first: 7 });
+    expect(page.doc.settings.party).toEqual([{ buff: "AST.divination", first: 7 }]);
+    expect(page.result.total.dps).toBeGreaterThan(before);
+    page.onBuffChanged({ buff: "custom:1", first: 0, custom: { name: "Mine", duration: 20, every: 0, damage: 0.1, critical: 0, directHit: 0 } });
+    expect(page.buffName("custom:1")).toEqual({ name: { en: "Mine", de: "Mine", fr: "Mine", ja: "Mine", cn: "Mine" }, icon: undefined });
+    page.onBuffMoved({ key: "AST.divination", index: 0, seconds: 3 });
+    expect(page.doc.settings.party[0].first).toBe(10);
+    page.onBuffRemoved("AST.divination");
+    expect(page.doc.settings.party.map((b) => b.buff)).toEqual(["custom:1"]);
+    page.undo();
+    expect(page.doc.settings.party.length).toBe(2);
+    page.ngOnDestroy();
+  });
+
+  it("fills the loop and improves, each as one step to undo", async () => {
+    jest.useFakeTimers();
+    const { page, notification } = await opened();
+    page.loadExample();
+    page.onSettings({ fight: 300 });
+    page.setFillPart("loop");
+    expect(page.fillLength).toBe(120);
+    page.runFill();
+    expect(page.working).toBe("fill");
+    jest.advanceTimersByTime(50);
+    expect(page.working).toBeNull();
+    expect(page.hasLoop).toBe(true);
+    expect(page.result.errors).toBe(0);
+    expect(notification.success).toHaveBeenCalled();
+    const filled = page.doc.steps.length;
+    page.undo();
+    expect(page.doc.steps.length).toBe(20);
+    page.redo();
+    expect(page.doc.steps.length).toBe(filled);
+
+    // take a damage ability out: Improve puts one back
+    const index = page.doc.steps.findIndex((s) => s.a === A.carve);
+    page.selected = { part: "main", index };
+    page.removeSelected();
+    page.runImprove();
+    expect(page.working).toBe("improve");
+    for (let i = 0; i < 4000 && page.working; i++) {
+      jest.advanceTimersByTime(1);
+    }
+    expect(page.working).toBeNull();
+    expect(page.improved.changes.length).toBeGreaterThan(0);
+    expect(page.improved.gain).toBeGreaterThan(0);
+    expect(page.changeText(page.improved.changes[0])).toContain("rotation.optimize.");
+    page.ngOnDestroy();
+  }, 60000);
+
+  it("says so when there is nothing to fill", async () => {
+    jest.useFakeTimers();
+    const { page, notification } = await opened();
+    page.loadExample();
+    page.fillPart = "opener";
+    page.fillLength = 10;
+    page.runFill();
+    jest.advanceTimersByTime(50);
+    expect(notification.info).toHaveBeenCalled();
+    expect(page.doc.steps.length).toBe(20);
+    page.ngOnDestroy();
+  });
+
+  it("clears a part", async () => {
+    const { page } = await opened();
+    page.loadExample();
+    page.clear("all");
+    expect(page.isEmpty).toBe(true);
+    page.undo();
+    expect(page.doc.steps.length).toBe(20);
+    page.ngOnDestroy();
+  });
+
+  it("switches a View option and remembers it", async () => {
+    const { page, data } = await opened();
+    page.toggleView("gauges");
+    expect(page.view.gauges).toBe(false);
+    expect((data[VIEW_KEY] as any).gauges).toBe(false);
+    const next = build();
+    Object.assign(next.data, data);
+    await next.page.ngOnInit();
+    expect(next.page.view.gauges).toBe(false);
+    page.ngOnDestroy();
+    next.page.ngOnDestroy();
+  });
+
+  it("follows the language of the site", async () => {
+    const { page, changed } = await opened();
+    page.loadExample();
+    expect(page.name(job.byId.get(A.hardSlash).name)).toBe("Hard Slash");
+    changed.next("de");
+    expect(page.lang).toBe("de");
+    expect(page.name(job.byId.get(A.hardSlash).name)).toBe("Harter Schlitzer");
+    changed.next("jp");
+    expect(page.lang).toBe("ja");
+    expect(page.format(12345.6)).toBe("12,346");
+    page.ngOnDestroy();
+  });
+
+  it("describes an ability of the bar from the job's data", async () => {
+    const { page } = await opened();
+    const tip = (id: number) => {
+      page.showTip({ currentTarget: { getBoundingClientRect: () => ({ left: 10, top: 500 }) } } as unknown as PointerEvent, job.byId.get(id));
+      return page.tip.lines.join(" | ");
+    };
+    expect(tip(A.souleater)).toContain('rotation.tip.comboPotency {"potency":260,"combo":480,"from":"Syphon Strike"}');
+    expect(tip(A.souleater)).toContain('rotation.tip.gain {"amount":"20","name":"Blood Gauge"}');
+    expect(tip(A.bloodspiller)).toContain('rotation.tip.cost {"amount":"50","name":"Blood Gauge"}');
+    expect(tip(A.shadowbringer)).toContain('rotation.tip.charges {"seconds":60,"charges":2}');
+    expect(tip(A.shadowbringer)).toContain('rotation.tip.needs {"name":"Darkside"}');
+    expect(tip(A.saltedEarth)).toContain('rotation.tip.dot {"potency":50,"seconds":15}');
+    expect(tip(A.livingShadow)).toContain('rotation.tip.hits {"potency":2450,"count":5}');
+    expect(tip(POTION)).toContain("Gemdraught of Strength");
+    page.ngOnDestroy();
+  });
+
+  it("opens its help", async () => {
+    const { page, dialogs } = await opened();
+    page.showHelp();
+    expect(dialogs.openHelp).toHaveBeenCalledWith("rotation");
+    page.ngOnDestroy();
+  });
+});

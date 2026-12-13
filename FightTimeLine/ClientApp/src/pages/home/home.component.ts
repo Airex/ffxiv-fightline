@@ -452,6 +452,7 @@ export class HomeComponent implements OnInit, OnDestroy {
     }
     if (this.canEditTables) {
       actions["g"] = () => this.newTable();
+      actions["r"] = () => this.rotation();
     }
     const action = actions[event.key.toLowerCase()];
     if (action) {
@@ -485,6 +486,11 @@ export class HomeComponent implements OnInit, OnDestroy {
   /** A new plan, built in the table of mitigations with abilities. */
   newTable(): void {
     this.router.navigateByUrl("/table/new/" + NEW_TABLE_TEMPLATE);
+  }
+
+  /** Opens the rotation planner: a page of its own, with no plan behind it. */
+  rotation(): void {
+    this.router.navigateByUrl("/rotation");
   }
 
   bossTemplates(): void {

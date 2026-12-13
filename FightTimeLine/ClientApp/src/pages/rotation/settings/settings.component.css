@@ -1,0 +1,231 @@
+/* The settings of a rotation: three columns that fold into one on a narrow window. */
+.rs {
+  width: min(980px, calc(100vw - 16px));
+}
+
+.rs-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+}
+
+.rs-columns > section + section {
+  border-left: 1px solid var(--line);
+}
+
+.rs-sub {
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 600;
+  margin: 14px 0 6px;
+}
+
+.rs-field {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.rs-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.rs-note {
+  color: var(--ink-soft);
+  flex: none;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  min-width: 62px;
+}
+
+.rs-input {
+  align-items: center;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  display: inline-flex;
+  flex: none;
+  height: 28px;
+  padding: 0 6px;
+}
+
+.rs-input:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.rs-input input {
+  background: none;
+  border: 0;
+  color: var(--ink);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  outline: 0;
+  padding: 0;
+  text-align: right;
+  width: 62px;
+}
+
+.rs-input input:disabled {
+  color: var(--ink-soft);
+}
+
+.rs-unit {
+  color: var(--ink-soft);
+  font-size: 12px;
+  margin-left: 4px;
+}
+
+.rs-wide {
+  align-items: stretch;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 12px;
+}
+
+.rs-wide select {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--ink);
+  font: inherit;
+  height: 30px;
+  padding: 0 6px;
+}
+
+.rs-range {
+  align-items: center;
+  display: flex;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.rs-remove {
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  color: var(--ink-soft);
+  cursor: pointer;
+  font-size: 18px;
+  height: 26px;
+  line-height: 1;
+  width: 26px;
+}
+
+.rs-remove:hover {
+  background: var(--surface-sunk);
+  color: var(--ink);
+}
+
+.rs-top {
+  margin: 0 0 10px;
+}
+
+.rs-jobs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 12px;
+}
+
+.rs-job {
+  align-items: center;
+  background: var(--surface-sunk);
+  border: 1px solid transparent;
+  border-radius: 7px;
+  color: var(--ink-soft);
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  gap: 4px;
+  height: 28px;
+  padding: 0 7px 0 4px;
+}
+
+.rs-job img {
+  height: 20px;
+  width: 20px;
+}
+
+.rs-job:hover {
+  color: var(--ink);
+}
+
+.rs-job.on {
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  border-color: var(--accent);
+  color: var(--ink);
+}
+
+.rs-empty {
+  color: var(--ink-soft);
+  margin: 0;
+}
+
+.rs-buff {
+  border-top: 1px solid var(--line);
+  padding: 6px 0;
+}
+
+.rs-buff-toggle {
+  align-items: center;
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  font: inherit;
+  gap: 8px;
+  padding: 0;
+  text-align: left;
+  width: 100%;
+}
+
+.rs-buff-toggle img {
+  border-radius: 4px;
+  flex: none;
+  height: 24px;
+  width: 24px;
+}
+
+.rs-buff.off img {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+
+.rs-buff-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.rs-buff-name {
+  font-weight: 500;
+}
+
+.rs-buff-effect {
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.rs-first {
+  align-items: center;
+  color: var(--ink-soft);
+  display: flex;
+  font-size: 12.5px;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 4px;
+}
+
+@media (max-width: 860px) {
+  .rs-columns > section + section {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+}

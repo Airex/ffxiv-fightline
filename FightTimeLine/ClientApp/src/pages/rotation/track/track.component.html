@@ -1,0 +1,286 @@
+<div class="rt-host" [class.names]="showNames" [style.--gcd.px]="scale.gcd" [style.--weave.px]="scale.weave">
+<div #scroller class="rt noselect" customScroll (pointerleave)="leave()">
+  <div class="rt-canvas" [style.width.px]="scale.width + 132">
+
+    <!-- Time axis: the pull, where the loop starts, each repeat of it -->
+    <div class="rt-row rt-axis">
+      <span class="rt-label"></span>
+      <div #plot class="rt-plot">
+        @for (tick of axis; track tick.time) {
+          <span class="rt-tick" [class.major]="tick.major" [style.left.px]="tick.x">
+            @if (tick.label) {
+              <span class="rt-tick-label">{{ tick.label }}</span>
+            }
+          </span>
+        }
+        <span class="rt-flag pull" [style.left.px]="pullX">{{ "rotation.track.pull" | translate }}</span>
+        @if (result.placed.length) {
+          <!-- with no loop yet the flag waits at the end: dragged onto a step, the loop starts there -->
+          <button type="button" class="rt-flag loop" [class.none]="loopX === null" [style.left.px]="loopX ?? endX"
+            (pointerdown)="loopDown.emit($event)" [title]="(loopX === null ? 'rotation.track.noLoopHint' : 'rotation.track.loopHint') | translate">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8a5 5 0 0 1 8.6-3.5M13 8a5 5 0 0 1-8.6 3.5M11.5 1.8v3h-3M4.5 14.2v-3h3" /></svg>
+            {{ (loopX === null ? "rotation.track.noLoop" : "rotation.track.loop") | translate }}
+          </button>
+        }
+        @for (pass of passes; track pass.n) {
+          <span class="rt-flag pass" [style.left.px]="pass.x">×{{ pass.n }}</span>
+        }
+      </div>
+    </div>
+
+    <!-- The rotation: abilities raised over the rail of weaponskills and spells -->
+    <div class="rt-row rt-steps" (pointerdown)="panStart($event)">
+      <span class="rt-label"></span>
+      <div class="rt-plot">
+        @for (band of bursts; track band.from) {
+          <span class="rt-band burst" [style.left.px]="band.x" [style.width.px]="band.width"></span>
+        }
+        @for (band of downtime; track band.from) {
+          <span class="rt-band down" [style.left.px]="band.x" [style.width.px]="band.width"
+            [title]="'rotation.track.downtime' | translate"></span>
+        }
+        <span class="rt-before" [style.width.px]="pullX">
+          @if (!result.placed.length) {
+            <span class="rt-before-hint">{{ "rotation.track.beforeHint" | translate }}</span>
+          }
+        </span>
+        <span class="rt-line pull" [style.left.px]="pullX"></span>
+        @if (loopX !== null) {
+          <span class="rt-line loop" [style.left.px]="loopX"></span>
+        }
+        @for (pass of passes; track pass.n) {
+          <span class="rt-line pass" [style.left.px]="pass.x"></span>
+        }
+        <span class="rt-line end" [style.left.px]="endX"></span>
+
+        @for (box of boxes; track trackBox($index, box)) {
+          @if (box.placed.action; as action) {
+            @if (action.gcd && box.rail > 0) {
+              <span class="rt-rail" [class.ghost]="box.placed.pass > 0" [style.left.px]="box.x" [style.width.px]="box.rail - 3">
+                @if (box.placed.cast > 0) {
+                  <span class="rt-cast" [style.width.px]="box.placed.cast * scale.pps"></span>
+                }
+              </span>
+            }
+            <button type="button" class="rt-step" [class.gcd]="action.gcd" [class.ogcd]="!action.gcd" [class.far]="box.lane === 1"
+              [class.ghost]="box.placed.pass > 0" [class.bad]="!box.placed.ok && !box.placed.skipped" [class.skipped]="box.placed.skipped"
+              [class.warn]="hasWarning(box.placed)"
+              [class.selected]="isSelected(box)" [style.left.px]="box.x"
+              [attr.aria-label]="name(action.name)"
+              (pointerdown)="$event.stopPropagation(); stepDown.emit({ event: $event, placed: box.placed })"
+              (pointerenter)="overStep($event, box)" (pointerleave)="leave()">
+              <img [src]="action.icon" alt="" draggable="false" loading="lazy" />
+              @if (!box.placed.ok && !box.placed.skipped) {
+                <span class="rt-mark" aria-hidden="true">!</span>
+              }
+              @if (showNames && box.placed.pass === 0) {
+                <span class="rt-name">{{ name(action.name) }}</span>
+                @if (action.gcd && box.number) {
+                  <span class="rt-number">{{ box.number }}</span>
+                }
+              }
+            </button>
+          } @else {
+            <button type="button" class="rt-step ogcd bad unknown" [class.selected]="isSelected(box)" [style.left.px]="box.x"
+              (pointerdown)="$event.stopPropagation(); stepDown.emit({ event: $event, placed: box.placed })"
+              (pointerenter)="overStep($event, box)" (pointerleave)="leave()">?</button>
+          }
+        }
+
+        @if (drop; as target) {
+          <span class="rt-caret" [style.left.px]="target.x">
+            @if (target.part === 'prepull') {
+              <span class="rt-caret-time">{{ target.at }}</span>
+            }
+          </span>
+        }
+        @if (!result.placed.length) {
+          <p class="rt-empty" [style.left.px]="pullX + 24">{{ "rotation.track.empty" | translate }}</p>
+        }
+      </div>
+    </div>
+
+    <!-- The job's own statuses -->
+    @for (lane of statuses; track lane.key) {
+      <ng-container *ngTemplateOutlet="laneRow; context: { $implicit: lane, kind: 'own' }"></ng-container>
+    }
+    <!-- The party's buffs and the user's own: added, moved and changed here -->
+    @if (view.party) {
+      <div class="rt-row rt-lane rt-party-head">
+        <span class="rt-label">
+          <span class="rt-party-title">{{ "rotation.buffs._" | translate }}</span>
+          <button type="button" class="rt-add" (click)="openPicker($event)" [attr.aria-expanded]="panel?.mode === 'pick'"
+            [attr.aria-label]="'rotation.buffs.add' | translate" [title]="'rotation.buffs.add' | translate">+</button>
+        </span>
+        <div class="rt-plot">
+          @if (!party.length) {
+            <span class="rt-party-hint" [style.left.px]="pullX + 8">{{ "rotation.buffs.empty" | translate }}</span>
+          }
+        </div>
+      </div>
+      @for (lane of party; track lane.key) {
+        <div class="rt-row rt-lane party" [class.off]="isOff(lane.key)">
+          <button type="button" class="rt-label rt-buff-label" [class.open]="panel?.key === lane.key" [title]="name(lane.name)"
+            (click)="openEditor($event, lane.key)">
+            @if (lane.icon) {
+              <img [src]="lane.icon" alt="" />
+            }
+            <span class="rt-buff-name">{{ name(lane.name) }}</span>
+          </button>
+          <div class="rt-plot">
+            @for (b of lane.bars; track b.index) {
+              <span class="rt-span movable" [class.moving]="dragOffset(lane.key, b) !== 0" [style.left.px]="b.x + dragOffset(lane.key, b)"
+                [style.width.px]="b.width" (pointerdown)="buffDown($event, lane.key, b)"
+                (pointerenter)="overBar($event, lane, b)" (pointerleave)="leave()"></span>
+            }
+          </div>
+        </div>
+      }
+    }
+
+    <!-- Gauges: each on its own scale, from empty to full -->
+    @for (gauge of gauges; track gauge.key) {
+      <div class="rt-row rt-gauge">
+        <span class="rt-label" [title]="name(gauge.name)">{{ name(gauge.name) }}</span>
+        <div class="rt-plot" (pointermove)="overGauge($event, gauge)" (pointerleave)="leave()">
+          <svg [attr.width]="scale.width" [attr.height]="gaugeHeight" aria-hidden="true">
+            <path class="rt-gauge-area" [attr.d]="gauge.area" />
+            <path class="rt-gauge-line" [attr.d]="gauge.path" />
+          </svg>
+        </div>
+      </div>
+    }
+
+    <!-- Damage a second, one bar for each two and a half seconds -->
+    @if (bars.length) {
+      <div class="rt-row rt-damage">
+        <span class="rt-label" [title]="'rotation.track.damageHint' | translate">{{ "rotation.track.damage" | translate }}</span>
+        <div class="rt-plot" (pointermove)="overDamage($event)" (pointerleave)="leave()">
+          @for (b of bars; track b.from) {
+            <span class="rt-bar" [style.left.px]="b.x + 1" [style.width.px]="b.width - 2" [style.height.%]="b.share * 100"></span>
+          }
+          <span class="rt-average" [style.bottom.%]="average * 100" [style.width.px]="endX - pullX" [style.left.px]="pullX">
+            <span class="rt-average-label">{{ "rotation.track.average" | translate }} {{ format(result.total.dps) }}</span>
+          </span>
+        </div>
+      </div>
+    }
+  </div>
+</div>
+
+  @if (panel; as p) {
+    <div class="rt-panel" customScroll [style.top.px]="p.y" role="dialog" [attr.aria-label]="'rotation.buffs._' | translate">
+      @if (p.mode === 'pick') {
+        <h4 class="rt-panel-title">{{ "rotation.buffs.add" | translate }}</h4>
+        <ul class="rt-pick" customScroll>
+          @for (o of options; track o.setting.buff) {
+            <li>
+              <button type="button" class="rt-pick-row" (click)="add(o)">
+                @if (o.icon) {
+                  <img [src]="o.icon" alt="" />
+                }
+                <span class="rt-pick-text">
+                  <span class="rt-pick-name">{{ name(o.name) }} <span class="rt-pick-job">{{ o.job }}</span></span>
+                  <span class="rt-pick-effect">
+                    @for (part of o.effect; track part.key; let last = $last) {
+                      {{ part.key | translate: part.params }}@if (!last) {, }
+                    }
+                  </span>
+                </span>
+              </button>
+            </li>
+          }
+        </ul>
+        <button type="button" class="rt-panel-link" (click)="addCustom()">{{ "rotation.buffs.custom" | translate }}</button>
+      } @else if (panelBuff; as buff) {
+        <div class="rt-panel-head">
+          @if (buffName(buff.buff).icon; as icon) {
+            <img [src]="icon" alt="" />
+          }
+          <h4 class="rt-panel-title">{{ name(buffName(buff.buff).name) }}</h4>
+          <button type="button" class="rt-panel-close" (click)="closePanel()" [attr.aria-label]="'rotation.picked.close' | translate">×</button>
+        </div>
+        @if (panelCustom; as custom) {
+          <label class="rt-field">
+            <span>{{ "rotation.buffs.name" | translate }}</span>
+            <input class="wide" type="text" maxlength="40" [value]="custom.name" (change)="setName(buff, $event)" />
+          </label>
+          <label class="rt-field">
+            <span>{{ "rotation.buffs.damage" | translate }}</span>
+            <span class="rt-number-input"><input type="number" min="0" max="100" step="1" [value]="percent(custom.damage)" (change)="setCustom(buff, 'damage', $event)" />%</span>
+          </label>
+          <label class="rt-field">
+            <span>{{ "rotation.buffs.critical" | translate }}</span>
+            <span class="rt-number-input"><input type="number" min="0" max="100" step="1" [value]="percent(custom.critical)" (change)="setCustom(buff, 'critical', $event)" />%</span>
+          </label>
+          <label class="rt-field">
+            <span>{{ "rotation.buffs.directHit" | translate }}</span>
+            <span class="rt-number-input"><input type="number" min="0" max="100" step="1" [value]="percent(custom.directHit)" (change)="setCustom(buff, 'directHit', $event)" />%</span>
+          </label>
+          <label class="rt-field">
+            <span>{{ "rotation.buffs.duration" | translate }}</span>
+            <span class="rt-number-input"><input type="number" min="1" max="600" step="1" [value]="custom.duration" (change)="setCustom(buff, 'duration', $event)" />s</span>
+          </label>
+          <label class="rt-field" [title]="'rotation.buffs.everyHint' | translate">
+            <span>{{ "rotation.buffs.every" | translate }}</span>
+            <span class="rt-number-input"><input type="number" min="0" max="1800" step="10" [value]="custom.every" (change)="setCustom(buff, 'every', $event)" />s</span>
+          </label>
+          <p class="rt-panel-hint">{{ "rotation.buffs.everyHint" | translate }}</p>
+        } @else {
+          <p class="rt-panel-effect">
+            @for (part of effectOf(buff); track part.key; let last = $last) {
+              {{ part.key | translate: part.params }}@if (!last) {, }
+            }
+          </p>
+        }
+        <label class="rt-field">
+          <span>{{ "rotation.buffs.first" | translate }}</span>
+          <span class="rt-number-input"><input type="number" min="0" step="0.5" [value]="buff.first" (change)="setFirst(buff, $event)" />s</span>
+        </label>
+        <button type="button" class="rt-switch-row" role="switch" [attr.aria-checked]="!buff.off" (click)="toggle(buff)">
+          <span>{{ "rotation.buffs.on" | translate }}</span>
+          <span class="rt-switch" aria-hidden="true"></span>
+        </button>
+        <p class="rt-panel-hint">{{ "rotation.buffs.dragHint" | translate }}</p>
+        <button type="button" class="rt-panel-link danger" (click)="remove(buff.buff)">{{ "rotation.buffs.remove" | translate }}</button>
+      }
+    </div>
+  }
+
+  @if (hover; as card) {
+    <div class="rt-card" [style.left.px]="card.x" [style.top.px]="card.y" role="tooltip">
+      <div class="rt-card-title">
+        @if (card.icon) {
+          <img [src]="card.icon" alt="" />
+        }
+        {{ card.title }}
+      </div>
+      @for (line of card.lines; track $index) {
+        <div class="rt-card-line">{{ line }}</div>
+      }
+      @if (card.bad) {
+        <div class="rt-card-bad">{{ card.bad | translate }}</div>
+      }
+      @if (card.note) {
+        <div class="rt-card-note">{{ card.note | translate }}</div>
+      }
+    </div>
+  }
+</div>
+
+<ng-template #laneRow let-lane let-kind="kind">
+  <div class="rt-row rt-lane" [class.party]="kind === 'party'">
+    <span class="rt-label" [title]="name(lane.name)">
+      @if (lane.icon) {
+        <img [src]="lane.icon" alt="" />
+      }
+      {{ name(lane.name) }}
+    </span>
+    <div class="rt-plot">
+      @for (b of lane.bars; track b.from) {
+        <span class="rt-span" [style.left.px]="b.x" [style.width.px]="b.width"
+          (pointerenter)="overBar($event, lane, b)" (pointerleave)="leave()"></span>
+      }
+    </div>
+  </div>
+</ng-template>

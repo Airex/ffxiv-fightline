@@ -228,6 +228,19 @@
               </button>
             </li>
           }
+          <!-- a rotation is built by dragging: not something for a phone -->
+          @if (canEditTables) {
+            <li>
+              <button type="button" class="action" (click)="rotation()">
+                <i nz-icon nzType="retweet" aria-hidden="true"></i>
+                <span class="action-text">
+                  <span class="action-name">{{ "home.rotation" | translate }}</span>
+                  <span class="action-desc">{{ "home.rotationDesc" | translate }}</span>
+                </span>
+                <kbd>R</kbd>
+              </button>
+            </li>
+          }
           <li>
             <button type="button" class="action" (click)="bossTemplates()">
               <i nz-icon nzType="profile" aria-hidden="true"></i>
