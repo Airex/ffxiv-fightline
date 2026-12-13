@@ -91,8 +91,8 @@ describe("Warrior rotation data", () => {
     const result = play(steps);
     const third = at(result, A.infuriate, 2);
     expect(third.error.code).toBe("notReady");
-    // used at 0.65 s, back at 60.65 s; five weaponskills take 25 s off; it is pressed at 13.15 s
-    expect((third.error as { wait: number }).wait).toBeCloseTo(60.65 - 25 - 13.15, 2);
+    // used at 0.5 s, back at 60.5 s; five weaponskills take 25 s off; it is pressed at 13 s
+    expect((third.error as { wait: number }).wait).toBeCloseTo(60.5 - 25 - 13, 2);
   });
 
   it("makes Surging Tempest last longer with Inner Release, only when it is up", () => {

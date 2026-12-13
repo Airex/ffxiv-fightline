@@ -77,7 +77,7 @@ describe("Monk rotation data", () => {
     expect(gcds[1] - gcds[0]).toBeCloseTo(2, 6);
     const autos = result.events.filter((e) => e.kind === "auto").map((e) => e.at);
     expect(autos[1] - autos[0]).toBeCloseTo(2.56 * 0.8, 6);
-    // Riddle of Wind at 2.65 s, for 15 s
+    // Riddle of Wind at 2.5 s, for 15 s
     const during = autos.filter((t) => t > 3.5 && t < 17);
     expect(during[2] - during[1]).toBeCloseTo(2.56 * 0.8 * 0.5, 6);
     const after = autos.filter((t) => t > 18.8);
@@ -189,7 +189,8 @@ describe("Monk rotation data", () => {
     expect(gauge(opo, "chakra")).toBeCloseTo(2 * rate + 1, 6);
     // under Brotherhood: one for each weaponskill, half a chakra a second from the party, and room for ten
     const brothers = play([A.dragonKick, A.forbiddenChakra, A.brotherhood, A.twinSnakes, A.demolish, A.dragonKick, A.twinSnakes, A.demolish, A.dragonKick, A.twinSnakes]);
-    expect(gauge(brothers, "chakra", 2.1)).toBeCloseTo(1 + rate, 6);
+    // Brotherhood at 1 s: by 2.1 s Twin Snakes has opened one and its chance of one, the party half a chakra
+    expect(gauge(brothers, "chakra", 2.1)).toBeCloseTo(1.5 + rate, 6);
     expect(gauge(brothers, "chakra", 15.5)).toBeGreaterThan(9.9);
     expect(gauge(brothers, "chakra", 15.5)).toBeLessThanOrEqual(10);
   });

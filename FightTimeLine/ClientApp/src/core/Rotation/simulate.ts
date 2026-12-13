@@ -680,6 +680,14 @@ export function use(sim: Sim, action: RotationAction, step: RotationStep, ref?: 
       }
     }
   }
+  if (!error) {
+    // a status that allows only the actions that need it, the potion and role actions included
+    const needs = (status: number) => action.requires.some((r) => !r.not && r.statuses.includes(status));
+    const only = cfg.job.statuses.find((status) => status.exclusive && up(status.index) && !needs(status.index));
+    if (only) {
+      error = { code: "status", status: only.index, stacks: 0, not: true };
+    }
+  }
   if (!error && action.mustCombo && !comboed) {
     error = { code: "combo", from: action.comboFrom };
   }

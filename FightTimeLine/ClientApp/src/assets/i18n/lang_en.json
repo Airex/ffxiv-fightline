@@ -1386,7 +1386,7 @@
 	"rotation.settings.length": "Length",
 	"rotation.settings.targets": "Enemies hit",
 	"rotation.settings.lock": "Animation lock",
-	"rotation.settings.lockHint": "The time an ability keeps the next one from starting: its animation plus your latency. An ability that would delay the next GCD is marked and left out: at 0.65 s two fit between two GCDs.",
+	"rotation.settings.lockHint": "The time an ability keeps the next one from starting: its animation plus your latency. An ability that would delay the next GCD is marked and left out: at 0.5 s two fit between two GCDs.",
 	"rotation.settings.downtime": "Downtime",
 	"rotation.settings.from": "From",
 	"rotation.settings.to": "To",

@@ -1386,7 +1386,7 @@
 	"rotation.settings.length": "Länge",
 	"rotation.settings.targets": "Getroffene Gegner",
 	"rotation.settings.lock": "Animationssperre",
-	"rotation.settings.lockHint": "Die Zeit, in der eine Fähigkeit die nächste aufhält: ihre Animation plus deine Latenz. Eine Fähigkeit, die den nächsten GCD verzögern würde, wird markiert und ausgelassen: Bei 0,65 s passen zwei zwischen zwei GCDs.",
+	"rotation.settings.lockHint": "Die Zeit, in der eine Fähigkeit die nächste aufhält: ihre Animation plus deine Latenz. Eine Fähigkeit, die den nächsten GCD verzögern würde, wird markiert und ausgelassen: Bei 0,5 s passen zwei zwischen zwei GCDs.",
 	"rotation.settings.downtime": "Downtime",
 	"rotation.settings.from": "Von",
 	"rotation.settings.to": "Bis",

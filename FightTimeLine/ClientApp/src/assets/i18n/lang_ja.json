@@ -1386,7 +1386,7 @@
 	"rotation.settings.length": "長さ",
 	"rotation.settings.targets": "攻撃が当たる敵の数",
 	"rotation.settings.lock": "アニメーションロック",
-	"rotation.settings.lockHint": "アビリティが次のアクションを止める時間（アニメーションと遅延の合計）です。次のGCDを遅らせるアビリティは印が付き、使われません。0.65秒なら、GCDの間に2つ入ります。",
+	"rotation.settings.lockHint": "アビリティが次のアクションを止める時間（アニメーションと遅延の合計）です。次のGCDを遅らせるアビリティは印が付き、使われません。0.5秒なら、GCDの間に2つ入ります。",
 	"rotation.settings.downtime": "ダウンタイム",
 	"rotation.settings.from": "開始",
 	"rotation.settings.to": "終了",

@@ -100,11 +100,11 @@ describe("rotation page view model", () => {
     expect(lanes.map((l) => l.key)).toEqual(["darkside", "darkArts", "bloodWeapon", "delirium", "scorn", "saltedEarth", "medicated"]);
     const darkside = lanes[0].bars[0];
     // Edge of Shadow right after the potion placed 0.3 s before the pull
-    expect(darkside.from).toBeCloseTo(0.35, 6);
+    expect(darkside.from).toBeCloseTo(0.2, 6);
     expect(darkside.to).toBe(result.end);
-    expect(darkside.width).toBeCloseTo((result.end - 0.35) * 44, 6);
+    expect(darkside.width).toBeCloseTo((result.end - 0.2) * 44, 6);
     // Dark Arts ends when the second Edge of Shadow spends it
-    expect(lanes[1].bars[0].to).toBeCloseTo(10.3, 6);
+    expect(lanes[1].bars[0].to).toBeCloseTo(10, 6);
     expect(statusLanes(simulate(job, rotationOf(job, [A.hardSlash])), job, scale)).toEqual([]);
   });
 
@@ -148,8 +148,8 @@ describe("rotation page view model", () => {
     expect(blood.area.endsWith("Z")).toBe(true);
     expect(valueAt(blood.points, 7)).toBe(20);
     expect(valueAt(blood.points, 20)).toBe(0);
-    expect(valueAt(mp.points, 0.3)).toBe(7600);
-    expect(valueAt(mp.points, 0.5)).toBe(4600);
+    expect(valueAt(mp.points, 0.1)).toBe(7600);
+    expect(valueAt(mp.points, 0.3)).toBe(4600);
     expect(mp.max).toBe(10000);
   });
 
@@ -214,7 +214,7 @@ describe("rotation page view model", () => {
       doc.prepull = [{ a: POTION, at: -0.2 }];
       const list = warningsOf(simulate(job, doc), job);
       expect(list[0].key).toBe("rotation.warning.clip");
-      expect(list[0].params).toEqual({ seconds: "0.45" });
+      expect(list[0].params).toEqual({ seconds: "0.30" });
       // MP is full and nothing spends it: every Syphon Strike loses its 600; the last Souleater 20 Blood
       const wasted = list.filter((w) => w.key === "rotation.warning.wasted");
       expect(wasted.filter((w) => w.other.en === "MP").map((w) => w.params.amount)).toEqual([600, 600, 600, 600, 600, 600]);

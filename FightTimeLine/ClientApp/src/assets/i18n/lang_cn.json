@@ -1386,7 +1386,7 @@
 	"rotation.settings.length": "时长",
 	"rotation.settings.targets": "命中的敌人数",
 	"rotation.settings.lock": "动画锁",
-	"rotation.settings.lockHint": "一个技能拖住下一个技能的时间：动画加上延迟。会推迟下一个GCD的技能将被标记并跳过：0.65秒时，两个GCD之间能插入两个。",
+	"rotation.settings.lockHint": "一个技能拖住下一个技能的时间：动画加上延迟。会推迟下一个GCD的技能将被标记并跳过：0.5秒时，两个GCD之间能插入两个。",
 	"rotation.settings.downtime": "转场",
 	"rotation.settings.from": "从",
 	"rotation.settings.to": "到",

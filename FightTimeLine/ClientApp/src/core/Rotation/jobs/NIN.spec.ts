@@ -1,5 +1,5 @@
 import { loadRotationJob } from "./index";
-import { RawJob, RotationJob } from "../model";
+import { POTION, RawJob, RotationJob } from "../model";
 import { ownBuffs } from "../partyBuffs";
 import { PlacedStep, simulate, SimResult } from "../simulate";
 import { exampleOf, rotationOf } from "../testing";
@@ -17,9 +17,10 @@ const KAZEMATOI = 1;
 describe("Ninja rotation data", () => {
   let job: RotationJob;
   const tooltip = (id: number) => (data as RawJob).actions.find((a) => a.id === id).description;
-  const play = (steps: number[], prepull: { a: number; at: number }[] = []): SimResult => {
+  const play = (steps: number[], prepull: { a: number; at: number }[] = [], lock?: number): SimResult => {
     const doc = rotationOf(job, steps);
     doc.prepull = prepull;
+    doc.settings.lock = lock ?? doc.settings.lock;
     return simulate(job, doc);
   };
   const at = (result: SimResult, id: number, n = 0): PlacedStep => result.placed.filter((p) => p.action.id === id)[n];
@@ -46,6 +47,7 @@ describe("Ninja rotation data", () => {
     expect(tooltip(A.suiton)).toContain("Grants Shadow Walker");
     expect(tooltip(A.tenChiJin)).toContain("Cannot be executed while under the effect of Kassatsu");
     expect(tooltip(A.tenChiJin)).toContain("Grants Tenri Jindo Ready");
+    expect(tooltip(A.tenChiJin)).toContain("Only ninjutsu available while active");
     expect(tooltip(A.bunshin)).toContain("Grants 5 stacks of Bunshin");
     expect(tooltip(A.bunshin)).toContain("Melee Attack Potency: 160");
     expect(tooltip(A.bunshin)).toContain("Ninki Gauge increases by 5 each time your shadow lands an attack");
@@ -92,7 +94,8 @@ describe("Ninja rotation data", () => {
     // both charges used at 2.12 s and 4.62 s: the first is back at 22.12 s
     expect(at(result, A.raiton, 1).error).toMatchObject({ code: "notReady" });
     expect((at(result, A.raiton, 1).error as { wait: number }).wait).toBeCloseTo(22.12 - 6.62, 2);
-    const woven = play([A.spinningEdge, A.raiton, A.dream, A.dokumori, A.spinningEdge]);
+    // at a lock of 0.65 s: at 0.5 s the 1.5 s after the mudras just hold the ninjutsu and two abilities (3 × 0.5)
+    const woven = play([A.spinningEdge, A.raiton, A.dream, A.dokumori, A.spinningEdge], [], 0.65);
     expect(at(woven, A.dream).ok).toBe(true);
     expect(at(woven, A.dokumori).error).toEqual({ code: "noRoom" });
   });
@@ -127,9 +130,16 @@ describe("Ninja rotation data", () => {
     expect(at(wrong, A.raiton).error).toEqual({ code: "status", status: tcj, stacks: 0, not: true });
     const kassatsu = play([A.spinningEdge, A.kassatsu, A.tenChiJin]);
     expect(at(kassatsu, A.tenChiJin).error).toMatchObject({ code: "status", not: true });
-    // Tenri Jindo once after it; nothing fits into the second a ninjutsu of Ten Chi Jin takes
-    const tenri = play([A.spinningEdge, A.tenChiJin, A.tcjFuma, A.tenriJindo, A.tcjRaiton, A.tcjSuiton, A.tenriJindo, A.spinningEdge, A.tenriJindo]);
-    expect(at(tenri, A.tenriJindo, 0).error).toEqual({ code: "noRoom" });
+    // nothing else while it lasts, though it would fit in time: no ability, no potion between its ninjutsu.
+    // Tenri Jindo once after it
+    const tenri = play([
+      A.spinningEdge, A.tenChiJin, A.tcjFuma, A.tenriJindo, A.tcjRaiton, A.dokumori, POTION, A.tcjSuiton, A.tenriJindo, A.spinningEdge, A.tenriJindo,
+    ]);
+    const only = { code: "status", status: tcj, stacks: 0, not: true };
+    expect(at(tenri, A.tenriJindo, 0).error).toEqual(only);
+    expect(at(tenri, A.dokumori).error).toEqual(only);
+    expect(at(tenri, POTION).error).toEqual(only);
+    expect(at(tenri, A.tcjSuiton).ok).toBe(true);
     expect(at(tenri, A.tenriJindo, 1).potency).toBe(1100);
     expect(at(tenri, A.tenriJindo, 2).error.code).toBe("status");
   });

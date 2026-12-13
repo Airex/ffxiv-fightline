@@ -79,7 +79,7 @@ Both search, they do not prove: the result is a good rotation, not always the be
 
 ## What the models leave out
 
-- An ability takes 0.65 seconds before the next one unless you change it, and so does a potion.
+- An ability takes 0.5 seconds before the next one unless you change it, and so does a potion.
 - The default stats are about what item level 790 gear gives without materia. Enter your own.
 - **Dark Knight.** The Blackest Night gives Dark Arts 2 seconds after its use, if you say the shield breaks. When it really breaks depends on the boss. Living Shadow's hits come 6.8 seconds after its use and then every 2.2 seconds. They take the potion that was up when it was used, and not Darkside.
 - **Paladin.** MP is not counted: a Paladin does not run out in a normal rotation, so nothing is ever short of it here.

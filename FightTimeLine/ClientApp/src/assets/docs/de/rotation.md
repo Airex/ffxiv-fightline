@@ -79,7 +79,7 @@ Beide suchen, sie beweisen nichts: Das Ergebnis ist eine gute Rotation, nicht im
 
 ## Was die Modelle auslassen
 
-- Eine Fähigkeit braucht 0,65 Sekunden bis zur nächsten, wenn du es nicht änderst, eine Arznei ebenso.
+- Eine Fähigkeit braucht 0,5 Sekunden bis zur nächsten, wenn du es nicht änderst, eine Arznei ebenso.
 - Die voreingestellten Werte entsprechen etwa Ausrüstung der Gegenstandsstufe 790 ohne Materia. Trage deine eigenen ein.
 - **Dunkelritter.** Schwärzeste Nacht gibt Dunkle Künste 2 Sekunden nach dem Einsatz, wenn du sagst, dass der Schild bricht. Wann er wirklich bricht, hängt vom Boss ab. Die Treffer von Schattenschemen kommen 6,8 Sekunden nach dem Einsatz und dann alle 2,2 Sekunden. Sie nehmen die Arznei mit, die beim Einsatz aktiv war, aber nicht Dunkle Seite.
 - **Paladin.** MP werden nicht gezählt: Einem Paladin gehen sie in einer normalen Rotation nicht aus, also fehlen sie hier nie.

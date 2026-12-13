@@ -30,9 +30,9 @@ describe("rotation simulation", () => {
     it("starts each weaponskill on the global cooldown and weaves abilities between", () => {
       expect(named(result, "Unmend").at).toBe(-1);
       // the potion at -0.3 s: Edge of Shadow comes after it, still before Hard Slash
-      expect(named(result, "Edge of Shadow").at).toBeCloseTo(0.35, 6);
+      expect(named(result, "Edge of Shadow").at).toBeCloseTo(0.2, 6);
       expect(named(result, "Hard Slash").at).toBeCloseTo(1.5, 6);
-      expect(named(result, "Living Shadow").at).toBeCloseTo(2.15, 6);
+      expect(named(result, "Living Shadow").at).toBeCloseTo(2, 6);
       expect(named(result, "Syphon Strike").at).toBeCloseTo(4, 6);
       expect(named(result, "Bloodspiller").at).toBeCloseTo(19, 6);
       expect(result.end).toBeCloseTo(21.5, 6);
@@ -60,7 +60,7 @@ describe("rotation simulation", () => {
       const shadow = named(result, "Living Shadow");
       expect(shadow.potency).toBe(2450);
       const hits = result.events.filter((e) => e.kind === "pet");
-      expect(hits.map((e) => +e.at.toFixed(2))).toEqual([8.95, 13.31, 15.49, 17.67, 19.85]);
+      expect(hits.map((e) => +e.at.toFixed(2))).toEqual([8.8, 13.16, 15.34, 17.52, 19.7]);
       expect(hits[0].damage).toBeCloseTo(420 * result.cfg.scale.pet[1] * result.cfg.baseHit, 3);
     });
 
@@ -104,11 +104,11 @@ describe("rotation simulation", () => {
     });
 
     it("lets an ability wait for its recast while it still fits, and marks it when it does not", () => {
-      // Edge of Shadow has a recast of 1 s: the second waits 0.35 s and is over in time
+      // Edge of Shadow has a recast of 1 s: the second waits 0.5 s and is over in time
       const twice = play(rotationOf(job, [A.hardSlash, A.edge, A.edge, A.syphon]));
       expect(twice.errors).toBe(0);
-      expect(twice.placed[2].at).toBeCloseTo(1.65, 6);
-      expect(twice.placed[2].wait).toBeCloseTo(0.35, 6);
+      expect(twice.placed[2].at).toBeCloseTo(1.5, 6);
+      expect(twice.placed[2].wait).toBeCloseTo(0.5, 6);
       expect(twice.placed[3].at).toBeCloseTo(2.5, 6);
       // Carve and Spit again after one weaponskill: 57 s left
       const early = play(rotationOf(job, [A.hardSlash, A.carve, A.syphon, A.carve]));
@@ -120,9 +120,9 @@ describe("rotation simulation", () => {
       const doc = rotationOf(job, [A.hardSlash]);
       doc.prepull = [{ a: POTION, at: -0.3 }];
       const result = play(doc);
-      expect(named(result, "Hard Slash").at).toBeCloseTo(0.35, 6);
-      expect(named(result, "Hard Slash").clip).toBeCloseTo(0.35, 6);
-      expect(result.idle).toBeCloseTo(0.35, 6);
+      expect(named(result, "Hard Slash").at).toBeCloseTo(0.2, 6);
+      expect(named(result, "Hard Slash").clip).toBeCloseTo(0.2, 6);
+      expect(result.idle).toBeCloseTo(0.2, 6);
     });
   });
 

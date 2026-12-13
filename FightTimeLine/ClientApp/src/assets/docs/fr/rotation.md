@@ -79,7 +79,7 @@ Les deux cherchent, ils ne prouvent rien : le résultat est une bonne rotation,
 
 ## Ce que les modèles laissent de côté
 
-- Une capacité prend 0,65 seconde avant la suivante sauf si vous le changez, un médicament aussi.
+- Une capacité prend 0,5 seconde avant la suivante sauf si vous le changez, un médicament aussi.
 - Les statistiques par défaut correspondent à peu près à un équipement de niveau d'objet 790 sans matéria. Saisissez les vôtres.
 - **Chevalier Noir.** Nuit noirissime donne Arts ténébreux 2 secondes après son utilisation, si vous dites que le bouclier se brise. Le moment réel dépend du boss. Les coups d'Ombre vivante arrivent 6,8 secondes après son utilisation, puis toutes les 2,2 secondes. Ils prennent le médicament qui était actif à ce moment-là, mais pas Ténèbres intérieures.
 - **Paladin.** Les PM ne sont pas comptés : un Paladin n'en manque pas dans une rotation normale, donc rien n'en manque ici.

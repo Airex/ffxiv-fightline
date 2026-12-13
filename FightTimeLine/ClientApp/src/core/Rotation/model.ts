@@ -146,6 +146,11 @@ export interface StatusDef {
   tick?: { every: number; gain: Gain[] };
   /** Percent it shortens the auto-attack delay by, and nothing else: Riddle of Wind. */
   autoHaste?: number;
+  /**
+   * While it lasts, only actions that require this status can be used: Ten Chi Jin, with its
+   * three ninjutsu.
+   */
+  exclusive?: boolean;
 }
 
 export interface Requirement {
@@ -568,7 +573,7 @@ export interface RotationDoc {
   settings: RotationSettings;
 }
 
-export const DEFAULT_LOCK = 0.65;
+export const DEFAULT_LOCK = 0.5;
 export const DEFAULT_FIGHT = 600;
 
 export function defaultSettings(job: RotationJob): RotationSettings {

@@ -12,7 +12,7 @@ import { MELEE_ROLE_ACTIONS, meleeStats } from "./roles";
      (two, 20 seconds each), but not under Kassatsu, which also makes it deal 30% more.
    - Ten Chi Jin: its three ninjutsu are steps of their own, in the order the game gives them
      (Fuma Shuriken, then Raiton or Katon, then Suiton, Huton or Doton), a second each and a
-     second and a half for the last.
+     second and a half for the last. Nothing else can be used while it lasts.
    - Raiju Ready ends when a melee weaponskill is used: one of the combos.
    - Bunshin: each weaponskill spends a stack, and the shadow deals 160 potency and fills the
      Ninki Gauge by 5. Phantom Kamaitachi is the shadow's own attack and spends none.
@@ -91,8 +91,8 @@ export const NIN: JobDef = {
   statuses: [
     { id: "shadowWalker", raw: 3848, duration: 20 },
     { id: "kassatsu", raw: 497, duration: 15 },
-    // any other weaponskill or ninjutsu ends it
-    { id: "tenChiJin", raw: 1186, duration: 6, stacks: 3, endsOnGcd: true },
+    // it ends with its third ninjutsu, or after 6 seconds; nothing else can be used meanwhile
+    { id: "tenChiJin", raw: 1186, duration: 6, stacks: 3, endsOnGcd: true, exclusive: true },
     { id: "tenriJindoReady", raw: 3851, duration: 30 },
     { id: "higi", raw: 3850, duration: 30 },
     { id: "meisui", raw: 2689, duration: 30 },

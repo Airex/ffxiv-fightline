@@ -1386,7 +1386,7 @@
 	"rotation.settings.length": "Durée",
 	"rotation.settings.targets": "Ennemis touchés",
 	"rotation.settings.lock": "Blocage d'animation",
-	"rotation.settings.lockHint": "Le temps pendant lequel une capacité retient la suivante : son animation plus votre latence. Une capacité qui retarderait le prochain GCD est marquée et laissée de côté : à 0,65 s, deux tiennent entre deux GCD.",
+	"rotation.settings.lockHint": "Le temps pendant lequel une capacité retient la suivante : son animation plus votre latence. Une capacité qui retarderait le prochain GCD est marquée et laissée de côté : à 0,5 s, deux tiennent entre deux GCD.",
 	"rotation.settings.downtime": "Temps morts",
 	"rotation.settings.from": "De",
 	"rotation.settings.to": "À",

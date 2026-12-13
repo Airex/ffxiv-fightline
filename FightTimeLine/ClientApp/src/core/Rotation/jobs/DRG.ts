@@ -13,7 +13,8 @@ import { MELEE_ROLE_ACTIONS, meleeStats } from "./roles";
    - Battle Litany is the Dragoon's own here, so the party's is not offered a second time.
    - Life Surge makes the next weaponskill a critical hit, and is spent by it.
   Not from tooltips, and about right: the animation of the jumps is longer than that of other
-  abilities (High Jump and Dragonfire Dive 0.8 s, Stardiver 1.5 s), so nothing fits beside Stardiver.
+  abilities (High Jump and Dragonfire Dive 0.8 s, Stardiver 1.5 s). At the default lock of 0.5 s
+  one ability still fits beside Stardiver in a global cooldown of 2.5 s; at a longer lock none does.
   Jump is not listed: at level 100 it is High Jump.
 */
 

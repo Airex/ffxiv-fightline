@@ -157,10 +157,14 @@ describe("Dragoon rotation data", () => {
   });
 
   it("has room for nothing beside Stardiver, and for two with High Jump", () => {
-    const beside = play([A.trueThrust, A.geirskogul, A.trueThrust, A.stardiver, A.nastrond]);
+    // at a lock of 0.65 s: at 0.5 s one ability just fits beside Stardiver in 2.5 s (0.5 + 1.5 + 0.5)
+    const longer = (doc: ReturnType<typeof rotationOf>) => {
+      doc.settings.lock = 0.65;
+    };
+    const beside = play([A.trueThrust, A.geirskogul, A.trueThrust, A.stardiver, A.nastrond], longer);
     expect(at(beside, A.stardiver).ok).toBe(true);
     expect(at(beside, A.nastrond).error).toEqual({ code: "noRoom" });
-    const before = play([A.trueThrust, A.geirskogul, A.trueThrust, A.nastrond, A.stardiver]);
+    const before = play([A.trueThrust, A.geirskogul, A.trueThrust, A.nastrond, A.stardiver], longer);
     expect(at(before, A.stardiver).error).toEqual({ code: "noRoom" });
     const jump = play([A.trueThrust, A.highJump, A.mirage, A.trueThrust]);
     expect(jump.errors).toBe(0);
@@ -172,7 +176,7 @@ describe("Dragoon rotation data", () => {
     const life = job.statuses.find((s) => s.id === "lifeOfTheDragon").index;
     expect(play([A.trueThrust, A.stardiver]).placed[1].error).toEqual({ code: "status", status: life, stacks: 0 });
     const filler = new Array(7).fill(A.trueThrust);
-    // Geirskogul at 0.65 s: Life of the Dragon to 20.65 s. Stardiver at 18.15 s, Starcross at 20.65 s is too late
+    // Geirskogul at 0.5 s: Life of the Dragon to 20.5 s. Stardiver at 18 s, Starcross at 20.5 s is too late
     const late = play([A.trueThrust, A.geirskogul, ...filler, A.stardiver, A.trueThrust, A.starcross]);
     expect(at(late, A.stardiver).ok).toBe(true);
     expect(at(late, A.starcross).error).toEqual({ code: "status", status: life, stacks: 0 });

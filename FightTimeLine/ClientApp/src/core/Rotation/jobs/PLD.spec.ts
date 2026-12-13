@@ -95,7 +95,7 @@ describe("Paladin rotation data", () => {
   it("ticks Circle of Scorn with the buffs it was used under", () => {
     const result = play([A.fast, A.fightOrFlight, A.circle, A.riot, A.royal]);
     const ticks = result.events.filter((e) => e.kind === "dot");
-    // used at 1.3 s: its ticks at 2.8 s and 5.8 s land before the rotation ends at 7.5 s
+    // used at 1 s: its ticks at 2.5 s and 5.5 s land before the rotation ends at 7.5 s
     expect(ticks.length).toBe(2);
     expect(at(result, A.circle).potency).toBe(140 + 2 * 30);
     const plain = play([A.fast, A.circle, A.riot]).events.find((e) => e.kind === "dot");
