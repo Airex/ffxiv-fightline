@@ -1509,5 +1509,14 @@
 	"rotation.tip.gain": "获得 {{amount}} {{name}}",
 	"rotation.tip.grants": "附加“{{name}}”",
 	"rotation.option.shieldBreaks": "护盾被打破（获得暗技）",
-	"help.section.rotation": "循环规划"
+	"help.section.rotation": "循环规划",
+	"rotation.job.change": "循环的职业：为另一个职业新建循环",
+	"rotation.job.new": "新建循环",
+	"rotation.job.hint": "选择职业。当前打开的循环会保留在列表中。",
+	"rotation.warning.needsCombo": "{{name}} 只能紧接在 {{other}} 之后使用。",
+	"rotation.warning.blockedBy": "“{{other}}”生效期间无法使用 {{name}}：游戏中它会被另一个技能替换。",
+	"rotation.tip.variant": "“{{name}}”生效时威力 {{potency}}",
+	"rotation.tip.sure": "必定暴击并直击",
+	"rotation.tip.notWith": "“{{name}}”生效期间不可用",
+	"rotation.tip.after": "只能紧接在 {{name}} 之后"
 }

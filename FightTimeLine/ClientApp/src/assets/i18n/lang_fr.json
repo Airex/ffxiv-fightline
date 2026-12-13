@@ -1509,5 +1509,14 @@
 	"rotation.tip.gain": "Donne {{amount}} {{name}}",
 	"rotation.tip.grants": "Octroie {{name}}",
 	"rotation.option.shieldBreaks": "Le bouclier se brise (donne Arts ténébreux)",
-	"help.section.rotation": "Planificateur de rotation"
+	"help.section.rotation": "Planificateur de rotation",
+	"rotation.job.change": "Job de la rotation : en commencer une nouvelle pour un autre job",
+	"rotation.job.new": "Nouvelle rotation",
+	"rotation.job.hint": "Choisissez le job. La rotation ouverte reste dans votre liste.",
+	"rotation.warning.needsCombo": "{{name}} ne peut venir que juste après {{other}}.",
+	"rotation.warning.blockedBy": "{{name}} est inutilisable tant que {{other}} est actif : le jeu affiche une autre capacité à sa place.",
+	"rotation.tip.variant": "Puissance {{potency}} avec {{name}}",
+	"rotation.tip.sure": "Toujours un coup critique direct",
+	"rotation.tip.notWith": "Pas tant que {{name}} est actif",
+	"rotation.tip.after": "Seulement juste après {{name}}"
 }

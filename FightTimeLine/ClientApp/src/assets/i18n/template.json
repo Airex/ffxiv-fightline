@@ -1509,5 +1509,14 @@
 	"rotation.buffs.remove": "rotation.buffs.remove",
 	"rotation.buffs.dragHint": "rotation.buffs.dragHint",
 	"rotation.hover.skipped": "rotation.hover.skipped",
-	"help.section.rotation": "help.section.rotation"
+	"help.section.rotation": "help.section.rotation",
+	"rotation.job.change": "rotation.job.change",
+	"rotation.job.new": "rotation.job.new",
+	"rotation.job.hint": "rotation.job.hint",
+	"rotation.warning.needsCombo": "rotation.warning.needsCombo",
+	"rotation.warning.blockedBy": "rotation.warning.blockedBy",
+	"rotation.tip.variant": "rotation.tip.variant",
+	"rotation.tip.sure": "rotation.tip.sure",
+	"rotation.tip.notWith": "rotation.tip.notWith",
+	"rotation.tip.after": "rotation.tip.after"
 }

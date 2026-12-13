@@ -1509,5 +1509,14 @@
 	"rotation.tip.gain": "{{name}} +{{amount}}",
 	"rotation.tip.grants": "「{{name}}」を付与",
 	"rotation.option.shieldBreaks": "バリアが破られる（ダークアーツを得る）",
-	"help.section.rotation": "スキル回しプランナー"
+	"help.section.rotation": "スキル回しプランナー",
+	"rotation.job.change": "スキル回しのジョブ：別のジョブで新しく始める",
+	"rotation.job.new": "新しいスキル回し",
+	"rotation.job.hint": "ジョブを選びます。いま開いているスキル回しは一覧に残ります。",
+	"rotation.warning.needsCombo": "{{name}} は {{other}} の直後にしか使えません。",
+	"rotation.warning.blockedBy": "「{{other}}」の効果中は {{name}} を使えません：ゲームでは別のアビリティに置き換わります。",
+	"rotation.tip.variant": "「{{name}}」効果中は威力 {{potency}}",
+	"rotation.tip.sure": "必ずクリティカル＆ダイレクトヒット",
+	"rotation.tip.notWith": "「{{name}}」の効果中は使用不可",
+	"rotation.tip.after": "{{name}} の直後のみ"
 }

@@ -1509,5 +1509,14 @@
 	"rotation.tip.gain": "Gibt {{amount}} {{name}}",
 	"rotation.tip.grants": "Gewährt {{name}}",
 	"rotation.option.shieldBreaks": "Der Schild bricht (gibt Dunkle Künste)",
-	"help.section.rotation": "Rotationsplaner"
+	"help.section.rotation": "Rotationsplaner",
+	"rotation.job.change": "Job der Rotation: eine neue für einen anderen Job beginnen",
+	"rotation.job.new": "Neue Rotation",
+	"rotation.job.hint": "Wähle den Job. Die geöffnete Rotation bleibt in deiner Liste.",
+	"rotation.warning.needsCombo": "{{name}} geht nur direkt nach {{other}}.",
+	"rotation.warning.blockedBy": "{{name}} ist nicht nutzbar, solange {{other}} aktiv ist: Das Spiel zeigt an seiner Stelle eine andere Fähigkeit.",
+	"rotation.tip.variant": "Attacke-Wert {{potency}} mit {{name}}",
+	"rotation.tip.sure": "Immer ein kritischer direkter Treffer",
+	"rotation.tip.notWith": "Nicht, solange {{name}} aktiv ist",
+	"rotation.tip.after": "Nur direkt nach {{name}}"
 }

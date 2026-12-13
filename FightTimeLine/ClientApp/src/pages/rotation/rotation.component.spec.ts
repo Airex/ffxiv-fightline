@@ -46,13 +46,26 @@ describe("RotationComponent", () => {
     jest.useRealTimers();
   });
 
+  /** The page opened and switched to Dark Knight, the job these tests know by heart. */
   async function opened() {
     const made = build();
     await made.page.ngOnInit();
+    await made.page.newRotation("DRK");
     return made;
   }
 
-  it("opens on an empty rotation of the first job", async () => {
+  it("opens on an empty rotation of the first job, and makes a new one for another", async () => {
+    const first = build();
+    await first.page.ngOnInit();
+    expect(first.page.job.job).toBe("PLD");
+    expect(first.page.jobChoices.map((c) => c.job)).toEqual(["PLD", "WAR", "DRK", "GNB"]);
+    // a Paladin has no gauge the planner counts; its usual opener starts with a Holy Spirit cast before the pull
+    expect(first.page.result.series).toEqual([]);
+    first.page.loadExample();
+    expect(first.page.result.errors).toBe(0);
+    expect(first.page.result.placed[0]).toMatchObject({ part: "prepull", at: -1.75, cast: 1.5 });
+    first.page.ngOnDestroy();
+
     const { page } = await opened();
     expect(page.loading).toBe(false);
     expect(page.job.job).toBe("DRK");
@@ -310,7 +323,8 @@ describe("RotationComponent", () => {
     expect(page.isEmpty).toBe(true);
     await page.openSaved(page.library.items[0]);
     expect(page.doc.steps.length).toBe(20);
-    page.newRotation();
+    await page.newRotation();
+    expect(page.job.job).toBe("DRK");
     expect(page.isEmpty).toBe(true);
     expect(page.id).toBeNull();
     expect((data[ROTATIONS_KEY] as any).items.length).toBe(1);
@@ -320,7 +334,8 @@ describe("RotationComponent", () => {
   it("opens the rotation of a link, and keeps it only when asked or changed", async () => {
     const doc = { ...exampleOf(job), name: "Shared" };
     window.location.hash = `#r=${packRotation(doc, job)}`;
-    const { page, data, notification } = await opened();
+    const { page, data, notification } = build();
+    await page.ngOnInit();
     expect(page.doc).toEqual(doc);
     expect(page.fromLink).toBe(true);
     expect(page.id).toBeNull();
@@ -335,7 +350,8 @@ describe("RotationComponent", () => {
 
   it("opens on an empty rotation when the link cannot be read", async () => {
     window.location.hash = "#r=garbage";
-    const { page } = await opened();
+    const { page } = build();
+    await page.ngOnInit();
     expect(page.isEmpty).toBe(true);
     expect(page.failed).toBe(false);
     page.ngOnDestroy();

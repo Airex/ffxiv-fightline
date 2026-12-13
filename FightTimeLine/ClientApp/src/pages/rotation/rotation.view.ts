@@ -285,7 +285,9 @@ export interface GaugeChart {
 export function gaugeCharts(result: SimResult, job: RotationJob, scale: Scale, height: number): GaugeChart[] {
   return job.resources.map((resource) => {
     const points = result.series[resource.index];
-    const y = (value: number) => +(height - 1 - (value / resource.max) * (height - 2)).toFixed(1);
+    // a gauge that can hold more for a while is drawn to that
+    const max = Math.max(resource.max, resource.maxWith?.max ?? 0);
+    const y = (value: number) => +(height - 1 - (value / max) * (height - 2)).toFixed(1);
     let path = "";
     let lastY = 0;
     points.forEach(([time, value], i) => {
@@ -296,7 +298,7 @@ export function gaugeCharts(result: SimResult, job: RotationJob, scale: Scale, h
     const endX = +toX(scale, result.end).toFixed(1);
     path += `H${endX}`;
     const startX = points.length ? +toX(scale, points[0][0]).toFixed(1) : 0;
-    return { key: resource.id, name: resource.name, max: resource.max, path, area: `${path}V${height}H${startX}Z`, points: points.length ? points : [[0, lastY]] };
+    return { key: resource.id, name: resource.name, max, path, area: `${path}V${height}H${startX}Z`, points: points.length ? points : [[0, lastY]] };
   });
 }
 
@@ -391,7 +393,9 @@ export function warningsOf(result: SimResult, job: RotationJob): RotationWarning
       } else if (error.code === "noRoom") {
         list.push({ ...base, level: "error", key: "rotation.warning.noRoom", params: {} });
       } else if (error.code === "status") {
-        list.push({ ...base, level: "error", key: "rotation.warning.needsStatus", params: {}, other: job.statuses[error.status].name });
+        list.push({ ...base, level: "error", key: error.not ? "rotation.warning.blockedBy" : "rotation.warning.needsStatus", params: {}, other: job.statuses[error.status].name });
+      } else if (error.code === "combo") {
+        list.push({ ...base, level: "error", key: "rotation.warning.needsCombo", params: {}, other: job.byId.get(error.from)?.name });
       } else if (error.code === "resource") {
         list.push({
           ...base, level: "error", key: "rotation.warning.needsResource",

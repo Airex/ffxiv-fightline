@@ -1,9 +1,17 @@
 <toolbar [showHome]="true">
   @if (doc && job) {
     <span class="rp-title">
-      @if (jobIcon) {
-        <img class="rp-job" [src]="jobIcon" [alt]="job.job" [title]="job.job" />
-      }
+      <!-- the job of the rotation: pressed, it starts a new rotation for another job -->
+      <button type="button" class="rp-job-button" nz-popover popoverToggle nzPopoverTrigger="click" nzPopoverPlacement="bottomLeft"
+        nzPopoverOverlayClassName="tp-popover" [nzPopoverContent]="jobPanel" [nzPopoverVisible]="!!open.job"
+        (nzPopoverVisibleChange)="open.job = $event" aria-haspopup="dialog" [attr.aria-label]="'rotation.job.change' | translate"
+        nz-tooltip [nzTooltipTitle]="'rotation.job.change' | translate" nzTooltipPlacement="bottom">
+        @if (jobIcon) {
+          <img class="rp-job" [src]="jobIcon" [alt]="job.job" />
+        } @else {
+          {{ job.job }}
+        }
+      </button>
       <input class="rp-name" type="text" [value]="doc.name" [maxLength]="maxName" [placeholder]="'rotation.untitled' | translate"
         [attr.aria-label]="'rotation.name' | translate" (change)="rename($event)" (keydown.enter)="$any($event.target).blur()" />
     </span>
@@ -305,6 +313,25 @@
         <button type="button" class="tp-link" (click)="clear('loop')" [disabled]="!hasLoop">{{ "rotation.saved.clearLoop" | translate }}</button>
         <button type="button" class="tp-link" (click)="clear('all')" [disabled]="isEmpty">{{ "rotation.saved.clearAll" | translate }}</button>
       </span>
+    </section>
+  </div>
+</ng-template>
+
+<ng-template #jobPanel>
+  <div class="tp-panel rp-panel rp-job-panel noselect" role="dialog" tabindex="-1" [attr.aria-label]="'rotation.job.change' | translate">
+    <section class="tp-cell">
+      <h3 class="tp-title">{{ "rotation.job.new" | translate }}</h3>
+      <p class="tp-hint rp-lead">{{ "rotation.job.hint" | translate }}</p>
+      <div class="rp-jobs">
+        @for (choice of jobChoices; track choice.job) {
+          <button type="button" class="rp-job-choice" [class.on]="choice.job === job?.job" (click)="newRotation(choice.job)">
+            @if (choice.icon) {
+              <img [src]="choice.icon" alt="" />
+            }
+            <span>{{ choice.job }}</span>
+          </button>
+        }
+      </div>
     </section>
   </div>
 </ng-template>

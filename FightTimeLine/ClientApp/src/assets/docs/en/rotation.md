@@ -1,12 +1,12 @@
 # Rotation planner
 
-The rotation planner is a page of its own, apart from plans. You build the rotation of one job by putting its abilities in order, and the page plays it: when each ability starts, what it deals, which statuses and gauges it leaves, and what goes wrong. It works for **Dark Knight at level 100** for now. The other jobs follow.
+The rotation planner is a page of its own, apart from plans. You build the rotation of one job by putting its abilities in order, and the page plays it: when each ability starts, what it deals, which statuses and gauges it leaves, and what goes wrong. It works for the four tanks at level 100: **Paladin, Warrior, Dark Knight and Gunbreaker**. The other jobs follow.
 
 Open it from the home page with **Rotation planner** (key `R`).
 
 ## The page
 
-- **Top bar.** The name of the rotation, **Rotations** (the ones you saved), *Undo*/*Redo*, **Optimize**, **Fight and stats**, **View**, zoom, **Share** and this help.
+- **Top bar.** The job (click its icon to start a new rotation for another job), the name of the rotation, **Rotations** (the ones you saved), *Undo*/*Redo*, **Optimize**, **Fight and stats**, **View**, zoom, **Share** and this help.
 - **Numbers.** The estimated DPS, the potency a second, the same for the opener and the loop, your GCD, and the count of warnings.
 - **Track.** The rotation over time. Weaponskills and spells sit on the rail, abilities are raised over it between them. Under it are lanes for your statuses, the party's buffs, your gauges and the damage.
 - **Ability bar.** The job's abilities, in three groups: weaponskills and spells (GCD), abilities (oGCD), and defensives and others.
@@ -75,9 +75,11 @@ Both search, they do not prove: the result is a good rotation, not always the be
 - **Share** copies a link that carries the whole rotation. It opens for anyone, without an account. A rotation opened from a link is kept only when you change it or click **Keep it in my rotations**.
 - **Rotations** also exports a rotation to a file, imports one, makes a copy, and clears the opener, the loop or everything.
 
-## What the Dark Knight model leaves out
+## What the models leave out
 
-- The Blackest Night gives Dark Arts 2 seconds after its use, if you say the shield breaks. When it really breaks depends on the boss.
-- Living Shadow's hits come 6.8 seconds after its use and then every 2.2 seconds. They take the potion that was up when it was used, and not Darkside.
 - A potion takes about 1.1 seconds before the next ability, an ability 0.65 seconds unless you change it.
 - The default stats are about what item level 790 gear gives without materia. Enter your own.
+- **Dark Knight.** The Blackest Night gives Dark Arts 2 seconds after its use, if you say the shield breaks. When it really breaks depends on the boss. Living Shadow's hits come 6.8 seconds after its use and then every 2.2 seconds. They take the potion that was up when it was used, and not Darkside.
+- **Paladin.** MP is not counted: a Paladin does not run out in a normal rotation, so nothing is ever short of it here.
+- **Warrior.** While Nascent Chaos is up the game shows Inner Chaos in place of Fell Cleave, so Fell Cleave cannot be used then. Each Fell Cleave used on a stack of Inner Release counts toward Primal Wrath: the third allows it.
+- **Gunbreaker.** Bloodfest lets the gauge hold 6 cartridges for 30 seconds. What is over 3 when it ends is lost.

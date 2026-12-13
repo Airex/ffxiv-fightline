@@ -1,12 +1,12 @@
 # Planificateur de rotation
 
-Le planificateur de rotation est une page à part, distincte des plans. Vous construisez la rotation d'un job en mettant ses capacités dans l'ordre, et la page la joue : quand chaque capacité commence, ce qu'elle inflige, quels statuts et quelles jauges elle laisse, et ce qui ne va pas. Il fonctionne pour l'instant pour le **Chevalier Noir au niveau 100**. Les autres jobs suivront.
+Le planificateur de rotation est une page à part, distincte des plans. Vous construisez la rotation d'un job en mettant ses capacités dans l'ordre, et la page la joue : quand chaque capacité commence, ce qu'elle inflige, quels statuts et quelles jauges elle laisse, et ce qui ne va pas. Il fonctionne pour les quatre tanks au niveau 100 : **Paladin, Guerrier, Chevalier Noir et Pistosabreur**. Les autres jobs suivront.
 
 Ouvrez-le depuis la page d'accueil avec **Planificateur de rotation** (touche `R`).
 
 ## La page
 
-- **Barre du haut.** Le nom de la rotation, **Rotations** (celles que vous avez enregistrées), *Annuler*/*Rétablir*, **Optimiser**, **Combat et statistiques**, **Affichage**, le zoom, **Partager** et cette aide.
+- **Barre du haut.** Le job (un clic sur son icône commence une nouvelle rotation pour un autre job), le nom de la rotation, **Rotations** (celles que vous avez enregistrées), *Annuler*/*Rétablir*, **Optimiser**, **Combat et statistiques**, **Affichage**, le zoom, **Partager** et cette aide.
 - **Chiffres.** Le DPS estimé, la puissance par seconde, les mêmes pour l'ouverture et la boucle, votre GCD et le nombre d'avertissements.
 - **Piste.** La rotation dans le temps. Les techniques d'arme et les sorts sont sur le rail, les capacités sont placées au-dessus, entre eux. En dessous, des lignes montrent vos statuts, les buffs du groupe, vos jauges et les dégâts.
 - **Barre de capacités.** Les capacités du job en trois groupes : techniques d'arme et sorts (GCD), capacités (oGCD), défenses et autres.
@@ -75,9 +75,11 @@ Les deux cherchent, ils ne prouvent rien : le résultat est une bonne rotation,
 - **Partager** copie un lien qui contient toute la rotation. Il s'ouvre pour tout le monde, sans compte. Une rotation ouverte depuis un lien n'est gardée que si vous la modifiez ou cliquez sur **La garder dans mes rotations**.
 - **Rotations** permet aussi d'exporter une rotation dans un fichier, d'en importer une, d'en faire une copie et de vider l'ouverture, la boucle ou tout.
 
-## Ce que le modèle du Chevalier Noir laisse de côté
+## Ce que les modèles laissent de côté
 
-- Nuit noirissime donne Arts ténébreux 2 secondes après son utilisation, si vous dites que le bouclier se brise. Le moment réel dépend du boss.
-- Les coups d'Ombre vivante arrivent 6,8 secondes après son utilisation, puis toutes les 2,2 secondes. Ils prennent le médicament qui était actif à ce moment-là, mais pas Ténèbres intérieures.
 - Un médicament prend environ 1,1 seconde avant la capacité suivante, une capacité 0,65 seconde sauf si vous le changez.
 - Les statistiques par défaut correspondent à peu près à un équipement de niveau d'objet 790 sans matéria. Saisissez les vôtres.
+- **Chevalier Noir.** Nuit noirissime donne Arts ténébreux 2 secondes après son utilisation, si vous dites que le bouclier se brise. Le moment réel dépend du boss. Les coups d'Ombre vivante arrivent 6,8 secondes après son utilisation, puis toutes les 2,2 secondes. Ils prennent le médicament qui était actif à ce moment-là, mais pas Ténèbres intérieures.
+- **Paladin.** Les PM ne sont pas comptés : un Paladin n'en manque pas dans une rotation normale, donc rien n'en manque ici.
+- **Guerrier.** Tant que Chaos naissant est actif, le jeu affiche Chaos intérieur à la place de Sape-fendeur : Sape-fendeur est alors inutilisable. Chaque Sape-fendeur utilisé sur une charge de Relâchement bestial compte pour Trépidation bestiale : le troisième le permet.
+- **Pistosabreur.** Cartouche de sang permet à la jauge de contenir 6 cartouches pendant 30 secondes. Ce qui dépasse 3 à la fin est perdu.

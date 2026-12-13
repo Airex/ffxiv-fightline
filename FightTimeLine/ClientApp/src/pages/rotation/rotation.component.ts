@@ -221,6 +221,8 @@ export class RotationComponent implements OnInit, OnDestroy {
     this.fromLink = false;
     this.selected = null;
     this.improved = null;
+    this.fillPart = "opener";
+    this.fillLength = 30;
     this.history.clear();
     this.groups = [
       { key: "gcd", title: "rotation.bar.weaponskills", actions: job.actions.filter((a) => a.gcd && !a.utility) },
@@ -612,20 +614,36 @@ export class RotationComponent implements OnInit, OnDestroy {
     if (action.hits.length) {
       lines.push(t("rotation.tip.hits", { potency: action.hits.reduce((sum, h) => sum + h.potency, 0), count: action.hits.length }));
     }
-    lines.push(action.gcd
-      ? t("rotation.tip.gcd")
-      : action.charges > 1 ? t("rotation.tip.charges", { seconds: action.recast, charges: action.charges }) : t("rotation.tip.recast", { seconds: action.recast }));
+    for (const v of action.when) {
+      if (v.potency) {
+        lines.push(t("rotation.tip.variant", { potency: v.potency, name: this.name(this.job.statuses[v.status].name) }));
+      }
+    }
+    if (action.critical || action.direct) {
+      lines.push(t("rotation.tip.sure"));
+    }
+    if (action.gcd) {
+      lines.push(t("rotation.tip.gcd"));
+    }
+    if (action.cd >= 0) {
+      lines.push(action.charges > 1 ? t("rotation.tip.charges", { seconds: action.recast, charges: action.charges }) : t("rotation.tip.recast", { seconds: action.recast }));
+    }
+    if (action.mustCombo) {
+      lines.push(t("rotation.tip.after", { name: this.name(this.job.byId.get(action.comboFrom)?.name) }));
+    }
     for (const c of action.cost) {
       lines.push(t("rotation.tip.cost", { amount: this.format(c.amount), name: this.name(this.job.resources[c.resource].name) }));
     }
     for (const r of action.requires) {
-      lines.push(t("rotation.tip.needs", { name: this.name(this.job.statuses[r.status].name) }));
+      lines.push(t(r.not ? "rotation.tip.notWith" : "rotation.tip.needs", { name: this.name(this.job.statuses[r.status].name) }));
     }
     for (const g of [...action.gain, ...action.comboGain]) {
       lines.push(t("rotation.tip.gain", { amount: this.format(g.amount), name: this.name(this.job.resources[g.resource].name) }));
     }
-    for (const g of action.grant) {
-      lines.push(t("rotation.tip.grants", { name: this.name(this.job.statuses[g.status].name) }));
+    for (const g of [...action.grant, ...action.comboGrant]) {
+      if (!g.extend) {
+        lines.push(t("rotation.tip.grants", { name: this.name(this.job.statuses[g.status].name) }));
+      }
     }
     return lines;
   }
@@ -811,13 +829,22 @@ export class RotationComponent implements OnInit, OnDestroy {
     this.cdr.markForCheck();
   }
 
-  newRotation(): void {
+  /** A new, empty rotation for a job: the one that is open, or another the planner knows. */
+  async newRotation(job: string = this.job.job): Promise<void> {
     if (this.saveTimer) {
       clearTimeout(this.saveTimer);
       this.saveNow();
     }
     this.open.rotations = false;
-    this.show(this.job, emptyRotation(this.job), null);
+    this.open.job = false;
+    const loaded = await loadRotationJob(job);
+    this.show(loaded, emptyRotation(loaded), null);
+    this.cdr.markForCheck();
+  }
+
+  /** The jobs a rotation can be made for, with their icons. */
+  get jobChoices(): PartyJob[] {
+    return this.jobs.map((job) => ({ job, icon: this.jobIconOf(job) }));
   }
 
   duplicate(): void {

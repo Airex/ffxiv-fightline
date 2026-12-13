@@ -1509,5 +1509,14 @@
 	"rotation.buffs.remove": "Remove this buff",
 	"rotation.buffs.dragHint": "Drag a bar on the track to move that use. The uses after it move with it: a buff used late comes back late.",
 	"rotation.hover.skipped": "The potion is not ready in this pass of the loop: it is passed over, and drunk in the passes where it is ready.",
-	"help.section.rotation": "Rotation planner"
+	"help.section.rotation": "Rotation planner",
+	"rotation.job.change": "Job of the rotation: start a new one for another job",
+	"rotation.job.new": "New rotation",
+	"rotation.job.hint": "Pick the job. The rotation that is open stays in your list.",
+	"rotation.warning.needsCombo": "{{name}} can only come right after {{other}}.",
+	"rotation.warning.blockedBy": "{{name}} cannot be used while {{other}} is up: the game shows another ability in its place.",
+	"rotation.tip.variant": "Potency {{potency}} with {{name}}",
+	"rotation.tip.sure": "Always a critical direct hit",
+	"rotation.tip.notWith": "Not while {{name}} is up",
+	"rotation.tip.after": "Only right after {{name}}"
 }
