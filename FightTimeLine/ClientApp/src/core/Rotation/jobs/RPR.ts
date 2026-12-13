@@ -58,15 +58,12 @@ export const RPR: JobDef = {
   autoAttack: { potency: 90, delay: 3.2 },
   speed: "sks",
   defaultStats: meleeStats(506),
-  // The usual opener as the guides give it, written from memory and not from a chart: Soulsow and
-  // Harpe before the pull, Arcane Circle and Gluttony after Soul Slice, Plentiful Harvest into
-  // Enshroud, then Communio and Perfectio
+  // The Balance's opener of patch 7.0, Arcane Circle at the 2nd GCD: Harpe before the pull, the
+  // potion after Shadow of Death, Arcane Circle and Gluttony after Soul Slice, Plentiful Harvest
+  // into Enshroud, then Communio, Perfectio and Unveiled Gibbet
   openers: [
     {
-      prepull: [
-        { a: 24387, at: -6 },
-        { a: 24386, at: -1.7 },
-      ],
+      prepull: [{ a: 24386, at: -1.7 }],
       steps: [
         24378, -1, 24380, 24405, 24393, 36970, 36971, 24380, 24385, 24394, 24395, 36969, 24396, 24399, 24395, 24396, 24399, 24398,
         36973, 24390, 24382, 24378, 24373,

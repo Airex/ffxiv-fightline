@@ -65,15 +65,18 @@ export const VPR: JobDef = {
   autoAttack: { potency: 90, delay: 2.64 },
   speed: "sks",
   defaultStats: meleeStats(484),
-  // The usual opener as the guides give it, written from memory and not from a chart: Serpent's
-  // Ire after Reaving Fangs, the potion after Swiftskin's Sting, Vicewinder and the two Coils,
-  // Reawaken with its four Generations and Ouroboros, then Uncoiled Fury twice
+  // The Balance's standard opener of patch 7.5: Slither before the pull, Serpent's Ire after the
+  // first weaponskill, the potion after Vicewinder, the two Coils, Reawaken with its four
+  // Generations and Ouroboros, Uncoiled Fury twice, then Hindsting Strike (the chart's "or
+  // Hindsbane Fang"), Vicewinder and the two Coils again. The chart's first step is "Steel Fangs
+  // or Reaving Fangs": Steel Fangs here. Slither is at the chart's time, 0.5 seconds before the
+  // pull, which the default animation lock of 0.5 seconds allows.
   openers: [
     {
-      prepull: [],
+      prepull: [{ a: 34646, at: -0.5 }],
       steps: [
-        34607, 34647, 34609, -1, 34620, 34621, 34636, 34637, 34622, 34637, 34636, 34626, 34627, 34640, 34628, 34641, 34629, 34642, 34630,
-        34643, 34631, 34612, 34634, 34633, 34644, 34645, 34633, 34644, 34645, 34620, 34621, 34636, 34637, 34622, 34637, 34636,
+        34606, 34647, 34609, 34620, -1, 34621, 34636, 34637, 34622, 34637, 34636, 34626, 34627, 34640, 34628, 34641, 34629, 34642, 34630,
+        34643, 34631, 34633, 34644, 34645, 34633, 34644, 34645, 34612, 34634, 34620, 34621, 34636, 34637, 34622, 34637, 34636,
       ],
     },
   ],

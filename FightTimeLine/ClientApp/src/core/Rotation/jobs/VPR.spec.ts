@@ -9,7 +9,7 @@ const A = {
   hindsting: 34612, hindsbane: 34613, deathRattle: 34634, vicewinder: 34620, huntersCoil: 34621, swiftskinsCoil: 34622,
   twinfangBite: 34636, twinbloodBite: 34637, uncoiledFury: 34633, uncoiledTwinfang: 34644, uncoiledTwinblood: 34645,
   reawaken: 34626, first: 34627, second: 34628, third: 34629, fourth: 34630, firstLegacy: 34640, secondLegacy: 34641,
-  ouroboros: 34631, serpentsIre: 34647,
+  ouroboros: 34631, serpentsIre: 34647, slither: 34646,
 };
 const OFFERINGS = 0;
 const COIL = 1;
@@ -158,5 +158,14 @@ describe("Viper rotation data", () => {
     expect(at(result, A.deathRattle).potency).toBe(280);
     expect(result.placed.filter((p) => p.action.id === A.uncoiledFury).length).toBe(2);
     expect(gauge(result, COIL)).toBe(1);
+  });
+
+  it("uses Slither at the chart's time before the pull, and the first weaponskill on it", () => {
+    const result = simulate(job, exampleOf(job));
+    // 0.5 s before the pull: the default lock is over when Steel Fangs starts
+    expect(at(result, A.slither).at).toBeCloseTo(-0.5, 6);
+    expect(at(result, A.steelFangs).at).toBe(0);
+    expect(at(result, A.steelFangs).clip).toBe(0);
+    expect(result.idle).toBe(0);
   });
 });
