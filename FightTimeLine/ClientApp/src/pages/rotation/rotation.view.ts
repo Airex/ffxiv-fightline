@@ -135,6 +135,12 @@ export interface StepBox {
   lane: number;
   /** Count of the weaponskill from the pull, 0 for none. */
   number: number;
+  /**
+   * 0 normally. A step that cannot be used is drawn where it was pressed, which is mostly where
+   * the next step that is used is drawn too: then it moves out of the way, a level up for an
+   * ability, a level down for a weaponskill, the first free one of its row.
+   */
+  stack: number;
 }
 
 /** The steps to draw, each with its place. The repeats of the loop are left out when hidden. */
@@ -148,10 +154,10 @@ export function stepBoxes(result: SimResult, scale: Scale, repeats: boolean): St
       return;
     }
     if (!placed.action) {
-      boxes.push({ placed, id, x: toX(scale, placed.at), rail: 0, lane: 0, number: 0 });
+      boxes.push({ placed, id, x: toX(scale, placed.at), rail: 0, lane: 0, number: 0, stack: 0 });
       return;
     }
-    const box: StepBox = { placed, id, x: toX(scale, placed.at), rail: 0, lane: 0, number: 0 };
+    const box: StepBox = { placed, id, x: toX(scale, placed.at), rail: 0, lane: 0, number: 0, stack: 0 };
     if (placed.action.gcd) {
       if (lastGcd) {
         lastGcd.rail = Math.max(0, box.x - lastGcd.x);
@@ -170,7 +176,49 @@ export function stepBoxes(result: SimResult, scale: Scale, repeats: boolean): St
   if (lastGcd) {
     lastGcd.rail = Math.min(lastGcd.rail, Math.max(0, toX(scale, result.end) - lastGcd.x));
   }
+  stack(boxes.filter((b) => b.placed.action?.gcd), scale.gcd);
+  stack(boxes.filter((b) => !b.placed.action?.gcd), scale.weave);
   return boxes;
+}
+
+/**
+ * Gives each step of one row that cannot be used the first level where it covers no other box of
+ * the row. Steps that are used stay on the row even where they cover each other: that is the zoom.
+ */
+function stack(row: StepBox[], width: number): void {
+  // boxes that only touch do not cover each other
+  const reach = width - 1;
+  const used = (b: StepBox) => b.placed.ok && !b.placed.skipped;
+  // the boxes with a level, by x
+  const laid = row.filter(used).sort((a, b) => a.x - b.x);
+  const firstFrom = (x: number) => {
+    let lo = 0;
+    let hi = laid.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (laid[mid].x < x) {
+        lo = mid + 1;
+      } else {
+        hi = mid;
+      }
+    }
+    return lo;
+  };
+  for (const box of row) {
+    if (used(box)) {
+      continue;
+    }
+    const taken = new Set<number>();
+    for (let i = firstFrom(box.x - reach + 1e-6); i < laid.length && laid[i].x < box.x + reach; i++) {
+      taken.add(laid[i].stack);
+    }
+    let level = 0;
+    while (taken.has(level)) {
+      level++;
+    }
+    box.stack = level;
+    laid.splice(firstFrom(box.x), 0, box);
+  }
 }
 
 /**

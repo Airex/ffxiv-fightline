@@ -1,11 +1,11 @@
 import { loadRotationJob } from "../../core/Rotation/jobs";
-import { POTION, RotationJob } from "../../core/Rotation/model";
+import { POTION, RotationDoc, RotationJob } from "../../core/Rotation/model";
 import { simulate } from "../../core/Rotation/simulate";
 import { DRK as A, exampleOf, rotationOf } from "../../core/Rotation/testing";
 import { defOf, partyBuff } from "../../core/Rotation/partyBuffs";
 import {
   burstBands, clock, damageBars, DEFAULT_VIEW, dropIndex, effectParts, gaugeCharts, makeScale, partyLanes, readView, seconds, statusLanes,
-  stepBoxes, ticks, toTime, toX, valueAt, warningsOf,
+  StepBox, stepBoxes, ticks, toTime, toX, valueAt, warningsOf,
 } from "./rotation.view";
 
 describe("rotation page view model", () => {
@@ -73,6 +73,66 @@ describe("rotation page view model", () => {
     const scale = makeScale(44, 0, result.end, 0.65);
     expect(stepBoxes(result, scale, true).length).toBe(12);
     expect(stepBoxes(result, scale, false).length).toBe(3);
+  });
+
+  describe("steps that cannot be used", () => {
+    /** The boxes of a rotation at the default zoom, with the default animation lock of 0.5 s. */
+    const boxesOf = (doc: RotationDoc, pps = 44) => {
+      const result = simulate(job, doc);
+      return stepBoxes(result, makeScale(pps, 0, result.end, 0.5), true);
+    };
+    const levels = (boxes: StepBox[]) => boxes.map((b) => [b.placed.action?.id ?? 0, b.placed.at, b.placed.ok, b.stack]);
+
+    it("raise an ability pressed where a used one is drawn, a level for each", () => {
+      // Shadowbringer needs Darkside: pressed at 0.5 s twice, where Rampart is used
+      const boxes = boxesOf(rotationOf(job, [A.hardSlash, A.shadowbringer, A.shadowbringer, A.rampart]));
+      expect(levels(boxes)).toEqual([
+        [A.hardSlash, 0, true, 0],
+        [A.shadowbringer, 0.5, false, 1],
+        [A.shadowbringer, 0.5, false, 2],
+        [A.rampart, 0.5, true, 0],
+      ]);
+    });
+
+    it("leave an ability that covers nothing on its row", () => {
+      // a third weave at 1.5 s: Reprisal is 0.5 s before it, the next weaponskill is on the other row
+      const boxes = boxesOf(rotationOf(job, [A.hardSlash, A.rampart, A.reprisal, A.oblation, A.hardSlash]));
+      const oblation = boxes.find((b) => b.placed.action.id === A.oblation);
+      expect(oblation.placed.ok).toBe(false);
+      expect(oblation.placed.at).toBeCloseTo(1.5, 6);
+      expect(boxes.map((b) => b.stack)).toEqual([0, 0, 0, 0, 0]);
+    });
+
+    it("lower a weaponskill pressed where a used one is drawn, on the row of weaponskills", () => {
+      // Bloodspiller without Blood Gauge, pressed at 2.5 s, where Syphon Strike is used
+      const boxes = boxesOf(rotationOf(job, [A.hardSlash, A.bloodspiller, A.syphon]));
+      expect(levels(boxes)).toEqual([
+        [A.hardSlash, 0, true, 0],
+        [A.bloodspiller, 2.5, false, 1],
+        [A.syphon, 2.5, true, 0],
+      ]);
+    });
+
+    it("never move the steps that are used, even where the zoom makes them cover each other", () => {
+      const boxes = boxesOf(exampleOf(job), 14);
+      const weaves = boxes.filter((b) => !b.placed.action.gcd);
+      // two abilities woven 0.5 s apart are 7 px apart, in boxes 14 px wide
+      expect(weaves.some((b, i) => i > 0 && b.x - weaves[i - 1].x < 13)).toBe(true);
+      expect(boxes.every((b) => b.placed.ok)).toBe(true);
+      expect(boxes.every((b) => b.stack === 0)).toBe(true);
+    });
+
+    it("raise a potion of the loop that is passed over, like a step that cannot be used", () => {
+      const doc = rotationOf(job, [A.hardSlash, POTION, A.edge, A.syphon, A.souleater], 0);
+      doc.settings.fight = 20;
+      const boxes = boxesOf(doc);
+      const potions = boxes.filter((b) => b.placed.action.id === POTION);
+      expect(potions.map((b) => [b.placed.pass, !!b.placed.skipped, b.stack])).toEqual([[0, false, 0], [1, true, 1], [2, true, 1]]);
+      // drawn where the Edge of Shadow of its pass is used
+      const edges = boxes.filter((b) => b.placed.action.id === A.edge && b.placed.pass === 1);
+      expect(edges[0].x).toBeCloseTo(potions[1].x, 6);
+      expect(edges[0].stack).toBe(0);
+    });
   });
 
   it("finds where a dropped action goes", () => {

@@ -1,5 +1,6 @@
-<div class="rt-host" [class.names]="showNames" [style.--gcd.px]="scale.gcd" [style.--weave.px]="scale.weave">
-<div #scroller class="rt noselect" customScroll (pointerleave)="leave()">
+<div class="rt-host" [class.names]="showNames" [style.--gcd.px]="scale.gcd" [style.--weave.px]="scale.weave"
+  [style.--weave-stack]="weaveStack" [style.--gcd-stack]="gcdStack">
+<div #scroller class="rt noselect" customScroll (pointerleave)="leave()" (wheel)="onWheel($event)">
   <div class="rt-canvas" [style.width.px]="scale.width + 132">
 
     <!-- Time axis: the pull, where the loop starts, each repeat of it -->
@@ -62,18 +63,22 @@
                 }
               </span>
             }
-            <button type="button" class="rt-step" [class.gcd]="action.gcd" [class.ogcd]="!action.gcd" [class.far]="box.lane === 1"
+            <button type="button" class="rt-step" [class.gcd]="action.gcd" [class.ogcd]="!action.gcd" [class.far]="box.lane === 1 && !box.stack"
               [class.ghost]="box.placed.pass > 0" [class.bad]="!box.placed.ok && !box.placed.skipped" [class.skipped]="box.placed.skipped"
-              [class.warn]="hasWarning(box.placed)"
+              [class.warn]="hasWarning(box.placed)" [class.stacked]="box.stack > 0" [style.--stack]="box.stack || null"
               [class.selected]="isSelected(box)" [style.left.px]="box.x"
               [attr.aria-label]="name(action.name)"
               (pointerdown)="$event.stopPropagation(); stepDown.emit({ event: $event, placed: box.placed })"
               (pointerenter)="overStep($event, box)" (pointerleave)="leave()">
               <img [src]="action.icon" alt="" draggable="false" loading="lazy" />
+              @if (box.stack) {
+                <!-- moved out of the way: a line to where it was pressed -->
+                <span class="rt-tie" aria-hidden="true"></span>
+              }
               @if (!box.placed.ok && !box.placed.skipped) {
                 <span class="rt-mark" aria-hidden="true">!</span>
               }
-              @if (showNames && box.placed.pass === 0) {
+              @if (showNames && box.placed.pass === 0 && !box.stack) {
                 <span class="rt-name">{{ name(action.name) }}</span>
                 @if (action.gcd && box.number) {
                   <span class="rt-number">{{ box.number }}</span>
@@ -82,8 +87,9 @@
             </button>
           } @else {
             <button type="button" class="rt-step ogcd bad unknown" [class.selected]="isSelected(box)" [style.left.px]="box.x"
+              [class.stacked]="box.stack > 0" [style.--stack]="box.stack || null"
               (pointerdown)="$event.stopPropagation(); stepDown.emit({ event: $event, placed: box.placed })"
-              (pointerenter)="overStep($event, box)" (pointerleave)="leave()">?</button>
+              (pointerenter)="overStep($event, box)" (pointerleave)="leave()">?@if (box.stack) {<span class="rt-tie" aria-hidden="true"></span>}</button>
           }
         }
 

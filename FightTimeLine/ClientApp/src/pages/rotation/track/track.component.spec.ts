@@ -1,6 +1,6 @@
 import { SimpleChange } from "@angular/core";
 import { loadRotationJob } from "../../../core/Rotation/jobs";
-import { RotationDoc, RotationJob } from "../../../core/Rotation/model";
+import { POTION, RotationDoc, RotationJob } from "../../../core/Rotation/model";
 import { simulate } from "../../../core/Rotation/simulate";
 import { DRK as A, exampleOf, rotationOf } from "../../../core/Rotation/testing";
 import { DEFAULT_VIEW, makeScale, RotationView, toX } from "../rotation.view";
@@ -21,7 +21,7 @@ describe("RotationTrackComponent", () => {
     track.view = view;
     track.buffs = doc.settings.party;
     track.buffName = (key) => ({ name: { en: key, de: key, fr: key, ja: key, cn: key } });
-    const host = { scrollLeft: 0, clientWidth: 800, getBoundingClientRect: () => ({ left: 0, right: 800, top: 100, bottom: 400, width: 800, height: 300 }) };
+    const host = { scrollLeft: 0, scrollTop: 0, clientWidth: 800, clientHeight: 300, getBoundingClientRect: () => ({ left: 0, right: 800, top: 100, bottom: 400, width: 800, height: 300 }) };
     track.scroller = { nativeElement: host } as any;
     track.plot = { nativeElement: { getBoundingClientRect: () => ({ left: 132 - host.scrollLeft }) } } as any;
     track.ngOnChanges({ result: new SimpleChange(null, track.result, true) });
@@ -57,6 +57,21 @@ describe("RotationTrackComponent", () => {
     expect(shown.boxes.length).toBe(12);
     expect(shown.passes.map((p) => p.n)).toEqual([2, 3, 4]);
     expect(shown.loopX).toBe(toX(shown.scale, 0));
+  });
+
+  it("grows the row of steps by the levels of the steps moved out of the way, and only then", () => {
+    // nothing moved: the track is drawn as before
+    const usual = draw(exampleOf(job)).track;
+    expect([usual.weaveStack, usual.gcdStack]).toEqual([0, 0]);
+    // two abilities that need Darkside, pressed where Rampart is used, and Bloodspiller without Blood where Syphon Strike is
+    const { track } = draw(rotationOf(job, [A.hardSlash, A.shadowbringer, A.shadowbringer, A.rampart, A.bloodspiller, A.syphon]));
+    expect(track.boxes.map((b) => b.stack)).toEqual([0, 1, 2, 0, 1, 0]);
+    expect([track.weaveStack, track.gcdStack]).toEqual([2, 1]);
+    // a potion of the loop passed over in the repeats: with them hidden, nothing moved is drawn
+    const loop = rotationOf(job, [A.hardSlash, POTION, A.edge, A.syphon, A.souleater], 0);
+    loop.settings.fight = 20;
+    expect(draw(loop).track.weaveStack).toBe(1);
+    expect(draw(loop, { ...DEFAULT_VIEW, repeats: false }).track.weaveStack).toBe(0);
   });
 
   it("hides the names when the track is zoomed far out", () => {
@@ -105,6 +120,56 @@ describe("RotationTrackComponent", () => {
     expect(host.scrollLeft).toBe(toX(track.scale, 20) - 200);
     track.scrollBy(-50);
     expect(host.scrollLeft).toBe(toX(track.scale, 20) - 250);
+  });
+
+  describe("the wheel", () => {
+    /** A wheel event with a spy on preventDefault. */
+    const wheel = (init: Partial<WheelEvent>) => {
+      const prevented = jest.fn();
+      const event = { deltaX: 0, deltaY: 0, deltaMode: 0, shiftKey: false, ctrlKey: false, metaKey: false, ...init, preventDefault: prevented } as unknown as WheelEvent;
+      return { event, prevented };
+    };
+
+    it("moves the track along time", () => {
+      const { track, host } = draw(exampleOf(job));
+      const down = wheel({ deltaY: 100 });
+      track.onWheel(down.event);
+      expect(host.scrollLeft).toBe(100);
+      expect(host.scrollTop).toBe(0);
+      expect(down.prevented).toHaveBeenCalled();
+      track.onWheel(wheel({ deltaY: -30 }).event);
+      expect(host.scrollLeft).toBe(70);
+    });
+
+    it("counts a wheel that moves in lines or in pages in pixels", () => {
+      const { track, host } = draw(exampleOf(job));
+      track.onWheel(wheel({ deltaY: 3, deltaMode: 1 }).event);
+      expect(host.scrollLeft).toBe(120);
+      track.onWheel(wheel({ deltaY: 1, deltaMode: 2 }).event);
+      expect(host.scrollLeft).toBe(920);
+    });
+
+    it("moves the lanes up and down with Shift, however the browser reports it", () => {
+      const { track, host } = draw(exampleOf(job));
+      const shifted = wheel({ deltaY: 50, shiftKey: true });
+      track.onWheel(shifted.event);
+      expect(host.scrollTop).toBe(50);
+      expect(host.scrollLeft).toBe(0);
+      expect(shifted.prevented).toHaveBeenCalled();
+      track.onWheel(wheel({ deltaX: -20, shiftKey: true }).event);
+      expect(host.scrollTop).toBe(30);
+      expect(host.scrollLeft).toBe(0);
+    });
+
+    it("leaves Ctrl and a sideways swipe to the browser", () => {
+      const { track, host } = draw(exampleOf(job));
+      for (const init of [{ deltaY: 100, ctrlKey: true }, { deltaY: 100, metaKey: true }, { deltaX: 60, deltaY: 10 }]) {
+        const { event, prevented } = wheel(init);
+        track.onWheel(event);
+        expect(prevented).not.toHaveBeenCalled();
+      }
+      expect([host.scrollLeft, host.scrollTop]).toEqual([0, 0]);
+    });
   });
 
   it("tells about what the pointer is over", () => {

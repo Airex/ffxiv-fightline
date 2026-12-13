@@ -95,6 +95,9 @@ export class RotationTrackComponent implements OnChanges {
   @ViewChild("plot", { static: true }) plot: ElementRef<HTMLElement>;
 
   boxes: StepBox[] = [];
+  /** The highest level of the abilities and of the weaponskills that moved out of the way: the row grows by as many. */
+  weaveStack = 0;
+  gcdStack = 0;
   axis: Tick[] = [];
   statuses: Lane[] = [];
   party: Lane[] = [];
@@ -132,6 +135,15 @@ export class RotationTrackComponent implements OnChanges {
     const { result, scale, job, view } = this;
     this.showNames = view.names && scale.pps >= 30;
     this.boxes = stepBoxes(result, scale, view.repeats);
+    this.weaveStack = 0;
+    this.gcdStack = 0;
+    for (const box of this.boxes) {
+      if (box.placed.action?.gcd) {
+        this.gcdStack = Math.max(this.gcdStack, box.stack);
+      } else {
+        this.weaveStack = Math.max(this.weaveStack, box.stack);
+      }
+    }
     this.axis = ticks(scale);
     this.pullX = toX(scale, 0);
     this.endX = toX(scale, result.end);
@@ -225,6 +237,36 @@ export class RotationTrackComponent implements OnChanges {
 
   scrollBy(pixels: number): void {
     this.scroller.nativeElement.scrollLeft += pixels;
+  }
+
+  /**
+   * The wheel moves the track along time, as the track is far wider than tall; with Shift it moves
+   * the lanes up and down. A sideways swipe of a trackpad and Ctrl (the browser's zoom) are left to
+   * the browser. It scrolls during a drag too: the drags read the pointer, not the scroll.
+   */
+  onWheel(event: WheelEvent): void {
+    if (event.ctrlKey || event.metaKey) {
+      return;
+    }
+    const host = this.scroller.nativeElement;
+    if (event.shiftKey) {
+      // some browsers already turn Shift+wheel into a sideways movement
+      const delta = event.deltaY || event.deltaX;
+      if (delta) {
+        event.preventDefault();
+        host.scrollTop += this.pixels(delta, event.deltaMode, host.clientHeight);
+      }
+      return;
+    }
+    if (Math.abs(event.deltaY) > Math.abs(event.deltaX)) {
+      event.preventDefault();
+      host.scrollLeft += this.pixels(event.deltaY, event.deltaMode, host.clientWidth);
+    }
+  }
+
+  /** A wheel's movement in pixels: it may come in lines or in pages. */
+  private pixels(delta: number, mode: number, page: number): number {
+    return mode === 1 ? delta * 40 : mode === 2 ? delta * page : delta;
   }
 
   /** Brings a time into view, a little in from the left. */

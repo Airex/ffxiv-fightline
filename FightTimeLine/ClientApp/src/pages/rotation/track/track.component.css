@@ -16,7 +16,19 @@
   --damage: #257de0;
   --bad: var(--pull-missed, #e5484d);
   --caution: var(--pull-off-time, #e08a00);
-  --weave-top: 8px;
+  /*
+    A step that cannot be used moves out of the way of the others of its row (StepBox.stack): an
+    ability --stack levels up, a weaponskill down under the weaponskills' names. The component
+    sets the highest level of each, --weave-stack and --gcd-stack; the row grows by as many.
+  */
+  --stack-gap: 6px;
+  /* what the weaponskills' names take under their icons */
+  --names-room: 0px;
+  --weave-base: 8px;
+  /* what the abilities' names take above their icons: stacked abilities go over it */
+  --names-above: calc(var(--weave-base) - 8px);
+  --weave-lift: calc(var(--weave-stack, 0) * (var(--weave) + var(--stack-gap)));
+  --weave-top: calc(var(--weave-base) + var(--weave-lift));
   --gcd-top: calc(var(--weave-top) + var(--weave) + 6px);
 
   background: var(--tl-bg);
@@ -33,7 +45,8 @@
 
 /* with names, the abilities' names stand over their icons on two levels */
 .rt-host.names {
-  --weave-top: 52px;
+  --weave-base: 52px;
+  --names-room: 42px;
 }
 
 .rt {
@@ -193,11 +206,7 @@
 .rt-steps {
   border-bottom: 1px solid var(--tl-line);
   cursor: grab;
-  height: calc(var(--gcd-top) + var(--gcd) + 10px);
-}
-
-.rt-host.names .rt-steps {
-  height: calc(var(--gcd-top) + var(--gcd) + 52px);
+  height: calc(var(--gcd-top) + var(--gcd) + var(--names-room) + var(--gcd-stack, 0) * (var(--gcd) + var(--stack-gap)) + 10px);
 }
 
 .rt-steps .rt-label {
@@ -304,6 +313,34 @@
   height: var(--weave);
   top: var(--weave-top);
   width: var(--weave);
+}
+
+/* over the band of the abilities' names, as weaponskills go under theirs */
+.rt-step.ogcd.stacked {
+  top: calc(8px + (var(--weave-stack) - var(--stack)) * (var(--weave) + var(--stack-gap)));
+}
+
+.rt-step.gcd.stacked {
+  top: calc(var(--gcd-top) + var(--gcd) + var(--names-room) + (var(--stack) - 1) * (var(--gcd) + var(--stack-gap)) + var(--stack-gap));
+}
+
+/* from a step that moved out of the way to where it was pressed, on its row */
+.rt-tie {
+  border-left: 1px dashed var(--bad);
+  left: 50%;
+  opacity: 0.7;
+  pointer-events: none;
+  position: absolute;
+}
+
+.rt-step.ogcd .rt-tie {
+  height: calc(var(--names-above) + var(--stack) * (var(--weave) + var(--stack-gap)) - var(--weave));
+  top: 100%;
+}
+
+.rt-step.gcd .rt-tie {
+  bottom: 100%;
+  height: calc(var(--names-room) + (var(--stack) - 1) * (var(--gcd) + var(--stack-gap)) + var(--stack-gap));
 }
 
 .rt-step img {
