@@ -89,6 +89,8 @@ export interface DamageScale {
   criticalRate: number;
   criticalMultiplier: number;
   directHitRate: number;
+  /** What the direct hit stat adds to a hit that is always a direct hit, as a factor. */
+  sureDirect: number;
 }
 
 export function damageScale(
@@ -124,12 +126,26 @@ export function damageScale(
     criticalRate: criticalRate(stats.criticalHit),
     criticalMultiplier: criticalMultiplier(stats.criticalHit),
     directHitRate: directHitRate(stats.directHit),
+    // such a hit counts the stat with determination instead of rolling for it
+    sureDirect: (det + tier(140, stats.directHit, LEVEL.sub) / 1000) / det,
   };
 }
 
 /** The average of critical and direct hits as one factor, with what buffs add to their rates. */
 export function expectedHitFactor(scale: DamageScale, criticalBonus = 0, directHitBonus = 0): number {
-  const critical = Math.min(1, scale.criticalRate + criticalBonus);
-  const direct = Math.min(1, scale.directHitRate + directHitBonus);
-  return (1 + critical * (scale.criticalMultiplier - 1)) * (1 + direct * DIRECT_HIT_BONUS);
+  return hitFactor(scale, criticalBonus, directHitBonus, false, false);
+}
+
+/**
+ * The same for a hit that is always critical (`critical`) or always direct (`direct`): it gets
+ * the full bonus, and a buff of the rate, which cannot make it more likely, adds to its damage.
+ */
+export function hitFactor(scale: DamageScale, criticalBonus: number, directHitBonus: number, critical: boolean, direct: boolean): number {
+  const criticalPart = critical
+    ? scale.criticalMultiplier * (1 + (scale.criticalMultiplier - 1) * criticalBonus)
+    : 1 + Math.min(1, scale.criticalRate + criticalBonus) * (scale.criticalMultiplier - 1);
+  const directPart = direct
+    ? (1 + DIRECT_HIT_BONUS) * (1 + DIRECT_HIT_BONUS * directHitBonus) * scale.sureDirect
+    : 1 + Math.min(1, scale.directHitRate + directHitBonus) * DIRECT_HIT_BONUS;
+  return criticalPart * directPart;
 }

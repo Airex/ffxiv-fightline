@@ -4,7 +4,8 @@ declare function require(id: string): any;
 const { existsSync } = require("fs");
 const { join } = require("path");
 import { compileJob, loadRotationJob, ROTATION_JOBS } from "./index";
-import { JobDef, POTION, RawJob, RotationJob } from "../model";
+import { emptyRotation, JobDef, POTION, RawJob, RotationJob } from "../model";
+import { simulate } from "../simulate";
 
 /** Every job's model against the game data it was written from. */
 describe("rotation jobs", () => {
@@ -42,7 +43,41 @@ describe("rotation jobs", () => {
         const byGroup = new Map<number, number[]>();
         job.actions.filter((a) => a.cd >= 0).forEach((a) => byGroup.set(a.cd, [...(byGroup.get(a.cd) || []), a.id]));
         expect(byGroup.size).toBe(job.groups);
-        job.actions.filter((a) => a.gcd).forEach((a) => expect(a.cd, a.name.en).toBe(-1));
+        // a weaponskill is on the global cooldown only, unless it has a recast of its own beside it
+        const raw: RawJob = require(`../data/${name}.json`);
+        for (const a of job.actions.filter((x) => x.gcd)) {
+          const own = raw.actions.find((r) => r.id === a.id).group !== 58;
+          expect(a.cd >= 0, a.name.en).toBe(own);
+          expect(a.global, a.name.en).toBe(own ? 2.5 : a.recast);
+        }
+        job.actions.filter((a) => !a.gcd).forEach((a) => expect(a.global, a.name.en).toBe(0));
+      });
+
+      it("keeps each combo of the job apart", () => {
+        for (const a of job.actions) {
+          if (a.comboFrom) {
+            expect(job.byId.get(a.comboFrom)?.chain, a.name.en).toBe(a.chain);
+            expect(a.chain).toBeGreaterThanOrEqual(0);
+          } else if (!a.comboStarter) {
+            expect(a.chain, a.name.en).toBe(-1);
+          }
+        }
+        expect(job.chainKeeps.length).toBe(new Set(job.actions.filter((a) => a.chain >= 0).map((a) => a.chain)).size);
+      });
+
+      it("has a usual opener that plays as it is", () => {
+        const example = job.def.example;
+        expect(example, "every job of the planner has its opener").toBeDefined();
+        const doc = { ...emptyRotation(job), prepull: example.prepull.map((s) => ({ ...s })), steps: example.steps.map((a) => ({ a })) };
+        doc.loopStart = doc.steps.length;
+        const played = simulate(job, doc);
+        const failed = played.placed.filter((p) => !p.ok).map((p) => `${p.at.toFixed(2)} ${p.action?.name.en} ${JSON.stringify(p.error)}`);
+        expect(failed).toEqual([]);
+        // no weaponskill late, and nothing lost over a gauge's cap
+        expect(played.idle).toBeCloseTo(0, 6);
+        played.wasted.forEach((w, i) => expect(w, job.resources[i].id).toBe(0));
+        // an opener is a burst: well over what the job averages
+        expect(played.total.pps).toBeGreaterThan(400);
       });
 
       it("uses the potency of the tooltip", () => {
@@ -65,6 +100,19 @@ describe("rotation jobs", () => {
           }
           if (typeof action.targets === "number") {
             expect(tooltip, `${action.name.en} falloff`).toContain(`${action.targets}% less for all remaining enemies`);
+          }
+          for (const variant of action.when) {
+            if (variant.potency) {
+              expect(tooltip, `${action.name.en} under ${job.statuses[variant.status].id}`).toContain(`${job.statuses[variant.status].name.en} Potency: ${number(variant.potency)}`);
+            }
+          }
+          if (action.critical && action.direct) {
+            expect(tooltip, `${action.name.en} sure hit`).toContain("critical direct hit");
+          }
+          // a gauge cost the tooltip states (MP costs are not in tooltips)
+          const cost = /Cost: (\d+)/.exec(tooltip);
+          if (cost && !action.utility) {
+            expect(action.cost.map((c) => c.amount), `${action.name.en} cost`).toContain(Number(cost[1]));
           }
         }
       });

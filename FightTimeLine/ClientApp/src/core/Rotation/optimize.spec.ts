@@ -1,5 +1,5 @@
-import { loadRotationJob } from "./jobs";
-import { POTION, RotationDoc, RotationJob } from "./model";
+import { loadRotationJob, ROTATION_JOBS } from "./jobs";
+import { emptyRotation, POTION, RotationDoc, RotationJob } from "./model";
 import { fill, improve, improveNow } from "./optimize";
 import { simulate } from "./simulate";
 import { DRK as A, exampleOf, rotationOf } from "./testing";
@@ -14,15 +14,17 @@ describe("rotation optimizer", () => {
   });
 
   describe("Fill", () => {
-    it("builds an opener about as good as the usual one", () => {
+    it("builds an opener as good as the usual one", () => {
+      // Judged a minute in, both carried on by Fill: cut off at the opener's last weaponskill, a
+      // line that has just spent its gauge looks better than one that is about to.
       const usual = exampleOf(job);
-      const result = fill(job, { ...usual, steps: [], loopStart: 0 }, { part: "opener", length: 21.5 });
+      const result = fill(job, { ...usual, steps: [], loopStart: 0 }, { part: "opener", length: 60 });
       const played = simulate(job, result.doc);
       expect(result.added).toBe(result.doc.steps.length);
       expect(played.errors).toBe(0);
       expect(played.idle).toBeCloseTo(0, 6);
-      expect(played.end).toBeCloseTo(21.5, 6);
-      expect(played.total.damage / damage(usual)).toBeGreaterThan(0.99);
+      expect(played.end).toBeCloseTo(61.5, 6);
+      expect(played.total.damage / damage(fill(job, usual, { part: "opener", length: 60 }).doc)).toBeGreaterThan(0.995);
       // it keeps what is before the pull (the potion is drunk there already) and adds no defensive
       expect(result.doc.prepull).toEqual(usual.prepull);
       expect(ids(result.doc).some((a) => a === POTION || job.byId.get(a).utility)).toBe(false);
@@ -202,4 +204,28 @@ describe("rotation optimizer and the potion", () => {
     expect(second.error.code).toBe("notReady");
     expect(played.errors).toBe(1);
   });
+});
+
+describe("rotation optimizer for every job", () => {
+  for (const name of ROTATION_JOBS) {
+    it(`fills an opener and a loop that repeats for ${name}`, async () => {
+      const job = await loadRotationJob(name);
+      const empty = emptyRotation(job);
+      empty.settings.fight = 420;
+      const opener = fill(job, empty, { part: "opener", length: 30 });
+      const looped = fill(job, opener.doc, { part: "loop", length: 120 });
+      const played = simulate(job, looped.doc);
+      expect(played.errors).toBe(0);
+      expect(played.idle).toBeCloseTo(0, 6);
+      expect(played.loop.period).toBeCloseTo(120, 6);
+      // the four tanks are within a few percent of each other
+      expect(played.looped.pps).toBeGreaterThan(300);
+      expect(played.looped.pps).toBeLessThan(360);
+      // nothing the job keeps up is allowed to drop, and little gauge is lost
+      played.down.forEach((d) => expect(d.seconds).toBeLessThan(1));
+      played.wasted.forEach((w, i) => expect(w, job.resources[i].id).toBeLessThanOrEqual(job.resources[i].max * 1.5));
+      // one potion before the loop, one in it
+      expect(looped.doc.steps.filter((s) => s.a === POTION).length).toBe(2);
+    }, 60000);
+  }
 });

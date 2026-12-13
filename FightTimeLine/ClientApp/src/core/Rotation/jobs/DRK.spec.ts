@@ -39,7 +39,7 @@ describe("Dark Knight rotation data", () => {
   it("takes the Delirium weaponskills by the stacks left, not by the combo", () => {
     ["Scarlet Delirium", "Comeuppance", "Torcleaver"].forEach((name, i) => {
       expect(tooltip(name)).toContain("Can only be executed while under the effect of Delirium");
-      expect(action(name).requires).toEqual([{ status: status("delirium").index, stacks: 3 - i }]);
+      expect(action(name).requires).toEqual([{ status: status("delirium").index, stacks: 3 - i, not: false }]);
       expect(action(name).comboFrom).toBe(0);
       expect(action(name).preservesCombo).toBe(true);
     });

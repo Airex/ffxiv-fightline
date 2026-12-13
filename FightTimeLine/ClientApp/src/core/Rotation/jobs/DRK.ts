@@ -1,4 +1,5 @@
 import { JobDef } from "../model";
+import { TANK_ROLE_ACTIONS, tankStats } from "./roles";
 
 /*
   Dark Knight at level 100.
@@ -37,16 +38,7 @@ export const DRK: JobDef = {
   trait: 1,
   autoAttack: { potency: 90, delay: 2.96 },
   speed: "sks",
-  // about what the item level 790 gear of patch 7.4 gives without materia (weapon 795)
-  defaultStats: {
-    weaponDamage: 158,
-    mainStat: 6470,
-    determination: 2080,
-    criticalHit: 3150,
-    directHit: 420,
-    speed: 420,
-    tenacity: 1015,
-  },
+  defaultStats: tankStats(462),
   // the opener most guides give: The Blackest Night and Unmend before the pull, then the burst
   example: {
     prepull: [{ a: 7393, at: -3 }, { a: 3624, at: -1 }, { a: -1, at: -0.3 }],
@@ -187,12 +179,6 @@ export const DRK: JobDef = {
     { id: 16471, utility: true }, // Dark Missionary
     { id: 25754, utility: true }, // Oblation
     { id: 3638, utility: true }, // Living Dead
-    { id: 7531, utility: true }, // Rampart
-    { id: 7535, utility: true }, // Reprisal
-    { id: 7533, utility: true }, // Provoke
-    { id: 7537, utility: true }, // Shirk
-    { id: 7538, utility: true }, // Interject
-    { id: 7540, utility: true }, // Low Blow
-    { id: 7548, utility: true }, // Arm's Length
+    ...TANK_ROLE_ACTIONS,
   ],
 };

@@ -1,4 +1,4 @@
-import { expectedHitFactor } from "./formulas";
+import { expectedHitFactor, hitFactor } from "./formulas";
 import { POTION, RotationAction, RotationDoc, RotationJob, RotationStep } from "./model";
 import { buffsAt } from "./partyBuffs";
 import { advance, buildConfig, evaluate, fork, newSim, run, scaledTime, Sim, SimConfig, SimState, targetFactor, use, USED } from "./simulate";
@@ -68,7 +68,7 @@ function candidates(job: RotationJob, cfg: SimConfig): RotationAction[] {
 
 /** A weaponskill that only deals its potency: no combo, cost, status or gauge. */
 function isPlain(a: RotationAction): boolean {
-  return a.gcd && !a.comboFrom && !a.cost.length && !a.requires.length && !a.grant.length && !a.gain.length && !a.dot && !a.hits.length;
+  return a.gcd && !a.comboFrom && !a.cost.length && !a.requires.length && !a.grant.length && !a.gain.length && !a.dot && !a.hits.length && !a.when.length && a.cd < 0;
 }
 
 /** Not an action that only makes sense on more enemies than there are. */
@@ -231,69 +231,216 @@ interface Worth {
   resource: number[];
   /** Potency of having each status, by the stacks it has (index 0: a status without stacks). */
   status: number[][];
+  /** Potency of standing in a combo after each action, by action id: what its next steps will add. */
+  combo: Map<number, number>;
   /** About what the job deals in potency a second. */
   pps: number;
 }
 
-/** The potency an average weaponskill of the job's plain combo deals: what a better one replaces. */
-function fillerPotency(job: RotationJob): number {
-  const plain = job.actions.filter((a) => a.gcd && !a.utility && !a.cost.length && !a.requires.length && a.targets !== "all" && (a.comboStarter || a.comboFrom));
-  if (!plain.length) {
-    return 0;
+/**
+ * What a global cooldown is worth when nothing special is up: the potency a weaponskill of the
+ * job's basic cycle averages, counting what the combo brings with it. A Paladin's combo grants
+ * three Atonement weaponskills and an instant Holy Spirit, a Warrior's fills the gauge for
+ * Fell Cleave: those are part of the cycle, and their potency and global cooldowns are in.
+ * Anything a weaponskill deals over this is what choosing it adds.
+ */
+function fillerPotency(job: RotationJob, cfg?: SimConfig): number {
+  const one = !cfg || cfg.targets <= 1;
+  const fits = (a: RotationAction) => !a.utility && (!one || a.targets !== "all");
+  const weaponskills = job.actions.filter((a) => a.gcd && fits(a));
+  // what a status granted by the cycle adds: the weaponskill it allows, and what that one grants
+  const fromStatus = (status: number, depth: number): [number, number] => {
+    if (depth <= 0) {
+      return [0, 0];
+    }
+    for (const a of weaponskills) {
+      const variant = a.when.find((v) => v.status === status);
+      const spends = a.consume.includes(status) && a.requires.some((r) => r.status === status && !r.not);
+      if (variant?.potency || spends) {
+        let [potency, count] = [variant?.potency ?? a.potency, 1];
+        for (const g of a.grant) {
+          const [p, n] = fromStatus(g.status, depth - 1);
+          potency += p;
+          count += n;
+        }
+        return [potency, count];
+      }
+    }
+    // an ability it allows is extra potency in the same global cooldown
+    const ability = job.actions.find((a) => !a.gcd && fits(a) && a.consume.includes(status));
+    return [ability ? ability.potency : 0, 0];
+  };
+  let best = 0;
+  for (const starter of weaponskills) {
+    if (!starter.comboStarter || starter.comboFrom || job.chainKeeps[starter.chain] || starter.cd >= 0 || starter.cost.length || starter.requires.length) {
+      continue;
+    }
+    let potency = starter.potency;
+    let count = 1;
+    let at = starter;
+    for (let steps = 0; steps < 6; steps++) {
+      const next = weaponskills.filter((a) => a.comboFrom === at.id).sort((x, y) => y.comboPotency - x.comboPotency)[0];
+      if (!next) {
+        break;
+      }
+      potency += next.comboPotency;
+      count++;
+      for (const g of [...next.grant, ...next.comboGrant]) {
+        if (!g.extend && !g.addStack) {
+          const [p, n] = fromStatus(g.status, 4);
+          potency += p;
+          count += n;
+        }
+      }
+      for (const g of [...next.gain, ...next.comboGain]) {
+        // the gauge it fills pays for the weaponskill that can always spend it
+        const spender = weaponskills
+          .filter((a) => a.cd < 0 && !a.requires.some((r) => !r.not) && a.cost.some((c) => c.resource === g.resource))
+          .sort((x, y) => y.potency - x.potency)[0];
+        if (spender) {
+          const uses = g.amount / spender.cost.find((c) => c.resource === g.resource).amount;
+          const granted = spender.grant.reduce((sum, grant) => sum + fromStatus(grant.status, 2)[0], 0);
+          potency += uses * (spender.potency + granted);
+          count += uses;
+        }
+      }
+      at = next;
+    }
+    best = Math.max(best, potency / count);
   }
-  return plain.reduce((sum, a) => sum + (a.comboFrom ? a.comboPotency : a.potency), 0) / plain.length;
+  return best;
 }
 
 function worthOf(job: RotationJob, cfg: SimConfig): Worth {
-  const filler = fillerPotency(job);
+  const filler = fillerPotency(job, cfg);
   const enemies = cfg.targets;
-  // what using an action is worth over doing without it
-  const value = (a: RotationAction) => {
-    const potency = Math.max(a.potency, a.comboPotency) * targetFactor(a.targets, enemies);
-    return a.gcd ? Math.max(0, potency - filler) : potency;
+  const usable = job.actions.filter((a) => !a.utility && worthUsing(a, job, cfg));
+  // a hit that is always critical or direct, in the potency of an ordinary one
+  const sure = (critical: boolean, direct: boolean) => hitFactor(cfg.scale, 0, 0, critical, direct) / cfg.baseHit;
+  /** What an action deals, all its hits: over an ordinary weaponskill when it takes the place of one. */
+  const dealt = (a: RotationAction, potency: number, critical: boolean, direct: boolean) => {
+    const later = (a.dot ? a.dot.potency * Math.floor(a.dot.duration / 3) : 0) + a.hits.reduce((sum, h) => sum + h.potency * targetFactor(h.targets, enemies), 0);
+    const all = potency * targetFactor(a.targets, enemies) * sure(critical, direct) + later * targetFactor(a.dot ? a.targets : undefined, enemies);
+    return a.gcd ? all - filler : all;
   };
-  const resource = job.resources.map((r) => {
-    let best = 0;
-    for (const a of job.actions) {
-      const cost = a.cost.find((c) => c.resource === r.index);
-      if (cost && !a.utility && worthUsing(a, job, cfg)) {
-        best = Math.max(best, value(a) / cost.amount);
-      }
+  const own = (a: RotationAction) => dealt(a, a.potency, a.critical, a.direct);
+
+  // A point of gauge is worth what the action that can always spend it makes of it: one with no
+  // recast of its own and no status to wait for. The others are worth more than their cost.
+  const resource = job.resources.map(() => 0);
+  const statusWorth = (index: number, stacks: number, depth: number): number => {
+    if (depth <= 0) {
+      return 0;
     }
-    return best;
-  });
-  const status = job.statuses.map((s) => {
-    // what the action that spends the status at `stacks` stacks is worth
-    const spent = (stacks: number) => {
+    const def = job.statuses[index];
+    const one = (at: number) => {
       let best = 0;
-      for (const a of job.actions) {
-        if (a.utility || !worthUsing(a, job, cfg)) {
-          continue;
+      for (const a of usable) {
+        const need = a.requires.find((r) => r.status === index && !r.not);
+        if (need && (!need.stacks || need.stacks === at) && a.consume.includes(index)) {
+          best = Math.max(best, net(a, depth - 1));
         }
-        const need = a.requires.find((r) => r.status === s.index);
-        if (need && (!need.stacks || need.stacks === stacks) && a.consume.includes(s.index)) {
-          best = Math.max(best, value(a));
+        // a status that makes an action better is worth the difference; one that makes it free, the cost too
+        const variant = a.when.find((v) => v.status === index && !v.keep);
+        if (variant) {
+          const better = dealt(a, variant.potency ?? a.potency, a.critical || !!variant.critical, a.direct || !!variant.direct);
+          const free = variant.free ? a.cost.reduce((sum, c) => sum + c.amount * resource[c.resource], 0) : 0;
+          // an action that could not be used without the status (it needs another one) is worth all of it
+          best = Math.max(best, better - Math.max(0, own(a)) * (a.requires.some((r) => !r.not) ? 0 : 1) + free);
         }
         // a status that pays a cost is worth what it saves
         for (const c of a.cost) {
-          if (c.freeWith === s.index) {
+          if (c.freeWith === index) {
             best = Math.max(best, c.amount * resource[c.resource]);
           }
         }
       }
-      for (const g of s.onGcdGain) {
+      for (const g of def.onGcdGain) {
         best += g.amount * resource[g.resource];
       }
       return best;
     };
-    const byStacks = [spent(0)];
-    for (let stacks = 1; stacks <= (s.stacks || 0); stacks++) {
-      byStacks.push(byStacks[stacks - 1] * (stacks > 1 ? 1 : 0) + spent(stacks));
+    if (!def.stacks) {
+      return one(0);
+    }
+    let total = 0;
+    for (let at = 1; at <= stacks; at++) {
+      total += one(at);
+    }
+    return total;
+  };
+  /** What using an action adds beyond the weaponskill it takes the place of: damage, gauge, statuses, less its cost. */
+  const net = (a: RotationAction, depth: number): number => {
+    let value = own(a);
+    for (const g of a.gain) {
+      value += g.amount * resource[g.resource];
+    }
+    for (const g of a.grant) {
+      if (!g.extend && !g.addStack) {
+        value += statusWorth(g.status, job.statuses[g.status].stacks || 0, depth);
+      }
+    }
+    for (const c of a.cost) {
+      value -= c.amount * resource[c.resource];
+    }
+    return value;
+  };
+  for (let pass = 0; pass < 2; pass++) {
+    job.resources.forEach((r, index) => {
+      const spenders = usable.filter((a) => a.cost.some((c) => c.resource === index) && !a.requires.some((q) => !q.not));
+      const always = spenders.filter((a) => a.cd < 0);
+      let best = 0;
+      for (const a of always.length ? always : spenders) {
+        const cost = a.cost.find((c) => c.resource === index);
+        const granted = a.grant.reduce((sum, g) => sum + (g.extend || g.addStack ? 0 : statusWorth(g.status, job.statuses[g.status].stacks || 0, 2)), 0);
+        best = Math.max(best, (own(a) + granted) / cost.amount);
+      }
+      resource[index] = Math.max(0, best);
+    });
+  }
+
+  const status = job.statuses.map((def, index) => {
+    const byStacks = [Math.max(0, statusWorth(index, 0, 4))];
+    for (let stacks = 1; stacks <= (def.stacks || 0); stacks++) {
+      byStacks.push(Math.max(0, statusWorth(index, stacks, 4)));
     }
     return byStacks;
   });
+
+  // standing in a combo is worth what its next steps add over ordinary weaponskills
+  const combo = new Map<number, number>();
+  const comboWorth = (id: number, depth: number): number => {
+    if (depth <= 0) {
+      return 0;
+    }
+    let best = 0;
+    for (const next of usable) {
+      if (next.comboFrom !== id) {
+        continue;
+      }
+      let value = dealt(next, next.comboPotency, next.critical, next.direct) + comboWorth(next.id, depth - 1);
+      for (const g of [...next.gain, ...next.comboGain]) {
+        value += g.amount * resource[g.resource];
+      }
+      for (const g of [...next.grant, ...next.comboGrant]) {
+        if (!g.extend && !g.addStack) {
+          value += statusWorth(g.status, job.statuses[g.status].stacks || 0, 3);
+        }
+      }
+      for (const c of next.cost) {
+        value -= c.amount * resource[c.resource];
+      }
+      best = Math.max(best, value);
+    }
+    return best;
+  };
+  for (const a of usable) {
+    if (a.comboStarter) {
+      combo.set(a.id, Math.max(0, comboWorth(a.id, 5)));
+    }
+  }
   // weaponskills are about 60% of a job's damage; abilities and auto-attacks the rest
-  return { resource, status, pps: (filler / scaledTime(cfg, 2.5)) * 2.5 };
+  return { resource, status, combo, pps: (filler / scaledTime(cfg, 2.5)) * 2.5 };
 }
 
 /** How much more a hit at `at` deals than a plain one, from the party's buffs. */
@@ -318,6 +465,11 @@ function held(sim: Sim, worth: Worth): number {
   for (let i = 0; i < s.until.length; i++) {
     if (s.until[i] > at) {
       potency += worth.status[i][Math.min(s.stacks[i], worth.status[i].length - 1)];
+    }
+  }
+  for (let chain = 0; chain < s.combo.length; chain++) {
+    if (s.combo[chain] && s.comboUntil[chain] > at) {
+      potency += worth.combo.get(s.combo[chain]) || 0;
     }
   }
   // a status that raises damage is worth what it adds to the next half minute
@@ -357,7 +509,7 @@ function stateKey(s: SimState): string {
     s.stacks.join(","),
     s.cdEnd.map((v) => (v === -Infinity ? "" : v.toFixed(2))).join(","),
     s.until.map((v) => (v === -Infinity ? "" : v === Infinity ? "i" : v.toFixed(1))).join(","),
-    s.combo,
+    s.combo.join(","),
   ].join("|");
 }
 
@@ -382,42 +534,115 @@ export function fill(job: RotationJob, doc: RotationDoc, options: FillOptions): 
     return { doc, added: 0 };
   }
 
-  const withAdded = (added: RotationStep[]): RotationDoc =>
-    opener
-      ? withSteps(doc, [...doc.steps.slice(0, loopStart), ...added, ...doc.steps.slice(loopStart)], loopStart + added.length)
-      : withSteps(doc, [...doc.steps, ...added], hasLoop ? loopStart : doc.steps.length);
 
-  const candidates = search(job, cfg, start, target, options.beam ?? 24);
-  if (!opener && !hasLoop) {
+  const lines = search(job, cfg, start, target, options.beam ?? 24);
+  // each candidate: what joins the opener, and what joins the part that is filled
+  const candidates: { before: RotationStep[]; added: RotationStep[] }[] = lines.map((added) => ({ before: [], added }));
+  const withAdded = (c: { before: RotationStep[]; added: RotationStep[] }): RotationDoc =>
+    opener
+      ? withSteps(doc, [...doc.steps.slice(0, loopStart), ...c.added, ...doc.steps.slice(loopStart)], loopStart + c.added.length)
+      : hasLoop
+        ? withSteps(doc, [...doc.steps, ...c.added], loopStart)
+        : withSteps(doc, [...doc.steps, ...c.before, ...c.added], doc.steps.length + c.before.length);
+  if (!opener && !hasLoop && lines.length) {
     // A loop is first played from where the opener leaves off, then from where it leaves off
-    // itself, with other gauges and recasts. Search again from there: a loop found for the
-    // state it repeats in often does better over the fight than one found for its first pass.
-    let previous = candidates[0];
-    for (let round = 0; round < 2 && previous; round++) {
+    // itself, with other gauges and recasts: what works once may not repeat. So the search goes
+    // on from the end of each pass it found. A later pass is tried as the loop by itself, and
+    // with the passes before it as the end of the opener, which is how a rotation usually is:
+    // an opener, a first cycle of its own, then what repeats.
+    const length = target - from;
+    const passes = [lines[0]];
+    for (let round = 0; round < 3; round++) {
       const again = newSim(cfg, false);
-      playOnce(again, withAdded(previous));
-      const length = Math.max(0, again.state.gcdAt, again.state.free) - from;
+      playOnce(again, withSteps(doc, [...doc.steps, ...passes.flat()], doc.steps.length));
       const next = search(job, cfg, again, Math.max(0, again.state.gcdAt, again.state.free) + length - EPS, options.beam ?? 24);
-      candidates.push(...next.slice(0, 4));
-      previous = next[0];
+      if (!next.length) {
+        break;
+      }
+      candidates.push({ before: [], added: next[0] });
+      candidates.push({ before: passes.flat(), added: next[0] });
+      passes.push(next[0]);
     }
   }
 
-  // the best lines are close: the one that does best over the whole fight wins
+  // A loop must repeat, whatever the length of this fight: it is judged over four passes of it.
+  const judge = !opener && !hasLoop
+    ? buildConfig(job, { ...doc.settings, fight: Math.min(1800, Math.max(cfg.fight, target + 4 * (target - from))) })
+    : cfg;
+  // the best lines are close: the one that does best over the whole fight wins; of loops that
+  // repeat as well as each other, the one that leaves the opener shortest
   let best: RotationDoc | null = null;
   let bestScore: Score | null = null;
-  for (const added of candidates) {
-    const candidate = withAdded(added);
-    const s = evaluate(candidate, cfg);
-    if (!bestScore || better(s, bestScore)) {
-      best = candidate;
-      bestScore = s;
+  let bestBefore = 0;
+  for (const candidate of candidates) {
+    const made = withAdded(candidate);
+    const score = evaluate(made, judge);
+    const shorter = candidate.before.length < bestBefore;
+    if (!bestScore || score.errors < bestScore.errors || (score.errors === bestScore.errors && (shorter || (candidate.before.length === bestBefore && score.damage > bestScore.damage)))) {
+      best = made;
+      bestScore = score;
+      bestBefore = candidate.before.length;
     }
+  }
+  if (best && bestScore.errors) {
+    // a loop found for its first pass may ask for an ability a moment too early in a later one
+    best = repaired(job, judge, best, opener ? loopStart : doc.steps.length);
+  }
+  if (best) {
+    bestScore = evaluate(best, cfg);
   }
   if (best && !opener) {
     best = withLoopPotion(job, cfg, best, bestScore);
   }
   return best ? { doc: best, added: best.steps.length - doc.steps.length } : { doc, added: 0 };
+}
+
+/**
+ * The rotation with the steps that cannot be used put right: each one moved a few places, or
+ * taken out when no place works. Only the steps from `from` on are touched: the ones Fill added.
+ */
+function repaired(job: RotationJob, cfg: SimConfig, doc: RotationDoc, from: number): RotationDoc {
+  let best = doc;
+  let bestScore: Score = evaluate(best, cfg);
+  for (let round = 0; round < 60 && bestScore.errors; round++) {
+    const sim = newSim(cfg, true);
+    run(sim, best);
+    const failed = sim.log.placed.find((p) => !p.ok && !p.skipped && p.part !== "prepull" && p.index >= from);
+    if (!failed) {
+      break;
+    }
+    const i = failed.index;
+    const [low, high] = i < best.loopStart ? [from, best.loopStart] : [Math.max(from, best.loopStart), best.steps.length];
+    let next: RotationDoc | null = null;
+    let nextScore = bestScore;
+    for (let to = Math.max(low, i - 5); to < Math.min(high, i + 6); to++) {
+      if (to === i) {
+        continue;
+      }
+      const steps = best.steps.slice();
+      steps.splice(i, 1);
+      steps.splice(to, 0, best.steps[i]);
+      const candidate = withSteps(best, steps, best.loopStart);
+      const score = evaluate(candidate, cfg, nextScore.errors);
+      if (better(score, nextScore)) {
+        next = candidate;
+        nextScore = score;
+      }
+    }
+    if (!next) {
+      // nowhere it works: the rotation does without it
+      const steps = best.steps.slice();
+      steps.splice(i, 1);
+      next = withSteps(best, steps, best.loopStart - (i < best.loopStart ? 1 : 0));
+      nextScore = evaluate(next, cfg);
+      if (nextScore.errors >= bestScore.errors) {
+        break;
+      }
+    }
+    best = next;
+    bestScore = nextScore;
+  }
+  return best;
 }
 
 /**
@@ -561,18 +786,22 @@ function loopStartTime(cfg: SimConfig, doc: RotationDoc, loopStart: number): num
   return Math.max(0, sim.state.gcdAt, sim.state.free);
 }
 
-/** The weaponskills worth trying next: one that continues the combo in progress, not one that breaks it. */
+/** The weaponskills worth trying next: one that continues a combo in progress, not one that breaks it. */
 function usableWeaponskills(sim: Sim, weaponskills: RotationAction[]): RotationAction[] {
   const s = sim.state;
-  const inCombo = s.combo && weaponskills.some((a) => a.comboFrom === s.combo);
+  const keeps = sim.cfg.job.chainKeeps;
+  // a combo is in progress when an action could continue it
+  const open = (chain: number) => !!s.combo[chain] && weaponskills.some((a) => a.chain === chain && a.comboFrom === s.combo[chain]);
+  const ordinaryOpen = s.combo.some((_, chain) => !keeps[chain] && open(chain));
   return weaponskills.filter((a) => {
     if (a.comboFrom) {
-      return a.comboFrom === s.combo;
+      return a.comboFrom === s.combo[a.chain];
     }
     if (a.comboStarter) {
-      return !inCombo;
+      // not while its own combo is under way, nor (unless it leaves combos alone) another one
+      return !open(a.chain) && (a.preservesCombo || !ordinaryOpen);
     }
     // a plain weaponskill that would break the combo in progress
-    return a.preservesCombo || !inCombo;
+    return a.preservesCombo || !ordinaryOpen;
   });
 }

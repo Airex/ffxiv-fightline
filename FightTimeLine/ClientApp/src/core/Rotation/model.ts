@@ -25,6 +25,8 @@ export interface RawAction {
   comboFrom: number;
   /** Actions with the same group share a recast. 58 is the global cooldown. */
   group: number;
+  /** A weaponskill with a recast of its own is in two groups: its own, and here the global cooldown's. */
+  group2: number;
   charges: number;
   /** False for an action the game swaps in for another (Scarlet Delirium for Bloodspiller). */
   player: boolean;
@@ -81,6 +83,8 @@ export interface ResourceDef {
   regen?: { every: number; amount: number; before: number };
   /** A step of its chart: 10 for a gauge shown in tens. */
   step?: number;
+  /** While this status is up the gauge holds more: Bloodfest and the Powder Gauge. */
+  maxWith?: { status: string; max: number };
 }
 
 export interface Gain {
@@ -105,6 +109,10 @@ export interface StatusDef {
   upkeep?: boolean;
   /** The potion's status: the main stat bonus of the potion in the settings. */
   potion?: boolean;
+  /** It ends when the next weaponskill or spell is used: Ready to Rip. */
+  endsOnGcd?: boolean;
+  /** Granted a stack at a time: with all its stacks it turns into this status. */
+  full?: string;
 }
 
 export interface Requirement {
@@ -112,6 +120,8 @@ export interface Requirement {
   status?: string;
   /** ...with exactly this many stacks. */
   stacks?: number;
+  /** The status must not be active: the game shows another action in its place then. */
+  not?: boolean;
 }
 
 export interface Cost {
@@ -127,6 +137,27 @@ export interface Grant {
   delay?: number;
   /** The step option that must be on for it to happen. */
   option?: string;
+  /** Only when this status was up as the action was used. */
+  whenStatus?: string;
+  /** Adds one stack to the status instead of granting it whole. */
+  addStack?: boolean;
+  /** Only prolongs the status by this many seconds, and only if it is up. */
+  extend?: number;
+}
+
+/** What an action is while a status is up: Holy Spirit under Divine Might. The first that applies counts. */
+export interface Variant {
+  status: string;
+  potency?: number;
+  /** No cast time. */
+  instant?: boolean;
+  /** No cost. */
+  free?: boolean;
+  /** Always a critical hit, a direct hit. */
+  critical?: boolean;
+  direct?: boolean;
+  /** The status is not spent by it; else it loses a stack, or ends. */
+  keep?: boolean;
 }
 
 /** A hit that lands later than the use: a pet's attack. */
@@ -156,8 +187,15 @@ export interface StepOptionDef {
 export interface ActionSpec {
   id: number;
   potency?: number;
-  /** Potency when it continues its combo, and what it gains then. */
-  combo?: { potency: number; gain?: Gain[] };
+  /** Potency when it continues its combo, and what it gains and grants then. */
+  combo?: { potency: number; gain?: Gain[]; grant?: Grant[] };
+  /** What it is while a status is up. */
+  when?: Variant[];
+  /** Always a critical hit, a direct hit. */
+  critical?: boolean;
+  direct?: boolean;
+  /** Recasts of other actions it shortens. */
+  reduce?: { action: number; seconds: number }[];
   /** Hits every enemy for the same ("all"), or the others for this many percent less. */
   targets?: "all" | number;
   requires?: Requirement[];
@@ -214,7 +252,10 @@ export interface RotationAction {
   kind: ActionKind;
   /** On the global cooldown. */
   gcd: boolean;
+  /** Its own recast, for an action with one (`cd` >= 0). */
   recast: number;
+  /** Seconds of global cooldown it starts, before speed: 0 for an ability. */
+  global: number;
   cast: number;
   /** At least 1. */
   charges: number;
@@ -225,16 +266,26 @@ export interface RotationAction {
   comboFrom: number;
   comboPotency: number;
   comboGain: { resource: number; amount: number }[];
+  comboGrant: CompiledGrant[];
   /** Another action continues a combo from it. */
   comboStarter: boolean;
   preservesCombo: boolean;
+  /** The combo it is part of, -1 for none: a job can have several going at once. */
+  chain: number;
+  /** It can only be used as the next step of its combo: an action the game swaps in. */
+  mustCombo: boolean;
+  when: { status: number; potency?: number; instant?: boolean; free?: boolean; critical?: boolean; direct?: boolean; keep?: boolean }[];
+  critical: boolean;
+  direct: boolean;
+  /** Recast groups it shortens. */
+  reduce: { cd: number; seconds: number }[];
   targets?: "all" | number;
   /** It hits the boss: it waits while the boss cannot be targeted. */
   needsTarget: boolean;
-  requires: { status: number; stacks: number }[];
+  requires: { status: number; stacks: number; not: boolean }[];
   cost: { resource: number; amount: number; freeWith: number }[];
   gain: { resource: number; amount: number }[];
-  grant: { status: number; delay: number; option?: string }[];
+  grant: CompiledGrant[];
   consume: number[];
   hits: DelayedHit[];
   pet: boolean;
@@ -244,14 +295,29 @@ export interface RotationAction {
   spec: ActionSpec;
 }
 
+/** A grant with its statuses looked up. */
+export interface CompiledGrant {
+  status: number;
+  delay: number;
+  option?: string;
+  /** -1 for none. */
+  whenStatus: number;
+  addStack: boolean;
+  extend: number;
+}
+
 export interface RotationStatus extends StatusDef {
   index: number;
   name: Translation;
   onGcdGain: { resource: number; amount: number }[];
+  /** The status it turns into with all its stacks, -1 for none. */
+  fullIndex: number;
 }
 
 export interface RotationResource extends ResourceDef {
   index: number;
+  /** The status that raises its maximum, -1 for none. */
+  maxStatus: number;
 }
 
 export interface RotationJob {
@@ -264,6 +330,8 @@ export interface RotationJob {
   resources: RotationResource[];
   /** Number of recast groups. */
   groups: number;
+  /** For each combo of the job: true when using it leaves the other combos as they are. */
+  chainKeeps: boolean[];
   potions: RawPotion[];
 }
 
