@@ -15,8 +15,8 @@ import { CASTER_MP, TANK_ROLE_ACTIONS, tankStats } from "./roles";
    - Salted Earth is on the ground: each of its ticks takes the buffs of that moment.
   From logs (FFLogs, 4 kills of The Tyrant, 28 casts, 2026-12): Salted Earth's status (749), which
   Salt and Darkness needs, comes 0.75 to 0.76 s after the cast and lasts 14.96 to 15.00 s. It is
-  granted 0.76 s after the use for 15 s, so the patch ends 15.76 s after it. Its ticks are counted
-  from the use, as for any damage over time.
+  granted 0.76 s after the use for 15 s, so the patch ends 15.76 s after it. Its ticks start with
+  it, 0.76 s after the use (`DotDef.delay`).
   The Blackest Night gives Dark Arts when its shield breaks. When that happens depends on the
   boss, so a step says whether it breaks, and Dark Arts then comes 2 s after the use.
 */
@@ -164,8 +164,8 @@ export const DRK: JobDef = {
     {
       id: 3639, // Salted Earth
       targets: "all",
-      dot: { potency: 50, duration: 15, ground: true },
-      // the patch is there a moment after the use (see the header)
+      dot: { potency: 50, duration: 15, ground: true, delay: SALTED_EARTH_AFTER },
+      // the patch is there a moment after the use, and its ticks with it (see the header)
       grant: [{ status: "saltedEarth", delay: SALTED_EARTH_AFTER }],
     },
     { id: 25755, potency: 500, targets: 25, requires: [{ status: "saltedEarth" }] }, // Salt and Darkness

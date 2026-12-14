@@ -493,7 +493,7 @@ interface Worth {
    * nothing while none of them comes back before it ends. Null: something can always use it.
    */
   gate: ({ cd: number; back: number }[] | null)[];
-  /** Potency of each follow-up that is ready: what the action that needs it adds. */
+  /** Potency of each follow-up that is ready, for each use left of it: what the least of the actions that need it adds. */
   ready: number[];
   /**
    * For a status whose use takes a gauge that only exists under it (Enshrouded: Communio takes a
@@ -1032,7 +1032,13 @@ function worthOf(job: RotationJob, cfg: SimConfig): Worth {
     // (not one without a recast of its own, used as soon as its cost is there: no timer says when it is back)
     job.onRecast.map((id) => job.byId.get(id)).filter((a) => a.cd >= 0 && a.grant.some((g) => g.status === index && !g.extend && !g.addStack)).map((a) => a.cd)
   );
-  const ready = job.ready.map((_, index) => Math.max(0, ...usable.filter((a) => a.needsReady === index).map((a) => net(a, 3))));
+  // A follow-up several actions share (a Coil's two Bites, either one of which may take the last use
+  // left) is worth what the least of them adds: what Twinfang Bite adds counts the venom it grants
+  // Twinblood Bite, and with one use left after it that is more than the Twinblood Bite it leaves gives.
+  const ready = job.ready.map((_, index) => {
+    const nets = usable.filter((a) => a.needsReady === index).map((a) => net(a, 3));
+    return nets.length ? Math.max(0, Math.min(...nets)) : 0;
+  });
   const spendable = job.statuses.map((def, index) => {
     const users = usable.filter((a) => a.consume.includes(index) && a.requires.some((r) => r.statuses.includes(index) && !r.not));
     return def.stacks && def.weaponskillPotency && users.length && users.every((a) => a.gcd) ? Math.min(...users.map((a) => a.global)) : 0;

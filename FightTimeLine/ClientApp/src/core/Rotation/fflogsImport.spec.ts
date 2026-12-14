@@ -135,6 +135,18 @@ describe("rotation import from an FFLogs log", () => {
       expect(result.skipped).toEqual([]);
     });
 
+    it("makes one step of a press the log has twice, the second time by another id of the same name", () => {
+      // Star Prism, Pneuma, Quadruple Technical Finish: a second cast of another id, 0.5 to 1.3 s after
+      const result = importRotation(source([cast(0.5, A.hardSlash), cast(1.3, 123456, {}, "Hard Slash"), cast(3, A.syphon)]));
+      expect(result.doc.steps).toEqual(fromLog([{ a: A.hardSlash, t: 0.5 }, { a: A.syphon, t: 3 }]));
+      expect(result.skipped).toEqual([]);
+      // later than 1.5 s, or after a cast by an id the model does not have: a press of its own, taken by its name
+      const later = importRotation(source([cast(0.5, A.hardSlash), cast(2.1, 123456, {}, "Hard Slash")]));
+      expect(later.doc.steps).toEqual(fromLog([{ a: A.hardSlash, t: 0.5 }, { a: A.hardSlash, t: 2.1 }]));
+      const byName = importRotation(source([cast(0.5, 123456, {}, "Hard Slash"), cast(1.3, 123457, {}, "Hard Slash")]));
+      expect(byName.doc.steps).toEqual(fromLog([{ a: A.hardSlash, t: 0.5 }, { a: A.hardSlash, t: 1.3 }]));
+    });
+
     it("finds the potion by its cast, or by the Medicated status it gives", () => {
       const potion = job.potions[0];
       // Medicated comes about 0.6 s after the cast: the step is held to the cast
@@ -264,6 +276,56 @@ describe("rotation import from an FFLogs log", () => {
         expect(estimate.placed.filter((p) => p.overruled).map((p) => [p.action.id, p.overruled.code])).toEqual([[raiton, "notReady"]]);
         // a later Raiton finds its charge with the start of the estimate: it stays
         expect(log(25).doc.prepull).toEqual(fromLog([{ a: suiton, at: -1.05 }]));
+      });
+    });
+
+    describe("what the job's opener does before the pull, which a step of the log needs", () => {
+      const CLOSED_POSITION = 16006;
+      const STANDARD_STEP = 15997;
+      const DOUBLE_STANDARD_FINISH = 16192;
+      const CASCADE = 15989;
+
+      it("adds the opener's steps before the pull up to the one that gives the status: a Dancer's Standard Step", async () => {
+        const dancer = await loadRotationJob("DNC");
+        const opener = dancer.def.openers[0].prepull;
+        expect(opener.slice(0, 2)).toEqual([{ a: CLOSED_POSITION, at: -16 }, { a: STANDARD_STEP, at: -15 }]);
+        const result = importRotation({
+          ...source([cast(0, DOUBLE_STANDARD_FINISH), cast(1.6, CASCADE), cast(4.1, CASCADE)]),
+          report: report(120, { player: "Dancer" }), job: dancer,
+        });
+        // up to Standard Step, at the opener's times: not its Peloton nor its potion
+        expect(result.doc.prepull).toEqual(fromLog([{ a: CLOSED_POSITION, at: -16 }, { a: STANDARD_STEP, at: -15 }]));
+        expect(simulate(dancer, result.doc).placed.filter((p) => p.overruled)).toEqual([]);
+        // the log gives it itself: nothing is added
+        const danced = importRotation({
+          ...source([cast(-15, STANDARD_STEP), cast(0, DOUBLE_STANDARD_FINISH), cast(1.6, CASCADE)]),
+          report: report(120, { player: "Dancer" }), job: dancer,
+        });
+        expect(danced.doc.prepull).toEqual(fromLog([{ a: STANDARD_STEP, at: -15 }]));
+      });
+
+      it("adds a Samurai's Meikyo Shisui, which grants the Tendo that Tendo Setsugekka needs, before the log's own steps there", async () => {
+        const samurai = await loadRotationJob("SAM");
+        const [meikyo, gekko, kasha, yukikaze, tendoSetsugekka] = [7499, 7481, 7482, 7480, 36966];
+        const potion = potionCast(samurai.potions[0].id);
+        const result = importRotation({
+          ...source([cast(-1, potion), cast(0.5, gekko), cast(2.6, kasha), cast(4.7, yukikaze), begin(6.8, tendoSetsugekka), cast(8.1, tendoSetsugekka)]),
+          report: report(120, { player: "Samurai" }), job: samurai,
+        });
+        expect(result.doc.prepull).toEqual(fromLog([{ a: meikyo, at: -14 }, { a: POTION, at: -1 }]));
+        expect(simulate(samurai, result.doc).placed.filter((p) => p.overruled)).toEqual([]);
+      });
+
+      it("adds nothing when no opener gives it before the pull: a Reaper's Soulsow", async () => {
+        const reaper = await loadRotationJob("RPR");
+        const [soulsow, harvestMoon, slice] = [24387, 24388, 24373];
+        expect(reaper.def.openers.some((o) => o.prepull.some((s) => s.a === soulsow))).toBe(false);
+        const result = importRotation({
+          ...source([cast(0.5, slice), cast(3, harvestMoon)]),
+          report: report(120, { player: "Reaper" }), job: reaper,
+        });
+        expect(result.doc.prepull).toEqual([]);
+        expect(simulate(reaper, result.doc).placed.filter((p) => p.overruled).map((p) => p.overruled.code)).toEqual(["status"]);
       });
     });
 

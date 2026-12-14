@@ -3,7 +3,7 @@ import { jobOfFFLogsType } from "../FFLogsJobs";
 import { gcdTime, speedForGcd } from "./formulas";
 import { emptyRotation, PartyBuffSetting, POTION, PrepullStep, RotationAction, RotationDoc, RotationJob, RotationStats, RotationStep } from "./model";
 import { CLOSED_POSITION, ENDING, ownBuffs, PARTY_BUFFS, PartyBuffDef } from "./partyBuffs";
-import { buildConfig, simulate } from "./simulate";
+import { buildConfig, simulate, sortedPrepull } from "./simulate";
 import { cleanRotation, MAX_FIGHT, MAX_PREPULL, MAX_PREPULL_TIME, MAX_STEPS, MIN_FIGHT } from "./storage";
 import potionData from "./data/potions.json";
 
@@ -23,6 +23,9 @@ import potionData from "./data/potions.json";
    - The potion's cast has the id `ITEM_BASE` + the item's id, and `HQ` more for high quality. The
      player's Medicated status (`STATUS_BASE` + 49) comes about 0.6 s after it, and stands for a
      potion only when no cast of one came just before.
+   - Some actions log a second cast of another id with the same name, 0.5 to 1.3 s after the first:
+     Horoscope (16557, then 16558), Pneuma (24318, then 27524), Star Prism (34681, then 34682),
+     Quadruple Technical Finish (16196, then 33218). It is the same press (`SECOND_EVENT`).
   Not seen yet: a targetability event (The Tyrant has none), read as naming the enemy as its
   source, else as its target.
 */
@@ -47,6 +50,11 @@ const CAST_WINDOW = 10;
 const POTION_BEFORE = -1.5;
 /** The seconds between the starts tried for a step begun before the pull, earlier than its end tells (`startForRecast`). */
 const PREPULL_GRID = 0.05;
+/**
+ * How long after a cast of an action of the model a cast of another id with its name is the second
+ * event of that one press (`secondEvent`). Seen on live logs: 0.5 to 1.3 s after it.
+ */
+const SECOND_EVENT = 1.5;
 
 /** What the note after an import tells. */
 export interface RotationImport {
@@ -139,6 +147,22 @@ export function importRotation(source: RotationImportSource): RotationImport {
   }
   const actionOf = (id: number, name: string): RotationAction | undefined =>
     job.byId.get(id) ?? (id > 0 && name ? byName.get(name.toLowerCase()) ?? undefined : undefined);
+  // when each action of the model was last cast by its own id
+  const ownCastAt = new Map<number, number>();
+  /**
+   * The cast is the second event of a press the log has already (`SECOND_EVENT`): an id the model
+   * does not have, named as an action of the model that was cast by its own id just before. It
+   * makes no step, and is not counted as left out.
+   */
+  const secondEvent = (id: number, name: string, at: number): boolean => {
+    if (job.byId.has(id)) {
+      ownCastAt.set(id, at);
+      return false;
+    }
+    const named = id > 0 && name ? byName.get(name.toLowerCase()) : undefined;
+    const last = named ? ownCastAt.get(named.id) : undefined;
+    return last !== undefined && at - last <= SECOND_EVENT + 1e-6;
+  };
 
   const found: Found[] = [];
   const skipped = new Map<number, { id: number; name: string; count: number }>();
@@ -167,6 +191,9 @@ export function importRotation(source: RotationImportSource): RotationImport {
       medicatedAt.push(at);
     } else if (e.type === "cast") {
       if (AUTO_ATTACKS.has(id)) {
+        continue;
+      }
+      if (secondEvent(id, name, at)) {
         continue;
       }
       const opening = first;
@@ -268,6 +295,8 @@ export function importRotation(source: RotationImportSource): RotationImport {
     const at = startForRecast(job, doc, cut);
     doc = { ...doc, prepull: doc.prepull.map((s, i) => (i === cut ? { ...s, at } : s)) };
   }
+  // what the job's opener does before the pull, where a step of the log needs it
+  doc = withOpenerBefore(job, doc);
   doc = cleanRotation(doc, job);
   return {
     doc,
@@ -362,6 +391,57 @@ function startForRecast(job: RotationJob, doc: RotationDoc, index: number): numb
     }
   }
   return atStep(early);
+}
+
+/**
+ * The rotation with what the job's opener does before the pull added there, where a step of the log
+ * needs it: FFLogs sends nothing from before the pull, so a status granted then is not in the log
+ * (a Dancer's Standard Step danced before the pull, which Double Standard Finish at the pull needs; a
+ * Samurai's Meikyo Shisui, which grants the Tendo that Tendo Setsugekka needs). For each status, or follow-up an action
+ * readies, that a step of the log needs and that nothing earlier in the log gives: the steps of the
+ * first opener that gives it before the pull, up to and including the one that does, at the opener's
+ * times, marked as the log's, before the log's own. Once for each status or follow-up.
+ */
+function withOpenerBefore(job: RotationJob, doc: RotationDoc): RotationDoc {
+  const openers = (job.def.openers || []).map((o) => sortedPrepull(o.prepull).map((s) => s.step));
+  if (!openers.some((steps) => steps.length)) {
+    return doc;
+  }
+  type Need = { status: number } | { ready: number };
+  const gives = (action: RotationAction | undefined, need: Need) =>
+    !!action &&
+    ("status" in need
+      ? [...action.grant, ...action.comboGrant].some((g) => g.status === need.status)
+      : action.readies.includes(need.ready));
+  const placed = simulate(job, doc).placed;
+  const done = new Set<string>();
+  const added: PrepullStep[] = [];
+  placed.forEach((p, k) => {
+    const why = p.overruled;
+    const need: Need | null =
+      why?.code === "status" && !why.not
+        ? { status: why.status }
+        : why?.code === "combo" && p.action.needsReady >= 0 && why.from === job.ready[p.action.needsReady].by
+          ? { ready: p.action.needsReady }
+          : null;
+    const key = need && ("status" in need ? `status ${need.status}` : `ready ${need.ready}`);
+    if (!need || done.has(key) || placed.slice(0, k).some((q) => gives(q.action, need))) {
+      return;
+    }
+    done.add(key);
+    for (const steps of openers) {
+      const giver = steps.findIndex((s) => gives(job.byId.get(s.a), need));
+      if (giver >= 0) {
+        for (const s of steps.slice(0, giver + 1)) {
+          if (!added.some((a) => a.a === s.a && a.at === s.at)) {
+            added.push({ a: s.a, at: s.at, ...(s.o ? { o: s.o } : {}), log: true });
+          }
+        }
+        return;
+      }
+    }
+  });
+  return added.length ? { ...doc, prepull: [...sortedPrepull(added).map((s) => s.step), ...doc.prepull] } : doc;
 }
 
 /** "Boss · Kill · 2026-12-14", or "Boss · Wipe 45.2% · ...": no character's name, for the rotation can be shared. */

@@ -453,6 +453,12 @@ export interface DotDef {
   duration: number;
   /** An area on the ground: its ticks take the buffs of the moment they land, not of the use. */
   ground?: boolean;
+  /**
+   * Seconds after the use before it is there: its ticks (and its `status`) count from then, not from
+   * the use; used before the pull, from that long after the pull, as a grant's `delay`. Salted Earth,
+   * whose patch comes 0.76 s after the cast. None: from the use.
+   */
+  delay?: number;
   /** Only when the action continues its combo: Chaotic Spring. */
   combo?: boolean;
   /**
@@ -547,7 +553,10 @@ export interface ActionSpec {
   /**
    * What the game shows after it, once each: Vicewinder readies Hunter's Coil and Swiftskin's
    * Coil. An action with `needsReady` can only be used when another readied it, and is then no
-   * longer ready. An ability that is ready is so until the next weaponskill.
+   * longer ready. An ability that is ready is so until the next weaponskill. A follow-up named twice
+   * is readied for two uses, which every action that needs it shares: a Coil readies two Bites, and
+   * Twinfang Bite and Twinblood Bite each take one ("These actions can be executed a total of two
+   * times following Hunter's Coil": Twinfang Bite twice is allowed).
    */
   readies?: string[];
   needsReady?: string;
@@ -785,7 +794,10 @@ export interface RotationAction {
   spend?: { of: number[]; exactly: number; gain?: CompiledGain };
   /** Speed does not shorten its recast, its cast or the global cooldown it starts. */
   fixed: boolean;
-  /** The follow-ups it readies, and the one it needs to have been readied (-1 for none): indexes in the job's `ready`. */
+  /**
+   * The follow-ups it readies, one entry for each use (a follow-up named twice is readied for two),
+   * and the one it needs to have been readied (-1 for none): indexes in the job's `ready`.
+   */
   readies: number[];
   needsReady: number;
   grant: CompiledGrant[];

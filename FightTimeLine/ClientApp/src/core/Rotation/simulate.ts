@@ -287,7 +287,7 @@ export interface SimState {
   /** For each combo of the job: the action it stands at (0 for none), and until when. */
   combo: number[];
   comboUntil: number[];
-  /** For each follow-up of the job: 1 when an action readied it and it was not used yet. */
+  /** For each follow-up of the job: the uses left of it since an action readied it (1, or 2 for a Coil's Bites), 0 for none. */
   ready: number[];
   pending: Pending[];
   regenAt: number[];
@@ -1329,7 +1329,8 @@ function useAs(sim: Sim, action: RotationAction, step: RotationStep, ref?: StepR
   }
 
   if (action.needsReady >= 0) {
-    s.ready[action.needsReady] = 0;
+    // (one use of it: a follow-up readied for two, a Coil's Bites, has one left)
+    s.ready[action.needsReady] = Math.max(0, s.ready[action.needsReady] - 1);
   }
   if (action.gcd) {
     // the abilities the weaponskill before readied are gone with this one
@@ -1339,8 +1340,12 @@ function useAs(sim: Sim, action: RotationAction, step: RotationStep, ref?: StepR
       }
     }
   }
+  // readied anew, for as many uses as it is named (`ActionSpec.readies`)
   for (const follow of action.readies) {
-    s.ready[follow] = 1;
+    s.ready[follow] = 0;
+  }
+  for (const follow of action.readies) {
+    s.ready[follow]++;
   }
   // (an ability of the log is placed as one before the pull is: it takes no room from the abilities after it)
   s.weaves = action.gcd ? 0 : s.weaves + (logged ? 0 : 1);
@@ -1579,12 +1584,18 @@ function applyDot(sim: Sim, action: RotationAction, start: number, src: number) 
   const potency = dot.potency * targetFactor(action.targets, sim.cfg.targets);
   const factor = dot.ground ? -1 : buffFactor(sim, start, 0, true, !!action.spec.physical);
   const potion = dot.ground ? -1 : potionUp(sim, start);
+  // from the moment it is there, `DotDef.delay` after the use (used before the pull, that long after the
+  // pull, as a grant's `delay` counts)
+  const delay = dot.delay ?? 0;
+  const from = Math.max(0, start) + delay;
   for (let tick = 0; tick < Math.floor(dot.duration / TICK); tick++) {
     // the server's ticks are not in step with the use: on average the first comes half a tick in
-    addPending(sim, { at: Math.max(0, start) + (tick + 0.5) * TICK, grant: -1, kind: "dot", potency, potion, factor, sure: 0, own: true, src, dotOf: action.id });
+    addPending(sim, { at: from + (tick + 0.5) * TICK, grant: -1, kind: "dot", potency, potion, factor, sure: 0, own: true, src, dotOf: action.id });
   }
-  if (action.dotStatus >= 0) {
-    grantStatus(sim, action.dotStatus, Math.max(0, start), undefined, src);
+  if (action.dotStatus >= 0 && delay > 0) {
+    addPending(sim, { at: from, grant: action.dotStatus, kind: "action", potency: 0, potion: 0, factor: 0, sure: 0, own: false, src: -1, dotOf: 0 });
+  } else if (action.dotStatus >= 0) {
+    grantStatus(sim, action.dotStatus, from, undefined, src);
   }
 }
 

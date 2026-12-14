@@ -113,6 +113,30 @@ describe("Viper rotation data", () => {
     expect([3, 4].map((i) => wrong.placed[i].potency)).toEqual([120, 170]);
   });
 
+  it("lets a Coil's two Bites be either one twice, two in all", () => {
+    expect(tooltip(A.huntersCoil)).toContain("These actions can be executed a total of two times following Hunter's Coil");
+    expect(tooltip(A.swiftskinsCoil)).toContain("These actions can be executed a total of two times following Swiftskin's Coil");
+    expect(tooltip(A.uncoiledFury)).toContain("These actions can be executed a total of two times");
+    const huntersDen = 34624;
+    expect(tooltip(huntersDen)).toContain("These actions can be executed a total of two times following Hunter's Den");
+    // one follow-up of two uses, for both Bites
+    const bites = job.byId.get(A.twinfangBite).needsReady;
+    expect(job.byId.get(A.twinbloodBite).needsReady).toBe(bites);
+    expect(job.byId.get(A.huntersCoil).readies).toEqual([bites, bites]);
+    expect(job.byId.get(A.uncoiledTwinfang).needsReady).toBe(job.byId.get(A.uncoiledTwinblood).needsReady);
+    expect(job.byId.get(34638).needsReady).toBe(job.byId.get(34639).needsReady);
+    // Twinfang Bite twice after Hunter's Coil, as a log has it: the second without Hunter's Venom
+    const twice = play([A.steelFangs, A.vicewinder, A.huntersCoil, A.twinfangBite, A.twinfangBite, A.steelFangs]);
+    expect(twice.errors).toBe(0);
+    expect([at(twice, A.twinfangBite, 0).potency, at(twice, A.twinfangBite, 1).potency]).toEqual([170, 120]);
+    // a third is one too many: a log's, which takes no room in the weave, would be refused for it
+    const doc = rotationOf(job, [A.steelFangs, A.vicewinder, A.swiftskinsCoil, A.twinbloodBite, A.twinfangBite, A.twinbloodBite]);
+    const t = +(simulate(job, doc).placed[4].at + 1.05).toFixed(2);
+    const third = simulate(job, { ...doc, steps: doc.steps.map((s, i) => (i === 5 ? { ...s, t, log: true as const } : s)) });
+    expect(third.placed.slice(0, 5).every((p) => p.ok && !p.overruled)).toBe(true);
+    expect(third.placed[5].overruled).toEqual({ code: "combo", from: A.huntersCoil });
+  });
+
   it("starts global cooldowns of 3 s with Vicewinder and the Coils, shorter under Swiftscaled", () => {
     const result = play([A.steelFangs, A.vicewinder, A.huntersCoil, A.swiftskinsCoil, A.steelFangs, A.steelFangs]);
     const times = result.placed.map((p) => p.at);

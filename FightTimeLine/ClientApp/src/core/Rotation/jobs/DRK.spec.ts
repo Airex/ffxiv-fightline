@@ -77,7 +77,7 @@ describe("Dark Knight rotation data", () => {
   });
 
   it("ties Salt and Darkness to Salted Earth", () => {
-    expect(action("Salted Earth").dot).toEqual({ potency: 50, duration: 15, ground: true });
+    expect(action("Salted Earth").dot).toEqual({ potency: 50, duration: 15, ground: true, delay: 0.76 });
     expect(action("Salt and Darkness").requires[0].status).toBe(status("saltedEarth").index);
     expect(action("Salt and Darkness").recast).toBe(20);
   });
@@ -115,6 +115,16 @@ describe("Dark Knight rotation data", () => {
     expect(saltAt(15.9).placed[2].error).toMatchObject({ code: "status", status: status("saltedEarth").index });
     expect(saltAt(0.5).placed[2].error).toMatchObject({ code: "status", status: status("saltedEarth").index });
     expect(saltAt(1).placed[2].ok).toBe(true);
+  });
+
+  it("starts Salted Earth's ticks with its patch, 0.76 s after the use", () => {
+    expect(tooltip("Salted Earth")).toContain("Creates a patch of salted earth at your feet, dealing unaspected damage with a potency of 50 to any enemies who enter");
+    const gcds = [A.syphon, A.souleater, A.hardSlash, A.syphon, A.souleater, A.hardSlash, A.syphon];
+    const played = simulate(job, rotationOf(job, [A.hardSlash, A.saltedEarth, ...gcds]));
+    const salted = played.placed[1].at;
+    const ticks = played.events.filter((e) => e.kind === "dot" && e.src === 1).map((e) => +(e.at - salted).toFixed(2));
+    // five ticks of 3 s, the first half a tick in, all from the patch's coming
+    expect(ticks).toEqual([2.26, 5.26, 8.26, 11.26, 14.26]);
   });
 
   it("shares the recast of Carve and Spit with Abyssal Drain, and of Edge with Flood", () => {

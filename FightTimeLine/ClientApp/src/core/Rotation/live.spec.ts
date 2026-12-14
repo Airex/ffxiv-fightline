@@ -43,16 +43,23 @@ const PROC_JOBS = ["BRD", "DNC", "RDM"];
  */
 const OVERRULED_LIMIT: Record<string, number> = {
   PLD: 0, WAR: 0, DRK: 0, GNB: 0,
-  WHM: 0, SCH: 0, AST: 3, SGE: 3,
-  MNK: 20, DRG: 0, NIN: 0, SAM: 25, RPR: 1, VPR: 1,
-  BRD: 0, MCH: 0, DNC: 7,
-  BLM: 0, SMN: 0, RDM: 0, PCT: 6,
+  // AST: the second press of Horoscope (16558, 7.6 to 8.8 s after the first), taken for Horoscope by its name
+  WHM: 0, SCH: 0, AST: 3, SGE: 0,
+  // MNK: Fire's Reply 20.11 s after Riddle of Fire (its status has no delay on logs: it outlasts its 20 s).
+  // SAM: Kenki from Tengentsu when hit (24 of the 25 on this kill), which the model cannot know, and
+  // Meikyo Shisui before the pull at the opener's -14 s, which leaves Yukikaze at 6.42 s out of it.
+  // RPR: Soulsow before the pull, which no opener of the model casts.
+  MNK: 1, DRG: 0, NIN: 0, SAM: 25, RPR: 1, VPR: 0,
+  // DNC: Standard Step before the pull at the opener's -15 s is over at 0, before Double Standard Finish at 0.27 s
+  BRD: 0, MCH: 0, DNC: 1,
+  BLM: 0, SMN: 0, RDM: 0, PCT: 0,
 };
 
 /**
  * A step the model refused only for an effect it counts at its average rate, as it comes by chance:
  * a status that a grant with a chance gives, a gauge that a gain or a status's tick with a chance
- * fills, or a recast that such a tick shortens.
+ * fills, or a critical hit (`Gain.onCritical`, a Monk's Chakra: the fixture plays at the job's
+ * default stats, which crit less than the player's gear), or a recast that such a tick shortens.
  */
 function procOf(job: RotationJob): (p: PlacedStep) => boolean {
   const statuses = new Set(job.actions.flatMap((a) => [...a.grant, ...a.comboGrant]).filter((g) => (g.proc ?? -1) >= 0).map((g) => g.status));
@@ -60,7 +67,7 @@ function procOf(job: RotationJob): (p: PlacedStep) => boolean {
     ...job.actions.flatMap((a) => [...a.gain, ...a.comboGain]),
     ...job.statuses.flatMap((s) => [...s.onGcdGain, ...(s.tickProc >= 0 ? s.tickGain : [])]),
   ];
-  const resources = new Set(gains.filter((g) => g.proc >= 0 || job.statuses.some((s) => s.tickProc >= 0 && s.tickGain.includes(g))).map((g) => g.resource));
+  const resources = new Set(gains.filter((g) => g.proc >= 0 || g.onCritical || job.statuses.some((s) => s.tickProc >= 0 && s.tickGain.includes(g))).map((g) => g.resource));
   const recasts = new Set(job.statuses.filter((s) => s.tickProc >= 0).flatMap((s) => s.tickReduce.map((r) => r.cd)));
   return (p) => {
     const why = p.overruled;
