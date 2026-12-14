@@ -121,6 +121,34 @@ describe("rotation optimizer", () => {
       }
     });
 
+    it("keeps the mark of the log on the steps it leaves in place, and adds, moves or changes steps without it", () => {
+      const usual = exampleOf(job);
+      const played = simulate(job, usual);
+      // every step the log's, held to the time it is played at, as an import has it
+      const logged: RotationDoc = {
+        ...usual,
+        prepull: usual.prepull.map((s) => ({ ...s, log: true as const })),
+        steps: usual.steps.map((s, i) => ({ ...s, t: Math.max(0.01, played.placed.find((p) => p.part === "opener" && p.index === i).at), log: true as const })),
+      };
+      const worse = { ...logged, steps: logged.steps.filter((s) => s.a !== A.carve) };
+      worse.loopStart = worse.steps.length;
+      const result = improveNow(job, worse, { budget: 20000 });
+      expect(ids(result.doc)).toContain(A.carve);
+      // the steps still the log's are steps of the rotation it was given, in their order, with their holds
+      let from = 0;
+      for (const step of result.doc.steps.filter((s) => s.log)) {
+        const at = worse.steps.findIndex((s, i) => i >= from && s.a === step.a && s.t === step.t);
+        expect(at).toBeGreaterThanOrEqual(from);
+        from = at + 1;
+      }
+      expect(result.doc.steps.filter((s) => s.a === A.carve).every((s) => s.log === undefined && s.t === undefined)).toBe(true);
+      expect(result.doc.prepull).toEqual(worse.prepull);
+      // Fill goes on after them with steps of its own
+      const filled = fill(job, worse, { part: "opener", length: 40 });
+      expect(filled.doc.steps.slice(0, worse.steps.length)).toEqual(worse.steps);
+      expect(filled.doc.steps.slice(worse.steps.length).every((s) => s.log === undefined && s.t === undefined)).toBe(true);
+    });
+
     it("takes out a step that cannot be used", () => {
       const doc = rotationOf(job, [A.hardSlash, A.bloodspiller, A.syphon, A.souleater]);
       const result = improveNow(job, doc, { budget: 20000 });

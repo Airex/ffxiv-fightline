@@ -1,7 +1,7 @@
 import type { Translation } from "../../core/Models";
-import { RotationAction, RotationJob } from "../../core/Rotation/model";
+import { RotationAction, RotationDoc, RotationJob } from "../../core/Rotation/model";
 import { BuffWindow, PartyBuffDef } from "../../core/Rotation/partyBuffs";
-import { DamageEvent, PlacedStep, SimResult } from "../../core/Rotation/simulate";
+import { DamageEvent, PlacedStep, SimResult, StepError } from "../../core/Rotation/simulate";
 
 /*
   What the rotation page draws, worked out from a simulation: nothing here touches the page.
@@ -457,8 +457,39 @@ export interface RotationWarning {
 
 const SMALL = 0.011;
 
-/** Everything about the rotation a user would want to fix: what cannot be used first, then by time. */
-export function warningsOf(result: SimResult, job: RotationJob): RotationWarning[] {
+/** What a step that cannot be used is told with: the text of its error and what it names. */
+export function errorText(error: StepError, job: RotationJob): Pick<RotationWarning, "key" | "params" | "other"> {
+  switch (error.code) {
+    case "notReady":
+      return { key: "rotation.warning.notReady", params: { seconds: seconds(error.wait) } };
+    case "noRoom":
+      return { key: "rotation.warning.noRoom", params: {} };
+    case "status":
+      return { key: error.not ? "rotation.warning.blockedBy" : "rotation.warning.needsStatus", params: {}, other: job.statuses[error.status].name };
+    case "gauge":
+      return { key: error.full ? "rotation.warning.gaugeFull" : "rotation.warning.gaugeHeld", params: {}, other: job.resources[error.resource].name };
+    case "combat":
+      return { key: "rotation.warning.inCombat", params: {} };
+    case "combo":
+      return { key: "rotation.warning.needsCombo", params: {}, other: job.byId.get(error.from)?.name };
+    case "resource":
+      return { key: "rotation.warning.needsResource", params: { amount: error.amount, has: Math.floor(error.has) }, other: job.resources[error.resource].name };
+    default:
+      return { key: "rotation.warning.unknown", params: {} };
+  }
+}
+
+/** The step of `doc` a placed step plays: before the pull, or of the opener and loop. */
+function stepOf(doc: RotationDoc, placed: PlacedStep) {
+  return placed.part === "prepull" ? doc.prepull[placed.index] : doc.steps[placed.index];
+}
+
+/**
+ * Everything about the rotation a user would want to fix: what cannot be used first, then by time.
+ * With `doc`, nothing is told of a step that is the log's (`RotationStep.log`): the player used it
+ * so. When every step is, a status that was down is not told either: that was the player's fight.
+ */
+export function warningsOf(result: SimResult, job: RotationJob, doc?: RotationDoc): RotationWarning[] {
   const list: RotationWarning[] = [];
   // the same trouble with the same step in every pass of the loop is told once
   const seen = new Set<string>();
@@ -476,30 +507,14 @@ export function warningsOf(result: SimResult, job: RotationJob): RotationWarning
       // a potion of the loop that waits for a later pass: nothing to fix
       return;
     }
+    if (doc && stepOf(doc, placed)?.log) {
+      // the log's step, as the player used it: nothing to fix
+      return;
+    }
     if (!placed.ok) {
       const error = placed.error;
-      if (!once(placed, error.code)) {
-        return;
-      }
-      if (error.code === "notReady") {
-        list.push({ ...base, level: "error", key: "rotation.warning.notReady", params: { seconds: seconds(error.wait) } });
-      } else if (error.code === "noRoom") {
-        list.push({ ...base, level: "error", key: "rotation.warning.noRoom", params: {} });
-      } else if (error.code === "status") {
-        list.push({ ...base, level: "error", key: error.not ? "rotation.warning.blockedBy" : "rotation.warning.needsStatus", params: {}, other: job.statuses[error.status].name });
-      } else if (error.code === "gauge") {
-        list.push({ ...base, level: "error", key: error.full ? "rotation.warning.gaugeFull" : "rotation.warning.gaugeHeld", params: {}, other: job.resources[error.resource].name });
-      } else if (error.code === "combat") {
-        list.push({ ...base, level: "error", key: "rotation.warning.inCombat", params: {} });
-      } else if (error.code === "combo") {
-        list.push({ ...base, level: "error", key: "rotation.warning.needsCombo", params: {}, other: job.byId.get(error.from)?.name });
-      } else if (error.code === "resource") {
-        list.push({
-          ...base, level: "error", key: "rotation.warning.needsResource",
-          params: { amount: error.amount, has: Math.floor(error.has) }, other: job.resources[error.resource].name,
-        });
-      } else {
-        list.push({ ...base, level: "error", key: "rotation.warning.unknown", params: {} });
+      if (once(placed, error.code)) {
+        list.push({ ...base, level: "error", ...errorText(error, job) });
       }
       return;
     }
@@ -515,7 +530,9 @@ export function warningsOf(result: SimResult, job: RotationJob): RotationWarning
       }
     }
   });
-  for (const down of result.down) {
+  // an untouched import: every step the log's
+  const allFromLog = !!doc && doc.prepull.length + doc.steps.length > 0 && doc.prepull.every((s) => s.log) && doc.steps.every((s) => s.log);
+  for (const down of allFromLog ? [] : result.down) {
     if (down.seconds > 0.5 && result.placed.length) {
       list.push({ level: "warning", key: "rotation.warning.down", params: { seconds: seconds(down.seconds) }, other: job.statuses[down.status].name, at: 0, id: -1, pass: 0 });
     }

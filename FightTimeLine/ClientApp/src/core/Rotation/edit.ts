@@ -19,18 +19,31 @@ export function prepullTime(at: number): number {
   return Math.round(clamp(at, -MAX_PREPULL_TIME, 0) * 10) / 10;
 }
 
-/** The step without its hold (`RotationStep.t`): it plays as early as it can. */
+/**
+ * The step without its hold (`RotationStep.t`) and without its mark of the log (`RotationStep.log`):
+ * it is the planner's step, played as early as it can and judged by the job's model.
+ */
 export function withoutHold<T extends RotationStep>(step: T): T {
-  if (step.t === undefined) {
+  if (step.t === undefined && step.log === undefined) {
     return step;
   }
-  const { t, ...rest } = step;
+  const { t, log, ...rest } = step;
+  return rest as T;
+}
+
+/** The step without its mark of the log (`RotationStep.log`): changed by the user, it is the planner's step. */
+export function withoutLog<T extends RotationStep>(step: T): T {
+  if (step.log === undefined) {
+    return step;
+  }
+  const { log, ...rest } = step;
   return rest as T;
 }
 
 /**
  * Adds a step at `index` of the opener and loop. At the border between the two it joins the
- * loop when `intoLoop` is set, else the opener. A step added has no hold: no log says when.
+ * loop when `intoLoop` is set, else the opener. A step added has no hold and is not the log's:
+ * no log says when.
  */
 export function insertStep(doc: RotationDoc, index: number, step: RotationStep, intoLoop = false): RotationDoc {
   if (doc.steps.length >= MAX_STEPS) {
@@ -54,7 +67,7 @@ export function removeStep(doc: RotationDoc, index: number): RotationDoc {
 
 /**
  * Moves the step at `from` so that it comes before what is at `to` now (`to` as for `insertStep`).
- * A step moved loses its hold: it is no longer where the log had it.
+ * A step moved loses its hold and its mark of the log: it is no longer where the log had it.
  */
 export function moveStep(doc: RotationDoc, from: number, to: number, intoLoop = false): RotationDoc {
   if (from < 0 || from >= doc.steps.length) {
@@ -65,22 +78,30 @@ export function moveStep(doc: RotationDoc, from: number, to: number, intoLoop = 
   return insertStep(without, to > from ? to - 1 : to, step, intoLoop);
 }
 
-/** The step at `index` of the opener and loop without its hold. */
+/** The step at `index` of the opener and loop without its hold: the planner's step again. */
 export function releaseHold(doc: RotationDoc, index: number): RotationDoc {
-  if (doc.steps[index]?.t === undefined) {
+  if (!isHeld(doc.steps[index])) {
     return doc;
   }
   return { ...doc, steps: doc.steps.map((s, i) => (i === index ? withoutHold(s) : s)) };
 }
 
-/** Every step without its hold: the rotation plays as early as it can, in the order it has. */
+/**
+ * Every step of the opener and loop without its hold: the rotation plays as early as it can, in
+ * the order it has, and the job's model judges every step. Steps before the pull have no hold and
+ * stay as they are.
+ */
 export function releaseHolds(doc: RotationDoc): RotationDoc {
   return hasHolds(doc) ? { ...doc, steps: doc.steps.map(withoutHold) } : doc;
 }
 
-/** Some step of the rotation has a hold. */
+/** Some step of the opener and loop has a hold, or is the log's (held to the pull). */
 export function hasHolds(doc: RotationDoc): boolean {
-  return doc.steps.some((s) => s.t !== undefined);
+  return doc.steps.some(isHeld);
+}
+
+function isHeld(step: RotationStep | undefined): boolean {
+  return !!step && (step.t !== undefined || step.log !== undefined);
 }
 
 export function addPrepull(doc: RotationDoc, step: RotationStep, at: number): RotationDoc {
@@ -95,8 +116,9 @@ export function removePrepull(doc: RotationDoc, index: number): RotationDoc {
   return { ...doc, prepull: doc.prepull.filter((_, i) => i !== index) };
 }
 
+/** A step before the pull moved to `at`: it is the planner's step from then on, not the log's. */
 export function setPrepullTime(doc: RotationDoc, index: number, at: number): RotationDoc {
-  return { ...doc, prepull: doc.prepull.map((s, i) => (i === index ? { ...s, at: prepullTime(at) } : s)) };
+  return { ...doc, prepull: doc.prepull.map((s, i) => (i === index ? { ...withoutLog(s), at: prepullTime(at) } : s)) };
 }
 
 export function removePick(doc: RotationDoc, pick: StepPick): RotationDoc {
@@ -108,7 +130,10 @@ export function setLoopStart(doc: RotationDoc, index: number): RotationDoc {
   return { ...doc, loopStart: clamp(Math.round(index), 0, doc.steps.length) };
 }
 
-/** Sets an option of a step; `isDefault` when the value is the option's default, which is not stored. */
+/**
+ * Sets an option of a step; `isDefault` when the value is the option's default, which is not stored.
+ * A step changed so is the planner's: it loses its mark of the log, and keeps its hold.
+ */
 export function setStepOption(doc: RotationDoc, pick: StepPick, key: string, value: boolean, isDefault: boolean): RotationDoc {
   const change = <T extends RotationStep>(step: T): T => {
     const options = { ...step.o };
@@ -117,7 +142,7 @@ export function setStepOption(doc: RotationDoc, pick: StepPick, key: string, val
     } else {
       options[key] = value;
     }
-    const { o, ...rest } = step;
+    const { o, ...rest } = withoutLog(step);
     return (Object.keys(options).length ? { ...rest, o: options } : rest) as T;
   };
   return pick.part === "prepull"

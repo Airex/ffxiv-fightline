@@ -68,6 +68,39 @@ describe("rotation storage", () => {
       expect(unpackRotation(text, job).steps.every((s) => !("t" in s))).toBe(true);
     });
 
+    it("carries which steps are the log's, as runs, before the pull and after", () => {
+      const doc = exampleOf(job);
+      const imported = {
+        ...doc,
+        prepull: doc.prepull.map((s) => ({ ...s, log: true as const })),
+        steps: doc.steps.map((s, i) => ({ ...s, t: 0.5 + i, log: true as const })),
+      };
+      const text = packRotation(imported, job);
+      const packed = JSON.parse(atob(text.replace(/-/g, "+").replace(/_/g, "/")));
+      // an untouched import is one run
+      expect(packed.g).toEqual([[0, doc.steps.length]]);
+      expect(packed.gp).toEqual(doc.prepull.map((_, i) => i));
+      expect(unpackRotation(text, job)).toEqual(imported);
+      // a step moved or added between them breaks the run; one before the pull moved is left out
+      const edited = {
+        ...imported,
+        prepull: imported.prepull.map((s, i) => (i === 0 ? { a: s.a, at: s.at } : s)),
+        steps: imported.steps.map((s, i) => (i === 3 || i === 4 ? { a: s.a } : s)),
+      };
+      const editedText = packRotation(edited, job);
+      const editedPacked = JSON.parse(atob(editedText.replace(/-/g, "+").replace(/_/g, "/")));
+      expect(editedPacked.g).toEqual([[0, 3], [5, doc.steps.length - 5]]);
+      expect(unpackRotation(editedText, job)).toEqual(edited);
+      // a link made before the mark: no step is the log's
+      expect(JSON.parse(atob(packRotation(doc, job).replace(/-/g, "+").replace(/_/g, "/"))).g).toBeUndefined();
+      expect(unpackRotation(packRotation(doc, job), job).steps.every((s) => !("log" in s))).toBe(true);
+    });
+
+    it("reads only runs of steps there are as the log's from a link someone made up", () => {
+      const made = btoa(JSON.stringify({ v: 1, j: "DRK", t: [3617], s: "AAA", l: 3, g: [[1, 99], [-1, 2], "x", [0, 0]], gp: ["a", 5] })).replace(/=+$/, "");
+      expect(unpackRotation(made, job).steps).toEqual([{ a: 3617 }, { a: 3617, log: true }, { a: 3617, log: true }]);
+    });
+
     it("leaves out of the link that a rotation came from a report that is not public", () => {
       const doc = { ...exampleOf(job), fromPrivateReport: true as const };
       const back = unpackRotation(packRotation(doc, job), job);
@@ -124,6 +157,15 @@ describe("rotation storage", () => {
       }, job);
       expect(doc.steps).toEqual([{ a: A.hardSlash, t: 1.23 }, { a: A.syphon }, { a: A.syphon }, { a: A.syphon }, { a: A.syphon }, { a: A.syphon }, { a: A.syphon, t: 1800 }, { a: A.syphon }]);
       expect(doc.prepull).toEqual([{ a: A.unmend, at: -1 }]);
+    });
+
+    it("keeps that a step is the log's only when it says so with true", () => {
+      const doc = cleanRotation({
+        steps: [{ a: A.hardSlash, t: 1, log: true }, { a: A.syphon, log: "yes" }, { a: A.syphon, log: 1 }, { a: A.syphon, log: false }],
+        prepull: [{ a: A.unmend, at: -1, log: true }, { a: A.tbn, at: -3, log: {} }],
+      }, job);
+      expect(doc.steps).toEqual([{ a: A.hardSlash, t: 1, log: true }, { a: A.syphon }, { a: A.syphon }, { a: A.syphon }]);
+      expect(doc.prepull).toEqual([{ a: A.unmend, at: -1, log: true }, { a: A.tbn, at: -3 }]);
     });
 
     it("keeps that a rotation came from a report that is not public, and nothing else in its place", () => {

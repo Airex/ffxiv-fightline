@@ -12,8 +12,9 @@ import potionData from "./data/potions.json";
   step held to the time it was pressed (`RotationStep.t`), with the party's buffs of that pull.
 
   Pure: the events come loaded already (the v1 shapes of core/FFLogsV2's `toEvents`), and nothing
-  here knows Angular or HTTP. What the simulation cannot use (a proc it counts at its average rate,
-  a real mistake) stays in: the page shows it as an error, as any step that fails.
+  here knows Angular or HTTP. Every step is marked as the log's (`RotationStep.log`): the simulation
+  uses it as the player did, even where the job's model would not allow it (a proc it counts at its
+  average rate, a recast or MP it counts otherwise), and the page shows no warning on it.
 
   Seen on live logs (four kills of 2026):
    - FFLogs sends nothing from before the pull, even when asked from earlier: the first event is at
@@ -219,11 +220,12 @@ export function importRotation(source: RotationImportSource): RotationImport {
   found.sort((a, b) => a.order - b.order);
 
   const before = found.filter((f) => f.hold < 0 && f.hold >= -MAX_PREPULL_TIME).slice(-MAX_PREPULL);
-  const prepull: PrepullStep[] = before.map((f) => ({ a: f.a, at: round2(f.hold) }));
+  // every step is the log's, before the pull and after
+  const prepull: PrepullStep[] = before.map((f) => ({ a: f.a, at: round2(f.hold), log: true }));
   const steps: RotationStep[] = found
     .filter((f) => f.hold >= 0)
     .slice(0, MAX_STEPS)
-    .map((f) => (round2(f.hold) > 0 ? { a: f.a, t: round2(f.hold) } : { a: f.a }));
+    .map((f) => (round2(f.hold) > 0 ? { a: f.a, t: round2(f.hold), log: true } : { a: f.a, log: true }));
 
   const base = emptyRotation(job, nameOf(report, fight, source.words));
   const stats = statsOf(info, job);

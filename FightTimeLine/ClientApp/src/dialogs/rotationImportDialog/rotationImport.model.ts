@@ -93,19 +93,16 @@ export function firstPick(rows: PlayerRow[]): number | null {
 export const NOTE_SKIPPED = 4;
 
 /**
- * The note the page shows after an import, as its parts: "Imported 212 steps", "3 cannot be
- * used", "skipped: Sprint ×3, …", "party buffs: Divination, …", "stats from the log". Each part is
- * a key of the texts with its values; the page translates them and puts " · " between them.
+ * The note the page shows after an import, as its parts: "Imported 212 steps", "skipped: Sprint
+ * ×3, …", "party buffs: Divination, …", "stats from the log". Each part is a key of the texts with
+ * its values; the page translates them and puts " · " between them. Every step of an import is
+ * used as the log has it, so none is counted as one that cannot be used.
  */
 export function importNote(
   result: Pick<RotationImport, "steps" | "skipped" | "buffs" | "statsFromLog" | "speedEstimated" | "potionEstimated">,
-  errors: number,
   buffName: (key: string) => string
 ): { key: string; params?: Record<string, unknown> }[] {
   const parts: { key: string; params?: Record<string, unknown> }[] = [{ key: "rotation.import.note.steps", params: { count: result.steps } }];
-  if (errors > 0) {
-    parts.push({ key: "rotation.import.note.errors", params: { count: errors } });
-  }
   const skipped = result.skipped.reduce((sum, s) => sum + s.count, 0);
   if (skipped > 0) {
     const named = result.skipped.slice(0, NOTE_SKIPPED).map((s) => (s.count > 1 ? `${s.name} ×${s.count}` : s.name));

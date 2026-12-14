@@ -213,6 +213,9 @@
               <button type="button" class="tp-link" (click)="releaseSelectedHold()">{{ "rotation.picked.releaseHold" | translate }}</button>
             </p>
           }
+          @if (selectedOverruled; as overruled) {
+            <p class="rp-fact">{{ overruled }}</p>
+          }
           @for (w of selectedWarnings; track $index) {
             <p class="rp-warning" [class.bad]="w.level === 'error'">{{ w.text }}</p>
           }

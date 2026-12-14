@@ -37,7 +37,7 @@ import { DialogService } from "../../services/DialogService";
 import { importNote } from "../../dialogs/rotationImportDialog/rotationImport.model";
 import { confirmPrivateShare, PrivateShareTexts } from "../../helpers/privateShare";
 import {
-  clock, clockTenths, DEFAULT_VIEW, DEFAULT_ZOOM, makeScale, MAX_ZOOM, MIN_ZOOM, readView, RotationView, RotationWarning, Scale, seconds,
+  clock, clockTenths, DEFAULT_VIEW, DEFAULT_ZOOM, errorText, makeScale, MAX_ZOOM, MIN_ZOOM, readView, RotationView, RotationWarning, Scale, seconds,
   shownEnd, VIEW_KEY, VIEW_OPTIONS, warningsOf,
 } from "./rotation.view";
 import { PartyJob, RotationSettingsComponent } from "./settings/settings.component";
@@ -299,8 +299,8 @@ export class RotationComponent implements OnInit, OnDestroy {
     this.result = simulate(this.job, this.doc);
     this.heldSteps = new Set(this.doc.steps.flatMap((s, i) => (s.t !== undefined ? [i] : [])));
     this.rescale();
-    // the warnings cover the whole fight, the repeats of the loop shown or not
-    this.warnings = warningsOf(this.result, this.job).map((w) => ({ ...w, text: this.warningText(w) }));
+    // the warnings cover the whole fight, the repeats of the loop shown or not; none on the log's steps
+    this.warnings = warningsOf(this.result, this.job, this.doc).map((w) => ({ ...w, text: this.warningText(w) }));
   }
 
   /** The scale of the track, which ends where the track ends: earlier when the repeats of the loop are hidden. */
@@ -496,6 +496,19 @@ export class RotationComponent implements OnInit, OnDestroy {
     const placed = this.selectedPlaced;
     const id = placed && this.result ? this.result.placed.indexOf(placed) : -1;
     return id < 0 ? [] : this.warnings.filter((w) => w.id === id);
+  }
+
+  /**
+   * For a step of the log used where the job's model says it cannot be: what the model would say,
+   * as a plain line, no warning. Null for any other step.
+   */
+  get selectedOverruled(): string | null {
+    const placed = this.selectedPlaced;
+    if (!placed?.overruled || !this.job) {
+      return null;
+    }
+    const text = this.warningText({ ...errorText(placed.overruled, this.job), level: "error", action: placed.action, at: placed.at, id: -1, pass: 0 });
+    return this.translate.instant("rotation.picked.overruled", { text });
   }
 
   optionOn(option: StepOptionDef): boolean {
@@ -1130,7 +1143,7 @@ export class RotationComponent implements OnInit, OnDestroy {
     }
     this.show(job, cleanRotation(imported.doc, job), null);
     this.saveNow();
-    const note = importNote(imported, this.errorCount, (key) => this.name(this.buffName(key).name))
+    const note = importNote(imported, (key) => this.name(this.buffName(key).name))
       .map((part) => this.translate.instant(part.key, part.params))
       .join(" · ");
     this.notification.info(note, IMPORT_NOTE_TIME);

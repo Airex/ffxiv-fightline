@@ -975,6 +975,13 @@ export interface RotationStep {
    * when the step comes changes nothing. Only steps of the opener and the loop have one.
    */
   t?: number;
+  /**
+   * The step is the log's, as the player used it: an FFLogs import marks every step it makes,
+   * before the pull and after. The simulation uses it even where the job's model would not allow
+   * it, and the page shows no warning on it. Moving it, changing it or releasing its hold makes it
+   * the planner's step again (`withoutHold`), judged by the model.
+   */
+  log?: true;
 }
 
 export interface PrepullStep extends RotationStep {

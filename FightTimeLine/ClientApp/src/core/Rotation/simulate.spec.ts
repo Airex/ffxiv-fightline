@@ -1398,3 +1398,191 @@ describe("rotation simulation of an astrologian's pieces", () => {
     expect(hitsOf(early, EARTHLY_STAR)).toEqual([[0, 310]]);
   });
 });
+
+// The log always wins: a step of an FFLogs log (`RotationStep.log`) is used as the player used it,
+// even where the model says it cannot be, and what the model said is kept on it.
+describe("rotation simulation of steps from a log", () => {
+  const STRIKE = 1, FINISH = 2, SPEND = 3, OPENING = 4, BIG = 5, TWO = 6, BURST = 7, GATE = 8, CAST = 9;
+  const raw = (id: number, kind: string, group: number, recast: number, extra: Partial<RawAction> = {}): RawAction => ({
+    id, name: { en: `A${id}`, de: `A${id}`, fr: `A${id}`, ja: `A${id}`, cn: `A${id}` }, level: 1, kind, recast, cast: 0, comboFrom: 0,
+    group, group2: 0, charges: 0, player: true, preservesCombo: true, role: false, description: "", ...extra,
+  });
+  const name = (en: string) => ({ en, de: en, fr: en, ja: en, cn: en });
+  const data: RawJob = {
+    job: "L",
+    version: "",
+    actions: [
+      raw(STRIKE, "Weaponskill", 58, 2.5), raw(FINISH, "Weaponskill", 58, 2.5, { comboFrom: STRIKE }), raw(SPEND, "Weaponskill", 58, 2.5),
+      raw(OPENING, "Ability", 10, 60), raw(BIG, "Ability", 11, 60), raw(TWO, "Ability", 12, 30, { charges: 2 }), raw(BURST, "Weaponskill", 58, 2.5),
+      raw(GATE, "Ability", 13, 1), raw(CAST, "Spell", 58, 2.5, { cast: 2 }),
+    ],
+    statuses: [940, 941].map((id) => ({ id, name: { en: `S${id}`, de: "s", fr: "s", ja: "s", cn: "s" }, maxStacks: 0 })),
+  };
+  const def: JobDef = {
+    job: "L", mainStat: "Strength", role: "other", melee: true, jobMod: 100, trait: 1, autoAttack: { potency: 0, delay: 3 }, speed: "sks",
+    defaultStats: { weaponDamage: 150, mainStat: 5000, determination: 2000, criticalHit: 2000, directHit: 1000, speed: 420, tenacity: 420 },
+    icons: "L", roleIcons: "L",
+    resources: [{ id: "gauge", name: name("gauge"), max: 100, start: 0 }, { id: "mp", name: name("mp"), max: 10000, start: 10000 }],
+    statuses: [
+      { id: "lucky", raw: 940, duration: 30 },
+      { id: "buff", raw: 941, duration: 30, damage: 1.5 },
+    ],
+    actions: [
+      { id: STRIKE, potency: 200, grant: [{ status: "lucky", chance: 0.5 }] },
+      { id: FINISH, potency: 100, mustCombo: true, combo: { potency: 400, gain: [{ resource: "gauge", amount: 20 }] } },
+      { id: SPEND, potency: 300, requires: [{ status: "lucky" }], consume: ["lucky"] },
+      { id: OPENING, potency: 100, inCombat: true },
+      { id: BIG, potency: 150 },
+      { id: TWO, potency: 50 },
+      { id: BURST, potency: 500, cost: [{ resource: "gauge", amount: 50 }] },
+      { id: GATE, gauges: { empty: ["gauge"] }, grant: [{ status: "buff" }] },
+      { id: CAST, potency: 250, cost: [{ resource: "mp", amount: 4000 }] },
+    ],
+  };
+  const job = compileJob(def, data, []);
+  const index = (id: string) => job.statuses.findIndex((s) => s.id === id);
+  type Step = number | [number, number?];
+  /** The steps: an id is the planner's step, [id, hold] one of the log (a hold of undefined: none). */
+  const docOf = (steps: Step[], prepull: RotationDoc["prepull"] = []): RotationDoc => ({
+    ...rotationOf(job, steps.map((s) => (Array.isArray(s) ? s[0] : s))),
+    steps: steps.map((s) => (Array.isArray(s) ? { a: s[0], ...(s[1] !== undefined ? { t: s[1] } : {}), log: true as const } : { a: s })),
+    prepull,
+  });
+  const play = (steps: Step[], prepull: RotationDoc["prepull"] = []): SimResult => simulate(job, docOf(steps, prepull));
+  /** The same steps, none of them the log's: holds kept. */
+  const plain = (steps: Step[]): SimResult =>
+    simulate(job, { ...docOf(steps), steps: docOf(steps).steps.map(({ log, ...s }) => s) });
+  const gauge = (result: SimResult, id: string, time: number) =>
+    result.series[job.resources.findIndex((r) => r.id === id)].filter(([t]) => t <= time + 1e-6).pop()[1];
+  const lowest = (result: SimResult, id: string) => Math.min(...result.series[job.resources.findIndex((r) => r.id === id)].map(([, v]) => v));
+
+  it("uses a step whose recast is not over, and starts its recast over from that use", () => {
+    const steps: Step[] = [[STRIKE], [BIG, 0.6], [STRIKE, 2.5], [BIG, 3.1], [STRIKE, 5], [BIG, 62], [STRIKE, 62.5], [BIG, 122.5]];
+    const result = play(steps);
+    expect(result.errors).toBe(0);
+    const bigs = result.placed.filter((p) => p.action.id === BIG);
+    expect(bigs.map((p) => p.ok)).toEqual([true, true, true, true]);
+    expect(bigs[1].at).toBeCloseTo(3.1, 6);
+    expect(bigs[1].overruled.code).toBe("notReady");
+    expect((bigs[1].overruled as { wait: number }).wait).toBeCloseTo(57.5, 6);
+    expect(bigs[1].potency).toBe(150);
+    expect(bigs[1].error).toBeUndefined();
+    // its recast counts from 3.1 now: not over at 62; from that use on, over at 122
+    expect((bigs[2].overruled as { wait: number }).wait).toBeCloseTo(1.1, 6);
+    expect(bigs[3].overruled).toBeUndefined();
+    const without = plain(steps);
+    expect(without.placed.filter((p) => p.action.id === BIG)[1].error.code).toBe("notReady");
+    expect(without.errors).toBeGreaterThan(0);
+  });
+
+  it("spends no charge it does not have: the next one comes a recast after a use with none", () => {
+    const steps: Step[] = [[STRIKE], [TWO, 0.6], [TWO, 1.2], [TWO, 1.8], [STRIKE, 2.5], [STRIKE, 30], [TWO, 32]];
+    const result = play(steps);
+    expect(result.errors).toBe(0);
+    const twos = result.placed.filter((p) => p.action.id === TWO);
+    expect(twos[2].overruled.code).toBe("notReady");
+    // used at 1.8 with no charge left: a charge is back at 31.8
+    expect(twos[3].overruled).toBeUndefined();
+    expect(twos[3].at).toBeCloseTo(32, 6);
+  });
+
+  it("uses an ability with no room, and the log's abilities take no room from the planner's", () => {
+    const third: Step[] = [STRIKE, BIG, TWO, [TWO], STRIKE];
+    const result = play(third);
+    expect(result.errors).toBe(0);
+    expect(result.placed[3].ok).toBe(true);
+    expect(result.placed[3].overruled).toEqual({ code: "noRoom" });
+    expect(plain(third).placed[3].error).toEqual({ code: "noRoom" });
+    // two abilities of the log, then one of the planner's: it still has room
+    const after: Step[] = [[STRIKE], [BIG, 0.6], [TWO, 1.1], TWO, [STRIKE, 2.5]];
+    expect(play(after).placed[3].ok).toBe(true);
+    expect(play(after).placed[3].overruled).toBeUndefined();
+    expect(plain(after).placed[3].error).toEqual({ code: "noRoom" });
+  });
+
+  it("uses a step without the status it needs, consumes nothing that is not there and leaves the chances alone", () => {
+    const steps: Step[] = [[STRIKE], [SPEND, 2.5], [STRIKE, 5], [SPEND, 7.5]];
+    const result = play(steps);
+    expect(result.errors).toBe(0);
+    expect(result.placed[1].overruled).toMatchObject({ code: "status", status: index("lucky") });
+    expect(result.placed[1].potency).toBe(300);
+    // Strike's chance came to 0.5 and stays there: the next Strike brings Lucky, the next Spend spends it
+    expect(result.spans.filter((s) => s.status === index("lucky")).map((s) => [s.from, s.to])).toEqual([[5, 7.5]]);
+    expect(result.placed[3].overruled).toBeUndefined();
+    expect(plain(steps).placed[1].error.code).toBe("status");
+  });
+
+  it("uses a step a gauge shuts out, and grants what it grants", () => {
+    const steps: Step[] = [[STRIKE], [FINISH, 2.5], [GATE, 3.1]];
+    const result = play(steps);
+    expect(result.errors).toBe(0);
+    expect(result.placed[2].overruled).toEqual({ code: "gauge", resource: 0 });
+    expect(result.spans.some((s) => s.status === index("buff") && s.from === 3.1)).toBe(true);
+    expect(plain(steps).placed[2].error.code).toBe("gauge");
+  });
+
+  it("uses a step without what it costs, which then holds nothing, never less", () => {
+    const steps: Step[] = [[STRIKE], [BURST, 2.5], [CAST, 5], [CAST, 7.5], [CAST, 10]];
+    const result = play(steps);
+    expect(result.errors).toBe(0);
+    expect(result.placed[1].overruled).toEqual({ code: "resource", resource: 0, amount: 50, has: 0 });
+    expect(result.placed[1].potency).toBe(500);
+    expect(lowest(result, "gauge")).toBe(0);
+    // 10,000 MP pays for two casts: the third takes the 2,000 left
+    expect(result.placed[4].overruled).toEqual({ code: "resource", resource: 1, amount: 4000, has: 2000 });
+    expect(gauge(result, "mp", 11)).toBe(0);
+    expect(lowest(result, "mp")).toBe(0);
+    expect(plain(steps).errors).toBe(2);
+  });
+
+  it("uses an action that only exists in its combo as if in it, and keeps an action before the pull that needs the fight", () => {
+    const combo: Step[] = [[FINISH, 1]];
+    const result = play(combo);
+    expect(result.errors).toBe(0);
+    expect(result.placed[0].overruled).toEqual({ code: "combo", from: STRIKE });
+    expect(result.placed[0].comboed).toBe(true);
+    expect(result.placed[0].potency).toBe(400);
+    expect(gauge(result, "gauge", 2)).toBe(20);
+    expect(plain(combo).placed[0].error.code).toBe("combo");
+
+    const before = play([[STRIKE]], [{ a: OPENING, at: -1, log: true }]);
+    expect(before.errors).toBe(0);
+    expect(before.placed[0].overruled).toEqual({ code: "combat" });
+    expect(before.placed[0].potency).toBe(100);
+    expect(simulate(job, { ...docOf([STRIKE]), prepull: [{ a: OPENING, at: -1 }] }).placed[0].error).toEqual({ code: "combat" });
+  });
+
+  it("presses a step of the log at its hold whatever the cast before it left, never before the step before it", () => {
+    // the log's cast ended sooner than the model's: the next spell is where the log has it, with no clip and no idle
+    const casts: Step[] = [[CAST], [CAST, 1.5], [STRIKE, 3]];
+    const result = play(casts);
+    expect(result.placed.map((p) => p.at)).toEqual([0, 1.5, 3]);
+    expect(result.placed.every((p) => p.ok && !p.overruled && p.clip === 0)).toBe(true);
+    // (from 1.5 the model's global cooldown ends at 4: the next one at 3 is not late)
+    expect(result.idle).toBe(0);
+    // held only, the second waits for the cast and the global cooldown
+    expect(plain(casts).placed[1].at).toBeCloseTo(2.5, 6);
+    // a hold before the step before it is pressed with that step
+    expect(play([[STRIKE, 3], [BIG, 2]]).placed[1].at).toBe(3);
+  });
+
+  it("plays an opener the model allows, marked as the log's at the times it plays, as it plays unmarked", async () => {
+    for (const code of ["DRK", "BRD", "BLM", "NIN"]) {
+      const own = await loadRotationJob(code);
+      const opener = exampleOf(own);
+      const before = simulate(own, opener);
+      const at = (i: number) => before.placed.find((p) => p.part === "opener" && p.index === i && p.pass === 0)?.at ?? 0;
+      const marked: RotationDoc = {
+        ...opener,
+        prepull: opener.prepull.map((s) => ({ ...s, log: true as const })),
+        steps: opener.steps.map((s, i) => ({ ...s, ...(at(i) > 0 ? { t: at(i) } : {}), log: true as const })),
+      };
+      const after = simulate(own, marked);
+      expect(after.placed.map((p) => [p.at, p.ok])).toEqual(before.placed.map((p) => [p.at, p.ok]));
+      expect(after.total.damage).toBeCloseTo(before.total.damage, 6);
+      expect(after.placed.filter((p) => p.overruled).map((p) => p.action.name.en)).toEqual(
+        before.placed.filter((p) => !p.ok && !p.skipped).map((p) => p.action.name.en)
+      );
+    }
+  });
+});

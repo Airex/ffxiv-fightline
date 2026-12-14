@@ -30,6 +30,15 @@ import { BuffTimeline, buffsAt, buildBuffTimeline, withoutOwnBuffs } from "./par
   time the log has it at. A weaponskill held so is late without an error, and the time counts as
   idle; an ability held so is used even when it makes the next weaponskill late, as one placed
   before the pull is. A rotation without holds plays as above.
+
+  A step that is the log's (`RotationStep.log`) is used as the player used it: the log always
+  wins. Where the model says it cannot be used (a proc it counts at its average rate, a recast, a
+  gauge, MP, a combo, a status), it is used all the same, at the time it is pressed, and the placed
+  step keeps what the model said (`PlacedStep.overruled`), which is no error. It spends what it
+  would and finds there, never below nothing, and grants what it grants. After a step of the log,
+  it is pressed at its hold whatever the animation or the cast before it left (a logged cast ends
+  sooner than the model's), but never before that step. A rotation without such steps plays as
+  above.
 */
 
 const EPS = 1e-6;
@@ -287,6 +296,8 @@ export interface SimState {
   procs: number[];
   /** When the action a burst starts after (`JobDef.burst`) was used last: for one without a recast of its own. */
   burstAt: number;
+  /** The action used last was the log's (`RotationStep.log`): the next step of the log follows the log's times. */
+  lastLog: boolean;
 }
 
 export type StepError =
@@ -321,6 +332,11 @@ export interface PlacedStep extends StepRef {
   cast: number;
   ok: boolean;
   error?: StepError;
+  /**
+   * A step of the log (`RotationStep.log`) used where the model says it cannot be: what the model
+   * would have said. It is used all the same, and it is no error.
+   */
+  overruled?: StepError;
   /** A potion of the loop that is not ready in this pass: passed over, which is no error. */
   skipped?: boolean;
   /** It continued its combo; `comboMissed` when it could have and did not. */
@@ -398,6 +414,7 @@ export function newSim(cfg: SimConfig, log = false): Sim {
     wastedRegen: job.resources.map(() => 0),
     procs: job.procs.map(() => 0),
     burstAt: -Infinity,
+    lastLog: false,
   };
   // what is up when the fight starts is drawn from the pull
   const spans: StatusSpan[] = [];
@@ -946,7 +963,8 @@ const SWAPPED_FOR = new Set<StepError["code"]>(["status", "gauge", "combo", "res
  */
 export function formOf(sim: Sim, action: RotationAction, step: RotationStep, fixedAt?: number): RotationAction {
   const others = sim.cfg.job.forms?.get(action.id);
-  if (!others?.length) {
+  // (the log's step is the form the player pressed)
+  if (!others?.length || step.log) {
     return action;
   }
   const why = errorOf(sim, action, step, fixedAt);
@@ -956,7 +974,10 @@ export function formOf(sim: Sim, action: RotationAction, step: RotationStep, fix
   return others.find((other) => !errorOf(sim, other, step, fixedAt)) ?? action;
 }
 
-/** Why `action` cannot be used next in `sim`, tried on a copy; null when it can (or the fight is over). */
+/**
+ * Why `action` cannot be used next in `sim`, tried on a copy; null when it can (or the fight is over).
+ * For a step of the log it is what the model says, though the step is used all the same.
+ */
 export function errorOf(sim: Sim, action: RotationAction, step: RotationStep, fixedAt?: number): StepError | null {
   const tried: { error?: StepError } = {};
   return useAs(fork(sim), action, step, undefined, fixedAt, tried) === FAILED ? tried.error ?? null : null;
@@ -970,19 +991,26 @@ function useAs(sim: Sim, action: RotationAction, step: RotationStep, ref?: StepR
   const cfg = sim.cfg;
   const s = sim.state;
   const prepull = fixedAt !== undefined;
+  // the step is the log's: the model does not stop it (`RotationStep.log`)
+  const logged = !!step.log;
   const floor = prepull ? fixedAt : 0;
   const ideal = Math.max(floor, action.gcd ? s.gcdAt : s.free);
   // when it would be pressed without a hold
   const natural = Math.max(ideal, s.free);
+  // After a step of the log, a step of the log is pressed at its hold: what the step before left of
+  // its animation or its cast does not hold it back (a logged cast ends sooner than the model's),
+  // but it never comes before that step.
+  const byLog = logged && !prepull && s.lastLog;
   // a step held to its time in a log (`RotationStep.t`) is not pressed before then; a hold that
   // is already past changes nothing
-  const held = !prepull && (step.t ?? 0) > natural + EPS;
+  const held = !prepull && (byLog || (step.t ?? 0) > natural + EPS);
   // when it is pressed; it may start later, waiting for its recast or for the boss
-  const pressed = held ? step.t : natural;
+  const pressed = byLog ? Math.max(floor, step.t ?? 0, s.last) : held ? step.t : natural;
   let start = pressed;
   // only what was placed before the pull, at a time of its own, or an ability held to its time
-  // in a log, can make a weaponskill late (the wait for its own hold is no clip, but is idle)
-  const clip = natural - ideal;
+  // in a log, can make a weaponskill late (the wait for its own hold is no clip, but is idle); a
+  // step of the log pressed at its hold makes no clip of its own
+  const clip = byLog ? 0 : natural - ideal;
   let wait = 0;
   let error: StepError | undefined;
 
@@ -999,8 +1027,9 @@ function useAs(sim: Sim, action: RotationAction, step: RotationStep, ref?: StepR
   const paid = action.when.some((v) => v.free && s.until[v.status] > seenAt(pressed));
   const ready = action.cd >= 0 && !paid ? s.cdEnd[action.cd] - (action.charges - 1) * recast : -Infinity;
   if (ready > start + EPS) {
-    // a weaponskill does not wait for a recast of its own; an ability may, while it fits (below)
-    if ((action.gcd && !prepull) || (prepull && ready - start > MAX_WAIT)) {
+    // a weaponskill does not wait for a recast of its own; an ability may, while it fits (below),
+    // but not one of the log after the pull: the log says when it was used
+    if (((action.gcd || logged) && !prepull) || (prepull && ready - start > MAX_WAIT)) {
       error = { code: "notReady", wait: ready - start };
     } else {
       wait = ready - start;
@@ -1061,7 +1090,7 @@ function useAs(sim: Sim, action: RotationAction, step: RotationStep, ref?: StepR
   // (not the combos that run beside everything: Meikyo Shisui does not affect Iaijutsu)
   const anyCombo =
     action.chain >= 0 && !cfg.job.chainKeeps[action.chain] ? cfg.job.statuses.find((status) => status.anyCombo && up(status.index)) : undefined;
-  const comboed =
+  let comboed =
     !!action.comboFrom && (!!anyCombo || (s.combo[action.chain] === action.comboFrom && s.comboUntil[action.chain] >= start));
   if (!error) {
     for (const r of action.requires) {
@@ -1134,6 +1163,24 @@ function useAs(sim: Sim, action: RotationAction, step: RotationStep, ref?: StepR
     dry.error = error;
     return error ? FAILED : USED;
   }
+  // The log always wins: its step is used where the model says it cannot be, as if what it needs
+  // were there. What it spends is spent from what there is, never below nothing; a chance it needed
+  // leaves the count of its chances alone.
+  let overruled: StepError | undefined;
+  if (error && logged && error.code !== "unknown") {
+    overruled = error;
+    error = undefined;
+    // (an action that only exists in its combo was pressed in it)
+    if (overruled.code === "combo") {
+      comboed = !!action.comboFrom;
+    }
+    // a gauge that held more for a while has lost what was over, as the check of the costs has it
+    if (!variant?.free) {
+      for (const c of action.cost) {
+        s.res[c.resource] = Math.min(s.res[c.resource], maxOf(sim, c.resource, seen));
+      }
+    }
+  }
   // the potion of a loop waits for the pass in which it is ready
   const skipped =error?.code === "notReady" && action.id === POTION && ref?.part === "loop";
   const log = sim.log;
@@ -1148,6 +1195,7 @@ function useAs(sim: Sim, action: RotationAction, step: RotationStep, ref?: StepR
       cast: 0,
       ok: !error,
       error: skipped ? undefined : error,
+      ...(overruled ? { overruled } : {}),
       ...(skipped ? { skipped } : {}),
       comboed: false,
       comboMissed: false,
@@ -1260,7 +1308,8 @@ function useAs(sim: Sim, action: RotationAction, step: RotationStep, ref?: StepR
   }
   // a use a status pays for takes no charge either: a ninjutsu under Kassatsu
   if (action.cd >= 0 && !variant?.free) {
-    s.cdEnd[action.cd] = Math.max(s.cdEnd[action.cd], start) + recast;
+    // used by the log before it was ready: no charge left, and its recast starts over from this use
+    s.cdEnd[action.cd] = overruled?.code === "notReady" ? start + action.charges * recast : Math.max(s.cdEnd[action.cd], start) + recast;
   }
   for (const r of action.reduce) {
     s.cdEnd[r.cd] -= r.seconds;
@@ -1280,7 +1329,9 @@ function useAs(sim: Sim, action: RotationAction, step: RotationStep, ref?: StepR
   for (const follow of action.readies) {
     s.ready[follow] = 1;
   }
-  s.weaves = action.gcd ? 0 : s.weaves + 1;
+  // (an ability of the log is placed as one before the pull is: it takes no room from the abilities after it)
+  s.weaves = action.gcd ? 0 : s.weaves + (logged ? 0 : 1);
+  s.lastLog = logged;
   if (action.id === cfg.job.burst?.anchor) {
     s.burstAt = start;
   }

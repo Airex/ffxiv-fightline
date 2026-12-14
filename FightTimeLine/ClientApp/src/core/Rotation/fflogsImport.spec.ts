@@ -30,7 +30,7 @@ const potionCast = (item: number, hq = true) => 33_554_432 + (hq ? 1_000_000 : 0
 type Event = BaseEventFields & Record<string, unknown>;
 
 /** The steps as the import makes them: each one the log's. */
-const fromLog = <T extends object>(steps: T[]) => steps;
+const fromLog = <T extends object>(steps: T[]) => steps.map((s) => ({ ...s, log: true }));
 
 /** An event of the pull `at` seconds after it starts, by the imported player unless `source` says. */
 function event(type: string, at: number, ability: number, extra: Partial<Event> = {}, name = ""): Event {
@@ -448,6 +448,9 @@ describe("rotation import from an FFLogs log", () => {
       expect(result.skipped).toEqual([]);
       const again = simulate(own, result.doc);
       expect(again.errors).toBeLessThanOrEqual(played.errors);
+      // every step is the log's, used as the player used it
+      expect(again.errors).toBe(0);
+      expect([...result.doc.prepull, ...result.doc.steps].every((s) => s.log === true)).toBe(true);
       if (result.speedEstimated) {
         expect(gcdTime(2.5, result.doc.settings.stats.speed, haste)).toBe(gcd);
       }

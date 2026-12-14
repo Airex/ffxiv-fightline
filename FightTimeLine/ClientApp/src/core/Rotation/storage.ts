@@ -54,6 +54,10 @@ function cleanStep(raw: unknown, job: RotationJob, prepull = false): RotationSte
   if (hold !== undefined) {
     step.t = hold;
   }
+  // the log's step: only `true` says so
+  if (raw.log === true) {
+    step.log = true;
+  }
   return step;
 }
 
@@ -157,6 +161,13 @@ interface Packed {
    * pull. Absent when no step has a hold.
    */
   h?: string;
+  /**
+   * The steps that are the log's (`RotationStep.log`): runs of them, each as [first index, count].
+   * An untouched import is one run, `[[0, steps]]`. Absent when none is.
+   */
+  g?: [number, number][];
+  /** The steps before the pull that are the log's: their indexes. Absent when none is. */
+  gp?: number[];
 }
 
 const HOLD_NONE = ".";
@@ -233,6 +244,37 @@ function unpackHolds(text: unknown): (number | undefined)[] {
   return holds;
 }
 
+/** The steps that are the log's as `Packed.g`: runs of [first index, count]. */
+function packLogRuns(steps: RotationStep[]): [number, number][] {
+  const runs: [number, number][] = [];
+  steps.forEach((s, i) => {
+    if (s.log !== true) {
+      return;
+    }
+    const last = runs[runs.length - 1];
+    if (last && last[0] + last[1] === i) {
+      last[1]++;
+    } else {
+      runs.push([i, 1]);
+    }
+  });
+  return runs;
+}
+
+/** The indexes `Packed.g` names, within `count` steps; what is not a run of whole numbers is left out. */
+function unpackLogRuns(raw: unknown, count: number): Set<number> {
+  const found = new Set<number>();
+  for (const run of Array.isArray(raw) ? raw : []) {
+    if (!Array.isArray(run) || !Number.isInteger(run[0]) || !Number.isInteger(run[1]) || run[0] < 0 || run[1] < 1) {
+      continue;
+    }
+    for (let i = run[0]; i < Math.min(count, run[0] + run[1]); i++) {
+      found.add(i);
+    }
+  }
+  return found;
+}
+
 /** The rotation as the text of a link. */
 export function packRotation(doc: RotationDoc, job: RotationJob): string {
   const table: number[] = [];
@@ -258,6 +300,8 @@ export function packRotation(doc: RotationDoc, job: RotationJob): string {
     }
   }
   const holds = packHolds(doc.steps);
+  const logRuns = packLogRuns(doc.steps);
+  const logBefore = doc.prepull.flatMap((s, i) => (s.log === true ? [i] : []));
   const packed: Packed = {
     v: 1,
     j: doc.job,
@@ -270,6 +314,8 @@ export function packRotation(doc: RotationDoc, job: RotationJob): string {
     ...(Object.keys(options).length ? { o: options } : {}),
     ...(Object.keys(settings).length ? { x: settings } : {}),
     ...(holds ? { h: holds } : {}),
+    ...(logRuns.length ? { g: logRuns } : {}),
+    ...(logBefore.length ? { gp: logBefore } : {}),
   };
   return toBase64Url(JSON.stringify(packed));
 }
@@ -296,17 +342,25 @@ export function unpackRotation(text: string, job: RotationJob): RotationDoc | nu
   }
   const width = packed.w === 2 ? 2 : 1;
   const holds = unpackHolds(packed.h);
+  const fromLog = unpackLogRuns(packed.g, MAX_STEPS);
+  const beforeFromLog = new Set((Array.isArray(packed.gp) ? packed.gp : []).filter((i) => Number.isInteger(i)));
   const steps: unknown[] = [];
   for (let i = 0; i + width <= packed.s.length && steps.length < MAX_STEPS; i += width) {
     let place = 0;
     for (let k = 0; k < width; k++) {
       place = place * DIGITS.length + DIGITS.indexOf(packed.s[i + k]);
     }
-    steps.push({ a: packed.t[place], o: isObject(packed.o) ? packed.o[steps.length] : undefined, t: holds[steps.length] });
+    steps.push({
+      a: packed.t[place], o: isObject(packed.o) ? packed.o[steps.length] : undefined, t: holds[steps.length],
+      ...(fromLog.has(steps.length) ? { log: true } : {}),
+    });
   }
   const prepull = (Array.isArray(packed.p) ? packed.p : [])
     .filter((p) => Array.isArray(p))
-    .map((p, i) => ({ a: packed.t[p[0]], at: typeof p[1] === "number" ? p[1] / 100 : -1, o: isObject(packed.o) ? packed.o[-1 - i] : undefined }));
+    .map((p, i) => ({
+      a: packed.t[p[0]], at: typeof p[1] === "number" ? p[1] / 100 : -1, o: isObject(packed.o) ? packed.o[-1 - i] : undefined,
+      ...(beforeFromLog.has(i) ? { log: true } : {}),
+    }));
   const settings = { ...defaultSettings(job), ...(isObject(packed.x) ? packed.x : {}) };
   return cleanRotation({ name: packed.n, steps, prepull, loopStart: packed.l, settings }, job);
 }

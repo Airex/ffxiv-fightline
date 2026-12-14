@@ -691,16 +691,20 @@ describe("RotationComponent", () => {
   });
 
   describe("a rotation from FFLogs", () => {
-    /** The example with each step after the first held to the time it plays at, as an import gives it. */
+    /**
+     * The example with each step after the first held to the time it plays at, and every step the
+     * log's, as an import gives it.
+     */
     function imported(extra: Partial<RotationDoc> = {}) {
       const doc = exampleOf(job);
       const placed = simulate(job, doc).placed;
       const steps = doc.steps.map((step, i) => {
         const at = placed.find((p) => p.pass === 0 && p.part !== "prepull" && p.index === i)?.at ?? 0;
-        return i > 0 && at > 0 ? { ...step, t: Math.round(at * 100) / 100 } : step;
+        return i > 0 && at > 0 ? { ...step, t: Math.round(at * 100) / 100, log: true as const } : { ...step, log: true as const };
       });
+      const prepull = doc.prepull.map((s) => ({ ...s, log: true as const }));
       return {
-        doc: { ...doc, name: "Test Boss · Kill · 2026-12-14", steps, ...extra },
+        doc: { ...doc, name: "Test Boss · Kill · 2026-12-14", prepull, steps, ...extra },
         steps: doc.prepull.length + steps.length,
         skipped: [{ id: 3, name: "Sprint", count: 3 }],
         buffs: [{ key: "SCH.chain", uses: 2, early: 0 }],
@@ -782,6 +786,35 @@ describe("RotationComponent", () => {
       expect(page.result.total.dps).toBeCloseTo(simulate(job, exampleOf(job)).total.dps, 6);
       page.undo();
       expect(page.hasHolds).toBe(true);
+      page.ngOnDestroy();
+    });
+
+    it("plays an import with no warning, tells what the planner would say of a step, and warns again once the holds are released", async () => {
+      const { page, dialogs } = await opened();
+      // Bloodspiller with no Blood, Carve and Spit again 2.5 s later, Souleater out of its combo
+      const steps = [
+        { a: A.hardSlash, log: true as const }, { a: A.bloodspiller, t: 2.5, log: true as const }, { a: A.carve, t: 3.1, log: true as const },
+        { a: A.hardSlash, t: 5, log: true as const }, { a: A.carve, t: 5.6, log: true as const }, { a: A.souleater, t: 7.5, log: true as const },
+      ];
+      dialogs.openRotationImport.mockResolvedValue({ result: imported({ prepull: [], steps, loopStart: steps.length }) });
+      await page.importFromFFLogs();
+      expect(page.result.errors).toBe(0);
+      expect(page.warnings).toEqual([]);
+
+      page.selected = { part: "main", index: 1 };
+      expect(page.selectedWarnings).toEqual([]);
+      expect(page.selectedOverruled.startsWith("rotation.picked.overruled ")).toBe(true);
+      expect(page.selectedOverruled).toContain("rotation.warning.needsResource");
+      page.selected = { part: "main", index: 0 };
+      expect(page.selectedOverruled).toBeNull();
+
+      page.releaseAllHolds();
+      expect(page.result.errors).toBe(2);
+      expect(page.warnings.map((w) => w.key)).toEqual(
+        expect.arrayContaining(["rotation.warning.needsResource", "rotation.warning.notReady", "rotation.warning.combo", "rotation.warning.down"])
+      );
+      page.undo();
+      expect(page.warnings).toEqual([]);
       page.ngOnDestroy();
     });
 

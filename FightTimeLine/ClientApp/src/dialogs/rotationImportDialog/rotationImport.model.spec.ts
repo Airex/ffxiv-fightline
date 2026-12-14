@@ -100,20 +100,19 @@ describe("rotationImport.model", () => {
     const name = (key: string) => key.toUpperCase();
 
     it("says how many steps came in, and nothing else when there is nothing else", () => {
-      expect(importNote(result, 0, name)).toEqual([{ key: "rotation.import.note.steps", params: { count: 212 } }]);
+      expect(importNote(result, name)).toEqual([{ key: "rotation.import.note.steps", params: { count: 212 } }]);
     });
 
-    it("counts the steps that cannot be used, the skipped actions and the party's buffs", () => {
+    it("counts the skipped actions and the party's buffs", () => {
       const parts = importNote({
         ...result,
         skipped: [{ id: 7, name: "Attack", count: 180 }, { id: 3, name: "Sprint", count: 1 }],
         buffs: [{ key: "AST.divination", uses: 3, early: 0 }, { key: "SCH.chain", uses: 0, early: 0 }],
         statsFromLog: true,
-      }, 4, name);
+      }, name);
 
       expect(parts).toEqual([
         { key: "rotation.import.note.steps", params: { count: 212 } },
-        { key: "rotation.import.note.errors", params: { count: 4 } },
         { key: "rotation.import.note.skipped", params: { count: 181, list: "Attack ×180, Sprint" } },
         { key: "rotation.import.note.buffs", params: { list: "AST.DIVINATION" } },
         { key: "rotation.import.note.stats" },
@@ -122,14 +121,14 @@ describe("rotationImport.model", () => {
 
     it("names a few skipped actions and ends the list with an ellipsis", () => {
       const skipped = Array.from({ length: NOTE_SKIPPED + 2 }, (_, i) => ({ id: i, name: `Action ${i}`, count: 2 }));
-      const part = importNote({ ...result, skipped }, 0, name)[1];
+      const part = importNote({ ...result, skipped }, name)[1];
 
       expect(part.params.list).toBe("Action 0 ×2, Action 1 ×2, Action 2 ×2, Action 3 ×2, …");
       expect(part.params.count).toBe(12);
     });
 
     it("says the speed was estimated, and that the potion's time is a guess", () => {
-      expect(importNote({ ...result, speedEstimated: true, potionEstimated: true }, 0, name).map((p) => p.key)).toEqual([
+      expect(importNote({ ...result, speedEstimated: true, potionEstimated: true }, name).map((p) => p.key)).toEqual([
         "rotation.import.note.steps", "rotation.import.note.speed", "rotation.import.note.potion",
       ]);
     });
