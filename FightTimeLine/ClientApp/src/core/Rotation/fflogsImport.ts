@@ -1,0 +1,502 @@
+import type { BaseEventFields, CombatantInfoEvent, Fight, ProcessedReportFightsResponse } from "../FFLogs";
+import { jobOfFFLogsType } from "../FFLogsJobs";
+import { gcdTime, speedForGcd } from "./formulas";
+import { emptyRotation, PartyBuffSetting, POTION, PrepullStep, RotationAction, RotationDoc, RotationJob, RotationStats, RotationStep } from "./model";
+import { CLOSED_POSITION, ENDING, ownBuffs, PARTY_BUFFS, PartyBuffDef } from "./partyBuffs";
+import { buildConfig, simulate } from "./simulate";
+import { cleanRotation, MAX_FIGHT, MAX_PREPULL, MAX_PREPULL_TIME, MAX_STEPS, MIN_FIGHT } from "./storage";
+
+/*
+  A player's rotation from a pull of an FFLogs report: their casts in the order of the log, each
+  step held to the time it was pressed (`RotationStep.t`), with the party's buffs of that pull.
+
+  Pure: the events come loaded already (the v1 shapes of core/FFLogsV2's `toEvents`), and nothing
+  here knows Angular or HTTP. What the simulation cannot use (a proc it counts at its average rate,
+  a real mistake) stays in: the page shows it as an error, as any step that fails.
+
+  Not verified on a live log, and so read in two ways where it can be:
+   - the potion's cast: its id is taken to be 1,000,000 + the item's id, and its name is matched too;
+     failing a cast, the player's Medicated status being applied (1,000,000 + its status id, or its name)
+   - a targetability event names the enemy as its source, else as its target.
+*/
+
+/** The mudras of a Ninja (game data, ../data/NIN.json): the ninjutsu after them is the step, held to the first one. */
+const MUDRAS = new Set([2259, 2261, 2263, 18805, 18806, 18807]);
+/** A Dancer's steps (game data, ../data/DNC.json): the model's Standard and Technical Step hold them. */
+const DANCE_STEPS = new Set([15999, 16000, 16001, 16002]);
+/** FFLogs counts statuses from this id on: the status's own id added to it. */
+const STATUS_BASE = 1000000;
+/** How far back a begincast still belongs to its cast. */
+const CAST_WINDOW = 10;
+/** Where a potion found only on the player at the pull is put before it, when the job's opener has none. */
+const POTION_BEFORE = -1.5;
+
+/** What the note after an import tells. */
+export interface RotationImport {
+  doc: RotationDoc;
+  /** Steps of the rotation, before the pull and after. */
+  steps: number;
+  /** Casts of actions the job's model does not have, by action. */
+  skipped: { id: number; name: string; count: number }[];
+  /** The party's buffs set from the pull: how often each came, and how many uses came earlier than the buff's rhythm can show. */
+  buffs: { key: string; uses: number; early: number }[];
+  /** The stats are the log's (only the player who logged has them). */
+  statsFromLog: boolean;
+  /** The speed was worked out from the time between weaponskills. */
+  speedEstimated: boolean;
+  /** The potion was on the player at the pull, and its time before the pull is a guess. */
+  potionEstimated: boolean;
+  /** The report is not public on FFLogs. */
+  privateReport: boolean;
+}
+
+export interface RotationImportSource {
+  /** The report, in v1 shape; `private` as core/FFLogsV2's `TranslatedReport` has it. */
+  report: ProcessedReportFightsResponse & { private?: boolean };
+  fight: number;
+  /** The report's id of the player. */
+  player: number;
+  events: BaseEventFields[];
+  job: RotationJob;
+  /** The words of the rotation's name, in the page's language. */
+  words?: { kill: string; wipe: string };
+}
+
+type LogEvent = BaseEventFields & {
+  type: string;
+  ability?: { guid: number; name: string };
+  targetable?: number;
+  auras?: CombatantInfoEvent["auras"];
+};
+
+interface Found {
+  /** When its cast is in the log: what puts the steps in order. */
+  order: number;
+  hold: number;
+  a: number;
+}
+
+const round2 = (value: number) => Math.round(value * 100) / 100;
+const round1 = (value: number) => Math.round(value * 10) / 10;
+
+/** The rotation of `player` in the pull `fight`, with what the note after it tells. */
+export function importRotation(source: RotationImportSource): RotationImport {
+  const { report, job, player } = source;
+  const fight = (report.fights || []).find((f) => f.id === source.fight);
+  if (!fight) {
+    throw new Error(`No pull ${source.fight} in the report`);
+  }
+  const start = fight.start_time;
+  const length = Math.min(MAX_FIGHT, Math.max(MIN_FIGHT, (fight.end_time - start) / 1000));
+  const time = (e: BaseEventFields) => (e.timestamp - start) / 1000;
+  const events = (source.events as LogEvent[]).slice().sort((a, b) => a.timestamp - b.timestamp);
+  const potionIds = new Set(job.potions.map((p) => p.id));
+  const potionNames = new Set(job.potions.map((p) => p.name.en.toLowerCase()));
+  const medicated = new Set(job.potions.map((p) => STATUS_BASE + ((p as { status?: number }).status ?? 49)));
+  const isPotion = (id: number, name: string) =>
+    (id > STATUS_BASE && potionIds.has(id % STATUS_BASE)) || potionIds.has(id) || potionNames.has((name || "").toLowerCase());
+  const isMedicated = (id: number, name: string) => medicated.has(id) || (name || "").toLowerCase() === "medicated";
+  // a logged id the model does not have, whose name is that of one action of the model, is that action
+  const byName = new Map<string, RotationAction | null>();
+  for (const action of job.actions) {
+    const key = action.name.en.toLowerCase();
+    byName.set(key, byName.has(key) ? null : action);
+  }
+  const actionOf = (id: number, name: string): RotationAction | undefined =>
+    job.byId.get(id) ?? (id > 0 && name ? byName.get(name.toLowerCase()) ?? undefined : undefined);
+
+  const found: Found[] = [];
+  const skipped = new Map<number, { id: number; name: string; count: number }>();
+  const potionCasts: number[] = [];
+  const medicatedAt: number[] = [];
+  let info: LogEvent | null = null;
+  // the begincast waiting for its cast, and the first mudra waiting for its ninjutsu
+  let casting: { ability: number; at: number } | null = null;
+  let mudraAt: number | null = null;
+
+  for (const e of events) {
+    if (e.sourceID !== player) {
+      continue;
+    }
+    const id = e.ability?.guid ?? 0;
+    const name = e.ability?.name ?? "";
+    const at = time(e);
+    if (e.type === "combatantinfo") {
+      info = info ?? e;
+    } else if (e.type === "begincast") {
+      // a new cast: one begun before it and not finished was cancelled
+      casting = { ability: id, at };
+    } else if (e.type === "applybuff" && isMedicated(id, name) && (e.targetID === undefined || e.targetID === player)) {
+      medicatedAt.push(at);
+    } else if (e.type === "cast") {
+      const begun = casting && casting.ability === id && at - casting.at <= CAST_WINDOW ? casting.at : null;
+      const hold = begun ?? at;
+      const action = actionOf(id, name);
+      if (begun !== null || !action || action.gcd) {
+        // an ability can be used at the end of a cast before its own cast is logged: it leaves the cast alone
+        casting = null;
+      }
+      if (MUDRAS.has(id)) {
+        mudraAt = mudraAt ?? hold;
+        continue;
+      }
+      if (DANCE_STEPS.has(id)) {
+        continue;
+      }
+      if (isPotion(id, name)) {
+        potionCasts.push(at);
+        found.push({ order: at, hold, a: POTION });
+        continue;
+      }
+      // the ninjutsu after its mudras is pressed with the first of them
+      const mudras = mudraAt;
+      mudraAt = null;
+      if (!action) {
+        const entry = skipped.get(id) ?? { id, name: name || String(id), count: 0 };
+        entry.count++;
+        skipped.set(id, entry);
+        continue;
+      }
+      found.push({ order: at, hold: mudras !== null && action.spec.recastOf ? mudras : hold, a: action.id });
+    }
+  }
+
+  // a potion the log shows only as Medicated
+  for (const at of medicatedAt) {
+    if (!potionCasts.some((cast) => cast >= at - 3 && cast <= at + 1)) {
+      found.push({ order: at, hold: at, a: POTION });
+    }
+  }
+  // one drunk before the log begins: on the player at the pull, where the job's opener drinks it
+  let potionEstimated = false;
+  const atPull = info?.auras?.some((aura) => isMedicated(aura.ability, aura.name)) ?? false;
+  if (atPull && !found.some((f) => f.a === POTION && f.hold <= 2)) {
+    const usual = job.def.openers?.[0]?.prepull.find((s) => s.a === POTION)?.at;
+    found.push({ order: -Infinity, hold: usual ?? POTION_BEFORE, a: POTION });
+    potionEstimated = true;
+  }
+  found.sort((a, b) => a.order - b.order);
+
+  const prepull: PrepullStep[] = found
+    .filter((f) => f.hold < 0 && f.hold >= -MAX_PREPULL_TIME)
+    .map((f) => ({ a: f.a, at: round2(f.hold) }))
+    .slice(-MAX_PREPULL);
+  const steps: RotationStep[] = found
+    .filter((f) => f.hold >= 0)
+    .slice(0, MAX_STEPS)
+    .map((f) => (round2(f.hold) > 0 ? { a: f.a, t: round2(f.hold) } : { a: f.a }));
+
+  const base = emptyRotation(job, nameOf(report, fight, source.words));
+  const stats = statsOf(info, job);
+  const party = partyOf(events, source, start, length);
+  let doc: RotationDoc = {
+    ...base,
+    prepull,
+    steps,
+    loopStart: steps.length,
+    settings: {
+      ...base.settings,
+      fight: round1(length),
+      stats: stats ?? base.settings.stats,
+      party: party.settings,
+      downtime: downtimeOf(events, player, start, length),
+    },
+    ...(report.private === true ? { fromPrivateReport: true as const } : {}),
+  };
+  let speedEstimated = false;
+  if (!stats) {
+    const speed = estimateSpeed(job, doc);
+    if (speed !== null) {
+      doc = { ...doc, settings: { ...doc.settings, stats: { ...doc.settings.stats, speed } } };
+      speedEstimated = true;
+    }
+  }
+  doc = cleanRotation(doc, job);
+  return {
+    doc,
+    steps: doc.prepull.length + doc.steps.length,
+    skipped: [...skipped.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)),
+    buffs: party.found,
+    statsFromLog: !!stats,
+    speedEstimated,
+    potionEstimated,
+    privateReport: report.private === true,
+  };
+}
+
+/** "Boss · Kill · 2026-12-14", or "Boss · Wipe 45.2% · ...": no character's name, for the rotation can be shared. */
+function nameOf(report: ProcessedReportFightsResponse, fight: Fight, words = { kill: "Kill", wipe: "Wipe" }): string {
+  const outcome = fight.kill
+    ? words.kill
+    : typeof fight.bossPercentage === "number"
+      ? `${words.wipe} ${Math.floor(fight.bossPercentage / 10) / 10}%`
+      : words.wipe;
+  const day = new Date((report.start || 0) + fight.start_time).toISOString().slice(0, 10);
+  return [fight.name, outcome, day].filter(Boolean).join(" · ");
+}
+
+/** The stats of the log's own player, when the event has them: weapon damage stays the job's. */
+function statsOf(info: LogEvent | null, job: RotationJob): RotationStats | null {
+  const e = info as (LogEvent & Partial<CombatantInfoEvent>) | null;
+  if (!e) {
+    return null;
+  }
+  const main = { Strength: e.strength, Dexterity: e.dexterity, Intelligence: e.intelligence, Mind: e.mind }[job.def.mainStat];
+  const speed = job.def.speed === "sps" ? e.spellSpeed : e.skillSpeed;
+  const values = [main, e.determination, e.criticalHit, e.directHit, speed];
+  if (!values.every((v) => typeof v === "number" && Number.isFinite(v) && v > 0)) {
+    return null;
+  }
+  return {
+    weaponDamage: job.def.defaultStats.weaponDamage,
+    mainStat: main,
+    determination: e.determination,
+    criticalHit: e.criticalHit,
+    directHit: e.directHit,
+    speed,
+    tenacity: typeof e.tenacity === "number" && e.tenacity > 0 ? e.tenacity : job.def.defaultStats.tenacity,
+  };
+}
+
+/**
+ * The speed whose global cooldown is the one the log shows most often between two weaponskills held
+ * to their times, as picking an opener made for a global cooldown sets it; null when the log does
+ * not show one. A pair is left out when one of them has no hold, the first takes a cast longer
+ * than a global cooldown or a time of its own (a ninjutsu, a dance), or a status that changes the
+ * global cooldown by its stacks or a gauge is up; a status that shortens it by a fixed share is
+ * taken out of the time.
+ */
+function estimateSpeed(job: RotationJob, doc: RotationDoc): number | null {
+  const cfg = buildConfig(job, doc.settings);
+  const played = simulate(job, doc, cfg);
+  const upAt = (status: number, at: number) => played.spans.some((s) => s.status === status && s.from <= at + 1e-6 && at < s.to - 1e-6);
+  const hasteAt = (at: number, action: number): number | null => {
+    let haste = cfg.haste;
+    for (const status of cfg.hasteStatuses) {
+      if (!upAt(status.index, at) || (status.for && !status.for.includes(action))) {
+        continue;
+      }
+      if (status.byStacks || status.gauge) {
+        return null;
+      }
+      haste += status.haste;
+    }
+    return haste;
+  };
+  const counts = new Map<string, { gcd: number; haste: number; count: number }>();
+  let last: { step: RotationStep; action: RotationAction; index: number } | null = null;
+  doc.steps.forEach((step, index) => {
+    const action = job.byId.get(step.a);
+    if (!action?.gcd) {
+      return;
+    }
+    const before = last;
+    last = { step, action, index };
+    if (!before || before.step.t === undefined || step.t === undefined) {
+      return;
+    }
+    const between = doc.steps.slice(before.index + 1, index).some((s) => job.byId.get(s.a)?.fixed);
+    const odd = before.action.fixed || before.action.spec.fixedGlobal || before.action.global !== 2.5 || before.action.cast > 2.5;
+    const gcd = round2(step.t - before.step.t);
+    if (between || odd || gcd < 1.5 || gcd > 2.6) {
+      return;
+    }
+    const haste = hasteAt(before.step.t, before.action.id);
+    if (haste === null) {
+      return;
+    }
+    const key = `${gcd}:${haste}`;
+    const entry = counts.get(key) ?? { gcd, haste, count: 0 };
+    entry.count++;
+    counts.set(key, entry);
+  });
+  // a time a status shortened says less: the game rounds it, so it fits more than one speed
+  const plain = [...counts.values()].filter((c) => c.haste === cfg.haste);
+  const pool = plain.reduce((sum, c) => sum + c.count, 0) >= 3 ? plain : [...counts.values()];
+  const best = pool.sort((a, b) => b.count - a.count || a.gcd - b.gcd)[0];
+  if (!best || best.count < 3) {
+    return null;
+  }
+  const current = doc.settings.stats.speed;
+  if (Math.abs(gcdTime(2.5, current, best.haste) - best.gcd) < 1e-6) {
+    return current;
+  }
+  // a global cooldown no speed gives exactly (a log's times are not the game's ticks): the nearest one that is
+  for (const near of [0, 0.01, -0.01, 0.02, -0.02]) {
+    const speed = speedForGcd(round2(best.gcd + near), best.haste);
+    if (speed !== null) {
+      return speed;
+    }
+  }
+  return null;
+}
+
+/**
+ * The time every enemy the player's casts hit cannot be targeted, from the log's targetability
+ * events: an enemy with none can always be. Within the fight, joined where they touch.
+ */
+function downtimeOf(events: LogEvent[], player: number, start: number, length: number): [number, number][] {
+  const targets = new Set<number>();
+  for (const e of events) {
+    if (e.sourceID === player && e.type === "cast" && typeof e.targetID === "number" && !e.targetIsFriendly && e.targetID !== player) {
+      targets.add(e.targetID);
+    }
+  }
+  if (!targets.size) {
+    return [];
+  }
+  const windows = new Map<number, [number, number][]>();
+  const open = new Map<number, number>();
+  for (const e of events) {
+    if (e.type !== "targetabilityupdate") {
+      continue;
+    }
+    const enemy = typeof e.sourceID === "number" && targets.has(e.sourceID) ? e.sourceID : e.targetID;
+    if (typeof enemy !== "number" || !targets.has(enemy)) {
+      continue;
+    }
+    const at = Math.min(length, Math.max(0, (e.timestamp - start) / 1000));
+    const list = windows.get(enemy) ?? [];
+    windows.set(enemy, list);
+    if (!e.targetable) {
+      if (!open.has(enemy)) {
+        open.set(enemy, at);
+      }
+    } else {
+      // becoming targetable with no window open: it was not from the pull on
+      const from = open.has(enemy) ? open.get(enemy) : list.length ? null : 0;
+      open.delete(enemy);
+      if (from !== null && at > from) {
+        list.push([from, at]);
+      }
+    }
+  }
+  open.forEach((from, enemy) => windows.get(enemy).push([from, length]));
+  // the time all of them are down
+  let down: [number, number][] | null = null;
+  for (const enemy of targets) {
+    const list = windows.get(enemy) ?? [];
+    down = down === null ? list : intersect(down, list);
+  }
+  return merge(down ?? [])
+    .map(([from, to]) => [round1(from), round1(to)] as [number, number])
+    .filter(([from, to]) => to > from)
+    .slice(0, 30);
+}
+
+function intersect(a: [number, number][], b: [number, number][]): [number, number][] {
+  const out: [number, number][] = [];
+  for (const [af, at] of a) {
+    for (const [bf, bt] of b) {
+      const from = Math.max(af, bf);
+      const to = Math.min(at, bt);
+      if (to > from) {
+        out.push([from, to]);
+      }
+    }
+  }
+  return out;
+}
+
+function merge(list: [number, number][]): [number, number][] {
+  const sorted = list.slice().sort((x, y) => x[0] - y[0]);
+  const out: [number, number][] = [];
+  for (const [from, to] of sorted) {
+    const prev = out[out.length - 1];
+    if (prev && from <= prev[1] + 1e-6) {
+      prev[1] = Math.max(prev[1], to);
+    } else {
+      out.push([from, to]);
+    }
+  }
+  return out;
+}
+
+/**
+ * The party's buffs of the pull: for each buff of the catalogue the other players' uses of it (of
+ * one player, the one who used it most). A buff for one player counts only when it was for the
+ * imported one: a card cast on them, a dancer's buff while they were the dancer's partner. The
+ * first use sets `first`; a later one that came after the buff's rhythm is held back by `delays`,
+ * and one that came before it is counted as early (the rhythm cannot show it). A buff of a job of
+ * the pull that no one used is off; the buffs the player's own job gives are the job model's.
+ */
+function partyOf(
+  events: LogEvent[], source: RotationImportSource, start: number, length: number
+): { settings: PartyBuffSetting[]; found: RotationImport["buffs"] } {
+  const { player, job } = source;
+  const own = new Set(ownBuffs(job));
+  const fightId = source.fight;
+  const present = new Set(
+    (source.report.friendlies || [])
+      .filter((f) => f.id !== player && (f.fights || []).some((x) => x.id === fightId))
+      .map((f) => jobOfFFLogsType(String(f.type))?.jobName)
+  );
+  const byAction = new Map<number, PartyBuffDef[]>();
+  for (const def of PARTY_BUFFS) {
+    def.actions.forEach((id) => byAction.set(id, [...(byAction.get(id) ?? []), def]));
+  }
+  // a dancer's partner, by the dancer
+  const partner = new Map<number, number | null>();
+  const uses = new Map<string, Map<number, number[]>>();
+  for (const e of events) {
+    if (e.type !== "cast" || e.sourceID === player || typeof e.sourceID !== "number") {
+      continue;
+    }
+    const id = e.ability?.guid ?? 0;
+    if (id === CLOSED_POSITION) {
+      partner.set(e.sourceID, e.targetID ?? null);
+      continue;
+    }
+    if (id === ENDING) {
+      partner.set(e.sourceID, null);
+      continue;
+    }
+    for (const def of byAction.get(id) ?? []) {
+      if (own.has(def.key)) {
+        continue;
+      }
+      if (def.single) {
+        const forPlayer = def.job === "DNC" ? partner.get(e.sourceID) === player : e.targetID === player;
+        if (!forPlayer) {
+          continue;
+        }
+      }
+      const bySource = uses.get(def.key) ?? new Map<number, number[]>();
+      uses.set(def.key, bySource);
+      bySource.set(e.sourceID, [...(bySource.get(e.sourceID) ?? []), (e.timestamp - start) / 1000]);
+    }
+  }
+
+  const settings: PartyBuffSetting[] = [];
+  const found: RotationImport["buffs"] = [];
+  for (const def of PARTY_BUFFS) {
+    if (own.has(def.key)) {
+      continue;
+    }
+    const lists = [...(uses.get(def.key)?.values() ?? [])].sort((a, b) => b.length - a.length);
+    const times = (lists[0] ?? []).filter((at) => at < length).sort((a, b) => a - b);
+    if (!times.length) {
+      if (present.has(def.job)) {
+        settings.push({ buff: def.key, first: def.first, off: true });
+      }
+      continue;
+    }
+    const first = round1(Math.max(0, times[0]));
+    const delays: number[] = [0];
+    let early = 0;
+    // where the buff's rhythm has the use before, delays and all
+    let at = first;
+    for (let i = 1; i < times.length; i++) {
+      const expected = at + def.every;
+      const late = round1(Math.max(0, times[i] - expected));
+      if (times[i] < expected - 0.05) {
+        early++;
+      }
+      delays.push(late);
+      at = expected + late;
+    }
+    settings.push({ buff: def.key, first, ...(delays.some((d) => d > 0) ? { delays } : {}) });
+    found.push({ key: def.key, uses: times.length, early });
+  }
+  return { settings, found };
+}

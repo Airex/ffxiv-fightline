@@ -42,8 +42,55 @@ describe("RotationTrackComponent", () => {
     expect(track.showNames).toBe(true);
   });
 
+  describe("the pins of held steps", () => {
+    /** The DRK example with every step after the first held to the time it plays at. */
+    function held(): RotationDoc {
+      const doc = exampleOf(job);
+      const result = simulate(job, doc);
+      return {
+        ...doc,
+        steps: doc.steps.map((step, i) => {
+          const at = result.placed.find((p) => p.pass === 0 && p.part !== "prepull" && p.index === i)?.at ?? 0;
+          return i > 0 && at > 0 ? { ...step, t: at } : step;
+        }),
+      };
+    }
+
+    function drawHeld(doc: RotationDoc, view: RotationView) {
+      const { track } = draw(doc, view);
+      track.held = new Set(doc.steps.flatMap((s, i) => (s.t !== undefined ? [i] : [])));
+      track.ngOnChanges({ held: new SimpleChange(null, track.held, false) });
+      return track;
+    }
+
+    it("are off at first, and the track draws what it drew without them", () => {
+      const doc = held();
+      const plain = draw(exampleOf(job)).track;
+      const track = drawHeld(doc, DEFAULT_VIEW);
+
+      expect(DEFAULT_VIEW.holds).toBe(false);
+      expect(track.pinned.size).toBe(0);
+      expect(track.boxes.map((b) => [b.id, b.x, b.lane, b.stack])).toEqual(plain.boxes.map((b) => [b.id, b.x, b.lane, b.stack]));
+      expect([track.statuses.length, track.gauges.length, track.bars.length]).toEqual([plain.statuses.length, plain.gauges.length, plain.bars.length]);
+    });
+
+    it("pin each held step of the first pass when the View option is on", () => {
+      const doc = held();
+      const track = drawHeld(doc, { ...DEFAULT_VIEW, holds: true });
+      const count = doc.steps.filter((s) => s.t !== undefined).length;
+
+      expect(count).toBeGreaterThan(5);
+      expect(track.pinned.size).toBe(count);
+      for (const box of track.boxes.filter((b) => track.pinned.has(b.id))) {
+        expect(box.placed.pass).toBe(0);
+        expect(box.placed.part).not.toBe("prepull");
+        expect(doc.steps[box.placed.index].t).toBeDefined();
+      }
+    });
+  });
+
   it("draws nothing that is switched off", () => {
-    const off: RotationView = { names: false, statuses: false, party: false, gauges: false, damage: false, repeats: false, bursts: false };
+    const off: RotationView = { names: false, statuses: false, party: false, gauges: false, damage: false, repeats: false, bursts: false, holds: false };
     const doc = rotationOf(job, [A.hardSlash, A.syphon, A.souleater], 0);
     doc.settings.fight = 30;
     doc.settings.party = [{ buff: "SCH.chain", first: 7 }];

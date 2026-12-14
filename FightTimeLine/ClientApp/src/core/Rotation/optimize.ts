@@ -1,3 +1,4 @@
+import { withoutHold } from "./edit";
 import { expectedHitFactor, hitFactor } from "./formulas";
 import { POTION, RotationAction, RotationDoc, RotationJob, RotationStep } from "./model";
 import { buffsAt } from "./partyBuffs";
@@ -374,9 +375,10 @@ export function* improve(job: RotationJob, doc: RotationDoc, options: ImproveOpt
         if (to === i || passesTurn(job, steps, i, to)) {
           continue;
         }
+        // (a step moved is no longer where its log had it: it loses its hold)
         const moved = steps.slice();
         moved.splice(i, 1);
-        moved.splice(to, 0, steps[i]);
+        moved.splice(to, 0, withoutHold(steps[i]));
         attempts.push({ steps: moved, loopStart, change: { kind: "move", action: action.id, from: i, to } });
       }
       // a weaponskill swapped for another
@@ -1494,7 +1496,7 @@ function repaired(job: RotationJob, cfg: SimConfig, doc: RotationDoc, from: numb
       }
       const steps = now.steps.slice();
       steps.splice(i, 1);
-      steps.splice(to, 0, now.steps[i]);
+      steps.splice(to, 0, withoutHold(now.steps[i]));
       const candidate = withSteps(now, steps, now.loopStart);
       const score = evaluate(candidate, cfg, nextScore.errors);
       if (better(score, nextScore)) {

@@ -95,6 +95,32 @@ describe("rotation optimizer", () => {
       expect(simulate(job, result.doc).errors).toBe(0);
     });
 
+    it("keeps the holds of the steps it leaves in place, and adds or moves steps without one", () => {
+      const usual = exampleOf(job);
+      const played = simulate(job, usual);
+      // every step held to the time it is played at, as an import from a log has it
+      const held = { ...usual, steps: usual.steps.map((s, i) => ({ ...s, t: Math.max(0.01, played.placed.find((p) => p.part === "opener" && p.index === i).at) })) };
+      const worse = { ...held, steps: held.steps.filter((s) => s.a !== A.carve) };
+      worse.loopStart = worse.steps.length;
+      const result = improveNow(job, worse, { budget: 20000 });
+      expect(ids(result.doc)).toContain(A.carve);
+      const kept = result.doc.steps.filter((s) => s.t !== undefined);
+      // the steps that kept a hold are steps of the rotation it was given, in their order
+      let from = 0;
+      for (const step of kept) {
+        const at = worse.steps.findIndex((s, i) => i >= from && s.a === step.a && s.t === step.t);
+        expect(at).toBeGreaterThanOrEqual(from);
+        from = at + 1;
+      }
+      // what it added has no hold, and each move cost at most one
+      expect(result.doc.steps.filter((s) => s.a === A.carve).every((s) => s.t === undefined)).toBe(true);
+      const moves = result.changes.filter((c) => c.kind === "move").length;
+      expect(kept.length).toBeGreaterThanOrEqual(worse.steps.length - moves - result.changes.filter((c) => c.kind === "remove" || c.kind === "replace").length);
+      if (moves) {
+        expect(kept.length).toBeLessThan(worse.steps.length);
+      }
+    });
+
     it("takes out a step that cannot be used", () => {
       const doc = rotationOf(job, [A.hardSlash, A.bloodspiller, A.syphon, A.souleater]);
       const result = improveNow(job, doc, { budget: 20000 });

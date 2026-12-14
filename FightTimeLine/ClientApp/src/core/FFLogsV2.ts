@@ -173,7 +173,11 @@ export function toReportFights(report: V2Report): TranslatedReport {
     lang: (report.masterData?.lang || ReportLanguage.UNKNOWN) as ReportLanguage,
     processing: false,
     fights: fights.map(f => toFight(f, zone)),
-    friendlies: actors.filter(a => a.type === "Player").map(a => actor(a, a.subType, players.get(a.id) || [])),
+    // with their server, so the user's own character can be told from a namesake on another one
+    friendlies: actors.filter(a => a.type === "Player").map(a => ({
+      ...actor(a, a.subType, players.get(a.id) || []),
+      ...(a.server ? { server: a.server } : {}),
+    })),
     friendlyPets: actors.filter(isFriendlyPet).map(a => pet(a, friendlyPets.get(a.id) || [])),
     enemies: actors
       .filter(a => a.type === "NPC" || (a.type !== "Player" && a.type !== "Pet" && enemies.has(a.id)))

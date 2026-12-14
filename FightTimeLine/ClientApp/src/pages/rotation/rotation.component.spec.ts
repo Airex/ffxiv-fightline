@@ -2,10 +2,11 @@ import { Subject } from "rxjs";
 import { speedForGcd } from "../../core/Rotation/formulas";
 import { loadRotationJob } from "../../core/Rotation/jobs";
 import { POTION, RotationDoc, RotationJob } from "../../core/Rotation/model";
+import { simulate } from "../../core/Rotation/simulate";
 import { packRotation, ROTATIONS_KEY } from "../../core/Rotation/storage";
 import { DRK as A, exampleOf } from "../../core/Rotation/testing";
 import { CURRENT_KEY, RotationComponent } from "./rotation.component";
-import { VIEW_KEY } from "./rotation.view";
+import { clockTenths, VIEW_KEY } from "./rotation.view";
 
 /** The page built by hand, with the services it needs replaced by what a test can look into. */
 function build() {
@@ -20,7 +21,7 @@ function build() {
   const language = { current: "en", changed };
   const translate = { instant: (key: string, params?: object) => (params ? `${key} ${JSON.stringify(params)}` : key) };
   const notification = { success: jest.fn(), info: jest.fn(), warn: jest.fn(), error: jest.fn() };
-  const dialogs = { openHelp: jest.fn() };
+  const dialogs = { openHelp: jest.fn(), openRotationImport: jest.fn(), confirm: jest.fn() };
   const cdr = { markForCheck: jest.fn() };
   const gameService = {
     jobRegistry: {
@@ -687,6 +688,130 @@ describe("RotationComponent", () => {
     // a Dragoon gives Battle Litany itself: the party's is not on offer for it
     expect(page.buffJobs.map((j) => j.job)).toEqual(["DRK", "SCH", "WAR"].filter((j) => j === "SCH"));
     page.ngOnDestroy();
+  });
+
+  describe("a rotation from FFLogs", () => {
+    /** The example with each step after the first held to the time it plays at, as an import gives it. */
+    function imported(extra: Partial<RotationDoc> = {}) {
+      const doc = exampleOf(job);
+      const placed = simulate(job, doc).placed;
+      const steps = doc.steps.map((step, i) => {
+        const at = placed.find((p) => p.pass === 0 && p.part !== "prepull" && p.index === i)?.at ?? 0;
+        return i > 0 && at > 0 ? { ...step, t: Math.round(at * 100) / 100 } : step;
+      });
+      return {
+        doc: { ...doc, name: "Test Boss · Kill · 2026-12-14", steps, ...extra },
+        steps: doc.prepull.length + steps.length,
+        skipped: [{ id: 3, name: "Sprint", count: 3 }],
+        buffs: [{ key: "SCH.chain", uses: 2, early: 0 }],
+        statsFromLog: false,
+        speedEstimated: true,
+        potionEstimated: false,
+        privateReport: !!extra.fromPrivateReport,
+      };
+    }
+
+    beforeEach(() => localStorage.clear());
+
+    it("opens as a new saved rotation, after the one in work is saved, and says what came in", async () => {
+      const { page, dialogs, notification } = await opened();
+      page.loadExample();
+      const result = imported();
+      dialogs.openRotationImport.mockResolvedValue({ result });
+
+      await page.importFromFFLogs();
+
+      expect(page.doc.steps).toEqual(result.doc.steps);
+      expect(page.doc.name).toBe(result.doc.name);
+      expect(page.id).not.toBeNull();
+      // the example in work was saved first, as a rotation of its own
+      expect(page.library.items.length).toBe(2);
+      const other = page.library.items.find((i) => i.id !== page.id);
+      expect(other.doc.steps).toEqual(exampleOf(job).steps);
+      expect(page.canUndo).toBe(false);
+      expect(notification.info).toHaveBeenCalledTimes(1);
+      const [note, time] = notification.info.mock.calls[0];
+      expect(note.split(" · ")).toEqual([
+        `rotation.import.note.steps {"count":${result.steps}}`,
+        'rotation.import.note.skipped {"count":3,"list":"Sprint ×3"}',
+        'rotation.import.note.buffs {"list":"Chain Stratagem"}',
+        "rotation.import.note.speed",
+      ]);
+      expect(time).toBeGreaterThan(2000);
+      page.ngOnDestroy();
+    });
+
+    it("changes nothing when the dialog is closed", async () => {
+      const { page, dialogs, notification } = await opened();
+      page.loadExample();
+      const doc = page.doc;
+      dialogs.openRotationImport.mockResolvedValue(undefined);
+
+      await page.importFromFFLogs();
+
+      expect(page.doc).toBe(doc);
+      expect(notification.info).not.toHaveBeenCalled();
+      page.ngOnDestroy();
+    });
+
+    it("shows a step's hold, and releases it or all of them, each one step to undo", async () => {
+      const { page, dialogs } = await opened();
+      dialogs.openRotationImport.mockResolvedValue({ result: imported() });
+      await page.importFromFFLogs();
+      const held = page.doc.steps.filter((s) => s.t !== undefined).length;
+      expect(page.hasHolds).toBe(true);
+      expect(page.heldSteps.size).toBe(held);
+
+      page.selected = { part: "main", index: 0 };
+      expect(page.selectedHold).toBeNull();
+      page.selected = { part: "main", index: 3 };
+      const t = page.doc.steps[3].t;
+      expect(page.selectedHold).toBe(clockTenths(t));
+
+      page.releaseSelectedHold();
+      expect(page.doc.steps[3].t).toBeUndefined();
+      expect(page.selectedHold).toBeNull();
+      expect(page.heldSteps.size).toBe(held - 1);
+      page.undo();
+      expect(page.doc.steps[3].t).toBe(t);
+
+      page.releaseAllHolds();
+      expect(page.hasHolds).toBe(false);
+      expect(page.heldSteps.size).toBe(0);
+      // without holds the order alone is played: what the example plays as it is
+      expect(page.result.total.dps).toBeCloseTo(simulate(job, exampleOf(job)).total.dps, 6);
+      page.undo();
+      expect(page.hasHolds).toBe(true);
+      page.ngOnDestroy();
+    });
+
+    it("asks once before the link of a rotation from a private report is copied", async () => {
+      const writeText = jest.fn().mockResolvedValue(undefined);
+      Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+      const { page, dialogs } = await opened();
+      page.loadExample();
+      await page.share();
+      expect(dialogs.confirm).not.toHaveBeenCalled();
+      expect(writeText).toHaveBeenCalledTimes(1);
+
+      dialogs.openRotationImport.mockResolvedValue({ result: imported({ fromPrivateReport: true }) });
+      await page.importFromFFLogs();
+      expect(page.doc.fromPrivateReport).toBe(true);
+      expect(page.link).not.toContain("fromPrivateReport");
+
+      dialogs.confirm.mockResolvedValue(false);
+      await page.share();
+      expect(dialogs.confirm).toHaveBeenCalledWith(
+        "rotation.privateReport.shareTitle", "rotation.privateReport.shareText", "rotation.privateReport.shareOk");
+      expect(writeText).toHaveBeenCalledTimes(1);
+
+      dialogs.confirm.mockResolvedValue(true);
+      await page.share();
+      await page.share();
+      expect(dialogs.confirm).toHaveBeenCalledTimes(2);
+      expect(writeText).toHaveBeenCalledTimes(3);
+      page.ngOnDestroy();
+    });
   });
 
   it("opens its help", async () => {

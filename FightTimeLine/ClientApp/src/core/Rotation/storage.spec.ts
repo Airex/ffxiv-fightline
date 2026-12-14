@@ -33,6 +33,47 @@ describe("rotation storage", () => {
       expect(packRotation(changed, job).length).toBeGreaterThan(text.length);
     });
 
+    it("carries the holds of an imported rotation, small, to a tenth of a second", () => {
+      // about ten minutes of a log: a weaponskill every 2.5 s with two abilities, some without a hold
+      const steps = [];
+      for (let i = 0; i < 600; i++) {
+        const at = Math.floor(i / 3) * 2.5 + (i % 3) * 0.71 + (i % 7) * 0.013 + 0.37;
+        steps.push(i % 50 === 7 ? { a: A.hardSlash } : { a: i % 3 ? A.edge : A.hardSlash, t: Math.round(at * 100) / 100 });
+      }
+      // a long gap, and a hold earlier than the one before
+      steps[100].t = steps[99].t + 500.04;
+      steps[101].t = steps[100].t - 3.31;
+      const doc = { ...exampleOf(job), steps, loopStart: steps.length, settings: { ...exampleOf(job).settings, fight: 1800 } };
+      const text = packRotation(doc, job);
+      const plain = packRotation({ ...doc, steps: steps.map((s) => ({ a: s.a })) }, job);
+      // two characters a hold, before base64
+      expect(text.length - plain.length).toBeLessThan(600 * 2 * 1.4 + 60);
+      const back = unpackRotation(text, job);
+      expect(back.steps.length).toBe(steps.length);
+      back.steps.forEach((s, i) => {
+        expect(s.a).toBe(steps[i].a);
+        if (steps[i].t === undefined) {
+          expect(s.t).toBeUndefined();
+        } else {
+          expect(Math.abs(s.t - steps[i].t)).toBeLessThanOrEqual(0.05 + 1e-9);
+        }
+      });
+    });
+
+    it("opens a link made before holds as it did", () => {
+      const doc = exampleOf(job);
+      const text = packRotation(doc, job);
+      expect(JSON.parse(atob(text.replace(/-/g, "+").replace(/_/g, "/"))).h).toBeUndefined();
+      expect(unpackRotation(text, job)).toEqual(doc);
+      expect(unpackRotation(text, job).steps.every((s) => !("t" in s))).toBe(true);
+    });
+
+    it("leaves out of the link that a rotation came from a report that is not public", () => {
+      const doc = { ...exampleOf(job), fromPrivateReport: true as const };
+      const back = unpackRotation(packRotation(doc, job), job);
+      expect(back.fromPrivateReport).toBeUndefined();
+    });
+
     it("reads nothing from text that is not a rotation", () => {
       expect(packedJob("not-a-rotation")).toBeNull();
       expect(packedJob("")).toBeNull();
@@ -74,6 +115,20 @@ describe("rotation storage", () => {
         steps: [{ a: A.tbn, o: { breaks: false, junk: true } }, { a: A.tbn, o: { breaks: true } }, { a: A.hardSlash, o: { breaks: false } }, { a: 1.5 }, { b: 1 }],
       }, job);
       expect(doc.steps).toEqual([{ a: A.tbn, o: { breaks: false } }, { a: A.tbn }, { a: A.hardSlash }]);
+    });
+
+    it("keeps a hold within the fight, in hundredths, only for steps after the pull", () => {
+      const doc = cleanRotation({
+        steps: [{ a: A.hardSlash, t: 1.234 }, { a: A.syphon, t: 0 }, { a: A.syphon, t: -2 }, { a: A.syphon, t: 1801 }, { a: A.syphon, t: "3" }, { a: A.syphon, t: NaN }, { a: A.syphon, t: 1800 }, { a: A.syphon, t: 0.001 }],
+        prepull: [{ a: A.unmend, at: -1, t: 4 }],
+      }, job);
+      expect(doc.steps).toEqual([{ a: A.hardSlash, t: 1.23 }, { a: A.syphon }, { a: A.syphon }, { a: A.syphon }, { a: A.syphon }, { a: A.syphon }, { a: A.syphon, t: 1800 }, { a: A.syphon }]);
+      expect(doc.prepull).toEqual([{ a: A.unmend, at: -1 }]);
+    });
+
+    it("keeps that a rotation came from a report that is not public, and nothing else in its place", () => {
+      expect(cleanRotation({ fromPrivateReport: true }, job).fromPrivateReport).toBe(true);
+      expect("fromPrivateReport" in cleanRotation({ fromPrivateReport: "yes" }, job)).toBe(false);
     });
 
     it("limits how long a rotation can be", () => {

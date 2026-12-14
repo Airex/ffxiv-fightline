@@ -159,7 +159,7 @@
     </header>
 
     <rotation-track class="rp-track" [job]="job" [result]="result" [scale]="scale" [view]="view" [lang]="lang"
-      [selected]="selected" [drop]="drop" [buffName]="buffName" [format]="format" [buffs]="doc.settings.party"
+      [selected]="selected" [drop]="drop" [buffName]="buffName" [format]="format" [buffs]="doc.settings.party" [held]="heldSteps"
       (stepDown)="stepDown($event)" (loopDown)="loopDown($event)" (cleared)="selected = null"
       (buffChanged)="onBuffChanged($event)" (buffRemoved)="onBuffRemoved($event)" (buffMoved)="onBuffMoved($event)"></rotation-track>
 
@@ -206,6 +206,12 @@
           }
           @if (placed.skipped) {
             <p class="rp-fact">{{ "rotation.hover.skipped" | translate }}</p>
+          }
+          @if (selectedHold; as time) {
+            <p class="rp-fact rp-hold">
+              <span>{{ "rotation.picked.held" | translate: { time: time } }}</span>
+              <button type="button" class="tp-link" (click)="releaseSelectedHold()">{{ "rotation.picked.releaseHold" | translate }}</button>
+            </p>
           }
           @for (w of selectedWarnings; track $index) {
             <p class="rp-warning" [class.bad]="w.level === 'error'">{{ w.text }}</p>
@@ -318,11 +324,14 @@
           {{ "rotation.saved.import" | translate }}
           <input type="file" accept="application/json,.json" (change)="importFile($event)" />
         </label>
+        <button type="button" class="tp-link" (click)="importFromFFLogs()">{{ "rotation.saved.importFFLogs" | translate }}</button>
       </span>
       <span class="tp-links">
         <button type="button" class="tp-link" (click)="clear('opener')" [disabled]="!doc?.loopStart">{{ "rotation.saved.clearOpener" | translate }}</button>
         <button type="button" class="tp-link" (click)="clear('loop')" [disabled]="!hasLoop">{{ "rotation.saved.clearLoop" | translate }}</button>
         <button type="button" class="tp-link" (click)="clear('all')" [disabled]="isEmpty">{{ "rotation.saved.clearAll" | translate }}</button>
+        <button type="button" class="tp-link" (click)="releaseAllHolds()" [disabled]="!hasHolds"
+          [attr.title]="'rotation.saved.releaseHoldsHint' | translate">{{ "rotation.saved.releaseHolds" | translate }}</button>
       </span>
     </section>
   </div>
@@ -496,6 +505,15 @@
                   <rect class="g" x="3" y="8" width="8" height="8" rx="2" /><rect class="g" x="13" y="8" width="8" height="8" rx="2" />
                   <rect class="ac" x="22.6" y="3" width="1.8" height="18" rx="0.9" />
                   <rect class="g s" x="26" y="8" width="5.5" height="8" rx="2" /><rect class="g s" x="33" y="8" width="5.5" height="8" rx="2" />
+                </g>
+              }
+              @case ('holds') {
+                <g>
+                  <rect class="r" x="3" y="13" width="34" height="2" rx="1" />
+                  <rect class="g" x="4" y="10" width="8" height="8" rx="2" /><rect class="g" x="16" y="10" width="8" height="8" rx="2" />
+                  <rect class="g" x="28" y="10" width="8" height="8" rx="2" />
+                  <path class="ac" d="M17.5 4.5a3.2 3.2 0 1 1 6.4 0c0 2.3-3.2 5.3-3.2 5.3s-3.2-3-3.2-5.3Z" />
+                  <path class="ac" d="M29.5 4.5a3.2 3.2 0 1 1 6.4 0c0 2.3-3.2 5.3-3.2 5.3s-3.2-3-3.2-5.3Z" />
                 </g>
               }
             }

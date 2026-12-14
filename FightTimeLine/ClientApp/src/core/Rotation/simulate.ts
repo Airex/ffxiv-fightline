@@ -25,6 +25,11 @@ import { BuffTimeline, buffsAt, buildBuffTimeline, withoutOwnBuffs } from "./par
   The potion is the one action a loop may hold without being able to use it every time: its
   recast is longer than any loop. In a pass where it is not ready it is passed over, without an
   error, so a potion placed in a two-minute loop is drunk every third pass.
+
+  A step imported from an FFLogs log has a hold (`RotationStep.t`): it is not pressed before the
+  time the log has it at. A weaponskill held so is late without an error, and the time counts as
+  idle; an ability held so is used even when it makes the next weaponskill late, as one placed
+  before the pull is. A rotation without holds plays as above.
 */
 
 const EPS = 1e-6;
@@ -326,7 +331,10 @@ export interface PlacedStep extends StepRef {
   damage: number;
   /** What buffs made of its own hit: 1.1 is 10% more than plain. */
   factor: number;
-  /** Seconds a weaponskill started late because what was placed before the pull was not over. */
+  /**
+   * Seconds a weaponskill started late because what was placed before the pull, or an ability held
+   * to its time in a log, was not over.
+   */
   clip: number;
   /** Seconds it waited: an ability for its recast (it still fit), anything for the boss to come back. */
   wait: number;
@@ -964,11 +972,17 @@ function useAs(sim: Sim, action: RotationAction, step: RotationStep, ref?: StepR
   const prepull = fixedAt !== undefined;
   const floor = prepull ? fixedAt : 0;
   const ideal = Math.max(floor, action.gcd ? s.gcdAt : s.free);
+  // when it would be pressed without a hold
+  const natural = Math.max(ideal, s.free);
+  // a step held to its time in a log (`RotationStep.t`) is not pressed before then; a hold that
+  // is already past changes nothing
+  const held = !prepull && (step.t ?? 0) > natural + EPS;
   // when it is pressed; it may start later, waiting for its recast or for the boss
-  const pressed = Math.max(ideal, s.free);
+  const pressed = held ? step.t : natural;
   let start = pressed;
-  // only what was placed before the pull, at a time of its own, can make a weaponskill late
-  const clip = start - ideal;
+  // only what was placed before the pull, at a time of its own, or an ability held to its time
+  // in a log, can make a weaponskill late (the wait for its own hold is no clip, but is idle)
+  const clip = natural - ideal;
   let wait = 0;
   let error: StepError | undefined;
 
@@ -1000,7 +1014,10 @@ function useAs(sim: Sim, action: RotationAction, step: RotationStep, ref?: StepR
     wait += open - start;
     start = open;
   }
-  if (!error && !action.gcd && !prepull) {
+  // An ability that waits for its hold, and for nothing after it, is used where the log has it, as
+  // one placed before the pull is: when it is not over in time, the next weaponskill starts late.
+  const placedByHold = held && wait === 0;
+  if (!error && !action.gcd && !prepull && !placedByHold) {
     // an ability must be over when the next weaponskill can start: that one is never made late
     const gcdOpen = downtimeEnd(cfg, Math.max(0, s.gcdAt));
     const rolling = gcdOpen <= Math.max(0, s.gcdAt) + EPS;

@@ -76,13 +76,25 @@ Both search, they do not prove: the result is a good rotation, not always the be
 
 ## View
 
-**View** switches parts of the track on and off: the names of the abilities, the lanes of statuses, party buffs, gauges and damage, the shade behind the rotation while a party buff is up, and the repeats of the loop. The choice is kept in this browser.
+**View** switches parts of the track on and off: the names of the abilities, the lanes of statuses, party buffs, gauges and damage, the shade behind the rotation while a party buff is up, the repeats of the loop, and a pin on each held ability (off at first, see **Import from FFLogs**). The choice is kept in this browser.
 
 ## Saving and sharing
 
 - A rotation is saved in **this browser** with its first change, and listed under **Rotations**. It is not in your account.
 - **Share** copies a link that carries the whole rotation. It opens for anyone, without an account. A rotation opened from a link is kept only when you change it or click **Keep it in my rotations**.
 - **Rotations** also exports a rotation to a file, imports one, makes a copy, and clears the opener, the loop or everything.
+
+## Import from FFLogs
+
+**Rotations → Import from FFLogs** makes a rotation of what one player did in a pull logged on FFLogs. Paste a report link, or pick one of your latest parses once your FFLogs account is connected; then pick the pull and the player. Your own character is picked first. The rotation opens as a new one under **Rotations**, with a note on what came in.
+
+- **What comes in.** The abilities the player used, in their order, from 30 seconds before the pull, and the potion. The fight is as long as the pull, with no loop, and its downtime is the time the boss could not be targeted. Actions the planner does not have, such as Sprint, are skipped, and the note counts them. The players' names are shown in the dialog only: the rotation keeps none.
+- **Holds.** Each ability keeps the time it was used in the log: it waits until then, even where it could come sooner. The wait counts as time without a GCD, not as an error. Select an ability to see *Held until …*, and click **Release hold** to let it play as early as it can. **Rotations → Release all holds** does it for every ability: the rotation then shows what its order alone gives. An ability you move, and one that Improve or Fill moves or adds, has no hold. **View → Holds** puts a pin on each held ability.
+- **Party buffs** come from the same pull: those the other players used, at their first use and with the delays of the later ones. A buff of a job that was in the party and did not use it is added switched off. A buff given to one player, a dance partner or a card, is on only if this player got it.
+- **Abilities that cannot be used** stay where they are, marked, and the note counts them. The log is the real fight and the planner a model: an effect that came by chance in the fight comes here at its average rate, so an ability that luck allowed may lack what it needs.
+- **Stats** come from the log only for the player who logged it: FFLogs has them for no one else. For anyone else the rotation has the default stats, and the speed is estimated from the time between the GCDs. The note says which.
+- A potion that was already up at the pull is placed where the job's opener drinks it: its time before the pull is then an estimate.
+- A rotation from a report that is not public on FFLogs asks once before **Share** copies its link.
 
 ## What the models leave out
 

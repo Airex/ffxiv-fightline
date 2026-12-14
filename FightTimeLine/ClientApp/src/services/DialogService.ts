@@ -6,6 +6,7 @@ import type { IHelpDialogData } from "../dialogs/helpDialog/helpDialog.component
 import type { LoginDialogResult } from "../dialogs/loginDialog/loginDialog.component";
 import type { RegisterDialogResult } from "../dialogs/registerDialog/register.model";
 import type { FFLogsImportData, FFLogsImportResult } from "../dialogs/ffLogsImportDialog/ffLogsImportDialog.component";
+import type { RotationImportResult } from "../dialogs/rotationImportDialog/rotationImportDialog.component";
 import type { BossTemplatesData } from "../dialogs/bossTemplatesDialog/bossTemplatesDialog.component";
 import type { SettingsDialogData, SettingsSectionId } from "../dialogs/settingsDialog/settings.model";
 import type { CharacterDialogData, CharacterDialogResult } from "../dialogs/character-dialog/character.model";
@@ -57,6 +58,7 @@ const dialogs = {
   quickAttack: () => import("../dialogs/quickAttackDialog/quickAttackDialog.component").then((m) => m.QuickAttackDialogComponent),
   register: () => import("../dialogs/registerDialog/registerDialog.component").then((m) => m.RegisterDialogComponent),
   repeatAttacks: () => import("../dialogs/repeatAttacksDialog/repeatAttacksDialog.component").then((m) => m.RepeatAttacksDialogComponent),
+  rotationImport: () => import("../dialogs/rotationImportDialog/rotationImportDialog.component").then((m) => m.RotationImportDialogComponent),
   settings: () => import("../dialogs/settingsDialog/settingsDialog.component").then((m) => m.SettingsDialogComponent),
   tableView: () => import("../dialogs/tableViewDialog/tableViewDialog.component").then((m) => m.TableViewDialogComponent),
   whatsNew: () => import("../dialogs/whatsNewDialog/whatsNewDialog.component").then((m) => m.WhatsNewDialogComponent),
@@ -331,6 +333,17 @@ export class DialogService {
       nzTitle: this.translate.instant(marker("dialog.fflogsImport.title")),
       nzWidth: "min(720px, 94vw)",
       nzData: { code },
+    });
+  }
+
+  /**
+   * Imports a rotation from a player's casts in an FFLogs pull. Resolves to the rotation made of
+   * them, or undefined when the dialog was closed.
+   */
+  openRotationImport(): Promise<RotationImportResult | undefined> {
+    return this.result<unknown, RotationImportResult>(dialogs.rotationImport, {
+      nzTitle: this.translate.instant(marker("dialog.rotationImport.title")),
+      nzWidth: "min(720px, 94vw)",
     });
   }
 

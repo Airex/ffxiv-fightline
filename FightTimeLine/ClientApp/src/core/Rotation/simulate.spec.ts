@@ -127,6 +127,75 @@ describe("rotation simulation", () => {
     });
   });
 
+  describe("steps held to their time in a log", () => {
+    const held = (doc: RotationDoc, times: Record<number, number>): RotationDoc => ({
+      ...doc,
+      steps: doc.steps.map((s, i) => (times[i] !== undefined ? { ...s, t: times[i] } : s)),
+    });
+
+    it("lets a held weaponskill wait for its hold, without an error, and counts the wait as idle", () => {
+      const result = play(held(rotationOf(job, [A.hardSlash, A.syphon, A.souleater]), { 1: 3.2 }));
+      expect(result.errors).toBe(0);
+      expect(named(result, "Syphon Strike").at).toBeCloseTo(3.2, 6);
+      // the wait for its own hold is no clip
+      expect(named(result, "Syphon Strike").clip).toBeCloseTo(0, 6);
+      expect(named(result, "Souleater").at).toBeCloseTo(5.7, 6);
+      expect(result.idle).toBeCloseTo(0.7, 6);
+    });
+
+    it("uses a held ability that makes the next weaponskill late, which starts late", () => {
+      const result = play(held(rotationOf(job, [A.hardSlash, A.rampart, A.reprisal, A.syphon]), { 2: 2.2 }));
+      expect(result.errors).toBe(0);
+      expect(named(result, "Reprisal").at).toBeCloseTo(2.2, 6);
+      expect(named(result, "Reprisal").ok).toBe(true);
+      expect(named(result, "Syphon Strike").at).toBeCloseTo(2.7, 6);
+      expect(named(result, "Syphon Strike").clip).toBeCloseTo(0.2, 6);
+      expect(result.idle).toBeCloseTo(0.2, 6);
+    });
+
+    it("uses a held third ability, which without its hold has no room", () => {
+      const steps = [A.hardSlash, A.rampart, A.reprisal, A.oblation, A.syphon];
+      const withHold = play(held(rotationOf(job, steps), { 3: 1.6 }));
+      expect(withHold.errors).toBe(0);
+      expect(named(withHold, "Oblation").at).toBeCloseTo(1.6, 6);
+      expect(named(withHold, "Syphon Strike").at).toBeCloseTo(2.5, 6);
+      const without = play(rotationOf(job, steps));
+      expect(named(without, "Oblation").error).toEqual({ code: "noRoom" });
+    });
+
+    it("changes nothing with a hold that is past when the step comes", () => {
+      const plain = exampleOf(job);
+      const before = play(plain);
+      const early = play({ ...plain, steps: plain.steps.map((s, i) => ({ ...s, t: Math.max(0.01, before.placed.find((p) => p.part === "opener" && p.index === i).at - 0.3) })) });
+      expect(early.placed.map((p) => [p.at, p.ok, p.clip])).toEqual(before.placed.map((p) => [p.at, p.ok, p.clip]));
+      expect(early.total.damage).toBeCloseTo(before.total.damage, 6);
+      expect(early.idle).toBeCloseTo(before.idle, 6);
+      // an ability with no room is still marked when its hold is past
+      const third = play(held(rotationOf(job, [A.hardSlash, A.rampart, A.reprisal, A.oblation, A.syphon]), { 3: 0.2 }));
+      expect(named(third, "Oblation").error).toEqual({ code: "noRoom" });
+    });
+
+    it("leaves what is before the pull as it is", () => {
+      const doc = rotationOf(job, [A.hardSlash]);
+      doc.prepull = [{ a: A.unmend, at: -1, t: 5 }];
+      const result = play(doc);
+      expect(named(result, "Unmend").at).toBe(-1);
+      expect(named(result, "Hard Slash").at).toBeCloseTo(1.5, 6);
+    });
+
+    it("keeps the error of a held weaponskill whose own recast is not over at its hold", async () => {
+      const mch = await loadRotationJob("MCH");
+      const airAnchor = 16500;
+      const doc = (t: number): RotationDoc => ({ ...rotationOf(mch, [airAnchor, airAnchor]), steps: [{ a: airAnchor }, { a: airAnchor, t }] });
+      const early = simulate(mch, doc(5));
+      expect(early.placed[1].at).toBeCloseTo(5, 6);
+      expect(early.placed[1].error.code).toBe("notReady");
+      const late = simulate(mch, doc(41));
+      expect(late.placed[1].ok).toBe(true);
+      expect(late.placed[1].at).toBeCloseTo(41, 6);
+    });
+  });
+
   describe("what an action needs", () => {
     it("marks a weaponskill without its gauge and goes on without it", () => {
       const result = play(rotationOf(job, [A.hardSlash, A.bloodspiller, A.syphon]));

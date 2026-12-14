@@ -76,13 +76,25 @@ Les deux cherchent, ils ne prouvent rien : le résultat est une bonne rotation,
 
 ## Affichage
 
-**Affichage** active ou désactive des parties de la piste : les noms des capacités, les lignes des statuts, des buffs de groupe, des jauges et des dégâts, l'ombre derrière la rotation quand un buff de groupe est actif, et les répétitions de la boucle. Le choix est gardé dans ce navigateur.
+**Affichage** active ou désactive des parties de la piste : les noms des capacités, les lignes des statuts, des buffs de groupe, des jauges et des dégâts, l'ombre derrière la rotation quand un buff de groupe est actif, les répétitions de la boucle, et une épingle sur chaque capacité maintenue (désactivée au départ, voir **Importer depuis FFLogs**). Le choix est gardé dans ce navigateur.
 
 ## Enregistrer et partager
 
 - Une rotation est enregistrée dans **ce navigateur** dès sa première modification et figure sous **Rotations**. Elle n'est pas dans votre compte.
 - **Partager** copie un lien qui contient toute la rotation. Il s'ouvre pour tout le monde, sans compte. Une rotation ouverte depuis un lien n'est gardée que si vous la modifiez ou cliquez sur **La garder dans mes rotations**.
 - **Rotations** permet aussi d'exporter une rotation dans un fichier, d'en importer une, d'en faire une copie et de vider l'ouverture, la boucle ou tout.
+
+## Importer depuis FFLogs
+
+**Rotations → Importer depuis FFLogs** fait une rotation de ce qu'un joueur a fait dans un pull enregistré sur FFLogs. Collez un lien de rapport, ou choisissez un de vos derniers logs une fois votre compte FFLogs connecté ; choisissez ensuite le pull et le joueur. Votre propre personnage est choisi d'abord. La rotation s'ouvre comme une nouvelle sous **Rotations**, avec une note sur ce qui a été importé.
+
+- **Ce qui est importé.** Les capacités que le joueur a utilisées, dans leur ordre, à partir de 30 secondes avant le pull, et le médicament. Le combat dure autant que le pull, sans boucle, et ses temps morts sont le temps où le boss ne pouvait pas être ciblé. Les actions que le planificateur n'a pas, comme Sprint, sont ignorées, et la note les compte. Les noms des joueurs ne sont montrés que dans la fenêtre : la rotation n'en garde aucun.
+- **Maintiens.** Chaque capacité garde le temps où elle a été utilisée dans le log : elle attend jusque-là, même là où elle pourrait venir plus tôt. L'attente compte comme du temps sans GCD, pas comme une erreur. Sélectionnez une capacité pour voir *Maintenue jusqu'à …*, et cliquez sur **Lever le maintien** pour qu'elle vienne dès que possible. **Rotations → Lever tous les maintiens** le fait pour toutes les capacités : la rotation montre alors ce que son ordre seul donne. Une capacité que vous déplacez, et une qu'Améliorer ou Remplir déplace ou ajoute, n'a pas de maintien. **Affichage → Maintiens** met une épingle sur chaque capacité maintenue.
+- **Les buffs de groupe** viennent du même pull : ceux que les autres joueurs ont utilisés, à leur première utilisation et avec les retards des suivantes. Le buff d'un job qui était dans le groupe et ne l'a pas utilisé est ajouté désactivé. Un buff donné à un joueur, partenaire de danse ou carte, n'est activé que si ce joueur l'a reçu.
+- **Les capacités inutilisables** restent à leur place, marquées, et la note les compte. Le log est le vrai combat et le planificateur un modèle : un effet venu par hasard dans le combat vient ici à son taux moyen, donc une capacité que la chance a permise peut manquer de ce qu'il lui faut.
+- **Les statistiques** viennent du log seulement pour le joueur qui l'a enregistré : FFLogs ne les a pour personne d'autre. Pour les autres, la rotation a les statistiques par défaut, et la vitesse est estimée d'après le temps entre les GCD. La note dit lequel.
+- Un médicament déjà actif au pull est placé là où l'ouverture du job le boit : son temps avant le pull est alors estimé.
+- Une rotation issue d'un rapport qui n'est pas public sur FFLogs demande une fois avant que **Partager** copie son lien.
 
 ## Ce que les modèles laissent de côté
 

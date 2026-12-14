@@ -540,6 +540,14 @@
   margin: 0 0 6px;
 }
 
+/* "Held until 1:23.4 (from the log)" with its Release hold */
+.rp-hold {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+
 .rp-warning {
   border-left: 3px solid var(--caution);
   margin: 0 0 4px;

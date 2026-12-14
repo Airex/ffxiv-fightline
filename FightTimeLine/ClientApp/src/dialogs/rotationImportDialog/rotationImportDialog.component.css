@@ -1,0 +1,45 @@
+/* What the rotation import adds to the look of the plan's import dialog (ffLogsImportDialog.component.css). */
+
+.back {
+  flex: none;
+}
+
+.player-icon {
+  flex: none;
+  height: 28px;
+  width: 28px;
+}
+
+.row.player.picked {
+  background: rgba(24, 144, 255, 0.14);
+  box-shadow: inset 3px 0 0 #1890ff;
+}
+
+/* A player whose job the planner does not have yet: listed, not picked. */
+.row.player[disabled] {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.row.player[disabled]:hover {
+  background: none;
+}
+
+.tag {
+  background: rgba(128, 128, 128, 0.12);
+  border-radius: 10px;
+  flex: none;
+  font-size: 12px;
+  padding: 1px 8px;
+  white-space: nowrap;
+}
+
+.tag.own {
+  background: rgba(24, 144, 255, 0.14);
+  color: #0958d9;
+  font-weight: 600;
+}
+
+:host-context(body.dark) .tag.own {
+  color: #69b1ff;
+}

@@ -19,9 +19,18 @@ export function prepullTime(at: number): number {
   return Math.round(clamp(at, -MAX_PREPULL_TIME, 0) * 10) / 10;
 }
 
+/** The step without its hold (`RotationStep.t`): it plays as early as it can. */
+export function withoutHold<T extends RotationStep>(step: T): T {
+  if (step.t === undefined) {
+    return step;
+  }
+  const { t, ...rest } = step;
+  return rest as T;
+}
+
 /**
  * Adds a step at `index` of the opener and loop. At the border between the two it joins the
- * loop when `intoLoop` is set, else the opener.
+ * loop when `intoLoop` is set, else the opener. A step added has no hold: no log says when.
  */
 export function insertStep(doc: RotationDoc, index: number, step: RotationStep, intoLoop = false): RotationDoc {
   if (doc.steps.length >= MAX_STEPS) {
@@ -29,7 +38,7 @@ export function insertStep(doc: RotationDoc, index: number, step: RotationStep, 
   }
   const at = clamp(index, 0, doc.steps.length);
   const steps = doc.steps.slice();
-  steps.splice(at, 0, step);
+  steps.splice(at, 0, withoutHold(step));
   const grows = at < doc.loopStart || (at === doc.loopStart && !intoLoop);
   return { ...doc, steps, loopStart: doc.loopStart + (grows ? 1 : 0) };
 }
@@ -43,7 +52,10 @@ export function removeStep(doc: RotationDoc, index: number): RotationDoc {
   return { ...doc, steps, loopStart: doc.loopStart - (index < doc.loopStart ? 1 : 0) };
 }
 
-/** Moves the step at `from` so that it comes before what is at `to` now (`to` as for `insertStep`). */
+/**
+ * Moves the step at `from` so that it comes before what is at `to` now (`to` as for `insertStep`).
+ * A step moved loses its hold: it is no longer where the log had it.
+ */
 export function moveStep(doc: RotationDoc, from: number, to: number, intoLoop = false): RotationDoc {
   if (from < 0 || from >= doc.steps.length) {
     return doc;
@@ -53,11 +65,29 @@ export function moveStep(doc: RotationDoc, from: number, to: number, intoLoop = 
   return insertStep(without, to > from ? to - 1 : to, step, intoLoop);
 }
 
+/** The step at `index` of the opener and loop without its hold. */
+export function releaseHold(doc: RotationDoc, index: number): RotationDoc {
+  if (doc.steps[index]?.t === undefined) {
+    return doc;
+  }
+  return { ...doc, steps: doc.steps.map((s, i) => (i === index ? withoutHold(s) : s)) };
+}
+
+/** Every step without its hold: the rotation plays as early as it can, in the order it has. */
+export function releaseHolds(doc: RotationDoc): RotationDoc {
+  return hasHolds(doc) ? { ...doc, steps: doc.steps.map(withoutHold) } : doc;
+}
+
+/** Some step of the rotation has a hold. */
+export function hasHolds(doc: RotationDoc): boolean {
+  return doc.steps.some((s) => s.t !== undefined);
+}
+
 export function addPrepull(doc: RotationDoc, step: RotationStep, at: number): RotationDoc {
   if (doc.prepull.length >= MAX_PREPULL) {
     return doc;
   }
-  const added: PrepullStep = { ...step, at: prepullTime(at) };
+  const added: PrepullStep = { ...withoutHold(step), at: prepullTime(at) };
   return { ...doc, prepull: [...doc.prepull, added] };
 }
 

@@ -4,7 +4,7 @@ import { simulate } from "../../core/Rotation/simulate";
 import { DRK as A, exampleOf, rotationOf } from "../../core/Rotation/testing";
 import { defOf, partyBuff } from "../../core/Rotation/partyBuffs";
 import {
-  burstBands, clock, damageBars, DEFAULT_VIEW, downtimeBands, dropIndex, effectParts, gaugeCharts, makeScale, partyLanes, readView, seconds,
+  burstBands, clock, clockTenths, damageBars, DEFAULT_VIEW, downtimeBands, dropIndex, effectParts, gaugeCharts, makeScale, partyLanes, readView, seconds,
   shownEnd, statusLanes, StepBox, stepBoxes, ticks, toTime, toX, valueAt, warningsOf,
 } from "./rotation.view";
 
@@ -17,6 +17,13 @@ describe("rotation page view model", () => {
   it("reads the stored view, whatever is stored", () => {
     expect(readView(null)).toEqual(DEFAULT_VIEW);
     expect(readView({ names: false, damage: "no", extra: 1 })).toEqual({ ...DEFAULT_VIEW, names: false });
+  });
+
+  it("writes the time of a hold as a clock with tenths", () => {
+    expect(clockTenths(83.44)).toBe("1:23.4");
+    expect(clockTenths(5)).toBe("0:05.0");
+    expect(clockTenths(59.96)).toBe("1:00.0");
+    expect(clockTenths(600.1)).toBe("10:00.1");
   });
 
   it("writes times as a clock after the pull and in seconds before it", () => {

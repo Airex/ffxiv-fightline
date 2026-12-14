@@ -4,6 +4,7 @@ import * as FFLogs from "./FFLogs";
 import * as Jobregistryserviceinterface from "../services/jobregistry.service-interface";
 import * as FFLogsCollectors from "./FflogsCollectors/FFLogsCollectors";
 import { IJobInfo } from "./Models";
+import { jobOfFFLogsType } from "./FFLogsJobs";
 
 /** The auto-attacks of bosses, by the id of the ability: nothing to plan for. */
 export const BOSS_AUTO_ATTACKS =
@@ -63,51 +64,7 @@ export class Parser {
   }
 
   private mapJob(input: string): { jobName: string; order: number } {
-    switch (input) {
-      case "Bard":
-        return { jobName: "BRD", order: 2 };
-      case "WhiteMage":
-        return { jobName: "WHM", order: 1 };
-      case "Summoner":
-        return { jobName: "SMN", order: 2 };
-      case "Ninja":
-        return { jobName: "NIN", order: 2 };
-      case "Dragoon":
-        return { jobName: "DRG", order: 2 };
-      case "Scholar":
-        return { jobName: "SCH", order: 1 };
-      case "Sage":
-        return { jobName: "SGE", order: 1 };
-      case "Warrior":
-        return { jobName: "WAR", order: 0 };
-      case "DarkKnight":
-        return { jobName: "DRK", order: 0 };
-      case "Machinist":
-        return { jobName: "MCH", order: 2 };
-      case "Paladin":
-        return { jobName: "PLD", order: 0 };
-      case "Astrologian":
-        return { jobName: "AST", order: 1 };
-      case "Samurai":
-        return { jobName: "SAM", order: 2 };
-      case "Monk":
-        return { jobName: "MNK", order: 2 };
-      case "Reaper":
-        return { jobName: "RPR", order: 2 };
-      case "BlackMage":
-        return { jobName: "BLM", order: 2 };
-      case "RedMage":
-        return { jobName: "RDM", order: 2 };
-      case "Gunbreaker":
-        return { jobName: "GNB", order: 0 };
-      case "Dancer":
-        return { jobName: "DNC", order: 2 };
-      case "Viper":
-        return { jobName: "VPR", order: 2 };
-      case "Pictomancer":
-        return { jobName: "PCT", order: 2 };
-    }
-    return null;
+    return jobOfFFLogsType(input);
   }
 
   public createFilter(

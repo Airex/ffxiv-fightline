@@ -78,6 +78,9 @@
               @if (!box.placed.ok && !box.placed.skipped) {
                 <span class="rt-mark" aria-hidden="true">!</span>
               }
+              @if (pinned.has(box.id)) {
+                <span class="rt-pin" aria-hidden="true"></span>
+              }
               @if (showNames && box.placed.pass === 0 && !box.stack) {
                 <span class="rt-name">{{ name(action.name) }}</span>
                 @if (action.gcd && box.number) {

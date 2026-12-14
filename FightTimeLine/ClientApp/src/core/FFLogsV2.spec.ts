@@ -59,6 +59,13 @@ describe("toReportFights", () => {
     ]);
   });
 
+  it("keeps a player's server when the report gives it", () => {
+    const friendlies = toReportFights(report()).friendlies;
+
+    expect(friendlies.map(f => f.server)).toEqual(["World", "World"]);
+    expect(toReportFights(report()).enemies.every(e => !("server" in e))).toBe(true);
+  });
+
   it("counts a pet as the party's when a fight lists it or a player owns it", () => {
     const result = toReportFights(report());
 

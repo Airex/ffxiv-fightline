@@ -21,11 +21,13 @@ export interface RotationView {
   repeats: boolean;
   /** The shade behind the track while a party buff is up. */
   bursts: boolean;
+  /** A pin on each step held to its time in an FFLogs log. Off unless the user turns it on. */
+  holds: boolean;
 }
 
 export const VIEW_KEY = "rotationView";
 
-export const DEFAULT_VIEW: RotationView = { names: true, statuses: true, party: true, gauges: true, damage: true, repeats: true, bursts: true };
+export const DEFAULT_VIEW: RotationView = { names: true, statuses: true, party: true, gauges: true, damage: true, repeats: true, bursts: true, holds: false };
 
 export const VIEW_OPTIONS: { key: keyof RotationView; label: string; hint: string }[] = [
   { key: "names", label: "rotation.view.names", hint: "rotation.view.namesHint" },
@@ -35,6 +37,7 @@ export const VIEW_OPTIONS: { key: keyof RotationView; label: string; hint: strin
   { key: "gauges", label: "rotation.view.gauges", hint: "rotation.view.gaugesHint" },
   { key: "damage", label: "rotation.view.damage", hint: "rotation.view.damageHint" },
   { key: "repeats", label: "rotation.view.repeats", hint: "rotation.view.repeatsHint" },
+  { key: "holds", label: "rotation.view.holds", hint: "rotation.view.holdsHint" },
 ];
 
 /** The view as stored, whatever is stored: a missing or broken value is the default. */
@@ -111,6 +114,14 @@ export function clock(time: number): string {
   }
   const seconds = Math.floor(time + 1e-6);
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
+/** A time after the pull as a clock with tenths of a second: "1:23.4", as a hold is shown. */
+export function clockTenths(time: number): string {
+  const tenths = Math.round(Math.max(0, time) * 10);
+  const minutes = Math.floor(tenths / 600);
+  const rest = (tenths - minutes * 600) / 10;
+  return `${minutes}:${rest.toFixed(1).padStart(4, "0")}`;
 }
 
 /** Seconds with one decimal: "12.5". */

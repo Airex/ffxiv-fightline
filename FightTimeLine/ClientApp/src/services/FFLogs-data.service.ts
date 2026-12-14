@@ -9,6 +9,7 @@ import { IJobRegistryService } from "./jobregistry.service-interface";
 import { FFLogsCharacter, GetEventsOptions, IDataService, ParsesCharacter } from "./data.service-interface";
 import { SettingsService } from "./SettingsService";
 import { FFLOGS_API, FFLOGS_HEADERS, FFLogsAuthService } from "./FFLogsAuthService";
+import { CLOSED_POSITION, ENDING, PARTY_BUFFS } from "../core/Rotation/partyBuffs";
 
 /** The page should connect FFLogs first: the server has no FFLogs token for this browser. */
 export class FFLogsNotConnectedError extends Error {
@@ -20,6 +21,21 @@ export class FFLogsNotConnectedError extends Error {
 
 /** The most pages of events one fight is read in: a safeguard, a fight has a few. */
 const MAX_EVENT_PAGES = 200;
+
+/** How long before a pull the rotation import reads: what a player used before it. */
+const BEFORE_PULL_MS = 30 * 1000;
+
+/**
+ * What the rotation import reads of the party: every cast and begincast (the player's are picked
+ * out after, with the party's buffs), the players' stats, and the Medicated status a potion gives.
+ * Not by `source.id`, whose meaning for players this app has not checked; the syntax is the one
+ * `Parser.createFilter` sends. 1000049: FFLogs counts statuses from 1,000,000, Medicated is 49.
+ */
+export const ROTATION_PARTY_FILTER =
+  "type in ('begincast', 'cast', 'combatantinfo') or (type in ('applybuff') and ability.id in (1000049))";
+
+/** ...and of the enemies: when they can be targeted. */
+export const ROTATION_ENEMY_FILTER = "type in ('targetabilityupdate')";
 
 /**
  * FFLogs reports, fights, events, parses and zones, through the site's server (/api/fflogs),
@@ -103,13 +119,76 @@ export class FFLogsService implements IDataService {
     start: number,
     end: number,
     filter: string,
-    translate: boolean
+    translate: boolean,
+    // resources: the boss's HP is a sync condition of boss templates, the players' max HP is read too
+    resources = true,
+    /** "enemies" for the events of the enemies; the server's default is the party's. */
+    hostility?: "enemies"
   ): Promise<V2EventsPage> {
     return this.call(() => firstValueFrom(this.httpClient.post<V2EventsPage>(
       `${FFLOGS_API}reports/${encodeURIComponent(code)}/events`,
-      // resources: the boss's HP is a sync condition of boss templates, the players' max HP is read too
-      { fight, start, end, filter, translate, resources: true },
+      { fight, start, end, filter, translate, resources, ...(hostility ? { hostility } : {}) },
       { headers: FFLOGS_HEADERS })));
+  }
+
+  /** Every page of events from `start` to `end`, following nextPageTimestamp as getEvents does. */
+  private async loadAllEvents(
+    code: string,
+    fight: number,
+    start: number,
+    end: number,
+    filter: string,
+    hostility: "enemies" | undefined,
+    report: TranslatedReport,
+    progress: (part: number) => void
+  ): Promise<BaseEventFields[]> {
+    const events: BaseEventFields[] = [];
+    let from = start;
+    for (let pages = 0; pages < MAX_EVENT_PAGES; pages++) {
+      const page = await this.loadEventsPage(code, fight, from, end, filter, true, false, hostility);
+      events.push(...toEvents(page?.data || [], report));
+      const next = page?.nextPageTimestamp;
+      if (typeof next !== "number" || next <= from) {
+        break;
+      }
+      progress((next - start) / Math.max(1, end - start));
+      from = next;
+    }
+    return events;
+  }
+
+  /**
+   * What the rotation planner's import reads of one player in a pull: their casts, stats and
+   * potions from 30 s before the pull, the other players' casts of party buffs, and when the
+   * enemies could be targeted. Kept in the events cache under a key of its own; only what the
+   * import reads is kept. Empty when the report has no such pull.
+   */
+  async getPlayerEvents(code: string, fight: number, player: number, callBack: (percentage: number) => void): Promise<BaseEventFields[]> {
+    const report = await this.getReport(code);
+    const found = (report?.fights || []).find((f) => f.id === fight);
+    if (!found) {
+      return [];
+    }
+    const buffActions = new Set([...PARTY_BUFFS.flatMap((b) => b.actions), CLOSED_POSITION, ENDING]);
+    const events = await this.getCached<BaseEventFields[]>(
+      "events_cache",
+      `rotation1:${code}:${fight}:${player}`,
+      10,
+      10,
+      async () => {
+        const start = Math.max(0, found.start_time - BEFORE_PULL_MS);
+        const party = await this.loadAllEvents(code, fight, start, found.end_time, ROTATION_PARTY_FILTER, undefined, report, (p) => callBack(p * 0.9));
+        const enemies = await this.loadAllEvents(code, fight, start, found.end_time, ROTATION_ENEMY_FILTER, "enemies", report, (p) => callBack(0.9 + p * 0.1));
+        callBack(1);
+        return [...party, ...enemies].filter((e) => {
+          const event = e as BaseEventFields & { type?: string; ability?: { guid: number } };
+          return event.sourceID === player
+            || event.type === "targetabilityupdate"
+            || (event.type === "cast" && buffActions.has(event.ability?.guid));
+        });
+      }
+    );
+    return events || [];
   }
 
   async getEvents(

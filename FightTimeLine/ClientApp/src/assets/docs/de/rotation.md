@@ -76,13 +76,25 @@ Beide suchen, sie beweisen nichts: Das Ergebnis ist eine gute Rotation, nicht im
 
 ## Ansicht
 
-**Ansicht** schaltet Teile der Spur ein und aus: die Namen der Fähigkeiten, die Zeilen für Status, Gruppen-Buffs, Balken und Schaden, die Schattierung hinter der Rotation, solange ein Gruppen-Buff aktiv ist, und die Wiederholungen der Schleife. Die Auswahl bleibt in diesem Browser.
+**Ansicht** schaltet Teile der Spur ein und aus: die Namen der Fähigkeiten, die Zeilen für Status, Gruppen-Buffs, Balken und Schaden, die Schattierung hinter der Rotation, solange ein Gruppen-Buff aktiv ist, die Wiederholungen der Schleife und eine Nadel an jeder Fähigkeit mit Haltezeit (zuerst aus, siehe **Aus FFLogs importieren**). Die Auswahl bleibt in diesem Browser.
 
 ## Speichern und Teilen
 
 - Eine Rotation wird mit ihrer ersten Änderung in **diesem Browser** gespeichert und steht unter **Rotationen**. Sie liegt nicht in deinem Konto.
 - **Teilen** kopiert einen Link, der die ganze Rotation enthält. Er öffnet sich für alle, ohne Konto. Eine Rotation aus einem Link bleibt nur, wenn du sie änderst oder auf **In meinen Rotationen behalten** klickst.
 - **Rotationen** exportiert außerdem eine Rotation in eine Datei, importiert eine, legt eine Kopie an und leert den Opener, die Schleife oder alles.
+
+## Aus FFLogs importieren
+
+**Rotationen → Aus FFLogs importieren** macht eine Rotation aus dem, was ein Spieler in einem auf FFLogs geloggten Pull getan hat. Füge einen Berichtslink ein oder wähle, sobald dein FFLogs-Konto verbunden ist, einen deiner neuesten Parses; dann wählst du den Pull und den Spieler. Dein eigener Charakter ist zuerst gewählt. Die Rotation öffnet sich als neue unter **Rotationen**, mit einem Hinweis, was übernommen wurde.
+
+- **Was übernommen wird.** Die Fähigkeiten, die der Spieler eingesetzt hat, in ihrer Reihenfolge, ab 30 Sekunden vor dem Pull, und die Arznei. Der Kampf ist so lang wie der Pull, ohne Schleife, und seine Downtime ist die Zeit, in der der Boss nicht anvisiert werden konnte. Aktionen, die der Planer nicht hat, etwa Sprint, werden übersprungen, und der Hinweis zählt sie. Die Namen der Spieler stehen nur im Dialog: Die Rotation behält keinen.
+- **Haltezeiten.** Jede Fähigkeit behält die Zeit, zu der sie im Log eingesetzt wurde: Sie wartet bis dahin, auch wo sie früher kommen könnte. Das Warten zählt als Zeit ohne GCD, nicht als Fehler. Wähle eine Fähigkeit, um *Wartet bis …* zu sehen, und klicke **Haltezeit lösen**, damit sie so früh wie möglich kommt. **Rotationen → Alle Haltezeiten lösen** tut das für alle Fähigkeiten: Die Rotation zeigt dann, was ihre Reihenfolge allein ergibt. Eine Fähigkeit, die du verschiebst, und eine, die Verbessern oder Auffüllen verschiebt oder hinzufügt, hat keine Haltezeit. **Ansicht → Haltezeiten** setzt eine Nadel an jede Fähigkeit mit Haltezeit.
+- **Gruppen-Buffs** kommen aus demselben Pull: die, die die anderen Spieler eingesetzt haben, zu ihrem ersten Einsatz und mit den Verzögerungen der späteren. Ein Buff eines Jobs, der in der Party war und ihn nicht eingesetzt hat, wird ausgeschaltet hinzugefügt. Ein Buff für einen Spieler, ein Tanzpartner oder eine Karte, ist nur an, wenn dieser Spieler ihn bekommen hat.
+- **Fähigkeiten, die nicht eingesetzt werden können,** bleiben, wo sie sind, markiert, und der Hinweis zählt sie. Das Log ist der echte Kampf und der Planer ein Modell: Ein Effekt, der im Kampf durch Zufall kam, kommt hier mit seiner durchschnittlichen Rate, also kann einer Fähigkeit, die das Glück erlaubt hat, fehlen, was sie braucht.
+- **Werte** kommen nur für den Spieler aus dem Log, der es geloggt hat: Für niemand anderen hat FFLogs sie. Für alle anderen hat die Rotation die voreingestellten Werte, und das Tempo wird aus der Zeit zwischen den GCDs geschätzt. Der Hinweis sagt, was davon.
+- Eine Arznei, die beim Pull schon aktiv war, steht dort, wo der Opener des Jobs sie trinkt: Ihr Zeitpunkt vor dem Pull ist dann geschätzt.
+- Eine Rotation aus einem Bericht, der auf FFLogs nicht öffentlich ist, fragt einmal, bevor **Teilen** ihren Link kopiert.
 
 ## Was die Modelle auslassen
 

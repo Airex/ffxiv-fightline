@@ -1,4 +1,7 @@
-import { addPrepull, clearPart, History, insertStep, moveStep, prepullTime, removePick, removeStep, setLoopStart, setPrepullTime, setSettings, setStepOption } from "./edit";
+import {
+  addPrepull, clearPart, hasHolds, History, insertStep, moveStep, prepullTime, releaseHold, releaseHolds, removePick, removeStep, setLoopStart, setPrepullTime,
+  setSettings, setStepOption,
+} from "./edit";
 import { RotationDoc } from "./model";
 
 const doc = (steps: number[], loopStart = steps.length): RotationDoc => ({
@@ -38,6 +41,38 @@ describe("rotation edits", () => {
     const looped = moveStep(doc([1, 2, 3, 4], 2), 0, 4, true);
     expect(ids(looped)).toEqual([2, 3, 4, 1]);
     expect(looped.loopStart).toBe(1);
+  });
+
+  describe("holds", () => {
+    const heldDoc = (): RotationDoc => ({ ...doc([1, 2, 3, 4]), steps: [{ a: 1, t: 0.5 }, { a: 2, t: 2.1 }, { a: 3, t: 4.6 }, { a: 4 }] });
+
+    it("drops the hold of a moved step and keeps the others'", () => {
+      const moved = moveStep(heldDoc(), 1, 4);
+      expect(moved.steps).toEqual([{ a: 1, t: 0.5 }, { a: 3, t: 4.6 }, { a: 4 }, { a: 2 }]);
+    });
+
+    it("adds steps without a hold, and keeps the others' when one is removed", () => {
+      expect(insertStep(heldDoc(), 0, { a: 9, t: 3 }).steps[0]).toEqual({ a: 9 });
+      expect(removeStep(heldDoc(), 0).steps).toEqual([{ a: 2, t: 2.1 }, { a: 3, t: 4.6 }, { a: 4 }]);
+      expect(addPrepull(heldDoc(), { a: 9, t: 3 }, -1).prepull).toEqual([{ a: 9, at: -1 }]);
+    });
+
+    it("releases one hold, or all of them, and leaves the rotation it was given alone", () => {
+      const base = heldDoc();
+      expect(releaseHold(base, 1).steps).toEqual([{ a: 1, t: 0.5 }, { a: 2 }, { a: 3, t: 4.6 }, { a: 4 }]);
+      expect(releaseHold(base, 3)).toBe(base);
+      const released = releaseHolds(base);
+      expect(released.steps).toEqual([{ a: 1 }, { a: 2 }, { a: 3 }, { a: 4 }]);
+      expect(hasHolds(released)).toBe(false);
+      expect(hasHolds(base)).toBe(true);
+      expect(releaseHolds(released)).toBe(released);
+      expect(base.steps[0]).toEqual({ a: 1, t: 0.5 });
+    });
+
+    it("keeps holds through a step option change", () => {
+      const d = setStepOption(heldDoc(), { part: "main", index: 1 }, "breaks", false, false);
+      expect(d.steps[1]).toEqual({ a: 2, t: 2.1, o: { breaks: false } });
+    });
   });
 
   it("places steps before the pull by time, in tenths", () => {

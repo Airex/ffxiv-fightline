@@ -969,6 +969,12 @@ export interface RotationStep {
   a: number;
   /** Step options that differ from their default. */
   o?: Record<string, boolean>;
+  /**
+   * Its hold: seconds from the pull, above 0, before which it is not pressed. The time it was
+   * pressed in an FFLogs log, so an imported rotation keeps the log's timing. A hold that is past
+   * when the step comes changes nothing. Only steps of the opener and the loop have one.
+   */
+  t?: number;
 }
 
 export interface PrepullStep extends RotationStep {
@@ -1026,6 +1032,11 @@ export interface RotationDoc {
   /** Index in `steps` where the loop starts; `steps.length` when there is no loop. */
   loopStart: number;
   settings: RotationSettings;
+  /**
+   * It was imported from an FFLogs report that is not public: sharing its link asks first. Kept
+   * in the browser, never put in a link.
+   */
+  fromPrivateReport?: true;
 }
 
 export const DEFAULT_LOCK = 0.5;
