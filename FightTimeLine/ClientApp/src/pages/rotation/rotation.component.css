@@ -761,6 +761,66 @@
   margin: 4px 0 10px;
 }
 
+/* ---- Share: a row for each way to share */
+
+.rp-share-panel {
+  width: min(360px, calc(100vw - 16px));
+}
+
+.rp-share-row {
+  align-items: flex-start;
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  font: inherit;
+  gap: 12px;
+  margin: 0 -8px;
+  padding: 8px;
+  text-align: left;
+  width: calc(100% + 16px);
+}
+
+.rp-share-row > [nz-icon] {
+  color: var(--accent);
+  font-size: 16px;
+  margin-top: 2px;
+}
+
+.rp-share-row:hover:not(:disabled) {
+  background: var(--surface-sunk);
+}
+
+.rp-share-row:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+/* the link to copy by hand, when the clipboard would not take it */
+.rp-share-failed {
+  margin: 0 0 6px 28px;
+}
+
+.rp-share-link {
+  background: var(--surface-sunk);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--ink);
+  font: inherit;
+  font-size: 12.5px;
+  height: 28px;
+  margin-top: 6px;
+  padding: 0 6px;
+  width: 100%;
+}
+
+.rp-share-link:focus {
+  border-color: var(--accent);
+  outline: 0;
+}
+
 .rp-saved {
   list-style: none;
   margin: 0 -8px 6px;

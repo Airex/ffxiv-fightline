@@ -128,6 +128,8 @@ const song = (id: string, raw: number, effect: Partial<StatusDef>, tick: Partial
   raw,
   duration: 45,
   group: "song",
+  // the songs are party buffs in the game: the opener image does not draw them
+  image: false,
   ...effect,
   tick: { every: 3, chance: 0.8, proc: REPERTOIRE, gain: [], ...tick },
 });

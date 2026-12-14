@@ -42,6 +42,7 @@ import {
 } from "./rotation.view";
 import { PartyJob, RotationSettingsComponent } from "./settings/settings.component";
 import { DropTarget, RotationTrackComponent } from "./track/track.component";
+import { gcdsPlaced } from "./image/openerChart";
 
 /** The rotation the page opens on: the one that was open last. */
 export const CURRENT_KEY = "rotationCurrent";
@@ -139,6 +140,8 @@ export class RotationComponent implements OnInit, OnDestroy {
 
   /** Panels of the toolbar that are open. */
   open: Record<string, boolean> = {};
+  /** The link could not be copied: the Share panel shows it, to copy by hand. */
+  shareFailed = false;
 
   // Optimize
   working: "improve" | "fill" | null = null;
@@ -1064,24 +1067,80 @@ export class RotationComponent implements OnInit, OnDestroy {
     return this.partyJobs.find((j) => j.job === job)?.icon;
   }
 
+  /** The job's full name in the page's language, as the app's job data has it; its abbreviation without. */
+  get jobName(): string {
+    const job = this.job ? this.gameService.jobRegistry.getJobs().find((j) => j.name === this.job.job) : undefined;
+    return job?.fullNameTranslation?.[this.lang as keyof Translation] || job?.fullName || this.job?.job || "";
+  }
+
   /** The link that carries the whole rotation. */
   get link(): string {
     return this.job && this.doc ? `${globalThis.location?.origin ?? ""}/rotation#r=${packRotation(this.doc, this.job)}` : "";
   }
 
-  async share(): Promise<void> {
-    // a rotation from a report that is not public on FFLogs: asked once per rotation in this browser
+  /**
+   * Before a rotation from a report that is not public on FFLogs is shared, as a link or as an
+   * image: asked once per rotation in this browser, whichever comes first.
+   */
+  private mayShare(): Promise<boolean> {
     const id = this.id ? `rotation:${this.id}` : "";
-    if (!(await confirmPrivateShare(!!this.doc?.fromPrivateReport, id, this.dialogs, localStorage, ROTATION_SHARE_TEXTS))) {
+    return confirmPrivateShare(!!this.doc?.fromPrivateReport, id, this.dialogs, localStorage, ROTATION_SHARE_TEXTS);
+  }
+
+  /** The Share panel opened or closed: the link shown after a copy that failed goes with it. */
+  shareOpenChange(open: boolean): void {
+    this.open.share = open;
+    this.shareFailed = false;
+  }
+
+  /** Copy link: puts the link on the clipboard; when that fails, the panel shows it to copy by hand. */
+  async share(): Promise<void> {
+    if (!(await this.mayShare())) {
       return;
     }
     try {
       await navigator.clipboard.writeText(this.link);
       this.notification.success(this.translate.instant("rotation.share.copied"));
+      this.open.share = false;
+      this.shareFailed = false;
     } catch {
       this.notification.warn(this.translate.instant("rotation.share.failed"));
       this.open.share = true;
+      this.shareFailed = true;
+      // selected, ready to copy, once it is drawn
+      setTimeout(() => {
+        const input = globalThis.document?.querySelector<HTMLInputElement>(".rp-share-link");
+        input?.focus();
+        input?.select();
+      });
     }
+    this.cdr.markForCheck();
+  }
+
+  /** An opener image can be made: the rotation has a GCD after the pull. */
+  get canMakeImage(): boolean {
+    return !!this.result && !this.isEmpty && gcdsPlaced(this.result) > 0;
+  }
+
+  /** Opens the opener image of the rotation, after the same ask as a link of it. */
+  async openerImage(): Promise<void> {
+    this.shareOpenChange(false);
+    if (!this.job || !this.doc || !this.result || !this.canMakeImage) {
+      return;
+    }
+    if (!(await this.mayShare())) {
+      this.cdr.markForCheck();
+      return;
+    }
+    await this.dialogs.openRotationImage({
+      job: this.job,
+      doc: this.doc,
+      result: this.result,
+      lang: this.lang,
+      jobIcon: this.jobIcon,
+      jobName: this.jobName,
+    });
+    this.cdr.markForCheck();
   }
 
   /** Saves the rotation as a file, to keep or to send. */

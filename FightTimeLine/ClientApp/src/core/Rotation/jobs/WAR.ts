@@ -54,7 +54,8 @@ export const WAR: JobDef = {
   statuses: [
     { id: "surgingTempest", raw: 2677, duration: 30, maxDuration: 60, damage: 1.1, upkeep: true },
     { id: "nascentChaos", raw: 1897, duration: 30 },
-    { id: "innerRelease", raw: 1177, duration: 15, stacks: 3 },
+    // its stacks make Fell Cleave a critical direct hit (its variants): the opener image draws it all the same
+    { id: "innerRelease", raw: 1177, duration: 15, stacks: 3, image: true },
     { id: "primalRendReady", raw: 2624, duration: 30 },
     { id: "primalRuinationReady", raw: 3834, duration: 20 },
     { id: "burgeoningFury", raw: 3833, duration: 30, stacks: 3, full: "wrathful" },

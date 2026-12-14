@@ -8,6 +8,10 @@ import { DRK as A, exampleOf } from "../../core/Rotation/testing";
 import { CURRENT_KEY, RotationComponent } from "./rotation.component";
 import { clockTenths, VIEW_KEY } from "./rotation.view";
 
+// the project has no @types/node: what the specs use of Node
+declare const __dirname: string;
+declare function require(id: string): any;
+
 /** The page built by hand, with the services it needs replaced by what a test can look into. */
 function build() {
   const data: Record<string, unknown> = {};
@@ -21,7 +25,7 @@ function build() {
   const language = { current: "en", changed };
   const translate = { instant: (key: string, params?: object) => (params ? `${key} ${JSON.stringify(params)}` : key) };
   const notification = { success: jest.fn(), info: jest.fn(), warn: jest.fn(), error: jest.fn() };
-  const dialogs = { openHelp: jest.fn(), openRotationImport: jest.fn(), confirm: jest.fn() };
+  const dialogs = { openHelp: jest.fn(), openRotationImport: jest.fn(), openRotationImage: jest.fn().mockResolvedValue(undefined), confirm: jest.fn() };
   const cdr = { markForCheck: jest.fn() };
   const gameService = {
     jobRegistry: {
@@ -843,6 +847,100 @@ describe("RotationComponent", () => {
       await page.share();
       expect(dialogs.confirm).toHaveBeenCalledTimes(2);
       expect(writeText).toHaveBeenCalledTimes(3);
+      page.ngOnDestroy();
+    });
+
+    it("asks the same before an opener image of a rotation from a private report, once for the image and the link", async () => {
+      const writeText = jest.fn().mockResolvedValue(undefined);
+      Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+      const { page, dialogs } = await opened();
+      dialogs.openRotationImport.mockResolvedValue({ result: imported({ fromPrivateReport: true }) });
+      await page.importFromFFLogs();
+
+      page.open.share = true;
+      dialogs.confirm.mockResolvedValue(false);
+      await page.openerImage();
+      expect(page.open.share).toBe(false);
+      expect(dialogs.confirm).toHaveBeenCalledWith(
+        "rotation.privateReport.shareTitle", "rotation.privateReport.shareText", "rotation.privateReport.shareOk");
+      expect(dialogs.openRotationImage).not.toHaveBeenCalled();
+
+      dialogs.confirm.mockResolvedValue(true);
+      await page.openerImage();
+      expect(dialogs.openRotationImage).toHaveBeenCalledTimes(1);
+      // agreed for this rotation: neither the link nor the image asks again
+      await page.share();
+      await page.openerImage();
+      expect(dialogs.confirm).toHaveBeenCalledTimes(2);
+      expect(writeText).toHaveBeenCalledTimes(1);
+      expect(dialogs.openRotationImage).toHaveBeenCalledTimes(2);
+      page.ngOnDestroy();
+    });
+  });
+
+  describe("Share", () => {
+    const html = (): string => require("fs").readFileSync(require("path").join(__dirname, "rotation.component.html"), "utf8");
+
+    it("is a panel of two rows, Copy link and Opener image, behind the same button", () => {
+      const template = html();
+      const panel = template.slice(template.indexOf("<ng-template #sharePanel>"), template.indexOf("</ng-template>", template.indexOf("<ng-template #sharePanel>")));
+      expect(template).toContain('[nzPopoverContent]="sharePanel"');
+      expect(panel.match(/class="rp-share-row"/g).length).toBe(2);
+      expect(panel).toContain('(click)="share()"');
+      expect(panel).toContain('(click)="openerImage()" [disabled]="!canMakeImage"');
+      expect(panel).toContain("rotation.share.copyLink");
+      expect(panel).toContain("rotation.share.image");
+    });
+
+    it("copies the link and closes the panel; when the clipboard fails, it stays open with the link to copy", async () => {
+      const writeText = jest.fn().mockResolvedValue(undefined);
+      Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+      const { page, notification } = await opened();
+      page.loadExample();
+      page.shareOpenChange(true);
+      await page.share();
+      expect(writeText).toHaveBeenCalledWith(page.link);
+      expect(notification.success).toHaveBeenCalledWith("rotation.share.copied");
+      expect(page.open.share).toBe(false);
+      expect(page.shareFailed).toBe(false);
+
+      writeText.mockRejectedValue(new Error("denied"));
+      page.shareOpenChange(true);
+      await page.share();
+      expect(notification.warn).toHaveBeenCalledWith("rotation.share.failed");
+      expect(page.open.share).toBe(true);
+      expect(page.shareFailed).toBe(true);
+      // closed, the link goes with it
+      page.shareOpenChange(false);
+      expect(page.shareFailed).toBe(false);
+      page.ngOnDestroy();
+    });
+
+    it("opens the opener image of the rotation as it is played, and not for an empty rotation", async () => {
+      const { page, dialogs } = await opened();
+      expect(page.canMakeImage).toBe(false);
+      await page.openerImage();
+      expect(dialogs.openRotationImage).not.toHaveBeenCalled();
+
+      page.loadExample();
+      expect(page.canMakeImage).toBe(true);
+      page.shareOpenChange(true);
+      await page.openerImage();
+      expect(page.open.share).toBe(false);
+      expect(dialogs.confirm).not.toHaveBeenCalled();
+      expect(dialogs.openRotationImage).toHaveBeenCalledWith({
+        job: page.job, doc: page.doc, result: page.result, lang: "en", jobIcon: "drk.png", jobName: "DRK",
+      });
+      page.ngOnDestroy();
+    });
+
+    it("cannot make an image of a rotation with nothing but what is before the pull", async () => {
+      const { page } = await opened();
+      page.loadExample();
+      page.clear("opener");
+      expect(page.doc.prepull.length).toBe(3);
+      expect(page.isEmpty).toBe(false);
+      expect(page.canMakeImage).toBe(false);
       page.ngOnDestroy();
     });
   });

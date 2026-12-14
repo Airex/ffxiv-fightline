@@ -1,0 +1,97 @@
+/* The opener image dialog: its options in the look of the planner's panels (toolbar-panel.css), in
+   the planner's violet, and the image under them at its own size. */
+
+.ri {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tp-panel.ri-options {
+  --accent: var(--rotation-accent);
+  background: none;
+  max-height: none;
+  max-width: none;
+  overflow: visible;
+}
+
+/* a switch that is on: its knob in the ink drawn on the accent, as in the planner's panels */
+.ri-options [aria-checked="true"] > .tp-switch::after {
+  background: var(--rotation-accent-ink);
+}
+
+.ri-row {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+}
+
+.ri-field {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+}
+
+.ri-field > span {
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.ri-field input {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--ink);
+  font: inherit;
+  height: 30px;
+  padding: 0 8px;
+}
+
+.ri-field input:focus {
+  border-color: var(--accent);
+  outline: 0;
+}
+
+.ri-title input {
+  width: min(240px, 50vw);
+}
+
+.ri-number {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  width: 62px;
+}
+
+/* a switch row that takes only its own width, beside the fields */
+.tp-switch-row.ri-switch {
+  margin: 0;
+  width: auto;
+}
+
+.ri-buffs {
+  margin-top: 12px;
+}
+
+.ri-buff-list {
+  display: grid;
+  gap: 0 18px;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  margin-top: 6px;
+}
+
+.ri-left {
+  margin-top: 10px;
+}
+
+/* the image at its own size, scrolled sideways when it is wider than the dialog */
+.ri-preview {
+  border: 1px solid var(--line, rgba(128, 128, 128, 0.25));
+  border-radius: 8px;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.ri-preview::-webkit-scrollbar {
+  height: 9px;
+}

@@ -1,0 +1,74 @@
+<div class="ri">
+  <div class="tp-panel ri-options">
+    <div class="ri-row">
+      <label class="ri-field ri-title">
+        <span>{{ "rotation.image.title" | translate }}</span>
+        <input type="text" [value]="title" [maxLength]="maxTitle" [placeholder]="'rotation.image.opener' | translate" (input)="setTitle($event)" />
+      </label>
+      <label class="ri-field">
+        <span>{{ "rotation.image.gcds" | translate }}</span>
+        <input class="ri-number" type="number" min="1" [max]="maxGcds" step="1" [value]="gcds" (change)="setGcds($event)" />
+      </label>
+      <label class="ri-field">
+        <span>{{ "rotation.image.gcdSize" | translate }}</span>
+        <input class="ri-number ri-gcd-size" type="number" [min]="gcdSizes.min" [max]="gcdSizes.max" step="4" [value]="choices.gcdSize"
+          (change)="setIconSize('gcd', $event)" />
+        <span>px</span>
+      </label>
+      <label class="ri-field">
+        <span>{{ "rotation.image.weaveSize" | translate }}</span>
+        <input class="ri-number ri-weave-size" type="number" [min]="weaveSizes.min" [max]="weaveMax" step="4" [value]="choices.weaveSize"
+          (change)="setIconSize('weave', $event)" />
+        <span>px</span>
+      </label>
+      <button type="button" class="tp-switch-row ri-switch" role="switch" [attr.aria-checked]="names" (click)="toggleNames()">
+        <span class="tp-switch-text"><span class="tp-switch-label">{{ "rotation.image.names" | translate }}</span></span>
+        <span class="tp-switch" aria-hidden="true"></span>
+      </button>
+      <div class="tp-seg" role="radiogroup" [attr.aria-label]="'rotation.image.colors' | translate">
+        <button type="button" role="radio" class="tp-seg-item" [class.on]="dark" [attr.aria-checked]="dark" (click)="setDark(true)">
+          {{ "rotation.image.dark" | translate }}
+        </button>
+        <button type="button" role="radio" class="tp-seg-item" [class.on]="!dark" [attr.aria-checked]="!dark" (click)="setDark(false)">
+          {{ "rotation.image.light" | translate }}
+        </button>
+      </div>
+    </div>
+
+    <section class="ri-buffs">
+      <h3 class="tp-title">{{ "rotation.image.buffs" | translate }}</h3>
+      @if (buffRows.length) {
+        <div class="ri-buff-list">
+          @for (row of buffRows; track row.buff.status.id) {
+            <button type="button" class="tp-switch-row ri-switch" role="switch" [attr.aria-checked]="row.on" (click)="toggleBuff(row)">
+              <span class="tp-switch-text"><span class="tp-switch-label">{{ row.name }}</span></span>
+              <span class="tp-switch" aria-hidden="true"></span>
+            </button>
+          }
+        </div>
+      } @else {
+        <p class="tp-hint">{{ "rotation.image.noBuffs" | translate }}</p>
+      }
+      <p class="tp-hint">{{ "rotation.image.buffsHint" | translate }}</p>
+    </section>
+
+    @if (left) {
+      <p class="tp-hint ri-left">{{ "rotation.image.left" | translate: { count: left } }}</p>
+    }
+  </div>
+
+  <div class="ri-preview" customScroll>
+    <opener-chart [chart]="chart" [dark]="dark" [names]="names" [lang]="lang" [title]="title" [subtitle]="subtitle"
+      [jobIcon]="data.jobIcon" [host]="host" [pullLabel]="pullLabel"></opener-chart>
+  </div>
+
+  <div *nzModalFooter>
+    <button nz-button type="button" (click)="close()">{{ "dialog.close" | translate }}</button>
+    @if (canCopy) {
+      <button nz-button type="button" class="ri-copy" [disabled]="busy" (click)="copy()">{{ "rotation.image.copy" | translate }}</button>
+    }
+    <button nz-button nzType="primary" type="button" class="ri-save" [nzLoading]="busy" (click)="save()">
+      {{ "rotation.image.save" | translate }}
+    </button>
+  </div>
+</div>
