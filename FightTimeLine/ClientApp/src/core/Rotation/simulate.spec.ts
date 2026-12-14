@@ -2,6 +2,7 @@ import { compileJob, loadRotationJob } from "./jobs";
 import { emptyRotation, JobDef, POTION, RawAction, RawJob, RotationDoc, RotationJob } from "./model";
 import { buildConfig, evaluate, newSim, PlacedStep, run, scaledTime, simulate, SimResult, targetFactor } from "./simulate";
 import { DRK as A, exampleOf, rotationOf } from "./testing";
+import astData from "./data/AST.json";
 
 describe("rotation simulation", () => {
   let job: RotationJob;
@@ -1239,5 +1240,92 @@ describe("rotation simulation of a black mage's pieces", () => {
     const before = play([QUICK], [{ a: MARKED, at: -2.1 }]);
     expect(before.placed[0].factor).toBeCloseTo(plain, 6);
     expect(before.placed[1].factor).toBeCloseTo(plain * 1.2, 6);
+  });
+});
+
+/**
+ * The pieces an Astrologian brought, on its own model: a status that is up when the fight starts
+ * (`StatusDef.start`), one that takes seconds off a spell's cast (`StatusDef.castLess`), the hit of an
+ * action that is no pet cut short (`DelayedHit.cut`, `ActionSpec.cutsPet`), and a delay that counts from
+ * the use before the pull (`DelayedHit.fromUse`).
+ */
+describe("rotation simulation of an astrologian's pieces", () => {
+  const FALL_MALEFIC = 25871, COMBUST_III = 16554, LIGHTSPEED = 3606, SWIFTCAST = 7561, ASCEND = 3603, BALANCE = 37023;
+  const EARTHLY_STAR = 7439, DETONATION = 8324;
+  let job: RotationJob;
+  const index = (id: string) => job.statuses.findIndex((s) => s.id === id);
+  const play = (steps: number[], prepull: RotationDoc["prepull"] = []): SimResult => simulate(job, { ...rotationOf(job, steps), prepull });
+  const placed = (result: SimResult, id: number, n = 0): PlacedStep => result.placed.filter((p) => p.action?.id === id)[n];
+  /** The state a rotation leaves. */
+  const after = (steps: number[]) => {
+    const doc = rotationOf(job, steps);
+    const sim = newSim(buildConfig(job, doc.settings));
+    run(sim, doc);
+    return sim.state;
+  };
+  /** The hits of the step that used `id`. */
+  const hitsOf = (result: SimResult, id: number) => {
+    const src = result.placed.findIndex((p) => p.action?.id === id);
+    return result.events.filter((e) => e.src === src).map((e) => [+e.at.toFixed(6), e.potency]);
+  };
+
+  beforeAll(async () => {
+    job = await loadRotationJob("AST");
+  });
+
+  it("has a status with `start` up before anything is used, before the pull too, for good with no duration", () => {
+    const sim = newSim(buildConfig(job, emptyRotation(job).settings));
+    expect(sim.state.until[index("balanceDrawn")]).toBe(Infinity);
+    expect(sim.state.until[index("spearDrawn")]).toBe(-Infinity);
+    // the card it holds plays before the pull, and spends it
+    const before = play([FALL_MALEFIC], [{ a: BALANCE, at: -1 }]);
+    expect(before.errors).toBe(0);
+    expect(placed(before, BALANCE).at).toBe(-1);
+    // (with it spent the step names the Balance's own error)
+    expect(play([COMBUST_III, BALANCE, FALL_MALEFIC, BALANCE]).placed[3].error).toEqual({ code: "status", status: index("balanceDrawn"), stacks: 0 });
+  });
+
+  it("makes a 1.5 s spell instant with `castLess`, with no 0.1 s after it, and leaves Swiftcast unspent", () => {
+    const result = play([COMBUST_III, LIGHTSPEED, SWIFTCAST, FALL_MALEFIC]);
+    expect(result.errors).toBe(0);
+    const fall = placed(result, FALL_MALEFIC);
+    expect(fall.cast).toBe(0);
+    expect(fall.end - fall.at).toBeCloseTo(result.cfg.lock, 6);
+    expect(after([COMBUST_III, LIGHTSPEED, SWIFTCAST, FALL_MALEFIC]).until[index("swiftcast")]).toBeGreaterThan(fall.at);
+    // without it Swiftcast makes it instant, and is spent
+    const swift = play([COMBUST_III, SWIFTCAST, FALL_MALEFIC]);
+    expect(placed(swift, FALL_MALEFIC).cast).toBe(0);
+    const state = after([COMBUST_III, SWIFTCAST, FALL_MALEFIC]);
+    expect(state.until[index("swiftcast")]).toBeLessThanOrEqual(state.now);
+  });
+
+  it("shortens a longer cast by its seconds: Ascend's 8 s to 5.5", () => {
+    const plain = play([ASCEND]);
+    expect(placed(plain, ASCEND).cast).toBeCloseTo(scaledTime(plain.cfg, 8), 6);
+    const result = play([COMBUST_III, LIGHTSPEED, ASCEND]);
+    expect(result.errors).toBe(0);
+    expect(placed(result, ASCEND).cast).toBeCloseTo(scaledTime(result.cfg, 8) - 2.5, 6);
+  });
+
+  it("brings forward the hit with `cut` of an action that is no pet with `cutsPet`", () => {
+    expect(job.byId.get(EARTHLY_STAR).pet).toBe(false);
+    const set = play([COMBUST_III, EARTHLY_STAR, ...Array(5).fill(FALL_MALEFIC), DETONATION, FALL_MALEFIC, FALL_MALEFIC]);
+    expect(set.errors).toBe(0);
+    const at = placed(set, DETONATION).at;
+    expect(at).toBeLessThan(placed(set, EARTHLY_STAR).at + 20);
+    expect(hitsOf(set, EARTHLY_STAR)).toEqual([[+at.toFixed(6), 310]]);
+    // a model that cuts short an action with neither a pet nor hits that can be cut is refused
+    const def = { ...job.def, actions: job.def.actions.map((a) => (a.id === EARTHLY_STAR ? { ...a, hits: a.hits.map((hit) => ({ delay: hit.delay, potency: hit.potency, targets: hit.targets, fromUse: hit.fromUse })) } : a)) };
+    expect(() => compileJob(def, astData as RawJob, [])).toThrow(`no pet of action ${EARTHLY_STAR} for ${DETONATION} to cut short`);
+  });
+
+  it("counts the delay of a hit with `fromUse` from its use before the pull: placed at -4 s it lands at 16 s", () => {
+    const result = play([FALL_MALEFIC, ...Array(8).fill(FALL_MALEFIC)], [{ a: EARTHLY_STAR, at: -4 }]);
+    expect(result.errors).toBe(0);
+    expect(hitsOf(result, EARTHLY_STAR)).toEqual([[16, 310]]);
+    // never before the pull: placed at -25 s it lands with the pull
+    const early = play([FALL_MALEFIC], [{ a: EARTHLY_STAR, at: -25 }]);
+    expect(placed(early, EARTHLY_STAR).at).toBe(-25);
+    expect(hitsOf(early, EARTHLY_STAR)).toEqual([[0, 310]]);
   });
 });

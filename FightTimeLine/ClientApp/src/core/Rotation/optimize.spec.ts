@@ -507,6 +507,14 @@ const FILLED: Record<string, { pps: [number, number]; exact: boolean | null }> =
   GNB: { pps: [300, 360], exact: true },
   // a healer deals far less: Glare III is most of what it casts (a loop of 121.5 s at 185 a second in seven minutes, after one pass before it)
   WHM: { pps: [170, 200], exact: false },
+  // Broil IV is most of what it casts, and nothing hastes it: a loop of 120 s at 158 a second in seven minutes
+  SCH: { pps: [145, 175], exact: true },
+  // Fall Malefic is most of what it casts, the cards add nothing of its own: a loop of 122.5 s at 138 a second in
+  // seven minutes (Lucid Dreaming and Umbral Draw come a slot later in each burst, so two minutes do not repeat)
+  AST: { pps: [125, 150], exact: false },
+  // Dosis III is most of what it casts; the Eukrasian Dosis III every 30 s takes 2.5 s whatever the speed:
+  // a loop of 120 s at 189 a second in seven minutes
+  SGE: { pps: [175, 205], exact: true },
   DRG: { pps: [340, 400], exact: false },
   SAM: { pps: [350, 430], exact: false },
   MNK: { pps: [340, 400], exact: false },
@@ -710,6 +718,190 @@ describe("rotation optimizer and a healer's Dia and Lilies", () => {
       const between = gcds.filter((p) => p.at > before[k][0] + 1e-6 && p.at < m.at - 1e-6);
       expect(between.map((p) => p.action.id), `${m.at}`).toEqual(between.map(() => DIA));
     }
+  });
+});
+
+/**
+ * A Scholar's fight of ten minutes filled from nothing: Biolysis kept up by its rule, Aetherflow spent
+ * on Energy Drain, Chain Stratagem with Baneful Impaction after it, Lucid Dreaming by the refill rule.
+ */
+describe("rotation optimizer and a Scholar's Aetherflow", () => {
+  const BROIL_IV = 25865, BIOLYSIS = 16540, AETHERFLOW = 166, DISSIPATION = 3587, ENERGY_DRAIN = 167, CHAIN = 7436, BANEFUL = 37012;
+  let job: RotationJob;
+  let played: ReturnType<typeof simulate>;
+  let looped: ReturnType<typeof fill>;
+  const index = (id: string) => job.resources.find((r) => r.id === id).index;
+  const used = (id: number) => played.placed.filter((p) => p.ok && p.action?.id === id);
+
+  beforeAll(async () => {
+    job = await loadRotationJob("SCH");
+    const opener = fill(job, emptyRotation(job), { part: "opener", length: 30 });
+    looped = fill(job, opener.doc, { part: "loop", length: 120 });
+    played = simulate(job, looped.doc);
+  });
+
+  it("starts with Broil IV before the pull, keeps Biolysis up, and never runs out of MP", () => {
+    expect(looped.doc.prepull).toEqual([{ a: BROIL_IV, at: -1.5 }]);
+    expect(played.end).toBe(600);
+    expect(played.errors).toBe(0);
+    expect(played.idle).toBeCloseTo(0, 6);
+    expect(Math.min(...played.series[index("mp")].map(([, value]) => value))).toBeGreaterThan(0);
+    // Biolysis first, and never down after it: nothing hastes a Scholar, so its two minutes are 120 s
+    const first = played.placed.find((p) => p.ok && p.part !== "prepull" && job.byId.get(p.action.id).gcd);
+    expect(first.action.id).toBe(BIOLYSIS);
+    const biolysis = played.spans.filter((s) => s.status === job.statuses.findIndex((x) => x.id === "biolysis"));
+    for (let i = 1; i < biolysis.length; i++) {
+      expect(biolysis[i].from - biolysis[i - 1].to, `down from ${biolysis[i - 1].to}`).toBeLessThanOrEqual(1e-6);
+    }
+    expect(played.end - biolysis[biolysis.length - 1].to).toBeLessThanOrEqual(1e-6);
+    // Lucid Dreaming every 60 s; no Swiftcast, no Ruin II
+    const lucid = used(7562);
+    lucid.slice(1).forEach((p, i) => expect(p.at - lucid[i].at).toBeCloseTo(60, 6));
+    expect(looped.doc.steps.some((s) => s.a === 7561 || s.a === 17870)).toBe(false);
+  });
+
+  it("uses Chain Stratagem every two minutes with Baneful Impaction after it, and spends each Aetherflow on Energy Drain", () => {
+    const chains = used(CHAIN);
+    expect(chains.length).toBe(5);
+    for (const chain of chains) {
+      expect(used(BANEFUL).some((p) => p.at > chain.at && p.at <= chain.at + 30), `${chain.at}`).toBe(true);
+    }
+    // three Energy Drains after each Aetherflow of the loop, before the next
+    const flows = used(AETHERFLOW);
+    const drains = used(ENERGY_DRAIN);
+    flows.slice(1).forEach((flow, i) => {
+      const next = flows[i + 2]?.at ?? played.end;
+      expect(drains.filter((p) => p.at > flow.at && p.at < next).length, `${flow.at}`).toBe(3);
+    });
+    // and every stack spent: one is lost in the opener, where Fill uses Dissipation at 15 s with one left
+    const aetherflow = index("aetherflow");
+    expect(played.wasted[aetherflow]).toBeLessThanOrEqual(1);
+    expect(played.placed.filter((p) => p.part === "loop" && p.wasted?.some((w) => w.resource === aetherflow))).toEqual([]);
+    expect(drains.length).toBe(3 * (flows.length + used(DISSIPATION).length) - played.wasted[aetherflow]);
+  });
+});
+
+/**
+ * An Astrologian's fight of ten minutes filled from nothing: Earthly Star and Fall Malefic before the
+ * pull, Combust III kept up by its rule, Lightspeed every two minutes with the cards and Divination in its
+ * 15 s (`order`, `burst`), Astral Draw between two bursts.
+ */
+describe("rotation optimizer and an Astrologian's cards", () => {
+  const FALL_MALEFIC = 25871, COMBUST_III = 16554, EARTHLY_STAR = 7439, LIGHTSPEED = 3606, DIVINATION = 16552, ORACLE = 37029;
+  const ASTRAL_DRAW = 37017, UMBRAL_DRAW = 37018, BALANCE = 37023, SPEAR = 37026, LORD = 7444;
+  let job: RotationJob;
+  let played: ReturnType<typeof simulate>;
+  let looped: ReturnType<typeof fill>;
+  const used = (id: number) => played.placed.filter((p) => p.ok && p.action?.id === id);
+
+  beforeAll(async () => {
+    job = await loadRotationJob("AST");
+    const opener = fill(job, emptyRotation(job), { part: "opener", length: 30 });
+    looped = fill(job, opener.doc, { part: "loop", length: 120 });
+    played = simulate(job, looped.doc);
+  });
+
+  it("starts with Earthly Star and Fall Malefic before the pull, keeps Combust III up, and never runs out of MP", () => {
+    expect(looped.doc.prepull).toEqual([{ a: EARTHLY_STAR, at: -4 }, { a: FALL_MALEFIC, at: -2.1 }]);
+    expect(played.end).toBe(600);
+    expect(played.errors).toBe(0);
+    expect(played.idle).toBeCloseTo(0, 6);
+    const mp = job.resources.find((r) => r.id === "mp").index;
+    expect(Math.min(...played.series[mp].map(([, value]) => value))).toBeGreaterThan(0);
+    // Combust III first, and never down after it
+    const first = played.placed.find((p) => p.ok && p.part !== "prepull" && job.byId.get(p.action.id).gcd);
+    expect(first.action.id).toBe(COMBUST_III);
+    const combust = played.spans.filter((s) => s.status === job.statuses.findIndex((x) => x.id === "combust"));
+    for (let i = 1; i < combust.length; i++) {
+      expect(combust[i].from - combust[i - 1].to, `down from ${combust[i - 1].to}`).toBeLessThanOrEqual(1e-6);
+    }
+    expect(played.end - combust[combust.length - 1].to).toBeLessThanOrEqual(1e-6);
+  });
+
+  it("uses Lightspeed every two minutes, with Divination, the cards and Oracle in its 15 s, and Astral Draw between", () => {
+    const lightspeeds = used(LIGHTSPEED);
+    expect(lightspeeds.length).toBe(5);
+    lightspeeds.slice(1).forEach((p, i) => {
+      expect(p.at - lightspeeds[i].at, `${p.at}`).toBeGreaterThanOrEqual(120 - 1e-6);
+      expect(p.at - lightspeeds[i].at, `${p.at}`).toBeLessThanOrEqual(122.5 + 1e-6);
+    });
+    for (const lightspeed of lightspeeds) {
+      const inside = (id: number) => used(id).find((p) => p.at >= lightspeed.at - 1e-6 && p.at <= lightspeed.at + 15 + 1e-6);
+      for (const id of [DIVINATION, BALANCE, LORD, UMBRAL_DRAW, SPEAR, ORACLE]) {
+        expect(inside(id), `${id} after ${lightspeed.at}`).toBeDefined();
+      }
+      // the Balance and Lord of Crowns before Umbral Draw throws the hand away, the Spear after it
+      expect(inside(BALANCE).at).toBeLessThan(inside(UMBRAL_DRAW).at);
+      expect(inside(LORD).at).toBeLessThan(inside(UMBRAL_DRAW).at);
+      expect(inside(SPEAR).at).toBeGreaterThan(inside(UMBRAL_DRAW).at);
+    }
+    // an Astral Draw between each two bursts, for the Lord of Crowns of the next
+    lightspeeds.slice(1).forEach((p, i) => {
+      expect(used(ASTRAL_DRAW).some((d) => d.at > lightspeeds[i].at && d.at < p.at), `${p.at}`).toBe(true);
+    });
+  });
+});
+
+/**
+ * A Sage's fight of ten minutes filled from nothing: Eukrasia and Toxikon II before the pull, Eukrasian
+ * Dosis III kept up by its rule, and MP kept by two refill abilities (`JobDef.refill` as a list): Lucid
+ * Dreaming whenever it is ready, and Druochole once MP is at 9,300 or less and an Addersgall is there.
+ */
+describe("rotation optimizer and a Sage's Addersgall", () => {
+  const EUKRASIA = 24290, TOXIKON_II = 24316, E_DOSIS_III = 24314, PNEUMA = 24318, E_DYSKRASIA = 37032, DRUOCHOLE = 24296, LUCID = 7562;
+  let job: RotationJob;
+  let played: ReturnType<typeof simulate>;
+  let looped: ReturnType<typeof fill>;
+  const mp = () => job.resources.find((r) => r.id === "mp").index;
+  const used = (id: number) => played.placed.filter((p) => p.ok && p.action?.id === id);
+
+  beforeAll(async () => {
+    job = await loadRotationJob("SGE");
+    const opener = fill(job, emptyRotation(job), { part: "opener", length: 30 });
+    looped = fill(job, opener.doc, { part: "loop", length: 120 });
+    played = simulate(job, looped.doc);
+  });
+
+  it("starts with Eukrasia and Toxikon II before the pull, keeps Eukrasian Dosis III up, and never runs out of MP", () => {
+    expect(job.refill).toEqual([{ action: LUCID, resource: mp(), below: 10000 }, { action: DRUOCHOLE, resource: mp(), below: 9300 }]);
+    expect(looped.doc.prepull).toEqual([{ a: EUKRASIA, at: -5 }, { a: TOXIKON_II, at: -1.5 }]);
+    expect(played.end).toBe(600);
+    expect(played.errors).toBe(0);
+    expect(played.idle).toBeCloseTo(0, 6);
+    expect(Math.min(...played.series[mp()].map(([, value]) => value))).toBeGreaterThan(0);
+    // Eukrasian Dosis III first, under the Eukrasia of -5 s, and never down after it
+    const first = played.placed.find((p) => p.ok && p.part !== "prepull" && job.byId.get(p.action.id).gcd);
+    expect(first.action.id).toBe(E_DOSIS_III);
+    expect(first.at).toBeCloseTo(1, 6);
+    const dot = played.spans.filter((s) => s.status === job.statuses.findIndex((x) => x.id === "eukrasianDosis"));
+    for (let i = 1; i < dot.length; i++) {
+      expect(dot[i].from - dot[i - 1].to, `down from ${dot[i - 1].to}`).toBeLessThanOrEqual(1e-6);
+    }
+    expect(played.end - dot[dot.length - 1].to).toBeLessThanOrEqual(1e-6);
+  });
+
+  it("weaves Druochole only with 9,300 MP or less where Fill wrote it, and Lucid Dreaming every 60 s", () => {
+    const druocholes = used(DRUOCHOLE);
+    expect(druocholes.length).toBeGreaterThan(0);
+    // MP as the rule reads it: as the global cooldown the weave follows was used (the repeats of the loop
+    // play it where it is, with what MP there is then). What comes in between is not seen: the opener's
+    // second Druochole, at 19.1 s, finds 9,950 MP after a tick of Lucid Dreaming and loses 650 to the cap
+    const gcds = played.placed.filter((p) => p.ok && job.byId.get(p.action.id).gcd);
+    const atGcd = (at: number) => played.series[mp()].filter(([t]) => t <= gcds.filter((g) => g.at <= at + 1e-6).pop().at + 1e-6).pop()[1];
+    druocholes.filter((p) => p.pass === 0).forEach((p) => expect(atGcd(p.at), `${p.at}`).toBeLessThanOrEqual(9300));
+    // in the loop, MP is at the line when it is used too
+    const before = (at: number) => played.series[mp()].filter(([t]) => t < at - 1e-6).pop()[1];
+    druocholes.filter((p) => p.part === "loop").forEach((p) => expect(before(p.at), `${p.at}`).toBeLessThanOrEqual(9300));
+    // Lucid Dreaming in the first ability slot once it is ready: every 60 s, but for the second, which
+    // comes after the Eukrasian Dosis III of 60 s (its Eukrasia leaves the slot at 61.5 s)
+    const lucid = used(LUCID);
+    expect(lucid.length).toBe(10);
+    expect(lucid[1].at - lucid[0].at).toBeCloseTo(61.5, 6);
+    lucid.slice(2).forEach((p, i) => expect(p.at - lucid[i + 1].at, `${p.at}`).toBeCloseTo(60, 6));
+  });
+
+  it("writes no Toxikon II, Pneuma, Eukrasian Dyskrasia or Eukrasia of its own", () => {
+    expect(looped.doc.steps.some((s) => [TOXIKON_II, PNEUMA, E_DYSKRASIA, EUKRASIA].includes(s.a))).toBe(false);
   });
 });
 

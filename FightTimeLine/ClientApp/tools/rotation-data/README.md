@@ -78,7 +78,16 @@ A job needs three things:
      `aspects`), MP that the rotation is built on (`byStacks` for what an ice spell restores,
      `takesAll` and `leaves` for Despair and Flare), a cast that Fill starts an empty rotation
      with before the pull (`precast`), and what a GCD is worth to Fill when every spell has a
-     cost (`filler`).
+     cost (`filler`);
+   - `WHM.ts` for a healer: damage over time the job keeps up (`dot.kept`), spells that feed a
+     gauge another one spends (`feeders`), and a spender used as soon as its cost is there
+     (`onRecast` for a spell without a recast of its own);
+   - `AST.ts` for statuses that are up when the fight starts (`start`), a status that takes
+     seconds off casts (`castLess`), a timer that counts from its use even before the pull
+     (`fromUse`), and a burst of cards played in turn (`order` and `burst`);
+   - `SGE.ts` for a press that comes before a spell and is held in it (the Eukrasian spells:
+     `fixed` with a variant under Eukrasia, `when`), two abilities that keep MP up (`refill` as a
+     list), and two damages over time that take each other's place (`dot.instead`).
 
    Give the job its usual openers as `openers` (one is enough; a job with several names each):
    a spec plays them and fails if a step cannot be used. A caster's opener that starts with a
