@@ -1,5 +1,6 @@
 import { loadRotationJob } from "./index";
-import { RawJob, RotationJob } from "../model";
+import { emptyRotation, RawJob, RotationJob } from "../model";
+import { fill } from "../optimize";
 import { PlacedStep, simulate, SimResult } from "../simulate";
 import { exampleOf, rotationOf } from "../testing";
 import data from "../data/VPR.json";
@@ -9,7 +10,8 @@ const A = {
   hindsting: 34612, hindsbane: 34613, deathRattle: 34634, vicewinder: 34620, huntersCoil: 34621, swiftskinsCoil: 34622,
   twinfangBite: 34636, twinbloodBite: 34637, uncoiledFury: 34633, uncoiledTwinfang: 34644, uncoiledTwinblood: 34645,
   reawaken: 34626, first: 34627, second: 34628, third: 34629, fourth: 34630, firstLegacy: 34640, secondLegacy: 34641,
-  ouroboros: 34631, serpentsIre: 34647, slither: 34646,
+  ouroboros: 34631, serpentsIre: 34647, slither: 34646, vicepit: 34623, huntersDen: 34624, swiftskinsDen: 34625,
+  twinfangThresh: 34638, twinbloodThresh: 34639,
 };
 const OFFERINGS = 0;
 const COIL = 1;
@@ -111,6 +113,112 @@ describe("Viper rotation data", () => {
     // the wrong Bite first has no venom
     const wrong = play([A.steelFangs, A.vicewinder, A.huntersCoil, A.twinbloodBite, A.twinfangBite]);
     expect([3, 4].map((i) => wrong.placed[i].potency)).toEqual([120, 170]);
+  });
+
+  it("lets a Coil's two Bites be either one twice, two in all", () => {
+    expect(tooltip(A.huntersCoil)).toContain("These actions can be executed a total of two times following Hunter's Coil");
+    expect(tooltip(A.swiftskinsCoil)).toContain("These actions can be executed a total of two times following Swiftskin's Coil");
+    expect(tooltip(A.uncoiledFury)).toContain("These actions can be executed a total of two times");
+    const huntersDen = 34624;
+    expect(tooltip(huntersDen)).toContain("These actions can be executed a total of two times following Hunter's Den");
+    // one follow-up of two uses, for both Bites
+    const bites = job.byId.get(A.twinfangBite).needsReady;
+    expect(job.byId.get(A.twinbloodBite).needsReady).toBe(bites);
+    expect(job.byId.get(A.huntersCoil).readies).toEqual([bites, bites]);
+    expect(job.byId.get(A.uncoiledTwinfang).needsReady).toBe(job.byId.get(A.uncoiledTwinblood).needsReady);
+    expect(job.byId.get(34638).needsReady).toBe(job.byId.get(34639).needsReady);
+    // Twinfang Bite twice after Hunter's Coil, as a log has it: the second without Hunter's Venom
+    const twice = play([A.steelFangs, A.vicewinder, A.huntersCoil, A.twinfangBite, A.twinfangBite, A.steelFangs]);
+    expect(twice.errors).toBe(0);
+    expect([at(twice, A.twinfangBite, 0).potency, at(twice, A.twinfangBite, 1).potency]).toEqual([170, 120]);
+    // a third is one too many: a log's, which takes no room in the weave, would be refused for it
+    const doc = rotationOf(job, [A.steelFangs, A.vicewinder, A.swiftskinsCoil, A.twinbloodBite, A.twinfangBite, A.twinbloodBite]);
+    const t = +(simulate(job, doc).placed[4].at + 1.05).toFixed(2);
+    const third = simulate(job, { ...doc, steps: doc.steps.map((s, i) => (i === 5 ? { ...s, t, log: true as const } : s)) });
+    expect(third.placed.slice(0, 5).every((p) => p.ok && !p.overruled)).toBe(true);
+    expect(third.placed[5].overruled).toEqual({ code: "combo", from: A.huntersCoil });
+  });
+
+  describe("grants the other venom with a Bite or a Thresh only after its own Coil or Den", () => {
+    const up = (result: SimResult, id: string) => result.spans.filter((s) => s.status === status(id).index).map((s) => [+s.from.toFixed(2), +s.to.toFixed(2)]);
+    const potencies = (result: SimResult, ...ids: number[]) => ids.map((id) => at(result, id).potency);
+
+    it("says so in the tooltips", () => {
+      expect(tooltip(A.twinfangBite)).toContain("Grants Swiftskin's Venom when executed after Hunter's Coil");
+      expect(tooltip(A.twinbloodBite)).toContain("Grants Hunter's Venom when executed after Swiftskin's Coil");
+      expect(tooltip(A.twinfangThresh)).toContain("Grants Fellskin's Venom when executed after Hunter's Den");
+      expect(tooltip(A.twinbloodThresh)).toContain("Grants Fellhunter's Venom when executed after Swiftskin's Den");
+      expect(tooltip(A.huntersCoil)).toContain("Increases potency of Twinfang Bite by 50");
+      expect(tooltip(A.swiftskinsDen)).toContain("Increases potency of Twinblood Thresh by 30");
+      // which came last is a mark the page does not show, gone with the next weaponskill
+      expect(status("afterHuntersCoil")).toMatchObject({ raw: 0, nameOf: A.huntersCoil, hidden: true, endsOnGcd: true });
+      expect(status("afterSwiftskinsDen")).toMatchObject({ raw: 0, nameOf: A.swiftskinsDen, hidden: true, endsOnGcd: true });
+    });
+
+    it("after Swiftskin's Coil: Twinblood Bite first deals 170 and 170, Twinfang Bite first 120 and 170", () => {
+      const right = play([A.steelFangs, A.vicewinder, A.swiftskinsCoil, A.twinbloodBite, A.twinfangBite]);
+      expect(right.errors).toBe(0);
+      expect(potencies(right, A.twinbloodBite, A.twinfangBite)).toEqual([170, 170]);
+      const wrong = play([A.steelFangs, A.vicewinder, A.swiftskinsCoil, A.twinfangBite, A.twinbloodBite]);
+      expect(wrong.errors).toBe(0);
+      expect(potencies(wrong, A.twinfangBite, A.twinbloodBite)).toEqual([120, 170]);
+      // Twinfang Bite after Swiftskin's Coil grants no Swiftskin's Venom: the Coil's is the only one
+      expect(up(wrong, "swiftskinsVenom")).toEqual([[at(wrong, A.swiftskinsCoil).at, at(wrong, A.twinbloodBite).at]]);
+    });
+
+    it("after Hunter's Coil: Twinfang Bite then Twinblood Bite deal 170 and 170, and leave no Hunter's Venom", () => {
+      const result = play([A.steelFangs, A.vicewinder, A.huntersCoil, A.twinfangBite, A.twinbloodBite, A.steelFangs]);
+      expect(result.errors).toBe(0);
+      expect(potencies(result, A.twinfangBite, A.twinbloodBite)).toEqual([170, 170]);
+      // the Coil's Hunter's Venom is spent by Twinfang Bite, and Twinblood Bite grants none after Hunter's Coil
+      expect(up(result, "huntersVenom")).toEqual([[at(result, A.huntersCoil).at, at(result, A.twinfangBite).at]]);
+      expect(up(result, "swiftskinsVenom")).toEqual([[at(result, A.twinfangBite).at, at(result, A.twinbloodBite).at]]);
+    });
+
+    it("goes by the Coil used last: the one after it ends the mark of the one before", () => {
+      const result = play([A.steelFangs, A.vicewinder, A.huntersCoil, A.swiftskinsCoil, A.twinbloodBite, A.twinfangBite]);
+      expect(result.errors).toBe(0);
+      expect(up(result, "afterHuntersCoil")).toEqual([[at(result, A.huntersCoil).at, at(result, A.swiftskinsCoil).at]]);
+      // after Swiftskin's Coil, so Twinblood Bite grants Hunter's Venom (the first Coil's is still up too)
+      expect(potencies(result, A.twinbloodBite, A.twinfangBite)).toEqual([170, 170]);
+      // and the mark ends with the next weaponskill
+      const next = play([A.steelFangs, A.vicewinder, A.huntersCoil, A.steelFangs]);
+      expect(up(next, "afterHuntersCoil")).toEqual([[at(next, A.huntersCoil).at, at(next, A.steelFangs, 1).at]]);
+    });
+
+    it("after Hunter's Den: Twinfang Thresh then Twinblood Thresh deal 80 and 80; after Swiftskin's Den, Twinfang Thresh first 50 and 80", () => {
+      const hunters = play([A.vicepit, A.huntersDen, A.twinfangThresh, A.twinbloodThresh, A.steelFangs]);
+      expect(hunters.errors).toBe(0);
+      expect(potencies(hunters, A.twinfangThresh, A.twinbloodThresh)).toEqual([80, 80]);
+      expect(up(hunters, "fellhuntersVenom")).toEqual([[at(hunters, A.huntersDen).at, at(hunters, A.twinfangThresh).at]]);
+      const swiftskins = play([A.vicepit, A.swiftskinsDen, A.twinfangThresh, A.twinbloodThresh]);
+      expect(swiftskins.errors).toBe(0);
+      expect(potencies(swiftskins, A.twinfangThresh, A.twinbloodThresh)).toEqual([50, 80]);
+      const right = play([A.vicepit, A.swiftskinsDen, A.twinbloodThresh, A.twinfangThresh]);
+      expect(potencies(right, A.twinbloodThresh, A.twinfangThresh)).toEqual([80, 80]);
+    });
+
+    it("is played so by Fill: after every Coil the Bite of its own venom first, each for 170", () => {
+      const empty = emptyRotation(job);
+      empty.settings.fight = 420;
+      const opener = fill(job, empty, { part: "opener", length: 30 });
+      const looped = fill(job, opener.doc, { part: "loop", length: 120 });
+      const result = simulate(job, looped.doc);
+      expect(result.errors).toBe(0);
+      const placed = result.placed.filter((p) => p.ok);
+      const coils = placed.filter((p) => p.action.id === A.huntersCoil || p.action.id === A.swiftskinsCoil);
+      expect(coils.length).toBeGreaterThan(10);
+      for (const coil of coils) {
+        const after = placed.slice(placed.indexOf(coil) + 1);
+        const woven = after.slice(0, Math.max(0, after.findIndex((p) => p.action.gcd)));
+        const bites = woven.filter((p) => p.action.id === A.twinfangBite || p.action.id === A.twinbloodBite);
+        const own = coil.action.id === A.huntersCoil ? A.twinfangBite : A.twinbloodBite;
+        expect(bites[0]?.action.id, `${coil.action.name.en} at ${coil.at}`).toBe(own);
+        bites.forEach((p) => expect(p.potency, `${p.action.name.en} at ${p.at}`).toBe(170));
+        // two Bites, or one where the other ability of the weave is something else (Serpent's Ire on its recast)
+        expect(bites.length === 2 || woven.length === 2, `${coil.action.name.en} at ${coil.at}`).toBe(true);
+      }
+    }, 60000);
   });
 
   it("starts global cooldowns of 3 s with Vicewinder and the Coils, shorter under Swiftscaled", () => {

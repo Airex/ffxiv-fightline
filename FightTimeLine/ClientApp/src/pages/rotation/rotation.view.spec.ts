@@ -1,11 +1,12 @@
 import { loadRotationJob } from "../../core/Rotation/jobs";
 import { POTION, RotationDoc, RotationJob } from "../../core/Rotation/model";
+import { releaseHolds } from "../../core/Rotation/edit";
 import { simulate } from "../../core/Rotation/simulate";
 import { DRK as A, exampleOf, rotationOf } from "../../core/Rotation/testing";
 import { defOf, partyBuff } from "../../core/Rotation/partyBuffs";
 import {
-  burstBands, clock, damageBars, DEFAULT_VIEW, downtimeBands, dropIndex, effectParts, gaugeCharts, makeScale, partyLanes, readView, seconds,
-  shownEnd, statusLanes, StepBox, stepBoxes, ticks, toTime, toX, valueAt, warningsOf,
+  burstBands, clock, clockTenths, damageBars, DEFAULT_VIEW, downtimeBands, dropIndex, effectParts, errorText, gaugeCharts, makeScale, partyLanes, readView, seconds,
+  shownEnd, statusLanes, StepBox, stepBoxes, ticks, toTime, toX, valueAt, warningsOf, wastedToTell,
 } from "./rotation.view";
 
 describe("rotation page view model", () => {
@@ -17,6 +18,13 @@ describe("rotation page view model", () => {
   it("reads the stored view, whatever is stored", () => {
     expect(readView(null)).toEqual(DEFAULT_VIEW);
     expect(readView({ names: false, damage: "no", extra: 1 })).toEqual({ ...DEFAULT_VIEW, names: false });
+  });
+
+  it("writes the time of a hold as a clock with tenths", () => {
+    expect(clockTenths(83.44)).toBe("1:23.4");
+    expect(clockTenths(5)).toBe("0:05.0");
+    expect(clockTenths(59.96)).toBe("1:00.0");
+    expect(clockTenths(600.1)).toBe("10:00.1");
   });
 
   it("writes times as a clock after the pull and in seconds before it", () => {
@@ -393,6 +401,65 @@ describe("rotation page view model", () => {
       expect(wasted.filter((w) => w.other.en === "MP").map((w) => w.params.amount)).toEqual([600, 600, 600, 600, 600, 600]);
       expect(wasted.filter((w) => w.other.en === "Blood Gauge").map((w) => w.params.amount)).toEqual([20]);
       expect(list[list.length - 1].key).toBe("rotation.warning.down");
+    });
+
+    it("tells nothing of a share of a chakra lost by chance, and a whole one lost for sure", async () => {
+      const monk = await loadRotationJob("MNK");
+      const chakra = monk.resources.find((r) => r.id === "chakra").index;
+      // five at the pull: Dragon Kick, Twin Snakes and Demolish each lose their chance of one; Leaping Opo in its form loses a whole one
+      const result = simulate(monk, rotationOf(monk, [74, 61, 66, 36945]));
+      const lost = result.placed.map((p) => p.wasted.filter((w) => w.resource === chakra).reduce((sum, w) => sum + w.amount, 0));
+      expect(lost.slice(0, 3).every((amount) => amount > 0 && amount < 0.5)).toBe(true);
+      expect(lost[3]).toBeCloseTo(1, 6);
+      expect(result.placed.map((p) => wastedToTell(p).length)).toEqual([0, 0, 0, 1]);
+      const wasted = warningsOf(result, monk).filter((w) => w.key === "rotation.warning.wasted");
+      expect(wasted.map((w) => [w.action.id, w.params.amount])).toEqual([[36945, 1]]);
+    });
+
+    describe("of a rotation from a log", () => {
+      // what an import makes of a pull: each step the log's, held to when it was pressed
+      const steps = [A.hardSlash, A.rampart, A.reprisal, A.oblation, A.hardSlash, A.souleater, A.bloodspiller, A.shadowbringer, A.syphon, A.carve, A.souleater, A.carve];
+      const logged = (): RotationDoc => {
+        const doc = rotationOf(job, steps);
+        const placed = simulate(job, doc).placed;
+        return { ...doc, steps: doc.steps.map((s, i) => ({ ...s, t: Math.max(0.01, placed[i].at), log: true as const })) };
+      };
+
+      it("tells nothing: no error, no clip, no combo missed, no gauge lost, no status down", () => {
+        const doc = logged();
+        const result = simulate(job, doc);
+        expect(result.errors).toBe(0);
+        expect(result.placed.some((p) => p.overruled)).toBe(true);
+        expect(result.placed.some((p) => p.comboMissed)).toBe(true);
+        expect(result.down.some((d) => d.seconds > 0.5)).toBe(true);
+        expect(warningsOf(result, job, doc)).toEqual([]);
+        // without the rotation, the page cannot tell the log's steps
+        expect(warningsOf(result, job).length).toBeGreaterThan(0);
+      });
+
+      it("tells of the planner's steps among them, and of a status down once a step is the planner's", () => {
+        const doc = logged();
+        // Shadowbringer is the planner's: it needs Darkside
+        const mixed = { ...doc, steps: doc.steps.map((s, i) => (i === 7 ? { a: s.a } : s)) };
+        const list = warningsOf(simulate(job, mixed), job, mixed);
+        expect(list.map((w) => [w.level, w.key.split(".").pop()])).toEqual([["error", "needsStatus"], ["warning", "down"]]);
+        expect(list[0].action.id).toBe(A.shadowbringer);
+      });
+
+      it("tells everything again once the holds are released", () => {
+        const released = releaseHolds(logged());
+        const list = warningsOf(simulate(job, released), job, released);
+        const plain = rotationOf(job, steps);
+        expect(list).toEqual(warningsOf(simulate(job, plain), job));
+        expect(list.filter((w) => w.level === "error").length).toBeGreaterThan(2);
+      });
+
+      it("words what the model says of a step the log overrules as its error", () => {
+        const result = simulate(job, logged());
+        const spiller = result.placed.find((p) => p.action.id === A.bloodspiller);
+        expect(errorText(spiller.overruled, job)).toEqual({ key: "rotation.warning.needsResource", params: { amount: 50, has: 0 }, other: job.resources[0].name });
+        expect(errorText({ code: "notReady", wait: 1.24 }, job)).toEqual({ key: "rotation.warning.notReady", params: { seconds: "1.2" } });
+      });
     });
   });
 });

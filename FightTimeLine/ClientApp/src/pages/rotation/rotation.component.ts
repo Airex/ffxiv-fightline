@@ -10,8 +10,8 @@ import { NzSpaceCompactComponent, NzSpaceCompactItemDirective } from "ng-zorro-a
 import { NzTooltipDirective } from "ng-zorro-antd/tooltip";
 import type { Translation } from "../../core/Models";
 import {
-  addPrepull, clearPart, History, insertStep, moveStep, removePick, removePrepull, removeStep, RotationPart, setLoopStart,
-  setPrepullTime, setSettings, setStepOption, StepPick,
+  addPrepull, clearPart, hasHolds, History, insertStep, moveStep, releaseHold, releaseHolds, removePick, removePrepull, removeStep,
+  RotationPart, setLoopStart, setPrepullTime, setSettings, setStepOption, StepPick,
 } from "../../core/Rotation/edit";
 import { gcdTime, speedForGcd } from "../../core/Rotation/formulas";
 import { loadRotationJob, ROTATION_JOBS } from "../../core/Rotation/jobs";
@@ -34,8 +34,10 @@ import { LanguageService } from "../../services/LanguageService";
 import { LocalStorageService } from "../../services/LocalStorageService";
 import { ScreenNotificationsService } from "../../services/ScreenNotificationsService";
 import { DialogService } from "../../services/DialogService";
+import { importNote } from "../../dialogs/rotationImportDialog/rotationImport.model";
+import { confirmPrivateShare, PrivateShareTexts } from "../../helpers/privateShare";
 import {
-  clock, DEFAULT_VIEW, DEFAULT_ZOOM, makeScale, MAX_ZOOM, MIN_ZOOM, readView, RotationView, RotationWarning, Scale, seconds,
+  clock, clockTenths, DEFAULT_VIEW, DEFAULT_ZOOM, errorText, makeScale, MAX_ZOOM, MIN_ZOOM, readView, RotationView, RotationWarning, Scale, seconds,
   shownEnd, VIEW_KEY, VIEW_OPTIONS, warningsOf,
 } from "./rotation.view";
 import { PartyJob, RotationSettingsComponent } from "./settings/settings.component";
@@ -43,6 +45,16 @@ import { DropTarget, RotationTrackComponent } from "./track/track.component";
 
 /** The rotation the page opens on: the one that was open last. */
 export const CURRENT_KEY = "rotationCurrent";
+
+/** The ask before the link of a rotation imported from a private report is shared. */
+const ROTATION_SHARE_TEXTS: PrivateShareTexts = {
+  title: "rotation.privateReport.shareTitle",
+  text: "rotation.privateReport.shareText",
+  ok: "rotation.privateReport.shareOk",
+};
+
+/** How long the note after an import from FFLogs stays, in ms. */
+const IMPORT_NOTE_TIME = 12000;
 
 /** A group of the action bar. */
 interface BarGroup {
@@ -107,6 +119,8 @@ export class RotationComponent implements OnInit, OnDestroy {
   warnings: WarningLine[] = [];
   groups: BarGroup[] = [];
   partyJobs: PartyJob[] = [];
+  /** The steps held to their time in an FFLogs log, by their index. */
+  heldSteps: ReadonlySet<number> = new Set();
 
   view: RotationView = { ...DEFAULT_VIEW };
   zoom = DEFAULT_ZOOM;
@@ -283,9 +297,10 @@ export class RotationComponent implements OnInit, OnDestroy {
       return;
     }
     this.result = simulate(this.job, this.doc);
+    this.heldSteps = new Set(this.doc.steps.flatMap((s, i) => (s.t !== undefined ? [i] : [])));
     this.rescale();
-    // the warnings cover the whole fight, the repeats of the loop shown or not
-    this.warnings = warningsOf(this.result, this.job).map((w) => ({ ...w, text: this.warningText(w) }));
+    // the warnings cover the whole fight, the repeats of the loop shown or not; none on the log's steps
+    this.warnings = warningsOf(this.result, this.job, this.doc).map((w) => ({ ...w, text: this.warningText(w) }));
   }
 
   /** The scale of the track, which ends where the track ends: earlier when the repeats of the loop are hidden. */
@@ -483,6 +498,19 @@ export class RotationComponent implements OnInit, OnDestroy {
     return id < 0 ? [] : this.warnings.filter((w) => w.id === id);
   }
 
+  /**
+   * For a step of the log used where the job's model says it cannot be: what the model would say,
+   * as a plain line, no warning. Null for any other step.
+   */
+  get selectedOverruled(): string | null {
+    const placed = this.selectedPlaced;
+    if (!placed?.overruled || !this.job) {
+      return null;
+    }
+    const text = this.warningText({ ...errorText(placed.overruled, this.job), level: "error", action: placed.action, at: placed.at, id: -1, pass: 0 });
+    return this.translate.instant("rotation.picked.overruled", { text });
+  }
+
   optionOn(option: StepOptionDef): boolean {
     const s = this.selected;
     if (!s || !this.doc) {
@@ -507,6 +535,31 @@ export class RotationComponent implements OnInit, OnDestroy {
   removeSelected(): void {
     if (this.selected && this.doc) {
       this.apply(removePick(this.doc, this.selected), null);
+    }
+  }
+
+  /** The time the selected step is held to, from an FFLogs log; null for a step without a hold. */
+  get selectedHold(): string | null {
+    const s = this.selected;
+    const t = s?.part === "main" ? this.doc?.steps[s.index]?.t : undefined;
+    return t !== undefined ? clockTenths(t) : null;
+  }
+
+  /** The selected step plays as early as it can. */
+  releaseSelectedHold(): void {
+    if (this.selected?.part === "main" && this.doc) {
+      this.apply(releaseHold(this.doc, this.selected.index));
+    }
+  }
+
+  get hasHolds(): boolean {
+    return !!this.doc && hasHolds(this.doc);
+  }
+
+  /** Every step plays as early as it can, in the order the rotation has. */
+  releaseAllHolds(): void {
+    if (this.doc) {
+      this.apply(releaseHolds(this.doc));
     }
   }
 
@@ -1017,6 +1070,11 @@ export class RotationComponent implements OnInit, OnDestroy {
   }
 
   async share(): Promise<void> {
+    // a rotation from a report that is not public on FFLogs: asked once per rotation in this browser
+    const id = this.id ? `rotation:${this.id}` : "";
+    if (!(await confirmPrivateShare(!!this.doc?.fromPrivateReport, id, this.dialogs, localStorage, ROTATION_SHARE_TEXTS))) {
+      return;
+    }
     try {
       await navigator.clipboard.writeText(this.link);
       this.notification.success(this.translate.instant("rotation.share.copied"));
@@ -1063,6 +1121,32 @@ export class RotationComponent implements OnInit, OnDestroy {
     } catch {
       this.notification.error(this.translate.instant("rotation.saved.importFailed"));
     }
+    this.cdr.markForCheck();
+  }
+
+  /**
+   * A rotation made from a player's casts in an FFLogs pull: it opens as a new saved rotation,
+   * with a note on what came in and what did not.
+   */
+  async importFromFFLogs(): Promise<void> {
+    this.open.rotations = false;
+    const answer = await this.dialogs.openRotationImport();
+    const imported = answer?.result;
+    if (!imported || !ROTATION_JOBS.includes(imported.doc.job)) {
+      this.cdr.markForCheck();
+      return;
+    }
+    const job = await loadRotationJob(imported.doc.job);
+    if (this.saveTimer) {
+      clearTimeout(this.saveTimer);
+      this.saveNow();
+    }
+    this.show(job, cleanRotation(imported.doc, job), null);
+    this.saveNow();
+    const note = importNote(imported, (key) => this.name(this.buffName(key).name))
+      .map((part) => this.translate.instant(part.key, part.params))
+      .join(" · ");
+    this.notification.info(note, IMPORT_NOTE_TIME);
     this.cdr.markForCheck();
   }
 

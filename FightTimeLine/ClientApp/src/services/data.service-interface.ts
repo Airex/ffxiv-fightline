@@ -27,4 +27,6 @@ export interface IDataService {
   getZones(): Observable<FFLogs.Zone[]>;
   getParses(character: ParsesCharacter): Observable<FFLogs.Parse[]>;
   getCharacters(): Observable<FFLogsCharacter[]>;
+  /** What the rotation planner's import reads of one player in a pull (see FFLogsService). */
+  getPlayerEvents(code: string, fight: number, player: number, callBack: (percentage: number) => void): Promise<FFLogs.BaseEventFields[]>;
 }

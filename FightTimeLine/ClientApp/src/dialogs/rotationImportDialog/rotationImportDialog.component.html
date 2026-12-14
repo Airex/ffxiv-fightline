@@ -1,0 +1,279 @@
+<div class="import" (keydown)="onListKey($event)">
+  <div class="field">
+    <nz-input-wrapper>
+      <i nzInputPrefix nz-icon nzType="link" aria-hidden="true"></i>
+      <input #input nz-input nzSize="large" [nzStatus]="invalid ? 'error' : ''" type="text" name="report"
+        autocomplete="off" spellcheck="false" [(ngModel)]="text"
+        (ngModelChange)="onTextChange($event)" (blur)="checkText()" (keydown.enter)="checkText()"
+        [placeholder]="'dialog.fflogsImport.placeholder' | translate"
+        [attr.aria-label]="'dialog.fflogsImport.placeholder' | translate" [attr.aria-invalid]="invalid"
+        aria-describedby="rotation-import-hint" />
+      <span nzInputSuffix>
+        @if (text) {
+          <button type="button" class="clear" [attr.aria-label]="'dialog.fflogsImport.clear' | translate"
+            [attr.title]="'dialog.fflogsImport.clear' | translate" (click)="clearText()">
+            <i nz-icon nzType="close-circle" nzTheme="fill" aria-hidden="true"></i>
+          </button>
+        }
+      </span>
+    </nz-input-wrapper>
+    <p id="rotation-import-hint" class="hint" [class.invalid]="invalid" [attr.role]="invalid ? 'alert' : null">
+      {{ (invalid ? "dialog.fflogsImport.notAReport" : "dialog.rotationImport.inputHint") | translate }}
+    </p>
+  </div>
+
+  <div #body class="body" customScroll aria-live="polite" [attr.aria-busy]="view === 'loading' || view === 'importing'">
+    @switch (view) {
+      @case ('parses') {
+        <header class="list-header">
+          <div>
+            <h4 class="list-title">{{ "dialog.fflogsImport.yourLatestParses" | translate }}</h4>
+            @if (character) {
+              <p class="list-sub">{{ character.name }} · {{ character.server }}</p>
+            } @else if (connectedAs) {
+              <p class="list-sub">{{ "fflogs.connectedAs" | translate: { name: connectedAs } }}</p>
+            }
+          </div>
+        </header>
+        @if (parsesState === 'loading') {
+          <div class="state"><nz-spin nzSimple></nz-spin></div>
+        }
+        @if (parsesState === 'notConnected') {
+          <div class="state">
+            <i nz-icon nzType="api" class="state-icon" aria-hidden="true"></i>
+            <p class="state-text">{{ "dialog.rotationImport.connectText" | translate }}</p>
+            <button nz-button nzType="primary" type="button" [nzLoading]="connecting" (click)="connect()">
+              {{ "fflogs.connect.button" | translate }}
+            </button>
+          </div>
+        }
+        @if (parsesState === 'unavailable') {
+          <div class="state">
+            <i nz-icon nzType="disconnect" class="state-icon" aria-hidden="true"></i>
+            <p class="state-text">{{ "fflogs.unavailable" | translate }}</p>
+          </div>
+        }
+        @if (parsesState === 'noCharacter') {
+          <div class="state">
+            <i nz-icon nzType="user" class="state-icon" aria-hidden="true"></i>
+            <p class="state-text">{{ "dialog.fflogsImport.noCharacter" | translate }}</p>
+          </div>
+        }
+        @if (parsesState === 'empty') {
+          <div class="state">
+            <p class="state-text">{{ "dialog.fflogsImport.noParses" | translate }}</p>
+          </div>
+        }
+        @if (parsesState === 'error') {
+          <div class="state">
+            <i nz-icon nzType="warning" class="state-icon" aria-hidden="true"></i>
+            <p class="state-text">{{ "dialog.fflogsImport.parsesError" | translate }}</p>
+          </div>
+        }
+        @if (parsesState === 'loaded') {
+          <ul class="rows">
+            @for (p of parses; track p) {
+              <li>
+                <button type="button" class="row" (click)="selectParse(p)">
+                  <img class="boss-icon" [src]="bossIconUrl(p.encounterID)" alt="" (error)="hideImage($event)" />
+                  <span class="row-main">
+                    <span class="row-title">{{ p.encounterName }}</span>
+                    <span class="row-sub">
+                      @if (p.jobIcon) {
+                        <img class="job-icon" [src]="p.jobIcon" alt="" />
+                      }
+                      <span>{{ p.jobName }}</span>
+                      <span>· {{ p.startTime | date: "short" }}</span>
+                      <span>· {{ formatDuration(p.durationMs) }}</span>
+                    </span>
+                  </span>
+                  <span class="percentile tier-{{ p.tier }}" [attr.title]="'dialog.fflogsImport.percentile' | translate">
+                    {{ p.percentile }}
+                  </span>
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      }
+      @case ('loading') {
+        <div class="state">
+          <nz-spin nzSimple></nz-spin>
+          <p class="state-text">{{ "dialog.fflogsImport.loading" | translate }}</p>
+        </div>
+      }
+      @case ('fights') {
+        <header class="list-header">
+          <div class="report-heading">
+            <h4 class="list-title">{{ report!.title || report!.code }}</h4>
+            <p class="list-sub">
+              @if (report!.owner) {
+                <span>{{ report!.owner }} · </span>
+              }
+              <span>{{ report!.start | date: "short" }} · </span>
+              <a [href]="report!.url" target="_blank" rel="noopener noreferrer">
+                {{ "dialog.fflogsImport.openOnFFLogs" | translate }}
+                <i nz-icon nzType="export" aria-hidden="true"></i>
+              </a>
+            </p>
+          </div>
+          <nz-radio-group nzButtonStyle="solid" nzSize="small" [ngModel]="killsOnly"
+            (ngModelChange)="setKillsOnly($event)" [attr.aria-label]="'dialog.fflogsImport.show' | translate">
+            <label nz-radio-button [nzValue]="true" [nzDisabled]="!killsOnlyAvailable">
+              {{ "dialog.fflogsImport.kills" | translate: { count: killCount } }}
+            </label>
+            <label nz-radio-button [nzValue]="false">
+              {{ "dialog.fflogsImport.allPulls" | translate: { count: fights.length } }}
+            </label>
+          </nz-radio-group>
+        </header>
+        @for (group of groups; track group) {
+          <section class="zone">
+            <h5 class="zone-title">{{ group.zone }}</h5>
+            <ul class="rows">
+              @for (f of group.fights; track f) {
+                <li>
+                  <button type="button" class="row" (click)="selectFight(f)">
+                    <img class="boss-icon small" [src]="bossIconUrl(f.boss)" alt="" (error)="hideImage($event)" />
+                    <span class="row-main">
+                      <span class="row-title">{{ f.name }}</span>
+                      <span class="row-sub">
+                        {{ "dialog.fflogsImport.pull" | translate: { n: f.pull } }} · {{ formatDuration(f.durationMs) }}
+                      </span>
+                    </span>
+                    @if (f.kill) {
+                      <span class="outcome kill">{{ "dialog.fflogsImport.kill" | translate }}</span>
+                    } @else {
+                      <span class="outcome wipe">
+                        <span>{{ "dialog.fflogsImport.wipe" | translate }}</span>
+                        @if (f.phase) {
+                          <span>· {{ "dialog.fflogsImport.phase" | translate: { n: f.phase } }}</span>
+                        }
+                        @if (f.bossHpLeft !== null) {
+                          <span class="hp" [attr.title]="'dialog.fflogsImport.bossHpLeft' | translate">
+                            · {{ formatPercent(f.bossHpLeft) }}%
+                            <span class="hp-bar" aria-hidden="true"><span [style.width.%]="f.bossHpLeft"></span></span>
+                          </span>
+                        }
+                      </span>
+                    }
+                  </button>
+                </li>
+              }
+            </ul>
+          </section>
+        }
+      }
+      @case ('players') {
+        <header class="list-header">
+          <div class="report-heading">
+            <h4 class="list-title">{{ fight!.name }}</h4>
+            <p class="list-sub">
+              {{ "dialog.fflogsImport.pull" | translate: { n: fight!.pull } }} · {{ formatDuration(fight!.durationMs) }} ·
+              @if (fight!.kill) {
+                {{ "dialog.fflogsImport.kill" | translate }}
+              } @else {
+                {{ "dialog.fflogsImport.wipe" | translate }}
+                @if (fight!.bossHpLeft !== null) {
+                  · {{ formatPercent(fight!.bossHpLeft) }}%
+                }
+              }
+            </p>
+          </div>
+          @if (fromList) {
+            <button nz-button nzType="link" nzSize="small" type="button" class="back" (click)="back()">
+              <i nz-icon nzType="arrow-left" aria-hidden="true"></i>
+              {{ "dialog.rotationImport.back" | translate }}
+            </button>
+          }
+        </header>
+        <h5 class="zone-title">{{ "dialog.rotationImport.whose" | translate }}</h5>
+        @if (players.length) {
+          <ul class="rows" role="radiogroup" [attr.aria-label]="'dialog.rotationImport.whose' | translate">
+            @for (p of players; track p.id) {
+              <li>
+                <button type="button" class="row player" role="radio" [class.picked]="p.id === picked"
+                  [attr.aria-checked]="p.id === picked" [disabled]="!p.inPlanner" (click)="pick(p)" (dblclick)="import()">
+                  @if (p.jobIcon) {
+                    <img class="player-icon" [src]="p.jobIcon" alt="" />
+                  } @else {
+                    <span class="player-icon"></span>
+                  }
+                  <span class="row-main">
+                    <span class="row-title">{{ p.name }}</span>
+                    <span class="row-sub">
+                      <span>{{ p.jobName }}</span>
+                      @if (p.server) {
+                        <span>· {{ p.server }}</span>
+                      }
+                    </span>
+                  </span>
+                  @if (p.own) {
+                    <span class="tag own">{{ "dialog.rotationImport.you" | translate }}</span>
+                  }
+                  @if (!p.inPlanner) {
+                    <span class="tag">{{ "dialog.rotationImport.notInPlanner" | translate }}</span>
+                  }
+                </button>
+              </li>
+            }
+          </ul>
+        } @else {
+          <div class="state">
+            <p class="state-text">{{ "dialog.rotationImport.noPlayers" | translate }}</p>
+          </div>
+        }
+      }
+      @case ('importing') {
+        <div class="state">
+          <nz-spin nzSimple></nz-spin>
+          <p class="state-text">{{ "dialog.rotationImport.importing" | translate: { percent: progress } }}</p>
+        </div>
+      }
+      @case ('noFights') {
+        <div class="state">
+          <p class="state-text">{{ "dialog.fflogsImport.noFights" | translate }}</p>
+        </div>
+      }
+      @case ('processing') {
+        <div class="state">
+          <i nz-icon nzType="hourglass" class="state-icon" aria-hidden="true"></i>
+          <p class="state-text">{{ "dialog.fflogsImport.processing" | translate }}</p>
+          <button nz-button type="button" (click)="retry()">{{ "dialog.fflogsImport.retry" | translate }}</button>
+        </div>
+      }
+      @case ('notConnected') {
+        <div class="state">
+          <i nz-icon nzType="api" class="state-icon" aria-hidden="true"></i>
+          <p class="state-text">{{ "dialog.rotationImport.connectText" | translate }}</p>
+          <button nz-button nzType="primary" type="button" [nzLoading]="connecting" (click)="connect()">
+            {{ "fflogs.connect.button" | translate }}
+          </button>
+        </div>
+      }
+      @case ('error') {
+        <div class="state">
+          <i nz-icon nzType="warning" class="state-icon" aria-hidden="true"></i>
+          <p class="state-text">{{ "dialog.fflogsImport.loadError" | translate }}</p>
+          <button nz-button type="button" (click)="retry()">{{ "dialog.fflogsImport.retry" | translate }}</button>
+        </div>
+      }
+      @case ('importError') {
+        <div class="state">
+          <i nz-icon nzType="warning" class="state-icon" aria-hidden="true"></i>
+          <p class="state-text">{{ "dialog.rotationImport.importError" | translate }}</p>
+          <button nz-button type="button" (click)="retry()">{{ "dialog.fflogsImport.retry" | translate }}</button>
+        </div>
+      }
+    }
+  </div>
+
+  <div *nzModalFooter>
+    <button nz-button type="button" (click)="cancel()">{{ "dialog.cancel" | translate }}</button>
+    @if (view === 'players') {
+      <button nz-button nzType="primary" type="button" [disabled]="!canImport" (click)="import()">
+        {{ "dialog.rotationImport.import" | translate }}
+      </button>
+    }
+  </div>
+</div>

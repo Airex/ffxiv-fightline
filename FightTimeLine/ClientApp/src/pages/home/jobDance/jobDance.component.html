@@ -1,5 +1,5 @@
-<!-- decorative: screen readers skip it; a click skips to the next formation -->
-<div class="stage" #stage aria-hidden="true" [style.--beat]="beat + 'ms'" (click)="skip()">
+<!-- decorative: screen readers skip it; a click finds a dancer that peeks out, or skips to the next formation -->
+<div class="stage" #stage aria-hidden="true" [style.--beat]="beat + 'ms'" (click)="onClick($event)">
   <!-- boss fights: telegraphs on the floor, the boss, then the party, then effects on top -->
   <div class="floor" #floor></div>
   <div class="boss gone" #boss>

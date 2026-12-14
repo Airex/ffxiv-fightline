@@ -7,7 +7,7 @@ import data from "../data/SAM.json";
 const A = {
   gyofu: 36963, jinpu: 7478, gekko: 7481, shifu: 7479, kasha: 7482, yukikaze: 7480, enpi: 7486, higanbana: 7489, midare: 7487,
   kaeshi: 16486, tendo: 36966, tendoKaeshi: 36968, ogi: 25781, kaeshiNamikiri: 25782, meikyo: 7499, ikishoten: 16482,
-  shinten: 7490, senei: 16481, zanshin: 36964, shoha: 16487, gyoten: 7492, hagakure: 7495, yaten: 7493,
+  shinten: 7490, senei: 16481, zanshin: 36964, shoha: 16487, gyoten: 7492, hagakure: 7495, yaten: 7493, tengentsu: 36962,
 };
 const KENKI = 0;
 const SETSU = 1;
@@ -178,6 +178,25 @@ describe("Samurai rotation data", () => {
     expect(gauge(result, KENKI)).toBe(20 + 20 + 20 - 25 + 5 + 5);
     // no Sen: nothing to convert
     expect(at(result, A.hagakure, 1).error.code).toBe("resource");
+  });
+
+  it("gives 10 Kenki with Tengentsu at the rate it is hit on a boss, 95%", () => {
+    expect(tooltip(A.tengentsu)).toContain("Duration: 4s");
+    expect(tooltip(A.tengentsu)).toContain("Grants Tengentsu's Foresight and increases Kenki Gauge by 10 when hit");
+    // Fill does not add it (it does not know when the boss hits): placed or imported, it gives the Kenki
+    expect(job.byId.get(A.tengentsu)).toMatchObject({ recast: 15, utility: true });
+    expect(job.byId.get(A.tengentsu).gain).toMatchObject([{ resource: KENKI, amount: 10, chance: 0.95 }]);
+    // at its average rate: a hidden counter takes 0.95 a use, and 10 Kenki come whole each time it
+    // reaches 1: none the first time, then 10 each time for 19 uses (Kasha out of its combo gives none)
+    const uses = 10;
+    const steps = Array.from({ length: uses }, () => [A.kasha, A.tengentsu, ...Array.from({ length: 6 }, () => A.kasha)]).flat();
+    const result = play(steps);
+    expect(result.errors).toBe(0);
+    const gained = result.placed
+      .filter((p) => p.action.id === A.tengentsu)
+      .map((p) => gauge(result, KENKI, p.at) - gauge(result, KENKI, p.at - 1e-3));
+    expect(gained).toEqual([0, 10, 10, 10, 10, 10, 10, 10, 10, 10]);
+    expect(gauge(result, KENKI)).toBe(90);
   });
 
   it("plays The Balance's opener as the chart has it", () => {

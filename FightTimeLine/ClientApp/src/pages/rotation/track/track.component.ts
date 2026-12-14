@@ -9,7 +9,7 @@ import { BuffWindow, cleanCustomBuff, defOf, isCustom, newCustomBuff, partyBuffs
 import { PlacedStep, SimResult } from "../../../core/Rotation/simulate";
 import {
   burstBands, clock, damageBars, DamageBar, downtimeBands, dropIndex, effectParts, gaugeCharts, GaugeChart, Lane, LaneBar, partyLanes,
-  RotationView, Scale, seconds, shownEnd, statusLanes, StepBox, stepBoxes, Tick, ticks, toTime, toX, valueAt,
+  RotationView, Scale, seconds, shownEnd, statusLanes, StepBox, stepBoxes, Tick, ticks, toTime, toX, valueAt, wastedToTell,
 } from "../rotation.view";
 import { switched } from "../settings/settings.component";
 
@@ -79,6 +79,8 @@ export class RotationTrackComponent implements OnChanges {
   @Input() format: (value: number) => string = (v) => String(Math.round(v));
   /** The buffs of the rotation's settings: the party's and the user's own. */
   @Input() buffs: PartyBuffSetting[] = [];
+  /** The steps (their index in the rotation) held to their time in an FFLogs log. */
+  @Input() held: ReadonlySet<number> = new Set();
 
   /** A step was pressed: the page selects it, and moves it if the pointer then moves. */
   @Output() stepDown = new EventEmitter<{ event: PointerEvent; placed: PlacedStep }>();
@@ -95,6 +97,8 @@ export class RotationTrackComponent implements OnChanges {
   @ViewChild("plot", { static: true }) plot: ElementRef<HTMLElement>;
 
   boxes: StepBox[] = [];
+  /** The boxes (their id) that get a pin: the held steps, with the View option on. */
+  pinned = new Set<number>();
   /** The highest level of the abilities and of the weaponskills that moved out of the way: the row grows by as many. */
   weaveStack = 0;
   gcdStack = 0;
@@ -128,7 +132,7 @@ export class RotationTrackComponent implements OnChanges {
     if (!this.result || !this.scale || !this.job) {
       return;
     }
-    if (changes.result || changes.scale || changes.view || changes.job || changes.buffs) {
+    if (changes.result || changes.scale || changes.view || changes.job || changes.buffs || changes.held) {
       this.rebuild();
     }
   }
@@ -137,6 +141,10 @@ export class RotationTrackComponent implements OnChanges {
     const { result, scale, job, view } = this;
     this.showNames = view.names && scale.pps >= 30;
     this.boxes = stepBoxes(result, scale, view.repeats);
+    // only the first pass: a repeat of the loop is past its step's time
+    this.pinned = new Set(view.holds
+      ? this.boxes.filter((b) => b.placed.pass === 0 && b.placed.part !== "prepull" && this.held?.has(b.placed.index)).map((b) => b.id)
+      : []);
     this.weaveStack = 0;
     this.gcdStack = 0;
     for (const box of this.boxes) {
@@ -189,7 +197,7 @@ export class RotationTrackComponent implements OnChanges {
   }
 
   hasWarning(placed: PlacedStep): boolean {
-    return placed.ok && (placed.clip > 0.011 || placed.comboMissed || placed.wasted.length > 0);
+    return placed.ok && (placed.clip > 0.011 || placed.comboMissed || wastedToTell(placed).length > 0);
   }
 
   trackBox(_: number, box: StepBox): number {

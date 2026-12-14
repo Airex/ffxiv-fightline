@@ -27,25 +27,36 @@ export interface PartyBuffDef {
   directHit?: number;
   /** Given to one player, not the party: off until the user says they get it. */
   single?: boolean;
+  /**
+   * The game ids of the actions whose use gives it, as an FFLogs log shows them (from the game
+   * data under ./data): an import from a log finds the party's buffs by them.
+   */
+  actions: number[];
 }
 
 export const PARTY_BUFFS: PartyBuffDef[] = [
-  { key: "AST.divination", job: "AST", ability: "Divination", duration: 20, every: 120, first: 7, damage: 0.06 },
-  { key: "SCH.chain", job: "SCH", ability: "Chain Stratagem", duration: 20, every: 120, first: 7, critical: 0.1 },
-  { key: "DRG.litany", job: "DRG", ability: "Battle Litany", duration: 20, every: 120, first: 5.6, critical: 0.1 },
-  { key: "MNK.brotherhood", job: "MNK", ability: "Brotherhood", duration: 20, every: 120, first: 7.5, damage: 0.05 },
-  { key: "NIN.dokumori", job: "NIN", ability: "Dokumori", duration: 20, every: 120, first: 5.5, damage: 0.05 },
-  { key: "RPR.circle", job: "RPR", ability: "Arcane Circle", duration: 20, every: 120, first: 4.6, damage: 0.03 },
-  { key: "BRD.voice", job: "BRD", ability: "Battle Voice", duration: 20, every: 120, first: 6.4, directHit: 0.2 },
-  { key: "BRD.finale", job: "BRD", ability: "Radiant Finale", duration: 20, every: 120, first: 5.7, damage: 0.06 },
-  // Technical Finish after four steps
-  { key: "DNC.technical", job: "DNC", ability: "Technical Step", duration: 20, every: 120, first: 7, damage: 0.05 },
-  { key: "RDM.embolden", job: "RDM", ability: "Embolden", duration: 20, every: 120, first: 6.5, damage: 0.05 },
-  { key: "SMN.searing", job: "SMN", ability: "Searing Light", duration: 20, every: 120, first: 4.7, damage: 0.05 },
-  { key: "PCT.muse", job: "PCT", ability: "Starry Muse", duration: 20, every: 120, first: 5, damage: 0.05 },
-  // for the dancer's partner: Standard Finish is danced again before it runs out
-  { key: "DNC.standard", job: "DNC", ability: "Standard Step", duration: 60, every: 30, first: 0, damage: 0.05, single: true },
-  { key: "DNC.devilment", job: "DNC", ability: "Devilment", duration: 20, every: 120, first: 7.2, critical: 0.2, directHit: 0.2, single: true },
+  { key: "AST.divination", job: "AST", ability: "Divination", duration: 20, every: 120, first: 7, damage: 0.06, actions: [16552] },
+  { key: "SCH.chain", job: "SCH", ability: "Chain Stratagem", duration: 20, every: 120, first: 7, critical: 0.1, actions: [7436] },
+  { key: "DRG.litany", job: "DRG", ability: "Battle Litany", duration: 20, every: 120, first: 5.6, critical: 0.1, actions: [3557] },
+  { key: "MNK.brotherhood", job: "MNK", ability: "Brotherhood", duration: 20, every: 120, first: 7.5, damage: 0.05, actions: [7396] },
+  { key: "NIN.dokumori", job: "NIN", ability: "Dokumori", duration: 20, every: 120, first: 5.5, damage: 0.05, actions: [36957] },
+  { key: "RPR.circle", job: "RPR", ability: "Arcane Circle", duration: 20, every: 120, first: 4.6, damage: 0.03, actions: [24405] },
+  { key: "BRD.voice", job: "BRD", ability: "Battle Voice", duration: 20, every: 120, first: 6.4, directHit: 0.2, actions: [118] },
+  { key: "BRD.finale", job: "BRD", ability: "Radiant Finale", duration: 20, every: 120, first: 5.7, damage: 0.06, actions: [25785] },
+  // Technical Finish after four steps; the buff comes with the finish, whatever its steps (all of its ids in the game data)
+  {
+    key: "DNC.technical", job: "DNC", ability: "Technical Step", duration: 20, every: 120, first: 7, damage: 0.05,
+    actions: [16004, 16193, 16194, 16195, 16196, 33215, 33216, 33217, 33218],
+  },
+  { key: "RDM.embolden", job: "RDM", ability: "Embolden", duration: 20, every: 120, first: 6.5, damage: 0.05, actions: [7520] },
+  { key: "SMN.searing", job: "SMN", ability: "Searing Light", duration: 20, every: 120, first: 4.7, damage: 0.05, actions: [25801] },
+  { key: "PCT.muse", job: "PCT", ability: "Starry Muse", duration: 20, every: 120, first: 5, damage: 0.05, actions: [34675] },
+  // for the dancer's partner: Standard Finish is danced again before it runs out (Finishing Move grants it too)
+  {
+    key: "DNC.standard", job: "DNC", ability: "Standard Step", duration: 60, every: 30, first: 0, damage: 0.05, single: true,
+    actions: [16003, 16191, 16192, 36984],
+  },
+  { key: "DNC.devilment", job: "DNC", ability: "Devilment", duration: 20, every: 120, first: 7.2, critical: 0.2, directHit: 0.2, single: true, actions: [16011] },
   // an astrologian draws every 55 s, the Balance and the Spear in turn
   {
     key: "AST.balance",
@@ -58,6 +69,7 @@ export const PARTY_BUFFS: PartyBuffDef[] = [
     first: 4,
     damage: { melee: 0.06, ranged: 0.03 },
     single: true,
+    actions: [37023],
   },
   {
     key: "AST.spear",
@@ -70,8 +82,16 @@ export const PARTY_BUFFS: PartyBuffDef[] = [
     first: 59,
     damage: { melee: 0.03, ranged: 0.06 },
     single: true,
+    actions: [37026],
   },
 ];
+
+/**
+ * A dancer's Closed Position and Ending (game data, ./data/DNC.json): whom the buffs for the dance
+ * partner go to, as a log shows it.
+ */
+export const CLOSED_POSITION = 16006;
+export const ENDING = 18073;
 
 const BY_KEY = new Map(PARTY_BUFFS.map((b) => [b.key, b]));
 
@@ -102,6 +122,7 @@ export function defOf(setting: PartyBuffSetting): PartyBuffDef | undefined {
     damage: custom.damage,
     critical: custom.critical,
     directHit: custom.directHit,
+    actions: [],
   };
 }
 

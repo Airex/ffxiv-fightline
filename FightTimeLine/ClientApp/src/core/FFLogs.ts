@@ -101,6 +101,8 @@ interface BaseActor {
 
 export interface Actor extends BaseActor {
   fights: ActorFightInstance[];
+  /** A player's home server, when the report says it. */
+  server?: string;
 }
 
 export interface Pet extends Actor {

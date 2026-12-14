@@ -1,5 +1,7 @@
 import { loadRotationJob } from "./index";
-import { RawAction, RawJob, RotationJob } from "../model";
+import { RawAction, RawJob, RotationDoc, RotationJob } from "../model";
+import { simulate, SimResult } from "../simulate";
+import { DRK as A, rotationOf } from "../testing";
 import data from "../data/DRK.json";
 
 /** What the Dark Knight model says beyond potency, against the tooltips it was read from. */
@@ -75,9 +77,54 @@ describe("Dark Knight rotation data", () => {
   });
 
   it("ties Salt and Darkness to Salted Earth", () => {
-    expect(action("Salted Earth").dot).toEqual({ potency: 50, duration: 15, ground: true });
+    expect(action("Salted Earth").dot).toEqual({ potency: 50, duration: 15, ground: true, delay: 0.76 });
     expect(action("Salt and Darkness").requires[0].status).toBe(status("saltedEarth").index);
     expect(action("Salt and Darkness").recast).toBe(20);
+  });
+
+  it("shortens Shadowstride's recast by 5 seconds with Unmend", () => {
+    expect(tooltip("Unmend")).toContain("Additional Effect: Reduces the recast time of Shadowstride by 5 seconds");
+    expect(tooltip("Shadowstride")).toContain("Maximum Charges: 2");
+    expect(action("Unmend").reduce).toEqual([{ cd: action("Shadowstride").cd, seconds: 5 }]);
+    expect(action("Shadowstride")).toMatchObject({ recast: 30, charges: 2 });
+    // both charges spent, then a weaponskill or Unmend: the third Shadowstride is not ready yet, 5 s less so after Unmend
+    const shadowstride = action("Shadowstride").id;
+    const third = (gcd: number) => simulate(job, rotationOf(job, [A.hardSlash, shadowstride, shadowstride, gcd, shadowstride])).placed[4];
+    const plain = third(A.syphon);
+    const unmended = third(A.unmend);
+    expect([plain.error.code, unmended.error.code]).toEqual(["notReady", "notReady"]);
+    const wait = (p: typeof plain) => (p.error as { wait: number }).wait;
+    expect(wait(plain) - wait(unmended)).toBeCloseTo(5, 6);
+  });
+
+  it("puts Salted Earth's patch down 0.76 s after the use, for 15 s: Salt and Darkness needs it", () => {
+    expect(tooltip("Salted Earth")).toContain("Duration: 15s");
+    expect(tooltip("Salt and Darkness")).toContain("standing in the corrupted patch of Salted Earth");
+    expect(status("saltedEarth").duration).toBe(15);
+    expect(action("Salted Earth").grant).toMatchObject([{ status: status("saltedEarth").index, delay: 0.76 }]);
+    const base = rotationOf(job, [A.hardSlash, A.saltedEarth]);
+    const salted = simulate(job, base).placed[1].at;
+    /** Salt and Darkness held to `after` seconds after Salted Earth. */
+    const saltAt = (after: number): SimResult => {
+      const doc: RotationDoc = { ...base, steps: [...base.steps, { a: A.saltAndDarkness, t: +(salted + after).toFixed(2) }], loopStart: 3 };
+      return simulate(job, doc);
+    };
+    const span = saltAt(15.5).spans.find((s) => s.status === status("saltedEarth").index);
+    expect([span.from, span.to].map((t) => +(t - salted).toFixed(2))).toEqual([0.76, 15.76]);
+    expect(saltAt(15.5).placed[2].ok).toBe(true);
+    expect(saltAt(15.9).placed[2].error).toMatchObject({ code: "status", status: status("saltedEarth").index });
+    expect(saltAt(0.5).placed[2].error).toMatchObject({ code: "status", status: status("saltedEarth").index });
+    expect(saltAt(1).placed[2].ok).toBe(true);
+  });
+
+  it("starts Salted Earth's ticks with its patch, 0.76 s after the use", () => {
+    expect(tooltip("Salted Earth")).toContain("Creates a patch of salted earth at your feet, dealing unaspected damage with a potency of 50 to any enemies who enter");
+    const gcds = [A.syphon, A.souleater, A.hardSlash, A.syphon, A.souleater, A.hardSlash, A.syphon];
+    const played = simulate(job, rotationOf(job, [A.hardSlash, A.saltedEarth, ...gcds]));
+    const salted = played.placed[1].at;
+    const ticks = played.events.filter((e) => e.kind === "dot" && e.src === 1).map((e) => +(e.at - salted).toFixed(2));
+    // five ticks of 3 s, the first half a tick in, all from the patch's coming
+    expect(ticks).toEqual([2.26, 5.26, 8.26, 11.26, 14.26]);
   });
 
   it("shares the recast of Carve and Spit with Abyssal Drain, and of Edge with Flood", () => {

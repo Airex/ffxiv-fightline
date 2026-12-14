@@ -2,12 +2,27 @@ import {
   buffsAt, buffsOfJob, buildBuffTimeline, cleanCustomBuff, defOf, isCustom, moveBuffUse, newCustomBuff, nextBuffStart, ownBuffs, PARTY_BUFFS,
   partyBuff, partyBuffsFor, withBuff, withoutBuff, withoutOwnBuffs,
 } from "./partyBuffs";
+import { RawJob } from "./model";
 
 describe("party buffs", () => {
   it("has a key for each buff once", () => {
     const keys = PARTY_BUFFS.map((b) => b.key);
     expect(new Set(keys).size).toBe(keys.length);
     PARTY_BUFFS.forEach((b) => expect(b.damage || b.critical || b.directHit, b.key).toBeTruthy());
+  });
+
+  it("names the actions that give each buff, every one an action of its job in the game data", async () => {
+    const data = new Map<string, RawJob>();
+    for (const buff of PARTY_BUFFS) {
+      expect(buff.actions.length, buff.key).toBeGreaterThan(0);
+      if (!data.has(buff.job)) {
+        data.set(buff.job, (await import(`./data/${buff.job}.json`)).default as RawJob);
+      }
+      const ids = new Set(data.get(buff.job).actions.map((a) => a.id));
+      buff.actions.forEach((id) => expect(ids.has(id), `${buff.key} ${id}`).toBe(true));
+    }
+    // a buff of the user's own is given by no action of a log
+    expect(defOf({ buff: "custom:1", first: 0, custom: { name: "X", duration: 15, every: 0, damage: 0.05, critical: 0, directHit: 0 } }).actions).toEqual([]);
   });
 
   it("leaves out the buff a job gives itself: it is one of the job's own statuses", () => {

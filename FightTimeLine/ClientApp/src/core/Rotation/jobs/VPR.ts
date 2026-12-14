@@ -12,8 +12,18 @@ import { MELEE_ROLE_ACTIONS, meleeStats } from "./roles";
      four last steps as one for Death Rattle. The game shows each step in the place of the one
      before it, so it can only come as the next step.
    - What the game shows after an action, once each, is readied by that action: Vicewinder
-     readies the two Coils, a Coil Twinfang Bite and Twinblood Bite, Uncoiled Fury the two
-     Uncoiled ones, a Generation its Legacy, a last step of the combo Death Rattle.
+     readies the two Coils, a Generation its Legacy, a last step of the combo Death Rattle. A Coil
+     readies two Bites, a Den two Threshes and Uncoiled Fury two Uncoiled ones, which its Twinfang
+     and Twinblood share: "These actions can be executed a total of two times" (their tooltips), so
+     one of them twice is allowed (the second deals less: the venom is spent). Seen on
+     FFLogs (10 top kills of The Tyrant, 2026-12): 319 Coils followed by one of each, one by
+     Twinfang Bite twice, one by Twinblood Bite twice.
+   - A Bite grants the other venom only after its own Coil: Twinfang Bite "Grants Swiftskin's
+     Venom when executed after Hunter's Coil", Twinblood Bite "Grants Hunter's Venom when executed
+     after Swiftskin's Coil" (their tooltips), and the Threshes so after their Dens ("when executed
+     after Hunter's Den", "after Swiftskin's Den"). Which Coil or Den came last is a hidden mark
+     that ends with the next weaponskill. So after Swiftskin's Coil, Twinblood Bite first deals 170
+     and 170, Twinfang Bite first 120 and 170.
    - Reawaken: Anguine Tribute is a gauge that holds something only while Reawakened lasts. A
      Generation deals more right after the step before it, and can come out of order for less.
    - Swiftscaled shortens the global cooldown and auto-attacks by 15%.
@@ -25,6 +35,13 @@ const OFFERINGS = "offerings";
 const COIL = "coil";
 const TRIBUTE = "tribute";
 const offerings = (amount: number) => ({ resource: OFFERINGS, amount });
+/**
+ * What a Coil, a Den and Uncoiled Fury ready, twice each: two uses that the Twinfang and the Twinblood
+ * after it share, "a total of two times", in any order and either one twice.
+ */
+const BITES = "bites";
+const THRESHES = "threshes";
+const UNCOILED = "uncoiled";
 
 /** A last step of the combo of the two blades: more with its venom, and it grants another one. */
 const finisher = (id: number, from: number, side: "flank" | "rear", venom: string, grants: string, extra: ActionSpec | {} = {}): ActionSpec => ({
@@ -107,6 +124,12 @@ export const VPR: JobDef = {
     { id: "readyToReawaken", raw: 3671, duration: 30 },
     { id: "reawakened", raw: 3670, duration: 30 },
     { id: "medicated", raw: 49, duration: 30, potion: true },
+    // which Coil or Den came last, for what its Bites and Threshes grant: hidden marks, gone with the
+    // next weaponskill (the Coil that grants one ends the one before it first)
+    { id: "afterHuntersCoil", raw: 0, nameOf: 34621, duration: 0, endsOnGcd: true, hidden: true },
+    { id: "afterSwiftskinsCoil", raw: 0, nameOf: 34622, duration: 0, endsOnGcd: true, hidden: true },
+    { id: "afterHuntersDen", raw: 0, nameOf: 34624, duration: 0, endsOnGcd: true, hidden: true },
+    { id: "afterSwiftskinsDen", raw: 0, nameOf: 34625, duration: 0, endsOnGcd: true, hidden: true },
   ],
   actions: [
     // ---- the combo of the two blades
@@ -124,29 +147,29 @@ export const VPR: JobDef = {
     { id: 34620, potency: 540, global: 3, gain: [{ resource: COIL, amount: 1 }], readies: ["huntersCoil", "swiftskinsCoil"] }, // Vicewinder
     {
       id: 34621, potency: 630, noCombo: true, positional: { side: "flank", potency: 680 }, needsReady: "huntersCoil", gain: [offerings(5)],
-      grant: [{ status: "huntersInstinct" }, { status: "huntersVenom" }], readies: ["twinfangBite", "twinbloodBite"],
+      grant: [{ status: "huntersInstinct" }, { status: "huntersVenom" }, { status: "afterHuntersCoil" }], readies: [BITES, BITES],
     }, // Hunter's Coil
     {
       id: 34622, potency: 630, noCombo: true, positional: { side: "rear", potency: 680 }, needsReady: "swiftskinsCoil", gain: [offerings(5)],
-      grant: [{ status: "swiftscaled" }, { status: "swiftskinsVenom" }], readies: ["twinfangBite", "twinbloodBite"],
+      grant: [{ status: "swiftscaled" }, { status: "swiftskinsVenom" }, { status: "afterSwiftskinsCoil" }], readies: [BITES, BITES],
     }, // Swiftskin's Coil
     {
-      id: 34636, potency: 120, needsReady: "twinfangBite", when: [{ status: "huntersVenom", potency: 170 }],
-      grant: [{ status: "swiftskinsVenom", whenStatus: "huntersVenom" }],
+      id: 34636, potency: 120, needsReady: BITES, when: [{ status: "huntersVenom", potency: 170 }],
+      grant: [{ status: "swiftskinsVenom", whenStatus: "afterHuntersCoil" }],
     }, // Twinfang Bite
     {
-      id: 34637, potency: 120, needsReady: "twinbloodBite", when: [{ status: "swiftskinsVenom", potency: 170 }],
-      grant: [{ status: "huntersVenom", whenStatus: "swiftskinsVenom" }],
+      id: 34637, potency: 120, needsReady: BITES, when: [{ status: "swiftskinsVenom", potency: 170 }],
+      grant: [{ status: "huntersVenom", whenStatus: "afterSwiftskinsCoil" }],
     }, // Twinblood Bite
     {
       id: 34633, potency: 680, targets: 75, cost: [{ resource: COIL, amount: 1 }], grant: [{ status: "poisedForTwinfang" }],
-      readies: ["uncoiledTwinfang", "uncoiledTwinblood"],
+      readies: [UNCOILED, UNCOILED],
     }, // Uncoiled Fury
     {
-      id: 34644, potency: 120, targets: 75, needsReady: "uncoiledTwinfang", when: [{ status: "poisedForTwinfang", potency: 170 }],
+      id: 34644, potency: 120, targets: 75, needsReady: UNCOILED, when: [{ status: "poisedForTwinfang", potency: 170 }],
       grant: [{ status: "poisedForTwinblood" }],
     }, // Uncoiled Twinfang
-    { id: 34645, potency: 120, targets: 75, needsReady: "uncoiledTwinblood", when: [{ status: "poisedForTwinblood", potency: 170 }] }, // Uncoiled Twinblood
+    { id: 34645, potency: 120, targets: 75, needsReady: UNCOILED, when: [{ status: "poisedForTwinblood", potency: 170 }] }, // Uncoiled Twinblood
     // a ranged attack for when the enemy is out of reach: Fill does not add it
     { id: 34632, potency: 200, utility: true }, // Writhing Snap
 
@@ -183,19 +206,19 @@ export const VPR: JobDef = {
     { id: 34623, potency: 250, targets: "all", global: 3, gain: [{ resource: COIL, amount: 1 }], readies: ["huntersDen", "swiftskinsDen"] }, // Vicepit
     {
       id: 34624, potency: 300, targets: "all", noCombo: true, needsReady: "huntersDen", gain: [offerings(5)],
-      grant: [{ status: "huntersInstinct" }, { status: "fellhuntersVenom" }], readies: ["twinfangThresh", "twinbloodThresh"],
+      grant: [{ status: "huntersInstinct" }, { status: "fellhuntersVenom" }, { status: "afterHuntersDen" }], readies: [THRESHES, THRESHES],
     }, // Hunter's Den
     {
       id: 34625, potency: 300, targets: "all", noCombo: true, needsReady: "swiftskinsDen", gain: [offerings(5)],
-      grant: [{ status: "swiftscaled" }, { status: "fellskinsVenom" }], readies: ["twinfangThresh", "twinbloodThresh"],
+      grant: [{ status: "swiftscaled" }, { status: "fellskinsVenom" }, { status: "afterSwiftskinsDen" }], readies: [THRESHES, THRESHES],
     }, // Swiftskin's Den
     {
-      id: 34638, potency: 50, targets: "all", needsReady: "twinfangThresh", when: [{ status: "fellhuntersVenom", potency: 80 }],
-      grant: [{ status: "fellskinsVenom", whenStatus: "fellhuntersVenom" }],
+      id: 34638, potency: 50, targets: "all", needsReady: THRESHES, when: [{ status: "fellhuntersVenom", potency: 80 }],
+      grant: [{ status: "fellskinsVenom", whenStatus: "afterHuntersDen" }],
     }, // Twinfang Thresh
     {
-      id: 34639, potency: 50, targets: "all", needsReady: "twinbloodThresh", when: [{ status: "fellskinsVenom", potency: 80 }],
-      grant: [{ status: "fellhuntersVenom", whenStatus: "fellskinsVenom" }],
+      id: 34639, potency: 50, targets: "all", needsReady: THRESHES, when: [{ status: "fellskinsVenom", potency: 80 }],
+      grant: [{ status: "fellhuntersVenom", whenStatus: "afterSwiftskinsDen" }],
     }, // Twinblood Thresh
 
     // ---- the rest takes a weave slot and its own recast, nothing else

@@ -24,7 +24,17 @@ export const MAX_FIGHT = 1800;
 /** How long before the pull an action can be placed. */
 export const MAX_PREPULL_TIME = 30;
 
-function cleanStep(raw: unknown, job: RotationJob): RotationStep | null {
+/** A step's hold (`RotationStep.t`) as it is kept: in hundredths, within the longest fight, or none. */
+function cleanHold(raw: unknown): number | undefined {
+  if (typeof raw !== "number" || !Number.isFinite(raw) || raw <= 0 || raw > MAX_FIGHT) {
+    return undefined;
+  }
+  const t = Math.round(raw * 100) / 100;
+  return t > 0 ? t : undefined;
+}
+
+/** A step of the opener and loop; one before the pull (`prepull`) has no hold. */
+function cleanStep(raw: unknown, job: RotationJob, prepull = false): RotationStep | null {
   // an id the job does not have is kept (the page marks it), a value that is no id is not
   if (!isObject(raw) || typeof raw.a !== "number" || !Number.isInteger(raw.a) || Math.abs(raw.a) > 1e7) {
     return null;
@@ -39,6 +49,14 @@ function cleanStep(raw: unknown, job: RotationJob): RotationStep | null {
         step.o = { ...step.o, [option.key]: value };
       }
     }
+  }
+  const hold = prepull ? undefined : cleanHold(raw.t);
+  if (hold !== undefined) {
+    step.t = hold;
+  }
+  // the log's step: only `true` says so
+  if (raw.log === true) {
+    step.log = true;
   }
   return step;
 }
@@ -99,7 +117,7 @@ export function cleanRotation(raw: unknown, job: RotationJob): RotationDoc {
   const prepull = (Array.isArray(source.prepull) ? source.prepull : [])
     .slice(0, MAX_PREPULL)
     .map((s): PrepullStep | null => {
-      const step = cleanStep(s, job);
+      const step = cleanStep(s, job, true);
       return step ? { ...step, at: numberOr((s as { at?: unknown }).at, -1, -MAX_PREPULL_TIME, 0) } : null;
     })
     .filter((s): s is PrepullStep => !!s);
@@ -111,6 +129,7 @@ export function cleanRotation(raw: unknown, job: RotationJob): RotationDoc {
     steps,
     loopStart: Math.round(numberOr(source.loopStart, steps.length, 0, steps.length)),
     settings: cleanSettings(source.settings, job),
+    ...(source.fromPrivateReport === true ? { fromPrivateReport: true as const } : {}),
   };
 }
 
@@ -135,7 +154,24 @@ interface Packed {
   o?: Record<string, Record<string, boolean>>;
   /** Settings that are not the default. */
   x?: Partial<RotationSettings>;
+  /**
+   * Holds of the steps (`RotationStep.t`), in step order, to a tenth of a second: for a step with
+   * none `HOLD_NONE`; else two digits of `DIGITS`, the tenths since the hold before (0 to 409.5 s);
+   * when that does not fit (it is less, or more), `HOLD_AT` and three digits, the tenths since the
+   * pull. Absent when no step has a hold.
+   */
+  h?: string;
+  /**
+   * The steps that are the log's (`RotationStep.log`): runs of them, each as [first index, count].
+   * An untouched import is one run, `[[0, steps]]`. Absent when none is.
+   */
+  g?: [number, number][];
+  /** The steps before the pull that are the log's: their indexes. Absent when none is. */
+  gp?: number[];
 }
+
+const HOLD_NONE = ".";
+const HOLD_AT = "~";
 
 function toBase64Url(text: string): string {
   const bytes = new TextEncoder().encode(text);
@@ -147,6 +183,96 @@ function toBase64Url(text: string): string {
 function fromBase64Url(text: string): string {
   const binary = atob(text.replace(/-/g, "+").replace(/_/g, "/"));
   return new TextDecoder().decode(Uint8Array.from(binary, (c) => c.charCodeAt(0)));
+}
+
+/** The holds of the steps as `Packed.h`, or "" when none has one. */
+function packHolds(steps: RotationStep[]): string {
+  const kept = steps.map((s) => cleanHold(s.t));
+  if (kept.every((t) => t === undefined)) {
+    return "";
+  }
+  const base = DIGITS.length;
+  let text = "";
+  let last = 0;
+  for (const t of kept) {
+    if (t === undefined) {
+      text += HOLD_NONE;
+      continue;
+    }
+    // (a hold is above 0: it never comes back as none)
+    const tenths = Math.max(1, Math.round(t * 10));
+    const since = tenths - last;
+    if (since >= 0 && since < base * base) {
+      text += DIGITS[Math.floor(since / base)] + DIGITS[since % base];
+    } else {
+      text += HOLD_AT + DIGITS[Math.floor(tenths / base / base) % base] + DIGITS[Math.floor(tenths / base) % base] + DIGITS[tenths % base];
+    }
+    last = tenths;
+  }
+  return text;
+}
+
+/** The holds of `Packed.h`, in seconds, one for each step it names (undefined for none); what cannot be read ends it. */
+function unpackHolds(text: unknown): (number | undefined)[] {
+  const holds: (number | undefined)[] = [];
+  if (typeof text !== "string") {
+    return holds;
+  }
+  const digit = (i: number) => DIGITS.indexOf(text[i]);
+  let last = 0;
+  for (let i = 0; i < text.length && holds.length < MAX_STEPS; ) {
+    if (text[i] === HOLD_NONE) {
+      holds.push(undefined);
+      i++;
+      continue;
+    }
+    const at = text[i] === HOLD_AT;
+    const width = at ? 3 : 2;
+    const from = at ? i + 1 : i;
+    let value = 0;
+    for (let k = 0; k < width; k++) {
+      const d = digit(from + k);
+      if (d < 0) {
+        return holds;
+      }
+      value = value * DIGITS.length + d;
+    }
+    last = at ? value : last + value;
+    holds.push(last / 10);
+    i = from + width;
+  }
+  return holds;
+}
+
+/** The steps that are the log's as `Packed.g`: runs of [first index, count]. */
+function packLogRuns(steps: RotationStep[]): [number, number][] {
+  const runs: [number, number][] = [];
+  steps.forEach((s, i) => {
+    if (s.log !== true) {
+      return;
+    }
+    const last = runs[runs.length - 1];
+    if (last && last[0] + last[1] === i) {
+      last[1]++;
+    } else {
+      runs.push([i, 1]);
+    }
+  });
+  return runs;
+}
+
+/** The indexes `Packed.g` names, within `count` steps; what is not a run of whole numbers is left out. */
+function unpackLogRuns(raw: unknown, count: number): Set<number> {
+  const found = new Set<number>();
+  for (const run of Array.isArray(raw) ? raw : []) {
+    if (!Array.isArray(run) || !Number.isInteger(run[0]) || !Number.isInteger(run[1]) || run[0] < 0 || run[1] < 1) {
+      continue;
+    }
+    for (let i = run[0]; i < Math.min(count, run[0] + run[1]); i++) {
+      found.add(i);
+    }
+  }
+  return found;
 }
 
 /** The rotation as the text of a link. */
@@ -173,6 +299,9 @@ export function packRotation(doc: RotationDoc, job: RotationJob): string {
       (settings as Record<string, unknown>)[key] = doc.settings[key];
     }
   }
+  const holds = packHolds(doc.steps);
+  const logRuns = packLogRuns(doc.steps);
+  const logBefore = doc.prepull.flatMap((s, i) => (s.log === true ? [i] : []));
   const packed: Packed = {
     v: 1,
     j: doc.job,
@@ -184,6 +313,9 @@ export function packRotation(doc: RotationDoc, job: RotationJob): string {
     ...(prepull.length ? { p: prepull } : {}),
     ...(Object.keys(options).length ? { o: options } : {}),
     ...(Object.keys(settings).length ? { x: settings } : {}),
+    ...(holds ? { h: holds } : {}),
+    ...(logRuns.length ? { g: logRuns } : {}),
+    ...(logBefore.length ? { gp: logBefore } : {}),
   };
   return toBase64Url(JSON.stringify(packed));
 }
@@ -209,17 +341,26 @@ export function unpackRotation(text: string, job: RotationJob): RotationDoc | nu
     return null;
   }
   const width = packed.w === 2 ? 2 : 1;
+  const holds = unpackHolds(packed.h);
+  const fromLog = unpackLogRuns(packed.g, MAX_STEPS);
+  const beforeFromLog = new Set((Array.isArray(packed.gp) ? packed.gp : []).filter((i) => Number.isInteger(i)));
   const steps: unknown[] = [];
   for (let i = 0; i + width <= packed.s.length && steps.length < MAX_STEPS; i += width) {
     let place = 0;
     for (let k = 0; k < width; k++) {
       place = place * DIGITS.length + DIGITS.indexOf(packed.s[i + k]);
     }
-    steps.push({ a: packed.t[place], o: isObject(packed.o) ? packed.o[steps.length] : undefined });
+    steps.push({
+      a: packed.t[place], o: isObject(packed.o) ? packed.o[steps.length] : undefined, t: holds[steps.length],
+      ...(fromLog.has(steps.length) ? { log: true } : {}),
+    });
   }
   const prepull = (Array.isArray(packed.p) ? packed.p : [])
     .filter((p) => Array.isArray(p))
-    .map((p, i) => ({ a: packed.t[p[0]], at: typeof p[1] === "number" ? p[1] / 100 : -1, o: isObject(packed.o) ? packed.o[-1 - i] : undefined }));
+    .map((p, i) => ({
+      a: packed.t[p[0]], at: typeof p[1] === "number" ? p[1] / 100 : -1, o: isObject(packed.o) ? packed.o[-1 - i] : undefined,
+      ...(beforeFromLog.has(i) ? { log: true } : {}),
+    }));
   const settings = { ...defaultSettings(job), ...(isObject(packed.x) ? packed.x : {}) };
   return cleanRotation({ name: packed.n, steps, prepull, loopStart: packed.l, settings }, job);
 }

@@ -29,47 +29,8 @@ import { autoPlanJobs, autoPlanPlayers, lastAttackSecond, outcomeOf } from "../.
  * take the boss's attacks from a report or from a boss template.
  */
 
-/** Where this browser keeps the plans whose private FFLogs data the user agreed to share. */
-const PRIVATE_SHARE_KEY = "fflogs_private_share";
-const PRIVATE_SHARE_MAX = 200;
-
-function agreedPrivateShares(storage: Pick<Storage, "getItem">): string[] {
-  try {
-    const ids = JSON.parse(storage.getItem(PRIVATE_SHARE_KEY) || "[]");
-    return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === "string") : [];
-  } catch {
-    return [];
-  }
-}
-
-/**
- * Before the link of a plan made from a report that is not public on FFLogs is shared: the user
- * agrees explicitly, once per plan in this browser (FFLogs API terms, 5c: non-public content
- * is shown to others only with the user's opt-in). Resolves to whether the link may be shared.
- */
-export async function confirmPrivateShare(
-  fromPrivateReport: boolean,
-  fightId: string,
-  dialogService: Pick<DialogService, "confirm">,
-  storage: Pick<Storage, "getItem" | "setItem"> = localStorage
-): Promise<boolean> {
-  if (!fromPrivateReport) {
-    return true;
-  }
-  const id = (fightId || "").toLowerCase();
-  const agreed = agreedPrivateShares(storage);
-  if (id && agreed.includes(id)) {
-    return true;
-  }
-  const ok = await dialogService.confirm(
-    marker("fightline.privateReport.shareTitle"),
-    marker("fightline.privateReport.shareText"),
-    marker("fightline.privateReport.shareOk"));
-  if (ok && id) {
-    storage.setItem(PRIVATE_SHARE_KEY, JSON.stringify([...agreed.filter(it => it !== id), id].slice(-PRIVATE_SHARE_MAX)));
-  }
-  return ok;
-}
+// the ask before a private report's data is shared, which the rotation planner uses too
+export { confirmPrivateShare } from "../../helpers/privateShare";
 
 /**
  * Before attacks from a report that is not public on FFLogs go into a template everyone can

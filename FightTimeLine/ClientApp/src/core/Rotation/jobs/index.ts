@@ -381,6 +381,8 @@ export function compileJob(def: JobDef, raw: RawJob, allPotions: RawPotion[]): R
         within: def.burst.within,
         // (without one named, the first of the turns)
         anchor: def.burst.after ? actions.find((a) => a.id === def.burst.after)?.id ?? fail(`no action ${def.burst.after} to start the burst`) : order[0].action,
+        // (an Astrologian's: Divination before the cards)
+        inOrder: !!def.burst.inOrder,
       }
     : null;
   const onRecast = (def.onRecast || []).map((id) => {

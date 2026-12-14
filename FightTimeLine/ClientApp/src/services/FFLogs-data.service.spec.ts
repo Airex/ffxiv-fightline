@@ -219,6 +219,70 @@ describe("FFLogsService, through the site's server", () => {
     expect(progress[progress.length - 1]).toBe(1);
   });
 
+  describe("the events of one player for the rotation import", () => {
+    // the pull starts 1 s into the report: reading starts at the report's start, not before it
+    const pages = () => ({
+      party: [
+        { data: [{ timestamp: 900, type: "cast", sourceID: 1, targetID: 3, abilityGameID: 100 }], nextPageTimestamp: 30000 },
+        {
+          data: [
+            { timestamp: 31000, type: "cast", sourceID: 2, targetID: 3, abilityGameID: 100 },
+            { timestamp: 32000, type: "cast", sourceID: 2, targetID: 2, abilityGameID: 7436 },
+            { timestamp: 33000, type: "applybuff", sourceID: 1, targetID: 1, abilityGameID: 1000049 },
+          ],
+          nextPageTimestamp: null,
+        },
+      ],
+      enemies: [{ data: [{ timestamp: 40000, type: "targetabilityupdate", sourceID: 3, targetable: 0 }], nextPageTimestamp: null }],
+    });
+
+    it("reads the party's and the enemies' events from before the pull, page by page, and keeps what the import reads", async () => {
+      const answers = pages();
+      const { http, calls } = fakeHttp((method, url, body) =>
+        method === "GET" ? of(report) : of(((body as { hostility?: string }).hostility === "enemies" ? answers.enemies : answers.party).shift()));
+      const service = new FFLogsService(jobRegistry, http, settingsWith(false), new LocalStorageService(), null);
+      const progress: number[] = [];
+
+      const events = await service.getPlayerEvents("AbCdEfGh12345678", 1, 1, (p) => progress.push(p));
+
+      const posts = calls.filter((c) => c.method === "POST").map((c) => c.body as Record<string, unknown>);
+      expect(posts.map((b) => [b.fight, b.start, b.end, b.hostility])).toEqual([[1, 0, 61000, undefined], [1, 30000, 61000, undefined], [1, 0, 61000, "enemies"]]);
+      expect(posts[0].filter).toContain("'begincast', 'cast', 'combatantinfo'");
+      expect(posts[0].filter).toContain("1000049");
+      expect(posts[2].filter).toContain("targetabilityupdate");
+      // translated whatever the plan import's setting, and without the actors' HP
+      expect(posts.every((b) => b.translate === true && b.resources === false)).toBe(true);
+      // the player's own, the party's buffs, the enemies' targetability; not another player's other casts
+      expect(events.map((e: any) => [e.type, e.sourceID, e.ability?.guid])).toEqual([
+        ["cast", 1, 100], ["cast", 2, 7436], ["applybuff", 1, 1000049], ["targetabilityupdate", 3, undefined],
+      ]);
+      expect(progress[progress.length - 1]).toBe(1);
+    });
+
+    it("keeps them under a key of their own, apart from the plan import's events", async () => {
+      const answers = pages();
+      const { http, calls } = fakeHttp((method, url, body) =>
+        method === "GET" ? of(report) : of(((body as { hostility?: string }).hostility === "enemies" ? answers.enemies : answers.party).shift()));
+      const service = new FFLogsService(jobRegistry, http, settingsWith(), new LocalStorageService(), null);
+
+      const first = await service.getPlayerEvents("AbCdEfGh12345678", 1, 1, () => {});
+      const second = await service.getPlayerEvents("AbCdEfGh12345678", 1, 1, () => {});
+
+      expect(second).toEqual(first);
+      expect(calls.filter((c) => c.method === "POST").length).toBe(3);
+      const keys = (JSON.parse(localStorage.getItem("events_cache")) as { key: string }[]).map((i) => i.key);
+      expect(keys).toEqual(["rotation1:AbCdEfGh12345678:1:1"]);
+    });
+
+    it("reads nothing for a pull the report does not have", async () => {
+      const { http, calls } = fakeHttp(() => of(report));
+      const service = new FFLogsService(jobRegistry, http, settingsWith(), new LocalStorageService(), null);
+
+      expect(await service.getPlayerEvents("AbCdEfGh12345678", 9, 1, () => {})).toEqual([]);
+      expect(calls.filter((c) => c.method === "POST")).toEqual([]);
+    });
+  });
+
   it("stops reading pages that do not move on", async () => {
     const { http, calls } = fakeHttp(method =>
       method === "GET" ? of(report) : of({ data: [], nextPageTimestamp: 1000 }));

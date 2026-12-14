@@ -95,6 +95,60 @@ describe("rotation optimizer", () => {
       expect(simulate(job, result.doc).errors).toBe(0);
     });
 
+    it("keeps the holds of the steps it leaves in place, and adds or moves steps without one", () => {
+      const usual = exampleOf(job);
+      const played = simulate(job, usual);
+      // every step held to the time it is played at, as an import from a log has it
+      const held = { ...usual, steps: usual.steps.map((s, i) => ({ ...s, t: Math.max(0.01, played.placed.find((p) => p.part === "opener" && p.index === i).at) })) };
+      const worse = { ...held, steps: held.steps.filter((s) => s.a !== A.carve) };
+      worse.loopStart = worse.steps.length;
+      const result = improveNow(job, worse, { budget: 20000 });
+      expect(ids(result.doc)).toContain(A.carve);
+      const kept = result.doc.steps.filter((s) => s.t !== undefined);
+      // the steps that kept a hold are steps of the rotation it was given, in their order
+      let from = 0;
+      for (const step of kept) {
+        const at = worse.steps.findIndex((s, i) => i >= from && s.a === step.a && s.t === step.t);
+        expect(at).toBeGreaterThanOrEqual(from);
+        from = at + 1;
+      }
+      // what it added has no hold, and each move cost at most one
+      expect(result.doc.steps.filter((s) => s.a === A.carve).every((s) => s.t === undefined)).toBe(true);
+      const moves = result.changes.filter((c) => c.kind === "move").length;
+      expect(kept.length).toBeGreaterThanOrEqual(worse.steps.length - moves - result.changes.filter((c) => c.kind === "remove" || c.kind === "replace").length);
+      if (moves) {
+        expect(kept.length).toBeLessThan(worse.steps.length);
+      }
+    });
+
+    it("keeps the mark of the log on the steps it leaves in place, and adds, moves or changes steps without it", () => {
+      const usual = exampleOf(job);
+      const played = simulate(job, usual);
+      // every step the log's, held to the time it is played at, as an import has it
+      const logged: RotationDoc = {
+        ...usual,
+        prepull: usual.prepull.map((s) => ({ ...s, log: true as const })),
+        steps: usual.steps.map((s, i) => ({ ...s, t: Math.max(0.01, played.placed.find((p) => p.part === "opener" && p.index === i).at), log: true as const })),
+      };
+      const worse = { ...logged, steps: logged.steps.filter((s) => s.a !== A.carve) };
+      worse.loopStart = worse.steps.length;
+      const result = improveNow(job, worse, { budget: 20000 });
+      expect(ids(result.doc)).toContain(A.carve);
+      // the steps still the log's are steps of the rotation it was given, in their order, with their holds
+      let from = 0;
+      for (const step of result.doc.steps.filter((s) => s.log)) {
+        const at = worse.steps.findIndex((s, i) => i >= from && s.a === step.a && s.t === step.t);
+        expect(at).toBeGreaterThanOrEqual(from);
+        from = at + 1;
+      }
+      expect(result.doc.steps.filter((s) => s.a === A.carve).every((s) => s.log === undefined && s.t === undefined)).toBe(true);
+      expect(result.doc.prepull).toEqual(worse.prepull);
+      // Fill goes on after them with steps of its own
+      const filled = fill(job, worse, { part: "opener", length: 40 });
+      expect(filled.doc.steps.slice(0, worse.steps.length)).toEqual(worse.steps);
+      expect(filled.doc.steps.slice(worse.steps.length).every((s) => s.log === undefined && s.t === undefined)).toBe(true);
+    });
+
     it("takes out a step that cannot be used", () => {
       const doc = rotationOf(job, [A.hardSlash, A.bloodspiller, A.syphon, A.souleater]);
       const result = improveNow(job, doc, { budget: 20000 });
@@ -494,11 +548,87 @@ describe("rotation optimizer and the cast a job starts a fight with", () => {
 });
 
 /**
+ * The order within a weave, on a small job of its own: a refill ability (`JobDef.refill`) that comes
+ * ready between two global cooldowns, while an ability still fits, waits for its recast there; the
+ * abilities of a burst played in its order (`JobDef.burst.inOrder`) wait for one listed before them
+ * that comes ready within the burst, and not for one that cannot.
+ */
+describe("rotation optimizer and the order of a weave", () => {
+  const FILLER = 1, REFILL = 2, ANCHOR = 3, EARLY = 4, LATE = 5;
+  const raw = (id: number, kind: string, group: number, recast: number): RawAction => ({
+    id, name: { en: `A${id}`, de: `A${id}`, fr: `A${id}`, ja: `A${id}`, cn: `A${id}` }, level: 1, kind, recast, cast: 0, comboFrom: 0,
+    group, group2: 0, charges: 0, player: true, preservesCombo: true, role: false, description: "",
+  });
+  const data = (early: number): RawJob => ({
+    job: "O",
+    version: "",
+    // an instant filler: the first ability slot comes 0.5 s after it, the last 2 s after it
+    actions: [raw(FILLER, "Spell", 58, 2.5), raw(REFILL, "Ability", 10, 31), raw(ANCHOR, "Ability", 11, 60), raw(EARLY, "Ability", 12, early), raw(LATE, "Ability", 13, 60)],
+    statuses: [],
+  });
+  const def: JobDef = {
+    job: "O", mainStat: "Intelligence", role: "other", melee: false, jobMod: 115, trait: 1.3, autoAttack: { potency: 0, delay: 3 }, speed: "sps",
+    defaultStats: { weaponDamage: 150, mainStat: 5000, determination: 2000, criticalHit: 2000, directHit: 1000, speed: 420, tenacity: 420 },
+    icons: "O", roleIcons: "O",
+    resources: [{ id: "mp", name: { en: "MP", de: "MP", fr: "PM", ja: "MP", cn: "MP" }, max: 10000, start: 10000 }],
+    statuses: [],
+    actions: [{ id: FILLER, potency: 300 }, { id: REFILL }, { id: ANCHOR, utility: true }, { id: EARLY, potency: 200 }, { id: LATE, potency: 200 }],
+  };
+
+  it("lets Fill use a refill ability that comes ready within a gap in that gap, waiting there for its recast", () => {
+    const job = compileJob({ ...def, refill: { id: REFILL, resource: "mp", below: 10000 } }, data(10), []);
+    const result = fill(job, emptyRotation(job), { part: "opener", length: 40 });
+    const run = simulate(job, result.doc);
+    expect(run.errors).toBe(0);
+    const uses = run.placed.filter((p) => p.ok && p.action.id === REFILL);
+    expect(uses.length).toBe(2);
+    expect(uses[0].at).toBeCloseTo(0.5, 6);
+    // ready at 31.5, after the first slot of the gap that starts at 30 s and before its last at 32 s:
+    // used there, not 1.5 s later in the next gap
+    expect(uses[1].at - uses[0].at).toBeCloseTo(31, 6);
+  });
+
+  // the earlier ability of the burst used by hand before the burst: ready again at 10.5 with a recast
+  // of 10 s, within the burst's 15 s after 3 s; with one of 30 s only after it
+  const burstOf = (early: number, inOrder: boolean) => {
+    const job = compileJob({ ...def, burst: { ids: [EARLY, LATE], within: 15, after: ANCHOR, ...(inOrder ? { inOrder: true as const } : {}) } }, data(early), []);
+    expect(job.burst.inOrder).toBe(inOrder);
+    const result = fill(job, rotationOf(job, [FILLER, EARLY, FILLER, ANCHOR]), { part: "opener", length: 20 });
+    const run = simulate(job, result.doc);
+    expect(run.errors).toBe(0);
+    const anchor = run.placed.find((p) => p.ok && p.action.id === ANCHOR).at;
+    expect(anchor).toBeCloseTo(3, 6);
+    const inside = (id: number) => run.placed.find((p) => p.ok && p.action.id === id && p.at > anchor + 1e-6 && p.at <= anchor + 15 + 1e-6);
+    return { early: inside(EARLY), late: inside(LATE), anchor };
+  };
+
+  it("lets a later ability of a burst played in its order wait for an earlier one that comes ready within it", () => {
+    const { early, late } = burstOf(10, true);
+    expect(early.at).toBeCloseTo(10.5, 6);
+    expect(late.at).toBeGreaterThan(early.at);
+  });
+
+  it("plays the burst's abilities as they come ready without the order", () => {
+    const { early, late } = burstOf(10, false);
+    expect(early.at).toBeCloseTo(10.5, 6);
+    expect(late.at).toBeLessThan(early.at);
+  });
+
+  it("does not wait for an earlier ability that cannot come ready within the burst", () => {
+    const { early, late, anchor } = burstOf(30, true);
+    expect(early).toBeUndefined();
+    expect(late.at - anchor).toBeLessThanOrEqual(3);
+  });
+});
+
+/**
  * What a filled loop of each job deals in potency a second, and whether it comes out at the
  * length asked for: a Dragoon's ten weaponskills do not go into two minutes, so its loop is a
- * few weaponskills off. For a Viper Fill finds no two minutes that repeat as they are: it puts
- * the passes that differ before the loop, and in a fight of seven minutes the loop is what is
- * left (`exact: null`: its length is not checked, and the rate is the whole fight's).
+ * few weaponskills off. A Viper's Vicewinder comes back every 34 s under Swiftscaled, three and a
+ * half times in two minutes: a loop that repeats as it is holds three, and the half left over is
+ * lost in each pass (a gap of about 54 s between two of them). Where Fill finds such a loop is not
+ * sure (from 153 s, or only near the end of the fight), so its length is not checked and the rate
+ * is the whole fight's (`exact: null`).
  */
 const FILLED: Record<string, { pps: [number, number]; exact: boolean | null }> = {
   PLD: { pps: [300, 360], exact: true },
@@ -509,9 +639,9 @@ const FILLED: Record<string, { pps: [number, number]; exact: boolean | null }> =
   WHM: { pps: [170, 200], exact: false },
   // Broil IV is most of what it casts, and nothing hastes it: a loop of 120 s at 158 a second in seven minutes
   SCH: { pps: [145, 175], exact: true },
-  // Fall Malefic is most of what it casts, the cards add nothing of its own: a loop of 122.5 s at 138 a second in
-  // seven minutes (Lucid Dreaming and Umbral Draw come a slot later in each burst, so two minutes do not repeat)
-  AST: { pps: [125, 150], exact: false },
+  // Fall Malefic is most of what it casts, the cards add nothing of its own: a loop of 120 s at 140 a second in
+  // seven minutes
+  AST: { pps: [125, 155], exact: true },
   // Dosis III is most of what it casts; the Eukrasian Dosis III every 30 s takes 2.5 s whatever the speed:
   // a loop of 120 s at 189 a second in seven minutes
   SGE: { pps: [175, 205], exact: true },
@@ -788,7 +918,7 @@ describe("rotation optimizer and a Scholar's Aetherflow", () => {
  */
 describe("rotation optimizer and an Astrologian's cards", () => {
   const FALL_MALEFIC = 25871, COMBUST_III = 16554, EARTHLY_STAR = 7439, LIGHTSPEED = 3606, DIVINATION = 16552, ORACLE = 37029;
-  const ASTRAL_DRAW = 37017, UMBRAL_DRAW = 37018, BALANCE = 37023, SPEAR = 37026, LORD = 7444;
+  const ASTRAL_DRAW = 37017, UMBRAL_DRAW = 37018, BALANCE = 37023, SPEAR = 37026, LORD = 7444, LUCID = 7562;
   let job: RotationJob;
   let played: ReturnType<typeof simulate>;
   let looped: ReturnType<typeof fill>;
@@ -821,15 +951,17 @@ describe("rotation optimizer and an Astrologian's cards", () => {
   it("uses Lightspeed every two minutes, with Divination, the cards and Oracle in its 15 s, and Astral Draw between", () => {
     const lightspeeds = used(LIGHTSPEED);
     expect(lightspeeds.length).toBe(5);
-    lightspeeds.slice(1).forEach((p, i) => {
-      expect(p.at - lightspeeds[i].at, `${p.at}`).toBeGreaterThanOrEqual(120 - 1e-6);
-      expect(p.at - lightspeeds[i].at, `${p.at}`).toBeLessThanOrEqual(122.5 + 1e-6);
-    });
+    lightspeeds.slice(1).forEach((p, i) => expect(p.at - lightspeeds[i].at, `${p.at}`).toBeCloseTo(120, 6));
     for (const lightspeed of lightspeeds) {
       const inside = (id: number) => used(id).find((p) => p.at >= lightspeed.at - 1e-6 && p.at <= lightspeed.at + 15 + 1e-6);
       for (const id of [DIVINATION, BALANCE, LORD, UMBRAL_DRAW, SPEAR, ORACLE]) {
         expect(inside(id), `${id} after ${lightspeed.at}`).toBeDefined();
       }
+      // Divination first, so that Lord of Crowns deals its potency within Divination's 20 s
+      for (const id of [BALANCE, LORD, UMBRAL_DRAW, SPEAR, ORACLE]) {
+        expect(inside(id).at, `${id} after ${lightspeed.at}`).toBeGreaterThan(inside(DIVINATION).at);
+      }
+      expect(inside(LORD).at - inside(DIVINATION).at).toBeLessThanOrEqual(20);
       // the Balance and Lord of Crowns before Umbral Draw throws the hand away, the Spear after it
       expect(inside(BALANCE).at).toBeLessThan(inside(UMBRAL_DRAW).at);
       expect(inside(LORD).at).toBeLessThan(inside(UMBRAL_DRAW).at);
@@ -839,6 +971,42 @@ describe("rotation optimizer and an Astrologian's cards", () => {
     lightspeeds.slice(1).forEach((p, i) => {
       expect(used(ASTRAL_DRAW).some((d) => d.at > lightspeeds[i].at && d.at < p.at), `${p.at}`).toBe(true);
     });
+  });
+
+  it("makes a loop of two minutes, with Combust III every 30 s and never two in a row", () => {
+    expect(played.loop.period).toBeCloseTo(120, 6);
+    const combust = used(COMBUST_III);
+    expect(combust.length).toBe(20);
+    combust.slice(1).forEach((p, i) => expect(p.at - combust[i].at, `${p.at}`).toBeCloseTo(30, 6));
+  });
+
+  it("weaves Lucid Dreaming after the burst's abilities, every 60 s", () => {
+    const lucid = used(LUCID);
+    // the first after the opener's burst, at 10.9 s; the next once it is ready, at 72 s
+    expect(lucid[1].at - lucid[0].at).toBeLessThanOrEqual(62.5);
+    lucid.slice(2).forEach((p, i) => expect(p.at - lucid[i + 1].at, `${p.at}`).toBeCloseTo(60, 6));
+    // in the opener, Divination before any Lucid Dreaming
+    expect(used(DIVINATION)[0].at).toBeLessThan(lucid[0].at);
+  });
+
+  it("drinks the opener's potion in the burst, right after Lightspeed", () => {
+    const potion = used(POTION)[0];
+    expect(potion.part).toBe("opener");
+    expect(potion.at).toBeGreaterThan(used(LIGHTSPEED)[0].at);
+    expect(potion.at).toBeLessThanOrEqual(4.4 + 1e-6);
+  });
+
+  it("drinks each potion of the loop before a Lightspeed, for the whole of its 15 s", () => {
+    const lightspeeds = used(LIGHTSPEED);
+    const later = used(POTION).filter((p) => p.part === "loop");
+    // one in ten minutes: the opener's is ready again at 271.4 s, and the next only after the fight
+    expect(later.length).toBe(1);
+    for (const potion of later) {
+      // (352 s, three spells before the Lightspeed of 360.9 s: its 30 s cover all of Lightspeed's 15)
+      const next = lightspeeds.find((l) => l.at >= potion.at - 1e-6);
+      expect(next, `${potion.at}`).toBeDefined();
+      expect(potion.at + 30, `${potion.at}`).toBeGreaterThanOrEqual(next.at + 15 - 1e-6);
+    }
   });
 });
 
@@ -908,10 +1076,12 @@ describe("rotation optimizer and a Sage's Addersgall", () => {
 /**
  * Seconds a status a job keeps up may be down in its filled fight of seven minutes. A Black Mage's
  * High Thunder comes one spell late at some of its refreshes: the search sees no loss in it, as the
- * ticks still come, only later. A White Mage's Dia is down a global cooldown at each start of the
+ * ticks still come, only later; since Firestarter lasts until it is spent (as logs show, 2026-12) the
+ * opener has one gap of about 7 s more, where Fill spends it in Astral Fire, not after a Transpose as
+ * players do (Transpose is left to the player). A White Mage's Dia is down a global cooldown at each start of the
  * loop: two minutes of its spells are 121 or 121.5 s with Presence of Mind, and four Dias cover 120.
  */
-const DOWN_ALLOWED: Record<string, number> = { BLM: 8, WHM: 5 };
+const DOWN_ALLOWED: Record<string, number> = { BLM: 10, WHM: 5 };
 
 describe("rotation optimizer for every job", () => {
   it("knows what to expect of each job", () => {

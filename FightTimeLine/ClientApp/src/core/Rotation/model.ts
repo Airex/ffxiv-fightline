@@ -453,6 +453,12 @@ export interface DotDef {
   duration: number;
   /** An area on the ground: its ticks take the buffs of the moment they land, not of the use. */
   ground?: boolean;
+  /**
+   * Seconds after the use before it is there: its ticks (and its `status`) count from then, not from
+   * the use; used before the pull, from that long after the pull, as a grant's `delay`. Salted Earth,
+   * whose patch comes 0.76 s after the cast. None: from the use.
+   */
+  delay?: number;
   /** Only when the action continues its combo: Chaotic Spring. */
   combo?: boolean;
   /**
@@ -547,7 +553,10 @@ export interface ActionSpec {
   /**
    * What the game shows after it, once each: Vicewinder readies Hunter's Coil and Swiftskin's
    * Coil. An action with `needsReady` can only be used when another readied it, and is then no
-   * longer ready. An ability that is ready is so until the next weaponskill.
+   * longer ready. An ability that is ready is so until the next weaponskill. A follow-up named twice
+   * is readied for two uses, which every action that needs it shares: a Coil readies two Bites, and
+   * Twinfang Bite and Twinblood Bite each take one ("These actions can be executed a total of two
+   * times following Hunter's Coil": Twinfang Bite twice is allowed).
    */
   readies?: string[];
   needsReady?: string;
@@ -652,9 +661,15 @@ export interface JobDef {
    * the burst starts each round of `order`, with its first action (a Bard's buffs, after the
    * Wanderer's Minuet); a Dancer's Devilment comes after Quadruple Technical Finish. Placed by
    * hand they are played wherever they are. A loop Fill makes for a job with a burst is as long as
-   * asked, or one weaponskill longer, as for one with turns.
+   * asked, or one weaponskill longer, as for one with turns. In a weave Fill puts them before a refill
+   * ability (`refill`), which would push the rest of the burst later. With `inOrder` Fill plays them
+   * in the order listed: one waits for an ability listed before it that has a recast of its own, has
+   * not been used in this burst yet and comes ready within its seconds (an Astrologian's Balance,
+   * Lord of Crowns and Umbral Draw wait for Divination, so that Lord of Crowns gets its 6%). One that
+   * cannot come within the burst is not waited for. Without it the abilities that are ready go first,
+   * whatever their place in the list (a Bard's, a Dancer's).
    */
-  burst?: { ids: number[]; within: number; after?: number };
+  burst?: { ids: number[]; within: number; after?: number; inOrder?: true };
   /**
    * Weaponskills Fill uses as soon as their recast and what they need allow, the first of the list
    * first: a player does not hold them, and a loop that holds one finds it back later in each pass
@@ -667,7 +682,9 @@ export interface JobDef {
   /**
    * An ability that fills a gauge the job's spells live on: Fill uses it as soon as it is ready once
    * the gauge holds `below` or less, in the first ability slot there is, and not while it holds more
-   * (what it gives would be lost to the cap). Lucid Dreaming and MP. Improve and steps placed by hand
+   * (what it gives would be lost to the cap). When it comes ready between two global cooldowns, while
+   * an ability still fits before the next one, it waits for its recast there rather than going to the
+   * next gap; abilities of a burst (`burst`) go before it in a weave. Lucid Dreaming and MP. Improve and steps placed by hand
    * are not bound by it. Or a list of them, the first first: a Sage keeps its MP with Lucid Dreaming
    * and with Druochole, which spends an Addersgall for 700 MP. One that is due but cannot be used
    * (no Addersgall) is passed over.
@@ -777,7 +794,10 @@ export interface RotationAction {
   spend?: { of: number[]; exactly: number; gain?: CompiledGain };
   /** Speed does not shorten its recast, its cast or the global cooldown it starts. */
   fixed: boolean;
-  /** The follow-ups it readies, and the one it needs to have been readied (-1 for none): indexes in the job's `ready`. */
+  /**
+   * The follow-ups it readies, one entry for each use (a follow-up named twice is readied for two),
+   * and the one it needs to have been readied (-1 for none): indexes in the job's `ready`.
+   */
   readies: number[];
   needsReady: number;
   grant: CompiledGrant[];
@@ -923,8 +943,11 @@ export interface RotationJob {
   procs: string[];
   /** The actions that take turns (`JobDef.order`), in their order. */
   order: { action: number; after: number }[];
-  /** The abilities kept for a burst (`JobDef.burst`), and the action whose use starts it; null for none. */
-  burst: { actions: number[]; within: number; anchor: number } | null;
+  /**
+   * The abilities kept for a burst (`JobDef.burst`), the action whose use starts it, and whether Fill
+   * plays them in the order listed (`inOrder`); null for none.
+   */
+  burst: { actions: number[]; within: number; anchor: number; inOrder: boolean } | null;
   /** The weaponskills Fill uses as soon as it can (`JobDef.onRecast`), in their order. */
   onRecast: number[];
   /**
@@ -958,6 +981,19 @@ export interface RotationStep {
   a: number;
   /** Step options that differ from their default. */
   o?: Record<string, boolean>;
+  /**
+   * Its hold: seconds from the pull, above 0, before which it is not pressed. The time it was
+   * pressed in an FFLogs log, so an imported rotation keeps the log's timing. A hold that is past
+   * when the step comes changes nothing. Only steps of the opener and the loop have one.
+   */
+  t?: number;
+  /**
+   * The step is the log's, as the player used it: an FFLogs import marks every step it makes,
+   * before the pull and after. The simulation uses it even where the job's model would not allow
+   * it, and the page shows no warning on it. Moving it, changing it or releasing its hold makes it
+   * the planner's step again (`withoutHold`), judged by the model.
+   */
+  log?: true;
 }
 
 export interface PrepullStep extends RotationStep {
@@ -1015,6 +1051,11 @@ export interface RotationDoc {
   /** Index in `steps` where the loop starts; `steps.length` when there is no loop. */
   loopStart: number;
   settings: RotationSettings;
+  /**
+   * It was imported from an FFLogs report that is not public: sharing its link asks first. Kept
+   * in the browser, never put in a link.
+   */
+  fromPrivateReport?: true;
 }
 
 export const DEFAULT_LOCK = 0.5;

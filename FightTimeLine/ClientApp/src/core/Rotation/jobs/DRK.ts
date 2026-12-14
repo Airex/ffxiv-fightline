@@ -13,12 +13,19 @@ import { CASTER_MP, TANK_ROLE_ACTIONS, tankStats } from "./roles";
      (Abyssal Drain, Shadowstride without damage, Shadowbringer, Edge of Shadow, Bloodspiller,
      Disesteem). It does not get Darkside, and it counts strength its own way.
    - Salted Earth is on the ground: each of its ticks takes the buffs of that moment.
+  From logs (FFLogs, 4 kills of The Tyrant, 28 casts, 2026-12): Salted Earth's status (749), which
+  Salt and Darkness needs, comes 0.75 to 0.76 s after the cast and lasts 14.96 to 15.00 s. It is
+  granted 0.76 s after the use for 15 s, so the patch ends 15.76 s after it. Its ticks start with
+  it, 0.76 s after the use (`DotDef.delay`).
   The Blackest Night gives Dark Arts when its shield breaks. When that happens depends on the
   boss, so a step says whether it breaks, and Dark Arts then comes 2 s after the use.
 */
 
 const MP = "mp";
 const BLOOD = "blood";
+const SHADOWSTRIDE = 36926;
+/** Seconds from the use of Salted Earth to its status (see the header). */
+const SALTED_EARTH_AFTER = 0.76;
 
 /** The shadow's attacks, in seconds after Living Shadow. */
 const SHADOW_FIRST = 6.8;
@@ -106,7 +113,7 @@ export const DRK: JobDef = {
       noCombo: true,
     },
     { id: 36932, potency: 1000, targets: 25, requires: [{ status: "scorn" }], consume: ["scorn"] }, // Disesteem
-    { id: 3624, potency: 150 }, // Unmend
+    { id: 3624, potency: 150, reduce: [{ action: SHADOWSTRIDE, seconds: 5 }] }, // Unmend
     { id: 3621, potency: 120, targets: "all" }, // Unleash
     {
       id: 16468, // Stalwart Soul
@@ -157,8 +164,9 @@ export const DRK: JobDef = {
     {
       id: 3639, // Salted Earth
       targets: "all",
-      dot: { potency: 50, duration: 15, ground: true },
-      grant: [{ status: "saltedEarth" }],
+      dot: { potency: 50, duration: 15, ground: true, delay: SALTED_EARTH_AFTER },
+      // the patch is there a moment after the use, and its ticks with it (see the header)
+      grant: [{ status: "saltedEarth", delay: SALTED_EARTH_AFTER }],
     },
     { id: 25755, potency: 500, targets: 25, requires: [{ status: "saltedEarth" }] }, // Salt and Darkness
     {
@@ -170,7 +178,7 @@ export const DRK: JobDef = {
     },
 
     // ---- the rest takes a weave slot and its own recast, nothing else
-    { id: 36926, utility: true }, // Shadowstride
+    { id: SHADOWSTRIDE, utility: true }, // Shadowstride
     { id: 36927, utility: true }, // Shadowed Vigil
     { id: 3634, utility: true }, // Dark Mind
     { id: 16471, utility: true }, // Dark Missionary

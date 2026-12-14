@@ -50,6 +50,7 @@ translations say the same thing. When you write UI text, help or a translation, 
 | A buff another player gives that raises damage, or one the user defines, on the rotation's track | **party buff**; one the user defines is **a buff of your own** | `PartyBuffSetting`, `CustomBuff`, `PARTY_BUFFS` | raid buff (in UI text), aura |
 | The 5% main stat of a full party | **party bonus** | `partyBonus` | — |
 | The time an ability keeps the next one from starting | **animation lock** | `lock` | — |
+| A step's time from an FFLogs log: the step waits until then, and plays as early as it can once the hold is released | **hold**; the step is **held**, **Release hold** takes it away | `RotationStep.t`, `releaseHold`, `releaseHolds` | lock (the animation lock), pin (the pin is how the track shows a hold), delay |
 | Making an existing rotation better by small changes, and writing the rest of one | **Improve**, **Fill**, both under **Optimize** | `improve`, `fill` (`optimize.ts`) | solver, auto-rotation, auto-plan (auto-plan adds defensives to a plan) |
 | How the plan is shown, for this browser | **View** option; what is shown is the **Filter** | `IView`, `IFilter` | setting (for these) |
 
@@ -88,6 +89,7 @@ The translations of the main words as the UI uses them. Use these in help pages 
 | weaponskill / spell / oGCD ability | Waffenfertigkeit / Zauber / Fähigkeit (oGCD) | Technique d'arme / Sort / Capacité (oGCD) | ウェポンスキル / 魔法 / アビリティ (oGCD) | 战技 / 魔法 / 能力技 |
 | animation lock | Animationssperre | Blocage d'animation | アニメーションロック | 动画锁 |
 | Improve / Fill / Optimize | Verbessern / Auffüllen / Optimieren | Améliorer / Remplir / Optimiser | 改善 / 自動入力 / 最適化 | 改进 / 填充 / 优化 |
+| hold / Release hold | Haltezeit / Haltezeit lösen | maintien / Lever le maintien | ホールド / ホールドを解除 | 定时 / 解除定时 |
 
 Ability and job names come from the job data (`translation` in `src/Jobs/FFXIV/*.ts`), never
 from memory: the official job guides of each language are the source.
