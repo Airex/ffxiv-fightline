@@ -39,6 +39,18 @@ translations say the same thing. When you write UI text, help or a translation, 
 | The level the party plays at | **fight level** | `fightLevel` | sync level, ilvl |
 | Defensives FTL adds until every hit leaves each player above the HP set, from Tools in the toolbar or a table's top bar | **auto-plan**; what it adds are **auto-planned** uses | `autoPlan` (`Survival/AutoPlan.ts`), `AUTO_PLAN_SETTING` | auto-mit, optimizer, solver |
 | A setting kept with the plan and shared when planning together | **plan setting**, under **Calculation** | `Holders` fields, `SetPlanSettingCommand` | option (for these) |
+| The order a job uses its abilities in to deal damage, built on its own page apart from plans | **rotation**; the page is the **rotation planner** | `RotationDoc`, `src/core/Rotation`, `pages/rotation` | priority list, sequence (a sequence is boss attacks), plan (a plan is a fight) |
+| The part of a rotation played once from the pull, and the part played again to the end of the fight | **opener**, **loop**; one time through the loop is a **pass** | `steps`, `loopStart`, `pass` | cycle, burst (a burst is the time party buffs are up), repeat (Repeat adds boss attacks again) |
+| One ability at one place of a rotation | **step** in code and specs; in UI text it is the **ability** | `RotationStep`, `PlacedStep` | use (a use is on a plan's timeline) |
+| The recast weaponskills and spells share, 2.5 s before speed | **GCD**; an ability used between two is **woven** (a **weave**) and is an **oGCD** | `gcd`, `GCD_GROUP`, `weaves` | global cooldown in UI text (players write GCD), clip |
+| What the tooltip of an ability says it deals, and the same with every buff counted in | **potency**; a second of it is **potency a second** | `potency`, `pps` | power, damage (damage is the estimate in numbers) |
+| The damage the rotation planner works out from potency and stats | **DPS**, always called an **estimate** | `dps`, `damage` | real DPS, rDPS, aDPS (those are FFLogs') |
+| What a job fills and spends, shown as a bar in the game | **gauge**; MP is listed with the gauges | `ResourceDef`, `res` | resource |
+| The drink that raises the main stat for 30 s | **potion** | `POTION`, `RawPotion`; the plan's ability is "Medicine" | tincture, pot |
+| A buff another player gives that raises damage, or one the user defines, on the rotation's track | **party buff**; one the user defines is **a buff of your own** | `PartyBuffSetting`, `CustomBuff`, `PARTY_BUFFS` | raid buff (in UI text), aura |
+| The 5% main stat of a full party | **party bonus** | `partyBonus` | — |
+| The time an ability keeps the next one from starting | **animation lock** | `lock` | — |
+| Making an existing rotation better by small changes, and writing the rest of one | **Improve**, **Fill**, both under **Optimize** | `improve`, `fill` (`optimize.ts`) | solver, auto-rotation, auto-plan (auto-plan adds defensives to a plan) |
 | How the plan is shown, for this browser | **View** option; what is shown is the **Filter** | `IView`, `IFilter` | setting (for these) |
 
 ## In other languages
@@ -67,8 +79,21 @@ The translations of the main words as the UI uses them. Use these in help pages 
 | warning | Warnung | Avertissement | 警告 | 警告 |
 | fight level | Kampfstufe | Niveau du combat | 戦闘レベル | 战斗等级 |
 | auto-plan | Auto-Plan | Plan auto | 自動プラン | 自动规划 |
+| rotation / rotation planner | Rotation / Rotationsplaner | Rotation / Planificateur de rotation | スキル回し / スキル回しプランナー | 循环 / 循环规划 |
+| opener / loop / pass | Opener / Schleife / Durchgang | Ouverture / Boucle / Passage | 開幕 / ループ / 周（N 周目） | 起手 / 循环段 / 轮 |
+| potency | Attacke-Wert | Puissance | 威力 | 威力 |
+| gauge | Balken | Jauge | ゲージ | 量谱 |
+| potion | Arznei | Médicament | 薬品 | 药品 |
+| party buff / a buff of your own | Gruppen-Buff / ein eigener Buff | Buff de groupe / un buff à vous | パーティーのバフ / 自分で決めるバフ | 小队增伤 / 自定义增益 |
+| weaponskill / spell / oGCD ability | Waffenfertigkeit / Zauber / Fähigkeit (oGCD) | Technique d'arme / Sort / Capacité (oGCD) | ウェポンスキル / 魔法 / アビリティ (oGCD) | 战技 / 魔法 / 能力技 |
+| animation lock | Animationssperre | Blocage d'animation | アニメーションロック | 动画锁 |
+| Improve / Fill / Optimize | Verbessern / Auffüllen / Optimieren | Améliorer / Remplir / Optimiser | 改善 / 自動入力 / 最適化 | 改进 / 填充 / 优化 |
 
 Ability and job names come from the job data (`translation` in `src/Jobs/FFXIV/*.ts`), never
 from memory: the official job guides of each language are the source.
+
+In the rotation planner, the names of abilities, statuses and potions come from the game data
+under `src/core/Rotation/data` (written by `tools/rotation-data` from XIVAPI), and the potency
+and gauge words above are the ones the game's own tooltips use in each language.
 
 In Chinese, write **BOSS** in capitals, as the rest of the UI does.

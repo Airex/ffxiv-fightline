@@ -10,6 +10,7 @@ Fight Time Line ist ein Planer für Kämpfe in Final Fantasy XIV. Du legst die A
 - **Aus einem echten Pull lernen.** Importiere einen Kampf aus FFLogs: Du bekommst die Boss-Angriffe und jede Fähigkeit, die deine Party tatsächlich eingesetzt hat, mit den echten Zeitpunkten.
 - **Teilen.** Jeder Plan hat seinen eigenen Link. Alle, die ihn öffnen, sehen Änderungen live und können mit dir zusammen bearbeiten.
 - **Spickzettel.** Mach aus dem Plan eine Tabelle (wer bei welchem Angriff was drückt) für einen zweiten Bildschirm oder zum Posten in Discord.
+- **Schadensrotationen.** Der [Rotationsplaner](#rotation) ist eine eigene Seite: Baue Opener und Schleife eines Jobs und sieh ihren Schaden, ihre Status und Balken.
 
 ## So ist der Bildschirm aufgebaut
 

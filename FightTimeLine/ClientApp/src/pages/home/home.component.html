@@ -77,7 +77,7 @@
       </div>
     </section>
 
-    <div class="columns">
+    <div class="columns" [class.with-planner]="canEditTables">
 
       <!-- Plans -->
       <section class="plans" [attr.aria-label]="'home.yourPlans' | translate">
@@ -206,7 +206,7 @@
           <!-- a table is read only on a phone: nothing to start there -->
           @if (canEditTables) {
             <li>
-              <button type="button" class="action" (click)="newTable()">
+              <button type="button" class="action action-table" (click)="newTable()">
                 <i nz-icon nzType="table" aria-hidden="true"></i>
                 <span class="action-text">
                   <span class="action-name">{{ "home.startTable" | translate }}</span>
@@ -218,7 +218,7 @@
           }
           @if (gameService.showImport) {
             <li>
-              <button type="button" class="action" (click)="importFromFFLogs()">
+              <button type="button" class="action action-import" (click)="importFromFFLogs()">
                 <i nz-icon nzType="cloud-download" aria-hidden="true"></i>
                 <span class="action-text">
                   <span class="action-name">{{ "home.importFFLogs" | translate }}</span>
@@ -229,7 +229,7 @@
             </li>
           }
           <li>
-            <button type="button" class="action" (click)="bossTemplates()">
+            <button type="button" class="action action-templates" (click)="bossTemplates()">
               <i nz-icon nzType="profile" aria-hidden="true"></i>
               <span class="action-text">
                 <span class="action-name">{{ "home.bossTemplates" | translate }}</span>
@@ -266,6 +266,12 @@
           }
         </div>
       </aside>
+
+      <!-- The rotation planner is a tool of its own, apart from plans. Not offered on a phone:
+           a rotation is built by dragging. -->
+      @if (canEditTables) {
+        <rotation-panel></rotation-panel>
+      }
     </div>
     <legalFooter></legalFooter>
   </main>

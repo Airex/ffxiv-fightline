@@ -1,0 +1,512 @@
+<toolbar [showHome]="true">
+  <!-- the planner's own mark and name: a tool of its own, apart from plans -->
+  <span class="rp-brand">
+    <rotation-mark></rotation-mark>
+    <span class="rp-brand-name">{{ "home.rotation" | translate }}</span>
+  </span>
+  <span class="rp-brand-sep" aria-hidden="true"></span>
+  @if (doc && job) {
+    <span class="rp-title">
+      <!-- the job of the rotation: pressed, it starts a new rotation for another job -->
+      <button type="button" class="rp-job-button" nz-popover popoverToggle nzPopoverTrigger="click" nzPopoverPlacement="bottomLeft"
+        nzPopoverOverlayClassName="tp-popover" [nzPopoverContent]="jobPanel" [nzPopoverVisible]="!!open.job"
+        (nzPopoverVisibleChange)="open.job = $event" aria-haspopup="dialog" [attr.aria-label]="'rotation.job.change' | translate"
+        nz-tooltip [nzTooltipTitle]="'rotation.job.change' | translate" nzTooltipPlacement="bottom">
+        @if (jobIcon) {
+          <img class="rp-job" [src]="jobIcon" [alt]="job.job" />
+        } @else {
+          {{ job.job }}
+        }
+      </button>
+      <input class="rp-name" type="text" [value]="doc.name" [maxLength]="maxName" [placeholder]="'rotation.untitled' | translate"
+        [attr.aria-label]="'rotation.name' | translate" (change)="rename($event)" (keydown.enter)="$any($event.target).blur()" />
+    </span>
+
+    <span class="rp-item">
+      <button nz-button type="button" nz-popover popoverToggle nzPopoverTrigger="click" nzPopoverPlacement="bottomLeft"
+        nzPopoverOverlayClassName="tp-popover" [nzPopoverContent]="rotationsPanel" [nzPopoverVisible]="!!open.rotations"
+        (nzPopoverVisibleChange)="open.rotations = $event; deleting = null" aria-haspopup="dialog">
+        <i nz-icon nzType="folder-open" aria-hidden="true"></i><span class="tp-trigger-label">{{ "rotation.saved._" | translate }}</span>
+      </button>
+    </span>
+
+    <span class="rp-item">
+      <nz-space-compact>
+        <button nz-button type="button" [disabled]="!canUndo" (click)="undo()" nz-tooltip [nzTooltipTitle]="'fightline.toolbar.undo' | translate"
+          nzTooltipPlacement="bottom" [attr.aria-label]="'fightline.toolbar.undo' | translate">
+          <i nz-icon nzType="undo" aria-hidden="true"></i>
+        </button>
+        <button nz-button type="button" [disabled]="!canRedo" (click)="redo()" nz-tooltip [nzTooltipTitle]="'fightline.toolbar.redo' | translate"
+          nzTooltipPlacement="bottom" [attr.aria-label]="'fightline.toolbar.redo' | translate">
+          <i nz-icon nzType="redo" aria-hidden="true"></i>
+        </button>
+      </nz-space-compact>
+    </span>
+
+    <span class="rp-item">
+      <button nz-button type="button" nz-popover popoverToggle nzPopoverTrigger="click" nzPopoverPlacement="bottomLeft"
+        nzPopoverOverlayClassName="tp-popover" [nzPopoverContent]="optimizePanel" [nzPopoverVisible]="!!open.optimize"
+        (nzPopoverVisibleChange)="open.optimize = $event" aria-haspopup="dialog">
+        <i nz-icon nzType="thunderbolt" aria-hidden="true"></i><span class="tp-trigger-label">{{ "rotation.optimize._" | translate }}</span>
+      </button>
+    </span>
+
+    <span class="rp-item">
+      <button nz-button type="button" nz-popover popoverToggle nzPopoverTrigger="click" nzPopoverPlacement="bottomLeft"
+        nzPopoverOverlayClassName="tp-popover" [nzPopoverContent]="settingsPanel" [nzPopoverVisible]="!!open.settings"
+        (nzPopoverVisibleChange)="open.settings = $event" aria-haspopup="dialog">
+        <i nz-icon nzType="control" aria-hidden="true"></i><span class="tp-trigger-label">{{ "rotation.settings._" | translate }}</span>
+      </button>
+    </span>
+
+    <span class="rp-item">
+      <button nz-button type="button" nz-popover popoverToggle nzPopoverTrigger="click" nzPopoverPlacement="bottomLeft"
+        nzPopoverOverlayClassName="tp-popover" [nzPopoverContent]="viewPanel" [nzPopoverVisible]="!!open.view"
+        (nzPopoverVisibleChange)="open.view = $event" aria-haspopup="dialog">
+        <i nz-icon nzType="eye" aria-hidden="true"></i><span class="tp-trigger-label">{{ "fightline.toolbar.view._" | translate }}</span>
+      </button>
+    </span>
+
+    <span class="rp-item">
+      <nz-space-compact>
+        <button nz-button type="button" [disabled]="!canZoomOut" (click)="setZoom(zoom - 8)" [attr.aria-label]="'rotation.zoomOut' | translate"
+          nz-tooltip [nzTooltipTitle]="'rotation.zoomOut' | translate" nzTooltipPlacement="bottom">
+          <i nz-icon nzType="zoom-out" aria-hidden="true"></i>
+        </button>
+        <button nz-button type="button" [disabled]="!canZoomIn" (click)="setZoom(zoom + 8)" [attr.aria-label]="'rotation.zoomIn' | translate"
+          nz-tooltip [nzTooltipTitle]="'rotation.zoomIn' | translate" nzTooltipPlacement="bottom">
+          <i nz-icon nzType="zoom-in" aria-hidden="true"></i>
+        </button>
+      </nz-space-compact>
+    </span>
+
+    <span class="rp-item">
+      <button nz-button type="button" (click)="share()" nz-tooltip [nzTooltipTitle]="'rotation.share.hint' | translate" nzTooltipPlacement="bottom">
+        <i nz-icon nzType="link" aria-hidden="true"></i><span class="tp-trigger-label">{{ "rotation.share._" | translate }}</span>
+      </button>
+    </span>
+
+    <span class="rp-item">
+      <button nz-button type="button" (click)="showHelp()" [attr.aria-label]="'rotation.help' | translate"
+        nz-tooltip [nzTooltipTitle]="'rotation.help' | translate" nzTooltipPlacement="bottom">
+        <i nz-icon nzType="question-circle" aria-hidden="true"></i>
+      </button>
+    </span>
+  }
+</toolbar>
+
+<div class="rp" [class.dragging]="drag?.moved">
+  @if (loading) {
+    <p class="rp-state">{{ "rotation.loading" | translate }}</p>
+  } @else if (failed || !doc || !job || !result || !scale) {
+    <p class="rp-state">{{ "rotation.failed" | translate }}</p>
+  } @else {
+    <!-- What the rotation comes to -->
+    <header class="rp-summary">
+      <div class="rp-stat main" nz-tooltip [nzTooltipTitle]="'rotation.summary.dpsHint' | translate" nzTooltipPlacement="bottom">
+        <span class="rp-value">≈ {{ format(result.total.dps) }}</span>
+        <span class="rp-what">{{ "rotation.summary.dps" | translate }}</span>
+      </div>
+      <div class="rp-stat" nz-tooltip [nzTooltipTitle]="'rotation.summary.ppsHint' | translate" nzTooltipPlacement="bottom">
+        <span class="rp-value">{{ decimal(result.total.pps) }}</span>
+        <span class="rp-what">{{ "rotation.summary.pps" | translate }}</span>
+      </div>
+      @if (result.loop && result.looped) {
+        <div class="rp-stat">
+          <span class="rp-value">{{ decimal(result.opener.pps) }}</span>
+          <span class="rp-what">{{ "rotation.summary.opener" | translate: { time: clock(result.opener.to) } }}</span>
+        </div>
+        <div class="rp-stat">
+          <span class="rp-value">{{ decimal(result.looped.pps) }}</span>
+          <span class="rp-what">{{ "rotation.summary.loop" | translate: { seconds: decimal(result.loop.period), passes: result.loop.passes } }}</span>
+        </div>
+      }
+      <div class="rp-stat">
+        <span class="rp-value">{{ gcd }}</span>
+        <span class="rp-what">{{ "rotation.summary.gcd" | translate }}</span>
+      </div>
+      @if (result.idle > 0.05) {
+        <div class="rp-stat" nz-tooltip [nzTooltipTitle]="'rotation.summary.idleHint' | translate" nzTooltipPlacement="bottom">
+          <span class="rp-value caution">{{ decimal(result.idle) }} s</span>
+          <span class="rp-what">{{ "rotation.summary.idle" | translate }}</span>
+        </div>
+      }
+      <span class="rp-fill"></span>
+      @if (fromLink) {
+        <span class="rp-note">
+          {{ "rotation.saved.fromLink" | translate }}
+          <button type="button" class="tp-link" (click)="keep()">{{ "rotation.saved.keep" | translate }}</button>
+        </span>
+      }
+      @if (isEmpty) {
+        <span class="rp-note">
+          @if (openers.length === 1) {
+            <button nz-button nzType="primary" type="button" (click)="loadExample()">{{ "rotation.example" | translate }}</button>
+          } @else if (openers.length > 1) {
+            <!-- a job with several usual openers: they are listed to pick from -->
+            <button nz-button nzType="primary" type="button" nz-popover popoverToggle nzPopoverTrigger="click" nzPopoverPlacement="bottomRight"
+              nzPopoverOverlayClassName="tp-popover" [nzPopoverContent]="openersPanel" [nzPopoverVisible]="!!open.openers"
+              (nzPopoverVisibleChange)="open.openers = $event" aria-haspopup="dialog">{{ "rotation.examples._" | translate }}</button>
+          }
+        </span>
+      }
+      @if (warnings.length) {
+        <button type="button" class="rp-chip" [class.bad]="errorCount > 0" (click)="selected = null"
+          [attr.aria-label]="'rotation.warnings._' | translate">
+          <i nz-icon nzType="warning" aria-hidden="true"></i>{{ warnings.length }}
+        </button>
+      }
+    </header>
+
+    <rotation-track class="rp-track" [job]="job" [result]="result" [scale]="scale" [view]="view" [lang]="lang"
+      [selected]="selected" [drop]="drop" [buffName]="buffName" [format]="format" [buffs]="doc.settings.party"
+      (stepDown)="stepDown($event)" (loopDown)="loopDown($event)" (cleared)="selected = null"
+      (buffChanged)="onBuffChanged($event)" (buffRemoved)="onBuffRemoved($event)" (buffMoved)="onBuffMoved($event)"></rotation-track>
+
+    <footer class="rp-dock">
+      <!-- The job's actions, as on the game's hotbars: drag one onto the track, or click it -->
+      <div class="rp-bar noselect" customScroll>
+        @for (group of groups; track group.key) {
+          <section class="rp-group">
+            <h3 class="rp-group-title">{{ group.title | translate }}</h3>
+            <div class="rp-slots">
+              @for (action of group.actions; track action.id) {
+                <button type="button" class="rp-slot" [attr.aria-label]="name(action.name)"
+                  (pointerdown)="barDown($event, action)" (pointerenter)="showTip($event, action)" (pointerleave)="tip = null">
+                  <img [src]="action.icon" alt="" draggable="false" loading="lazy" />
+                </button>
+              }
+            </div>
+          </section>
+        }
+        <p class="rp-bar-hint">{{ "rotation.bar.hint" | translate }}</p>
+      </div>
+
+      <aside class="rp-side" customScroll>
+        @if (selectedPlaced; as placed) {
+          <!-- The selected step -->
+          <div class="rp-picked">
+            @if (placed.action; as action) {
+              <img class="rp-picked-icon" [src]="action.icon" alt="" />
+              <div class="rp-picked-text">
+                <h3 class="rp-picked-name">{{ name(action.name) }}</h3>
+                <p class="rp-picked-time">
+                  {{ placed.at < 0 ? ("rotation.picked.before" | translate: { seconds: seconds(-placed.at) }) : ("rotation.picked.at" | translate: { time: clock(placed.at), seconds: seconds(placed.at) }) }}
+                </p>
+              </div>
+            } @else {
+              <div class="rp-picked-text"><h3 class="rp-picked-name">{{ "rotation.warning.unknownShort" | translate }}</h3></div>
+            }
+            <button type="button" class="rp-close" (click)="selected = null" [attr.aria-label]="'rotation.picked.close' | translate">×</button>
+          </div>
+          @if (placed.ok && placed.potency > 0) {
+            <p class="rp-fact">
+              {{ "rotation.picked.damage" | translate: { potency: format(placed.potency), factor: placed.factor.toFixed(2), damage: format(placed.damage) } }}
+            </p>
+          }
+          @if (placed.skipped) {
+            <p class="rp-fact">{{ "rotation.hover.skipped" | translate }}</p>
+          }
+          @for (w of selectedWarnings; track $index) {
+            <p class="rp-warning" [class.bad]="w.level === 'error'">{{ w.text }}</p>
+          }
+          @if (placed.action; as action) {
+            @for (option of action.options; track option.key) {
+              <button type="button" class="tp-switch-row" role="switch" [attr.aria-checked]="optionOn(option)" (click)="toggleOption(option)">
+                <span class="tp-switch-text"><span class="tp-switch-label">{{ option.label | translate }}</span></span>
+                <span class="tp-switch" aria-hidden="true"></span>
+              </button>
+            }
+          }
+          @if (selected?.part === 'prepull') {
+            <label class="rp-field">
+              <span>{{ "rotation.picked.secondsBefore" | translate }}</span>
+              <input type="number" min="0" max="30" step="0.1" [value]="-placed.at" (change)="setSelectedTime($event)" />
+            </label>
+          }
+          <div class="rp-actions">
+            @if (selected?.part === 'main') {
+              <button nz-button type="button" (click)="toggleLoopHere()">
+                {{ (loopStartsAtSelected ? "rotation.picked.noLoop" : "rotation.picked.loopHere") | translate }}
+              </button>
+            }
+            <button nz-button nzDanger type="button" (click)="removeSelected()">{{ "rotation.picked.remove" | translate }}</button>
+          </div>
+        } @else {
+          <!-- Nothing selected: what there is to fix -->
+          <h3 class="rp-side-title">{{ "rotation.warnings._" | translate }}</h3>
+          @if (!warnings.length) {
+            <p class="rp-side-empty">{{ (isEmpty ? "rotation.warnings.start" : "rotation.warnings.none") | translate }}</p>
+          }
+          <ul class="rp-warnings">
+            @for (w of warnings; track $index) {
+              <li>
+                <button type="button" class="rp-warning-row" [class.bad]="w.level === 'error'" (click)="pickWarning(w)" [disabled]="w.id < 0">
+                  <span class="rp-warning-time">{{ w.id < 0 ? "" : clock(w.at) }}</span>
+                  <span class="rp-warning-text">{{ w.text }}</span>
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </aside>
+    </footer>
+  }
+
+  @if (drag?.moved) {
+    <div class="rp-ghost" [style.left.px]="drag.x" [style.top.px]="drag.y" aria-hidden="true">
+      @if (drag.action; as action) {
+        <img [src]="action.icon" alt="" />
+      } @else {
+        <span class="rp-ghost-flag">{{ "rotation.track.loop" | translate }}</span>
+      }
+    </div>
+  }
+
+  @if (tip; as card) {
+    <div class="rp-tip" [style.left.px]="card.x" [style.top.px]="card.y" role="tooltip">
+      <div class="rp-tip-title">{{ name(card.action.name) }}</div>
+      @for (line of card.lines; track $index) {
+        <div class="rp-tip-line">{{ line }}</div>
+      }
+    </div>
+  }
+</div>
+
+<!-- ---- Panels of the toolbar ---- -->
+
+<ng-template #rotationsPanel>
+  <div class="tp-panel rp-panel noselect" role="dialog" tabindex="-1" [attr.aria-label]="'rotation.saved._' | translate">
+    <section class="tp-cell">
+      <div class="tp-head">
+        <h3 class="tp-title">{{ "rotation.saved._" | translate }}</h3>
+        <span class="tp-links">
+          <button type="button" class="tp-link" (click)="newRotation()">{{ "rotation.saved.new" | translate }}</button>
+          <button type="button" class="tp-link" (click)="duplicate()" [disabled]="isEmpty">{{ "rotation.saved.duplicate" | translate }}</button>
+        </span>
+      </div>
+      @if (!library.items.length) {
+        <p class="tp-hint">{{ "rotation.saved.empty" | translate }}</p>
+      }
+      <ul class="rp-saved" customScroll>
+        @for (item of library.items; track item.id) {
+          <li class="rp-saved-row" [class.current]="item.id === id">
+            <button type="button" class="rp-saved-open" (click)="openSaved(item)">
+              @if (jobIconOf(item.job); as icon) {
+                <img [src]="icon" alt="" />
+              }
+              <span class="rp-saved-name">{{ savedName(item) }}</span>
+              <span class="rp-saved-date">{{ savedDate(item) }}</span>
+            </button>
+            <button type="button" class="rp-saved-delete" [class.sure]="deleting === item.id" (click)="deleteSaved(item)"
+              [attr.aria-label]="'rotation.saved.delete' | translate">
+              @if (deleting === item.id) {
+                {{ "rotation.saved.deleteSure" | translate }}
+              } @else {
+                <i nz-icon nzType="delete" aria-hidden="true"></i>
+              }
+            </button>
+          </li>
+        }
+      </ul>
+      <p class="tp-hint">{{ "rotation.saved.hint" | translate }}</p>
+    </section>
+    <section class="tp-cell rp-panel-foot">
+      <span class="tp-links">
+        <button type="button" class="tp-link" (click)="exportFile()" [disabled]="isEmpty">{{ "rotation.saved.export" | translate }}</button>
+        <label class="tp-link rp-file">
+          {{ "rotation.saved.import" | translate }}
+          <input type="file" accept="application/json,.json" (change)="importFile($event)" />
+        </label>
+      </span>
+      <span class="tp-links">
+        <button type="button" class="tp-link" (click)="clear('opener')" [disabled]="!doc?.loopStart">{{ "rotation.saved.clearOpener" | translate }}</button>
+        <button type="button" class="tp-link" (click)="clear('loop')" [disabled]="!hasLoop">{{ "rotation.saved.clearLoop" | translate }}</button>
+        <button type="button" class="tp-link" (click)="clear('all')" [disabled]="isEmpty">{{ "rotation.saved.clearAll" | translate }}</button>
+      </span>
+    </section>
+  </div>
+</ng-template>
+
+<ng-template #openersPanel>
+  <div class="tp-panel rp-panel noselect" role="dialog" tabindex="-1" [attr.aria-label]="'rotation.examples._' | translate">
+    <section class="tp-cell">
+      <h3 class="tp-title">{{ "rotation.examples._" | translate }}</h3>
+      <ul class="rp-saved">
+        @for (opener of openers; track $index) {
+          <li class="rp-saved-row">
+            <button type="button" class="rp-saved-open" (click)="loadExample($index)">
+              <span class="rp-saved-name">{{ opener.name }}</span>
+              @if (opener.gcd) {
+                <span class="rp-saved-date">{{ openerGcd(opener) }}</span>
+              }
+            </button>
+          </li>
+        }
+      </ul>
+      <p class="tp-hint">{{ "rotation.examples.hint" | translate }}</p>
+    </section>
+  </div>
+</ng-template>
+
+<ng-template #jobPanel>
+  <div class="tp-panel rp-panel rp-job-panel noselect" role="dialog" tabindex="-1" [attr.aria-label]="'rotation.job.change' | translate">
+    <section class="tp-cell">
+      <h3 class="tp-title">{{ "rotation.job.new" | translate }}</h3>
+      <p class="tp-hint rp-lead">{{ "rotation.job.hint" | translate }}</p>
+      <div class="rp-jobs">
+        @for (choice of jobChoices; track choice.job) {
+          <button type="button" class="rp-job-choice" [class.on]="choice.job === job?.job" (click)="newRotation(choice.job)">
+            @if (choice.icon) {
+              <img [src]="choice.icon" alt="" />
+            }
+            <span>{{ choice.job }}</span>
+          </button>
+        }
+      </div>
+    </section>
+  </div>
+</ng-template>
+
+<ng-template #optimizePanel>
+  <div class="tp-panel rp-panel noselect" role="dialog" tabindex="-1" [attr.aria-label]="'rotation.optimize._' | translate">
+    <section class="tp-cell">
+      <h3 class="tp-title">{{ "rotation.optimize.improve" | translate }}</h3>
+      <p class="tp-hint rp-lead">{{ "rotation.optimize.improveHint" | translate }}</p>
+      @if (working === 'improve') {
+        <button nz-button type="button" (click)="cancelImprove()">{{ "rotation.optimize.stop" | translate }}</button>
+        <span class="rp-working">{{ "rotation.optimize.working" | translate }}</span>
+      } @else {
+        <button nz-button nzType="primary" type="button" (click)="runImprove()" [disabled]="!!working || isEmpty">{{ "rotation.optimize.improve" | translate }}</button>
+      }
+      @if (improved; as done) {
+        <div class="rp-result" aria-live="polite">
+          @if (!done.changes.length) {
+            <p>{{ "rotation.optimize.nothing" | translate }}</p>
+          } @else {
+            <p class="rp-result-gain">
+              {{ "rotation.optimize.gain" | translate: { percent: (done.gain * 100).toFixed(2), count: done.changes.length } }}
+              <button type="button" class="tp-link" (click)="undo()">{{ "fightline.toolbar.undo" | translate }}</button>
+            </p>
+            <ul class="rp-changes">
+              @for (change of done.changes.slice(0, 8); track $index) {
+                <li>{{ changeText(change) }}</li>
+              }
+              @if (done.changes.length > 8) {
+                <li>{{ "rotation.optimize.more" | translate: { count: done.changes.length - 8 } }}</li>
+              }
+            </ul>
+            @if (!done.finished) {
+              <p class="tp-hint">{{ "rotation.optimize.again" | translate }}</p>
+            }
+          }
+        </div>
+      }
+    </section>
+    <section class="tp-cell rp-panel-foot">
+      <h3 class="tp-title">{{ "rotation.optimize.fill" | translate }}</h3>
+      <p class="tp-hint rp-lead">{{ "rotation.optimize.fillHint" | translate }}</p>
+      <div class="rp-fill-row">
+        <div class="tp-seg" role="radiogroup" [attr.aria-label]="'rotation.optimize.fillPart' | translate">
+          <button type="button" role="radio" class="tp-seg-item" [class.on]="fillPart === 'opener'" [attr.aria-checked]="fillPart === 'opener'"
+            (click)="setFillPart('opener')">{{ "rotation.optimize.opener" | translate }}</button>
+          <button type="button" role="radio" class="tp-seg-item" [class.on]="fillPart === 'loop'" [attr.aria-checked]="fillPart === 'loop'"
+            (click)="setFillPart('loop')">{{ "rotation.optimize.loop" | translate }}</button>
+        </div>
+        <label class="rp-field inline">
+          <span>{{ (fillPart === 'opener' ? "rotation.optimize.until" : "rotation.optimize.length") | translate }}</span>
+          <input type="number" min="5" max="600" step="5" [value]="fillLength" (change)="setFillLength($event)" />
+          <span>s</span>
+        </label>
+      </div>
+      <button nz-button nzType="primary" type="button" (click)="runFill()" [disabled]="!!working">
+        {{ (working === 'fill' ? "rotation.optimize.working" : "rotation.optimize.fill") | translate }}
+      </button>
+    </section>
+  </div>
+</ng-template>
+
+<ng-template #settingsPanel>
+  @if (doc && job) {
+    <rotation-settings [job]="job" [settings]="doc.settings" [lang]="lang" [partyJobs]="buffJobs" [buffName]="buffName"
+      (changed)="onSettings($event)"></rotation-settings>
+  }
+</ng-template>
+
+<ng-template #viewPanel>
+  <div class="tp-panel rp-panel rp-view noselect" role="dialog" tabindex="-1" [attr.aria-label]="'fightline.toolbar.view._' | translate">
+    <section class="tp-cell">
+      <h3 class="tp-title">{{ "fightline.toolbar.view._" | translate }}</h3>
+      @for (o of viewOptions; track o.key) {
+        <button type="button" class="tp-switch-row" role="switch" [class.on]="view[o.key]" [attr.aria-checked]="view[o.key]" (click)="toggleView(o.key)">
+          <!-- what the option draws, as it looks on the track -->
+          <svg class="rp-glyph" viewBox="0 0 40 24" aria-hidden="true">
+            @switch (o.key) {
+              @case ('names') {
+                <g>
+                  <rect class="r" x="3" y="7.5" width="34" height="2" rx="1" />
+                  <rect class="g" x="6" y="3.5" width="10" height="10" rx="2.5" /><rect class="g" x="24" y="3.5" width="10" height="10" rx="2.5" />
+                  <rect class="n" x="4" y="16" width="14" height="2" rx="1" /><rect class="n" x="7" y="19.5" width="8" height="2" rx="1" />
+                  <rect class="n" x="22" y="16" width="14" height="2" rx="1" />
+                </g>
+              }
+              @case ('statuses') {
+                <g>
+                  <rect class="r" x="3" y="5" width="34" height="2" rx="1" />
+                  <rect class="g" x="4" y="2.5" width="7" height="7" rx="2" /><rect class="g" x="16.5" y="2.5" width="7" height="7" rx="2" />
+                  <rect class="g" x="29" y="2.5" width="7" height="7" rx="2" />
+                  <rect class="st" x="8" y="13" width="28" height="3.4" rx="1.7" /><rect class="st" x="20" y="18.4" width="12" height="3.4" rx="1.7" />
+                </g>
+              }
+              @case ('party') {
+                <g>
+                  <rect class="r" x="3" y="5" width="34" height="2" rx="1" />
+                  <rect class="g" x="4" y="2.5" width="7" height="7" rx="2" /><rect class="g" x="16.5" y="2.5" width="7" height="7" rx="2" />
+                  <rect class="g" x="29" y="2.5" width="7" height="7" rx="2" />
+                  <circle class="r" cx="5.5" cy="14.7" r="2.2" /><rect class="pa" x="12" y="13" width="13" height="3.4" rx="1.7" />
+                  <circle class="r" cx="5.5" cy="20.1" r="2.2" /><rect class="pa" x="15" y="18.4" width="13" height="3.4" rx="1.7" />
+                </g>
+              }
+              @case ('bursts') {
+                <g>
+                  <rect class="pa s" x="13" y="1" width="18" height="22" rx="2" />
+                  <rect class="r" x="3" y="13" width="34" height="2" rx="1" />
+                  <rect class="o" x="9.5" y="3" width="5.5" height="5.5" rx="1.6" /><rect class="o" x="21.5" y="3" width="5.5" height="5.5" rx="1.6" />
+                  <rect class="g" x="4" y="10" width="8" height="8" rx="2" /><rect class="g" x="16" y="10" width="8" height="8" rx="2" />
+                  <rect class="g" x="28" y="10" width="8" height="8" rx="2" />
+                </g>
+              }
+              @case ('gauges') {
+                <g>
+                  <path class="ga-area" d="M2 18H9V13H16V8H23V17H30V12H38V22H2Z" />
+                  <path class="cv ga" d="M2 18H9V13H16V8H23V17H30V12H38" />
+                </g>
+              }
+              @case ('damage') {
+                <g>
+                  <rect class="dm" x="3" y="15" width="5.5" height="7" rx="1.2" /><rect class="dm" x="10" y="9" width="5.5" height="13" rx="1.2" />
+                  <rect class="dm" x="17" y="3" width="5.5" height="19" rx="1.2" /><rect class="dm" x="24" y="11" width="5.5" height="11" rx="1.2" />
+                  <rect class="dm" x="31" y="16" width="5.5" height="6" rx="1.2" />
+                  <path class="avg" d="M2 12.5h36" />
+                </g>
+              }
+              @case ('repeats') {
+                <g>
+                  <rect class="r" x="3" y="11" width="34" height="2" rx="1" />
+                  <rect class="g" x="3" y="8" width="8" height="8" rx="2" /><rect class="g" x="13" y="8" width="8" height="8" rx="2" />
+                  <rect class="ac" x="22.6" y="3" width="1.8" height="18" rx="0.9" />
+                  <rect class="g s" x="26" y="8" width="5.5" height="8" rx="2" /><rect class="g s" x="33" y="8" width="5.5" height="8" rx="2" />
+                </g>
+              }
+            }
+          </svg>
+          <span class="tp-switch-text">
+            <span class="tp-switch-label">{{ o.label | translate }}</span>
+            <span class="tp-hint">{{ o.hint | translate }}</span>
+          </span>
+          <span class="tp-switch" aria-hidden="true"></span>
+        </button>
+      }
+    </section>
+  </div>
+</ng-template>

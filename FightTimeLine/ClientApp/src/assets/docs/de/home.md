@@ -12,6 +12,16 @@ Auf der Startseite beginnst du einen Plan oder kehrst zu einem zurück. Klicke a
 | **Boss-Vorlagen** | Beginnt einen Plan mit einer vorbereiteten Boss-Zeitleiste. Siehe [Boss-Vorlagen](#templates). |
 | **Gespeicherten Plan öffnen** | Listet die Pläne, die in deinem Konto gespeichert sind. Dafür musst du angemeldet sein. |
 
+## Rotationsplaner
+
+Der Rotationsplaner ist ein eigenes Werkzeug, getrennt von den Plänen. Deshalb hat er auf der Startseite eine eigene Spalte, neben **Plan beginnen**. Auf einem Handy wird er nicht angezeigt.
+
+- **Planer öffnen** (Taste `R`) öffnet die Rotation, an der du zuletzt gearbeitet hast.
+- **Rotation beginnen**: Klicke auf einen Job, um den Planer mit einer neuen, leeren Rotation für ihn zu öffnen.
+- **Deine Rotationen** listet die letzten drei Rotationen, die in diesem Browser gespeichert sind. Klicke auf eine, um sie zu öffnen.
+
+Siehe [Rotationsplaner](#rotation).
+
 ## Das Suchfeld
 
 - **Füge einen FFLogs-Berichtslink ein** und drücke **Enter**. Wenn der Link einen Kampf nennt (`#fight=…`), öffnet sich dieser Kampf sofort. Sonst wählst du einen Kampf aus dem Bericht.
@@ -34,6 +44,7 @@ Du kannst einen FFLogs-Link auch **irgendwo auf der Seite** einfügen oder ihn a
 | `N` | Neuer leerer Plan |
 | `G` | Neuer Plan als Tabelle |
 | `I` | Aus FFLogs importieren |
+| `R` | Rotationsplaner |
 | `T` | Boss-Vorlagen |
 | `O` | Gespeicherten Plan öffnen |
 | `?` | Diese Hilfe |

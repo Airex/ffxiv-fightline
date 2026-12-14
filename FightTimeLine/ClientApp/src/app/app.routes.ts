@@ -10,7 +10,12 @@ const plan = () =>
 const table = () =>
   Promise.all([import("../pages/tableview/tableview.component"), loadPageStyles()]).then(([m]) => m.TableViewComponent);
 
+// the rotation planner: its own page, with no plan behind it
+const rotation = () =>
+  Promise.all([import("../pages/rotation/rotation.component"), loadPageStyles()]).then(([m]) => m.RotationComponent);
+
 export const routes: Routes = [
+  { path: "rotation", loadComponent: rotation },
   { path: "fflogs/:code/:fight", loadComponent: plan, /*canDeactivate: [CanDeactivateUnsaved]*/ },
   { path: "fflogs/:code", loadComponent: plan, /*canDeactivate: [CanDeactivateUnsaved]*/ },
   { path: "boss/:boss", loadComponent: plan, /*canDeactivate: [CanDeactivateUnsaved]*/ },

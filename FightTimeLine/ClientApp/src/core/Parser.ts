@@ -5,6 +5,21 @@ import * as Jobregistryserviceinterface from "../services/jobregistry.service-in
 import * as FFLogsCollectors from "./FflogsCollectors/FFLogsCollectors";
 import { IJobInfo } from "./Models";
 
+/** The auto-attacks of bosses, by the id of the ability: nothing to plan for. */
+export const BOSS_AUTO_ATTACKS =
+  "1478,1479,1480,1481,6631,6882,6910,7319,7351,8535,8645,8938,9202,9375,9441,9442,9448,9654,9895,9908,9936,9989,10236,10237,10238,10239,10433,11070";
+
+/**
+ * FFLogs' filter for what the enemies cast and hit with, without their auto-attacks.
+ * @param enemyIds the game ids of the report's enemies
+ */
+export function bossEventsFilter(enemyIds: readonly number[]): string {
+  return `
+    (
+        type in ('cast', 'damage') and source.id in (${enemyIds.join()})
+    ) and ability.id not in (${BOSS_AUTO_ATTACKS})`;
+}
+
 export class Parser {
   public players: IJobInfo[];
   public fight: FFLogs.Fight;
@@ -140,16 +155,10 @@ export class Parser {
       _.flattenDeep(this.players.map((p) => p.petguids))
     ).join();
 
-    const bossAutoAttacks =
-      "1478,1479,1480,1481,6631,6882,6910,7319,7351,8535,8645,8938,9202,9375,9441,9442,9448,9654,9895,9908,9936,9989,10236,10237,10238,10239,10433,11070";
+    const bossAutoAttacks = BOSS_AUTO_ATTACKS;
 
     if (bossOnly) {
-      const result = `
-    (
-        type in ('cast', 'damage') and source.id in (${enemyIds})
-    ) and ability.id not in (${bossAutoAttacks})`;
-
-      return result;
+      return bossEventsFilter(this.rawFight.enemies.map((e) => e.guid));
     }
 
     const filter = `

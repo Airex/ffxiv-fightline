@@ -23,6 +23,7 @@ import { FormsModule } from "@angular/forms";
 import { ɵNzTransitionPatchDirective } from "ng-zorro-antd/core/transition-patch";
 import { NzIconDirective } from "ng-zorro-antd/icon";
 import { JobDanceComponent } from "./jobDance/jobDance.component";
+import { RotationPanelComponent } from "./rotationPanel/rotationPanel.component";
 import { NgClass, NgTemplateOutlet, DatePipe } from "@angular/common";
 import { NzSpaceCompactItemDirective } from "ng-zorro-antd/space";
 import { NzButtonComponent } from "ng-zorro-antd/button";
@@ -57,7 +58,7 @@ const ROW_JOBS = 8;
     templateUrl: "./home.component.html",
     styleUrls: ["./home.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [ToolbarComponent, CustomScrollDirective, FormsModule, ɵNzTransitionPatchDirective, NzIconDirective, JobDanceComponent, LegalFooterComponent, NgClass, NgTemplateOutlet, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, NzSpinComponent, RouterLink, NzDropdownDirective, NzTooltipDirective, NzDropdownMenuComponent, NzMenuDirective, NzMenuItemComponent, NzPopconfirmDirective, DatePipe, TranslatePipe]
+    imports: [ToolbarComponent, CustomScrollDirective, FormsModule, ɵNzTransitionPatchDirective, NzIconDirective, JobDanceComponent, RotationPanelComponent, LegalFooterComponent, NgClass, NgTemplateOutlet, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, NzSpinComponent, RouterLink, NzDropdownDirective, NzTooltipDirective, NzDropdownMenuComponent, NzMenuDirective, NzMenuItemComponent, NzPopconfirmDirective, DatePipe, TranslatePipe]
 })
 export class HomeComponent implements OnInit, OnDestroy {
 
@@ -452,6 +453,7 @@ export class HomeComponent implements OnInit, OnDestroy {
     }
     if (this.canEditTables) {
       actions["g"] = () => this.newTable();
+      actions["r"] = () => this.rotation();
     }
     const action = actions[event.key.toLowerCase()];
     if (action) {
@@ -485,6 +487,11 @@ export class HomeComponent implements OnInit, OnDestroy {
   /** A new plan, built in the table of mitigations with abilities. */
   newTable(): void {
     this.router.navigateByUrl("/table/new/" + NEW_TABLE_TEMPLATE);
+  }
+
+  /** Opens the rotation planner: a page of its own, with no plan behind it. */
+  rotation(): void {
+    this.router.navigateByUrl("/rotation");
   }
 
   bossTemplates(): void {

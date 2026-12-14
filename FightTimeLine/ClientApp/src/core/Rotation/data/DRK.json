@@ -1,0 +1,1031 @@
+{
+  "job": "DRK",
+  "version": "a6763f1ad063eb10",
+  "actions": [
+    {
+      "id": 3617,
+      "name": {
+        "en": "Hard Slash",
+        "de": "Harter Schlitzer",
+        "fr": "Taillade violente",
+        "ja": "ハードスラッシュ",
+        "cn": "重斩"
+      },
+      "level": 1,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 300."
+    },
+    {
+      "id": 3621,
+      "name": {
+        "en": "Unleash",
+        "de": "Entfesselung",
+        "fr": "Déchaînement",
+        "ja": "アンリーシュ",
+        "cn": "释放"
+      },
+      "level": 6,
+      "kind": "Spell",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Deals unaspected damage with a potency of 120 to all nearby enemies.\nAdditional Effect: Increased enmity"
+    },
+    {
+      "id": 3623,
+      "name": {
+        "en": "Syphon Strike",
+        "de": "Osmose",
+        "fr": "Frappe siphon",
+        "ja": "サイフォンストライク",
+        "cn": "吸收斩"
+      },
+      "level": 2,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 3617,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 240.\nCombo Action: Hard Slash\nCombo Potency: 380\nCombo Bonus: Restores MP"
+    },
+    {
+      "id": 3624,
+      "name": {
+        "en": "Unmend",
+        "de": "Zerfall",
+        "fr": "Détérioration",
+        "ja": "アンメンド",
+        "cn": "伤残"
+      },
+      "level": 15,
+      "kind": "Spell",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Deals unaspected damage with a potency of 150.\nAdditional Effect: Increased enmity\nAdditional Effect: Reduces the recast time of Shadowstride by 5 seconds"
+    },
+    {
+      "id": 3625,
+      "name": {
+        "en": "Blood Weapon",
+        "de": "Blutwaffe",
+        "fr": "Arme de sang",
+        "ja": "ブラッドウェポン",
+        "cn": "嗜血"
+      },
+      "level": 35,
+      "kind": "Ability",
+      "recast": 60,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 11,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Grants 3 stacks of Blood Weapon, each stack increasing Blood Gauge by 10 and restoring MP upon landing weaponskills or spells.\nDuration: 15s\nEffect does not stack when hitting multiple targets with a single attack."
+    },
+    {
+      "id": 3629,
+      "name": {
+        "en": "Grit",
+        "de": "Zähigkeit",
+        "fr": "Férocité",
+        "ja": "グリットスタンス",
+        "cn": "深恶痛绝"
+      },
+      "level": 10,
+      "kind": "Ability",
+      "recast": 2,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 2,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Significantly increases enmity generation.\nEffect ends upon reuse."
+    },
+    {
+      "id": 3632,
+      "name": {
+        "en": "Souleater",
+        "de": "Seelenfresser",
+        "fr": "Dévoreur d'âme",
+        "ja": "ソウルイーター",
+        "cn": "噬魂斩"
+      },
+      "level": 26,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 3623,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 260.\nCombo Action: Syphon Strike\nCombo Potency: 480\nCombo Bonus: Restores own HP\nCure Potency: 300\nCombo Bonus: Increases Blood Gauge by 20"
+    },
+    {
+      "id": 3634,
+      "name": {
+        "en": "Dark Mind",
+        "de": "Dunkler Geist",
+        "fr": "Esprit ténébreux",
+        "ja": "ダークマインド",
+        "cn": "弃明投暗"
+      },
+      "level": 45,
+      "kind": "Ability",
+      "recast": 60,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 9,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Reduces physical damage taken by 10% and magic damage taken by 20%.\nDuration: 10s"
+    },
+    {
+      "id": 3636,
+      "name": {
+        "en": "Shadow Wall",
+        "de": "Schattenwand",
+        "fr": "Mur d'ombre",
+        "ja": "シャドウウォール",
+        "cn": "暗影墙"
+      },
+      "level": 38,
+      "kind": "Ability",
+      "recast": 120,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 21,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Reduces damage taken by 30%.\nDuration: 15s"
+    },
+    {
+      "id": 3638,
+      "name": {
+        "en": "Living Dead",
+        "de": "Totenerweckung",
+        "fr": "Mort-vivant",
+        "ja": "リビングデッド",
+        "cn": "行尸走肉"
+      },
+      "level": 50,
+      "kind": "Ability",
+      "recast": 300,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 25,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Grants the effect of Living Dead.\nWhen HP is reduced to 0 while under the effect of Living Dead, instead of becoming KO'd, your status will change to Walking Dead.\nLiving Dead Duration: 10s\nAdditional Effect: Restores HP with each weaponskill successfully delivered or spell cast\nCure Potency: 1500\nWhile under the effect of Walking Dead, most attacks will not lower your HP below 1. If, before the Walking Dead timer runs out, an amount of HP totaling your maximum HP is restored, the effect will change to Undead Rebirth. If this amount is not restored, you will be KO'd.\nWalking Dead Duration: 10s\nWhile under the effect of Undead Rebirth, most attacks will not lower your HP below 1.\nUndead Rebirth Duration: Time remaining on Walking Dead"
+    },
+    {
+      "id": 3639,
+      "name": {
+        "en": "Salted Earth",
+        "de": "Salzige Erde",
+        "fr": "Terre salée",
+        "ja": "ソルトアース",
+        "cn": "腐秽大地"
+      },
+      "level": 52,
+      "kind": "Ability",
+      "recast": 90,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 16,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Creates a patch of salted earth at your feet, dealing unaspected damage with a potency of 50 to any enemies who enter.\nDuration: 15s"
+    },
+    {
+      "id": 3641,
+      "name": {
+        "en": "Abyssal Drain",
+        "de": "Abyssale Blutung",
+        "fr": "Drainage abyssal",
+        "ja": "アビサルドレイン",
+        "cn": "吸血深渊"
+      },
+      "level": 56,
+      "kind": "Ability",
+      "recast": 60,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 10,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Deals unaspected damage with a potency of 240 to target and all enemies nearby it.\nAdditional Effect: Restores own HP\nCure Potency: 500\nAdditional Effect: Restores MP\nShares a recast timer with Carve and Spit."
+    },
+    {
+      "id": 3643,
+      "name": {
+        "en": "Carve and Spit",
+        "de": "Zweischnitt",
+        "fr": "Tranchage-habillage",
+        "ja": "カーヴ・アンド・スピット",
+        "cn": "精雕怒斩"
+      },
+      "level": 60,
+      "kind": "Ability",
+      "recast": 60,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 10,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers a threefold attack with a potency of 540.\nAdditional Effect: Restores own HP\nCure Potency: 500\nAdditional Effect: Restores MP\nShares a recast timer with Abyssal Drain."
+    },
+    {
+      "id": 7390,
+      "name": {
+        "en": "Delirium",
+        "de": "Blutdelirium",
+        "fr": "Delirium de sang",
+        "ja": "ブラッドデリリアム",
+        "cn": "血乱"
+      },
+      "level": 68,
+      "kind": "Ability",
+      "recast": 60,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 11,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Grants 3 stacks of Delirium and Blood Weapon.\nDelirium Effect: Changes Bloodspiller to Scarlet Delirium and Quietus to Impalement\nDuration: 15s\nBlood Weapon Effect: Each stack increases Blood Gauge by 10 and restores MP upon landing weaponskills or spells\nDuration: 15s\nEffect does not stack when hitting multiple targets with a single attack."
+    },
+    {
+      "id": 7391,
+      "name": {
+        "en": "Quietus",
+        "de": "Quietus",
+        "fr": "Quietus",
+        "ja": "クワイタス",
+        "cn": "寂灭"
+      },
+      "level": 64,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 240 to all nearby enemies.\nBlood Gauge Cost: 50"
+    },
+    {
+      "id": 7392,
+      "name": {
+        "en": "Bloodspiller",
+        "de": "Blutvergießen",
+        "fr": "Marée de sang",
+        "ja": "ブラッドスピラー",
+        "cn": "血溅"
+      },
+      "level": 62,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 600.\nBlood Gauge Cost: 50"
+    },
+    {
+      "id": 7393,
+      "name": {
+        "en": "The Blackest Night",
+        "de": "Schwärzeste Nacht",
+        "fr": "Nuit noirissime",
+        "ja": "ブラックナイト",
+        "cn": "至黑之夜"
+      },
+      "level": 70,
+      "kind": "Ability",
+      "recast": 15,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 3,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Creates a barrier around self or target party member that absorbs damage totaling 25% of target's maximum HP.\nDuration: 7s\nGrants Dark Arts when barrier is completely absorbed.\nDark Arts Effect: Consume Dark Arts instead of MP to execute Edge of Shadow or Flood of Shadow"
+    },
+    {
+      "id": 7531,
+      "name": {
+        "en": "Rampart",
+        "de": "Schutzwall",
+        "fr": "Rempart",
+        "ja": "ランパート",
+        "cn": "铁壁"
+      },
+      "level": 8,
+      "kind": "Ability",
+      "recast": 90,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 47,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Reduces damage taken by 20%.\nAdditional Effect: Increases HP recovery via healing actions on self by 15%\nDuration: 20s"
+    },
+    {
+      "id": 7533,
+      "name": {
+        "en": "Provoke",
+        "de": "Herausforderung",
+        "fr": "Provocation",
+        "ja": "挑発",
+        "cn": "挑衅"
+      },
+      "level": 15,
+      "kind": "Ability",
+      "recast": 30,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 43,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Gesture threateningly, placing yourself at the top of a target's enmity list while gaining additional enmity."
+    },
+    {
+      "id": 7535,
+      "name": {
+        "en": "Reprisal",
+        "de": "Reflexion",
+        "fr": "Rétorsion",
+        "ja": "リプライザル",
+        "cn": "雪仇"
+      },
+      "level": 22,
+      "kind": "Ability",
+      "recast": 60,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 45,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Reduces damage dealt by nearby enemies by 10%.\nDuration: 15s"
+    },
+    {
+      "id": 7537,
+      "name": {
+        "en": "Shirk",
+        "de": "Geteiltes Leid",
+        "fr": "Dérobade",
+        "ja": "シャーク",
+        "cn": "退避"
+      },
+      "level": 48,
+      "kind": "Ability",
+      "recast": 120,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 50,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Diverts 25% of enmity to target party member."
+    },
+    {
+      "id": 7538,
+      "name": {
+        "en": "Interject",
+        "de": "Zwischenruf",
+        "fr": "Interjection",
+        "ja": "インタージェクト",
+        "cn": "插言"
+      },
+      "level": 18,
+      "kind": "Ability",
+      "recast": 30,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 44,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Interrupts the use of a target's action."
+    },
+    {
+      "id": 7540,
+      "name": {
+        "en": "Low Blow",
+        "de": "Tiefschlag",
+        "fr": "Coup bas",
+        "ja": "ロウブロウ",
+        "cn": "下踢"
+      },
+      "level": 12,
+      "kind": "Ability",
+      "recast": 25,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 42,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Stuns target.\nDuration: 5s"
+    },
+    {
+      "id": 7548,
+      "name": {
+        "en": "Arm's Length",
+        "de": "Abtausch",
+        "fr": "Portée de bras",
+        "ja": "アームズレングス",
+        "cn": "亲疏自行"
+      },
+      "level": 32,
+      "kind": "Ability",
+      "recast": 120,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 49,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Nullifies most knockback and draw-in effects.\nDuration: 6s\nAdditional Effect: When you are struck by a physical attack, the striker will be afflicted with Slow +20%\nDuration: 15s"
+    },
+    {
+      "id": 16466,
+      "name": {
+        "en": "Flood of Darkness",
+        "de": "Finstere Flut",
+        "fr": "Déluge de ténèbres",
+        "ja": "暗黒の波動",
+        "cn": "暗黑波动"
+      },
+      "level": 30,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 1,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Deals unaspected damage with a potency of 100 to all enemies in a straight line before you.\nAdditional Effect: Grants Darkside, increasing damage dealt by 10%\nDuration: 30s\nExtends Darkside duration by 30s to a maximum of 60s.\nShares a recast timer with Edge of Darkness."
+    },
+    {
+      "id": 16467,
+      "name": {
+        "en": "Edge of Darkness",
+        "de": "Finstere Klinge",
+        "fr": "Tranchant de ténèbres",
+        "ja": "暗黒の剣",
+        "cn": "暗黑锋"
+      },
+      "level": 40,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 1,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Deals unaspected damage with a potency of 300.\nAdditional Effect: Grants Darkside, increasing damage dealt by 10%\nDuration: 30s\nExtends Darkside duration by 30s to a maximum of 60s.\nShares a recast timer with Flood of Darkness."
+    },
+    {
+      "id": 16468,
+      "name": {
+        "en": "Stalwart Soul",
+        "de": "Seelenstärke",
+        "fr": "Noirceur insoumise",
+        "ja": "ストルワートソウル",
+        "cn": "刚魂"
+      },
+      "level": 40,
+      "kind": "Spell",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 3621,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Deals unaspected damage with a potency of 120 to all nearby enemies.\nAdditional Effect: Increased enmity\nCombo Action: Unleash\nCombo Potency: 160\nCombo Bonus: Restores MP\nCombo Bonus: Increases Blood Gauge by 20"
+    },
+    {
+      "id": 16469,
+      "name": {
+        "en": "Flood of Shadow",
+        "de": "Schattenflut",
+        "fr": "Déluge d'ombre",
+        "ja": "漆黒の波動",
+        "cn": "暗影波动"
+      },
+      "level": 74,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 1,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Deals unaspected damage with a potency of 160 to all enemies in a straight line before you.\nAdditional Effect: Grants Darkside, increasing damage dealt by 10%\nDuration: 30s\nExtends Darkside duration by 30s to a maximum of 60s.\nShares a recast timer with Edge of Shadow."
+    },
+    {
+      "id": 16470,
+      "name": {
+        "en": "Edge of Shadow",
+        "de": "Schattenklinge",
+        "fr": "Tranchant d'ombre",
+        "ja": "漆黒の剣",
+        "cn": "暗影锋"
+      },
+      "level": 74,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 1,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Deals unaspected damage with a potency of 460.\nAdditional Effect: Grants Darkside, increasing damage dealt by 10%\nDuration: 30s\nExtends Darkside duration by 30s to a maximum of 60s.\nShares a recast timer with Flood of Shadow."
+    },
+    {
+      "id": 16471,
+      "name": {
+        "en": "Dark Missionary",
+        "de": "Dunkler Bote",
+        "fr": "Missionnaire des Ténèbres",
+        "ja": "ダークミッショナリー",
+        "cn": "暗黑布道"
+      },
+      "level": 66,
+      "kind": "Ability",
+      "recast": 90,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 15,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Reduces physical damage taken by 5% and magic damage taken by 10% for self and nearby party members.\nDuration: 15s"
+    },
+    {
+      "id": 16472,
+      "name": {
+        "en": "Living Shadow",
+        "de": "Schattenschemen",
+        "fr": "Ombre vivante",
+        "ja": "影身具現",
+        "cn": "掠影示现"
+      },
+      "level": 80,
+      "kind": "Ability",
+      "recast": 120,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 22,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Conjure a simulacrum of your darkside to fight alongside you.\nDuration: 22s\nAdditional Effect: Grants Scorn\nDuration: 30s\nSimulacrum Attack Potency: 420\nAdditional Effect: Simulacrum is able to execute Shadowbringer and Disesteem\nShadowbringer Potency: 570 for the first enemy, and 25% less for all remaining enemies\nDisesteem Potency: 620 for the first enemy, and 25% less for all remaining enemies"
+    },
+    {
+      "id": 25754,
+      "name": {
+        "en": "Oblation",
+        "de": "Opfergabe",
+        "fr": "Oblation",
+        "ja": "オブレーション",
+        "cn": "献奉"
+      },
+      "level": 82,
+      "kind": "Ability",
+      "recast": 60,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 19,
+      "group2": 72,
+      "charges": 2,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Reduces damage taken by target party member or self by 10%.\nDuration: 10s\nMaximum Charges: 2"
+    },
+    {
+      "id": 25755,
+      "name": {
+        "en": "Salt and Darkness",
+        "de": "Salz und Schwärze",
+        "fr": "Sel et Ténèbres",
+        "ja": "ソルト・アンド・ダーク",
+        "cn": "腐秽黑暗"
+      },
+      "level": 86,
+      "kind": "Ability",
+      "recast": 20,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 6,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "All enemies standing in the corrupted patch of Salted Earth take additional unaspected damage with a potency of 500 for the first enemy, and 25% less for all remaining enemies."
+    },
+    {
+      "id": 25756,
+      "name": {
+        "en": "Salt and Darkness",
+        "de": "Salz und Schwärze",
+        "fr": "Sel et Ténèbres",
+        "ja": "ソルト・アンド・ダーク",
+        "cn": "腐秽黑暗"
+      },
+      "level": 86,
+      "kind": "Ability",
+      "recast": 0,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 0,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": ""
+    },
+    {
+      "id": 25757,
+      "name": {
+        "en": "Shadowbringer",
+        "de": "Schattenbringer",
+        "fr": "Porteur d'ombre",
+        "ja": "シャドウブリンガー",
+        "cn": "暗影使者"
+      },
+      "level": 90,
+      "kind": "Ability",
+      "recast": 60,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 23,
+      "group2": 73,
+      "charges": 2,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Deals unaspected damage to all enemies in a straight line before you with a potency of 600 for the first enemy, and 25% less for all remaining enemies.\nMaximum Charges: 2\nCan only be executed while under the effect of Darkside."
+    },
+    {
+      "id": 32067,
+      "name": {
+        "en": "Release Grit",
+        "de": "Bruch der Zähigkeit",
+        "fr": "Dissipe Férocité",
+        "ja": "グリットスタンス解除",
+        "cn": "解除深恶痛绝"
+      },
+      "level": 10,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 2,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Cancels the effect of Grit."
+    },
+    {
+      "id": 36926,
+      "name": {
+        "en": "Shadowstride",
+        "de": "Schattenschritt",
+        "fr": "Foulée ténébreuse",
+        "ja": "シャドウストライド",
+        "cn": "暗影步"
+      },
+      "level": 54,
+      "kind": "Ability",
+      "recast": 30,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 8,
+      "group2": 71,
+      "charges": 2,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Rush to a targeted enemy's location.\nAdditional Effect: Increased enmity\nMaximum Charges: 2\nCannot be executed while bound."
+    },
+    {
+      "id": 36927,
+      "name": {
+        "en": "Shadowed Vigil",
+        "de": "Schattenwacht",
+        "fr": "Vigile ténébreux",
+        "ja": "シャドウヴィジル",
+        "cn": "暗影卫"
+      },
+      "level": 92,
+      "kind": "Ability",
+      "recast": 120,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 21,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Reduces damage taken by 40%.\nDuration: 15s\nAdditional Effect: Grants Vigilant\nDuration: 20s\nVigilant Effect: Restores HP when HP falls below 50% or upon effect duration expiration\nCure Potency: 1,200"
+    },
+    {
+      "id": 36928,
+      "name": {
+        "en": "Scarlet Delirium",
+        "de": "Rotes Delirium",
+        "fr": "Delirium écarlate",
+        "ja": "レッドデリリアム",
+        "cn": "血红乱"
+      },
+      "level": 96,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 620.\nAdditional Effect: Restores MP\nCan only be executed while under the effect of Delirium.\n\n※This action cannot be assigned to a hotbar.\n※Bloodspiller changes to Scarlet Delirium while under the effect of Delirium."
+    },
+    {
+      "id": 36929,
+      "name": {
+        "en": "Comeuppance",
+        "de": "Blutrache",
+        "fr": "Punition réciproque",
+        "ja": "カマパンス",
+        "cn": "报应"
+      },
+      "level": 96,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 36928,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 720.\nCombo Action: Scarlet Delirium\nAdditional Effect: Restores MP\nCan only be executed while under the effect of Delirium.\n\n※This action cannot be assigned to a hotbar.\n※Scarlet Delirium changes to Comeuppance when requirements for execution are met."
+    },
+    {
+      "id": 36930,
+      "name": {
+        "en": "Torcleaver",
+        "de": "Torspalter",
+        "fr": "Brise-montagne",
+        "ja": "トアクリーバー",
+        "cn": "戮山"
+      },
+      "level": 96,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 36929,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 820.\nCombo Action: Comeuppance\nAdditional Effect: Restores MP\nCan only be executed while under the effect of Delirium.\n\n※This action cannot be assigned to a hotbar.\n※Comeuppance changes to Torcleaver when requirements for execution are met."
+    },
+    {
+      "id": 36931,
+      "name": {
+        "en": "Impalement",
+        "de": "Blutige Pfählung",
+        "fr": "Empalement sanglant",
+        "ja": "インペイルメント",
+        "cn": "刺穿"
+      },
+      "level": 96,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 300 to all nearby enemies.\nAdditional Effect: Restores MP\nCan only be executed while under the effect of Delirium.\n\n※This action cannot be assigned to a hotbar.\n※Quietus changes to Impalement when requirements for execution are met."
+    },
+    {
+      "id": 36932,
+      "name": {
+        "en": "Disesteem",
+        "de": "Antiheld",
+        "fr": "Sillon de morgue",
+        "ja": "ディセスティーム",
+        "cn": "掠影的蔑视"
+      },
+      "level": 100,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Deals physical damage to all enemies in a straight line before you with a potency of 1,000 for the first enemy, and 25% less for all remaining enemies.\nCan only be executed while Scorn is active."
+    }
+  ],
+  "statuses": [
+    {
+      "id": 751,
+      "name": {
+        "en": "Darkside",
+        "de": "Dunkle Seite",
+        "fr": "Ténèbres intérieures",
+        "ja": "暗黒",
+        "cn": "暗黑"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 752,
+      "name": {
+        "en": "Dark Arts",
+        "de": "Dunkle Künste",
+        "fr": "Arts ténébreux",
+        "ja": "ダークアーツ",
+        "cn": "暗技"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 742,
+      "name": {
+        "en": "Blood Weapon",
+        "de": "Blutwaffe",
+        "fr": "Arme de sang",
+        "ja": "ブラッドウェポン",
+        "cn": "嗜血"
+      },
+      "maxStacks": 5
+    },
+    {
+      "id": 3836,
+      "name": {
+        "en": "Delirium",
+        "de": "Blutdelirium",
+        "fr": "Delirium de sang",
+        "ja": "ブラッドデリリアム",
+        "cn": "血乱"
+      },
+      "maxStacks": 3
+    },
+    {
+      "id": 3837,
+      "name": {
+        "en": "Scorn",
+        "de": "Lied des Antihelden",
+        "fr": "Sillon de morgue préparé",
+        "ja": "ディセスティーム実行可",
+        "cn": "掠影的蔑视预备"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 749,
+      "name": {
+        "en": "Salted Earth",
+        "de": "Salzige Erde",
+        "fr": "Terre salée",
+        "ja": "ソルトアース",
+        "cn": "腐秽大地"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 49,
+      "name": {
+        "en": "Medicated",
+        "de": "Stärkung",
+        "fr": "Médicamenté",
+        "ja": "強化薬",
+        "cn": "强化药"
+      },
+      "maxStacks": 0
+    }
+  ]
+}

@@ -10,6 +10,7 @@ Fight Time Line is a planner for Final Fantasy XIV fights. You lay out the boss'
 - **Learning from a real pull.** Import a fight from FFLogs: you get the boss attacks and every ability your party actually used, with their real timings.
 - **Sharing.** Every plan has its own link. Everyone who opens it sees changes live and can edit with you.
 - **Cheat sheets.** Turn the plan into a table (who presses what on which attack) to keep on a second screen or post in Discord.
+- **Damage rotations.** The [Rotation planner](#rotation) is a page of its own: build a job's opener and loop, and see their damage, statuses and gauges.
 
 ## How the screen is laid out
 

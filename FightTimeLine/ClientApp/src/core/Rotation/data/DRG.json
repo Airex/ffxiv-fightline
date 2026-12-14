@@ -1,0 +1,998 @@
+{
+  "job": "DRG",
+  "version": "a6763f1ad063eb10",
+  "actions": [
+    {
+      "id": 75,
+      "name": {
+        "en": "True Thrust",
+        "de": "Sauberer Stoß",
+        "fr": "Percée véritable",
+        "ja": "トゥルースラスト",
+        "cn": "精准刺"
+      },
+      "level": 1,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 230."
+    },
+    {
+      "id": 78,
+      "name": {
+        "en": "Vorpal Thrust",
+        "de": "Vorpalstoß",
+        "fr": "Percée vorpale",
+        "ja": "ボーパルスラスト",
+        "cn": "贯通刺"
+      },
+      "level": 4,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 75,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 130.\nCombo Action: True Thrust or Raiden Thrust\nCombo Potency: 280"
+    },
+    {
+      "id": 83,
+      "name": {
+        "en": "Life Surge",
+        "de": "Vitalwallung",
+        "fr": "Souffle de vie",
+        "ja": "ライフサージ",
+        "cn": "龙剑"
+      },
+      "level": 6,
+      "kind": "Ability",
+      "recast": 40,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 15,
+      "group2": 71,
+      "charges": 2,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Ensures critical damage for first weaponskill used while Life Surge is active.\nDuration: 5s\nIncreases damage dealt when under an effect that raises critical hit rate.\nEffect cannot be applied to damage over time.\nAdditional Effect: Absorbs a portion of damage dealt as HP\nMaximum Charges: 2"
+    },
+    {
+      "id": 84,
+      "name": {
+        "en": "Full Thrust",
+        "de": "Ungebremster Stoß",
+        "fr": "Percée totale",
+        "ja": "フルスラスト",
+        "cn": "直刺"
+      },
+      "level": 26,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 78,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 100.\nCombo Action: Vorpal Thrust\nCombo Potency: 380"
+    },
+    {
+      "id": 85,
+      "name": {
+        "en": "Lance Charge",
+        "de": "Lanzenschärfung",
+        "fr": "Lance acérée",
+        "ja": "ランスチャージ",
+        "cn": "猛枪"
+      },
+      "level": 30,
+      "kind": "Ability",
+      "recast": 60,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 10,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Increases damage dealt by 10%.\nDuration: 20s"
+    },
+    {
+      "id": 86,
+      "name": {
+        "en": "Doom Spike",
+        "de": "Schicksalsdorn",
+        "fr": "Pointe du destin",
+        "ja": "ドゥームスパイク",
+        "cn": "死天枪"
+      },
+      "level": 40,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 110 to all enemies in a straight line before you."
+    },
+    {
+      "id": 87,
+      "name": {
+        "en": "Disembowel",
+        "de": "Drachengriff",
+        "fr": "Éventration",
+        "ja": "ディセムボウル",
+        "cn": "开膛枪"
+      },
+      "level": 18,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 75,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 140.\nCombo Action: True Thrust or Raiden Thrust\nCombo Potency: 250\nCombo Bonus: Grants Power Surge\nPower Surge Effect: Increases damage dealt by 10%\nDuration: 30s"
+    },
+    {
+      "id": 88,
+      "name": {
+        "en": "Chaos Thrust",
+        "de": "Chaotischer Tjost",
+        "fr": "Percée chaotique",
+        "ja": "桜華狂咲",
+        "cn": "樱花怒放"
+      },
+      "level": 50,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 87,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 100.\n140 when executed from a target's rear.\nCombo Action: Disembowel\nCombo Potency: 220\nRear Combo Potency: 260\nCombo Bonus: Damage over time\nPotency: 40\nDuration: 24s"
+    },
+    {
+      "id": 90,
+      "name": {
+        "en": "Piercing Talon",
+        "de": "Reißende Klauen",
+        "fr": "Griffe perçante",
+        "ja": "ピアシングタロン",
+        "cn": "贯穿尖"
+      },
+      "level": 15,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers a ranged attack with a potency of 200.\nEnhanced Piercing Talon Potency: 350"
+    },
+    {
+      "id": 92,
+      "name": {
+        "en": "Jump",
+        "de": "Sprung",
+        "fr": "Saut",
+        "ja": "ジャンプ",
+        "cn": "跳跃"
+      },
+      "level": 30,
+      "kind": "Ability",
+      "recast": 30,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 8,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers a jumping attack with a potency of 320. Returns you to your original position after the attack is made.\nAdditional Effect: Grants Dive Ready\nDuration: 15s"
+    },
+    {
+      "id": 94,
+      "name": {
+        "en": "Elusive Jump",
+        "de": "Ausweichsprung",
+        "fr": "Saut insaisissable",
+        "ja": "イルーシブジャンプ",
+        "cn": "回避跳跃"
+      },
+      "level": 35,
+      "kind": "Ability",
+      "recast": 30,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 6,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Executes a jump to a location 15 yalms behind you.\nAdditional Effect: Grants Enhanced Piercing Talon\nDuration: 15s\nCannot be executed while bound."
+    },
+    {
+      "id": 96,
+      "name": {
+        "en": "Dragonfire Dive",
+        "de": "Wyrmodem",
+        "fr": "Piqué du dragon",
+        "ja": "ドラゴンダイブ",
+        "cn": "龙炎冲"
+      },
+      "level": 50,
+      "kind": "Ability",
+      "recast": 120,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 21,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers a jumping fire-based attack to target and all enemies nearby it with a potency of 500 for the first enemy, and 50% less for all remaining enemies.\nAdditional Effect: Grants Dragon's Flight\nDuration: 30s\nCannot be executed while bound."
+    },
+    {
+      "id": 3554,
+      "name": {
+        "en": "Fang and Claw",
+        "de": "Fang und Klaue",
+        "fr": "Croc-et-griffe",
+        "ja": "竜牙竜爪",
+        "cn": "龙牙龙爪"
+      },
+      "level": 56,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 84,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 140.\n180 when executed from a target's flank.\nCombo Action: Heavens' Thrust\nCombo Potency: 300\nFlank Combo Potency: 340"
+    },
+    {
+      "id": 3555,
+      "name": {
+        "en": "Geirskogul",
+        "de": "Geirskogul",
+        "fr": "Geirskögul",
+        "ja": "ゲイルスコグル",
+        "cn": "武神枪"
+      },
+      "level": 60,
+      "kind": "Ability",
+      "recast": 60,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 11,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack to all enemies in a straight line before you with a potency of 280 for the first enemy, and 50% less for all remaining enemies.\nAdditional Effect: Grants Life of the Dragon\nLife of the Dragon Effect: Increases damage dealt by 15%\nDuration: 20s\nAdditional Effect: Grants Nastrond Ready\nDuration: 20s"
+    },
+    {
+      "id": 3556,
+      "name": {
+        "en": "Wheeling Thrust",
+        "de": "Fächerstoß",
+        "fr": "Percée tournante",
+        "ja": "竜尾大車輪",
+        "cn": "龙尾大回旋"
+      },
+      "level": 58,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 88,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 140.\n180 when executed from a target's rear.\nCombo Action: Chaotic Spring\nCombo Potency: 300\nRear Combo Potency: 340"
+    },
+    {
+      "id": 3557,
+      "name": {
+        "en": "Battle Litany",
+        "de": "Litanei der Schlacht",
+        "fr": "Litanie combattante",
+        "ja": "バトルリタニー",
+        "cn": "战斗连祷"
+      },
+      "level": 52,
+      "kind": "Ability",
+      "recast": 120,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 22,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Increases critical hit rate of self and nearby party members by 10%.\nDuration: 20s"
+    },
+    {
+      "id": 7397,
+      "name": {
+        "en": "Sonic Thrust",
+        "de": "Schallspitze",
+        "fr": "Percée sonique",
+        "ja": "ソニックスラスト",
+        "cn": "音速刺"
+      },
+      "level": 62,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 86,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 100 to all enemies in a straight line before you.\nCombo Action: Doom Spike or Draconian Fury\nCombo Potency: 120\nCombo Bonus: Grants Power Surge\nPower Surge Effect: Increases damage dealt by 10%\nDuration: 30s"
+    },
+    {
+      "id": 7399,
+      "name": {
+        "en": "Mirage Dive",
+        "de": "Illusionssprung",
+        "fr": "Piqué mirage",
+        "ja": "ミラージュダイブ",
+        "cn": "幻象冲"
+      },
+      "level": 68,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 1,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 380.\nCan only be executed when Dive Ready."
+    },
+    {
+      "id": 7400,
+      "name": {
+        "en": "Nastrond",
+        "de": "Nastrond",
+        "fr": "Naströnd",
+        "ja": "ナーストレンド",
+        "cn": "死者之岸"
+      },
+      "level": 70,
+      "kind": "Ability",
+      "recast": 2,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 4,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack to all enemies in a straight line before you with a potency of 720 for the first enemy, and 50% less for all remaining enemies.\nCan only be executed while Nastrond Ready."
+    },
+    {
+      "id": 7541,
+      "name": {
+        "en": "Second Wind",
+        "de": "Chakra",
+        "fr": "Second souffle",
+        "ja": "内丹",
+        "cn": "内丹"
+      },
+      "level": 8,
+      "kind": "Ability",
+      "recast": 120,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 50,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Instantly restores own HP.\nCure Potency: 800"
+    },
+    {
+      "id": 7542,
+      "name": {
+        "en": "Bloodbath",
+        "de": "Blutbad",
+        "fr": "Bain de sang",
+        "ja": "ブラッドバス",
+        "cn": "浴血"
+      },
+      "level": 12,
+      "kind": "Ability",
+      "recast": 90,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 47,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Converts a portion of physical damage dealt into HP.\nDuration: 20s"
+    },
+    {
+      "id": 7546,
+      "name": {
+        "en": "True North",
+        "de": "Neuausrichtung",
+        "fr": "Vrai Nord",
+        "ja": "トゥルーノース",
+        "cn": "真北"
+      },
+      "level": 50,
+      "kind": "Ability",
+      "recast": 45,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 46,
+      "group2": 51,
+      "charges": 2,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Nullifies all action direction requirements.\nDuration: 10s\nMaximum Charges: 2"
+    },
+    {
+      "id": 7548,
+      "name": {
+        "en": "Arm's Length",
+        "de": "Abtausch",
+        "fr": "Portée de bras",
+        "ja": "アームズレングス",
+        "cn": "亲疏自行"
+      },
+      "level": 32,
+      "kind": "Ability",
+      "recast": 120,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 49,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Nullifies most knockback and draw-in effects.\nDuration: 6s\nAdditional Effect: When you are struck by a physical attack, the striker will be afflicted with Slow +20%\nDuration: 15s"
+    },
+    {
+      "id": 7549,
+      "name": {
+        "en": "Feint",
+        "de": "Zermürben",
+        "fr": "Restreinte",
+        "ja": "牽制",
+        "cn": "牵制"
+      },
+      "level": 22,
+      "kind": "Ability",
+      "recast": 90,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 48,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Lowers target's physical damage dealt by 10% and magic damage dealt by 5%.\nDuration: 15s"
+    },
+    {
+      "id": 7863,
+      "name": {
+        "en": "Leg Sweep",
+        "de": "Stolperfalle",
+        "fr": "Fauchage de jambe",
+        "ja": "レッグスウィープ",
+        "cn": "扫腿"
+      },
+      "level": 10,
+      "kind": "Ability",
+      "recast": 40,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 44,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Stuns target.\nDuration: 3s"
+    },
+    {
+      "id": 16477,
+      "name": {
+        "en": "Coerthan Torment",
+        "de": "Coerthische Folter",
+        "fr": "Tourment du Coerthas",
+        "ja": "クルザントーメント",
+        "cn": "山境酷刑"
+      },
+      "level": 72,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 7397,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 100 to all enemies in a straight line before you.\nCombo Action: Sonic Thrust\nCombo Potency: 150\nCombo Bonus: Grants Draconian Fire\nDuration: 30s"
+    },
+    {
+      "id": 16478,
+      "name": {
+        "en": "High Jump",
+        "de": "Hochsprung",
+        "fr": "Grand saut",
+        "ja": "ハイジャンプ",
+        "cn": "高跳"
+      },
+      "level": 74,
+      "kind": "Ability",
+      "recast": 30,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 8,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers a jumping attack with a potency of 400. Returns you to your original position after the attack is made.\nAdditional Effect: Grants Dive Ready\nDuration: 15s"
+    },
+    {
+      "id": 16479,
+      "name": {
+        "en": "Raiden Thrust",
+        "de": "Überfallsstoß",
+        "fr": "Percée Raiden",
+        "ja": "竜眼雷電",
+        "cn": "龙眼雷电"
+      },
+      "level": 76,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 320.\nAdditional Effect: Sharpens the Firstminds' Focus by 1\nCan only be executed while under the effect of Draconian Fire.\n\n※This action cannot be assigned to a hotbar.\n※True Thrust changes to Raiden Thrust when requirements for execution are met. "
+    },
+    {
+      "id": 16480,
+      "name": {
+        "en": "Stardiver",
+        "de": "Sternensturz",
+        "fr": "Plongeon céleste",
+        "ja": "スターダイバー",
+        "cn": "坠星冲"
+      },
+      "level": 80,
+      "kind": "Ability",
+      "recast": 30,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 7,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers a jumping fire-based attack to target and all enemies nearby it with a potency of 840 for the first enemy, and 40% less for all remaining enemies.\nAdditional Effect: Grants Starcross Ready\nDuration: 20s\nEffect ends when Life of the Dragon expires.\nCan only be executed while under the effect of Life of the Dragon.\nCannot be executed while bound."
+    },
+    {
+      "id": 25770,
+      "name": {
+        "en": "Draconian Fury",
+        "de": "Groll des Drachen",
+        "fr": "Fureur du dragon",
+        "ja": "竜眼蒼穹",
+        "cn": "龙眼苍穹"
+      },
+      "level": 82,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 130 to all enemies in a straight line before you.\nAdditional Effect: Sharpens the Firstminds' Focus by 1\nCan only be executed while under the effect of Draconian Fire.\n\n※This action cannot be assigned to a hotbar.\n※Doom Spike changes to Draconian Fury when requirements for execution are met. "
+    },
+    {
+      "id": 25771,
+      "name": {
+        "en": "Heavens' Thrust",
+        "de": "Himmelsstoß",
+        "fr": "Percée céleste",
+        "ja": "ヘヴンスラスト",
+        "cn": "苍穹刺"
+      },
+      "level": 86,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 78,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 160.\nCombo Action: Lance Barrage\nCombo Potency: 460"
+    },
+    {
+      "id": 25772,
+      "name": {
+        "en": "Chaotic Spring",
+        "de": "Chaotischer Sturm",
+        "fr": "Floraison chaotique",
+        "ja": "桜華繚乱",
+        "cn": "樱花缭乱"
+      },
+      "level": 86,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 87,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 140.\n180 when executed from a target's rear.\nCombo Action: Spiral Blow\nCombo Potency: 300\nRear Combo Potency: 340\nCombo Bonus: Damage over time\nPotency: 45\nDuration: 24s"
+    },
+    {
+      "id": 25773,
+      "name": {
+        "en": "Wyrmwind Thrust",
+        "de": "Zwillingswyrm",
+        "fr": "Percée des dragons anciens",
+        "ja": "天竜点睛",
+        "cn": "天龙点睛"
+      },
+      "level": 90,
+      "kind": "Ability",
+      "recast": 10,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 5,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack to all enemies in a straight line before you with a potency of 440 for the first enemy, and 50% less for all remaining enemies.\nFirstminds' Focus Cost: 2"
+    },
+    {
+      "id": 36951,
+      "name": {
+        "en": "Winged Glide",
+        "de": "Gleitflügel",
+        "fr": "Glissade aérienne",
+        "ja": "ウィンググライド",
+        "cn": "龙翼滑翔"
+      },
+      "level": 45,
+      "kind": "Ability",
+      "recast": 60,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 20,
+      "group2": 72,
+      "charges": 2,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Rush to a targeted enemy's location.\nMaximum Charges: 2\nCannot be executed while bound."
+    },
+    {
+      "id": 36952,
+      "name": {
+        "en": "Drakesbane",
+        "de": "Drachenhort",
+        "fr": "Fléau du dragon",
+        "ja": "雲蒸竜変",
+        "cn": "云蒸龙变"
+      },
+      "level": 64,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 3554,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 460.\nCombo Action: Wheeling Thrust or Fang and Claw\nCombo Bonus: Grants Draconian Fire\nDuration: 30s\nCan only be executed after successfully landing Wheeling Thrust or Fang and Claw as a combo action.\n\n※This action cannot be assigned to a hotbar.\n※Wheeling Thrust and Fang and Claw change to Drakesbane when requirements for execution are met. "
+    },
+    {
+      "id": 36953,
+      "name": {
+        "en": "Rise of the Dragon",
+        "de": "Steigender Drache",
+        "fr": "Envol du dragon",
+        "ja": "ドラゴンライズ",
+        "cn": "龙炎升"
+      },
+      "level": 92,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 2,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Deals physical damage to target and all enemies nearby it with a potency of 550 for the first enemy, and 50% less for all remaining enemies.\nCan only be executed while under the effect of Dragon's Flight."
+    },
+    {
+      "id": 36954,
+      "name": {
+        "en": "Lance Barrage",
+        "de": "Sperrstoß",
+        "fr": "Percée barrage",
+        "ja": "スラストラッシュ",
+        "cn": "前冲刺"
+      },
+      "level": 96,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 75,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 130.\nCombo Action: True Thrust or Raiden Thrust\nCombo Potency: 340"
+    },
+    {
+      "id": 36955,
+      "name": {
+        "en": "Spiral Blow",
+        "de": "Spiralhieb",
+        "fr": "Vrille explosive",
+        "ja": "スパイラルブロウ",
+        "cn": "螺旋击"
+      },
+      "level": 96,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 75,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 140.\nCombo Action: True Thrust or Raiden Thrust\nCombo Potency: 300\nCombo Bonus: Grants Power Surge\nPower Surge Effect: Increases damage dealt by 10%\nDuration: 30s"
+    },
+    {
+      "id": 36956,
+      "name": {
+        "en": "Starcross",
+        "de": "Sternenkreuz",
+        "fr": "Traversée céleste",
+        "ja": "スタークロッサー",
+        "cn": "渡星冲"
+      },
+      "level": 100,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 3,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Deals physical damage to target and all enemies nearby it with a potency of 1,000 for the first enemy, and 40% less for all remaining enemies.\nCan only be executed while under the effect of Starcross Ready."
+    }
+  ],
+  "statuses": [
+    {
+      "id": 2720,
+      "name": {
+        "en": "Power Surge",
+        "de": "Drachenklaue",
+        "fr": "Souffle de puissance",
+        "ja": "竜槍",
+        "cn": "龙枪"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 1864,
+      "name": {
+        "en": "Lance Charge",
+        "de": "Lanzenschärfung",
+        "fr": "Lance acérée",
+        "ja": "ランスチャージ",
+        "cn": "猛枪"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 786,
+      "name": {
+        "en": "Battle Litany",
+        "de": "Litanei der Schlacht",
+        "fr": "Litanie combattante",
+        "ja": "バトルリタニー",
+        "cn": "战斗连祷"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 3177,
+      "name": {
+        "en": "Life of the Dragon",
+        "de": "Drachengeist",
+        "fr": "Vie du dragon",
+        "ja": "紅の竜血",
+        "cn": "红莲龙血"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 116,
+      "name": {
+        "en": "Life Surge",
+        "de": "Vitalwallung",
+        "fr": "Souffle de vie",
+        "ja": "ライフサージ",
+        "cn": "龙剑"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 1243,
+      "name": {
+        "en": "Dive Ready",
+        "de": "Sprungbereit",
+        "fr": "Piqué mirage préparé",
+        "ja": "ミラージュダイブ実行可",
+        "cn": "幻象冲预备"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 3845,
+      "name": {
+        "en": "Dragon's Flight",
+        "de": "Aufstiegsbereit",
+        "fr": "Envol du dragon préparé",
+        "ja": "ドラゴンライズ実行可",
+        "cn": "龙炎升预备"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 3844,
+      "name": {
+        "en": "Nastrond Ready",
+        "de": "Zielgerichtet",
+        "fr": "Naströnd préparé",
+        "ja": "ナーストレンド実行可",
+        "cn": "死者之岸预备"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 3846,
+      "name": {
+        "en": "Starcross Ready",
+        "de": "Sternenkreuz",
+        "fr": "Traversée céleste préparée",
+        "ja": "スタークロッサー実行可",
+        "cn": "渡星冲预备"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 1863,
+      "name": {
+        "en": "Draconian Fire",
+        "de": "Zornesfeuer",
+        "fr": "Feu des dragons",
+        "ja": "竜眼",
+        "cn": "龙眼"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 1870,
+      "name": {
+        "en": "Enhanced Piercing Talon",
+        "de": "Reißende Klauen",
+        "fr": "Griffe perçante améliorée",
+        "ja": "ピアシングタロン効果アップ",
+        "cn": "贯穿尖效果提高"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 49,
+      "name": {
+        "en": "Medicated",
+        "de": "Stärkung",
+        "fr": "Médicamenté",
+        "ja": "強化薬",
+        "cn": "强化药"
+      },
+      "maxStacks": 0
+    }
+  ]
+}

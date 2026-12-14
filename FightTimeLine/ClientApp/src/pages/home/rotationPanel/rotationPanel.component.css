@@ -1,0 +1,247 @@
+/*
+  The rotation planner's column on the home page, in the planner's own violet (--rotation-accent,
+  styles.css). The home page's tokens (--ink, --surface, --line, --display, …) come from the
+  home host this panel sits in.
+*/
+:host {
+  display: block;
+  min-width: 0;
+}
+
+/* the heading of the column, in line with "Start a plan" beside it */
+.rn-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 36px;
+  margin-bottom: 12px;
+}
+
+.rn-mark {
+  width: 22px;
+  height: 22px;
+}
+
+.rn-name {
+  margin: 0;
+  font-family: var(--display);
+  font-stretch: 87.5%;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.rn-new {
+  padding: 1px 7px;
+  border-radius: 9px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: var(--rotation-accent);
+  color: var(--rotation-accent-ink);
+}
+
+.rn-card {
+  /* the card's own colour: the home surface with a little of the planner's violet */
+  --rn-tint: color-mix(in srgb, var(--rotation-accent) 7%, var(--surface));
+  /* the veil over the picture: how much of the card's colour lies on it */
+  --rn-veil: color-mix(in srgb, var(--rn-tint) 76%, transparent);
+  /* room at the top where the picture shows with nothing on it */
+  padding: 14px 14px 14px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--rotation-accent) 28%, var(--line));
+  /* the picture at the top, as wide as the card, fading into the card's colour below it */
+  background:
+    linear-gradient(to bottom, var(--rn-veil) 0, var(--rn-veil) 64px, var(--rn-tint) 132px),
+    url("/assets/images/home/rotation-planner.webp") top center / 100% auto no-repeat,
+    var(--rn-tint);
+}
+
+/* the picture is dark: on the dark card more of it can show */
+:host-context(body.dark) .rn-card {
+  --rn-veil: color-mix(in srgb, var(--rn-tint) 55%, transparent);
+}
+
+.rn-desc {
+  margin: 0 0 10px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+/*
+  The look of the Start a plan buttons beside it (.action and .action-primary in
+  home.component.css), in the planner's violet: the main button of its column.
+*/
+.rn-open {
+  --accent: var(--rotation-accent);
+
+  position: relative;
+  display: flex;
+  align-items: center;
+  /* a little tighter than .action: the French text is 148px at 15px and the column is narrow */
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--ink);
+  background: linear-gradient(
+    110deg,
+    color-mix(in srgb, var(--accent) 24%, var(--action-base)),
+    var(--action-base)
+  );
+  border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
+  transition: border-color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+}
+
+/* the lit strip on the left edge */
+.rn-open::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent);
+}
+
+.rn-open:hover {
+  color: var(--ink);
+  border-color: var(--accent);
+  transform: translateX(3px);
+  box-shadow: 0 0 20px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.rn-open > .anticon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  font-size: 18px;
+  color: var(--rotation-accent-ink);
+  background: var(--accent);
+  border: 1px solid var(--accent);
+}
+
+.rn-open-name {
+  flex: 1;
+  min-width: 0;
+}
+
+/* as on the home page's actions; home's own rule for kbd does not reach this component */
+kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  font-family: var(--display);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-soft);
+  background: var(--surface-sunk);
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+}
+
+.rn-label {
+  margin: 14px 0 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.rn-jobs,
+.rn-recent {
+  display: grid;
+  /* not wider than the card: a long name is cut, the time stays in sight */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+
+.rn-group {
+  display: flex;
+  gap: 4px;
+}
+
+.rn-job {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink);
+  transition: border-color 0.15s, transform 0.15s;
+}
+
+.rn-job:hover {
+  border-color: var(--rotation-accent);
+  color: var(--ink);
+  transform: translateY(-1px);
+}
+
+.rn-rotation {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 10px 0 6px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 13px;
+  transition: border-color 0.15s;
+}
+
+.rn-rotation:hover {
+  border-color: var(--rotation-accent);
+  color: var(--ink);
+}
+
+.rn-rotation img,
+.rn-rotation time {
+  flex: none;
+}
+
+.rn-rotation-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rn-rotation time {
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.rn-open:focus-visible,
+.rn-job:focus-visible,
+.rn-rotation:focus-visible {
+  outline: 2px solid var(--rotation-accent);
+  outline-offset: 2px;
+}
+
+@media (hover: none) {
+  kbd { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rn-open, .rn-job, .rn-rotation { transition: none; }
+  .rn-open:hover, .rn-job:hover { transform: none; }
+}

@@ -1,0 +1,1244 @@
+{
+  "job": "PCT",
+  "version": "a6763f1ad063eb10",
+  "actions": [
+    {
+      "id": 7559,
+      "name": {
+        "en": "Surecast",
+        "de": "Unbeirrbarkeit",
+        "fr": "Stoïcisme",
+        "ja": "堅実魔",
+        "cn": "沉稳咏唱"
+      },
+      "level": 44,
+      "kind": "Ability",
+      "recast": 120,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 49,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Spells can be cast without interruption.\nAdditional Effect: Nullifies most knockback and draw-in effects\nDuration: 6s"
+    },
+    {
+      "id": 7560,
+      "name": {
+        "en": "Addle",
+        "de": "Stumpfsinn",
+        "fr": "Embrouillement",
+        "ja": "アドル",
+        "cn": "昏乱"
+      },
+      "level": 8,
+      "kind": "Ability",
+      "recast": 90,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 47,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Lowers target's physical damage dealt by 5% and magic damage dealt by 10%.\nDuration: 15s"
+    },
+    {
+      "id": 7561,
+      "name": {
+        "en": "Swiftcast",
+        "de": "Spontaneität",
+        "fr": "Magie prompte",
+        "ja": "迅速魔",
+        "cn": "即刻咏唱"
+      },
+      "level": 18,
+      "kind": "Ability",
+      "recast": 60,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 44,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Next spell is cast immediately.\nDuration: 10s"
+    },
+    {
+      "id": 7562,
+      "name": {
+        "en": "Lucid Dreaming",
+        "de": "Klartraum",
+        "fr": "Rêve lucide",
+        "ja": "ルーシッドドリーム",
+        "cn": "醒梦"
+      },
+      "level": 14,
+      "kind": "Ability",
+      "recast": 60,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 45,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Gradually restores own MP.\nPotency: 55\nDuration: 21s"
+    },
+    {
+      "id": 25880,
+      "name": {
+        "en": "Sleep",
+        "de": "Schlaf",
+        "fr": "Sommeil",
+        "ja": "スリプル",
+        "cn": "催眠"
+      },
+      "level": 10,
+      "kind": "Spell",
+      "recast": 2.5,
+      "cast": 2.5,
+      "mp": 800,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": true,
+      "description": "Puts target and all nearby enemies to sleep.\nDuration: 30s\nCancels auto-attack upon execution."
+    },
+    {
+      "id": 34650,
+      "name": {
+        "en": "Fire in Red",
+        "de": "Feuer in Rot",
+        "fr": "Feu en rouge",
+        "ja": "レッドファイア",
+        "cn": "火炎之红"
+      },
+      "level": 1,
+      "kind": "Spell",
+      "recast": 2.5,
+      "cast": 1.5,
+      "mp": 300,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Deals fire damage with a potency of 490.\nAdditional Effect: Grants Aetherhues\nDuration: 30s\nCannot be executed while under the effect of Subtractive Palette.\nWhen standing within the bounds of Starry Muse, consumes a stack of Hyperphantasia if available."
+    },
+    {
+      "id": 34651,
+      "name": {
+        "en": "Aero in Green",
+        "de": "Wind in Grün",
+        "fr": "Vent en vert",
+        "ja": "グリーンエアロ",
+        "cn": "疾风之绿"
+      },
+      "level": 5,
+      "kind": "Spell",
+      "recast": 2.5,
+      "cast": 1.5,
+      "mp": 300,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Deals wind damage with a potency of 530.\nAdditional Effect: Grants Aetherhues II\nDuration: 30s\nCan only be executed while under the effect of Aetherhues and not under the effect of Subtractive Palette. \nWhen standing within the bounds of Starry Muse, consumes a stack of Hyperphantasia if available.\n\n※This action cannot be assigned to a hotbar.\n※Fire in Red changes to Aero in Green when requirements for execution are met."
+    },
+    {
+      "id": 34652,
+      "name": {
+        "en": "Water in Blue",
+        "de": "Aqua in Blau",
+        "fr": "Eau en bleu",
+        "ja": "ブルーウォータ",
+        "cn": "流水之蓝"
+      },
+      "level": 15,
+      "kind": "Spell",
+      "recast": 2.5,
+      "cast": 1.5,
+      "mp": 300,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Deals water damage with a potency of 570.\nAdditional Effect: Increases Palette Gauge by 25\nAdditional Effect: Grants White Paint\nMaximum Stacks: 5\nCan only be executed while under the effect of Aetherhues II and not under the effect of Subtractive Palette.\nWhen standing within the bounds of Starry Muse, consumes a stack of Hyperphantasia if available.\n\n※This action cannot be assigned to a hotbar.\n※Aero in Green changes to Water in Blue when requirements for execution are met."
+    },
+    {
+      "id": 34653,
+      "name": {
+        "en": "Blizzard in Cyan",
+        "de": "Eis in Cyan",
+        "fr": "Glace en cyan",
+        "ja": "シアンブリザド",
+        "cn": "冰结之蓝青"
+      },
+      "level": 60,
+      "kind": "Spell",
+      "recast": 3.3,
+      "cast": 2.3,
+      "mp": 400,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Deals ice damage with a potency of 860.\nAdditional Effect: Grants Aetherhues\nDuration: 30s\nCan only be executed while under the effect of Subtractive Palette.\nWhen standing within the bounds of Starry Muse, consumes a stack of Hyperphantasia if available.\nThis action does not share a recast timer with any other actions. Upon execution, the recast timer for this action will be applied to all other weaponskills and magic actions."
+    },
+    {
+      "id": 34654,
+      "name": {
+        "en": "Stone in Yellow",
+        "de": "Stein in Gelb",
+        "fr": "Terre en jaune",
+        "ja": "イエローストーン",
+        "cn": "飞石之纯黄"
+      },
+      "level": 60,
+      "kind": "Spell",
+      "recast": 3.3,
+      "cast": 2.3,
+      "mp": 400,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Deals earth damage with a potency of 900.\nAdditional Effect: Grants Aetherhues II\nDuration: 30s\nCan only be executed while under the effect of Aetherhues and Subtractive Palette.\nWhen standing within the bounds of Starry Muse, consumes a stack of Hyperphantasia if available.\nThis action does not share a recast timer with any other actions. Upon execution, the recast timer for this action will be applied to all other weaponskills and magic actions.\n\n※This action cannot be assigned to a hotbar.\n※Blizzard in Cyan changes to Stone in Yellow when requirements for execution are met."
+    },
+    {
+      "id": 34655,
+      "name": {
+        "en": "Thunder in Magenta",
+        "de": "Blitz in Magenta",
+        "fr": "Foudre en magenta",
+        "ja": "マゼンタサンダー",
+        "cn": "闪雷之品红"
+      },
+      "level": 60,
+      "kind": "Spell",
+      "recast": 3.3,
+      "cast": 2.3,
+      "mp": 400,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Deals lightning damage with a potency of 940.\nAdditional Effect: Grants White Paint\nMaximum Stacks: 5\nCan only be executed while under the effect of Aetherhues II and Subtractive Palette.\nWhen standing within the bounds of Starry Muse, consumes a stack of Hyperphantasia if available.\nThis action does not share a recast timer with any other actions. Upon execution, the recast timer for this action will be applied to all other weaponskills and magic actions.\n\n※This action cannot be assigned to a hotbar.\n※Stone in Yellow changes to Thunder in Magenta when requirements for execution are met."
+    },
+    {
+      "id": 34656,
+      "name": {
+        "en": "Fire II in Red",
+        "de": "Feura in Rot",
+        "fr": "Extra Feu en rouge",
+        "ja": "レッドファイラ",
+        "cn": "烈炎之红"
+      },
+      "level": 25,
+      "kind": "Spell",
+      "recast": 2.5,
+      "cast": 1.5,
+      "mp": 300,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Deals fire damage with a potency of 180 to target and all enemies nearby it.\nAdditional Effect: Grants Aetherhues\nDuration: 30s\nCannot be executed while under the effect of Subtractive Palette.\nWhen standing within the bounds of Starry Muse, consumes a stack of Hyperphantasia if available."
+    },
+    {
+      "id": 34657,
+      "name": {
+        "en": "Aero II in Green",
+        "de": "Windra in Grün",
+        "fr": "Extra Vent en vert",
+        "ja": "グリーンエアロラ",
+        "cn": "烈风之绿"
+      },
+      "level": 35,
+      "kind": "Spell",
+      "recast": 2.5,
+      "cast": 1.5,
+      "mp": 300,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Deals wind damage with a potency of 200 to target and all enemies nearby it.\nAdditional Effect: Grants Aetherhues II\nDuration: 30s\nCan only be executed while under the effect of Aetherhues and not under the effect of Subtractive Palette. \nWhen standing within the bounds of Starry Muse, consumes a stack of Hyperphantasia if available.\n\n※This action cannot be assigned to a hotbar.\n※Fire II in Red changes to Aero II in Green when requirements for execution are met."
+    },
+    {
+      "id": 34658,
+      "name": {
+        "en": "Water II in Blue",
+        "de": "Aquara in Blau",
+        "fr": "Extra Eau en bleu",
+        "ja": "ブルーウォタラ",
+        "cn": "激水之蓝"
+      },
+      "level": 45,
+      "kind": "Spell",
+      "recast": 2.5,
+      "cast": 1.5,
+      "mp": 300,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Deals water damage with a potency of 220 to target and all enemies nearby it.\nAdditional Effect: Increases Palette Gauge by 25\nAdditional Effect: Grants White Paint\nMaximum Stacks: 5\nCan only be executed while under the effect of Aetherhues II and not under the effect of Subtractive Palette.\nWhen standing within the bounds of Starry Muse, consumes a stack of Hyperphantasia if available.\n\n※This action cannot be assigned to a hotbar.\n※Aero II in Green changes to Water II in Blue when requirements for execution are met."
+    },
+    {
+      "id": 34659,
+      "name": {
+        "en": "Blizzard II in Cyan",
+        "de": "Eisra in Cyan",
+        "fr": "Extra Glace en cyan",
+        "ja": "シアンブリザラ",
+        "cn": "冰冻之蓝青"
+      },
+      "level": 60,
+      "kind": "Spell",
+      "recast": 3.3,
+      "cast": 2.3,
+      "mp": 400,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Deals ice damage with a potency of 360 to target and all enemies nearby it.\nAdditional Effect: Grants Aetherhues\nDuration: 30s\nCan only be executed while under the effect of Subtractive Palette.\nWhen standing within the bounds of Starry Muse, consumes a stack of Hyperphantasia if available.\nThis action does not share a recast timer with any other actions. Upon execution, the recast timer for this action will be applied to all other weaponskills and magic actions."
+    },
+    {
+      "id": 34660,
+      "name": {
+        "en": "Stone II in Yellow",
+        "de": "Steinra in Gelb",
+        "fr": "Extra Terre en jaune",
+        "ja": "イエローストンラ",
+        "cn": "坚石之纯黄"
+      },
+      "level": 60,
+      "kind": "Spell",
+      "recast": 3.3,
+      "cast": 2.3,
+      "mp": 400,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Deals earth damage with a potency of 380 to target and all enemies nearby it.\nAdditional Effect: Grants Aetherhues II\nDuration: 30s\nCan only be executed while under the effect of Aetherhues and Subtractive Palette.\nWhen standing within the bounds of Starry Muse, consumes a stack of Hyperphantasia if available.\nThis action does not share a recast timer with any other actions. Upon execution, the recast timer for this action will be applied to all other weaponskills and magic actions.\n\n※This action cannot be assigned to a hotbar.\n※Blizzard II in Cyan changes to Stone II in Yellow when requirements for execution are met."
+    },
+    {
+      "id": 34661,
+      "name": {
+        "en": "Thunder II in Magenta",
+        "de": "Blitzra in Magenta",
+        "fr": "Extra Foudre en magenta",
+        "ja": "マゼンタサンダラ",
+        "cn": "震雷之品红"
+      },
+      "level": 60,
+      "kind": "Spell",
+      "recast": 3.3,
+      "cast": 2.3,
+      "mp": 400,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Deals lightning damage with a potency of 400 to target and all enemies nearby it.\nAdditional Effect: Grants White Paint\nMaximum Stacks: 5\nCan only be executed while under the effect of Aetherhues II and Subtractive Palette.\nWhen standing within the bounds of Starry Muse, consumes a stack of Hyperphantasia if available.\nThis action does not share a recast timer with any other actions. Upon execution, the recast timer for this action will be applied to all other weaponskills and magic actions.\n\n※This action cannot be assigned to a hotbar.\n※Stone II in Yellow changes to Thunder II in Magenta when requirements for execution are met."
+    },
+    {
+      "id": 34662,
+      "name": {
+        "en": "Holy in White",
+        "de": "Sanctus in Weiß",
+        "fr": "Miracle en blanc",
+        "ja": "ホワイトホーリー",
+        "cn": "神圣之白"
+      },
+      "level": 80,
+      "kind": "Spell",
+      "recast": 2.5,
+      "cast": 0,
+      "mp": 300,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Deals unaspected damage to target and all enemies nearby it with a potency of 570 for the first enemy, and 65% less for all remaining enemies.\nCan only be executed while under the effect of White Paint.\nCannot be executed while under the effect of Monochrome Tones.\nWhite Paint Cost: 1\nWhen standing within the bounds of Starry Muse, consumes a stack of Hyperphantasia if available."
+    },
+    {
+      "id": 34663,
+      "name": {
+        "en": "Comet in Black",
+        "de": "Komet in Schwarz",
+        "fr": "Comète en noir",
+        "ja": "ブラックコメット",
+        "cn": "彗星之黑"
+      },
+      "level": 90,
+      "kind": "Spell",
+      "recast": 3.3,
+      "cast": 0,
+      "mp": 400,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Deals unaspected damage to target and all enemies nearby it with a potency of 940 for the first enemy, and 65% less for all remaining enemies.\nCan only be executed while under the effect of Black Paint and Monochrome Tones.\nBlack Paint Cost: 1\nWhen standing within the bounds of Starry Muse, consumes a stack of Hyperphantasia if available.\nThis action does not share a recast timer with any other actions. Upon execution, the recast timer for this action will be applied to all other weaponskills and magic actions."
+    },
+    {
+      "id": 34664,
+      "name": {
+        "en": "Pom Motif",
+        "de": "Pikto-Bommel",
+        "fr": "Picto Pompon",
+        "ja": "ピクトポンポン",
+        "cn": "绒球彩绘"
+      },
+      "level": 30,
+      "kind": "Spell",
+      "recast": 4,
+      "cast": 3,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Paints a pom.\nCast immediately when used outside of combat.\nThe Creature Canvas must be empty to execute this action.\nThis action does not share a recast timer with any other actions. Recast timer cannot be affected by status effects or gear attributes.\nUpon execution, the recast timer for this action will be applied to all other weaponskills and magic actions.\n\n※This action cannot be assigned to a hotbar.\n※Creature Motif changes to Pom Motif when requirements for execution are met."
+    },
+    {
+      "id": 34665,
+      "name": {
+        "en": "Wing Motif",
+        "de": "Pikto-Schwingen",
+        "fr": "Picto Ailes",
+        "ja": "ピクトウィング",
+        "cn": "翅膀彩绘"
+      },
+      "level": 30,
+      "kind": "Spell",
+      "recast": 4,
+      "cast": 3,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Paints a pair of wings.\nCast immediately when used outside of combat.\nThe Creature Canvas must be empty to execute this action.\nThis action does not share a recast timer with any other actions. Recast timer cannot be affected by status effects or gear attributes.\nUpon execution, the recast timer for this action will be applied to all other weaponskills and magic actions.\n\n※This action cannot be assigned to a hotbar.\n※Creature Motif changes to Wing Motif when requirements for execution are met."
+    },
+    {
+      "id": 34666,
+      "name": {
+        "en": "Claw Motif",
+        "de": "Pikto-Klaue",
+        "fr": "Picto Griffes",
+        "ja": "ピクトクロー",
+        "cn": "兽爪彩绘"
+      },
+      "level": 96,
+      "kind": "Spell",
+      "recast": 4,
+      "cast": 3,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Paints a claw.\nCast immediately when used outside of combat.\nThe Creature Canvas must be empty to execute this action.\nThis action does not share a recast timer with any other actions. Recast timer cannot be affected by status effects or gear attributes.\nUpon execution, the recast timer for this action will be applied to all other weaponskills and magic actions.\n\n※This action cannot be assigned to a hotbar.\n※Creature Motif changes to Claw Motif when requirements for execution are met."
+    },
+    {
+      "id": 34667,
+      "name": {
+        "en": "Maw Motif",
+        "de": "Pikto-Hauer",
+        "fr": "Picto Crocs",
+        "ja": "ピクトファング",
+        "cn": "尖牙彩绘"
+      },
+      "level": 96,
+      "kind": "Spell",
+      "recast": 4,
+      "cast": 3,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Paints a set of fangs.\nCast immediately when used outside of combat.\nThe Creature Canvas must be empty to execute this action.\nThis action does not share a recast timer with any other actions. Recast timer cannot be affected by status effects or gear attributes.\nUpon execution, the recast timer for this action will be applied to all other weaponskills and magic actions.\n\n※This action cannot be assigned to a hotbar.\n※Creature Motif changes to Maw Motif when requirements for execution are met."
+    },
+    {
+      "id": 34668,
+      "name": {
+        "en": "Hammer Motif",
+        "de": "Pikto-Hammer",
+        "fr": "Picto Marteau",
+        "ja": "ピクトハンマー",
+        "cn": "重锤彩绘"
+      },
+      "level": 50,
+      "kind": "Spell",
+      "recast": 4,
+      "cast": 3,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Paints a hammer.\nCast immediately when used outside of combat.\nCannot be executed while under the effect of Hammer Time.\nThe Weapon Canvas must be empty to execute this action.\nThis action does not share a recast timer with any other actions. Recast timer cannot be affected by status effects or gear attributes.\nUpon execution, the recast timer for this action will be applied to all other weaponskills and magic actions.\n\n※This action cannot be assigned to a hotbar.\n※Weapon Motif changes to Hammer Motif when requirements for execution are met."
+    },
+    {
+      "id": 34669,
+      "name": {
+        "en": "Starry Sky Motif",
+        "de": "Pikto-Sternennacht",
+        "fr": "Picto Ciel",
+        "ja": "ピクトスカイ",
+        "cn": "星空彩绘"
+      },
+      "level": 70,
+      "kind": "Spell",
+      "recast": 4,
+      "cast": 3,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Paints a starry sky.\nCast immediately when used outside of combat.\nCannot be executed while under the effect of Starry Muse.\nThe Landscape Canvas must be empty to execute this action.\nThis action does not share a recast timer with any other actions. Recast timer cannot be affected by status effects or gear attributes.\nUpon execution, the recast timer for this action will be applied to all other weaponskills and magic actions.\n\n※This action cannot be assigned to a hotbar.\n※Landscape Motif changes to Starry Sky Motif when requirements for execution are met."
+    },
+    {
+      "id": 34670,
+      "name": {
+        "en": "Pom Muse",
+        "de": "Muse mit Bommel",
+        "fr": "Imagi Pompon",
+        "ja": "イマジンポンポン",
+        "cn": "绒球构想"
+      },
+      "level": 30,
+      "kind": "Ability",
+      "recast": 40,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 19,
+      "group2": 71,
+      "charges": 3,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Render a rain of poms, dealing unaspected damage to target and all enemies nearby it with a potency of 800 for the first enemy, and 70% less for all remaining enemies.\nAdditional Effect: Adds Depiction of Pom to the Creature Canvas\nMaximum Charges: 3\nCan only be executed while a pom is painted on the Creature Canvas.\n\n※This action cannot be assigned to a hotbar.\n※Living Muse changes to Pom Muse when requirements for execution are met."
+    },
+    {
+      "id": 34671,
+      "name": {
+        "en": "Winged Muse",
+        "de": "Beschwingte Muse",
+        "fr": "Imagi Ailes",
+        "ja": "イマジンウィング",
+        "cn": "翅膀构想"
+      },
+      "level": 30,
+      "kind": "Ability",
+      "recast": 40,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 19,
+      "group2": 71,
+      "charges": 3,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Render a pair of windborne wings, dealing unaspected damage to target and all enemies nearby it with a potency of 800 for the first enemy, and 70% less for all remaining enemies.\nAdditional Effect: Adds Depiction of Wings to the Creature Canvas\nAlso paints a Moogle Portrait when Depiction of Pom and Depiction of Wings are rendered on the Creature Canvas.\nMaximum Charges: 3\nCan only be executed while a pair of wings is painted on the Creature Canvas.\n\n※This action cannot be assigned to a hotbar.\n※Living Muse changes to Winged Muse when requirements for execution are met."
+    },
+    {
+      "id": 34672,
+      "name": {
+        "en": "Clawed Muse",
+        "de": "Kratzende Muse",
+        "fr": "Imagi Griffes",
+        "ja": "イマジンクロー",
+        "cn": "兽爪构想"
+      },
+      "level": 96,
+      "kind": "Ability",
+      "recast": 40,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 19,
+      "group2": 71,
+      "charges": 3,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Render a sharpened claw, dealing unaspected damage to target and all enemies nearby it with a potency of 800 for the first enemy, and 70% less for all remaining enemies.\nAdditional Effect: Adds Depiction of Claw to the Creature Canvas\nMaximum Charges: 3\nCan only be executed while a claw is painted on the Creature Canvas.\n\n※This action cannot be assigned to a hotbar.\n※Living Muse changes to Clawed Muse when requirements for execution are met."
+    },
+    {
+      "id": 34673,
+      "name": {
+        "en": "Fanged Muse",
+        "de": "Beißende Muse",
+        "fr": "Imagi Crocs",
+        "ja": "イマジンファング",
+        "cn": "尖牙构想"
+      },
+      "level": 96,
+      "kind": "Ability",
+      "recast": 40,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 19,
+      "group2": 71,
+      "charges": 3,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Render a set of ferocious fangs, dealing unaspected damage to target and all enemies nearby it with a potency of 800 for the first enemy, and 70% less for all remaining enemies.\nAdditional Effect: Adds Depiction of Fangs to the Creature Canvas\nAlso paints a Madeen Portrait when Depiction of Pom, Depiction of Wings, Depiction of Claw, and Depiction of Fangs are rendered on the Creature Canvas.\nAll depictions are removed from the canvas upon execution.\nMaximum Charges: 3\nCan only be executed while fangs are painted on the Creature Canvas.\n\n※This action cannot be assigned to a hotbar.\n※Living Muse changes to Fanged Muse when requirements for execution are met."
+    },
+    {
+      "id": 34674,
+      "name": {
+        "en": "Striking Muse",
+        "de": "Rabiate Muse",
+        "fr": "Imagi Marteau",
+        "ja": "イマジンハンマー",
+        "cn": "重锤构想"
+      },
+      "level": 50,
+      "kind": "Ability",
+      "recast": 60,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 20,
+      "group2": 72,
+      "charges": 2,
+      "player": false,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Render a mighty hammer, granting three stacks of Hammer Time.\nDuration: 30s\nMaximum Charges: 2\nCan only be executed while in combat and when a hammer is painted on the Weapon Canvas.\n\n※This action cannot be assigned to a hotbar.\n※Steel Muse changes to Striking Muse when requirements for execution are met."
+    },
+    {
+      "id": 34675,
+      "name": {
+        "en": "Starry Muse",
+        "de": "Sternenmuse",
+        "fr": "Imagi Ciel",
+        "ja": "イマジンスカイ",
+        "cn": "星空构想"
+      },
+      "level": 70,
+      "kind": "Ability",
+      "recast": 120,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 21,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Render a star streaming sky over a magicked landscape, increasing damage dealt by self and nearby party members by 5%.\nDuration: 20s\nAdditional Effect: Grants Subtractive Spectrum\nDuration: 30s\nAdditional Effect: Grants Inspiration and 5 stacks of Hyperphantasia\nStacks of Hyperphantasia are consumed upon casting certain spells while under the effect of Inspiration.\nDuration: 30s\nInspiration Effect: Reduces cast time and recast time of Star Prism and aetherhue spells by 25% while standing within the bounds of the magicked landscape\nEffect expires when all stacks of Hyperphantasia are consumed.\nAdditional Effect: Grants Rainbow Bright upon consuming all 5 stacks of Hyperphantasia\nDuration: 30s\nRainbow Bright Effect: Rainbow Drip can be cast immediately and has a reduced recast timer\nAdditional Effect: Grants Starstruck\nDuration: 20s\nCan only be executed while in combat and when a starry sky is painted on the Landscape Canvas.\n\n※This action cannot be assigned to a hotbar.\n※Scenic Muse changes to Starry Muse when requirements for execution are met."
+    },
+    {
+      "id": 34676,
+      "name": {
+        "en": "Mog of the Ages",
+        "de": "Opus Mognum",
+        "fr": "Mognum opus",
+        "ja": "モーグリストリーム",
+        "cn": "莫古力激流"
+      },
+      "level": 30,
+      "kind": "Ability",
+      "recast": 30,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 7,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Render your moogle portrait to life, dealing unaspected damage to all enemies in a straight line before you with a potency of 1,000 for the first enemy, and 70% less for all remaining enemies.\nCan only be executed while Moogle Portrait is active."
+    },
+    {
+      "id": 34677,
+      "name": {
+        "en": "Retribution of the Madeen",
+        "de": "Vergeltung der Madhin",
+        "fr": "Rétribution de Marthym",
+        "ja": "マディーンレトリビューション",
+        "cn": "马蒂恩惩罚"
+      },
+      "level": 96,
+      "kind": "Ability",
+      "recast": 30,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 7,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Render your Madeen portrait to life, dealing unaspected damage to all enemies in a straight line before you with a potency of 1,100 for the first enemy, and 70% less for all remaining enemies.\nCan only be executed while Madeen Portrait is active.\n\n※This action cannot be assigned to a hotbar.\n※Mog of the Ages changes to Retribution of the Madeen when requirements for execution are met."
+    },
+    {
+      "id": 34678,
+      "name": {
+        "en": "Hammer Stamp",
+        "de": "Hammerstempel",
+        "fr": "Tamponnage Marteau",
+        "ja": "ハンマースタンプ",
+        "cn": "重锤敲章"
+      },
+      "level": 50,
+      "kind": "Spell",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Deals unaspected damage as a critical direct hit with a potency of 560 for the first enemy, and 70% less for all remaining enemies.\nCan only be executed while under the effect of Hammer Time."
+    },
+    {
+      "id": 34679,
+      "name": {
+        "en": "Hammer Brush",
+        "de": "Hammerpinsel",
+        "fr": "Brossage Marteau",
+        "ja": "ハンマーブラッシュ",
+        "cn": "重锤掠刷"
+      },
+      "level": 86,
+      "kind": "Spell",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 34678,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Deals unaspected damage as a critical direct hit with a potency of 580 for the first enemy, and 70% less for all remaining enemies.\nCombo Action: Hammer Stamp\nCan only be executed while under the effect of Hammer Time.\n\n※This action cannot be assigned to a hotbar.\n※Hammer Stamp changes to Hammer Brush when requirements for execution are met."
+    },
+    {
+      "id": 34680,
+      "name": {
+        "en": "Polishing Hammer",
+        "de": "Hammerglanz",
+        "fr": "Finition Marteau",
+        "ja": "ハンマーポリッシュ",
+        "cn": "重锤抛光"
+      },
+      "level": 86,
+      "kind": "Spell",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 34679,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Deals unaspected damage as a critical direct hit with a potency of 600 for the first enemy, and 70% less for all remaining enemies.\nCombo Action: Hammer Brush\nCan only be executed while under the effect of Hammer Time.\n\n※This action cannot be assigned to a hotbar.\n※Hammer Brush changes to Polishing Hammer when requirements for execution are met."
+    },
+    {
+      "id": 34681,
+      "name": {
+        "en": "Star Prism",
+        "de": "Sternenprisma",
+        "fr": "Prisme d'étoiles",
+        "ja": "スタープリズム",
+        "cn": "天星棱光"
+      },
+      "level": 100,
+      "kind": "Spell",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Deals unaspected damage with a potency of 1,100 for the first enemy, and 70% less for all remaining enemies.\nAdditional Effect: Restores HP of all party members within 30 yalms of target\nCure Potency: 400\nCan only be executed while under the effect of Starstruck.\nWhen standing within the bounds of Starry Muse, consumes a stack of Hyperphantasia if available."
+    },
+    {
+      "id": 34682,
+      "name": {
+        "en": "Star Prism",
+        "de": "Sternenprisma",
+        "fr": "Prisme d'étoiles",
+        "ja": "スタープリズム",
+        "cn": "天星棱光"
+      },
+      "level": 100,
+      "kind": "Spell",
+      "recast": 0,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 0,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": ""
+    },
+    {
+      "id": 34683,
+      "name": {
+        "en": "Subtractive Palette",
+        "de": "Subtraktive Palette",
+        "fr": "Palette soustractive",
+        "ja": "サブトラクティブパレット",
+        "cn": "减色混合"
+      },
+      "level": 60,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 1,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Grants 3 stacks of Subtractive Palette.\nAdditional Effect: Grants Monochrome Tones\nMonochrome Tones Effect: Converts one stack of White Paint into Black Paint\nCannot be cast while under the effect of Subtractive Palette.\nPalette Gauge Cost: 50"
+    },
+    {
+      "id": 34684,
+      "name": {
+        "en": "Smudge",
+        "de": "Schmierschritt",
+        "fr": "Barbouillage",
+        "ja": "スマッジ",
+        "cn": "速涂"
+      },
+      "level": 20,
+      "kind": "Ability",
+      "recast": 20,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 6,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Quickly dash 15 yalms forward.\nAdditional Effect: Increases movement speed\nDuration: 5s\nCannot be executed while bound."
+    },
+    {
+      "id": 34685,
+      "name": {
+        "en": "Tempera Coat",
+        "de": "Tempera-Schicht",
+        "fr": "Enduit a tempera",
+        "ja": "テンペラコート",
+        "cn": "坦培拉涂层"
+      },
+      "level": 10,
+      "kind": "Ability",
+      "recast": 120,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 22,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Creates a barrier around self that absorbs damage totaling 20% of maximum HP.\nDuration: 10s\nReduces the recast time of Tempera Coat by 60 seconds when barrier is completely absorbed."
+    },
+    {
+      "id": 34686,
+      "name": {
+        "en": "Tempera Grassa",
+        "de": "Fette Tempera",
+        "fr": "Tempera grassa",
+        "ja": "テンペラグラッサ",
+        "cn": "油性坦培拉涂层"
+      },
+      "level": 88,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 2,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Removes Tempera Coat to create a barrier around self and all nearby party members that absorbs damage totaling 10% of maximum HP.\nDuration: 10s\nReduces the recast time of Tempera Coat by 30 seconds when barrier is completely absorbed.\nCan only be executed when under the effect of Tempera Coat."
+    },
+    {
+      "id": 34688,
+      "name": {
+        "en": "Rainbow Drip",
+        "de": "Prismatische Oszillation",
+        "fr": "Gouttes arc-en-ciel",
+        "ja": "レインボードリップ",
+        "cn": "彩虹点滴"
+      },
+      "level": 92,
+      "kind": "Spell",
+      "recast": 6,
+      "cast": 4,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Deals unaspected damage to all enemies in a straight line before you with a potency of 1,000 for the first enemy, and 85% less for all remaining enemies.\nAdditional Effect: Grants White Paint\nMaximum Stacks: 5\nWhen Rainbow Bright is active, Rainbow Drip can be cast immediately and its recast timer is reduced.\nThis action does not share a recast timer with any other actions. Upon execution, the recast timer for this action will be applied to all other weaponskills and magic actions."
+    },
+    {
+      "id": 34689,
+      "name": {
+        "en": "Creature Motif",
+        "de": "Pikto-Kreatur",
+        "fr": "Picto Animal",
+        "ja": "ピクトアニマル",
+        "cn": "动物彩绘"
+      },
+      "level": 30,
+      "kind": "Spell",
+      "recast": 4,
+      "cast": 3,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Paints a creature motif.\nThis action changes when placed on the hotbar in the order of Pom Motif, Wing Motif, Claw Motif, and Maw Motif when executed in succession.\nCast immediately when used outside of combat.\nThis action does not share a recast timer with any other actions. Recast timer cannot be affected by status effects or gear attributes.\nUpon execution, the recast timer for this action will be applied to all other weaponskills and magic actions."
+    },
+    {
+      "id": 34690,
+      "name": {
+        "en": "Weapon Motif",
+        "de": "Pikto-Waffe",
+        "fr": "Picto Arme",
+        "ja": "ピクトウェポン",
+        "cn": "武器彩绘"
+      },
+      "level": 50,
+      "kind": "Spell",
+      "recast": 4,
+      "cast": 3,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Paints a weapon motif.\nThis action changes to Hammer Motif when placed on the hotbar.\nCast immediately when used outside of combat.\nThis action does not share a recast timer with any other actions. Recast timer cannot be affected by status effects or gear attributes.\nUpon execution, the recast timer for this action will be applied to all other weaponskills and magic actions."
+    },
+    {
+      "id": 34691,
+      "name": {
+        "en": "Landscape Motif",
+        "de": "Pikto-Landschaft",
+        "fr": "Picto Paysage",
+        "ja": "ピクトスケープ",
+        "cn": "风景彩绘"
+      },
+      "level": 70,
+      "kind": "Spell",
+      "recast": 4,
+      "cast": 3,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Paints a landscape motif.\nThis action changes to Starry Sky Motif when placed on the hotbar.\nCast immediately when used outside of combat.\nThis action does not share a recast timer with any other actions. Recast timer cannot be affected by status effects or gear attributes.\nUpon execution, the recast timer for this action will be applied to all other weaponskills and magic actions."
+    },
+    {
+      "id": 35347,
+      "name": {
+        "en": "Living Muse",
+        "de": "Lebende Muse",
+        "fr": "Imagi Animal",
+        "ja": "イマジンアニマル",
+        "cn": "动物构想"
+      },
+      "level": 30,
+      "kind": "Ability",
+      "recast": 40,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 19,
+      "group2": 71,
+      "charges": 3,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Render your depiction of a creature to life.\nThis action changes to Pom Muse, Winged Muse, Clawed Muse, or Fanged Muse based on your current motif.\nMaximum Charges: 3\nCan only be executed when a Creature Motif is depicted on the Creature Canvas."
+    },
+    {
+      "id": 35348,
+      "name": {
+        "en": "Steel Muse",
+        "de": "Stählerne Muse",
+        "fr": "Imagi Arme",
+        "ja": "イマジンウェポン",
+        "cn": "武器构想"
+      },
+      "level": 50,
+      "kind": "Ability",
+      "recast": 60,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 20,
+      "group2": 72,
+      "charges": 2,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Render your depiction of a weapon to life.\nThis action changes to Striking Muse based on your current motif.\nMaximum Charges: 2\nCan only be executed in combat and when a Weapon Motif is depicted on the Weapon Canvas."
+    },
+    {
+      "id": 35349,
+      "name": {
+        "en": "Scenic Muse",
+        "de": "Malerische Muse",
+        "fr": "Imagi Paysage",
+        "ja": "イマジンスケープ",
+        "cn": "风景构想"
+      },
+      "level": 70,
+      "kind": "Ability",
+      "recast": 120,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 21,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Render your depiction of a landscape to life.\nThis action changes to Starry Muse based on your current motif.\nCan only be executed in combat and when a Landscape Motif is depicted on the Landscape Canvas."
+    }
+  ],
+  "statuses": [
+    {
+      "id": 167,
+      "name": {
+        "en": "Swiftcast",
+        "de": "Spontaneität",
+        "fr": "Magie prompte",
+        "ja": "迅速魔",
+        "cn": "即刻咏唱"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 1204,
+      "name": {
+        "en": "Lucid Dreaming",
+        "de": "Klartraum",
+        "fr": "Rêve lucide",
+        "ja": "ルーシッドドリーム",
+        "cn": "醒梦"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 3675,
+      "name": {
+        "en": "Aetherhues",
+        "de": "Zweite Pikto-Farbe",
+        "fr": "Sorts chromatiques 2 préparés",
+        "ja": "色魔法2実行可",
+        "cn": "以太色调"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 3676,
+      "name": {
+        "en": "Aetherhues II",
+        "de": "Dritte Pikto-Farbe",
+        "fr": "Sorts chromatiques 3 préparés",
+        "ja": "色魔法3実行可",
+        "cn": "以太色调II"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 3674,
+      "name": {
+        "en": "Subtractive Palette",
+        "de": "Subtraktive Palette",
+        "fr": "Palette soustractive",
+        "ja": "サブトラクティブパレット",
+        "cn": "减色混合"
+      },
+      "maxStacks": 3
+    },
+    {
+      "id": 3691,
+      "name": {
+        "en": "Monochrome Tones",
+        "de": "Invertierung",
+        "fr": "Inversion de couleur",
+        "ja": "色調反転",
+        "cn": "色调反转"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 3690,
+      "name": {
+        "en": "Subtractive Spectrum",
+        "de": "Subtraktive Mischung",
+        "fr": "Palette soustractive préparée",
+        "ja": "サブトラクティブパレット実行可",
+        "cn": "减色混合预备"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 3680,
+      "name": {
+        "en": "Hammer Time",
+        "de": "Hammer und Pinsel",
+        "fr": "Combo Marteau préparé",
+        "ja": "ハンマーコンボ実行可",
+        "cn": "重锤连击"
+      },
+      "maxStacks": 3
+    },
+    {
+      "id": 3681,
+      "name": {
+        "en": "Starstruck",
+        "de": "Sternenfunkeln",
+        "fr": "Prisme d'étoiles préparé",
+        "ja": "スタープリズム実行可",
+        "cn": "天星棱光预备"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 3679,
+      "name": {
+        "en": "Rainbow Bright",
+        "de": "Oszillierender Pinsel",
+        "fr": "Gouttes arc-en-ciel améliorées",
+        "ja": "レインボードリップ効果アップ",
+        "cn": "彩虹点滴效果提高"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 3688,
+      "name": {
+        "en": "Hyperphantasia",
+        "de": "Inszenierung",
+        "fr": "Installation",
+        "ja": "インスタレーション",
+        "cn": "绘灵幻景"
+      },
+      "maxStacks": 5
+    },
+    {
+      "id": 3685,
+      "name": {
+        "en": "Starry Muse",
+        "de": "Sternenmuse",
+        "fr": "Imagi Ciel",
+        "ja": "イマジンスカイ",
+        "cn": "星空构想"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 49,
+      "name": {
+        "en": "Medicated",
+        "de": "Stärkung",
+        "fr": "Médicamenté",
+        "ja": "強化薬",
+        "cn": "强化药"
+      },
+      "maxStacks": 0
+    }
+  ]
+}

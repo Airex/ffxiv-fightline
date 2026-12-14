@@ -1,0 +1,963 @@
+/*
+  The rotation's track. It uses the timeline tokens of the app (--tl-*, set on :root and
+  body.dark in styles.css) so it looks like the plan's timeline, and four colours of its own
+  for the lanes: checked as a set for colour-blind readers, in light and dark.
+*/
+:host {
+  display: block;
+  min-height: 0;
+}
+
+.rt-host {
+  /* the planner's own violet, in place of the timeline's blue: the Loop flag, its lines, the caret */
+  --tl-accent: var(--rotation-accent);
+  --label: 132px;
+  --lane-own: color-mix(in srgb, var(--tl-text) 26%, transparent);
+  --lane-party: #f47230;
+  --gauge: #00b894;
+  --damage: #257de0;
+  --bad: var(--pull-missed, #e5484d);
+  --caution: var(--pull-off-time, #e08a00);
+  /*
+    A step that cannot be used moves out of the way of the others of its row (StepBox.stack): an
+    ability --stack levels up, a weaponskill down under the weaponskills' names. The component
+    sets the highest level of each, --weave-stack and --gcd-stack; the row grows by as many.
+  */
+  --stack-gap: 6px;
+  /* what the weaponskills' names take under their icons */
+  --names-room: 0px;
+  --weave-base: 8px;
+  /* what the abilities' names take above their icons: stacked abilities go over it */
+  --names-above: calc(var(--weave-base) - 8px);
+  --weave-lift: calc(var(--weave-stack, 0) * (var(--weave) + var(--stack-gap)));
+  --weave-top: calc(var(--weave-base) + var(--weave-lift));
+  --gcd-top: calc(var(--weave-top) + var(--weave) + 6px);
+
+  background: var(--tl-bg);
+  color: var(--tl-text);
+  height: 100%;
+  position: relative;
+}
+
+:host-context(body.dark) .rt-host {
+  --lane-party: #e76624;
+  --gauge: #00a888;
+  --damage: #338ced;
+}
+
+/* with names, the abilities' names stand over their icons on two levels */
+.rt-host.names {
+  --weave-base: 52px;
+  --names-room: 42px;
+}
+
+.rt {
+  height: 100%;
+  overflow: auto;
+  overscroll-behavior-x: contain;
+}
+
+/* the app's thin scrollbar (styles.css, .custom-scroll) gives a width only: this one lies down */
+.rt::-webkit-scrollbar {
+  height: 9px;
+}
+
+.rt::-webkit-scrollbar-thumb {
+  border-radius: 5px;
+}
+
+.rt::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+.rt-canvas {
+  min-width: 100%;
+  padding-bottom: 10px;
+}
+
+.rt-row {
+  position: relative;
+}
+
+.rt-plot {
+  bottom: 0;
+  left: var(--label);
+  position: absolute;
+  right: 0;
+  top: 0;
+}
+
+/* The names of the lanes stay in place while the track scrolls under them */
+.rt-label {
+  align-items: center;
+  background: var(--tl-label-bg);
+  border-right: 1px solid var(--tl-line);
+  color: var(--tl-muted);
+  display: flex;
+  font-size: 12px;
+  gap: 5px;
+  height: 100%;
+  left: 0;
+  line-height: 1.2;
+  overflow: hidden;
+  padding: 0 8px;
+  position: sticky;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  width: var(--label);
+  z-index: 6;
+}
+
+.rt-label img {
+  border-radius: 3px;
+  flex: none;
+  height: 14px;
+  width: 14px;
+}
+
+/* ---- Axis ---- */
+
+.rt-axis {
+  border-bottom: 1px solid var(--tl-line);
+  height: 26px;
+}
+
+.rt-tick {
+  border-left: 1px solid var(--tl-grid-minor);
+  bottom: 0;
+  height: 5px;
+  position: absolute;
+}
+
+.rt-tick.major {
+  border-left-color: var(--tl-grid-major);
+  height: 9px;
+}
+
+.rt-tick-label {
+  bottom: 9px;
+  color: var(--tl-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  left: 0;
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.rt-flag {
+  align-items: center;
+  border: 0;
+  border-radius: 4px 4px 4px 0;
+  display: inline-flex;
+  font-size: 11.5px;
+  font-weight: 600;
+  gap: 4px;
+  height: 18px;
+  line-height: 1;
+  padding: 0 7px;
+  position: absolute;
+  top: 4px;
+  white-space: nowrap;
+  z-index: 2;
+}
+
+.rt-flag.pull {
+  background: var(--tl-text);
+  color: var(--tl-bg);
+}
+
+.rt-flag.loop {
+  background: var(--tl-accent);
+  color: var(--rotation-accent-ink);
+  cursor: grab;
+  touch-action: none;
+}
+
+/* no loop yet: the flag is an offer, not a fact */
+.rt-flag.loop.none {
+  background: var(--tl-bg);
+  box-shadow: inset 0 0 0 1px var(--tl-accent);
+  color: var(--tl-accent);
+}
+
+.rt-flag.loop svg {
+  fill: none;
+  height: 11px;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+  width: 11px;
+}
+
+.rt-flag.loop:focus-visible {
+  outline: 2px solid var(--tl-select);
+  outline-offset: 2px;
+}
+
+.rt-flag.pass {
+  background: none;
+  color: var(--tl-accent);
+  font-weight: 500;
+  padding: 0 4px;
+}
+
+/* ---- Steps ---- */
+
+.rt-steps {
+  border-bottom: 1px solid var(--tl-line);
+  cursor: grab;
+  height: calc(var(--gcd-top) + var(--gcd) + var(--names-room) + var(--gcd-stack, 0) * (var(--gcd) + var(--stack-gap)) + 10px);
+}
+
+.rt-steps .rt-label {
+  background: var(--tl-label-bg);
+}
+
+.rt-band {
+  bottom: 0;
+  position: absolute;
+  top: 0;
+}
+
+.rt-band.burst {
+  background: var(--tl-buff);
+}
+
+.rt-band.down {
+  background: repeating-linear-gradient(-45deg, transparent 0 6px, color-mix(in srgb, var(--tl-muted) 22%, transparent) 6px 8px);
+}
+
+/* Before the pull: actions are placed by their time there, not by their order */
+.rt-before {
+  background: var(--tl-band);
+  bottom: 0;
+  left: 0;
+  position: absolute;
+  top: 0;
+}
+
+.rt-before-hint {
+  bottom: 6px;
+  color: var(--tl-muted);
+  font-size: 11.5px;
+  left: 8px;
+  line-height: 1.25;
+  position: absolute;
+  right: 8px;
+}
+
+.rt-line {
+  border-left: 1px solid var(--tl-grid-major);
+  bottom: 0;
+  position: absolute;
+  top: 0;
+}
+
+.rt-line.pull {
+  border-left: 2px solid var(--tl-text);
+  margin-left: -1px;
+}
+
+.rt-line.loop {
+  border-left: 2px solid var(--tl-accent);
+  margin-left: -1px;
+}
+
+.rt-line.pass {
+  border-left: 1px dashed var(--tl-accent);
+  opacity: 0.55;
+}
+
+.rt-rail {
+  background: var(--tl-grid-minor);
+  border: 1px solid var(--tl-grid-major);
+  border-radius: 3px;
+  height: 12px;
+  overflow: hidden;
+  position: absolute;
+  top: calc(var(--gcd-top) + var(--gcd) / 2 - 6px);
+}
+
+.rt-rail.ghost {
+  opacity: 0.5;
+}
+
+.rt-cast {
+  background: color-mix(in srgb, var(--tl-accent) 35%, transparent);
+  bottom: 0;
+  left: 0;
+  position: absolute;
+  top: 0;
+}
+
+.rt-step {
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  color: inherit;
+  cursor: grab;
+  font: inherit;
+  padding: 0;
+  position: absolute;
+  touch-action: none;
+  z-index: 2;
+}
+
+.rt-step.gcd {
+  height: var(--gcd);
+  top: var(--gcd-top);
+  width: var(--gcd);
+}
+
+.rt-step.ogcd {
+  height: var(--weave);
+  top: var(--weave-top);
+  width: var(--weave);
+}
+
+/* over the band of the abilities' names, as weaponskills go under theirs */
+.rt-step.ogcd.stacked {
+  top: calc(8px + (var(--weave-stack) - var(--stack)) * (var(--weave) + var(--stack-gap)));
+}
+
+.rt-step.gcd.stacked {
+  top: calc(var(--gcd-top) + var(--gcd) + var(--names-room) + (var(--stack) - 1) * (var(--gcd) + var(--stack-gap)) + var(--stack-gap));
+}
+
+/* from a step that moved out of the way to where it was pressed, on its row */
+.rt-tie {
+  border-left: 1px dashed var(--bad);
+  left: 50%;
+  opacity: 0.7;
+  pointer-events: none;
+  position: absolute;
+}
+
+.rt-step.ogcd .rt-tie {
+  height: calc(var(--names-above) + var(--stack) * (var(--weave) + var(--stack-gap)) - var(--weave));
+  top: 100%;
+}
+
+.rt-step.gcd .rt-tie {
+  bottom: 100%;
+  height: calc(var(--names-room) + (var(--stack) - 1) * (var(--gcd) + var(--stack-gap)) + var(--stack-gap));
+}
+
+.rt-step img {
+  border-radius: inherit;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+  display: block;
+  height: 100%;
+  pointer-events: none;
+  width: 100%;
+}
+
+.rt-step:hover {
+  z-index: 4;
+}
+
+.rt-step:hover img {
+  filter: brightness(1.12);
+}
+
+.rt-step:focus-visible,
+.rt-step.selected {
+  outline: 2px solid var(--tl-select);
+  outline-offset: 2px;
+  z-index: 5;
+}
+
+.rt-step.ghost {
+  opacity: 0.42;
+}
+
+.rt-step.bad {
+  outline: 2px solid var(--bad);
+  outline-offset: 1px;
+}
+
+.rt-step.bad img {
+  filter: grayscale(0.7);
+  opacity: 0.55;
+}
+
+/* a potion of the loop in a pass where it is not ready: passed over */
+.rt-step.skipped img {
+  filter: grayscale(1);
+  opacity: 0.35;
+}
+
+.rt-step.skipped.ghost {
+  opacity: 0.6;
+}
+
+.rt-step.unknown {
+  background: var(--tl-band);
+  color: var(--bad);
+  font-weight: 700;
+}
+
+.rt-mark {
+  align-items: center;
+  background: var(--bad);
+  border-radius: 50%;
+  color: #fff;
+  display: flex;
+  font-size: 10px;
+  font-weight: 700;
+  height: 13px;
+  justify-content: center;
+  line-height: 1;
+  position: absolute;
+  right: -5px;
+  top: -5px;
+  width: 13px;
+}
+
+/* something to look at, not an error: late, a broken combo, gauge over its cap */
+.rt-step.warn::after {
+  background: var(--caution);
+  border: 2px solid var(--tl-bg);
+  border-radius: 50%;
+  content: "";
+  height: 10px;
+  position: absolute;
+  right: -4px;
+  top: -4px;
+  width: 10px;
+}
+
+.rt-name {
+  color: var(--tl-text);
+  font-size: 11.5px;
+  left: 50%;
+  line-height: 1.15;
+  overflow: hidden;
+  pointer-events: none;
+  position: absolute;
+  text-align: center;
+  transform: translateX(-50%);
+  -webkit-box-orient: vertical;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+}
+
+.rt-step.gcd .rt-name {
+  top: calc(100% + 5px);
+  width: 96px;
+}
+
+.rt-step.ogcd .rt-name {
+  bottom: calc(100% + 4px);
+  width: 74px;
+}
+
+/* the second ability of a weave: its name goes a level up, a line ties it to its icon */
+.rt-step.ogcd.far .rt-name {
+  bottom: calc(100% + 26px);
+}
+
+.rt-step.ogcd.far::before {
+  border-left: 1px solid var(--tl-muted);
+  bottom: calc(100% + 2px);
+  content: "";
+  height: 22px;
+  left: 50%;
+  opacity: 0.6;
+  position: absolute;
+}
+
+.rt-host:not(.names) .rt-step.ogcd.far::before {
+  display: none;
+}
+
+.rt-number {
+  color: var(--tl-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  left: 50%;
+  pointer-events: none;
+  position: absolute;
+  top: calc(100% + 34px);
+  transform: translateX(-50%);
+}
+
+.rt-caret {
+  background: var(--tl-accent);
+  border-radius: 2px;
+  bottom: 4px;
+  pointer-events: none;
+  position: absolute;
+  top: 4px;
+  width: 3px;
+  z-index: 7;
+}
+
+.rt-caret-time {
+  background: var(--tl-accent);
+  border-radius: 3px;
+  color: var(--rotation-accent-ink);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  left: 6px;
+  padding: 1px 5px;
+  position: absolute;
+  top: 0;
+  white-space: nowrap;
+}
+
+.rt-empty {
+  color: var(--tl-muted);
+  font-size: 13.5px;
+  margin: 0;
+  max-width: 420px;
+  position: absolute;
+  top: calc(var(--gcd-top) + 2px);
+}
+
+/* ---- Lanes ---- */
+
+.rt-lane {
+  height: 20px;
+}
+
+.rt-lane + .rt-gauge,
+.rt-steps + .rt-gauge {
+  margin-top: 4px;
+}
+
+.rt-span {
+  background: var(--lane-own);
+  border-radius: 3px;
+  height: 10px;
+  position: absolute;
+  top: 5px;
+}
+
+.rt-lane.party .rt-span {
+  background: var(--lane-party);
+}
+
+.rt-span:hover {
+  filter: brightness(1.15);
+  outline: 1px solid var(--tl-text);
+}
+
+/* ---- The party's buffs: a row to add one, then a lane for each, its uses dragged along the track ---- */
+
+.rt-party-head {
+  border-top: 1px solid var(--tl-line);
+  margin-top: 4px;
+}
+
+.rt-party-head .rt-label {
+  color: var(--tl-text);
+  font-weight: 600;
+  justify-content: space-between;
+}
+
+.rt-add {
+  align-items: center;
+  background: var(--tl-accent);
+  border: 0;
+  border-radius: 4px;
+  color: var(--rotation-accent-ink);
+  cursor: pointer;
+  display: inline-flex;
+  flex: none;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  height: 16px;
+  justify-content: center;
+  line-height: 1;
+  padding: 0 0 1px;
+  width: 20px;
+}
+
+.rt-add:hover {
+  filter: brightness(1.1);
+}
+
+.rt-add:focus-visible,
+.rt-buff-label:focus-visible {
+  outline: 2px solid var(--tl-select);
+  outline-offset: -2px;
+}
+
+.rt-party-hint {
+  color: var(--tl-muted);
+  font-size: 12px;
+  line-height: 20px;
+  position: absolute;
+  white-space: nowrap;
+}
+
+/* the name of a buff opens what can be changed about it */
+.rt-buff-label {
+  border: 0;
+  border-right: 1px solid var(--tl-line);
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+}
+
+.rt-buff-label:hover,
+.rt-buff-label.open {
+  background: var(--tl-hover);
+  color: var(--tl-text);
+}
+
+.rt-buff-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rt-lane.off .rt-buff-label {
+  opacity: 0.55;
+}
+
+.rt-span.movable {
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.rt-span.moving {
+  opacity: 0.7;
+  outline: 1px solid var(--tl-text);
+}
+
+.rt-panel {
+  background: var(--tl-tooltip-bg);
+  border-radius: 10px;
+  box-shadow: var(--tl-shadow);
+  color: var(--tl-text);
+  font-size: 13px;
+  left: calc(var(--label) + 8px);
+  line-height: 1.4;
+  /* never taller than the track: what does not fit scrolls */
+  max-height: calc(100% - 8px);
+  overflow-y: auto;
+  padding: 12px 14px;
+  position: absolute;
+  width: 300px;
+  z-index: 15;
+}
+
+.rt-panel-head {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.rt-panel-head img {
+  border-radius: 4px;
+  height: 24px;
+  width: 24px;
+}
+
+.rt-panel-title {
+  color: var(--tl-text);
+  flex: 1;
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0 0 8px;
+  min-width: 0;
+}
+
+.rt-panel-head .rt-panel-title {
+  margin: 0;
+}
+
+.rt-panel-close {
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  color: var(--tl-muted);
+  cursor: pointer;
+  font-size: 18px;
+  height: 24px;
+  line-height: 1;
+  width: 24px;
+}
+
+.rt-panel-close:hover {
+  background: var(--tl-hover);
+  color: var(--tl-text);
+}
+
+.rt-pick {
+  list-style: none;
+  margin: 0 -8px 8px;
+  max-height: 240px;
+  overflow: auto;
+  padding: 0;
+}
+
+.rt-pick-row {
+  align-items: center;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  font: inherit;
+  gap: 8px;
+  padding: 4px 8px;
+  text-align: left;
+  width: 100%;
+}
+
+.rt-pick-row:hover {
+  background: var(--tl-hover);
+}
+
+.rt-pick-row img {
+  border-radius: 4px;
+  flex: none;
+  height: 24px;
+  width: 24px;
+}
+
+.rt-pick-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.rt-pick-name {
+  font-weight: 500;
+}
+
+.rt-pick-job,
+.rt-pick-effect,
+.rt-panel-effect,
+.rt-panel-hint {
+  color: var(--tl-muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.rt-panel-effect,
+.rt-panel-hint {
+  margin: 0 0 8px;
+}
+
+.rt-panel-link {
+  background: none;
+  border: 0;
+  color: var(--tl-accent);
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
+}
+
+.rt-panel-link:hover {
+  text-decoration: underline;
+}
+
+.rt-panel-link.danger {
+  color: var(--bad);
+}
+
+.rt-field {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.rt-field input {
+  background: var(--tl-bg);
+  border: 1px solid var(--tl-grid-major);
+  border-radius: 6px;
+  color: var(--tl-text);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  height: 26px;
+  padding: 0 6px;
+  text-align: right;
+  width: 70px;
+}
+
+.rt-field input.wide {
+  text-align: left;
+  width: 170px;
+}
+
+.rt-field input:focus {
+  border-color: var(--tl-accent);
+  outline: 0;
+}
+
+.rt-number-input {
+  align-items: center;
+  color: var(--tl-muted);
+  display: inline-flex;
+  gap: 4px;
+  width: 86px;
+}
+
+.rt-switch-row {
+  align-items: center;
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  font: inherit;
+  justify-content: space-between;
+  margin: 8px 0;
+  padding: 0;
+  width: 100%;
+}
+
+.rt-switch {
+  background: color-mix(in srgb, var(--tl-muted) 45%, transparent);
+  border-radius: 9px;
+  flex: none;
+  height: 18px;
+  position: relative;
+  transition: background-color 0.15s;
+  width: 30px;
+}
+
+.rt-switch::after {
+  background: #fff;
+  border-radius: 50%;
+  content: "";
+  height: 14px;
+  left: 2px;
+  position: absolute;
+  top: 2px;
+  transition: transform 0.15s;
+  width: 14px;
+}
+
+[aria-checked="true"] > .rt-switch {
+  background: var(--tl-accent);
+}
+
+/* the knob in the ink drawn on the accent: white would be faint on the dark theme's light violet */
+[aria-checked="true"] > .rt-switch::after {
+  background: var(--rotation-accent-ink);
+  transform: translateX(12px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rt-switch,
+  .rt-switch::after {
+    transition: none;
+  }
+}
+
+.rt-gauge {
+  border-top: 1px solid var(--tl-line);
+  height: 31px;
+}
+
+.rt-gauge svg {
+  display: block;
+}
+
+.rt-gauge-line {
+  fill: none;
+  stroke: var(--gauge);
+  stroke-linejoin: round;
+  stroke-width: 1.5;
+}
+
+.rt-gauge-area {
+  fill: var(--gauge);
+  opacity: 0.12;
+  stroke: none;
+}
+
+.rt-damage {
+  border-top: 1px solid var(--tl-line);
+  height: 47px;
+}
+
+.rt-damage .rt-plot {
+  top: 6px;
+}
+
+.rt-bar {
+  background: var(--damage);
+  border-radius: 3px 3px 0 0;
+  bottom: 0;
+  position: absolute;
+}
+
+.rt-average {
+  border-top: 1.5px dashed var(--tl-muted);
+  height: 0;
+  pointer-events: none;
+  position: absolute;
+}
+
+.rt-average-label {
+  background: var(--tl-bg);
+  border-radius: 3px;
+  color: var(--tl-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  left: 6px;
+  padding: 0 4px;
+  position: absolute;
+  top: -8px;
+  white-space: nowrap;
+}
+
+/* ---- The card under the pointer ---- */
+
+.rt-card {
+  background: var(--tl-tooltip-bg);
+  border-radius: 8px;
+  box-shadow: var(--tl-shadow);
+  color: var(--tl-text);
+  font-size: 12.5px;
+  line-height: 1.4;
+  max-width: 240px;
+  min-width: 150px;
+  padding: 8px 10px;
+  pointer-events: none;
+  position: absolute;
+  z-index: 20;
+}
+
+.rt-card-title {
+  align-items: center;
+  display: flex;
+  font-weight: 600;
+  gap: 6px;
+}
+
+.rt-card-title img {
+  border-radius: 4px;
+  height: 20px;
+  width: 20px;
+}
+
+.rt-card-line {
+  color: var(--tl-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: pre;
+}
+
+.rt-card-bad {
+  color: var(--bad);
+  margin-top: 2px;
+}
+
+.rt-card-note {
+  color: var(--tl-muted);
+  margin-top: 2px;
+}

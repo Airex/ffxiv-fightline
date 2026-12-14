@@ -12,6 +12,16 @@ The home page is where you start a plan or come back to one. Click the logo in t
 | **Boss templates** | Starts a plan from a prepared boss timeline. See [Boss templates](#templates). |
 | **Open saved plan** | Lists the plans saved to your account. You need to be signed in. |
 
+## Rotation planner
+
+The rotation planner is a tool of its own, apart from plans, so it has a column of its own on the home page, beside **Start a plan**. It is not shown on a phone.
+
+- **Open the planner** (key `R`) opens the rotation you worked on last.
+- **Start a rotation**: click a job to open the planner with a new, empty rotation for it.
+- **Your rotations** lists the last three rotations saved in this browser. Click one to open it.
+
+See [Rotation planner](#rotation).
+
 ## The search box
 
 - **Paste an FFLogs report link** and press **Enter**. If the link names a fight (`#fight=…`), that fight opens straight away. Otherwise you choose a fight from the report.
@@ -34,6 +44,7 @@ You can also paste an FFLogs link **anywhere on the page**, or drag it from the 
 | `N` | New blank plan |
 | `G` | New plan as a table |
 | `I` | Import from FFLogs |
+| `R` | Rotation planner |
 | `T` | Boss templates |
 | `O` | Open a saved plan |
 | `?` | This help |

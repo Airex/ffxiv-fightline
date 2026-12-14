@@ -1,0 +1,976 @@
+{
+  "job": "WAR",
+  "version": "a6763f1ad063eb10",
+  "actions": [
+    {
+      "id": 31,
+      "name": {
+        "en": "Heavy Swing",
+        "de": "Gewaltiger Hieb",
+        "fr": "Coup puissant",
+        "ja": "ヘヴィスウィング",
+        "cn": "重劈"
+      },
+      "level": 1,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 240."
+    },
+    {
+      "id": 37,
+      "name": {
+        "en": "Maim",
+        "de": "Verstümmelung",
+        "fr": "Mutilation",
+        "ja": "メイム",
+        "cn": "凶残裂"
+      },
+      "level": 4,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 31,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 190.\nCombo Action: Heavy Swing\nCombo Potency: 340\nCombo Bonus: Increases Beast Gauge by 10"
+    },
+    {
+      "id": 38,
+      "name": {
+        "en": "Berserk",
+        "de": "Tollwut",
+        "fr": "Berserk",
+        "ja": "バーサク",
+        "cn": "狂暴"
+      },
+      "level": 6,
+      "kind": "Ability",
+      "recast": 60,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 11,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Grants 3 stacks of Berserk, each stack guaranteeing weaponskill attacks are critical and direct hits.\nIncreases damage dealt when under an effect that raises critical hit rate or direct hit rate.\nDuration: 15s\nAdditional Effect: Extends Surging Tempest duration by 10s to a maximum of 60s"
+    },
+    {
+      "id": 40,
+      "name": {
+        "en": "Thrill of Battle",
+        "de": "Kampfrausch",
+        "fr": "Frisson de la bataille",
+        "ja": "スリル・オブ・バトル",
+        "cn": "战栗"
+      },
+      "level": 30,
+      "kind": "Ability",
+      "recast": 90,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 16,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Increases maximum HP by 20% and restores the amount increased.\nAdditional Effect: Increases HP recovery via healing actions on self by 20%\nDuration: 10s"
+    },
+    {
+      "id": 41,
+      "name": {
+        "en": "Overpower",
+        "de": "Kahlrodung",
+        "fr": "Domination",
+        "ja": "オーバーパワー",
+        "cn": "超压斧"
+      },
+      "level": 10,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 110 to all nearby enemies.\nAdditional Effect: Increased enmity"
+    },
+    {
+      "id": 42,
+      "name": {
+        "en": "Storm's Path",
+        "de": "Sturmkeil",
+        "fr": "Couperet de justice",
+        "ja": "シュトルムヴィント",
+        "cn": "暴风斩"
+      },
+      "level": 26,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 37,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 220.\nCombo Action: Maim\nCombo Potency: 500\nCombo Bonus: Restores own HP\nCure Potency: 250\nCombo Bonus: Increases Beast Gauge by 20"
+    },
+    {
+      "id": 43,
+      "name": {
+        "en": "Holmgang",
+        "de": "Holmgang",
+        "fr": "Holmgang",
+        "ja": "ホルムギャング",
+        "cn": "死斗"
+      },
+      "level": 42,
+      "kind": "Ability",
+      "recast": 240,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 25,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Brace yourself for an enemy onslaught, preventing most attacks from reducing your HP to less than 1.\nDuration: 10s\nWhen a target is selected, halts their movement with chains."
+    },
+    {
+      "id": 44,
+      "name": {
+        "en": "Vengeance",
+        "de": "Rachsucht",
+        "fr": "Représailles",
+        "ja": "ヴェンジェンス",
+        "cn": "复仇"
+      },
+      "level": 38,
+      "kind": "Ability",
+      "recast": 120,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 22,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Reduces damage taken by 30% and delivers an attack with a potency of 55 every time you suffer physical damage.\nDuration: 15s"
+    },
+    {
+      "id": 45,
+      "name": {
+        "en": "Storm's Eye",
+        "de": "Sturmbrecher",
+        "fr": "Œil de la tempête",
+        "ja": "シュトルムブレハ",
+        "cn": "暴风碎"
+      },
+      "level": 50,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 37,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 220.\nCombo Action: Maim\nCombo Potency: 500\nCombo Bonus: Grants Surging Tempest, increasing damage dealt by 10%\nDuration: 30s\nExtends Surging Tempest duration by 30s to a maximum of 60s.\nCombo Bonus: Increases Beast Gauge by 10"
+    },
+    {
+      "id": 46,
+      "name": {
+        "en": "Tomahawk",
+        "de": "Tomahawk",
+        "fr": "Tomahawk",
+        "ja": "トマホーク",
+        "cn": "飞斧"
+      },
+      "level": 15,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers a ranged attack with a potency of 150.\nAdditional Effect: Increased enmity"
+    },
+    {
+      "id": 48,
+      "name": {
+        "en": "Defiance",
+        "de": "Verteidiger",
+        "fr": "Défi",
+        "ja": "ディフェンダー",
+        "cn": "守护"
+      },
+      "level": 10,
+      "kind": "Ability",
+      "recast": 2,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 2,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Significantly increases enmity generation.\nEffect ends upon reuse."
+    },
+    {
+      "id": 49,
+      "name": {
+        "en": "Inner Beast",
+        "de": "Tier in dir",
+        "fr": "Bête intérieure",
+        "ja": "原初の魂",
+        "cn": "原初之魂"
+      },
+      "level": 35,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 330.\nBeast Gauge Cost: 50"
+    },
+    {
+      "id": 51,
+      "name": {
+        "en": "Steel Cyclone",
+        "de": "Kreiselklinge",
+        "fr": "Cyclone de fer",
+        "ja": "スチールサイクロン",
+        "cn": "钢铁旋风"
+      },
+      "level": 45,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 160 to all nearby enemies.\nBeast Gauge Cost: 50"
+    },
+    {
+      "id": 52,
+      "name": {
+        "en": "Infuriate",
+        "de": "Schlachtruf",
+        "fr": "Cri de guerre",
+        "ja": "ウォークライ",
+        "cn": "战嚎"
+      },
+      "level": 50,
+      "kind": "Ability",
+      "recast": 60,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 20,
+      "group2": 71,
+      "charges": 2,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Increases Beast Gauge by 50.\nAdditional Effect: Grants Nascent Chaos\nDuration: 30s\nNascent Chaos Effect: When Beast Gauge is 50 or greater, changes Decimate to Chaotic Cyclone and Fell Cleave to Inner Chaos\nMaximum Charges: 2\nCan only be executed while in combat."
+    },
+    {
+      "id": 3549,
+      "name": {
+        "en": "Fell Cleave",
+        "de": "Niedermähen",
+        "fr": "Sape-fendeur",
+        "ja": "フェルクリーヴ",
+        "cn": "裂石飞环"
+      },
+      "level": 54,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 580.\nBeast Gauge Cost: 50"
+    },
+    {
+      "id": 3550,
+      "name": {
+        "en": "Decimate",
+        "de": "Dezimieren",
+        "fr": "Décimation",
+        "ja": "デシメート",
+        "cn": "地毁人亡"
+      },
+      "level": 60,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack to all nearby enemies with a potency of 180.\nBeast Gauge Cost: 50"
+    },
+    {
+      "id": 3551,
+      "name": {
+        "en": "Raw Intuition",
+        "de": "Urinstinkt",
+        "fr": "Intuition pure",
+        "ja": "原初の直感",
+        "cn": "原初的直觉"
+      },
+      "level": 56,
+      "kind": "Ability",
+      "recast": 25,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 7,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Reduces damage taken by 10%.\nDuration: 6s\nAdditional Effect: Restores HP with each weaponskill successfully delivered\nCure Potency: 400\nShares a recast timer with Nascent Flash."
+    },
+    {
+      "id": 3552,
+      "name": {
+        "en": "Equilibrium",
+        "de": "Äquilibrium",
+        "fr": "Équilibre",
+        "ja": "エクリブリウム",
+        "cn": "泰然自若"
+      },
+      "level": 58,
+      "kind": "Ability",
+      "recast": 60,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 14,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Restores own HP.\nCure Potency: 1,200\nAdditional Effect: Gradually restores HP\nCure Potency: 200\nDuration: 15s"
+    },
+    {
+      "id": 7386,
+      "name": {
+        "en": "Onslaught",
+        "de": "Sturmlauf",
+        "fr": "Assaut violent",
+        "ja": "オンスロート",
+        "cn": "猛攻"
+      },
+      "level": 62,
+      "kind": "Ability",
+      "recast": 30,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 8,
+      "group2": 72,
+      "charges": 3,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Rushes target and delivers an attack with a potency of 150.\nMaximum Charges: 3\nCannot be executed while bound."
+    },
+    {
+      "id": 7387,
+      "name": {
+        "en": "Upheaval",
+        "de": "Umsturz",
+        "fr": "Révolte",
+        "ja": "アップヒーバル",
+        "cn": "动乱"
+      },
+      "level": 64,
+      "kind": "Ability",
+      "recast": 30,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 9,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 420.\nShares a recast timer with Orogeny."
+    },
+    {
+      "id": 7388,
+      "name": {
+        "en": "Shake It Off",
+        "de": "Abschütteln",
+        "fr": "Débarrassage",
+        "ja": "シェイクオフ",
+        "cn": "摆脱"
+      },
+      "level": 68,
+      "kind": "Ability",
+      "recast": 90,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 15,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Creates a barrier around self and all nearby party members that absorbs damage totaling 15% of maximum HP.\nDispels Thrill of Battle, Damnation, and Bloodwhetting, increasing damage absorbed by 2% for each effect removed. \nDuration: 30s\nAdditional Effect: Gradually restores HP\nCure Potency: 100\nDuration: 15s\nAdditional Effect: Restores target's HP\nCure Potency: 300"
+    },
+    {
+      "id": 7389,
+      "name": {
+        "en": "Inner Release",
+        "de": "Urbefreiung",
+        "fr": "Relâchement bestial",
+        "ja": "原初の解放",
+        "cn": "原初的解放"
+      },
+      "level": 70,
+      "kind": "Ability",
+      "recast": 60,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 12,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Grants 3 stacks of Inner Release, each stack allowing the use of Fell Cleave or Decimate without cost and guaranteeing they are critical and direct hits.\nIncreases damage dealt when under an effect that raises critical hit rate or direct hit rate.\nAdditional Effect: Grants Inner Strength, nullifying Stun, Sleep, Bind, Heavy, and most knockback and draw-in effects\nDuration: 15s\nAdditional Effect: Extends Surging Tempest duration by 10s to a maximum of 60s\nAdditional Effect: Grants Primal Rend Ready\nDuration: 30s\nAdditional Effect: Grants a stack of Burgeoning Fury upon successfully landing Fell Cleave or Decimate, up to a maximum of 3\nAt maximum stacks, become Wrathful, changing Inner Release to Primal Wrath."
+    },
+    {
+      "id": 7531,
+      "name": {
+        "en": "Rampart",
+        "de": "Schutzwall",
+        "fr": "Rempart",
+        "ja": "ランパート",
+        "cn": "铁壁"
+      },
+      "level": 8,
+      "kind": "Ability",
+      "recast": 90,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 47,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Reduces damage taken by 20%.\nAdditional Effect: Increases HP recovery via healing actions on self by 15%\nDuration: 20s"
+    },
+    {
+      "id": 7533,
+      "name": {
+        "en": "Provoke",
+        "de": "Herausforderung",
+        "fr": "Provocation",
+        "ja": "挑発",
+        "cn": "挑衅"
+      },
+      "level": 15,
+      "kind": "Ability",
+      "recast": 30,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 43,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Gesture threateningly, placing yourself at the top of a target's enmity list while gaining additional enmity."
+    },
+    {
+      "id": 7535,
+      "name": {
+        "en": "Reprisal",
+        "de": "Reflexion",
+        "fr": "Rétorsion",
+        "ja": "リプライザル",
+        "cn": "雪仇"
+      },
+      "level": 22,
+      "kind": "Ability",
+      "recast": 60,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 45,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Reduces damage dealt by nearby enemies by 10%.\nDuration: 15s"
+    },
+    {
+      "id": 7537,
+      "name": {
+        "en": "Shirk",
+        "de": "Geteiltes Leid",
+        "fr": "Dérobade",
+        "ja": "シャーク",
+        "cn": "退避"
+      },
+      "level": 48,
+      "kind": "Ability",
+      "recast": 120,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 50,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Diverts 25% of enmity to target party member."
+    },
+    {
+      "id": 7538,
+      "name": {
+        "en": "Interject",
+        "de": "Zwischenruf",
+        "fr": "Interjection",
+        "ja": "インタージェクト",
+        "cn": "插言"
+      },
+      "level": 18,
+      "kind": "Ability",
+      "recast": 30,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 44,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Interrupts the use of a target's action."
+    },
+    {
+      "id": 7540,
+      "name": {
+        "en": "Low Blow",
+        "de": "Tiefschlag",
+        "fr": "Coup bas",
+        "ja": "ロウブロウ",
+        "cn": "下踢"
+      },
+      "level": 12,
+      "kind": "Ability",
+      "recast": 25,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 42,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Stuns target.\nDuration: 5s"
+    },
+    {
+      "id": 7548,
+      "name": {
+        "en": "Arm's Length",
+        "de": "Abtausch",
+        "fr": "Portée de bras",
+        "ja": "アームズレングス",
+        "cn": "亲疏自行"
+      },
+      "level": 32,
+      "kind": "Ability",
+      "recast": 120,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 49,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Nullifies most knockback and draw-in effects.\nDuration: 6s\nAdditional Effect: When you are struck by a physical attack, the striker will be afflicted with Slow +20%\nDuration: 15s"
+    },
+    {
+      "id": 16462,
+      "name": {
+        "en": "Mythril Tempest",
+        "de": "Mithril-Gewitter",
+        "fr": "Tempête de mithril",
+        "ja": "ミスリルテンペスト",
+        "cn": "秘银暴风"
+      },
+      "level": 40,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 41,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 100 to all nearby enemies.\nAdditional Effect: Increased enmity\nCombo Action: Overpower\nCombo Potency: 140\nCombo Bonus: Grants Surging Tempest, increasing damage dealt by 10%\nDuration: 30s\nExtends Surging Tempest duration by 30s to a maximum of 60s.\nCombo Bonus: Increases Beast Gauge by 20"
+    },
+    {
+      "id": 16463,
+      "name": {
+        "en": "Chaotic Cyclone",
+        "de": "Chaosklinge",
+        "fr": "Cyclone chaotique",
+        "ja": "カオティックサイクロン",
+        "cn": "混沌旋风"
+      },
+      "level": 72,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers a critical direct hit with a potency of 200 to all nearby enemies.\nDamage dealt is increased when under an effect that raises critical hit rate or direct hit rate.\nAdditional Effect: Reduces the recast time of Infuriate by 5 seconds\nBeast Gauge Cost: 50\nCan only be executed while under the effect of Nascent Chaos. Effect fades upon execution.\n\n※This action cannot be assigned to a hotbar.\n※Decimate changes to Chaotic Cyclone when requirements for execution are met."
+    },
+    {
+      "id": 16464,
+      "name": {
+        "en": "Nascent Flash",
+        "de": "Urflackern",
+        "fr": "Exaltation naissante",
+        "ja": "原初の猛り",
+        "cn": "原初的勇猛"
+      },
+      "level": 76,
+      "kind": "Ability",
+      "recast": 25,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 7,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Grants Nascent Flash to self and Nascent Glint to target party member.\nNascent Flash Effect: Restores HP with each weaponskill successfully delivered\nCure Potency: 400\nNascent Glint Effect: Restores HP equaling 100% of that recovered by Nascent Flash while also reducing damage taken by 10%\nDuration: 8s\nAdditional Effect: Grants Stem the Flow to target, reducing damage taken by 10%\nDuration: 4s\nAdditional Effect: Grants Stem the Tide to target, nullifying damage equivalent to a heal of 400 potency\nDuration: 20s\nShares a recast timer with Bloodwhetting."
+    },
+    {
+      "id": 16465,
+      "name": {
+        "en": "Inner Chaos",
+        "de": "Inneres Chaos",
+        "fr": "Chaos intérieur",
+        "ja": "インナーカオス",
+        "cn": "狂魂"
+      },
+      "level": 80,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers a critical direct hit with a potency of 700.\nDamage dealt is increased when under an effect that raises critical hit rate or direct hit rate.\nAdditional Effect: Reduces the recast time of Infuriate by 5 seconds\nBeast Gauge Cost: 50\nCan only be executed while under the effect of Nascent Chaos. Effect fades upon execution.\n\n※This action cannot be assigned to a hotbar.\n※Fell Cleave changes to Inner Chaos when requirements for execution are met."
+    },
+    {
+      "id": 25751,
+      "name": {
+        "en": "Bloodwhetting",
+        "de": "Urimpuls",
+        "fr": "Intuition fougueuse",
+        "ja": "原初の血気",
+        "cn": "原初的血气"
+      },
+      "level": 82,
+      "kind": "Ability",
+      "recast": 25,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 7,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Reduces damage taken by 10%.\nDuration: 8s\nAdditional Effect: Restores HP with each weaponskill successfully delivered\nCure Potency: 400\nAdditional Effect: Grants Stem the Flow\nStem the Flow Effect: Reduces damage taken by 10%\nDuration: 4s\nAdditional Effect: Grants Stem the Tide\nStem the Tide Effect: Creates a barrier around self that absorbs damage equivalent to a heal of 400 potency\nDuration: 20s\nShares a recast timer with Nascent Flash."
+    },
+    {
+      "id": 25752,
+      "name": {
+        "en": "Orogeny",
+        "de": "Orogenese",
+        "fr": "Orogenèse",
+        "ja": "オロジェネシス",
+        "cn": "群山隆起"
+      },
+      "level": 86,
+      "kind": "Ability",
+      "recast": 30,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 9,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 150 to all nearby enemies.\nShares a recast timer with Upheaval."
+    },
+    {
+      "id": 25753,
+      "name": {
+        "en": "Primal Rend",
+        "de": "Brachiale Gewalt",
+        "fr": "Griffade primitive",
+        "ja": "プライマルレンド",
+        "cn": "蛮荒崩裂"
+      },
+      "level": 90,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Jumps to the target and delivers a critical direct hit to target and all enemies nearby it with a potency of 720 for the first enemy, and 50% less for all remaining enemies.\nDamage dealt is increased when under an effect that raises critical hit rate or direct hit rate.\nAdditional Effect: Grants Primal Ruination Ready\nDuration: 20s\nCan only be executed while under the effect of Primal Rend Ready, granted by Inner Release.\nCannot be executed while bound."
+    },
+    {
+      "id": 32066,
+      "name": {
+        "en": "Release Defiance",
+        "de": "Bruch des Verteidigers",
+        "fr": "Dissipe Défi",
+        "ja": "ディフェンダー解除",
+        "cn": "解除守护"
+      },
+      "level": 10,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 2,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Cancels the effect of Defiance."
+    },
+    {
+      "id": 36923,
+      "name": {
+        "en": "Damnation",
+        "de": "Verdammnis",
+        "fr": "Damnation",
+        "ja": "ダムネーション",
+        "cn": "戮罪"
+      },
+      "level": 92,
+      "kind": "Ability",
+      "recast": 120,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 22,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Reduces damage taken by 40% and delivers an attack with a potency of 55 every time you suffer physical damage.\nDuration: 15s\nAdditional Effect: Grants Primeval Impulse when the effect expires or damage is taken\nPrimeval Impulse Effect: Healing over time\nCure Potency: 300\nDuration: 15s"
+    },
+    {
+      "id": 36924,
+      "name": {
+        "en": "Primal Wrath",
+        "de": "Urbeben",
+        "fr": "Trépidation bestiale",
+        "ja": "原初の激震",
+        "cn": "原初的怒震"
+      },
+      "level": 96,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 1,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack to all nearby enemies with a potency of 700 for the first enemy, and 50% less for all remaining enemies.\nCan only be executed when Wrathful.\n\n※This action cannot be assigned to a hotbar.\n※Inner Release changes to Primal Wrath when requirements for execution are met."
+    },
+    {
+      "id": 36925,
+      "name": {
+        "en": "Primal Ruination",
+        "de": "Ruinator",
+        "fr": "Dévastateur",
+        "ja": "ルイネーター",
+        "cn": "尽毁"
+      },
+      "level": 100,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers a critical direct hit to target and all enemies nearby it with a potency of 800 for the first enemy, and 50% less for all remaining enemies.\nIncreases damage dealt when under an effect that raises critical hit rate or direct hit rate.\nCan only be executed while under the effect of Primal Ruination Ready.\n\n※This action cannot be assigned to a hotbar.\n※Primal Rend changes to Primal Ruination when requirements for execution are met."
+    }
+  ],
+  "statuses": [
+    {
+      "id": 2677,
+      "name": {
+        "en": "Surging Tempest",
+        "de": "Tosender Sturm",
+        "fr": "Vent de tempête",
+        "ja": "戦嵐",
+        "cn": "战场风暴"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 1897,
+      "name": {
+        "en": "Nascent Chaos",
+        "de": "Saat des Chaos",
+        "fr": "Chaos naissant",
+        "ja": "原初の混沌",
+        "cn": "原初的混沌"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 1177,
+      "name": {
+        "en": "Inner Release",
+        "de": "Urbefreiung",
+        "fr": "Relâchement bestial",
+        "ja": "原初の解放",
+        "cn": "原初的解放"
+      },
+      "maxStacks": 3
+    },
+    {
+      "id": 2624,
+      "name": {
+        "en": "Primal Rend Ready",
+        "de": "Brachiale Gewalt",
+        "fr": "Griffade primitive préparée",
+        "ja": "プライマルレンド実行可",
+        "cn": "蛮荒崩裂预备"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 3834,
+      "name": {
+        "en": "Primal Ruination Ready",
+        "de": "Ruinator",
+        "fr": "Dévastateur préparé",
+        "ja": "ルイネーター実行可",
+        "cn": "尽毁预备"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 3833,
+      "name": {
+        "en": "Burgeoning Fury",
+        "de": "Inneres Zittern",
+        "fr": "Palpitations bestiales",
+        "ja": "原初の鼓動",
+        "cn": "原初的搏动"
+      },
+      "maxStacks": 3
+    },
+    {
+      "id": 3901,
+      "name": {
+        "en": "Wrathful",
+        "de": "Inneres Beben",
+        "fr": "Trépidation bestiale préparée",
+        "ja": "原初の激震実行可",
+        "cn": "原初的怒震预备"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 49,
+      "name": {
+        "en": "Medicated",
+        "de": "Stärkung",
+        "fr": "Médicamenté",
+        "ja": "強化薬",
+        "cn": "强化药"
+      },
+      "maxStacks": 0
+    }
+  ]
+}

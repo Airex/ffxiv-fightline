@@ -1,0 +1,1339 @@
+{
+  "job": "VPR",
+  "version": "a6763f1ad063eb10",
+  "actions": [
+    {
+      "id": 7541,
+      "name": {
+        "en": "Second Wind",
+        "de": "Chakra",
+        "fr": "Second souffle",
+        "ja": "内丹",
+        "cn": "内丹"
+      },
+      "level": 8,
+      "kind": "Ability",
+      "recast": 120,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 50,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Instantly restores own HP.\nCure Potency: 800"
+    },
+    {
+      "id": 7542,
+      "name": {
+        "en": "Bloodbath",
+        "de": "Blutbad",
+        "fr": "Bain de sang",
+        "ja": "ブラッドバス",
+        "cn": "浴血"
+      },
+      "level": 12,
+      "kind": "Ability",
+      "recast": 90,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 47,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Converts a portion of physical damage dealt into HP.\nDuration: 20s"
+    },
+    {
+      "id": 7546,
+      "name": {
+        "en": "True North",
+        "de": "Neuausrichtung",
+        "fr": "Vrai Nord",
+        "ja": "トゥルーノース",
+        "cn": "真北"
+      },
+      "level": 50,
+      "kind": "Ability",
+      "recast": 45,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 46,
+      "group2": 51,
+      "charges": 2,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Nullifies all action direction requirements.\nDuration: 10s\nMaximum Charges: 2"
+    },
+    {
+      "id": 7548,
+      "name": {
+        "en": "Arm's Length",
+        "de": "Abtausch",
+        "fr": "Portée de bras",
+        "ja": "アームズレングス",
+        "cn": "亲疏自行"
+      },
+      "level": 32,
+      "kind": "Ability",
+      "recast": 120,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 49,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Nullifies most knockback and draw-in effects.\nDuration: 6s\nAdditional Effect: When you are struck by a physical attack, the striker will be afflicted with Slow +20%\nDuration: 15s"
+    },
+    {
+      "id": 7549,
+      "name": {
+        "en": "Feint",
+        "de": "Zermürben",
+        "fr": "Restreinte",
+        "ja": "牽制",
+        "cn": "牵制"
+      },
+      "level": 22,
+      "kind": "Ability",
+      "recast": 90,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 48,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Lowers target's physical damage dealt by 10% and magic damage dealt by 5%.\nDuration: 15s"
+    },
+    {
+      "id": 7863,
+      "name": {
+        "en": "Leg Sweep",
+        "de": "Stolperfalle",
+        "fr": "Fauchage de jambe",
+        "ja": "レッグスウィープ",
+        "cn": "扫腿"
+      },
+      "level": 10,
+      "kind": "Ability",
+      "recast": 40,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 44,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Stuns target.\nDuration: 3s"
+    },
+    {
+      "id": 34606,
+      "name": {
+        "en": "Steel Fangs",
+        "de": "Tödliche Fänge",
+        "fr": "Crochets d'acier",
+        "ja": "壱の牙【咬創】",
+        "cn": "咬噬尖齿"
+      },
+      "level": 1,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 200.\nHoned Steel Potency: 300\nAdditional Effect: Grants Honed Reavers\nHoned Reavers Effect: Increases potency of Reaving Fangs by 100 and Reaving Maw by 20\nDuration: 60s\nEffect cannot be stacked with Honed Steel."
+    },
+    {
+      "id": 34607,
+      "name": {
+        "en": "Reaving Fangs",
+        "de": "Tückische Fänge",
+        "fr": "Crochets mortels",
+        "ja": "壱の牙【穿裂】",
+        "cn": "穿裂尖齿"
+      },
+      "level": 10,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 200.\nHoned Reavers Potency: 300\nAdditional Effect: Grants Honed Steel\nHoned Steel Effect: Increases potency of Steel Fangs by 100 and Steel Maw by 20\nDuration: 60s\nEffect cannot be stacked with Honed Reavers."
+    },
+    {
+      "id": 34608,
+      "name": {
+        "en": "Hunter's Sting",
+        "de": "Blutige Fänge",
+        "fr": "Ponction prédatrice",
+        "ja": "弐の牙【猛襲】",
+        "cn": "猛袭利齿"
+      },
+      "level": 5,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 34606,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 300.\nAdditional Effect: Grants Hunter's Instinct\nHunter's Instinct Effect: Increases damage dealt by 10%\nDuration: 40s\nCan only be executed after successfully landing Steel Fangs or Reaving Fangs.\n\n※This action cannot be assigned to a hotbar.\n※Steel Fangs changes to Hunter's Sting when requirements for execution are met."
+    },
+    {
+      "id": 34609,
+      "name": {
+        "en": "Swiftskin's Sting",
+        "de": "Flinke Fänge",
+        "fr": "Ponction véloce",
+        "ja": "弐の牙【疾速】",
+        "cn": "疾速利齿"
+      },
+      "level": 20,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 34606,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 300.\nAdditional Effect: Grants Swiftscaled\nSwiftscaled Effect: Reduces weaponskill cast time and recast time, spell cast time and recast time, and auto-attack delay by 15%\nDuration: 40s\nCan only be executed after successfully landing Steel Fangs or Reaving Fangs.\n\n※This action cannot be assigned to a hotbar.\n※Reaving Fangs changes to Swiftskin's Sting when requirements for execution are met."
+    },
+    {
+      "id": 34610,
+      "name": {
+        "en": "Flanksting Strike",
+        "de": "Flankenbiss",
+        "fr": "Saignée du flanc",
+        "ja": "参の牙【側撃】",
+        "cn": "侧击獠齿"
+      },
+      "level": 30,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 34608,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 340.\n400 when executed from a target's flank.\nPotencies are increased by 100 while under the effect of Flankstung Venom.\nAdditional Effect: Grants Hindstung Venom\nHindstung Venom Effect: Increases potency of Hindsting Strike by 100\nDuration: 60s\nEffect cannot be stacked with other viper venom effects.\nAdditional Effect: Increases Serpent Offerings Gauge by 10\nCan only be executed after successfully landing Hunter's Sting.\n\n※This action cannot be assigned to a hotbar.\n※Hunter's Sting changes to Flanksting Strike when requirements for execution are met."
+    },
+    {
+      "id": 34611,
+      "name": {
+        "en": "Flanksbane Fang",
+        "de": "Flankenreißer",
+        "fr": "Déchirement du flanc",
+        "ja": "参の牙【側裂】",
+        "cn": "侧裂獠齿"
+      },
+      "level": 30,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 34608,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 340.\n400 when executed from a target's flank.\nPotencies are increased by 100 while under the effect of Flanksbane Venom.\nAdditional Effect: Grants Hindsbane Venom\nHindsbane Venom Effect: Increases potency of Hindsbane Fang by 100\nDuration: 60s\nEffect cannot be stacked with other viper venom effects.\nAdditional Effect: Increases Serpent Offerings Gauge by 10\nCan only be executed after successfully landing Hunter's Sting.\n\n※This action cannot be assigned to a hotbar.\n※Swiftskin's Sting changes to Flanksbane Fang when requirements for execution are met."
+    },
+    {
+      "id": 34612,
+      "name": {
+        "en": "Hindsting Strike",
+        "de": "Nackenbiss",
+        "fr": "Saignée de l'échine",
+        "ja": "参の牙【背撃】",
+        "cn": "背击獠齿"
+      },
+      "level": 30,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 34609,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 340.\n400 when executed from a target's rear.\nPotencies are increased by 100 while under the effect of Hindstung Venom.\nAdditional Effect: Grants Flanksbane Venom\nFlanksbane Venom Effect: Increases potency of Flanksbane Fang by 100\nDuration: 60s\nEffect cannot be stacked with other viper venom effects.\nAdditional Effect: Increases Serpent Offerings Gauge by 10\nCan only be executed after successfully landing Swiftskin's Sting.\n\n※This action cannot be assigned to a hotbar.\n※Hunter's Sting changes to Hindsting Strike when requirements for execution are met."
+    },
+    {
+      "id": 34613,
+      "name": {
+        "en": "Hindsbane Fang",
+        "de": "Nackenreißer",
+        "fr": "Déchirement de l'échine",
+        "ja": "参の牙【背裂】",
+        "cn": "背裂獠齿"
+      },
+      "level": 30,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 34609,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 340.\n400 when executed from a target's rear.\nPotencies are increased by 100 while under the effect of Hindsbane Venom.\nAdditional Effect: Grants Flankstung Venom\nFlankstung Venom Effect: Increases potency of Flanksting Strike by 100\nDuration: 60s\nEffect cannot be stacked with other viper venom effects.\nAdditional Effect: Increases Serpent Offerings Gauge by 10\nCan only be executed after successfully landing Swiftskin's Sting.\n\n※This action cannot be assigned to a hotbar.\n※Swiftskin's Sting changes to Hindsbane Fang when requirements for execution are met."
+    },
+    {
+      "id": 34614,
+      "name": {
+        "en": "Steel Maw",
+        "de": "Tödliche Kiefer",
+        "fr": "Mâchoire d'acier",
+        "ja": "壱の大牙【咬創】",
+        "cn": "咬噬尖牙"
+      },
+      "level": 25,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 120 to all nearby enemies.\nHoned Steel Potency: 140\nAdditional Effect: Grants Honed Reavers\nHoned Reavers Effect: Increases potency of Reaving Fangs by 100 and Reaving Maw by 20\nDuration: 60s\nEffect cannot be stacked with Honed Steel."
+    },
+    {
+      "id": 34615,
+      "name": {
+        "en": "Reaving Maw",
+        "de": "Tückische Kiefer",
+        "fr": "Mâchoire mortelle",
+        "ja": "壱の大牙【穿裂】",
+        "cn": "穿裂尖牙"
+      },
+      "level": 35,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 120 to all nearby enemies.\nHoned Reavers Potency: 140\nAdditional Effect: Grants Honed Steel\nHoned Steel Effect: Increases potency of Steel Fangs by 100 and Steel Maw by 20\nDuration: 60s\nEffect cannot be stacked with Honed Reavers."
+    },
+    {
+      "id": 34616,
+      "name": {
+        "en": "Hunter's Bite",
+        "de": "Blutige Kiefer",
+        "fr": "Morsure prédatrice",
+        "ja": "弐の大牙【猛襲】",
+        "cn": "猛袭利牙"
+      },
+      "level": 40,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 34614,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 180 to all nearby enemies.\nAdditional Effect: Grants Hunter's Instinct\nHunter's Instinct Effect: Increases damage dealt by 10%\nDuration: 40s\nCan only be executed after successfully landing Steel Maw or Reaving Maw.\n\n※This action cannot be assigned to a hotbar.\n※Steel Maw changes to Hunter's Bite when requirements for execution are met."
+    },
+    {
+      "id": 34617,
+      "name": {
+        "en": "Swiftskin's Bite",
+        "de": "Flinke Kiefer",
+        "fr": "Morsure véloce",
+        "ja": "弐の大牙【疾速】",
+        "cn": "疾速利牙"
+      },
+      "level": 45,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 34614,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 180 to all nearby enemies.\nAdditional Effect: Grants Swiftscaled\nSwiftscaled Effect: Reduces weaponskill cast time and recast time, spell cast time and recast time, and auto-attack delay by 15%\nDuration: 40s\nCan only be executed after successfully landing Steel Maw or Reaving Maw.\n\n※This action cannot be assigned to a hotbar.\n※Reaving Maw changes to Swiftskin's Bite when requirements for execution are met."
+    },
+    {
+      "id": 34618,
+      "name": {
+        "en": "Jagged Maw",
+        "de": "Hungernde Kiefer",
+        "fr": "Déchiquetage vorace",
+        "ja": "参の大牙【乱撃】",
+        "cn": "乱击獠牙"
+      },
+      "level": 50,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 34616,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 180 to all nearby enemies.\nPotencies are increased by 40 while under the effect of Grimhunter's Venom.\nAdditional Effect: Grants Grimskin's Venom\nGrimskin's Venom Effect: Increases potency of Bloodied Maw by 40\nDuration: 60s\nEffect cannot be stacked with other viper venom effects.\nAdditional Effect: Increases Serpent Offerings Gauge by 10\nCan only be executed after successfully landing Hunter's Bite or Swiftskin's Bite.\n\n※This action cannot be assigned to a hotbar.\n※Hunter's Bite changes to Jagged Maw when requirements for execution are met."
+    },
+    {
+      "id": 34619,
+      "name": {
+        "en": "Bloodied Maw",
+        "de": "Schlingende Kiefer",
+        "fr": "Déchiquetage sanglant",
+        "ja": "参の大牙【乱裂】",
+        "cn": "乱裂獠牙"
+      },
+      "level": 50,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 34616,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 180 to all nearby enemies.\nPotencies are increased by 40 while under the effect of Grimskin's Venom.\nAdditional Effect: Grants Grimhunter's Venom\nGrimhunter's Venom Effect: Increases potency of Jagged Maw by 40\nDuration: 60s\nEffect cannot be stacked with other viper venom effects.\nAdditional Effect: Increases Serpent Offerings Gauge by 10\nCan only be executed after successfully landing Hunter's Bite or Swiftskin's Bite.\n\n※This action cannot be assigned to a hotbar.\n※Swiftskin's Bite changes to Bloodied Maw when requirements for execution are met."
+    },
+    {
+      "id": 34620,
+      "name": {
+        "en": "Vicewinder",
+        "de": "Harter Otterngriff",
+        "fr": "Anneaux de l'effroi",
+        "ja": "壱の蛇【強砕】",
+        "cn": "强碎灵蛇"
+      },
+      "level": 65,
+      "kind": "Weaponskill",
+      "recast": 40,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 15,
+      "group2": 58,
+      "charges": 2,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 540.\nAdditional Effect: Grants a Rattling Coil, up to a maximum of 3\nMaximum Charges: 2\nShares a recast timer with Vicepit."
+    },
+    {
+      "id": 34621,
+      "name": {
+        "en": "Hunter's Coil",
+        "de": "Blutiger Otterngriff",
+        "fr": "Anneaux du prédateur",
+        "ja": "弐の蛇【猛襲】",
+        "cn": "猛袭盘蛇"
+      },
+      "level": 65,
+      "kind": "Weaponskill",
+      "recast": 3,
+      "cast": 0,
+      "comboFrom": 34620,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 630.\n680 when executed from a target's flank.\nAdditional Effect: Grants Hunter's Instinct\nHunter's Instinct Effect: Increases damage dealt by 10%\nDuration: 40s\nAdditional Effect: Grants Hunter's Venom\nHunter's Venom Effect: Increases potency of Twinfang Bite by 50\nDuration: 30s\nAdditional Effect: Increases Serpent Offerings Gauge by 5\nUpon successfully landing this action, Twinfang changes to Twinfang Bite, and Twinblood changes to Twinblood Bite.\nThese actions can be executed a total of two times following Hunter's Coil.\nCan only be executed after successfully landing Vicewinder or Swiftskin's Coil.\nThis weaponskill does not share a recast timer with any other actions."
+    },
+    {
+      "id": 34622,
+      "name": {
+        "en": "Swiftskin's Coil",
+        "de": "Flinker Otterngriff",
+        "fr": "Anneaux de l'écorcheur",
+        "ja": "弐の蛇【疾速】",
+        "cn": "疾速盘蛇"
+      },
+      "level": 65,
+      "kind": "Weaponskill",
+      "recast": 3,
+      "cast": 0,
+      "comboFrom": 34620,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 630.\n680 when executed from a target's rear.\nAdditional Effect: Grants Swiftscaled\nSwiftscaled Effect: Reduces weaponskill cast time and recast time, spell cast time and recast time, and auto-attack delay by 15%\nDuration: 40s\nAdditional Effect: Grants Swiftskin's Venom\nSwiftskin's Venom Effect: Increases potency of Twinblood Bite by 50\nDuration: 30s\nAdditional Effect: Increases Serpent Offerings Gauge by 5\nUpon successfully landing this action, Twinfang changes to Twinfang Bite, and Twinblood changes to Twinblood Bite.\nThese actions can be executed a total of two times following Swiftskin's Coil.\nCan only be executed after successfully landing Vicewinder or Hunter's Coil.\nThis weaponskill does not share a recast timer with any other actions."
+    },
+    {
+      "id": 34623,
+      "name": {
+        "en": "Vicepit",
+        "de": "Harte Otterngrube",
+        "fr": "Fosse de l'effroi",
+        "ja": "壱の大蛇【強砕】",
+        "cn": "强碎灵蝰"
+      },
+      "level": 70,
+      "kind": "Weaponskill",
+      "recast": 40,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 15,
+      "group2": 58,
+      "charges": 2,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 250 to all nearby enemies.\nAdditional Effect: Grants a Rattling Coil, up to a maximum of 3\nMaximum Charges: 2\nShares a recast timer with Vicewinder."
+    },
+    {
+      "id": 34624,
+      "name": {
+        "en": "Hunter's Den",
+        "de": "Blutige Otterngrube",
+        "fr": "Tanière du prédateur",
+        "ja": "弐の大蛇【猛襲】",
+        "cn": "猛袭盘蝰"
+      },
+      "level": 70,
+      "kind": "Weaponskill",
+      "recast": 3,
+      "cast": 0,
+      "comboFrom": 34623,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 300 to all nearby enemies.\nAdditional Effect: Grants Hunter's Instinct\nHunter's Instinct Effect: Increases damage dealt by 10%\nDuration: 40s\nAdditional Effect: Grants Fellhunter's Venom\nFellhunter's Venom Effect: Increases potency of Twinfang Thresh by 30\nDuration: 30s\nAdditional Effect: Increases Serpent Offerings Gauge by 5\nUpon successfully landing this action, Twinfang changes to Twinfang Thresh, and Twinblood changes to Twinblood Thresh.\nThese actions can be executed a total of two times following Hunter's Den.\nCan only be executed after Vicepit or Swiftskin's Den.\nThis weaponskill does not share a recast timer with any other actions."
+    },
+    {
+      "id": 34625,
+      "name": {
+        "en": "Swiftskin's Den",
+        "de": "Flinke Otterngrube",
+        "fr": "Tanière de l'écorcheur",
+        "ja": "弐の大蛇【疾速】",
+        "cn": "疾速盘蝰"
+      },
+      "level": 70,
+      "kind": "Weaponskill",
+      "recast": 3,
+      "cast": 0,
+      "comboFrom": 34623,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 300 to all nearby enemies.\nAdditional Effect: Grants Swiftscaled\nSwiftscaled Effect: Reduces weaponskill cast time and recast time, spell cast time and recast time, and auto-attack delay by 15%\nDuration: 40s\nAdditional Effect: Grants Fellskin's Venom\nFellskin's Venom Effect: Increases potency of Twinblood Thresh by 30\nDuration: 30s\nAdditional Effect: Increases Serpent Offerings Gauge by 5\nUpon successfully landing this action, Twinfang changes to Twinfang Thresh, and Twinblood changes to Twinblood Thresh.\nThese actions can be executed a total of two times following Swiftskin's Den.\nCan only be executed after Vicepit or Hunter's Den.\nThis weaponskill does not share a recast timer with any other actions."
+    },
+    {
+      "id": 34626,
+      "name": {
+        "en": "Reawaken",
+        "de": "Ruf der Ahnen",
+        "fr": "Réminiscence",
+        "ja": "祖霊降ろし",
+        "cn": "祖灵降临"
+      },
+      "level": 90,
+      "kind": "Weaponskill",
+      "recast": 2.2,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 750 for the first enemy, and 75% less for all remaining enemies.\nAdditional Effect: Grants 5 stacks of Anguine Tribute\nDuration: 30s\nSerpent Offerings Gauge Cost: 50"
+    },
+    {
+      "id": 34627,
+      "name": {
+        "en": "First Generation",
+        "de": "Erstes Blut",
+        "fr": "Première ère",
+        "ja": "祖霊の牙【壱】",
+        "cn": "祖灵之牙一式"
+      },
+      "level": 90,
+      "kind": "Weaponskill",
+      "recast": 2,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 480 to the first enemy, and 75% less for all remaining enemies.\nPotency is increased to 680 when executed after Reawaken.\nAnguine Tribute Cost: 1\nThis weaponskill does not share a recast timer with any other actions.\n\n※This action cannot be assigned to a hotbar.\n※Steel Fangs and Steel Maw change to First Generation when requirements for execution are met."
+    },
+    {
+      "id": 34628,
+      "name": {
+        "en": "Second Generation",
+        "de": "Zweites Blut",
+        "fr": "Deuxième ère",
+        "ja": "祖霊の牙【弐】",
+        "cn": "祖灵之牙二式"
+      },
+      "level": 90,
+      "kind": "Weaponskill",
+      "recast": 2,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 480 to the first enemy, and 75% less for all remaining enemies.\nPotency is increased to 680 when executed after First Generation.\nAnguine Tribute Cost: 1\nThis weaponskill does not share a recast timer with any other actions.\n\n※This action cannot be assigned to a hotbar.\n※Reaving Fangs and Reaving Maw change to Second Generation when requirements for execution are met."
+    },
+    {
+      "id": 34629,
+      "name": {
+        "en": "Third Generation",
+        "de": "Drittes Blut",
+        "fr": "Troisième ère",
+        "ja": "祖霊の牙【参】",
+        "cn": "祖灵之牙三式"
+      },
+      "level": 90,
+      "kind": "Weaponskill",
+      "recast": 2,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 480 to the first enemy, and 75% less for all remaining enemies.\nPotency is increased to 680 when executed after Second Generation.\nAnguine Tribute Cost: 1\nThis weaponskill does not share a recast timer with any other actions.\n\n※This action cannot be assigned to a hotbar.\n※Hunter's Coil and Hunter's Den change to Third Generation when requirements for execution are met."
+    },
+    {
+      "id": 34630,
+      "name": {
+        "en": "Fourth Generation",
+        "de": "Viertes Blut",
+        "fr": "Quatrième ère",
+        "ja": "祖霊の牙【肆】",
+        "cn": "祖灵之牙四式"
+      },
+      "level": 90,
+      "kind": "Weaponskill",
+      "recast": 2,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 480 to the first enemy, and 75% less for all remaining enemies.\nPotency is increased to 680 when executed after Third Generation.\nAnguine Tribute Cost: 1\nThis weaponskill does not share a recast timer with any other actions.\n\n※This action cannot be assigned to a hotbar.\n※Swiftskin's Coil and Swiftskin's Den change to Fourth Generation when requirements for execution are met."
+    },
+    {
+      "id": 34631,
+      "name": {
+        "en": "Ouroboros",
+        "de": "Ouroboros",
+        "fr": "Esprit du Serpent-Monde",
+        "ja": "祖霊の大蛇牙",
+        "cn": "祖灵大蛇牙"
+      },
+      "level": 96,
+      "kind": "Weaponskill",
+      "recast": 3,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 1,150 to the first enemy, and 75% less for all remaining enemies.\nReawakened effect expires upon execution.\nRequires at least one stack of Anguine Tribute.\nThis weaponskill does not share a recast timer with any other actions.\n\n※This action cannot be assigned to a hotbar.\n※Reawaken changes to Ouroboros when requirements for execution are met."
+    },
+    {
+      "id": 34632,
+      "name": {
+        "en": "Writhing Snap",
+        "de": "Lange Jagd",
+        "fr": "Assaut serpentin",
+        "ja": "飛蛇の牙",
+        "cn": "飞蛇之牙"
+      },
+      "level": 15,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers a ranged attack with a potency of 200."
+    },
+    {
+      "id": 34633,
+      "name": {
+        "en": "Uncoiled Fury",
+        "de": "Schlangenschwinge",
+        "fr": "Assaut ophidien",
+        "ja": "飛蛇の尾",
+        "cn": "飞蛇之尾"
+      },
+      "level": 82,
+      "kind": "Weaponskill",
+      "recast": 3.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 680 to the first enemy, and 75% less for all remaining enemies.\nAdditional Effect: Grants Poised for Twinfang\nPoised for Twinfang Effect: Increases the potency of Uncoiled Twinfang by 50\nDuration: 60s\nUpon successfully landing this action, Twinfang changes to Uncoiled Twinfang, and Twinblood changes to Uncoiled Twinblood.\nThese actions can be executed a total of two times.\nRattling Coil Cost: 1\nThis weaponskill does not share a recast timer with any other actions."
+    },
+    {
+      "id": 34634,
+      "name": {
+        "en": "Death Rattle",
+        "de": "Todesrasseln",
+        "fr": "Cascabelle mortelle",
+        "ja": "蛇尾撃",
+        "cn": "蛇尾击"
+      },
+      "level": 55,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 1,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 280.\nCan only be executed after successfully landing Flanksting Strike, Flanksbane Fang, Hindsting Strike, or Hindsbane Fang.\n\n※This action cannot be assigned to a hotbar.\n※Serpent's Tail changes to Death Rattle when requirements for execution are met."
+    },
+    {
+      "id": 34635,
+      "name": {
+        "en": "Last Lash",
+        "de": "Scharfe Peitsche",
+        "fr": "Spirale finale",
+        "ja": "蛇尾閃",
+        "cn": "蛇尾闪"
+      },
+      "level": 60,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 1,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 120 to all nearby enemies.\nCan only be executed after successfully landing Jagged Maw or Bloodied Maw.\n\n※This action cannot be assigned to a hotbar.\n※Serpent's Tail changes to Last Lash when requirements for execution are met."
+    },
+    {
+      "id": 34636,
+      "name": {
+        "en": "Twinfang Bite",
+        "de": "Biss der Zwillingsfänge",
+        "fr": "Morsure vicieuse",
+        "ja": "双牙連撃",
+        "cn": "双牙连击"
+      },
+      "level": 75,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 2,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 120.\nHunter's Venom Potency: 170\nAdditional Effect: Grants Swiftskin's Venom when executed after Hunter's Coil\nDuration: 30s\nCan only be executed after successfully landing Hunter's Coil or Swiftskin's Coil.\n\n※This action cannot be assigned to a hotbar.\n※Twinfang changes to Twinfang Bite when requirements for execution are met."
+    },
+    {
+      "id": 34637,
+      "name": {
+        "en": "Twinblood Bite",
+        "de": "Biss der Zwillingsschuppen",
+        "fr": "Morsure frénétique",
+        "ja": "双牙乱撃",
+        "cn": "双牙乱击"
+      },
+      "level": 75,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 3,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 120.\nSwiftskin's Venom Potency: 170\nAdditional Effect: Grants Hunter's Venom when executed after Swiftskin's Coil\nDuration: 30s\nCan only be executed after successfully landing Hunter's Coil or Swiftskin's Coil.\n\n※This action cannot be assigned to a hotbar.\n※Twinblood changes to Twinblood Bite when requirements for execution are met."
+    },
+    {
+      "id": 34638,
+      "name": {
+        "en": "Twinfang Thresh",
+        "de": "Nest der Zwillingsfänge",
+        "fr": "Vortex vicieux",
+        "ja": "双牙連閃",
+        "cn": "双牙连闪"
+      },
+      "level": 80,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 2,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 50 to all nearby enemies.\nFellhunter's Venom Potency: 80\nAdditional Effect: Grants Fellskin's Venom when executed after Hunter's Den\nDuration: 30s\nCan only be executed after successfully landing Hunter's Den or Swiftskin's Den.\n\n※This action cannot be assigned to a hotbar.\n※Twinfang changes to Twinfang Thresh when requirements for execution are met."
+    },
+    {
+      "id": 34639,
+      "name": {
+        "en": "Twinblood Thresh",
+        "de": "Nest der Zwillingsschuppen",
+        "fr": "Vortex frénétique",
+        "ja": "双牙乱閃",
+        "cn": "双牙乱闪"
+      },
+      "level": 80,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 3,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 50 to all nearby enemies.\nFellskin's Venom Potency: 80\nAdditional Effect: Grants Fellhunter's Venom when executed after Swiftskin's Den\nDuration: 30s\nCan only be executed after successfully landing Hunter's Den or Swiftskin's Den.\n\n※This action cannot be assigned to a hotbar.\n※Twinblood changes to Twinblood Thresh when requirements for execution are met."
+    },
+    {
+      "id": 34640,
+      "name": {
+        "en": "First Legacy",
+        "de": "Erstes Erbe",
+        "fr": "Premier cycle",
+        "ja": "祖霊の蛇【壱】",
+        "cn": "祖灵之蛇一式"
+      },
+      "level": 100,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 1,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 320 to the first enemy, and 75% less for all remaining enemies.\nCan only be executed after successfully landing First Generation.\n\n※This action cannot be assigned to a hotbar.\n※Serpent's Tail changes to First Legacy when requirements for execution are met."
+    },
+    {
+      "id": 34641,
+      "name": {
+        "en": "Second Legacy",
+        "de": "Zweites Erbe",
+        "fr": "Deuxième cycle",
+        "ja": "祖霊の蛇【弐】",
+        "cn": "祖灵之蛇二式"
+      },
+      "level": 100,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 1,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 320 to the first enemy, and 75% less for all remaining enemies.\nCan only be executed after successfully landing Second Generation.\n\n※This action cannot be assigned to a hotbar.\n※Serpent's Tail changes to Second Legacy when requirements for execution are met."
+    },
+    {
+      "id": 34642,
+      "name": {
+        "en": "Third Legacy",
+        "de": "Drittes Erbe",
+        "fr": "Troisième cycle",
+        "ja": "祖霊の蛇【参】",
+        "cn": "祖灵之蛇三式"
+      },
+      "level": 100,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 1,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 320 to the first enemy, and 75% less for all remaining enemies.\nCan only be executed after successfully landing Third Generation.\n\n※This action cannot be assigned to a hotbar.\n※Serpent's Tail changes to Third Legacy when requirements for execution are met."
+    },
+    {
+      "id": 34643,
+      "name": {
+        "en": "Fourth Legacy",
+        "de": "Viertes Erbe",
+        "fr": "Quatrième cycle",
+        "ja": "祖霊の蛇【肆】",
+        "cn": "祖灵之蛇四式"
+      },
+      "level": 100,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 1,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 320 to the first enemy, and 75% less for all remaining enemies.\nCan only be executed after successfully landing Fourth Generation.\n\n※This action cannot be assigned to a hotbar.\n※Serpent's Tail changes to Fourth Legacy when requirements for execution are met."
+    },
+    {
+      "id": 34644,
+      "name": {
+        "en": "Uncoiled Twinfang",
+        "de": "Flug der Zwillingsfänge",
+        "fr": "Assaut vicieux",
+        "ja": "飛蛇連尾撃",
+        "cn": "飞蛇连尾击"
+      },
+      "level": 92,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 2,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 120 to the first enemy, and 75% less for all remaining enemies.\nPoised for Twinfang Potency: 170\nAdditional Effect: Grants Poised for Twinblood\nPoised for Twinblood Effect: Increases the potency of Uncoiled Twinblood by 50\nDuration: 60s\nCan only be executed after successfully landing Uncoiled Fury.\n\n※This action cannot be assigned to a hotbar.\n※Twinfang changes to Uncoiled Twinfang when requirements for execution are met."
+    },
+    {
+      "id": 34645,
+      "name": {
+        "en": "Uncoiled Twinblood",
+        "de": "Flug der Zwillingsschuppen",
+        "fr": "Assaut frénétique",
+        "ja": "飛蛇乱尾撃",
+        "cn": "飞蛇乱尾击"
+      },
+      "level": 92,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 3,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 120 to the first enemy, and 75% less for all remaining enemies.\nPoised for Twinblood Potency: 170\nCan only be executed after successfully landing Uncoiled Fury.\n\n※This action cannot be assigned to a hotbar.\n※Twinblood changes to Uncoiled Twinblood when requirements for execution are met."
+    },
+    {
+      "id": 34646,
+      "name": {
+        "en": "Slither",
+        "de": "Schuppensprung",
+        "fr": "Reptation",
+        "ja": "蛇行",
+        "cn": "蛇行"
+      },
+      "level": 40,
+      "kind": "Ability",
+      "recast": 30,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 14,
+      "group2": 71,
+      "charges": 3,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Rush to a targeted enemy's or party member's location.\nMaximum Charges: 3\nCannot be executed while bound."
+    },
+    {
+      "id": 34647,
+      "name": {
+        "en": "Serpent's Ire",
+        "de": "Geist der Viper",
+        "fr": "Communion ophidienne",
+        "ja": "蛇の霊気",
+        "cn": "蛇灵气"
+      },
+      "level": 86,
+      "kind": "Ability",
+      "recast": 120,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 20,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Grants one stack of Rattling Coil.\nGrants Ready to Reawaken.\nDuration: 30s\nCan only be executed while in combat."
+    },
+    {
+      "id": 35920,
+      "name": {
+        "en": "Serpent's Tail",
+        "de": "Serpentiner Schwanz",
+        "fr": "Queue serpentine",
+        "ja": "蛇尾術",
+        "cn": "蛇尾术"
+      },
+      "level": 55,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 1,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Changes to Death Rattle, Last Lash, First Legacy, Second Legacy, Third Legacy, or Fourth Legacy when requirements for execution are met."
+    },
+    {
+      "id": 35921,
+      "name": {
+        "en": "Twinfang",
+        "de": "Zwillingsfänge",
+        "fr": "Crochets vicieux",
+        "ja": "双牙連術",
+        "cn": "双牙连术"
+      },
+      "level": 75,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 2,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Changes to Twinfang Bite, Twinfang Thresh, or Uncoiled Twinfang when requirements for execution are met."
+    },
+    {
+      "id": 35922,
+      "name": {
+        "en": "Twinblood",
+        "de": "Zwillingsschuppen",
+        "fr": "Crochets frénétiques",
+        "ja": "双牙乱術",
+        "cn": "双牙乱术"
+      },
+      "level": 75,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 3,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Changes to Twinblood Bite, Twinblood Thresh, or Uncoiled Twinblood when requirements for execution are met."
+    }
+  ],
+  "statuses": [
+    {
+      "id": 3672,
+      "name": {
+        "en": "Honed Steel",
+        "de": "Tödliche Haltung",
+        "fr": "Lacération d'acier",
+        "ja": "蛇鋭牙【咬創】",
+        "cn": "咬噬锐牙"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 3772,
+      "name": {
+        "en": "Honed Reavers",
+        "de": "Tückische Haltung",
+        "fr": "Lacération mortelle",
+        "ja": "蛇鋭牙【穿裂】",
+        "cn": "穿裂锐牙"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 3668,
+      "name": {
+        "en": "Hunter's Instinct",
+        "de": "Vipernblut",
+        "fr": "Prédation",
+        "ja": "猛襲",
+        "cn": "猛袭"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 3669,
+      "name": {
+        "en": "Swiftscaled",
+        "de": "Vipernhatz",
+        "fr": "Vélocité",
+        "ja": "疾速",
+        "cn": "疾速"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 3645,
+      "name": {
+        "en": "Flankstung Venom",
+        "de": "Gebissene Flanke",
+        "fr": "Saigneur du flanc",
+        "ja": "鋭牙【側撃】",
+        "cn": "侧击锐牙"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 3646,
+      "name": {
+        "en": "Flanksbane Venom",
+        "de": "Gerissene Flanke",
+        "fr": "Déchireur du flanc",
+        "ja": "鋭牙【側裂】",
+        "cn": "侧裂锐牙"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 3647,
+      "name": {
+        "en": "Hindstung Venom",
+        "de": "Gebissener Nacken",
+        "fr": "Saigneur de l'échine",
+        "ja": "鋭牙【背撃】",
+        "cn": "背击锐牙"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 3648,
+      "name": {
+        "en": "Hindsbane Venom",
+        "de": "Gerissener Nacken",
+        "fr": "Déchireur de l'échine",
+        "ja": "鋭牙【背裂】",
+        "cn": "背裂锐牙"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 3649,
+      "name": {
+        "en": "Grimhunter's Venom",
+        "de": "Nagender Hunger",
+        "fr": "Déchiqueteur vorace",
+        "ja": "大鋭牙【乱撃】",
+        "cn": "乱击锐牙"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 3650,
+      "name": {
+        "en": "Grimskin's Venom",
+        "de": "Gieriges Schlingen",
+        "fr": "Déchiqueteur sanglant",
+        "ja": "大鋭牙【乱裂】",
+        "cn": "乱裂锐牙"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 3657,
+      "name": {
+        "en": "Hunter's Venom",
+        "de": "Fänge der Otter",
+        "fr": "Mordeur vicieux",
+        "ja": "双鋭牙【連撃】",
+        "cn": "连击双锐牙"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 3658,
+      "name": {
+        "en": "Swiftskin's Venom",
+        "de": "Instinkt der Otter",
+        "fr": "Mordeur frénétique",
+        "ja": "双鋭牙【乱撃】",
+        "cn": "乱击双锐牙"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 3659,
+      "name": {
+        "en": "Fellhunter's Venom",
+        "de": "Fänge der Grube",
+        "fr": "Pivot vicieux",
+        "ja": "双鋭牙【連閃】",
+        "cn": "连闪双锐牙"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 3660,
+      "name": {
+        "en": "Fellskin's Venom",
+        "de": "Instinkt der Grube",
+        "fr": "Pivot frénétique",
+        "ja": "双鋭牙【乱閃】",
+        "cn": "乱闪双锐牙"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 3665,
+      "name": {
+        "en": "Poised for Twinfang",
+        "de": "Fiederfänge",
+        "fr": "Impulsion vicieuse",
+        "ja": "飛鋭尾【連尾】",
+        "cn": "连尾锐尾"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 3666,
+      "name": {
+        "en": "Poised for Twinblood",
+        "de": "Fiederschuppen",
+        "fr": "Impulsion frénétique",
+        "ja": "飛鋭尾【乱尾】",
+        "cn": "乱尾锐尾"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 3671,
+      "name": {
+        "en": "Ready to Reawaken",
+        "de": "Geist der Ahnen",
+        "fr": "Réminiscence préparée",
+        "ja": "祖霊降ろし実行可",
+        "cn": "祖灵降临预备"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 3670,
+      "name": {
+        "en": "Reawakened",
+        "de": "Ruf der Ahnen",
+        "fr": "Réminiscence",
+        "ja": "祖霊降ろし",
+        "cn": "祖灵降临"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 49,
+      "name": {
+        "en": "Medicated",
+        "de": "Stärkung",
+        "fr": "Médicamenté",
+        "ja": "強化薬",
+        "cn": "强化药"
+      },
+      "maxStacks": 0
+    }
+  ]
+}

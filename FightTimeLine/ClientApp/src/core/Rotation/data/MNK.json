@@ -1,0 +1,1163 @@
+{
+  "job": "MNK",
+  "version": "a6763f1ad063eb10",
+  "actions": [
+    {
+      "id": 53,
+      "name": {
+        "en": "Bootshine",
+        "de": "Schlag auf Schlag",
+        "fr": "Volée de coups",
+        "ja": "連撃",
+        "cn": "连击"
+      },
+      "level": 1,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 220.\nOpo-opo's Fury Potency: 420\nOpo-opo Form Bonus: Guarantees a critical hit\nDamage dealt is increased when under an effect that raises critical hit rate.\nAdditional Effect: Changes form to raptor\nDuration: 30s"
+    },
+    {
+      "id": 54,
+      "name": {
+        "en": "True Strike",
+        "de": "Wahrer Schlag",
+        "fr": "Coup de poing direct",
+        "ja": "正拳突き",
+        "cn": "正拳"
+      },
+      "level": 4,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 300.\nRaptor's Fury Potency: 500\nCan only be executed when in raptor form.\nAdditional Effect: Changes form to coeurl\nDuration: 30s"
+    },
+    {
+      "id": 56,
+      "name": {
+        "en": "Snap Punch",
+        "de": "Peitschenhieb",
+        "fr": "Coup de poing brusque",
+        "ja": "崩拳",
+        "cn": "崩拳"
+      },
+      "level": 6,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 270.\n330 when executed from a target's flank.\nCoeurl's Fury Potency: 420\nFlank Coeurl's Fury Potency: 480\nCan only be executed when in coeurl form.\nAdditional Effect: Changes form to opo-opo\nDuration: 30s"
+    },
+    {
+      "id": 61,
+      "name": {
+        "en": "Twin Snakes",
+        "de": "Doppelviper",
+        "fr": "Serpents jumeaux",
+        "ja": "双掌打",
+        "cn": "双掌打"
+      },
+      "level": 18,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 420.\nCan only be executed when in raptor form.\nAdditional Effect: Grants a stack of Raptor's Fury\nRaptor's Fury Effect: Increases potency of Rising Raptor by 200\nAdditional Effect: Changes form to coeurl\nDuration: 30s"
+    },
+    {
+      "id": 62,
+      "name": {
+        "en": "Arm of the Destroyer",
+        "de": "Arm des Zerstörers",
+        "fr": "Frappe du Destructeur",
+        "ja": "壊神衝",
+        "cn": "破坏神冲"
+      },
+      "level": 26,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 110 to all nearby targets.\nOpo-opo Form Potency: 120\nAdditional Effect: Changes form to raptor\nDuration: 30s"
+    },
+    {
+      "id": 65,
+      "name": {
+        "en": "Mantra",
+        "de": "Mantra",
+        "fr": "Mantra",
+        "ja": "マントラ",
+        "cn": "真言"
+      },
+      "level": 42,
+      "kind": "Ability",
+      "recast": 90,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 16,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Increases HP recovery via healing actions by 10% for self and nearby party members.\nDuration: 15s"
+    },
+    {
+      "id": 66,
+      "name": {
+        "en": "Demolish",
+        "de": "Demolieren",
+        "fr": "Démolition",
+        "ja": "破砕拳",
+        "cn": "破碎拳"
+      },
+      "level": 30,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 360.\n420 when executed from a target's rear.\nCan only be executed when in coeurl form.\nAdditional Effect: Grants 2 stacks of Coeurl's Fury\nCoeurl's Fury Effect: Increases potency of Pouncing Coeurl by 150\nAdditional Effect: Changes form to opo-opo\nDuration: 30s"
+    },
+    {
+      "id": 69,
+      "name": {
+        "en": "Perfect Balance",
+        "de": "Improvisation",
+        "fr": "Équilibre parfait",
+        "ja": "踏鳴",
+        "cn": "震脚"
+      },
+      "level": 50,
+      "kind": "Ability",
+      "recast": 40,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 14,
+      "group2": 71,
+      "charges": 2,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Grants 3 stacks of Perfect Balance, each stack allowing the execution of a weaponskill that requires a certain form, without being in that form.\nDuration: 20s\nAdditional Effect: Grants Opo-opo Chakra, Coeurl Chakra, or Raptor Chakra depending on the form changed to upon executing actions\nChanging to Opo-opo Form grants Coeurl Chakra.\nChanging to Raptor Form grants Opo-opo Chakra.\nChanging to Coeurl Form grants Raptor Chakra.\nMaximum Charges: 2\nCan only be executed while in combat and when not under the effect of any Beast Chakra."
+    },
+    {
+      "id": 70,
+      "name": {
+        "en": "Rockbreaker",
+        "de": "Erdspaltung",
+        "fr": "Briseur de rocs",
+        "ja": "地烈斬",
+        "cn": "地烈劲"
+      },
+      "level": 30,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 150 to all nearby enemies.\nCan only be executed when in coeurl form.\nAdditional Effect: Changes form to opo-opo\nDuration: 30s"
+    },
+    {
+      "id": 74,
+      "name": {
+        "en": "Dragon Kick",
+        "de": "Drachentritt",
+        "fr": "Tacle du dragon",
+        "ja": "双竜脚",
+        "cn": "双龙脚"
+      },
+      "level": 50,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 320.\nOpo-opo Form Bonus: Grants a stack of Opo-opo's Fury\nOpo-opo's Fury Effect: Increases potency of Leaping Opo by 200\nAdditional Effect: Changes form to raptor\nDuration: 30s"
+    },
+    {
+      "id": 3543,
+      "name": {
+        "en": "Tornado Kick",
+        "de": "Tornadotritt",
+        "fr": "Coup de pied tornade",
+        "ja": "闘魂旋風脚",
+        "cn": "斗魂旋风脚"
+      },
+      "level": 60,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack to target and all enemies nearby it with a potency of 1,200 for the first enemy, and 35% less for all remaining enemies.\nAdditional Effect: Grants Formless Fist, allowing the execution of a weaponskill that requires a certain form, without being in that form\nDuration: 30s\nAny additional effects associated with the executed action will also be applied.\nCan only be executed while under the effect of Lunar Nadi and Solar Nadi, as well as three Beast Chakra.\n\n※This action cannot be assigned to a hotbar.\n※Masterful Blitz changes to Tornado Kick when requirements for execution are met."
+    },
+    {
+      "id": 3545,
+      "name": {
+        "en": "Elixir Field",
+        "de": "Elixier-Feld",
+        "fr": "Champ-élixir",
+        "ja": "蒼気砲",
+        "cn": "苍气炮"
+      },
+      "level": 60,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack to all nearby enemies with a potency of 800 for the first enemy, and 35% less for all remaining enemies.\nAdditional Effect: Opens the Lunar Nadi\nAdditional Effect: Grants Formless Fist, allowing the execution of a weaponskill that requires a certain form, without being in that form\nDuration: 30s\nAny additional effects associated with the executed action will also be applied.\nCan only be executed while under the effect of three of the same Beast Chakra.\n\n※This action cannot be assigned to a hotbar.\n※Masterful Blitz changes to Elixir Field when requirements for execution are met."
+    },
+    {
+      "id": 3547,
+      "name": {
+        "en": "the Forbidden Chakra",
+        "de": "Verbotenes Chakra",
+        "fr": "Chakra interdit",
+        "ja": "陰陽闘気斬",
+        "cn": "阴阳斗气斩"
+      },
+      "level": 54,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 1,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 400.\nCan only be executed while in combat and under the effect of five Chakra. Five chakra close upon execution."
+    },
+    {
+      "id": 4262,
+      "name": {
+        "en": "Form Shift",
+        "de": "Formwechsel",
+        "fr": "Glissement de posture",
+        "ja": "演武",
+        "cn": "演武"
+      },
+      "level": 52,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Grants Formless Fist to self, allowing the execution of a weaponskill that requires a certain form, without being in that form.\nDuration: 30s\nAny additional effects associated with the executed action will also be applied."
+    },
+    {
+      "id": 7394,
+      "name": {
+        "en": "Riddle of Earth",
+        "de": "Steinernes Enigma",
+        "fr": "Énigme de la terre",
+        "ja": "金剛の極意",
+        "cn": "金刚极意"
+      },
+      "level": 64,
+      "kind": "Ability",
+      "recast": 120,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 21,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Reduces damage taken by 20%.\nDuration: 10s\nAdditional Effect: Grants Earth's Resolve upon taking damage\nEarth's Resolve Effect: Gradually restores HP\nCure Potency: 100\nDuration: 15s\nAdditional Effect: Grants Earth's Rumination\nDuration: 30s"
+    },
+    {
+      "id": 7395,
+      "name": {
+        "en": "Riddle of Fire",
+        "de": "Flammendes Enigma",
+        "fr": "Énigme du feu",
+        "ja": "紅蓮の極意",
+        "cn": "红莲极意"
+      },
+      "level": 68,
+      "kind": "Ability",
+      "recast": 60,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 12,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Increases damage dealt by 15%.\nDuration: 20s\nAdditional Effect: Grants Fire's Rumination\nDuration: 20s"
+    },
+    {
+      "id": 7396,
+      "name": {
+        "en": "Brotherhood",
+        "de": "Bruderschaft",
+        "fr": "Fraternité",
+        "ja": "桃園結義",
+        "cn": "义结金兰"
+      },
+      "level": 70,
+      "kind": "Ability",
+      "recast": 120,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 20,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Grants Brotherhood to self and all nearby party members.\nBrotherhood Effect: Increases damage dealt by 5%\nAdditional Effect: Allows the opening of up to ten chakra\nDuration: 20s\nAdditional Effect: Grants Meditative Brotherhood to self and all nearby party members\nMeditative Brotherhood Effect: 20% chance you open a chakra when party members under this effect successfully land a weaponskill or cast a spell\nChance is 100% when you successfully land a weaponskill or cast a spell while under the effect of Meditative Brotherhood.\nDuration: 20s"
+    },
+    {
+      "id": 7541,
+      "name": {
+        "en": "Second Wind",
+        "de": "Chakra",
+        "fr": "Second souffle",
+        "ja": "内丹",
+        "cn": "内丹"
+      },
+      "level": 8,
+      "kind": "Ability",
+      "recast": 120,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 50,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Instantly restores own HP.\nCure Potency: 800"
+    },
+    {
+      "id": 7542,
+      "name": {
+        "en": "Bloodbath",
+        "de": "Blutbad",
+        "fr": "Bain de sang",
+        "ja": "ブラッドバス",
+        "cn": "浴血"
+      },
+      "level": 12,
+      "kind": "Ability",
+      "recast": 90,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 47,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Converts a portion of physical damage dealt into HP.\nDuration: 20s"
+    },
+    {
+      "id": 7546,
+      "name": {
+        "en": "True North",
+        "de": "Neuausrichtung",
+        "fr": "Vrai Nord",
+        "ja": "トゥルーノース",
+        "cn": "真北"
+      },
+      "level": 50,
+      "kind": "Ability",
+      "recast": 45,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 46,
+      "group2": 51,
+      "charges": 2,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Nullifies all action direction requirements.\nDuration: 10s\nMaximum Charges: 2"
+    },
+    {
+      "id": 7548,
+      "name": {
+        "en": "Arm's Length",
+        "de": "Abtausch",
+        "fr": "Portée de bras",
+        "ja": "アームズレングス",
+        "cn": "亲疏自行"
+      },
+      "level": 32,
+      "kind": "Ability",
+      "recast": 120,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 49,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Nullifies most knockback and draw-in effects.\nDuration: 6s\nAdditional Effect: When you are struck by a physical attack, the striker will be afflicted with Slow +20%\nDuration: 15s"
+    },
+    {
+      "id": 7549,
+      "name": {
+        "en": "Feint",
+        "de": "Zermürben",
+        "fr": "Restreinte",
+        "ja": "牽制",
+        "cn": "牵制"
+      },
+      "level": 22,
+      "kind": "Ability",
+      "recast": 90,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 48,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Lowers target's physical damage dealt by 10% and magic damage dealt by 5%.\nDuration: 15s"
+    },
+    {
+      "id": 7863,
+      "name": {
+        "en": "Leg Sweep",
+        "de": "Stolperfalle",
+        "fr": "Fauchage de jambe",
+        "ja": "レッグスウィープ",
+        "cn": "扫腿"
+      },
+      "level": 10,
+      "kind": "Ability",
+      "recast": 40,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 44,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Stuns target.\nDuration: 3s"
+    },
+    {
+      "id": 16473,
+      "name": {
+        "en": "Four-point Fury",
+        "de": "Vierfaches Verhängnis",
+        "fr": "Furie cardinale",
+        "ja": "四面脚",
+        "cn": "四面脚"
+      },
+      "level": 45,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 140 to all nearby enemies.\nCan only be executed when in raptor form.\nAdditional Effect: Changes form to coeurl\nDuration: 30s"
+    },
+    {
+      "id": 16474,
+      "name": {
+        "en": "Enlightenment",
+        "de": "Weg zur Erleuchtung",
+        "fr": "Illumination",
+        "ja": "万象闘気圏",
+        "cn": "万象斗气圈"
+      },
+      "level": 74,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 3,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 160 to all enemies in a straight line before you.\nCan only be executed while in combat and under the effect of five Chakra. Five chakra close upon execution."
+    },
+    {
+      "id": 16476,
+      "name": {
+        "en": "Six-sided Star",
+        "de": "Sechsstern-Tritt",
+        "fr": "Étoile à six branches",
+        "ja": "六合星導脚",
+        "cn": "六合星导脚"
+      },
+      "level": 80,
+      "kind": "Weaponskill",
+      "recast": 5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 780. Potency increases by 80 for each Chakra open.\nCloses all chakra upon execution.\nAdditional Effect: Increases movement speed\nDuration: 5s\nCritical hits with this weaponskill will not open a chakra.\nThis weaponskill does not share a recast timer with any other actions. Upon execution, the recast timer for this action will be applied to all other weaponskills and magic actions."
+    },
+    {
+      "id": 25761,
+      "name": {
+        "en": "Steel Peak",
+        "de": "Stahlzinnen",
+        "fr": "Charge d'acier",
+        "ja": "鉄山靠",
+        "cn": "铁山靠"
+      },
+      "level": 15,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 1,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 180.\nCan only be executed while in combat and under the effect of five Chakra. Five chakra close upon execution."
+    },
+    {
+      "id": 25762,
+      "name": {
+        "en": "Thunderclap",
+        "de": "Donnersprung",
+        "fr": "Élan fulgurant",
+        "ja": "抜重歩法",
+        "cn": "轻身步法"
+      },
+      "level": 35,
+      "kind": "Ability",
+      "recast": 30,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 15,
+      "group2": 73,
+      "charges": 3,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Rush to a targeted enemy's or party member's location.\nMaximum Charges: 3\nCannot be executed while bound."
+    },
+    {
+      "id": 25763,
+      "name": {
+        "en": "Howling Fist",
+        "de": "Heulende Faust",
+        "fr": "Poing hurlant",
+        "ja": "空鳴拳",
+        "cn": "空鸣拳"
+      },
+      "level": 40,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 3,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 100 to all enemies in a straight line before you.\nCan only be executed while in combat and under the effect of five Chakra. Five chakra close upon execution."
+    },
+    {
+      "id": 25764,
+      "name": {
+        "en": "Masterful Blitz",
+        "de": "Blitzkünste",
+        "fr": "Blitz magistral",
+        "ja": "必殺技",
+        "cn": "必杀技"
+      },
+      "level": 60,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Strike the enemy with a technique fueled by the power of your Beast Chakra.\nThe technique used is determined by the number of different types of Beast Chakra opened.\n1 Beast Chakra Type: Elixir Burst\n2 Beast Chakra Types: Celestial Revolution\n3 Beast Chakra Types: Rising Phoenix\n3 Beast Chakra and Both Nadi: Phantom Rush"
+    },
+    {
+      "id": 25765,
+      "name": {
+        "en": "Celestial Revolution",
+        "de": "Neuordnung der Himmel",
+        "fr": "Révolution céleste",
+        "ja": "天宙脚",
+        "cn": "翻天脚"
+      },
+      "level": 60,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 600.\nAdditional Effect: Opens the Lunar Nadi\nIf the Lunar Nadi is already open, opens the Solar Nadi instead.\nAdditional Effect: Grants Formless Fist, allowing the execution of a weaponskill that requires a certain form, without being in that form\nDuration: 30s\nAny additional effects associated with the executed action will also be applied.\nCan only be executed while under the effect of three Beast Chakra.\n\n※This action cannot be assigned to a hotbar.\n※Masterful Blitz changes to Celestial Revolution when requirements for execution are met."
+    },
+    {
+      "id": 25766,
+      "name": {
+        "en": "Riddle of Wind",
+        "de": "Stürmendes Enigma",
+        "fr": "Énigme du vent",
+        "ja": "疾風の極意",
+        "cn": "疾风极意"
+      },
+      "level": 72,
+      "kind": "Ability",
+      "recast": 90,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 17,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Reduces auto-attack delay by 50%.\nDuration: 15s\nAdditional Effect: Grants Wind's Rumination\nDuration: 15s"
+    },
+    {
+      "id": 25767,
+      "name": {
+        "en": "Shadow of the Destroyer",
+        "de": "Schatten des Zerstörers",
+        "fr": "Ombre du Destructeur",
+        "ja": "壊神脚",
+        "cn": "破坏神脚"
+      },
+      "level": 82,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 120 to all nearby enemies.\nOpo-opo Form Bonus: Guarantees a critical hit\nDamage dealt is increased when under an effect that raises critical hit rate.\nAdditional Effect: Changes form to raptor\nDuration: 30s"
+    },
+    {
+      "id": 25768,
+      "name": {
+        "en": "Rising Phoenix",
+        "de": "Phönixtanz",
+        "fr": "Danse du Phénix",
+        "ja": "鳳凰の舞",
+        "cn": "凤凰舞"
+      },
+      "level": 86,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Deals physical fire damage to all nearby enemies with a potency of 900 for the first enemy, and 35% less for all remaining enemies.\nAdditional Effect: Opens the Solar Nadi\nAdditional Effect: Grants Formless Fist, allowing the execution of a weaponskill that requires a certain form, without being in that form\nDuration: 30s\nAny additional effects associated with the executed action will also be applied.\nCan only be executed while under the effect of three distinct Beast Chakra.\n\n※This action cannot be assigned to a hotbar.\n※Masterful Blitz changes to Rising Phoenix when requirements for execution are met."
+    },
+    {
+      "id": 25769,
+      "name": {
+        "en": "Phantom Rush",
+        "de": "Phantomstoß",
+        "fr": "Rixe évanescente",
+        "ja": "夢幻闘舞",
+        "cn": "梦幻斗舞"
+      },
+      "level": 90,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack to target and all enemies nearby it with a potency of 1,500 for the first enemy, and 35% less for all remaining enemies.\nAdditional Effect: Grants Formless Fist, allowing the execution of a weaponskill that requires a certain form, without being in that form\nDuration: 30s\nAny additional effects associated with the executed action will also be applied.\nCan only be executed while under the effect of Lunar Nadi and Solar Nadi, as well as three Beast Chakra.\n\n※This action cannot be assigned to a hotbar.\n※Masterful Blitz changes to Phantom Rush when requirements for execution are met."
+    },
+    {
+      "id": 25882,
+      "name": {
+        "en": "Flint Strike",
+        "de": "Zündschlag",
+        "fr": "Départ de flammes",
+        "ja": "爆裂脚",
+        "cn": "爆裂脚"
+      },
+      "level": 60,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack to all nearby enemies with a potency of 800 for the first enemy, and 35% less for all remaining enemies.\nAdditional Effect: Opens the Solar Nadi\nAdditional Effect: Grants Formless Fist, allowing the execution of a weaponskill that requires a certain form, without being in that form\nDuration: 30s\nAny additional effects associated with the executed action will also be applied.\nCan only be executed while under the effect of three distinct Beast Chakra.\n\n※This action cannot be assigned to a hotbar.\n※Masterful Blitz changes to Flint Strike when requirements for execution are met."
+    },
+    {
+      "id": 36940,
+      "name": {
+        "en": "Steeled Meditation",
+        "de": "Stählerne Meditation",
+        "fr": "Méditation profonde",
+        "ja": "鉄山闘気",
+        "cn": "铁山斗气"
+      },
+      "level": 15,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Opens a chakra. Up to five chakra can be opened at once.\nOpens all five chakra when used outside of combat.\nTriggers the cooldown of weaponskills upon execution.\nConversely, execution of weaponskills triggers the cooldown of this action.\nCan only be executed while less than five chakra are open."
+    },
+    {
+      "id": 36941,
+      "name": {
+        "en": "Inspirited Meditation",
+        "de": "Heulende Meditation",
+        "fr": "Méditation immatérielle",
+        "ja": "空鳴闘気",
+        "cn": "空鸣斗气"
+      },
+      "level": 40,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Opens a chakra. Up to five chakra can be opened at once.\nOpens all five chakra when used outside of combat.\nTriggers the cooldown of weaponskills upon execution.\nConversely, execution of weaponskills triggers the cooldown of this action.\nCan only be executed while less than five chakra are open."
+    },
+    {
+      "id": 36942,
+      "name": {
+        "en": "Forbidden Meditation",
+        "de": "Verbotene Meditation",
+        "fr": "Méditation interdite",
+        "ja": "陰陽闘気",
+        "cn": "阴阳斗气"
+      },
+      "level": 54,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Opens a chakra. Up to five chakra can be opened at once.\nOpens all five chakra when used outside of combat.\nTriggers the cooldown of weaponskills upon execution.\nConversely, execution of weaponskills triggers the cooldown of this action.\nCan only be executed while less than five chakra are open."
+    },
+    {
+      "id": 36943,
+      "name": {
+        "en": "Enlightened Meditation",
+        "de": "Meditation der Erleuchtung",
+        "fr": "Méditation illuminée",
+        "ja": "万象闘気",
+        "cn": "万象斗气"
+      },
+      "level": 74,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Opens a chakra. Up to five chakra can be opened at once.\nOpens all five chakra when used outside of combat.\nTriggers the cooldown of weaponskills upon execution.\nConversely, execution of weaponskills triggers the cooldown of this action.\nCan only be executed while less than five chakra are open."
+    },
+    {
+      "id": 36944,
+      "name": {
+        "en": "Earth's Reply",
+        "de": "Erdumrundung",
+        "fr": "Réaction de la terre",
+        "ja": "金剛周天",
+        "cn": "金刚周天"
+      },
+      "level": 64,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 2,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Restores own HP and the HP of all nearby party members.\nCure Potency: 300\nEarth's Resolve Potency: 500\nCan only be executed while under the effect of Earth's Rumination."
+    },
+    {
+      "id": 36945,
+      "name": {
+        "en": "Leaping Opo",
+        "de": "Affenprankenhieb",
+        "fr": "Bond de l'opo-opo",
+        "ja": "猿舞連撃",
+        "cn": "猿舞连击"
+      },
+      "level": 92,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 260.\nOpo-opo's Fury Potency: 460\nOpo-opo Form Bonus: Guarantees a critical hit\nDamage dealt is increased when under an effect that raises critical hit rate.\nAdditional Effect: Changes form to raptor\nDuration: 30s"
+    },
+    {
+      "id": 36946,
+      "name": {
+        "en": "Rising Raptor",
+        "de": "Drachenkieferschlag",
+        "fr": "Percée du raptor",
+        "ja": "竜頷正拳撃",
+        "cn": "龙颚正拳"
+      },
+      "level": 92,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 340.\nRaptor's Fury Potency: 540\nCan only be executed when in raptor form.\nAdditional Effect: Changes form to coeurl\nDuration: 30s"
+    },
+    {
+      "id": 36947,
+      "name": {
+        "en": "Pouncing Coeurl",
+        "de": "Tigerpeitschenhieb",
+        "fr": "Plongeon du coeurl",
+        "ja": "虎襲崩拳",
+        "cn": "豹袭崩拳"
+      },
+      "level": 92,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 310.\n370 when executed from a target's flank.\nCoeurl's Fury Potency: 460\nFlank Coeurl's Fury Potency: 520\nCan only be executed when in coeurl form.\nAdditional Effect: Changes form to opo-opo\nDuration: 30s"
+    },
+    {
+      "id": 36948,
+      "name": {
+        "en": "Elixir Burst",
+        "de": "Vakuumwelle",
+        "fr": "Onde de vide",
+        "ja": "真空波",
+        "cn": "真空波"
+      },
+      "level": 92,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack to all nearby enemies with a potency of 900 for the first enemy, and 35% less for all remaining enemies.\nAdditional Effect: Opens the Lunar Nadi\nAdditional Effect: Grants Formless Fist, allowing the execution of a weaponskill that requires a certain form, without being in that form\nDuration: 30s\nAny additional effects associated with the executed action will also be applied.\nCan only be executed while under the effect of three of the same Beast Chakra.\n\n※This action cannot be assigned to a hotbar.\n※Masterful Blitz changes to Elixir Burst when requirements for execution are met."
+    },
+    {
+      "id": 36949,
+      "name": {
+        "en": "Wind's Reply",
+        "de": "Himmelbrecher",
+        "fr": "Réaction du vent",
+        "ja": "絶空拳",
+        "cn": "绝空拳"
+      },
+      "level": 96,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack to all enemies in a straight line before you with a potency of 1,040 for the first enemy, and 35% less for all remaining enemies.\nCan only be executed while under the effect of Wind's Rumination."
+    },
+    {
+      "id": 36950,
+      "name": {
+        "en": "Fire's Reply",
+        "de": "Himmel und Erde",
+        "fr": "Réaction du feu",
+        "ja": "乾坤闘気弾",
+        "cn": "乾坤斗气弹"
+      },
+      "level": 100,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Deals damage to target and all enemies nearby it with a potency of 1,400 for the first enemy, and 35% less for all remaining enemies.\nAdditional Effect: Grants Formless Fist, allowing the execution of a weaponskill that requires a certain form, without being in that form\nDuration: 30s\nAny additional effects associated with the executed action will also be applied.\nCan only be executed while under the effect of Fire's Rumination."
+    }
+  ],
+  "statuses": [
+    {
+      "id": 107,
+      "name": {
+        "en": "Opo-opo Form",
+        "de": "Opo-Opo-Form",
+        "fr": "Posture de l'opo-opo",
+        "ja": "壱の型：魔猿",
+        "cn": "魔猿身形"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 108,
+      "name": {
+        "en": "Raptor Form",
+        "de": "Raptor-Form",
+        "fr": "Posture du raptor",
+        "ja": "弐の型：走竜",
+        "cn": "盗龙身形"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 109,
+      "name": {
+        "en": "Coeurl Form",
+        "de": "Coeurl-Form",
+        "fr": "Posture du coeurl",
+        "ja": "参の型：猛虎",
+        "cn": "猛豹身形"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 2513,
+      "name": {
+        "en": "Formless Fist",
+        "de": "Freie Form",
+        "fr": "Poing informe",
+        "ja": "零の型",
+        "cn": "无相身形"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 110,
+      "name": {
+        "en": "Perfect Balance",
+        "de": "Improvisation",
+        "fr": "Équilibre parfait",
+        "ja": "踏鳴",
+        "cn": "震脚"
+      },
+      "maxStacks": 3
+    },
+    {
+      "id": 1181,
+      "name": {
+        "en": "Riddle of Fire",
+        "de": "Flammendes Enigma",
+        "fr": "Énigme du feu",
+        "ja": "紅蓮の極意",
+        "cn": "红莲极意"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 3843,
+      "name": {
+        "en": "Fire's Rumination",
+        "de": "Himmel und Erde",
+        "fr": "Grondement du feu",
+        "ja": "乾坤闘気弾実行可",
+        "cn": "乾坤斗气弹预备"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 2687,
+      "name": {
+        "en": "Riddle of Wind",
+        "de": "Stürmendes Enigma",
+        "fr": "Énigme du vent",
+        "ja": "疾風の極意",
+        "cn": "疾风极意"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 3842,
+      "name": {
+        "en": "Wind's Rumination",
+        "de": "Himmelbrecher",
+        "fr": "Grondement du vent",
+        "ja": "絶空拳実行可",
+        "cn": "绝空拳预备"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 1185,
+      "name": {
+        "en": "Brotherhood",
+        "de": "Bruderschaft",
+        "fr": "Fraternité combattante",
+        "ja": "桃園結義：攻撃",
+        "cn": "义结金兰：攻击"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 49,
+      "name": {
+        "en": "Medicated",
+        "de": "Stärkung",
+        "fr": "Médicamenté",
+        "ja": "強化薬",
+        "cn": "强化药"
+      },
+      "maxStacks": 0
+    }
+  ]
+}

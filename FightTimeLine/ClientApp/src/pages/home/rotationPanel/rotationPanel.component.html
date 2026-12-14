@@ -1,0 +1,55 @@
+<section class="rn" aria-labelledby="rn-name">
+
+  <header class="rn-head">
+    <rotation-mark class="rn-mark"></rotation-mark>
+    <h2 id="rn-name" class="rn-name">{{ "home.rotation" | translate }}</h2>
+    <span class="rn-new">{{ "home.planner.new" | translate }}</span>
+  </header>
+
+  <!-- The card's background is a decorative picture of a rotation (the CSS). The file can be
+       swapped for another of the same shape (5:3). -->
+  <div class="rn-card">
+    <p class="rn-desc">{{ "home.rotationDesc" | translate }}</p>
+    <a class="rn-open" routerLink="/rotation">
+      <i nz-icon nzType="arrow-right" aria-hidden="true"></i>
+      <span class="rn-open-name">{{ "home.planner.open" | translate }}</span>
+      <kbd aria-hidden="true">R</kbd>
+    </a>
+
+    <h3 class="rn-label">{{ "home.planner.start" | translate }}</h3>
+    <div class="rn-jobs">
+      @for (group of groups(); track group.role) {
+        <div class="rn-group">
+          @for (job of group.jobs; track job.job) {
+            <a class="rn-job" routerLink="/rotation" [fragment]="'job=' + job.job"
+              nz-tooltip [nzTooltipTitle]="'home.planner.startJob' | translate: { job: job.name }"
+              [attr.aria-label]="'home.planner.startJob' | translate: { job: job.name }">
+              @if (job.icon) {
+                <img width="28" height="28" loading="lazy" alt="" [src]="job.icon" />
+              } @else {
+                {{ job.job }}
+              }
+            </a>
+          }
+        </div>
+      }
+    </div>
+
+    @if (recent.length) {
+      <h3 class="rn-label">{{ "home.planner.recent" | translate }}</h3>
+      <div class="rn-recent">
+        @for (item of recent; track item.id) {
+          <a class="rn-rotation" routerLink="/rotation" [fragment]="'open=' + item.id" [title]="nameOf(item)">
+            @if (iconOf(item); as icon) {
+              <img width="20" height="20" loading="lazy" alt="" [src]="icon" />
+            }
+            <span class="rn-rotation-name">{{ nameOf(item) }}</span>
+            @if (ago(item); as time) {
+              <time [attr.datetime]="isoOf(item)">{{ time }}</time>
+            }
+          </a>
+        }
+      </div>
+    }
+  </div>
+</section>

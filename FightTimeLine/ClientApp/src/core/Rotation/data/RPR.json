@@ -1,0 +1,1163 @@
+{
+  "job": "RPR",
+  "version": "a6763f1ad063eb10",
+  "actions": [
+    {
+      "id": 7541,
+      "name": {
+        "en": "Second Wind",
+        "de": "Chakra",
+        "fr": "Second souffle",
+        "ja": "内丹",
+        "cn": "内丹"
+      },
+      "level": 8,
+      "kind": "Ability",
+      "recast": 120,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 50,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Instantly restores own HP.\nCure Potency: 800"
+    },
+    {
+      "id": 7542,
+      "name": {
+        "en": "Bloodbath",
+        "de": "Blutbad",
+        "fr": "Bain de sang",
+        "ja": "ブラッドバス",
+        "cn": "浴血"
+      },
+      "level": 12,
+      "kind": "Ability",
+      "recast": 90,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 47,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Converts a portion of physical damage dealt into HP.\nDuration: 20s"
+    },
+    {
+      "id": 7546,
+      "name": {
+        "en": "True North",
+        "de": "Neuausrichtung",
+        "fr": "Vrai Nord",
+        "ja": "トゥルーノース",
+        "cn": "真北"
+      },
+      "level": 50,
+      "kind": "Ability",
+      "recast": 45,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 46,
+      "group2": 51,
+      "charges": 2,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Nullifies all action direction requirements.\nDuration: 10s\nMaximum Charges: 2"
+    },
+    {
+      "id": 7548,
+      "name": {
+        "en": "Arm's Length",
+        "de": "Abtausch",
+        "fr": "Portée de bras",
+        "ja": "アームズレングス",
+        "cn": "亲疏自行"
+      },
+      "level": 32,
+      "kind": "Ability",
+      "recast": 120,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 49,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Nullifies most knockback and draw-in effects.\nDuration: 6s\nAdditional Effect: When you are struck by a physical attack, the striker will be afflicted with Slow +20%\nDuration: 15s"
+    },
+    {
+      "id": 7549,
+      "name": {
+        "en": "Feint",
+        "de": "Zermürben",
+        "fr": "Restreinte",
+        "ja": "牽制",
+        "cn": "牵制"
+      },
+      "level": 22,
+      "kind": "Ability",
+      "recast": 90,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 48,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Lowers target's physical damage dealt by 10% and magic damage dealt by 5%.\nDuration: 15s"
+    },
+    {
+      "id": 7863,
+      "name": {
+        "en": "Leg Sweep",
+        "de": "Stolperfalle",
+        "fr": "Fauchage de jambe",
+        "ja": "レッグスウィープ",
+        "cn": "扫腿"
+      },
+      "level": 10,
+      "kind": "Ability",
+      "recast": 40,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 44,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Stuns target.\nDuration: 3s"
+    },
+    {
+      "id": 24373,
+      "name": {
+        "en": "Slice",
+        "de": "Schlitzer",
+        "fr": "Tranchage",
+        "ja": "スライス",
+        "cn": "切割"
+      },
+      "level": 1,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 420.\nAdditional Effect: Increases Soul Gauge by 10"
+    },
+    {
+      "id": 24374,
+      "name": {
+        "en": "Waxing Slice",
+        "de": "Neulicht-Schlitzer",
+        "fr": "Tranchage blafard",
+        "ja": "ワクシングスライス",
+        "cn": "增盈切割"
+      },
+      "level": 5,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 24373,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 260.\nCombo Action: Slice\nCombo Potency: 500\nCombo Bonus: Increases Soul Gauge by 10"
+    },
+    {
+      "id": 24375,
+      "name": {
+        "en": "Infernal Slice",
+        "de": "Infernalischer Schlitzer",
+        "fr": "Tranchage infernal",
+        "ja": "インファナルスライス",
+        "cn": "地狱切割"
+      },
+      "level": 30,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 24374,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 280.\nCombo Action: Waxing Slice\nCombo Potency: 600\nCombo Bonus: Increases Soul Gauge by 10"
+    },
+    {
+      "id": 24376,
+      "name": {
+        "en": "Spinning Scythe",
+        "de": "Sichelwirbel",
+        "fr": "Faux tournoyante",
+        "ja": "スピニングサイズ",
+        "cn": "旋转钐割"
+      },
+      "level": 25,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 140 to all nearby enemies.\nAdditional Effect: Increases Soul Gauge by 10"
+    },
+    {
+      "id": 24377,
+      "name": {
+        "en": "Nightmare Scythe",
+        "de": "Schneidender Albtraum",
+        "fr": "Faux cauchemardesque",
+        "ja": "ナイトメアサイズ",
+        "cn": "噩梦钐割"
+      },
+      "level": 45,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 24376,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Delivers an attack with a potency of 120 to all nearby enemies.\nCombo Action: Spinning Scythe\nCombo Potency: 180\nCombo Bonus: Increases Soul Gauge by 10"
+    },
+    {
+      "id": 24378,
+      "name": {
+        "en": "Shadow of Death",
+        "de": "Schatten des Todes",
+        "fr": "Ombre de la mort",
+        "ja": "シャドウ・オブ・デス",
+        "cn": "死亡之影"
+      },
+      "level": 10,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 300.\nAdditional Effect: Afflicts target with Death's Design, increasing damage you deal target by 10%\nDuration: 30s\nExtends duration of Death's Design by 30s to a maximum of 60s.\nAdditional Effect: Increases Soul Gauge by 10 if target is KO'd before effect expires"
+    },
+    {
+      "id": 24379,
+      "name": {
+        "en": "Whorl of Death",
+        "de": "Sog des Todes",
+        "fr": "Tourbillon de la mort",
+        "ja": "ワーラル・オブ・デス",
+        "cn": "死亡之涡"
+      },
+      "level": 35,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 100 to all nearby enemies.\nAdditional Effect: Afflicts target with Death's Design, increasing damage you deal target by 10%\nDuration: 30s\nExtends duration of Death's Design by 30s to a maximum of 60s.\nAdditional Effect: Increases Soul Gauge by 10 if target is KO'd before effect expires"
+    },
+    {
+      "id": 24380,
+      "name": {
+        "en": "Soul Slice",
+        "de": "Seelenschlitzer",
+        "fr": "Tranchage animique",
+        "ja": "ソウルスライス",
+        "cn": "灵魂切割"
+      },
+      "level": 60,
+      "kind": "Weaponskill",
+      "recast": 30,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 9,
+      "group2": 58,
+      "charges": 2,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 520.\nAdditional Effect: Increases Soul Gauge by 50\nMaximum Charges: 2\nShares a recast timer with Soul Scythe.\nRecast timer cannot be affected by status effects or gear attributes."
+    },
+    {
+      "id": 24381,
+      "name": {
+        "en": "Soul Scythe",
+        "de": "Seelensense",
+        "fr": "Faux animique",
+        "ja": "ソウルサイズ",
+        "cn": "灵魂钐割"
+      },
+      "level": 65,
+      "kind": "Weaponskill",
+      "recast": 30,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 9,
+      "group2": 58,
+      "charges": 2,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 180 to all nearby enemies.\nAdditional Effect: Increases Soul Gauge by 50\nMaximum Charges: 2\nShares a recast timer with Soul Slice.\nRecast timer cannot be affected by status effects or gear attributes."
+    },
+    {
+      "id": 24382,
+      "name": {
+        "en": "Gibbet",
+        "de": "Richtpfahl",
+        "fr": "Gibet",
+        "ja": "ジビトゥ",
+        "cn": "绞决"
+      },
+      "level": 70,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 500.\n560 when executed from a target's flank.\nEnhanced Gibbet Potency: 560\nFlank Enhanced Potency: 620\nAdditional Effect: Grants Enhanced Gallows\nDuration: 60s\nThe action Blood Stalk changes to Unveiled Gallows while under the effect of Enhanced Gallows.\nAdditional Effect: Increases Shroud Gauge by 10\nCan only be executed while under the effect of Soul Reaver."
+    },
+    {
+      "id": 24383,
+      "name": {
+        "en": "Gallows",
+        "de": "Galgen",
+        "fr": "Potence",
+        "ja": "ギャロウズ",
+        "cn": "缢杀"
+      },
+      "level": 70,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 500.\n560 when executed from a target's rear.\nEnhanced Gallows Potency: 560\nRear Enhanced Potency: 620\nAdditional Effect: Grants Enhanced Gibbet\nDuration: 60s\nThe action Blood Stalk changes to Unveiled Gibbet while under the effect of Enhanced Gibbet.\nAdditional Effect: Increases Shroud Gauge by 10\nCan only be executed while under the effect of Soul Reaver."
+    },
+    {
+      "id": 24384,
+      "name": {
+        "en": "Guillotine",
+        "de": "Guillotine",
+        "fr": "Guillotine",
+        "ja": "ギロティン",
+        "cn": "断首"
+      },
+      "level": 70,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 200 to all enemies in a cone before you.\nAdditional Effect: Increases Shroud Gauge by 10\nCan only be executed while under the effect of Soul Reaver."
+    },
+    {
+      "id": 24385,
+      "name": {
+        "en": "Plentiful Harvest",
+        "de": "Große Mahd",
+        "fr": "Moisson abondante",
+        "ja": "プレンティフルハーベスト",
+        "cn": "大丰收"
+      },
+      "level": 88,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack to all enemies in a straight line before you with a potency of 720 for the first enemy, and 20% less for all remaining enemies.\nImmortal Sacrifice Cost: 1 stack\nPotency increases up to 1,000 as stacks of Immortal Sacrifice exceed minimum cost.\nAdditional Effect: Grants Ideal Host\nDuration: 30s\nAdditional Effect: Grants Perfectio Occulta\nPerfectio Occulta Effect: Grants Perfectio Parata upon executing Communio\nDuration: 30s\nCannot be executed while under the effect of Bloodsown Circle.\nConsumes all stacks of Immortal Sacrifice upon execution."
+    },
+    {
+      "id": 24386,
+      "name": {
+        "en": "Harpe",
+        "de": "Harpe",
+        "fr": "Harpé",
+        "ja": "ハルパー",
+        "cn": "勾刃"
+      },
+      "level": 15,
+      "kind": "Spell",
+      "recast": 2.5,
+      "cast": 1.3,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Deals unaspected damage with a potency of 300.\nAdditional Effect: Increases Soul Gauge by 10"
+    },
+    {
+      "id": 24387,
+      "name": {
+        "en": "Soulsow",
+        "de": "Seelensaat",
+        "fr": "Semence d'âmes",
+        "ja": "ソウルソウ",
+        "cn": "播魂种"
+      },
+      "level": 82,
+      "kind": "Spell",
+      "recast": 2.5,
+      "cast": 5,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Grants Soulsow to self, changing the action to Harvest Moon.\nCast time is instant when used outside of battle."
+    },
+    {
+      "id": 24388,
+      "name": {
+        "en": "Harvest Moon",
+        "de": "Erntemond",
+        "fr": "Lune des moissons",
+        "ja": "ハーベストムーン",
+        "cn": "收获月"
+      },
+      "level": 82,
+      "kind": "Spell",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Deals unaspected damage to target and all enemies nearby it with a potency of 800 for the first enemy, and 40% less for all remaining enemies.\nAdditional Effect: Increases Soul Gauge by 10\nCan only be executed while under the effect of Soulsow.\n\n※This action cannot be assigned to a hotbar.\n※Soulsow changes to Harvest Moon when requirements for execution are met."
+    },
+    {
+      "id": 24389,
+      "name": {
+        "en": "Blood Stalk",
+        "de": "Knochengarbe",
+        "fr": "Fétu ensanglanté",
+        "ja": "ストークスウェーズ",
+        "cn": "隐匿挥割"
+      },
+      "level": 50,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 1,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Summons your avatar to deliver an attack with a potency of 340.\nAdditional Effect: Grants Soul Reaver\nDuration: 30s\nStack count will be reduced to 1 when already under the effect of Soul Reaver.\nEffect cannot be stacked with Executioner.\nSoul Gauge Cost: 50\nShares a recast timer with all avatar attacks except Gluttony."
+    },
+    {
+      "id": 24390,
+      "name": {
+        "en": "Unveiled Gibbet",
+        "de": "Richtergriff",
+        "fr": "Gibet suppliciant",
+        "ja": "ジビトゥクロウ",
+        "cn": "绞决爪"
+      },
+      "level": 70,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 1,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Summons your avatar to deliver an attack with a potency of 440.\nAdditional Effect: Grants Soul Reaver\nDuration: 30s\nStack count will be reduced to 1 when already under the effect of Soul Reaver.\nEffect cannot be stacked with Executioner.\nSoul Gauge Cost: 50\nCan only be executed while under the effect of Enhanced Gibbet.\nShares a recast timer with all avatar attacks except Gluttony.\n\n※This action cannot be assigned to a hotbar.\n※Blood Stalk changes to Unveiled Gibbet when under the effect of Enhanced Gibbet."
+    },
+    {
+      "id": 24391,
+      "name": {
+        "en": "Unveiled Gallows",
+        "de": "Galgengriff",
+        "fr": "Potence suppliciante",
+        "ja": "ギャロウズクロウ",
+        "cn": "缢杀爪"
+      },
+      "level": 70,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 1,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Summons your avatar to deliver an attack with a potency of 440.\nAdditional Effect: Grants Soul Reaver\nDuration: 30s\nStack count will be reduced to 1 when already under the effect of Soul Reaver.\nEffect cannot be stacked with Executioner.\nSoul Gauge Cost: 50\nCan only be executed while under the effect of Enhanced Gallows.\nShares a recast timer with all avatar attacks except Gluttony.\n\n※This action cannot be assigned to a hotbar.\n※Blood Stalk changes to Unveiled Gallows while under the effect of Enhanced Gallows."
+    },
+    {
+      "id": 24392,
+      "name": {
+        "en": "Grim Swathe",
+        "de": "Nachtschwad",
+        "fr": "Andain sinistre",
+        "ja": "シーフスウェーズ",
+        "cn": "束缚挥割"
+      },
+      "level": 55,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 1,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Summons your avatar to deliver an attack with a potency of 140 to all enemies in a cone before you.\nAdditional Effect: Grants Soul Reaver\nDuration: 30s\nStack count will be reduced to 1 when already under the effect of Soul Reaver.\nEffect cannot be stacked with Executioner.\nSoul Gauge Cost: 50\nShares a recast timer with all avatar attacks except Gluttony."
+    },
+    {
+      "id": 24393,
+      "name": {
+        "en": "Gluttony",
+        "de": "Völlerei",
+        "fr": "Gloutonnerie",
+        "ja": "グラトニー",
+        "cn": "暴食"
+      },
+      "level": 76,
+      "kind": "Ability",
+      "recast": 60,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 13,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Summons your avatar to deal unaspected damage to target and all enemies nearby it with a potency of 560 for the first enemy, and 25% less for all remaining enemies.\nAdditional Effect: Grants 2 stacks of Executioner\nDuration: 30s\nEffect cannot be stacked with Soul Reaver.\nSoul Gauge Cost: 50"
+    },
+    {
+      "id": 24394,
+      "name": {
+        "en": "Enshroud",
+        "de": "Lemurenschleier",
+        "fr": "Linceul du lémure",
+        "ja": "レムールシュラウド",
+        "cn": "夜游魂衣"
+      },
+      "level": 80,
+      "kind": "Ability",
+      "recast": 5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 4,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Offers your flesh as a vessel to your avatar, gaining maximum stacks of Lemure Shroud.\nDuration: 30s\nCertain actions cannot be executed while playing host to your avatar.\nAdditional Effect: Grants Oblatio\nDuration: 30s\nShroud Gauge Cost: 50"
+    },
+    {
+      "id": 24395,
+      "name": {
+        "en": "Void Reaping",
+        "de": "Nichtsmäher",
+        "fr": "Fauchage du néant",
+        "ja": "ヴォイドリーパー",
+        "cn": "虚无收割"
+      },
+      "level": 80,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 580.\nEnhanced Void Reaping Potency: 640\nAdditional Effect: Grants Enhanced Cross Reaping\nDuration: 30s\nAdditional Effect: Grants Void Shroud\nCan only be executed while under the effect of Enshrouded.\nRecast timer cannot be affected by status effects or gear attributes.\nLemure Shroud Cost: 1\nThis action does not share a recast timer with any other actions. Upon execution, the recast timer for this action will be applied to all other weaponskills and magic actions.\n\n※This action cannot be assigned to a hotbar.\n※Gibbet changes to Void Reaping when requirements for execution are met."
+    },
+    {
+      "id": 24396,
+      "name": {
+        "en": "Cross Reaping",
+        "de": "Kreuzmäher",
+        "fr": "Fauchage croisé",
+        "ja": "クロスリーパー",
+        "cn": "交错收割"
+      },
+      "level": 80,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 580.\nEnhanced Cross Reaping Potency: 640\nAdditional Effect: Grants Enhanced Void Reaping\nDuration: 30s\nAdditional Effect: Grants Void Shroud\nCan only be executed while under the effect of Lemure Shroud.\nLemure Shroud Cost: 1\nThis action does not share a recast timer with any other actions. Upon execution, the recast timer for this action will be applied to all other weaponskills and magic actions.\n\n※This action cannot be assigned to a hotbar.\n※Gallows changes to Cross Reaping when requirements for execution are met."
+    },
+    {
+      "id": 24397,
+      "name": {
+        "en": "Grim Reaping",
+        "de": "Gevatters Schnitt",
+        "fr": "Fauchage sinistre",
+        "ja": "グリムリーパー",
+        "cn": "阴冷收割"
+      },
+      "level": 80,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 220 to all enemies in a cone before you.\nAdditional Effect: Grants Void Shroud\nCan only be executed while under the effect of Enshrouded.\nLemure Shroud Cost: 1\nThis action does not share a recast timer with any other actions. Upon execution, the recast timer for this action will be applied to all other weaponskills and magic actions.\n\n※This action cannot be assigned to a hotbar.\n※Guillotine changes to Grim Reaping when requirements for execution are met."
+    },
+    {
+      "id": 24398,
+      "name": {
+        "en": "Communio",
+        "de": "Communio",
+        "fr": "Communio",
+        "ja": "コムニオ",
+        "cn": "团契"
+      },
+      "level": 90,
+      "kind": "Spell",
+      "recast": 2.5,
+      "cast": 1.3,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Deals unaspected damage to target and all enemies nearby it with a potency of 1,100 for the first enemy, and 20% less for all remaining enemies.\nAdditional Effect: Grants Perfectio Parata when executed while Perfectio Occulta is active\nDuration: 30s\nEnshrouded effect expires upon execution.\nRequires at least one stack of Lemure Shroud to execute."
+    },
+    {
+      "id": 24399,
+      "name": {
+        "en": "Lemure's Slice",
+        "de": "Lemurenschlitzer",
+        "fr": "Tranchage du lémure",
+        "ja": "レムールスライス",
+        "cn": "夜游魂切割"
+      },
+      "level": 86,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 1,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 280.\nVoid Shroud Cost: 2\nShares a recast timer with Lemure's Scythe.\n\n※This action cannot be assigned to a hotbar.\n※Blood Stalk changes to Lemure's Slice while under the effect of Enshrouded."
+    },
+    {
+      "id": 24400,
+      "name": {
+        "en": "Lemure's Scythe",
+        "de": "Lemurensense",
+        "fr": "Faux du lémure",
+        "ja": "レムールサイズ",
+        "cn": "夜游魂钐割"
+      },
+      "level": 86,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 1,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 100 to all enemies in a cone before you.\nVoid Shroud Cost: 2\nShares a recast timer with Lemure's Slice.\n\n※This action cannot be assigned to a hotbar.\n※Grim Swathe changes to Lemure's Scythe while under the effect of Enshrouded."
+    },
+    {
+      "id": 24401,
+      "name": {
+        "en": "Hell's Ingress",
+        "de": "Höllischer Auftritt",
+        "fr": "Intrusion de l'enfer",
+        "ja": "ヘルズイングレス",
+        "cn": "地狱入境"
+      },
+      "level": 20,
+      "kind": "Ability",
+      "recast": 20,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 5,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Quickly dash 15 yalms forward.\nAdditional Effect: Grants Enhanced Harpe\nEnhanced Harpe Effect: Next Harpe can be cast immediately and will reduce recast timer of Hell's Ingress by 5s upon execution\nDuration: 10s\nAdditional Effect: Leaves behind a Hellsgate at point of origin, and grants Threshold to self\nDuration: 10s\nCannot be executed while bound.\nShares a recast timer with Hell's Egress."
+    },
+    {
+      "id": 24402,
+      "name": {
+        "en": "Hell's Egress",
+        "de": "Höllischer Abgang",
+        "fr": "Retraite de l'enfer",
+        "ja": "ヘルズイーグレス",
+        "cn": "地狱出境"
+      },
+      "level": 20,
+      "kind": "Ability",
+      "recast": 20,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 5,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Quickly dash 15 yalms backwards.\nAdditional Effect: Grants Enhanced Harpe\nEnhanced Harpe Effect: Next Harpe can be cast immediately and will reduce recast timer of Hell's Egress by 5s upon execution\nDuration: 10s\nAdditional Effect: Leaves behind a Hellsgate at point of origin, and grants Threshold to self\nDuration: 10s\nCannot be executed while bound.\nShares a recast timer with Hell's Ingress."
+    },
+    {
+      "id": 24403,
+      "name": {
+        "en": "Regress",
+        "de": "Rückkehr",
+        "fr": "Repli",
+        "ja": "リターン",
+        "cn": "回退"
+      },
+      "level": 74,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 2,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Move instantly to the Hellsgate left behind by you.\nCan only be executed while under the effect of Threshold.\nCannot be executed while bound.\n\n※This action cannot be assigned to a hotbar.\n※Hell's Ingress or Hell's Egress will change to Regress when requirements for execution are met."
+    },
+    {
+      "id": 24404,
+      "name": {
+        "en": "Arcane Crest",
+        "de": "Arkanes Wappen",
+        "fr": "Blason arcanique",
+        "ja": "アルケインクレスト",
+        "cn": "神秘纹"
+      },
+      "level": 40,
+      "kind": "Ability",
+      "recast": 30,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 7,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Grants Crest of Time Borrowed to self, creating a barrier that nullifies damage totaling up to 10% of maximum HP.\nDuration: 5s\nGrants Crest of Time Returned to self and nearby party members within a radius of 15 yalms when barrier is completely absorbed.\nCrest of Time Returned Effect: Gradually restores HP\nCure Potency: 50\nDuration: 15s"
+    },
+    {
+      "id": 24405,
+      "name": {
+        "en": "Arcane Circle",
+        "de": "Arkaner Kreis",
+        "fr": "Cercle arcanique",
+        "ja": "アルケインサークル",
+        "cn": "神秘环"
+      },
+      "level": 72,
+      "kind": "Ability",
+      "recast": 120,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 22,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Increases damage dealt by self and nearby party members by 3%.\nDuration: 20s\nAdditional Effect: Grants Circle of Sacrifice to self and nearby party members\nDuration: 5s\nAdditional Effect: Grants Bloodsown Circle to self\nDuration: 6s\nCircle of Sacrifice Effect: When you or party members under this effect successfully land a weaponskill or ability, or cast a spell, the reaper who applied it may be granted a stack of Immortal Sacrifice, up to a maximum of 8\nDuration: 30s\nBloodsown Circle Effect: Allows you to accumulate stacks of Immortal Sacrifice from party members under the effect of your Circle of Sacrifice"
+    },
+    {
+      "id": 36969,
+      "name": {
+        "en": "Sacrificium",
+        "de": "Sacrificium",
+        "fr": "Sacrificium",
+        "ja": "サクリフィキウム",
+        "cn": "祭牲"
+      },
+      "level": 92,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 3,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Deals unaspected damage to target and all enemies nearby it with a potency of 700 for the first enemy, and 20% less for all remaining enemies.\nCan only be executed while under the effect of Enshrouded and Oblatio.\n\n※This action cannot be assigned to a hotbar.\n※Gluttony changes to Sacrificium when requirements for execution are met."
+    },
+    {
+      "id": 36970,
+      "name": {
+        "en": "Executioner's Gibbet",
+        "de": "Henkerspfahl",
+        "fr": "Gibet tortionnaire",
+        "ja": "エクスジビトゥ",
+        "cn": "绞决处刑"
+      },
+      "level": 96,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 700.\n760 when executed from a target's flank.\nEnhanced Gibbet Potency: 760\nFlank Enhanced Potency: 820\nAdditional Effect: Grants Enhanced Gallows\nDuration: 60s\nThe action Blood Stalk changes to Unveiled Gallows while under the effect of Enhanced Gallows.\nAdditional Effect: Increases Shroud Gauge by 10\nCan only be executed while under the effect of Executioner.\n\n※This action cannot be assigned to a hotbar.\n※Gibbet changes to Executioner's Gibbet when requirements for execution are met."
+    },
+    {
+      "id": 36971,
+      "name": {
+        "en": "Executioner's Gallows",
+        "de": "Henkersgalgen",
+        "fr": "Potence tortionnaire",
+        "ja": "エクスギャロウズ",
+        "cn": "缢杀处刑"
+      },
+      "level": 96,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 700.\n760 when executed from a target's rear.\nEnhanced Gallows Potency: 760\nRear Enhanced Potency: 820\nAdditional Effect: Grants Enhanced Gibbet\nDuration: 60s\nThe action Blood Stalk changes to Unveiled Gibbet while under the effect of Enhanced Gibbet.\nAdditional Effect: Increases Shroud Gauge by 10\nCan only be executed while under the effect of Executioner.\n\n※This action cannot be assigned to a hotbar.\n※Gallows changes to Executioner's Gallows when requirements for execution are met."
+    },
+    {
+      "id": 36972,
+      "name": {
+        "en": "Executioner's Guillotine",
+        "de": "Henkersguillotine",
+        "fr": "Guillotine tortionnaire",
+        "ja": "エクスギロティン",
+        "cn": "断首处刑"
+      },
+      "level": 96,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack with a potency of 260 to all enemies in a cone before you.\nAdditional Effect: Increases Shroud Gauge by 10\nCan only be executed while under the effect of Executioner.\n\n※This action cannot be assigned to a hotbar.\n※Guillotine changes to Executioner's Guillotine when requirements for execution are met."
+    },
+    {
+      "id": 36973,
+      "name": {
+        "en": "Perfectio",
+        "de": "Perfectio",
+        "fr": "Perfectio",
+        "ja": "ペルフェクティオ",
+        "cn": "完人"
+      },
+      "level": 100,
+      "kind": "Weaponskill",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Delivers an attack to target and all enemies nearby it with a potency of 1,300 for the first enemy, and 20% less for all remaining enemies.\nCan only be executed while under the effect of Perfectio Parata.\n\n※This action cannot be assigned to a hotbar.\n※Communio changes to Perfectio when requirements for execution are met."
+    }
+  ],
+  "statuses": [
+    {
+      "id": 2586,
+      "name": {
+        "en": "Death's Design",
+        "de": "Architekt des Todes",
+        "fr": "Dessein de la Camarde",
+        "ja": "デスデザイン",
+        "cn": "死亡烙印"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 2587,
+      "name": {
+        "en": "Soul Reaver",
+        "de": "Nichtssense",
+        "fr": "Moissonneur d'âmes",
+        "ja": "妖異の鎌",
+        "cn": "妖异之镰"
+      },
+      "maxStacks": 2
+    },
+    {
+      "id": 3858,
+      "name": {
+        "en": "Executioner",
+        "de": "Henkerssense",
+        "fr": "Bourreau",
+        "ja": "処刑人",
+        "cn": "处刑人"
+      },
+      "maxStacks": 2
+    },
+    {
+      "id": 2588,
+      "name": {
+        "en": "Enhanced Gibbet",
+        "de": "Richten",
+        "fr": "Gibet amélioré",
+        "ja": "ジビトゥ効果アップ",
+        "cn": "绞决效果提高"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 2589,
+      "name": {
+        "en": "Enhanced Gallows",
+        "de": "Hängen",
+        "fr": "Potence améliorée",
+        "ja": "ギャロウズ効果アップ",
+        "cn": "缢杀效果提高"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 2593,
+      "name": {
+        "en": "Enshrouded",
+        "de": "Lemure",
+        "fr": "Lémure",
+        "ja": "レムール",
+        "cn": "夜游魂"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 3857,
+      "name": {
+        "en": "Oblatio",
+        "de": "Sacrificium paratum",
+        "fr": "Sacrificium préparé",
+        "ja": "サクリフィキウム実行可",
+        "cn": "祭牲预备"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 2590,
+      "name": {
+        "en": "Enhanced Void Reaping",
+        "de": "Nichtsmahd",
+        "fr": "Fauchage du néant amélioré",
+        "ja": "ヴォイドリーパー効果アップ",
+        "cn": "虚无收割效果提高"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 2591,
+      "name": {
+        "en": "Enhanced Cross Reaping",
+        "de": "Kreuzmahd",
+        "fr": "Fauchage croisé amélioré",
+        "ja": "クロスリーパー効果アップ",
+        "cn": "交错收割效果提高"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 2599,
+      "name": {
+        "en": "Arcane Circle",
+        "de": "Arkaner Kreis",
+        "fr": "Cercle arcanique",
+        "ja": "アルケインサークル",
+        "cn": "神秘环"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 2601,
+      "name": {
+        "en": "Bloodsown Circle",
+        "de": "Kreis des Opfers",
+        "fr": "Cercle de l'offrande",
+        "ja": "供物のサークル",
+        "cn": "祭祀环"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 2592,
+      "name": {
+        "en": "Immortal Sacrifice",
+        "de": "Totenopfer",
+        "fr": "Offrande à la Mort",
+        "ja": "死の供物",
+        "cn": "死亡祭品"
+      },
+      "maxStacks": 8
+    },
+    {
+      "id": 3905,
+      "name": {
+        "en": "Ideal Host",
+        "de": "Lemurenschleier",
+        "fr": "Linceul du lémure préparé",
+        "ja": "レムールシュラウド実行可",
+        "cn": "夜游魂衣预备"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 3859,
+      "name": {
+        "en": "Perfectio Occulta",
+        "de": "Perfectio occulta",
+        "fr": "Perfectio occulta",
+        "ja": "ペルフェクティオ待機",
+        "cn": "补完"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 3860,
+      "name": {
+        "en": "Perfectio Parata",
+        "de": "Perfectio parata",
+        "fr": "Perfectio parata",
+        "ja": "ペルフェクティオ実行可",
+        "cn": "完人预备"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 2594,
+      "name": {
+        "en": "Soulsow",
+        "de": "Seelensaat",
+        "fr": "Semence d'âmes",
+        "ja": "ソウルソウ",
+        "cn": "播魂种"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 49,
+      "name": {
+        "en": "Medicated",
+        "de": "Stärkung",
+        "fr": "Médicamenté",
+        "ja": "強化薬",
+        "cn": "强化药"
+      },
+      "maxStacks": 0
+    }
+  ]
+}
