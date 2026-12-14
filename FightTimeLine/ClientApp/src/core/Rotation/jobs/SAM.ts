@@ -16,12 +16,22 @@ import { MELEE_ROLE_ACTIONS, meleeStats } from "./roles";
    - Meikyo Shisui: three weaponskills of a combo count as its next step, whatever came before.
    - Fuka shortens the global cooldown, cast times and auto-attacks by 13%.
    - The game data ties the combos to Hakaze and Fuga, which are Gyofu and Fuko at level 100.
-  Meditate, and Kenki from being hit under Tengentsu, are not counted.
+   - Tengentsu gives 10 Kenki when the Samurai is hit under it (its tooltip). The model has no boss
+     hits: it gives them at a chance, `TENGENTSU_HIT`, counted at its average rate. Fill does not add
+     it, for it does not know when the boss hits: a Tengentsu placed by the player or imported gives it.
+  Meditate is not counted.
+
+  Not from a tooltip: the chance that Tengentsu is hit, measured on the 5 top public Samurai kills
+  of The Tyrant on FFLogs (2026-12-14): of 119 uses, 113 were followed by Tengentsu's Foresight
+  while Tengentsu was up in the log (about 4.6 s; 93 within the tooltip's 4 s), so 95%. It depends
+  on the fight: a boss that hits the party less often leaves more uses unhit.
 */
 
 const KENKI = "kenki";
 const MEDITATION = "meditation";
 const SEN = ["setsu", "getsu", "ka"];
+/** How often Tengentsu is hit while it is up: 113 of 119 uses on 5 kills of The Tyrant (see above). */
+const TENGENTSU_HIT = 0.95;
 const kenki = (amount: number) => ({ resource: KENKI, amount });
 const sen = (exactly: number): Spend => ({ of: SEN, exactly });
 /** An Iaijutsu: cast in 1.3 seconds, and a stack of Meditation. */
@@ -137,7 +147,9 @@ export const SAM: JobDef = {
     { id: 7493, potency: 100, utility: true, cost: [kenki(10)], grant: [{ status: "enhancedEnpi" }] }, // Hissatsu: Yaten
 
     // ---- the rest takes a weave slot and its own recast, nothing else
-    { id: 36962, utility: true }, // Tengentsu
+    // 10 Kenki when hit under it, at the rate it is hit on a boss (`TENGENTSU_HIT`): Fill does not add it
+    // (it does not know when the boss hits), a Tengentsu placed or imported gives it
+    { id: 36962, utility: true, gain: [{ ...kenki(10), chance: TENGENTSU_HIT }] }, // Tengentsu
     { id: 7497, utility: true }, // Meditate
     ...MELEE_ROLE_ACTIONS,
   ],

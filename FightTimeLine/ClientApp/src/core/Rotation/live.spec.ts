@@ -43,15 +43,9 @@ const PROC_JOBS = ["BRD", "DNC", "RDM"];
  */
 const OVERRULED_LIMIT: Record<string, number> = {
   PLD: 0, WAR: 0, DRK: 0, GNB: 0,
-  // AST: the second press of Horoscope (16558, 7.6 to 8.8 s after the first), taken for Horoscope by its name
-  WHM: 0, SCH: 0, AST: 3, SGE: 0,
-  // MNK: Fire's Reply 20.11 s after Riddle of Fire (its status has no delay on logs: it outlasts its 20 s).
-  // SAM: Kenki from Tengentsu when hit (24 of the 25 on this kill), which the model cannot know, and
-  // Meikyo Shisui before the pull at the opener's -14 s, which leaves Yukikaze at 6.42 s out of it.
-  // RPR: Soulsow before the pull, which no opener of the model casts.
-  MNK: 1, DRG: 0, NIN: 0, SAM: 25, RPR: 1, VPR: 0,
-  // DNC: Standard Step before the pull at the opener's -15 s is over at 0, before Double Standard Finish at 0.27 s
-  BRD: 0, MCH: 0, DNC: 1,
+  WHM: 0, SCH: 0, AST: 0, SGE: 0,
+  MNK: 0, DRG: 0, NIN: 0, SAM: 0, RPR: 0, VPR: 0,
+  BRD: 0, MCH: 0, DNC: 0,
   BLM: 0, SMN: 0, RDM: 0, PCT: 0,
 };
 
@@ -156,6 +150,17 @@ describe("live FFLogs pulls", () => {
         others.map((p) => `${p.action.name.en} at ${p.at.toFixed(2)} (${p.overruled.code})`).join(", ");
       expect({ counts, within: others.length <= OVERRULED_LIMIT[code] }).toEqual({ counts, within: true });
     });
+
+    if (code === "SAM") {
+      it("counts the Kenki that Tengentsu gives when hit as a proc", () => {
+        // the steps the log has with less Kenki than the model's average rate of hits leaves
+        const kenki = job.resources.findIndex((r) => r.id === "kenki");
+        const overruled = result.placed.filter((p) => p.overruled);
+        expect(overruled.length).toBeGreaterThan(0);
+        expect(overruled.every((p) => p.overruled.code === "resource" && p.overruled.resource === kenki)).toBe(true);
+        expect(overruled.every(procOf(job))).toBe(true);
+      });
+    }
 
     if (PROC_JOBS.includes(code)) {
       it("is judged by the job's model once its holds are released", () => {

@@ -147,6 +147,21 @@ describe("rotation import from an FFLogs log", () => {
       expect(byName.doc.steps).toEqual(fromLog([{ a: A.hardSlash, t: 0.5 }, { a: A.hardSlash, t: 1.3 }]));
     });
 
+    it("makes no step of Horoscope's second press, nor counts it as left out, however late it comes", async () => {
+      const astrologian = await loadRotationJob("AST");
+      const [horoscope, second, fallMalefic] = [16557, 16558, 25871];
+      // 16558 is a heal the model leaves out: by its name it would be taken for Horoscope
+      expect(astrologian.byId.has(second)).toBe(false);
+      expect(astrologian.byId.get(horoscope).name.en).toBe("Horoscope");
+      const result = importRotation({
+        ...source([cast(0.5, fallMalefic), cast(1.2, horoscope, {}, "Horoscope"), cast(3, fallMalefic), cast(9.4, second, {}, "Horoscope"), cast(10.5, fallMalefic)]),
+        report: report(120, { player: "Astrologian" }), job: astrologian,
+      });
+      // (the first Fall Malefic, whose end came before its cast time could run, is cast before the pull)
+      expect([...result.doc.prepull, ...result.doc.steps].map((s) => s.a)).toEqual([fallMalefic, horoscope, fallMalefic, fallMalefic]);
+      expect(result.skipped).toEqual([]);
+    });
+
     it("finds the potion by its cast, or by the Medicated status it gives", () => {
       const potion = job.potions[0];
       // Medicated comes about 0.6 s after the cast: the step is held to the cast
@@ -304,6 +319,32 @@ describe("rotation import from an FFLogs log", () => {
         expect(danced.doc.prepull).toEqual(fromLog([{ a: STANDARD_STEP, at: -15 }]));
       });
 
+      it("adds them as late as the log needs, all later by the same amount: Standard Step for Double Standard Finish at 0.27 s", async () => {
+        const dancer = await loadRotationJob("DNC");
+        const result = importRotation({
+          ...source([cast(0.27, DOUBLE_STANDARD_FINISH), cast(1.9, CASCADE), cast(4.4, CASCADE)]),
+          report: report(120, { player: "Dancer" }), job: dancer,
+        });
+        // at the opener's -15 s its 15 s are over at 0: from -14.85 they last to 0.15, which a step of the
+        // log 0.12 s later still finds (LOG_STATUS_SLACK); Closed Position keeps its second before it
+        expect(result.doc.prepull).toEqual(fromLog([{ a: CLOSED_POSITION, at: -15.85 }, { a: STANDARD_STEP, at: -14.85 }]));
+        expect(simulate(dancer, result.doc).placed.filter((p) => p.overruled)).toEqual([]);
+        // at the opener's times the model would refuse Double Standard Finish
+        const atOpener = simulate(dancer, { ...result.doc, prepull: [{ a: CLOSED_POSITION, at: -16, log: true }, { a: STANDARD_STEP, at: -15, log: true }] });
+        expect(atOpener.placed.filter((p) => p.overruled).map((p) => [p.action.id, p.overruled.code])).toEqual([[DOUBLE_STANDARD_FINISH, "status"]]);
+      });
+
+      it("keeps the opener's times when no later time helps: they would run into the log's own step before the pull", async () => {
+        const dancer = await loadRotationJob("DNC");
+        const potion = potionCast(dancer.potions[0].id);
+        // Double Standard Finish at 1 s needs Standard Step after -14.15; the log's potion at -14.2 leaves it no room
+        const result = importRotation({
+          ...source([cast(-14.2, potion), cast(1, DOUBLE_STANDARD_FINISH), cast(2.6, CASCADE)]),
+          report: report(120, { player: "Dancer" }), job: dancer,
+        });
+        expect(result.doc.prepull).toEqual(fromLog([{ a: CLOSED_POSITION, at: -16 }, { a: STANDARD_STEP, at: -15 }, { a: POTION, at: -14.2 }]));
+      });
+
       it("adds a Samurai's Meikyo Shisui, which grants the Tendo that Tendo Setsugekka needs, before the log's own steps there", async () => {
         const samurai = await loadRotationJob("SAM");
         const [meikyo, gekko, kasha, yukikaze, tendoSetsugekka] = [7499, 7481, 7482, 7480, 36966];
@@ -314,18 +355,36 @@ describe("rotation import from an FFLogs log", () => {
         });
         expect(result.doc.prepull).toEqual(fromLog([{ a: meikyo, at: -14 }, { a: POTION, at: -1 }]));
         expect(simulate(samurai, result.doc).placed.filter((p) => p.overruled)).toEqual([]);
+        // Yukikaze at 6.42 s: from the opener's -14 s Meikyo Shisui is over at 6, and Yukikaze out of
+        // it grants no Setsu for Tendo Setsugekka. From -13.55 it lasts to 6.45.
+        const late = importRotation({
+          ...source([cast(-1, potion), cast(0.5, gekko), cast(2.6, kasha), cast(6.42, yukikaze), begin(8.5, tendoSetsugekka), cast(9.8, tendoSetsugekka)]),
+          report: report(120, { player: "Samurai" }), job: samurai,
+        });
+        expect(late.doc.prepull).toEqual(fromLog([{ a: meikyo, at: -13.55 }, { a: POTION, at: -1 }]));
+        expect(simulate(samurai, late.doc).placed.filter((p) => p.overruled)).toEqual([]);
       });
 
-      it("adds nothing when no opener gives it before the pull: a Reaper's Soulsow", async () => {
+      it("adds the job's own action that grants it when no opener gives it before the pull: a Reaper's Soulsow before Harpe", async () => {
         const reaper = await loadRotationJob("RPR");
-        const [soulsow, harvestMoon, slice] = [24387, 24388, 24373];
+        const [soulsow, harvestMoon, slice, harpe] = [24387, 24388, 24373, 24386];
         expect(reaper.def.openers.some((o) => o.prepull.some((s) => s.a === soulsow))).toBe(false);
+        const harpeAt = reaper.def.openers[0].prepull.find((s) => s.a === harpe).at;
+        // Harpe cast before the pull (its end alone in the log), at the opener's time; Soulsow, instant
+        // before the pull, 0.1 s before it
         const result = importRotation({
+          ...source([cast(0.1, harpe), cast(0.8, slice), cast(3.3, harvestMoon)]),
+          report: report(120, { player: "Reaper" }), job: reaper,
+        });
+        expect(result.doc.prepull).toEqual(fromLog([{ a: soulsow, at: harpeAt - 0.1 }, { a: harpe, at: harpeAt }]));
+        expect(simulate(reaper, result.doc).placed.filter((p) => p.overruled)).toEqual([]);
+        // nothing before the pull: it ends 0.1 s before the pull
+        const alone = importRotation({
           ...source([cast(0.5, slice), cast(3, harvestMoon)]),
           report: report(120, { player: "Reaper" }), job: reaper,
         });
-        expect(result.doc.prepull).toEqual([]);
-        expect(simulate(reaper, result.doc).placed.filter((p) => p.overruled).map((p) => p.overruled.code)).toEqual(["status"]);
+        expect(alone.doc.prepull).toEqual(fromLog([{ a: soulsow, at: -0.1 }]));
+        expect(simulate(reaper, alone.doc).placed.filter((p) => p.overruled)).toEqual([]);
       });
     });
 

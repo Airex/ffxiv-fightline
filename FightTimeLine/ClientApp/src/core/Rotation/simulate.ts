@@ -38,8 +38,8 @@ import { BuffTimeline, buffsAt, buildBuffTimeline, withoutOwnBuffs } from "./par
   would and finds there, never below nothing, and grants what it grants. After a step of the log,
   it is pressed at its hold whatever the animation or the cast before it left (a logged cast ends
   sooner than the model's), but never before that step. One that comes a hair before its recast is
-  over (`LOG_PRECISION`) is ready: a log's times are no finer. A rotation without such steps plays
-  as above.
+  over (`LOG_PRECISION`) is ready: a log's times are no finer. A status it needs that ended a hair
+  before it is still up for it (`LOG_STATUS_SLACK`). A rotation without such steps plays as above.
 */
 
 const EPS = 1e-6;
@@ -52,6 +52,14 @@ export const MAX_WAIT = 10;
  * pulls). A step that is not the log's waits or fails as before.
  */
 export const LOG_PRECISION = 0.05;
+/**
+ * The moment of slack a step of the log (`RotationStep.log`) has on a status it needs: one that
+ * ended this many seconds or less before the step counts as still up for it, and the step spends it
+ * as usual. Logs show a status outlasting its tooltip's duration by a hair: a Monk's Fire's Reply
+ * 20.10 and 20.11 s after Riddle of Fire, whose Fire's Rumination lasts 20 s (2 of 5 kills of The
+ * Tyrant, 2026). The model's durations stay the tooltips'; a step that is not the log's has none.
+ */
+export const LOG_STATUS_SLACK = 0.15;
 /** Abilities between two weaponskills, whatever the animation lock is set to. */
 export const MAX_WEAVES = 2;
 const COMBO_TIME = 30;
@@ -1105,8 +1113,12 @@ function useAs(sim: Sim, action: RotationAction, step: RotationStep, ref?: StepR
   let comboed =
     !!action.comboFrom && (!!anyCombo || (s.combo[action.chain] === action.comboFrom && s.comboUntil[action.chain] >= start));
   if (!error) {
+    // (a step of the log finds a status it needs that ended a hair before it: `LOG_STATUS_SLACK`)
+    // (not one it needs to be over)
+    const slack = (status: number) => s.until[status] > seen - LOG_STATUS_SLACK;
     for (const r of action.requires) {
-      const met = (r.all ? r.statuses.every(up) : r.statuses.some(up)) && (!r.stacks || s.stacks[r.status] === r.stacks);
+      const needed = logged && !r.not ? slack : up;
+      const met = (r.all ? r.statuses.every(needed) : r.statuses.some(needed)) && (!r.stacks || s.stacks[r.status] === r.stacks);
       if (met === r.not) {
         error = { code: "status", status: r.status, stacks: r.stacks, ...(r.not ? { not: true } : {}) };
         break;

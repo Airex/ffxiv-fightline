@@ -3,7 +3,7 @@ import { jobOfFFLogsType } from "../FFLogsJobs";
 import { gcdTime, speedForGcd } from "./formulas";
 import { emptyRotation, PartyBuffSetting, POTION, PrepullStep, RotationAction, RotationDoc, RotationJob, RotationStats, RotationStep } from "./model";
 import { CLOSED_POSITION, ENDING, ownBuffs, PARTY_BUFFS, PartyBuffDef } from "./partyBuffs";
-import { buildConfig, simulate, sortedPrepull } from "./simulate";
+import { buildConfig, PlacedStep, simulate, sortedPrepull, StepError, StepRef } from "./simulate";
 import { cleanRotation, MAX_FIGHT, MAX_PREPULL, MAX_PREPULL_TIME, MAX_STEPS, MIN_FIGHT } from "./storage";
 import potionData from "./data/potions.json";
 
@@ -24,8 +24,10 @@ import potionData from "./data/potions.json";
      player's Medicated status (`STATUS_BASE` + 49) comes about 0.6 s after it, and stands for a
      potion only when no cast of one came just before.
    - Some actions log a second cast of another id with the same name, 0.5 to 1.3 s after the first:
-     Horoscope (16557, then 16558), Pneuma (24318, then 27524), Star Prism (34681, then 34682),
-     Quadruple Technical Finish (16196, then 33218). It is the same press (`SECOND_EVENT`).
+     Pneuma (24318, then 27524), Star Prism (34681, then 34682), Quadruple Technical Finish (16196,
+     then 33218). It is the same press (`SECOND_EVENT`).
+   - Horoscope's second press (16558) comes 7.6 to 8.8 s after the first (16557): a press the model
+     leaves out, skipped as a second event is (`LATER_PRESSES`).
   Not seen yet: a targetability event (The Tyrant has none), read as naming the enemy as its
   source, else as its target.
 */
@@ -55,6 +57,13 @@ const PREPULL_GRID = 0.05;
  * event of that one press (`secondEvent`). Seen on live logs: 0.5 to 1.3 s after it.
  */
 const SECOND_EVENT = 1.5;
+/**
+ * Ids of a later press of an action the model has, which make no step: skipped as a second event is
+ * (`SECOND_EVENT`), and not counted as left out, however long after the first press they come.
+ * Horoscope's second press (16558) reads the cards a second time, a heal the model leaves out on
+ * purpose (../jobs/AST.ts, "Not listed"); by its name it would be taken for Horoscope.
+ */
+const LATER_PRESSES = new Set([16558]);
 
 /** What the note after an import tells. */
 export interface RotationImport {
@@ -193,7 +202,7 @@ export function importRotation(source: RotationImportSource): RotationImport {
       if (AUTO_ATTACKS.has(id)) {
         continue;
       }
-      if (secondEvent(id, name, at)) {
+      if (LATER_PRESSES.has(id) || secondEvent(id, name, at)) {
         continue;
       }
       const opening = first;
@@ -397,16 +406,18 @@ function startForRecast(job: RotationJob, doc: RotationDoc, index: number): numb
  * The rotation with what the job's opener does before the pull added there, where a step of the log
  * needs it: FFLogs sends nothing from before the pull, so a status granted then is not in the log
  * (a Dancer's Standard Step danced before the pull, which Double Standard Finish at the pull needs; a
- * Samurai's Meikyo Shisui, which grants the Tendo that Tendo Setsugekka needs). For each status, or follow-up an action
- * readies, that a step of the log needs and that nothing earlier in the log gives: the steps of the
- * first opener that gives it before the pull, up to and including the one that does, at the opener's
- * times, marked as the log's, before the log's own. Once for each status or follow-up.
+ * Samurai's Meikyo Shisui, which grants the Tendo that Tendo Setsugekka needs). For each status, or
+ * follow-up an action readies, that a step of the log needs and that nothing earlier in the log
+ * gives: the steps of the first opener that gives it before the pull, up to and including the one
+ * that does, marked as the log's, before the log's own. Once for each status or follow-up.
+ *
+ * They are as late as the log needs (`latestFor`): at the opener's times, or all later by the same
+ * amount. When no opener gives a status, the job's own action that grants it for sure is added
+ * alone, ending just before the rotation's first step before the pull (`FALLBACK_BEFORE`): a
+ * Reaper's Soulsow, which Harvest Moon needs.
  */
 function withOpenerBefore(job: RotationJob, doc: RotationDoc): RotationDoc {
   const openers = (job.def.openers || []).map((o) => sortedPrepull(o.prepull).map((s) => s.step));
-  if (!openers.some((steps) => steps.length)) {
-    return doc;
-  }
   type Need = { status: number } | { ready: number };
   const gives = (action: RotationAction | undefined, need: Need) =>
     !!action &&
@@ -415,6 +426,8 @@ function withOpenerBefore(job: RotationJob, doc: RotationDoc): RotationDoc {
       : action.readies.includes(need.ready));
   const placed = simulate(job, doc).placed;
   const done = new Set<string>();
+  // the steps added for each need, and the step of the log that needs them
+  const groups: { steps: PrepullStep[]; by: PlacedStep; fallback: boolean }[] = [];
   const added: PrepullStep[] = [];
   placed.forEach((p, k) => {
     const why = p.overruled;
@@ -432,16 +445,111 @@ function withOpenerBefore(job: RotationJob, doc: RotationDoc): RotationDoc {
     for (const steps of openers) {
       const giver = steps.findIndex((s) => gives(job.byId.get(s.a), need));
       if (giver >= 0) {
-        for (const s of steps.slice(0, giver + 1)) {
-          if (!added.some((a) => a.a === s.a && a.at === s.at)) {
-            added.push({ a: s.a, at: s.at, ...(s.o ? { o: s.o } : {}), log: true });
-          }
+        const mine = steps
+          .slice(0, giver + 1)
+          .filter((s) => !added.some((a) => a.a === s.a && a.at === s.at))
+          .map((s): PrepullStep => ({ a: s.a, at: s.at, ...(s.o ? { o: s.o } : {}), log: true }));
+        added.push(...mine);
+        if (mine.length) {
+          groups.push({ steps: mine, by: p, fallback: false });
         }
         return;
       }
     }
+    // no opener gives it: the job's own action that grants it for sure, which may be used before the pull
+    const grants = "status" in need ? job.actions.find((a) => !a.inCombat && a.grant.some((g) => g.status === need.status && !((g.proc ?? -1) >= 0))) : undefined;
+    if (grants) {
+      groups.push({ steps: [{ a: grants.id, at: 0, log: true }], by: p, fallback: true });
+    }
   });
-  return added.length ? { ...doc, prepull: [...sortedPrepull(added).map((s) => s.step), ...doc.prepull] } : doc;
+  const own = doc.prepull.length;
+  let result = doc;
+  for (const group of groups) {
+    // (the step that needs them, where it is once the steps added so far are in front of the log's own)
+    const by = { part: group.by.part, index: group.by.part === "prepull" ? group.by.index + result.prepull.length - own : group.by.index, pass: group.by.pass };
+    const why = group.by.overruled;
+    result = group.fallback ? withFallback(job, result, group.steps[0], by, why) : latestFor(job, result, group.steps, by);
+  }
+  if (result === doc) {
+    return doc;
+  }
+  // the added steps in the order they are used, before the log's own
+  const before = result.prepull.slice(0, result.prepull.length - own);
+  return { ...result, prepull: [...sortedPrepull(before).map((s) => s.step), ...result.prepull.slice(result.prepull.length - own)] };
+}
+
+/** How long before the rotation's first step before the pull, or before the pull, the action added alone for a status ends (`withOpenerBefore`). */
+const FALLBACK_BEFORE = 0.1;
+
+const keyOf = (p: StepRef) => `${p.part}:${p.index}:${p.pass}`;
+
+/**
+ * The rotation with `steps` of an opener put in front of its steps before the pull, as late as the
+ * log needs: all later than the opener's times by the same amount, the least on a grid of
+ * `PREPULL_GRID` seconds with which the step `by` is not refused (`PlacedStep.overruled`), and no step
+ * is refused that is not at the opener's times. They stay before the pull, and end before the other
+ * steps before the pull that come after them start (a cast still running, the potion). At the
+ * opener's times when those already do, or when no later time does.
+ *
+ * It looks by halves, as `startForRecast` does: a later start leaves a status up later, and the
+ * recasts of the steps added ready later.
+ */
+function latestFor(job: RotationJob, doc: RotationDoc, steps: PrepullStep[], needing: StepRef): RotationDoc {
+  const count = steps.length;
+  // (a step before the pull comes after them in the rotation's list)
+  const by = needing.part === "prepull" ? { ...needing, index: needing.index + count } : needing;
+  const shifted = (k: number): RotationDoc => ({
+    ...doc,
+    prepull: [...steps.map((s) => ({ ...s, at: round2(s.at + k * PREPULL_GRID) })), ...doc.prepull],
+  });
+  const refused = (placed: PlacedStep[]) => new Set(placed.filter((p) => p.overruled).map(keyOf));
+  const first = simulate(job, shifted(0)).placed;
+  const before = refused(first);
+  if (!before.has(keyOf(by))) {
+    return shifted(0);
+  }
+  const refusedAt = (k: number) => refused(simulate(job, shifted(k)).placed);
+  // as late as they can be: the last of them ends before the next step before the pull starts, or before the pull
+  const last = Math.max(...steps.map((s) => s.at));
+  const next = Math.min(0, ...doc.prepull.filter((s) => s.at >= last).map((s) => s.at));
+  const end = Math.max(...first.filter((p) => p.part === "prepull" && p.index < count).map((p) => p.end));
+  const latest = Math.floor((next - end) / PREPULL_GRID + 1e-6);
+  if (latest <= 0 || refusedAt(latest).has(keyOf(by))) {
+    return shifted(0);
+  }
+  // the least shift with which the step that needs them is not refused lies in (early, late]
+  let early = 0;
+  let late = latest;
+  while (late - early > 1) {
+    const middle = Math.floor((early + late) / 2);
+    if (refusedAt(middle).has(keyOf(by))) {
+      early = middle;
+    } else {
+      late = middle;
+    }
+  }
+  // and it refuses nothing new (a later shift would only refuse more: a recast of theirs the log uses again)
+  return [...refusedAt(late)].every((key) => before.has(key)) ? shifted(late) : shifted(0);
+}
+
+/**
+ * The rotation with `step`, an action that grants a status the step `by` needs and no opener gives,
+ * put alone in front of its steps before the pull: so that it ends, with its cast time before the
+ * pull as the model has it, `FALLBACK_BEFORE` seconds before the first of them starts, or before the
+ * pull. Not when the model would refuse it there, or when `by` would still be refused for what it was
+ * (`why`).
+ */
+function withFallback(job: RotationJob, doc: RotationDoc, step: PrepullStep, needing: StepRef, why: StepError): RotationDoc {
+  const action = job.byId.get(step.a);
+  const cast = action.spec.instantBefore ? 0 : action.cast;
+  const first = Math.min(0, ...doc.prepull.map((s) => s.at));
+  const tried = { ...doc, prepull: [{ ...step, at: round2(first - FALLBACK_BEFORE - cast) }, ...doc.prepull] };
+  const placed = simulate(job, tried).placed;
+  const own = placed.find((p) => p.part === "prepull" && p.index === 0);
+  const by = needing.part === "prepull" ? { ...needing, index: needing.index + 1 } : needing;
+  const now = placed.find((p) => keyOf(p) === keyOf(by))?.overruled;
+  const still = now?.code === "status" && why.code === "status" && now.status === why.status && !now.not;
+  return own && !own.overruled && !still ? tried : doc;
 }
 
 /** "Boss · Kill · 2026-12-14", or "Boss · Wipe 45.2% · ...": no character's name, for the rotation can be shared. */

@@ -1,6 +1,6 @@
 import { compileJob, loadRotationJob } from "./jobs";
 import { emptyRotation, JobDef, POTION, RawAction, RawJob, RotationDoc, RotationJob } from "./model";
-import { buildConfig, evaluate, LOG_PRECISION, newSim, PlacedStep, run, scaledTime, simulate, SimResult, targetFactor } from "./simulate";
+import { buildConfig, evaluate, LOG_PRECISION, LOG_STATUS_SLACK, newSim, PlacedStep, run, scaledTime, simulate, SimResult, targetFactor } from "./simulate";
 import { DRK as A, exampleOf, rotationOf } from "./testing";
 import astData from "./data/AST.json";
 
@@ -1402,7 +1402,7 @@ describe("rotation simulation of an astrologian's pieces", () => {
 // The log always wins: a step of an FFLogs log (`RotationStep.log`) is used as the player used it,
 // even where the model says it cannot be, and what the model said is kept on it.
 describe("rotation simulation of steps from a log", () => {
-  const STRIKE = 1, FINISH = 2, SPEND = 3, OPENING = 4, BIG = 5, TWO = 6, BURST = 7, GATE = 8, CAST = 9;
+  const STRIKE = 1, FINISH = 2, SPEND = 3, OPENING = 4, BIG = 5, TWO = 6, BURST = 7, GATE = 8, CAST = 9, UNDER = 10;
   const raw = (id: number, kind: string, group: number, recast: number, extra: Partial<RawAction> = {}): RawAction => ({
     id, name: { en: `A${id}`, de: `A${id}`, fr: `A${id}`, ja: `A${id}`, cn: `A${id}` }, level: 1, kind, recast, cast: 0, comboFrom: 0,
     group, group2: 0, charges: 0, player: true, preservesCombo: true, role: false, description: "", ...extra,
@@ -1414,7 +1414,7 @@ describe("rotation simulation of steps from a log", () => {
     actions: [
       raw(STRIKE, "Weaponskill", 58, 2.5), raw(FINISH, "Weaponskill", 58, 2.5, { comboFrom: STRIKE }), raw(SPEND, "Weaponskill", 58, 2.5),
       raw(OPENING, "Ability", 10, 60), raw(BIG, "Ability", 11, 60), raw(TWO, "Ability", 12, 30, { charges: 2 }), raw(BURST, "Weaponskill", 58, 2.5),
-      raw(GATE, "Ability", 13, 1), raw(CAST, "Spell", 58, 2.5, { cast: 2 }),
+      raw(GATE, "Ability", 13, 1), raw(CAST, "Spell", 58, 2.5, { cast: 2 }), raw(UNDER, "Weaponskill", 58, 2.5),
     ],
     statuses: [940, 941].map((id) => ({ id, name: { en: `S${id}`, de: "s", fr: "s", ja: "s", cn: "s" }, maxStacks: 0 })),
   };
@@ -1437,6 +1437,7 @@ describe("rotation simulation of steps from a log", () => {
       { id: BURST, potency: 500, cost: [{ resource: "gauge", amount: 50 }] },
       { id: GATE, gauges: { empty: ["gauge"] }, grant: [{ status: "buff" }] },
       { id: CAST, potency: 250, cost: [{ resource: "mp", amount: 4000 }] },
+      { id: UNDER, potency: 300, requires: [{ status: "buff" }], consume: ["buff"] },
     ],
   };
   const job = compileJob(def, data, []);
@@ -1495,6 +1496,27 @@ describe("rotation simulation of steps from a log", () => {
     expect(planned.overruled).toBeUndefined();
     expect(planned.at).toBeCloseTo(60.6, 6);
     expect(planned.wait).toBeCloseTo(0.03, 6);
+  });
+
+  it("finds a status it needs that ended a hair before it, within LOG_STATUS_SLACK, and spends it", () => {
+    // Gate's buff lasts 30 s: from 0.6, over at 30.6; the log has Under 0.1 s after that
+    expect(LOG_STATUS_SLACK).toBe(0.15);
+    const steps: Step[] = [[STRIKE], [GATE, 0.6], [STRIKE, 2.5], [STRIKE, 28], [UNDER, 30.7], [UNDER, 33.2]];
+    const result = play(steps);
+    expect(result.errors).toBe(0);
+    const unders = result.placed.filter((p) => p.action.id === UNDER);
+    expect(unders[0].at).toBeCloseTo(30.7, 6);
+    expect(unders[0].overruled).toBeUndefined();
+    expect(unders[0].potency).toBe(300);
+    // spent with that use, as usual: the next one finds it gone
+    expect(unders[1].overruled).toEqual({ code: "status", status: index("buff"), stacks: 0 });
+    // 0.2 s after it ended is more than the slack: the model is overruled
+    const late = play([[STRIKE], [GATE, 0.6], [STRIKE, 2.5], [STRIKE, 28], [UNDER, 30.8]]);
+    expect(late.placed.find((p) => p.action.id === UNDER).overruled).toEqual({ code: "status", status: index("buff"), stacks: 0 });
+    // a step of the planner has no slack: the same step is refused
+    const planned = plain(steps).placed.filter((p) => p.action.id === UNDER)[0];
+    expect(planned.ok).toBe(false);
+    expect(planned.error).toEqual({ code: "status", status: index("buff"), stacks: 0 });
   });
 
   it("spends no charge it does not have: the next one comes a recast after a use with none", () => {
