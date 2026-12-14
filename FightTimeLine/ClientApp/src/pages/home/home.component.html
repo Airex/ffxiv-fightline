@@ -11,7 +11,7 @@
           {{ (gameService.showImport ? "home.subline" : "home.sublineNoImport") | translate }}
         </p>
 
-        <form class="command" role="search" (ngSubmit)="submit()" [class.is-link]="!!reference">
+        <form #commandBar class="command" role="search" (ngSubmit)="submit()" [class.is-link]="!!reference">
           <i nz-icon [nzType]="reference ? 'link' : 'search'" class="command-icon" aria-hidden="true"></i>
           <input #search class="command-input" type="text" name="query" autocomplete="off" spellcheck="false"
             [attr.aria-label]="(gameService.showImport ? 'home.searchPlaceholder' : 'home.searchPlaceholderNoImport') | translate"
@@ -47,7 +47,8 @@
         </p>
       </div>
 
-      <job-dance></job-dance>
+      <!-- the party of job icons hides behind the command bar between its outings -->
+      <job-dance [hideBehind]="commandBar"></job-dance>
 
       <div class="ruler" #ruler aria-hidden="true">
         <div class="ruler-axis">

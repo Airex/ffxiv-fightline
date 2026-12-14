@@ -117,6 +117,9 @@
 }
 
 .command {
+  /* over the job dance, whose party hides behind the bar */
+  position: relative;
+  z-index: 2;
   display: flex;
   align-items: center;
   gap: 10px;

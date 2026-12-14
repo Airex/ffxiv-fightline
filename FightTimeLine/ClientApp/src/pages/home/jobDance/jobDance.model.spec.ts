@@ -1,4 +1,6 @@
-import { FORMATIONS, PARTY_SIZE, nextFormation, pick, pickParty, pickSwaps, ring } from "./jobDance.model";
+import {
+  FORMATIONS, PARTY_SIZE, Rect, hideSpots, nextFormation, peekSpot, pick, pickParty, pickSwaps, queueSpots, ring, toPixels, toStagePoint,
+} from "./jobDance.model";
 
 /** A repeatable stand-in for Math.random. */
 function seeded(seed = 1): () => number {
@@ -146,6 +148,81 @@ describe("jobDance.model", () => {
       const copy = [...party];
       pickSwaps(copy, sameRole, 2);
       expect(copy).toEqual(party);
+    });
+  });
+
+  describe("hiding behind the command bar", () => {
+    const ICON = 44;
+    // the stage as on a wide screen: 400x230 in the top-right corner of the hero
+    const STAGE: Rect = { left: 900, top: 120, width: 400, height: 230 };
+    const CASES: [string, Rect, Rect][] = [
+      ["a bar left of the stage", { left: 100, top: 300, width: 700, height: 52 }, STAGE],
+      ["a bar below the stage", { left: 100, top: 420, width: 700, height: 52 }, STAGE],
+      ["a short bar", { left: 300, top: 200, width: 180, height: 52 }, STAGE],
+      ["a bar on a small stage", { left: 0, top: 80, width: 640, height: 52 }, { left: 700, top: 20, width: 230, height: 230 }],
+    ];
+    const inside = (bar: Rect) => (p: { x: number; y: number }) =>
+      p.x - ICON / 2 >= bar.left - 1e-9 && p.x + ICON / 2 <= bar.left + bar.width + 1e-9
+      && p.y - ICON / 2 >= bar.top - 1e-9 && p.y + ICON / 2 <= bar.top + bar.height + 1e-9;
+
+    it.each(CASES)("keeps every hidden icon wholly behind %s", (_, bar, stage) => {
+      const spots = hideSpots(bar, stage, ICON, PARTY_SIZE);
+      expect(spots).toHaveLength(PARTY_SIZE);
+      for (const spot of spots) {
+        expect(inside(bar)(toPixels(spot, stage, ICON))).toBe(true);
+      }
+    });
+
+    it("gives percents off the stage for a bar left of it", () => {
+      const [first] = hideSpots(CASES[0][1], STAGE, ICON, PARTY_SIZE);
+      expect(first.x).toBeLessThan(0);
+      expect(first.y).toBeGreaterThan(0);
+    });
+
+    it("spreads the spots along the bar, left to right, without overlap", () => {
+      const bar = CASES[0][1];
+      const xs = hideSpots(bar, STAGE, ICON, PARTY_SIZE).map(s => toPixels(s, STAGE, ICON).x);
+      expect(xs[0]).toBeCloseTo(bar.left + bar.width * 0.12);
+      expect(xs[PARTY_SIZE - 1]).toBeCloseTo(bar.left + bar.width * 0.88);
+      for (let i = 1; i < xs.length; i++) {
+        expect(xs[i] - xs[i - 1]).toBeGreaterThanOrEqual(ICON);
+      }
+    });
+
+    it("peeks over the top edge, or out of the right end", () => {
+      const bar = CASES[0][1];
+      const spots = hideSpots(bar, STAGE, ICON, PARTY_SIZE);
+      const spot = toPixels(spots[3], STAGE, ICON);
+      const top = toPixels(peekSpot(spots[3], "top", bar, STAGE, ICON), STAGE, ICON);
+      expect(top.x).toBeCloseTo(spot.x);
+      expect(top.y).toBeCloseTo(bar.top);
+      const last = toPixels(spots[PARTY_SIZE - 1], STAGE, ICON);
+      const end = toPixels(peekSpot(spots[PARTY_SIZE - 1], "end", bar, STAGE, ICON), STAGE, ICON);
+      expect(end.x).toBeCloseTo(bar.left + bar.width);
+      expect(end.y).toBeCloseTo(last.y);
+    });
+
+    it.each(CASES)("lines the party up right of %s, at its height", (_, bar, stage) => {
+      const queue = queueSpots(bar, stage, ICON, PARTY_SIZE).map(q => toPixels(q, stage, ICON));
+      expect(queue).toHaveLength(PARTY_SIZE);
+      queue.forEach((p, i) => {
+        expect(p.x - ICON / 2).toBeGreaterThan(bar.left + bar.width);
+        expect(p.y).toBeCloseTo(bar.top + bar.height / 2);
+        if (i) {
+          expect(p.x).toBeGreaterThan(queue[i - 1].x);
+        }
+      });
+    });
+
+    it("turns px into percent and back", () => {
+      for (const at of [{ x: 0, y: 0 }, { x: 922, y: 142 }, { x: 1278, y: 328 }, { x: 456.5, y: 326 }]) {
+        const back = toPixels(toStagePoint(at, STAGE, ICON), STAGE, ICON);
+        expect(back.x).toBeCloseTo(at.x);
+        expect(back.y).toBeCloseTo(at.y);
+      }
+      // the stage's corners, inset by half an icon, are 0% and 100%
+      expect(toStagePoint({ x: 922, y: 142 }, STAGE, ICON)).toEqual({ x: 0, y: 0 });
+      expect(toStagePoint({ x: 1278, y: 328 }, STAGE, ICON)).toEqual({ x: 100, y: 100 });
     });
   });
 
