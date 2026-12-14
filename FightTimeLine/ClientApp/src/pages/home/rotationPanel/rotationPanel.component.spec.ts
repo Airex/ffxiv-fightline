@@ -33,9 +33,9 @@ const entry = (id: string, jobName: string, modified: number, name = "") => ({ i
 describe("RotationPanelComponent", () => {
   it("offers the planner's jobs by role, from the site's registry", () => {
     const { panel } = build(undefined);
-    // (the registry of this test has one caster of the planner's four, and a healer the planner does not have)
-    expect(panel.groups().map(g => g.role)).toEqual([Role.Tank, Role.Melee, Role.Range, Role.Caster]);
-    expect(panel.groups().map(g => g.jobs.length)).toEqual([4, 6, 3, 1]);
+    // (the registry of this test has one healer and one caster of the planner's)
+    expect(panel.groups().map(g => g.role)).toEqual([Role.Tank, Role.Healer, Role.Melee, Role.Range, Role.Caster]);
+    expect(panel.groups().map(g => g.jobs.length)).toEqual([4, 1, 6, 3, 1]);
     expect(panel.groups()[0].jobs[0]).toEqual({ job: "PLD", name: "PLD full", icon: "/assets/PLD.png", role: Role.Tank });
   });
 

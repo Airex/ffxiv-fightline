@@ -2,7 +2,8 @@ import { ActionSpec, ResourceDef, RotationStats, StatusDef } from "../model";
 
 /**
  * MP: 10,000 at most, full at the start, 200 back every 3 s in a fight and 600 before the pull
- * (the community's figures, xivgear.app). A Dark Knight's and every caster's.
+ * (the community's figures, xivgear.app). A Dark Knight's, every caster's and every healer's (a
+ * healer's piety is not counted: its MP comes back at this base rate).
  */
 export const CASTER_MP: ResourceDef = {
   id: "mp",
@@ -11,6 +12,12 @@ export const CASTER_MP: ResourceDef = {
   start: 10000,
   regen: { every: 3, amount: 200, before: 600 },
 };
+
+/**
+ * A healer's MP: `CASTER_MP`, but MP that comes to a full gauge is no loss worth telling. A healer's
+ * spare MP is for healing, which the planner does not count.
+ */
+export const HEALER_MP: ResourceDef = { ...CASTER_MP, noWaste: true };
 
 /** The role actions of a tank: each takes a weave slot and its own recast, nothing else. */
 export const TANK_ROLE_ACTIONS: ActionSpec[] = [
@@ -58,9 +65,25 @@ export const CASTER_ROLE_ACTIONS: ActionSpec[] = [
 ];
 
 /**
- * Swiftcast: "Next spell is cast immediately. Duration: 10s". A caster puts it in its list of
- * statuses where its order of spending needs it: of several that make a spell instant, the first
- * in the list is spent.
+ * The role actions of a healer: White Mage, Scholar, Astrologian and Sage. As for a caster,
+ * Swiftcast's recast is 40 s by the trait Enhanced Swiftcast (level 94, which every healer has) and
+ * it grants `SWIFTCAST`; Lucid Dreaming grants `LUCID_DREAMING`, which Fill uses by the job's
+ * `refill` rule. The others deal no damage. Esuna and Repose cost their MP as the game data has it;
+ * a job whose MP costs something can pay instead (a White Mage's Thin Air) maps their costs itself.
+ */
+export const HEALER_ROLE_ACTIONS: ActionSpec[] = [
+  { id: 7562, grant: [{ status: "lucidDreaming" }] }, // Lucid Dreaming
+  { id: 7561, recast: 40, grant: [{ status: "swiftcast" }] }, // Swiftcast
+  { id: 7559, utility: true }, // Surecast
+  { id: 7571, utility: true }, // Rescue
+  { id: 7568, utility: true, cost: [{ resource: "mp", amount: 400 }] }, // Esuna
+  { id: 16560, utility: true, cost: [{ resource: "mp", amount: 600 }] }, // Repose
+];
+
+/**
+ * Swiftcast: "Next spell is cast immediately. Duration: 10s". A caster or a healer puts it in its
+ * list of statuses where its order of spending needs it: of several that make a spell instant, the
+ * first in the list is spent.
  */
 export const SWIFTCAST: StatusDef = { id: "swiftcast", raw: 167, duration: 10, swift: true };
 
@@ -104,4 +127,16 @@ export function rangedStats(baseStat: number): RotationStats {
  */
 export function casterStats(baseStat: number): RotationStats {
   return { weaponDamage: 158, mainStat: 6008 + baseStat, determination: 2080, criticalHit: 3150, directHit: 1015, speed: 420, tenacity: 420 };
+}
+
+/**
+ * The same for a healer, and the same approximation for the main stat, the weapon (an item level
+ * 795 healer's weapon has a magic damage of 158), critical hit and determination. Healing gear has
+ * piety where a tank's has tenacity and a DPS's direct hit; the planner does not count piety (MP
+ * comes back at the base rate, see `CASTER_MP`), so that fourth stat is left out and direct hit is
+ * at its base. `speed` is spell speed. `baseStat`: 440 times the job's modifier of its main stat
+ * (Mind 115 for all four healers: 506).
+ */
+export function healerStats(baseStat: number): RotationStats {
+  return { weaponDamage: 158, mainStat: 6008 + baseStat, determination: 2080, criticalHit: 3150, directHit: 420, speed: 420, tenacity: 420 };
 }

@@ -344,7 +344,7 @@ describe("rotation optimizer and buttons and a refill", () => {
   it("lets Fill use the refill ability as soon as it is ready with the gauge low, and only then", () => {
     // MP that does not come back by itself: only the refill gives it
     const refilled = compileJob({ ...def, resources: [{ ...def.resources[0], regen: undefined }], refill: { id: REFILL, resource: "mp", below: 6000 } }, data, []);
-    expect(refilled.refill).toEqual({ action: REFILL, resource: 0, below: 6000 });
+    expect(refilled.refill).toEqual([{ action: REFILL, resource: 0, below: 6000 }]);
     const result = fill(refilled, emptyRotation(refilled), { part: "opener", length: 150 });
     const run = simulate(refilled, result.doc);
     expect(run.errors).toBe(0);
@@ -375,10 +375,10 @@ describe("rotation optimizer and buttons and a refill", () => {
     expect(() => compileJob({ ...def, refill: { id: REFILL, resource: "gil", below: 1 } }, data, [])).toThrow('T: no resource "gil"');
   });
 
-  it("searches a job without them as before: none of the jobs but the casters has them", async () => {
-    for (const name of ROTATION_JOBS.filter((j) => !["BLM", "SMN", "RDM", "PCT"].includes(j))) {
+  it("searches a job without them as before: none of the jobs but the casters and the healers has them", async () => {
+    for (const name of ROTATION_JOBS.filter((j) => !["BLM", "SMN", "RDM", "PCT", "WHM", "SCH", "AST", "SGE"].includes(j))) {
       const other = await loadRotationJob(name);
-      expect(other.refill, name).toBeNull();
+      expect(other.refill, name).toEqual([]);
       expect(other.forms.size, name).toBe(0);
     }
   });
@@ -505,6 +505,8 @@ const FILLED: Record<string, { pps: [number, number]; exact: boolean | null }> =
   WAR: { pps: [300, 360], exact: true },
   DRK: { pps: [300, 360], exact: true },
   GNB: { pps: [300, 360], exact: true },
+  // a healer deals far less: Glare III is most of what it casts (a loop of 121.5 s at 185 a second in seven minutes, after one pass before it)
+  WHM: { pps: [170, 200], exact: false },
   DRG: { pps: [340, 400], exact: false },
   SAM: { pps: [350, 430], exact: false },
   MNK: { pps: [340, 400], exact: false },
@@ -622,6 +624,103 @@ describe("rotation optimizer and a caster's MP", () => {
   }, 120000);
 });
 
+/**
+ * The two rules the healers brought, with a White Mage: damage over time the job keeps up by casting
+ * it again (`DotDef.kept`: Dia), and spells that feed a gauge in place of a filler between bursts
+ * (`JobDef.feeders`: Afflatus Rapture); with the spell they feed used as soon as its cost is there
+ * (`JobDef.onRecast`: Afflatus Misery).
+ */
+describe("rotation optimizer and a healer's Dia and Lilies", () => {
+  const GLARE_III = 25859, DIA = 16532, RAPTURE = 16534, MISERY = 16535;
+  let job: RotationJob;
+  let played: ReturnType<typeof simulate>;
+  let prepull: RotationDoc["prepull"];
+  let loopStart: number;
+  const index = (id: string) => job.resources.find((r) => r.id === id).index;
+  const gauge = (id: string, time: number) => played.series[index(id)].filter(([at]) => at <= Math.max(0, time) + 1e-6).pop()[1];
+  /** Under the potion at `time`. */
+  const medicated = (time: number) =>
+    played.spans.some((s) => job.statuses[s.status].potion && s.from <= time + 1e-6 && time < s.to - 1e-6);
+  /** What Fill wrote, as it is played the first time: the opener and the loop's first pass. */
+  const written = (id: number) => played.placed.filter((p) => p.ok && p.action?.id === id && p.part !== "prepull" && p.pass === 0);
+
+  beforeAll(async () => {
+    job = await loadRotationJob("WHM");
+    const opener = fill(job, emptyRotation(job), { part: "opener", length: 30 });
+    const looped = fill(job, opener.doc, { part: "loop", length: 120 });
+    prepull = looped.doc.prepull;
+    loopStart = looped.doc.loopStart;
+    played = simulate(job, looped.doc);
+  });
+
+  it("starts a fight from nothing with Glare III before the pull and Dia, and keeps Dia up with no failing step", () => {
+    expect(job.feeders).toEqual([{ action: RAPTURE, keep: 1 }, { action: 16531, keep: 1 }]);
+    expect(job.onRecast).toEqual([MISERY]);
+    expect(prepull).toEqual([{ a: GLARE_III, at: -2.3 }]);
+    expect(played.end).toBe(600);
+    expect(played.errors).toBe(0);
+    expect(played.idle).toBeCloseTo(0, 6);
+    expect(Math.min(...played.series[index("mp")].map(([, value]) => value))).toBeGreaterThan(0);
+    // Dia first
+    const first = played.placed.find((p) => p.ok && p.part !== "prepull" && job.byId.get(p.action.id).gcd);
+    expect(first.action.id).toBe(DIA);
+    // never down between two casts of it inside a pass; at each start of the loop, a global cooldown at most
+    // (two minutes of a White Mage's spells are 121.5 s with Presence of Mind, and four Dias cover 120)
+    const starts = played.placed.filter((p) => p.ok && p.part === "loop" && p.index === loopStart).map((p) => p.at);
+    expect(starts.length).toBeGreaterThan(1);
+    const dia = played.spans.filter((s) => s.status === job.statuses.findIndex((x) => x.id === "dia"));
+    for (let i = 1; i < dia.length; i++) {
+      const [from, to] = [dia[i - 1].to, dia[i].from];
+      if (to - from > 1e-6) {
+        const atWrap = starts.slice(1).some((s) => from - 30 < s && s <= to);
+        expect(atWrap, `down from ${from}`).toBe(true);
+        expect(to - from, `down from ${from}`).toBeLessThanOrEqual(2.5 + 1e-6);
+      }
+    }
+    expect(played.end - dia[dia.length - 1].to).toBeLessThanOrEqual(2.5 + 1e-6);
+    // and cast again only when it would lapse: never with more than a global cooldown of it left
+    const dias = played.placed.filter((p) => p.ok && p.action?.id === DIA);
+    dias.slice(1).forEach((p, i) => expect(dias[i].at + 30 - p.at, `${p.at}`).toBeLessThanOrEqual(2.5 + 1e-6));
+  });
+
+  it("casts Afflatus Rapture between bursts with a Lily kept back, and Afflatus Misery as soon as the Blood Lily blooms", () => {
+    const miseries = played.placed.filter((p) => p.ok && p.action?.id === MISERY);
+    expect(miseries.length).toBeGreaterThanOrEqual(9);
+    expect(miseries.length).toBeLessThanOrEqual(11);
+    // never over the Blood Lily's cap
+    expect(played.wasted[index("bloodLily")]).toBe(0);
+    const raptures = written(RAPTURE);
+    expect(raptures.length).toBeGreaterThan(0);
+    for (const p of raptures) {
+      // not under the potion: Glare III is worth more then
+      expect(medicated(p.at), `${p.at}`).toBe(false);
+      // and a Lily left after it
+      expect(gauge("lily", p.at), `${p.at}`).toBeGreaterThanOrEqual(1);
+    }
+    // each Misery at the first global cooldown after the Blood Lily bloomed, but for a Dia that was due
+    const blood = played.series[index("bloodLily")];
+    const gcds = played.placed.filter((p) => p.ok && p.part !== "prepull" && job.byId.get(p.action.id).gcd);
+    for (const m of written(MISERY)) {
+      const before = blood.filter(([at]) => at <= m.at - 1e-6);
+      let k = before.length - 1;
+      while (k > 0 && before[k - 1][1] === 3) {
+        k--;
+      }
+      expect(before[k][1], `${m.at}`).toBe(3);
+      const between = gcds.filter((p) => p.at > before[k][0] + 1e-6 && p.at < m.at - 1e-6);
+      expect(between.map((p) => p.action.id), `${m.at}`).toEqual(between.map(() => DIA));
+    }
+  });
+});
+
+/**
+ * Seconds a status a job keeps up may be down in its filled fight of seven minutes. A Black Mage's
+ * High Thunder comes one spell late at some of its refreshes: the search sees no loss in it, as the
+ * ticks still come, only later. A White Mage's Dia is down a global cooldown at each start of the
+ * loop: two minutes of its spells are 121 or 121.5 s with Presence of Mind, and four Dias cover 120.
+ */
+const DOWN_ALLOWED: Record<string, number> = { BLM: 8, WHM: 5 };
+
 describe("rotation optimizer for every job", () => {
   it("knows what to expect of each job", () => {
     expect(Object.keys(FILLED).sort()).toEqual([...ROTATION_JOBS].sort());
@@ -646,10 +745,8 @@ describe("rotation optimizer for every job", () => {
       const pps = expected.exact === null ? played.total.pps : played.looped.pps;
       expect(pps).toBeGreaterThan(expected.pps[0]);
       expect(pps).toBeLessThan(expected.pps[1]);
-      // nothing the job keeps up is allowed to drop, and little gauge is lost
-      // (a Black Mage's High Thunder comes one spell late at some of its refreshes: the search sees no loss in it,
-      // as the ticks still come, only later; three such gaps in this fight)
-      played.down.forEach((d) => expect(d.seconds).toBeLessThan(name === "BLM" ? 8 : 1));
+      // nothing the job keeps up is allowed to drop (but as `DOWN_ALLOWED` says), and little gauge is lost
+      played.down.forEach((d) => expect(d.seconds).toBeLessThan(DOWN_ALLOWED[name] ?? 1));
       played.wasted.forEach((w, i) => expect(w, job.resources[i].id).toBeLessThanOrEqual(job.resources[i].max * (job.resources[i].max <= 5 ? 8 : 1.5)));
       // one potion before the loop, one in it (two before it where the loop is only the end of the fight)
       expect(looped.doc.steps.filter((s) => s.a === POTION).length).toBe(2);

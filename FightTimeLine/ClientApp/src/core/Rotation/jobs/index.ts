@@ -39,6 +39,7 @@ const LOADERS: Record<string, () => Promise<{ def: JobDef; raw: RawJob }>> = {
   WAR: async () => ({ def: (await import("./WAR")).WAR, raw: (await import("../data/WAR.json")).default as RawJob }),
   DRK: async () => ({ def: (await import("./DRK")).DRK, raw: (await import("../data/DRK.json")).default as RawJob }),
   GNB: async () => ({ def: (await import("./GNB")).GNB, raw: (await import("../data/GNB.json")).default as RawJob }),
+  WHM: async () => ({ def: (await import("./WHM")).WHM, raw: (await import("../data/WHM.json")).default as RawJob }),
   MNK: async () => ({ def: (await import("./MNK")).MNK, raw: (await import("../data/MNK.json")).default as RawJob }),
   DRG: async () => ({ def: (await import("./DRG")).DRG, raw: (await import("../data/DRG.json")).default as RawJob }),
   NIN: async () => ({ def: (await import("./NIN")).NIN, raw: (await import("../data/NIN.json")).default as RawJob }),
@@ -324,7 +325,8 @@ export function compileJob(def: JobDef, raw: RawJob, allPotions: RawPotion[]): R
     r.weave = users.length > 0 && users.every((a) => !a.gcd);
   });
   for (const action of actions) {
-    if (action.cutsPet && !actions.some((a) => a.id === action.cutsPet.of && a.pet)) {
+    // (a pet, or hits that can be cut short: an Earthly Star's)
+    if (action.cutsPet && !actions.some((a) => a.id === action.cutsPet.of && (a.pet || a.hits.some((h) => h.cut)))) {
       fail(`no pet of action ${action.cutsPet.of} for ${action.id} to cut short`);
     }
     action.comboStarter = actions.some((other) => other.comboFrom === action.comboAs);
@@ -335,6 +337,16 @@ export function compileJob(def: JobDef, raw: RawJob, allPotions: RawPotion[]): R
     for (const id of action.refresh) {
       if (!actions.some((a) => a.id === id && a.dotStatus >= 0)) {
         fail(`no damage over time on the target of action ${id} for ${action.id} to start over`);
+      }
+    }
+    // damage over time the job keeps up by casting it again: what shows it on the target tells when
+    if (action.dot?.kept && action.dotStatus < 0) {
+      fail(`${action.id}: damage over time that is kept up needs its status`);
+    }
+    // the damage over time it takes the place of must be the model's
+    for (const id of action.dot?.instead || []) {
+      if (!actions.some((a) => a.id === id && a.dot)) {
+        fail(`no damage over time of action ${id} for ${action.id} to take the place of`);
       }
     }
   }
@@ -370,16 +382,20 @@ export function compileJob(def: JobDef, raw: RawJob, allPotions: RawPotion[]): R
     : null;
   const onRecast = (def.onRecast || []).map((id) => {
     const action = actions.find((a) => a.id === id) ?? fail(`no action ${id} to use on its recast`);
-    return action.gcd && action.cd >= 0 ? action.id : fail(`${id} is not a weaponskill with a recast of its own`);
+    // (or one on the global cooldown only that has a cost: used as soon as what it costs is there, Afflatus Misery)
+    return action.gcd && (action.cd >= 0 || action.cost.length > 0) ? action.id : fail(`${id} is not a weaponskill with a recast of its own or a cost`);
   });
-  // the ability that fills the gauge the job's spells live on (Lucid Dreaming and MP)
-  const refill = def.refill
-    ? {
-        action: actions.find((a) => a.id === def.refill.id)?.id ?? fail(`no action ${def.refill.id} to refill a gauge with`),
-        resource: resourceIndex(def.refill.resource),
-        below: def.refill.below,
-      }
-    : null;
+  // the abilities that fill the gauge the job's spells live on (Lucid Dreaming and MP; a Sage's Druochole), in the job's order
+  const refill = (def.refill === undefined ? [] : [def.refill].flat()).map((r) => ({
+    action: actions.find((a) => a.id === r.id)?.id ?? fail(`no action ${r.id} to refill a gauge with`),
+    resource: resourceIndex(r.resource),
+    below: r.below,
+  }));
+  // the weaponskills or spells Fill casts in place of a filler between bursts (Afflatus Rapture)
+  const feeders = (def.feeders || []).map((f) => ({
+    action: actions.find((a) => a.id === f.id)?.id ?? fail(`no action ${f.id} to feed a gauge with`),
+    keep: f.keep,
+  }));
   // the forms of each button, in the model's order: each with the others
   const forms = new Map<number, RotationAction[]>();
   for (const action of actions) {
@@ -476,6 +492,7 @@ export function compileJob(def: JobDef, raw: RawJob, allPotions: RawPotion[]): R
     burst,
     onRecast,
     refill,
+    feeders,
     forms,
     potions,
   };

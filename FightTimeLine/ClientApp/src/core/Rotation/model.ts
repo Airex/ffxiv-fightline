@@ -257,12 +257,25 @@ export interface StatusDef {
    */
   afterCast?: boolean;
   /**
+   * Seconds it takes off the cast time of the job's spells while it lasts, after speed and haste,
+   * never below none: Lightspeed's 2.5. A spell whose cast it brings to nothing is instant: no cast
+   * and no 0.1 s after it, a status that makes the next spell instant (`swift`) is not spent by it,
+   * and nothing that comes after a cast (`afterCast`) is granted.
+   */
+  castLess?: number;
+  /**
    * With `damage`: it raises only the damage of actions that are not marked `physical`. Embolden
    * raises a Red Mage's own magic damage: not Fleche's.
    */
   magicOnly?: boolean;
   /** Not shown on the track nor in any list: a mark the model keeps (which summon comes next). */
   hidden?: boolean;
+  /**
+   * It is up when the fight starts, before anything is used (before the pull too), with its `stacks`
+   * and for its `duration` from the pull, for good with a duration of 0: the hand of cards an
+   * Astrologian begins a fight with.
+   */
+  start?: boolean;
   /**
    * The status granted at once when an action spends its last stack (not when it runs out, nor
    * when something else ends it): Hyperphantasia, whose fifth stack spent grants Rainbow Bright.
@@ -422,9 +435,16 @@ export interface DelayedHit {
   /**
    * What an action that cuts the pet short (`cutsPet`) does with it, when it has not landed yet:
    * "drop" it (the Queen's Arm Punches), or "finish": it comes at once (Pile Bunker and Crowned
-   * Collider, each as long after the first of them as it was).
+   * Collider, each as long after the first of them as it was). The hit of an action that is no pet
+   * can be cut short so as well: an Earthly Star set off by Stellar Detonation.
    */
   cut?: "drop" | "finish";
+  /**
+   * Its delay counts from the moment of use, even before the pull; it never lands before the pull. A
+   * timer (an Earthly Star placed 4 s before the pull goes off at 16 s), not a pet, which starts
+   * acting at the pull and whose delay counts from then.
+   */
+  fromUse?: boolean;
 }
 
 export interface DotDef {
@@ -440,6 +460,23 @@ export interface DotDef {
    * an action that starts it over (`ActionSpec.refresh`) that it is there.
    */
   status?: string;
+  /**
+   * The job keeps it on the target all fight by casting the same action again: a White Mage's Dia.
+   * It needs `status`. A search casts it only when it would otherwise lapse (when it would be over
+   * before a cast of it one global cooldown later could land, Fill tries that action alone), never
+   * earlier, not even at the end of a potion: by its worth a search would cast it again every 25 s or
+   * so, a fifth cast every two minutes. A player who wants the early refresh of the charts moves it by
+   * hand. Its ticks to come count as those of damage over time another action starts over do (whole
+   * for the next 15 s, after that only what their buffs add). Improve and steps placed by hand are
+   * not bound by it.
+   */
+  kept?: boolean;
+  /**
+   * The actions whose damage over time this one takes the place of on the target: putting it on ends
+   * theirs, the ticks to come and the status that shows it. Eukrasian Dosis III and Eukrasian
+   * Dyskrasia ("Effect cannot be stacked with ..."), each naming the other.
+   */
+  instead?: number[];
 }
 
 /** A switch on one step of a rotation, such as whether a shield breaks. */
@@ -526,8 +563,9 @@ export interface ActionSpec {
   /** It can only be used once the fight has started, not before the pull: Barrel Stabilizer. */
   inCombat?: boolean;
   /**
-   * It cuts short the pet the action `of` called (Queen Overdrive): see `DelayedHit.cut`.
-   * `status`, the pet being out, then ends with the pet's last hit.
+   * It cuts short the pet the action `of` called (Queen Overdrive), or the hits of that action that
+   * can be cut (Stellar Detonation, an Earthly Star's): see `DelayedHit.cut`. `status`, the pet being
+   * out, then ends with the pet's last hit.
    */
   cutsPet?: { of: number; status?: string };
   /** It ends this status at once, which deals what it holds (`StatusDef.detonate`): Detonator. */
@@ -620,17 +658,37 @@ export interface JobDef {
   /**
    * Weaponskills Fill uses as soon as their recast and what they need allow, the first of the list
    * first: a player does not hold them, and a loop that holds one finds it back later in each pass
-   * and loses a use of it (a Dancer's Technical Step, Standard Step and Finishing Move). Improve
-   * and steps placed by hand are not bound by it.
+   * and loses a use of it (a Dancer's Technical Step, Standard Step and Finishing Move). Also one on
+   * the global cooldown only that has a cost: it is used as soon as what it costs is there (a White
+   * Mage's Afflatus Misery, as soon as the Blood Lily blooms; held, it lands anywhere and Lilies are
+   * lost meanwhile). Improve and steps placed by hand are not bound by it.
    */
   onRecast?: number[];
   /**
    * An ability that fills a gauge the job's spells live on: Fill uses it as soon as it is ready once
    * the gauge holds `below` or less, in the first ability slot there is, and not while it holds more
    * (what it gives would be lost to the cap). Lucid Dreaming and MP. Improve and steps placed by hand
-   * are not bound by it.
+   * are not bound by it. Or a list of them, the first first: a Sage keeps its MP with Lucid Dreaming
+   * and with Druochole, which spends an Addersgall for 700 MP. One that is due but cannot be used
+   * (no Addersgall) is passed over.
    */
-  refill?: { id: number; resource: string; below: number };
+  refill?: RefillDef | RefillDef[];
+  /**
+   * Weaponskills or spells that deal nothing themselves and fill a gauge another one spends, for as
+   * much as the fillers they took the place of would have dealt: three Afflatus Raptures and the
+   * Afflatus Misery they feed are four Glare III, 1,400. To a search each is worth a little less than
+   * a filler (what is held counts 3% less than what is dealt), so it would never cast one, the gauge
+   * they pay with would sit at its cap, and the spender would come once. A player casts them between
+   * bursts. So Fill casts the first of the list in place of a filler whenever it can be used now,
+   * every gauge it pays with holds at least its cost and `keep` more (one Lily kept back: the Lily
+   * clock does not move with the loop, and a loop must still play when a pass comes earlier), all it
+   * gains still fits in its gauge, and nothing raises damage at that moment (the potion, the party's
+   * buffs, the job's own damage statuses): the fillers are worth more then. A search tries them by
+   * this rule only, never by their own worth: one with the spender after it (the Rapture that makes
+   * the Blood Lily bloom, and Afflatus Misery) is worth a little more than two fillers, so by its worth
+   * the gauge kept back would be spent. Improve and steps placed by hand are not bound by it.
+   */
+  feeders?: { id: number; keep: number }[];
   /**
    * What a global cooldown is worth to a search when nothing special is up, in potency, in place of
    * what the rule finds from the job's combos and plain spells: for a job each of whose spells has a
@@ -643,6 +701,13 @@ export interface JobDef {
    * global cooldown from no element).
    */
   precast?: PrepullStep[];
+}
+
+/** An ability Fill uses to fill a gauge the job's spells live on (`JobDef.refill`). */
+export interface RefillDef {
+  id: number;
+  resource: string;
+  below: number;
 }
 
 /** A rotation to start from. */
@@ -863,10 +928,13 @@ export interface RotationJob {
   /** The weaponskills Fill uses as soon as it can (`JobDef.onRecast`), in their order. */
   onRecast: number[];
   /**
-   * The ability that fills a gauge the job's spells live on (`JobDef.refill`), with that gauge's
-   * index; null for none. A search counts no cost in that gauge, and the gauge as worth nothing.
+   * The abilities that fill a gauge the job's spells live on (`JobDef.refill`), each with that gauge's
+   * index, in the job's order; empty for none. A search counts no cost in the gauge of any of them, and
+   * that gauge as worth nothing.
    */
-  refill: { action: number; resource: number; below: number } | null;
+  refill: { action: number; resource: number; below: number }[];
+  /** The actions Fill casts in place of a filler between bursts (`JobDef.feeders`), in their order; empty for none. */
+  feeders: { action: number; keep: number }[];
   /** For each action that is a form of a button (`ActionSpec.button`): the button's other forms, in the model's order. */
   forms: Map<number, RotationAction[]>;
   potions: RawPotion[];
