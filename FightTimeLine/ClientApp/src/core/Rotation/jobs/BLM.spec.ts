@@ -171,6 +171,26 @@ describe("Black Mage rotation data", () => {
     expect([up(swift, "swiftcast"), stacks(swift, "triplecast")]).toEqual([false, 3]);
   });
 
+  it("keeps Firestarter until the Fire III that spends it, a minute later too", () => {
+    // the status text gives no duration; logs show it kept up to 70 s (the header's note 11)
+    expect(tooltip(A.paradox)).toContain("Astral Fire Bonus: Grants Firestarter");
+    expect(tooltip(A.paradox)).toContain("Next Fire III will require no time to cast and cost no MP");
+    expect(status("firestarter")).toMatchObject({ raw: 165, duration: 0 });
+    const started = docOf([A.blizzard4, A.fire3, A.paradox], ICE);
+    const paradoxAt = placed(simulate(job, started), A.paradox).at;
+    // a Fire III held to 60 s after the Paradox in Astral Fire
+    const doc: RotationDoc = { ...started, steps: [...started.steps, { a: A.fire3, t: +(paradoxAt + 60).toFixed(2) }], loopStart: 4 };
+    const result = simulate(job, doc);
+    expect(result.errors).toBe(0);
+    const late = placed(result, A.fire3, 1);
+    expect(late).toMatchObject({ ok: true, cast: 0 });
+    expect(late.at).toBeCloseTo(paradoxAt + 60, 2);
+    // Paradox left 8,400 MP: the Fire III takes none, and spends Firestarter
+    expect(gauge(result, "mp", late.at)).toBe(8400);
+    const span = result.spans.find((s) => s.status === status("firestarter").index);
+    expect([span.from, span.to]).toEqual([paradoxAt, late.at]);
+  });
+
   it("grants Thunderhead entering an element from none or the other, not with Despair; High Thunder needs it and is kept up", () => {
     expect(tooltip(A.highThunder)).toContain("Potency: 60\nDuration: 30s\nCan only be cast while under the effect of Thunderhead, granted when gaining Astral Fire or Umbral Ice from an unaspected state, or changing between their influences.");
     expect(up(after([], FIRE), "thunderhead")).toBe(true);

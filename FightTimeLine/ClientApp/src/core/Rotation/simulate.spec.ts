@@ -1,6 +1,6 @@
 import { compileJob, loadRotationJob } from "./jobs";
 import { emptyRotation, JobDef, POTION, RawAction, RawJob, RotationDoc, RotationJob } from "./model";
-import { buildConfig, evaluate, newSim, PlacedStep, run, scaledTime, simulate, SimResult, targetFactor } from "./simulate";
+import { buildConfig, evaluate, LOG_PRECISION, newSim, PlacedStep, run, scaledTime, simulate, SimResult, targetFactor } from "./simulate";
 import { DRK as A, exampleOf, rotationOf } from "./testing";
 import astData from "./data/AST.json";
 
@@ -1473,6 +1473,28 @@ describe("rotation simulation of steps from a log", () => {
     const without = plain(steps);
     expect(without.placed.filter((p) => p.action.id === BIG)[1].error.code).toBe("notReady");
     expect(without.errors).toBeGreaterThan(0);
+  });
+
+  it("takes a step of the log a hair before its recast is over as ready, and starts its recast from that use", () => {
+    // Big's recast is 60 s: from 0.6, over at 60.6; the log has it 0.03 s sooner, within LOG_PRECISION
+    const steps: Step[] = [[STRIKE], [BIG, 0.6], [STRIKE, 2.5], [STRIKE, 60], [BIG, 60.57], [STRIKE, 62.5], [BIG, 120.53], [STRIKE, 122.5]];
+    const result = play(steps);
+    expect(LOG_PRECISION).toBe(0.05);
+    expect(result.errors).toBe(0);
+    const bigs = result.placed.filter((p) => p.action.id === BIG);
+    expect(bigs.map((p) => [p.at, p.ok, p.overruled])).toEqual([[0.6, true, undefined], [60.57, true, undefined], [120.53, true, undefined]]);
+    // (the third is 0.04 s before the recast of the second, counted from 60.57; from 60.6 it would be 0.07 s)
+    // 0.2 s before it is more than the log's precision: the model is overruled
+    const early = play([[STRIKE], [BIG, 0.6], [STRIKE, 2.5], [STRIKE, 60], [BIG, 60.4], [STRIKE, 62.5]]);
+    const second = early.placed.filter((p) => p.action.id === BIG)[1];
+    expect(second.overruled.code).toBe("notReady");
+    expect((second.overruled as { wait: number }).wait).toBeCloseTo(0.2, 6);
+    // a step of the planner 0.03 s early waits for its recast, as before
+    const planned = plain(steps).placed.filter((p) => p.action.id === BIG)[1];
+    expect(planned.ok).toBe(true);
+    expect(planned.overruled).toBeUndefined();
+    expect(planned.at).toBeCloseTo(60.6, 6);
+    expect(planned.wait).toBeCloseTo(0.03, 6);
   });
 
   it("spends no charge it does not have: the next one comes a recast after a use with none", () => {

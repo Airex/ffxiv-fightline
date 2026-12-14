@@ -18,7 +18,8 @@ import potionData from "./data/potions.json";
 
   Seen on live logs (four kills of 2026):
    - FFLogs sends nothing from before the pull, even when asked from earlier: the first event is at
-     0. An action begun before the pull shows only by its end, near 0 (see `beginningBefore`).
+     0. An action begun before the pull shows only by its end, near 0 (see `beginningBefore`), and
+     by the later uses of its recast (`startForRecast`).
    - The potion's cast has the id `ITEM_BASE` + the item's id, and `HQ` more for high quality. The
      player's Medicated status (`STATUS_BASE` + 49) comes about 0.6 s after it, and stands for a
      potion only when no cast of one came just before.
@@ -44,6 +45,8 @@ const MEDICATED_AFTER = 3;
 const CAST_WINDOW = 10;
 /** Where a potion found only on the player at the pull is put before it, when the job's opener has none. */
 const POTION_BEFORE = -1.5;
+/** The seconds between the starts tried for a step begun before the pull, earlier than its end tells (`startForRecast`). */
+const PREPULL_GRID = 0.05;
 
 /** What the note after an import tells. */
 export interface RotationImport {
@@ -90,6 +93,8 @@ interface Found {
   a: number;
   /** A spell cast before the pull whose end alone the log has: the time of that end. */
   castEnd?: number;
+  /** Its start is worked out from its end (`beginningBefore`): the log does not have it. */
+  cut?: boolean;
 }
 
 /** The item of a potion's cast id in FFLogs, of either quality; null for an id that is no item's. */
@@ -196,7 +201,7 @@ export function importRotation(source: RotationImportSource): RotationImport {
       }
       const cut = opening && begun === null && mudras === null ? beginningBefore(action, at) : null;
       if (cut) {
-        found.push({ order: at, a: action.id, ...cut });
+        found.push({ order: at, a: action.id, ...cut, cut: true });
         continue;
       }
       found.push({ order: at, hold: mudras !== null && action.spec.recastOf ? mudras : hold, a: action.id });
@@ -257,6 +262,12 @@ export function importRotation(source: RotationImportSource): RotationImport {
   if (precast >= 0) {
     doc = { ...doc, prepull: doc.prepull.map((s, i) => (i === precast ? { ...s, at: precastAt(job, doc, i, before[i].castEnd) } : s)) };
   }
+  // the start before the pull the log does not have, as early as the log's later uses of its recast need
+  const cut = before.findIndex((f) => f.cut);
+  if (cut >= 0) {
+    const at = startForRecast(job, doc, cut);
+    doc = { ...doc, prepull: doc.prepull.map((s, i) => (i === cut ? { ...s, at } : s)) };
+  }
   doc = cleanRotation(doc, job);
   return {
     doc,
@@ -310,6 +321,47 @@ function precastAt(job: RotationJob, doc: RotationDoc, index: number, castEnd: n
   const placed = simulate(job, doc).placed.find((p) => p.part === "prepull" && p.index === index);
   const cast = placed && placed.cast > 0 ? placed.cast : job.byId.get(a)?.cast ?? 0;
   return Math.min(0, round2(castEnd - cast));
+}
+
+/**
+ * The start before the pull of the step `index` of the rotation's `prepull`, one whose start the log
+ * does not have (`beginningBefore`): the latest, no later than where it is and no earlier than
+ * `MAX_PREPULL_TIME` before the pull, at which every later step of the log of its recast finds its
+ * recast ready. The log's later uses show when it was begun: a Ninja's Suiton whose mudras began 3.27 s
+ * before the pull or earlier, as the charges of a Raiton at 76.73 tell, though it lands at 0.45. Where it
+ * is when it is no step of a recast, when nothing needs it earlier, or when no start helps.
+ *
+ * It looks on a grid of `PREPULL_GRID` seconds, by halves: an earlier start leaves the recast as ready
+ * or more so for every later use.
+ */
+function startForRecast(job: RotationJob, doc: RotationDoc, index: number): number {
+  const step = doc.prepull[index];
+  const cd = job.byId.get(step.a)?.cd ?? -1;
+  if (cd < 0) {
+    return step.at;
+  }
+  const fits = (at: number) => {
+    const tried = { ...doc, prepull: doc.prepull.map((s, i) => (i === index ? { ...s, at } : s)) };
+    return !simulate(job, tried).placed.some((p) => p.part !== "prepull" && p.action?.cd === cd && p.overruled?.code === "notReady");
+  };
+  // the grid's steps from where it is: 0 is there, `last` as early as a step before the pull can be
+  const last = Math.floor((step.at + MAX_PREPULL_TIME) / PREPULL_GRID + 1e-6);
+  const atStep = (k: number) => round2(step.at - k * PREPULL_GRID);
+  if (fits(step.at) || last <= 0 || !fits(atStep(last))) {
+    return step.at;
+  }
+  // the latest step that fits lies in (late, early]
+  let late = 0;
+  let early = last;
+  while (early - late > 1) {
+    const middle = Math.floor((late + early) / 2);
+    if (fits(atStep(middle))) {
+      early = middle;
+    } else {
+      late = middle;
+    }
+  }
+  return atStep(early);
 }
 
 /** "Boss · Kill · 2026-12-14", or "Boss · Wipe 45.2% · ...": no character's name, for the rotation can be shared. */

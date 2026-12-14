@@ -243,6 +243,28 @@ describe("rotation import from an FFLogs log", () => {
         expect(after.doc.prepull).toEqual([]);
         expect(after.doc.steps).toEqual(fromLog([{ a: raiton, t: 1.1 }, { a: spinningEdge, t: 2.9 }]));
       });
+
+      it("starts it earlier when the log's later uses of its charges need it, as late as they allow", async () => {
+        const ninja = await loadRotationJob("NIN");
+        const suiton = 2271;
+        const raiton = 2267;
+        const [ten, chi] = [2259, 2261];
+        const raitonAt = (at: number) => [cast(at, ten), cast(at + 0.5, chi), cast(at + 1, raiton)];
+        const log = (second: number) =>
+          importRotation({ ...source([cast(0.45, suiton), ...raitonAt(5), ...raitonAt(second)]), report: report(120, { player: "Ninja" }), job: ninja });
+        // Two charges, 20 s each. From -1.05 the charge Suiton spends is back at 18.95, and Raiton at 5
+        // takes the other: one at 17.02 comes 1.93 s too soon. Its charge is ready (within the log's
+        // precision of 0.05 s) from a start at -2.93 or earlier; on the grid of 0.05 s, -2.95.
+        const needs = log(17.02);
+        expect(needs.doc.prepull).toEqual(fromLog([{ a: suiton, at: -2.95 }]));
+        const played = simulate(ninja, needs.doc);
+        expect(played.placed.filter((p) => p.overruled)).toEqual([]);
+        // with the start the log's end tells, the second Raiton would have been used before its charge was back
+        const estimate = simulate(ninja, { ...needs.doc, prepull: [{ a: suiton, at: -1.05, log: true }] });
+        expect(estimate.placed.filter((p) => p.overruled).map((p) => [p.action.id, p.overruled.code])).toEqual([[raiton, "notReady"]]);
+        // a later Raiton finds its charge with the start of the estimate: it stays
+        expect(log(25).doc.prepull).toEqual(fromLog([{ a: suiton, at: -1.05 }]));
+      });
     });
 
     it("puts a potion that was on the player at the pull where the job's opener drinks it, and says the time is a guess", () => {

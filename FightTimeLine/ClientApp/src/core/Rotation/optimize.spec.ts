@@ -1074,10 +1074,12 @@ describe("rotation optimizer and a Sage's Addersgall", () => {
 /**
  * Seconds a status a job keeps up may be down in its filled fight of seven minutes. A Black Mage's
  * High Thunder comes one spell late at some of its refreshes: the search sees no loss in it, as the
- * ticks still come, only later. A White Mage's Dia is down a global cooldown at each start of the
+ * ticks still come, only later; since Firestarter lasts until it is spent (as logs show, 2026-12) the
+ * opener has one gap of about 7 s more, where Fill spends it in Astral Fire, not after a Transpose as
+ * players do (Transpose is left to the player). A White Mage's Dia is down a global cooldown at each start of the
  * loop: two minutes of its spells are 121 or 121.5 s with Presence of Mind, and four Dias cover 120.
  */
-const DOWN_ALLOWED: Record<string, number> = { BLM: 8, WHM: 5 };
+const DOWN_ALLOWED: Record<string, number> = { BLM: 10, WHM: 5 };
 
 describe("rotation optimizer for every job", () => {
   it("knows what to expect of each job", () => {

@@ -37,13 +37,21 @@ import { BuffTimeline, buffsAt, buildBuffTimeline, withoutOwnBuffs } from "./par
   step keeps what the model said (`PlacedStep.overruled`), which is no error. It spends what it
   would and finds there, never below nothing, and grants what it grants. After a step of the log,
   it is pressed at its hold whatever the animation or the cast before it left (a logged cast ends
-  sooner than the model's), but never before that step. A rotation without such steps plays as
-  above.
+  sooner than the model's), but never before that step. One that comes a hair before its recast is
+  over (`LOG_PRECISION`) is ready: a log's times are no finer. A rotation without such steps plays
+  as above.
 */
 
 const EPS = 1e-6;
 /** Before the pull an action placed too early for its recast moves this far at most. */
 export const MAX_WAIT = 10;
+/**
+ * The precision of a log's times: a step of the log (`RotationStep.log`) used this many seconds or
+ * less before its recast is over is ready, and its recast starts from that use. The log's
+ * timestamps are not the game's (seen: 0.01 to 0.03 s early on Dark Knight, Ninja and Black Mage
+ * pulls). A step that is not the log's waits or fails as before.
+ */
+export const LOG_PRECISION = 0.05;
 /** Abilities between two weaponskills, whatever the animation lock is set to. */
 export const MAX_WEAVES = 2;
 const COMBO_TIME = 30;
@@ -1025,7 +1033,11 @@ function useAs(sim: Sim, action: RotationAction, step: RotationStep, ref?: StepR
   const recast = action.cd >= 0 ? (action.gcd && !action.spec.fixedRecast ? timed(action.recast) : action.recast) : 0;
   // a status that pays for the use takes no charge: it need not be ready (a ninjutsu under Kassatsu)
   const paid = action.when.some((v) => v.free && s.until[v.status] > seenAt(pressed));
-  const ready = action.cd >= 0 && !paid ? s.cdEnd[action.cd] - (action.charges - 1) * recast : -Infinity;
+  const due = action.cd >= 0 && !paid ? s.cdEnd[action.cd] - (action.charges - 1) * recast : -Infinity;
+  // a step of the log after the pull that comes a hair before its recast is over came on time: the
+  // log's times are no finer than that (`LOG_PRECISION`)
+  const onTime = logged && !prepull && due > start + EPS && due - start <= LOG_PRECISION + EPS;
+  const ready = onTime ? start : due;
   if (ready > start + EPS) {
     // a weaponskill does not wait for a recast of its own; an ability may, while it fits (below),
     // but not one of the log after the pull: the log says when it was used
@@ -1308,8 +1320,9 @@ function useAs(sim: Sim, action: RotationAction, step: RotationStep, ref?: StepR
   }
   // a use a status pays for takes no charge either: a ninjutsu under Kassatsu
   if (action.cd >= 0 && !variant?.free) {
-    // used by the log before it was ready: no charge left, and its recast starts over from this use
-    s.cdEnd[action.cd] = overruled?.code === "notReady" ? start + action.charges * recast : Math.max(s.cdEnd[action.cd], start) + recast;
+    // used by the log before it was ready, or a hair before (`LOG_PRECISION`): no charge left, and its
+    // recast starts over from this use
+    s.cdEnd[action.cd] = overruled?.code === "notReady" || (onTime && start < due) ? start + action.charges * recast : Math.max(s.cdEnd[action.cd], start) + recast;
   }
   for (const r of action.reduce) {
     s.cdEnd[r.cd] -= r.seconds;

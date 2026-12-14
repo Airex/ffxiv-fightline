@@ -12,7 +12,7 @@ import { ROTATION_JOB_NAMES } from "./jobNames";
 import { loadRotationJob } from "./jobs";
 import { POTION, RotationJob } from "./model";
 import { ownBuffs, PARTY_BUFFS } from "./partyBuffs";
-import { SimResult, simulate } from "./simulate";
+import { PlacedStep, SimResult, simulate } from "./simulate";
 
 /*
   Real pulls, one for each job: anonymised kills of public FFLogs reports (tools/rotation-live).
@@ -36,6 +36,41 @@ const read = (job: string): LiveFixture => JSON.parse(readFileSync(join(DIR, `${
 const ITEM_BASE = 33554432;
 /** Jobs whose fights turn on effects that come by chance: released, the model cannot follow them. */
 const PROC_JOBS = ["BRD", "DNC", "RDM"];
+/**
+ * The most steps of each job's pull that the model would refuse (`PlacedStep.overruled`) for
+ * another reason than a proc (`procOf`): a mismatch of the model or of the import. Each batch of
+ * fixes from real logs lowers them, down to none; none ever goes up.
+ */
+const OVERRULED_LIMIT: Record<string, number> = {
+  PLD: 0, WAR: 0, DRK: 0, GNB: 0,
+  WHM: 0, SCH: 0, AST: 3, SGE: 3,
+  MNK: 20, DRG: 0, NIN: 0, SAM: 25, RPR: 1, VPR: 1,
+  BRD: 0, MCH: 0, DNC: 7,
+  BLM: 0, SMN: 0, RDM: 0, PCT: 6,
+};
+
+/**
+ * A step the model refused only for an effect it counts at its average rate, as it comes by chance:
+ * a status that a grant with a chance gives, a gauge that a gain or a status's tick with a chance
+ * fills, or a recast that such a tick shortens.
+ */
+function procOf(job: RotationJob): (p: PlacedStep) => boolean {
+  const statuses = new Set(job.actions.flatMap((a) => [...a.grant, ...a.comboGrant]).filter((g) => (g.proc ?? -1) >= 0).map((g) => g.status));
+  const gains = [
+    ...job.actions.flatMap((a) => [...a.gain, ...a.comboGain]),
+    ...job.statuses.flatMap((s) => [...s.onGcdGain, ...(s.tickProc >= 0 ? s.tickGain : [])]),
+  ];
+  const resources = new Set(gains.filter((g) => g.proc >= 0 || job.statuses.some((s) => s.tickProc >= 0 && s.tickGain.includes(g))).map((g) => g.resource));
+  const recasts = new Set(job.statuses.filter((s) => s.tickProc >= 0).flatMap((s) => s.tickReduce.map((r) => r.cd)));
+  return (p) => {
+    const why = p.overruled;
+    return (
+      (why?.code === "status" && !why.not && statuses.has(why.status)) ||
+      (why?.code === "resource" && resources.has(why.resource)) ||
+      (why?.code === "notReady" && recasts.has(p.action.cd))
+    );
+  };
+}
 
 describe("live FFLogs pulls", () => {
   it("has one for each job of the planner, anonymised", () => {
@@ -103,6 +138,16 @@ describe("live FFLogs pulls", () => {
         expect(setting).toBeDefined();
         expect(setting.off).toBeUndefined();
       }
+    });
+
+    it("is refused by the model for procs only, or for no more steps than its limit", () => {
+      const overruled = result.placed.filter((p) => p.overruled);
+      const proc = procOf(job);
+      const procs = overruled.filter(proc).length;
+      const others = overruled.filter((p) => !proc(p));
+      const counts = `${code}: ${others.length} overruled for no proc (limit ${OVERRULED_LIMIT[code]}), ${procs} for procs; ` +
+        others.map((p) => `${p.action.name.en} at ${p.at.toFixed(2)} (${p.overruled.code})`).join(", ");
+      expect({ counts, within: others.length <= OVERRULED_LIMIT[code] }).toEqual({ counts, within: true });
     });
 
     if (PROC_JOBS.includes(code)) {

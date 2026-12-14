@@ -28,8 +28,8 @@ import { CASTER_MP, CASTER_ROLE_ACTIONS, casterStats, SWIFTCAST } from "./roles"
      Umbral Hearts spends them all and leaves a third. Both grant Astral Fire III.
    - Blizzard IV and Freeze (need Umbral Ice) give three Umbral Hearts, Umbral Soul one and a stack
      of Umbral Ice.
-   - Paradox costs its MP under Astral Fire, where it grants Firestarter (30 s: the next Fire III is
-     instant and free), and nothing under Umbral Ice.
+   - Paradox costs its MP under Astral Fire, where it grants Firestarter (the next Fire III is
+     instant and free; it lasts until that Fire III), and nothing under Umbral Ice.
    - Transpose swaps Astral Fire for one stack of Umbral Ice and back (5 s), with Thunderhead and the
      marker as above. Manafont (100 s, the trait Enhanced Manafont; needs Astral Fire) restores all
      MP and grants Astral Fire III, Thunderhead, three Umbral Hearts and the marker. Amplifier (needs
@@ -60,7 +60,10 @@ import { CASTER_MP, CASTER_ROLE_ACTIONS, casterStats, SWIFTCAST } from "./roles"
    9. High Thunder and High Thunder II can tick side by side in the model; the game lets one.
   10. Fill's yardsticks (`filler` and the worths of MP and Umbral Hearts, below) are worked out from
       the tooltips' potencies.
-  11. Thunderhead and Firestarter last 30 s (their status texts give no duration).
+  11. Thunderhead lasts 30 s, and Firestarter until the Fire III that spends it: their status texts
+      give no duration. From logs (FFLogs, 2026-12): Firestarter (165) lasted 2.4 to 70.0 s on 5 top
+      kills, many over 30 s, and a Fire III 32.5 s after its Paradox was instant and free; Thunderhead
+      lasted 28.8 s at most on 3 kills, which fits 30 s.
   MP does not come back by itself in Astral Fire (the trait), and under Umbral Ice the ice spells fill
   it: Lucid Dreaming and the MP that comes back by itself change nothing a Black Mage plans with, so
   the gauge has no regeneration and Lucid Dreaming gives nothing here. Aetherial Manipulation, Between
@@ -207,7 +210,8 @@ export const BLM: JobDef = {
     // the Paradox marker of the gauge: the game has no status row for it
     { id: "paradox", raw: 0, nameOf: A.paradox, duration: 0 },
     { id: "thunderhead", raw: 3870, duration: 30 },
-    { id: "firestarter", raw: 165, duration: 30 },
+    // lasts until the Fire III it makes instant and free (see note 11)
+    { id: "firestarter", raw: 165, duration: 0 },
     // on the target, while High Thunder ticks
     { id: "highThunder", raw: 3871, duration: 30, upkeep: true },
     // of the two that make a spell instant, Swiftcast is spent first
