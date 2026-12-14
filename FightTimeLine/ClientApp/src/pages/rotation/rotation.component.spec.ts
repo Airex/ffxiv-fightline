@@ -59,7 +59,7 @@ describe("RotationComponent", () => {
     const first = build();
     await first.page.ngOnInit();
     expect(first.page.job.job).toBe("PLD");
-    expect(first.page.jobChoices.map((c) => c.job)).toEqual(["PLD", "WAR", "DRK", "GNB", "MNK", "DRG", "NIN", "SAM", "RPR", "VPR", "BRD", "MCH", "DNC"]);
+    expect(first.page.jobChoices.map((c) => c.job)).toEqual(["PLD", "WAR", "DRK", "GNB", "MNK", "DRG", "NIN", "SAM", "RPR", "VPR", "BRD", "MCH", "DNC", "SMN"]);
     // a Paladin has no gauge the planner counts; its usual opener starts with a Holy Spirit cast before the pull
     expect(first.page.result.series).toEqual([]);
     first.page.loadExample();
@@ -620,6 +620,16 @@ describe("RotationComponent", () => {
     expect(tip(A.saltedEarth)).toContain('rotation.tip.dot {"potency":50,"seconds":15}');
     expect(tip(A.livingShadow)).toContain('rotation.tip.hits {"potency":2450,"count":5}');
     expect(tip(POTION)).toContain("Gemdraught of Strength");
+    // a status the model keeps hidden is not named: not as needed, nor as granted
+    const darkside = job.statuses.find((s) => s.id === "darkside");
+    darkside.hidden = true;
+    try {
+      expect(tip(A.shadowbringer)).not.toContain("Darkside");
+      expect(tip(A.edge)).not.toContain("Darkside");
+    } finally {
+      delete darkside.hidden;
+    }
+    expect(tip(A.edge)).toContain('rotation.tip.grants {"name":"Darkside"}');
     page.ngOnDestroy();
   });
 

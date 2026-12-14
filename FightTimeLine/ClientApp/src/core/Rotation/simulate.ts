@@ -71,13 +71,16 @@ export interface SimConfig {
     index: number; damage: number; critical: number; directHit: number; gain: number; ahead: number;
     /** For one whose damage goes by its stacks (Radiant Finale): the damage, and the gain, of each count from one. */
     byStacks?: number[]; gains?: number[];
+    /** It does not raise the hits of an action marked physical (`StatusDef.magicOnly`: Embolden). */
+    magicOnly: boolean;
   }[];
   potionStatus: number;
   autoDelay: number;
   autoPotency: number;
   /** Percent the job's trait shortens the global cooldown by, and the statuses that add to it. */
   haste: number;
-  hasteStatuses: { index: number; haste: number; byStacks?: number[]; gauge?: { resource: number; haste: number } }[];
+  /** `for`: the actions it shortens, and nothing else (`StatusDef.hasteFor`); absent for all of them and the auto-attacks. */
+  hasteStatuses: { index: number; haste: number; byStacks?: number[]; gauge?: { resource: number; haste: number }; for?: number[] }[];
   /** A status's haste goes by a gauge (Army's Paeon): it is looked at once what came before the use has happened. */
   hasteByGauge: boolean;
   /** The gauges that belong to whichever of some statuses is up (`ResourceDef.under`). */
@@ -86,6 +89,15 @@ export interface SimConfig {
   autoStatuses: { index: number; haste: number }[];
   /** The statuses that add potency to the job's weaponskills that hit one enemy: Overheated. */
   potencyStatuses: { index: number; potency: number }[];
+  /**
+   * The statuses that make the next spell instant (`StatusDef.swift`), in the job's order: the
+   * spells each applies to, null for every spell.
+   */
+  swiftStatuses: { index: number; actions: number[] | null }[];
+  /** The statuses a spell that took a cast time grants (`StatusDef.afterCast`: Dualcast). */
+  afterCast: number[];
+  /** The statuses that change the actions of an aspect (`StatusDef.aspects`: Astral Fire, Umbral Ice). */
+  aspectStatuses: number[];
   /** Recast and cast times with the job's speed, by their base time and the haste. */
   times: Map<number, number>;
 }
@@ -122,6 +134,7 @@ export function buildConfig(job: RotationJob, settings: RotationSettings): SimCo
         // Seconds of it a search counts as held. One the job keeps up all the time is granted again
         // before it ends anyway, so only half of the longest it lasts counts: granting it earlier adds nothing.
         ahead: s.upkeep ? Math.min(30, (s.maxDuration || s.duration) / 2) : 30,
+        magicOnly: !!s.magicOnly,
         ...(s.damageByStacks
           ? {
               byStacks: s.damageByStacks,
@@ -140,11 +153,15 @@ export function buildConfig(job: RotationJob, settings: RotationSettings): SimCo
         haste: s.haste || 0,
         ...(s.hasteByStacks ? { byStacks: s.hasteByStacks } : {}),
         ...(s.hasteGauge ? { gauge: s.hasteGauge } : {}),
+        ...(s.hasteFor ? { for: s.hasteFor } : {}),
       })),
     hasteByGauge: job.statuses.some((s) => s.hasteGauge),
     underGauges: job.resources.filter((r) => r.underStatuses.length).map((r) => r.index),
     autoStatuses: job.statuses.filter((s) => s.autoHaste).map((s) => ({ index: s.index, haste: s.autoHaste })),
     potencyStatuses: job.statuses.filter((s) => s.weaponskillPotency).map((s) => ({ index: s.index, potency: s.weaponskillPotency })),
+    swiftStatuses: job.statuses.filter((s) => s.swift).map((s) => ({ index: s.index, actions: s.swift === true ? null : s.swift })),
+    afterCast: job.statuses.filter((s) => s.afterCast).map((s) => s.index),
+    aspectStatuses: job.statuses.filter((s) => s.aspectRules).map((s) => s.index),
     times: new Map(),
   };
 }
@@ -198,6 +215,8 @@ interface Pending {
   sure: number;
   /** The job's own damage statuses count. */
   own: boolean;
+  /** A physical hit: the statuses that raise only magic damage do not count (`ActionSpec.physical`). */
+  physical?: boolean;
   /** The placed step it belongs to, -1 for none. */
   src: number;
   /** The action whose damage over time it is a tick of. */
@@ -355,7 +374,8 @@ export function newSim(cfg: SimConfig, log = false): Sim {
     ready: job.ready.map(() => 0),
     pending: [],
     regenAt: job.resources.map((r) => (r.regen ? 0 : Infinity)),
-    autoAt: 0,
+    // a job whose auto-attack has no potency makes none (a caster)
+    autoAt: cfg.autoPotency > 0 ? 0 : Infinity,
     damage: 0,
     potency: 0,
     idle: 0,
@@ -416,6 +436,41 @@ function maxOf(sim: Sim, index: number, at: number): number {
 /** The value of a table by a count from one: a status's stacks, a gauge's points. Nothing below one. */
 function byCount(table: number[], count: number, none: number): number {
   return count >= 1 ? table[Math.min(Math.floor(count), table.length) - 1] : none;
+}
+
+/** What the status that is up makes of an action of an aspect (`StatusDef.aspects`), by its stacks now. */
+interface AspectNow {
+  damage: number;
+  cast: number;
+  cost?: { resource: number; factor: number; spare: number };
+}
+
+/**
+ * What the statuses up at `at` make of an action of the aspect `name`: Astral Fire of a fire spell.
+ * The first status of the job's list that is up and has a rule for it counts; null for none.
+ */
+function aspectAt(sim: Sim, name: string, at: number): AspectNow | null {
+  for (const index of sim.cfg.aspectStatuses) {
+    const rule = sim.cfg.job.statuses[index].aspectRules[name];
+    if (rule && sim.state.until[index] > at) {
+      const stacks = Math.max(1, sim.state.stacks[index]);
+      return {
+        damage: rule.damage ? byCount(rule.damage, stacks, 1) : 1,
+        cast: rule.cast ? byCount(rule.cast, stacks, 1) : 1,
+        ...(rule.cost ? { cost: { resource: rule.cost.resource, factor: byCount(rule.cost.factor, stacks, 1), spare: rule.cost.spare } } : {}),
+      };
+    }
+  }
+  return null;
+}
+
+/**
+ * What a cost that takes all the gauge has (`Cost.takesAll`) leaves of `has` with a `share` of it
+ * (`Cost.leaves`): `mp - 2 * floor(mp / 3)` for a third, xivgear.app's rule for Flare with Umbral Hearts.
+ */
+function leftOf(has: number, share: number): number {
+  const part = Math.floor(has * share + 1e-9);
+  return has - Math.round((part * (1 - share)) / share);
 }
 
 /**
@@ -630,11 +685,17 @@ function detonate(sim: Sim, p: Pending, at: number) {
 
 /** Spends a stack of a status, and the status with its last one. */
 function spendStack(sim: Sim, index: number, at: number) {
+  const def = sim.cfg.job.statuses[index];
   // (stacks that are a count, not uses, go all at once)
-  if (sim.state.stacks[index] > 1 && !sim.cfg.job.statuses[index].strength) {
+  if (sim.state.stacks[index] > 1 && !def.strength) {
     sim.state.stacks[index]--;
   } else {
+    // its last stack spent grants what it leaves then (Hyperphantasia: Rainbow Bright); not when it was not up
+    const emptied = def.emptiedIndex >= 0 && def.stacks > 0 && sim.state.stacks[index] === 1 && sim.state.until[index] > at;
     removeStatus(sim, index, at);
+    if (emptied) {
+      grantStatus(sim, def.emptiedIndex, at);
+    }
   }
 }
 
@@ -670,11 +731,15 @@ function settle(sim: Sim, at: number) {
   }
 }
 
-/** Percent off the global cooldown and the auto-attack delay at `at`: the job's trait and its statuses. */
-function hasteAt(sim: Sim, at: number): number {
+/**
+ * Percent off the global cooldown and the auto-attack delay at `at`: the job's trait and its
+ * statuses. `action`: the action used, for the statuses that haste only some (Inspiration); none
+ * for the auto-attacks, which those leave alone.
+ */
+function hasteAt(sim: Sim, at: number, action?: number): number {
   let haste = sim.cfg.haste;
   for (const status of sim.cfg.hasteStatuses) {
-    if (sim.state.until[status.index] > at) {
+    if (sim.state.until[status.index] > at && (!status.for || (action !== undefined && status.for.includes(action)))) {
       haste += status.haste;
       // by its stacks (Army's Muse), by a gauge (Army's Paeon and its Repertoire)
       if (status.byStacks) {
@@ -691,8 +756,9 @@ function hasteAt(sim: Sim, at: number): number {
 /**
  * What buffs make of a hit at `at`, critical and direct hits averaged in: the party's, and with
  * `own` the job's own statuses. `sure`: the hit is always critical (1), always direct (2), or both (3).
+ * `physical`: the hit of an action marked physical, which the statuses that raise only magic damage leave alone.
  */
-function buffFactor(sim: Sim, at: number, sure: number, own: boolean): number {
+function buffFactor(sim: Sim, at: number, sure: number, own: boolean, physical = false): number {
   const cfg = sim.cfg;
   // a hit before the pull lands with the pull
   const buffs = buffsAt(cfg.buffs, Math.max(0, at));
@@ -701,7 +767,7 @@ function buffFactor(sim: Sim, at: number, sure: number, own: boolean): number {
   let directHit = buffs.directHit;
   if (own) {
     for (const status of cfg.damageStatuses) {
-      if (sim.state.until[status.index] > at) {
+      if (sim.state.until[status.index] > at && !(physical && status.magicOnly)) {
         damage *= damageOf(sim, status);
         critical += status.critical;
         directHit += status.directHit;
@@ -793,7 +859,7 @@ export function advance(sim: Sim, to: number) {
       } else if (p.grant >= 0) {
         grantStatus(sim, p.grant, Math.max(0, p.at));
       } else {
-        const factor = (p.factor >= 0 ? p.factor : buffFactor(sim, p.at, p.sure, p.own)) * (p.scale ?? 1);
+        const factor = (p.factor >= 0 ? p.factor : buffFactor(sim, p.at, p.sure, p.own, p.physical)) * (p.scale ?? 1);
         const potion = p.potion >= 0 ? p.potion : potionUp(sim, p.at);
         deal(sim, p.at, p.kind, p.potency, potion, factor, p.src);
         if (sim.log && p.src >= 0 && p.kind === "action") {
@@ -833,11 +899,56 @@ export const ENDED = 2;
 /** A potion of the loop that is not ready in this pass: passed over. */
 export const SKIPPED = 3;
 
+/** What a use tells besides its result: the form of a button that was played (`ActionSpec.button`). */
+export interface UseReport {
+  played?: RotationAction;
+}
+
 /**
  * Uses `action` as soon as it can be: at `fixedAt` before the pull, else after the pull.
- * An action that cannot be used changes nothing but the clock.
+ * An action that cannot be used changes nothing but the clock. A form of a button is played as
+ * the form that can be used (`formOf`); `report` says which.
  */
-export function use(sim: Sim, action: RotationAction, step: RotationStep, ref?: StepRef, fixedAt?: number): number {
+export function use(sim: Sim, action: RotationAction, step: RotationStep, ref?: StepRef, fixedAt?: number, report?: UseReport): number {
+  const played = formOf(sim, action, step, fixedAt);
+  if (report) {
+    report.played = played;
+  }
+  return useAs(sim, played, step, ref, fixedAt);
+}
+
+/** The errors for which a step that names a form of a button plays another form: what the form needs is missing, not its time. */
+const SWAPPED_FOR = new Set<StepError["code"]>(["status", "gauge", "combo", "resource"]);
+
+/**
+ * The form of its button that a step naming `action` plays now (`ActionSpec.button`): the action
+ * itself when it can be used, or when it cannot for its recast or for want of room; else the first
+ * other form of the model's list that can be used; the action itself when none can (its error
+ * stands). An action that is no form of a button is itself.
+ */
+export function formOf(sim: Sim, action: RotationAction, step: RotationStep, fixedAt?: number): RotationAction {
+  const others = sim.cfg.job.forms?.get(action.id);
+  if (!others?.length) {
+    return action;
+  }
+  const why = errorOf(sim, action, step, fixedAt);
+  if (!why || !SWAPPED_FOR.has(why.code)) {
+    return action;
+  }
+  return others.find((other) => !errorOf(sim, other, step, fixedAt)) ?? action;
+}
+
+/** Why `action` cannot be used next in `sim`, tried on a copy; null when it can (or the fight is over). */
+function errorOf(sim: Sim, action: RotationAction, step: RotationStep, fixedAt?: number): StepError | null {
+  const tried: { error?: StepError } = {};
+  return useAs(fork(sim), action, step, undefined, fixedAt, tried) === FAILED ? tried.error ?? null : null;
+}
+
+/**
+ * `use` for the action itself, whatever button it is a form of. With `dry` it only finds out
+ * whether the action can be used: it stops before it does anything, and puts the error there.
+ */
+function useAs(sim: Sim, action: RotationAction, step: RotationStep, ref?: StepRef, fixedAt?: number, dry?: { error?: StepError }): number {
   const cfg = sim.cfg;
   const s = sim.state;
   const prepull = fixedAt !== undefined;
@@ -856,7 +967,7 @@ export function use(sim: Sim, action: RotationAction, step: RotationStep, ref?: 
   if (cfg.hasteByGauge) {
     advance(sim, pressed);
   }
-  const haste = hasteAt(sim, pressed);
+  const haste = hasteAt(sim, pressed, action.id);
   const timed = (base: number) => (action.fixed ? base : scaledTime(cfg, base, haste));
   // a weaponskill's own recast gets shorter with speed, as the global cooldown does
   const recast = action.cd >= 0 ? (action.gcd && !action.spec.fixedRecast ? timed(action.recast) : action.recast) : 0;
@@ -903,6 +1014,14 @@ export function use(sim: Sim, action: RotationAction, step: RotationStep, ref?: 
   const up = (status: number) => s.until[status] > seen;
   // what the action is under the statuses that are up: the first that applies
   const variant = action.when.find((v) => up(v.status));
+  // what the element that is up makes of an action of an aspect (Astral Fire of a fire spell): its
+  // damage, its cast and its cost, by the stacks there are now, before the action's own grants
+  const aspect = action.aspect ? aspectAt(sim, action.aspect.name, seen) : null;
+  const castBase = action.cast * (aspect?.cast ?? 1);
+  // a spell that would take a cast time is instant under a status that makes the next spell so
+  // (Swiftcast): which one, the first of the job's list that is up now, before the spell changes anything
+  const casts = castBase > 0 && !variant?.instant && !(prepull && action.spec.instantBefore);
+  const swiftBy = casts && action.gcd && action.kind === "spell" ? cfg.swiftStatuses.find((w) => up(w.index) && (!w.actions || w.actions.includes(action.id)))?.index ?? -1 : -1;
   // a status that lets a weaponskill of a combo count as its next step, whatever came before
   // (not the combos that run beside everything: Meikyo Shisui does not affect Iaijutsu)
   const anyCombo =
@@ -937,12 +1056,26 @@ export function use(sim: Sim, action: RotationAction, step: RotationStep, ref?: 
   if (!error && action.needsReady >= 0 && !s.ready[action.needsReady]) {
     error = { code: "combo", from: cfg.job.ready[action.needsReady].by };
   }
+  // What each cost takes now: an element doubles it or waives it (`StatusDef.aspects`), and a point of
+  // the gauge that spares it (an Umbral Heart) is spent instead of the doubling. Not a cost that takes
+  // all the gauge has, nor one whose gauge changes the potency.
+  const dues = action.cost.map((c) => {
+    const rule = aspect?.cost;
+    if (!rule || rule.resource !== c.resource || c.takesAll || c.bonus || c.growHits || c.growTo || c.byAmount) {
+      return { amount: c.amount, spare: -1 };
+    }
+    if (rule.factor > 1 && rule.spare >= 0 && s.res[rule.spare] >= 1 - EPS) {
+      return { amount: c.amount, spare: rule.spare };
+    }
+    return { amount: c.amount * rule.factor, spare: -1 };
+  });
   if (!error && !variant?.free) {
-    for (const c of action.cost) {
+    for (let k = 0; k < action.cost.length; k++) {
+      const c = action.cost[k];
       // a gauge that held more for a while has lost what was over
       s.res[c.resource] = Math.min(s.res[c.resource], maxOf(sim, c.resource, seen));
-      if (!c.bonus && !(c.freeWith >= 0 && up(c.freeWith)) && s.res[c.resource] < c.amount) {
-        error = { code: "resource", resource: c.resource, amount: c.amount, has: s.res[c.resource] };
+      if (!c.bonus && !(c.freeWith >= 0 && up(c.freeWith)) && s.res[c.resource] < dues[k].amount) {
+        error = { code: "resource", resource: c.resource, amount: dues[k].amount, has: s.res[c.resource] };
         break;
       }
     }
@@ -962,8 +1095,12 @@ export function use(sim: Sim, action: RotationAction, step: RotationStep, ref?: 
     error = { code: "resource", resource: action.spend.of[0], amount: action.spend.exactly || 1, has: filled.length };
   }
 
+  if (dry) {
+    dry.error = error;
+    return error ? FAILED : USED;
+  }
   // the potion of a loop waits for the pass in which it is ready
-  const skipped = error?.code === "notReady" && action.id === POTION && ref?.part === "loop";
+  const skipped =error?.code === "notReady" && action.id === POTION && ref?.part === "loop";
   const log = sim.log;
   let placed: PlacedStep | null = null;
   let src = -1;
@@ -995,32 +1132,63 @@ export function use(sim: Sim, action: RotationAction, step: RotationStep, ref?: 
   // which of its grants and gains count is decided by what was up before it changed anything
   const counts = (g: CompiledGrant) =>
     (g.whenStatus < 0 || up(g.whenStatus)) &&
+    // (with exactly so many stacks of it: the Paradox marker from Astral Fire III)
+    (g.whenStacks === undefined || s.stacks[g.whenStatus] === g.whenStacks) &&
     (g.unlessStatus < 0 || !up(g.unlessStatus)) &&
     (!g.option || optionOn(action, step, g.option)) &&
     (!g.atLeast || s.res[g.atLeast.resource] >= g.atLeast.amount - EPS);
   // the stacks a grant comes with when they are a count: of a gauge or a status, or of the gauges it empties
+  // (or the stacks the grant names: Transpose, one of Umbral Ice)
   const countOf = (g: CompiledGrant): number | undefined =>
-    g.bySpend ? filled.length : g.stacksFrom ? (g.stacksFrom.resource >= 0 ? s.res[g.stacksFrom.resource] : up(g.stacksFrom.status) ? s.stacks[g.stacksFrom.status] : 0) : undefined;
+    g.stacks !== undefined ? g.stacks : g.bySpend ? filled.length : g.stacksFrom ? (g.stacksFrom.resource >= 0 ? s.res[g.stacksFrom.resource] : up(g.stacksFrom.status) ? s.stacks[g.stacksFrom.status] : 0) : undefined;
+  // the chance of a grant now: its own, or another while one gauge holds less than another (Verflare's
+  // Verfire Ready, with the mana before what the action gains); 1 when the status that made the cast
+  // instant makes it sure (Verthunder III with Acceleration)
+  const chanceOf = (g: CompiledGrant): number =>
+    g.sureWith >= 0 && g.sureWith === swiftBy
+      ? 1
+      : g.chanceWhen && s.res[g.chanceWhen.less] < s.res[g.chanceWhen.than] - EPS
+        ? g.chanceWhen.chance
+        : g.chance;
   const granted = [...action.grant, ...(comboed ? action.comboGrant : [])]
     .filter(counts)
     .map((g) => ({ g, stacks: countOf(g) }))
     .filter((x) => x.stacks !== 0)
-    // what comes by chance comes when its counter is full
-    .filter((x) => !(x.g.proc >= 0) || roll(sim, x.g.proc, x.g.chance));
+    // what comes by chance comes when its counter is full; a sure one adds no try to it
+    .filter((x) => !(x.g.proc >= 0) || chanceOf(x.g) >= 1 || roll(sim, x.g.proc, chanceOf(x.g)));
   const sure = (action.critical || variant?.critical ? 1 : 0) + (action.direct || variant?.direct ? 2 : 0);
   const gained = [...action.gain, ...(comboed ? action.comboGain : [])]
     .filter((g) => !g.when.length || g.when.some(up))
+    // (by the stacks of a status, before the action's own grants: nothing when it is not up)
+    .filter((g) => !g.byStacks || up(g.byStacks.status))
     .filter((g) => g.proc < 0 || roll(sim, g.proc, g.chance))
-    .map((g) => ({ resource: g.resource, amount: g.onCritical ? g.amount * (sure & 1 ? 1 : criticalChance(sim, start)) : g.amount }));
+    .map((g) => ({
+      resource: g.resource,
+      amount: g.byStacks
+        ? byCount(g.byStacks.amount, s.stacks[g.byStacks.status], 0)
+        : g.onCritical
+          ? g.amount * (sure & 1 ? 1 : criticalChance(sim, start))
+          : g.amount,
+    }));
 
   // potency a gauge adds when it has what the action would take
   let bonus = 0;
   // what a gauge taken whole makes of the pet's hits
   let grow = 1;
   if (!variant?.free) {
-    for (const c of action.cost) {
+    for (let k = 0; k < action.cost.length; k++) {
+      const c = action.cost[k];
       if (c.freeWith >= 0 && up(c.freeWith)) {
         spendStack(sim, c.freeWith, start);
+      } else if (c.takesAll) {
+        // all of it (Despair); or, when the other gauge holds something, that one, and a share is left (Flare and the Umbral Hearts)
+        const has = s.res[c.resource];
+        if (c.leaves && s.res[c.leaves.with] > 0) {
+          addResource(sim, c.leaves.with, -s.res[c.leaves.with], start, placed);
+          addResource(sim, c.resource, leftOf(has, c.leaves.share) - has, start, placed);
+        } else {
+          addResource(sim, c.resource, -has, start, placed);
+        }
       } else if (c.growHits) {
         const spent = s.res[c.resource];
         const max = maxOf(sim, c.resource, seen);
@@ -1035,7 +1203,13 @@ export function use(sim: Sim, action: RotationAction, step: RotationStep, ref?: 
           : ((c.growTo - action.potency) * Math.max(0, spent - c.amount)) / Math.max(1, max - c.amount);
         addResource(sim, c.resource, -spent, start, placed);
       } else if (!c.bonus) {
-        addResource(sim, c.resource, -c.amount, start, placed);
+        // (what the element makes of it, or the spare point spent in place of the doubling)
+        if (dues[k].spare >= 0) {
+          addResource(sim, dues[k].spare, -1, start, placed);
+        }
+        if (dues[k].amount > 0 || !action.aspect) {
+          addResource(sim, c.resource, -dues[k].amount, start, placed);
+        }
       } else if (s.res[c.resource] >= c.amount) {
         const times = c.all ? Math.floor(s.res[c.resource] / c.amount) : 1;
         addResource(sim, c.resource, c.all ? -s.res[c.resource] : -c.amount, start, placed);
@@ -1075,6 +1249,10 @@ export function use(sim: Sim, action: RotationAction, step: RotationStep, ref?: 
   if (action.id === cfg.job.burst?.anchor) {
     s.burstAt = start;
   }
+  if (action.spec.endsCombos) {
+    // every combo in progress ends with it: Manafication
+    s.combo.fill(0);
+  }
   if (action.gcd) {
     if (action.chain >= 0) {
       s.combo[action.chain] = comboed || !action.comboFrom ? action.comboAs : 0;
@@ -1094,20 +1272,24 @@ export function use(sim: Sim, action: RotationAction, step: RotationStep, ref?: 
     // what only lasts until the next weaponskill ends here, before this one grants its own;
     // not what this one spends a stack of itself (Executioner and its two weaponskills)
     const inCombo = action.chain >= 0 && !cfg.job.chainKeeps[action.chain];
+    // (one that ends only with a weaponskill: a spell leaves Dualcast, a spell with a cast spends it as `swift`)
+    const ends = (when: boolean | "combo" | "weaponskill") => when === true || (when === "combo" && inCombo) || (when === "weaponskill" && action.kind === "weaponskill");
     for (const status of cfg.job.statuses) {
-      if (status.endsOnGcd && (status.endsOnGcd !== "combo" || inCombo) && up(status.index) && !action.consume.includes(status.index)) {
+      if (status.endsOnGcd && ends(status.endsOnGcd) && up(status.index) && !action.consume.includes(status.index)) {
         removeStatus(sim, status.index, start);
       }
     }
     s.idle += Math.max(0, late);
   }
 
-  const cast = action.cast > 0 && !variant?.instant && !(prepull && action.spec.instantBefore) ? timed(action.cast) : 0;
+  const cast = casts && swiftBy < 0 ? timed(castBase) : 0;
   s.last = start;
   // the mudras of a ninjutsu are no cast: the ninjutsu after them takes the time of an ability
   s.free = start + (cast > 0 ? cast + (action.fixed ? action.lock || cfg.lock : CASTER_TAX) : action.lock || cfg.lock);
   if (action.gcd) {
-    s.gcdAt = start + Math.max(timed(action.global), cast);
+    // (under a status, another global cooldown: Rainbow Drip under Rainbow Bright; a Motif's, which nothing shortens)
+    const global = variant?.global ?? action.global;
+    s.gcdAt = start + Math.max(action.spec.fixedGlobal ? global : timed(global), cast);
   }
   if (placed) {
     placed.end = s.free;
@@ -1134,14 +1316,20 @@ export function use(sim: Sim, action: RotationAction, step: RotationStep, ref?: 
       more += up(status.index) ? status.potency : 0;
     }
   }
+  // (a physical attack: the statuses that raise only magic damage leave it alone, Embolden and Fleche)
+  const physical = !!action.spec.physical;
   if (base > 0) {
     const potency = (base + more) * targetFactor(action.targets, enemies);
-    const damageUp = variant?.damage ?? 1;
+    // (and what the element made of it as it was used: it travels with a cast's hit)
+    const damageUp = (variant?.damage ?? 1) * (aspect?.damage ?? 1);
     if (cast > 0) {
       // a cast lands when it ends, with the buffs of that moment
-      addPending(sim, { at: start + cast, grant: -1, kind: "action", potency, potion: -1, factor: -1, sure, own: true, src, dotOf: 0, scale: damageUp });
+      addPending(sim, {
+        at: start + cast, grant: -1, kind: "action", potency, potion: -1, factor: -1, sure, own: true, src, dotOf: 0, scale: damageUp,
+        ...(physical ? { physical } : {}),
+      });
     } else {
-      const factor = buffFactor(sim, start, sure, true) * damageUp;
+      const factor = buffFactor(sim, start, sure, true, physical) * damageUp;
       const potion = potionUp(sim, start);
       deal(sim, start, "action", potency, potion, factor, src);
       if (placed) {
@@ -1153,14 +1341,28 @@ export function use(sim: Sim, action: RotationAction, step: RotationStep, ref?: 
   if (variant && !variant.keep) {
     spendStack(sim, variant.status, start);
   }
+  // the status that made it instant is spent with it, once (not again when the variant or a consume named it)
+  if (swiftBy >= 0 && !(variant && !variant.keep && variant.status === swiftBy) && !action.consume.includes(swiftBy)) {
+    spendStack(sim, swiftBy, start);
+  }
   for (const status of action.consume) {
     spendStack(sim, status, start);
+  }
+  // a spell that took a cast time grants what comes after a cast (Dualcast), now that its own cast
+  // was decided: it is never made instant by what it grants
+  if (cast > 0 && action.kind === "spell") {
+    for (const status of cfg.afterCast) {
+      grantStatus(sim, status, start, undefined, src);
+    }
   }
   for (const { g, stacks } of granted) {
     if (g.delay > 0) {
       // before the pull nothing hits the player: what waits for a hit comes after it
       const at = Math.max(start, 0) + g.delay;
       addPending(sim, { at, grant: g.status, kind: "action", potency: 0, potion: 0, factor: 0, sure: 0, own: false, src: -1, dotOf: 0 });
+    } else if (g.landed && cast > 0) {
+      // as the cast ends, after its own hit (put in before it, at the same moment): Enochian
+      addPending(sim, { at: start + cast, grant: g.status, kind: "action", potency: 0, potion: 0, factor: 0, sure: 0, own: false, src: -1, dotOf: 0 });
     } else {
       grantStatus(sim, g.status, start, g, src, stacks);
     }
@@ -1232,6 +1434,7 @@ export function use(sim: Sim, action: RotationAction, step: RotationStep, ref?: 
         own: !action.pet,
         src,
         dotOf: 0,
+        ...(physical && !action.pet ? { physical } : {}),
         ...(action.pet ? { from: action.id } : {}),
         ...(hit.cut ? { cut: hit.cut } : {}),
       });
@@ -1264,7 +1467,7 @@ function applyDot(sim: Sim, action: RotationAction, start: number, src: number) 
   // using it again replaces what is left of it
   s.pending = s.pending.filter((p) => p.dotOf !== action.id);
   const potency = dot.potency * targetFactor(action.targets, sim.cfg.targets);
-  const factor = dot.ground ? -1 : buffFactor(sim, start, 0, true);
+  const factor = dot.ground ? -1 : buffFactor(sim, start, 0, true, !!action.spec.physical);
   const potion = dot.ground ? -1 : potionUp(sim, start);
   for (let tick = 0; tick < Math.floor(dot.duration / TICK); tick++) {
     // the server's ticks are not in step with the use: on average the first comes half a tick in

@@ -49,6 +49,25 @@ async function search(sheet, query, fields, transient) {
 
 const nameFields = ["Name", ...LANGS.map((l) => `Name@lang(${l})`)].join(",");
 
+/**
+ * The primary cost types of the Action sheet that are MP, its value in hundreds of MP: 3 is MP
+ * (Fire IV 8, 800 MP), 4 all the MP there is, with the least (Despair and Flare 8, 800 MP), 76 MP
+ * that a status may waive (Paradox 16, 1,600 MP). 72, 73 and 74: MP with an attunement as a
+ * second condition, the Summoner's Ruby, Topaz and Emerald spells (Ruby Rite 3, as Ruin III's MP
+ * cost of 3 is 300 MP). 96 and 92: MP with a status or paint as a second condition, the
+ * Pictomancer's Red, Green, Blue, Cyan, Yellow and Magenta spells (96) and Holy in White and Comet
+ * in Black (92), with values of 3 and 4. 78: MP with the Mana Stacks as a second condition, the
+ * Red Mage's Verflare and Verholy, with a value of 4. Those readings are by the pattern of the
+ * values, not checked in the game. Other types are gauges, statuses or stacks.
+ */
+const MP_COSTS = new Set([3, 4, 72, 73, 74, 76, 78, 92, 96]);
+
+/** What an action costs in MP, or undefined (no field) when its primary cost is not MP. */
+function mpOf(fields) {
+  const value = fields.PrimaryCostValue;
+  return MP_COSTS.has(fields["PrimaryCostType@as(raw)"]) && value > 0 ? value * 100 : undefined;
+}
+
 function names(fields, cn) {
   const name = { en: fields.Name };
   for (const lang of LANGS) {
@@ -81,7 +100,7 @@ async function chineseNames(sheet) {
 
 async function readJob(job, cnActions, cnStatuses) {
   const config = JOBS[job];
-  const fields = `${nameFields},ClassJobLevel,ActionCategory.Name,Recast100ms,Cast100ms,ActionCombo@as(raw),CooldownGroup,AdditionalCooldownGroup,MaxCharges,IsPlayerAction,IsRoleAction,PreservesCombo`;
+  const fields = `${nameFields},ClassJobLevel,ActionCategory.Name,Recast100ms,Cast100ms,ActionCombo@as(raw),CooldownGroup,AdditionalCooldownGroup,MaxCharges,IsPlayerAction,IsRoleAction,PreservesCombo,PrimaryCostType@as(raw),PrimaryCostValue`;
   const categories = config.categories.map((c) => `ClassJobCategory.Name="${c}"`).join(" ");
   const own = await search("Action", `+(${categories}) +IsPvP=false`, fields, "Description");
   // the actions every job of the role has (Rampart, Feint)
@@ -101,6 +120,8 @@ async function readJob(job, cnActions, cnStatuses) {
       kind: r.fields.ActionCategory.fields.Name,
       recast: r.fields.Recast100ms / 10,
       cast: r.fields.Cast100ms / 10,
+      // in MP points; no field for an action that costs none
+      mp: mpOf(r.fields),
       comboFrom: r.fields["ActionCombo@as(raw)"] || 0,
       group: r.fields.CooldownGroup,
       // a weaponskill with a recast of its own is in two groups: its own and the global cooldown's

@@ -85,5 +85,31 @@ JOBS.DNC = {
   statuses: [2693, 2694, 3017, 3018, 1820, 2699, 1818, 1819, 1821, 1822, 1825, 1847, 2698, 3869, 3867, 3868, 2700, 49],
 };
 
+// the casters: their statuses are filled in as each job's model is written
+JOBS.BLM = {
+  categories: ["BLM", "THM BLM"],
+  // Astral Fire, Umbral Ice, Enochian, Thunderhead, Firestarter, High Thunder (on the target), Swiftcast, Triplecast,
+  // Circle of Power (Ley Lines), Lucid Dreaming, Medicated. The Paradox marker has no row of its own (3223 is the PvP one).
+  statuses: [173, 176, 868, 3870, 165, 3871, 167, 1211, 738, 1204, 49],
+};
+JOBS.SMN = {
+  categories: ["SMN", "ACN SMN", "ACN SMN SCH"],
+  // Swiftcast, Lucid Dreaming, Ifrit's Favor, Titan's Favor, Garuda's Favor, Crimson Strike Ready, Further Ruin,
+  // Ruby's Glimmer, Refulgent Lux, Searing Light, Medicated
+  statuses: [167, 1204, 2724, 2853, 2725, 4403, 2701, 3873, 3874, 2703, 49],
+};
+JOBS.RDM = {
+  categories: ["RDM"],
+  // Acceleration, Dualcast, Swiftcast, Medicated, Lucid Dreaming, Verfire Ready, Verstone Ready, Grand Impact Ready,
+  // Thorned Flourish, Prefulgence Ready, Magicked Swordplay, Embolden (the Red Mage's own: magic damage)
+  statuses: [1238, 1249, 167, 49, 1204, 1234, 1235, 3877, 3876, 3878, 3875, 1239],
+};
+JOBS.PCT = {
+  categories: ["PCT"],
+  // Swiftcast, Lucid Dreaming, Aetherhues, Aetherhues II, Subtractive Palette, Monochrome Tones, Subtractive Spectrum,
+  // Hammer Time, Starstruck, Rainbow Bright, Hyperphantasia, Starry Muse, Medicated
+  statuses: [167, 1204, 3675, 3676, 3674, 3691, 3690, 3680, 3681, 3679, 3688, 3685, 49],
+};
+
 /** The main stats potions are read for. */
-export const POTION_STATS = ["Strength", "Dexterity"];
+export const POTION_STATS = ["Strength", "Dexterity", "Intelligence"];

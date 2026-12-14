@@ -13,8 +13,18 @@ import { simulate } from "../simulate";
  * The potency a second an opener must pass: a burst, well over what the job averages. 400 for the
  * tanks and melee. A Bard's is lower by nature, as much of its damage is in its DoTs and songs and
  * its ranged trait raises damage outside potency: The Balance's three Bard openers make 325 to 329.
+ * A Summoner's chart runs on for 37 seconds, through Titan's Topaz Rites, and a fifth of its
+ * potency is its pets', which count less a point: The Balance's opener makes 391. A Red Mage's
+ * three charts run for 43 to 48 seconds, well past the burst: they make 342 to 365. A Black Mage's
+ * two run for 52 to 54 seconds, through the first Umbral Ice: they make 330 and 331.
  */
-const OPENER_FLOOR: Record<string, number> = { BRD: 300 };
+const OPENER_FLOOR: Record<string, number> = { BRD: 300, SMN: 370, RDM: 330, BLM: 310 };
+
+/**
+ * What an opener may lose over a gauge's cap because its chart does: The Balance's Flare opener
+ * of the Black Mage casts Flare at four Astral Souls, and Flare gives three.
+ */
+const OPENER_WASTE: Record<string, Record<string, number>> = { BLM: { souls: 1 } };
 
 /** Every job's model against the game data it was written from. */
 describe("rotation jobs", () => {
@@ -97,12 +107,17 @@ describe("rotation jobs", () => {
           const played = simulate(job, doc);
           const failed = played.placed.filter((p) => !p.ok).map((p) => `${example.name || ""} ${p.at.toFixed(2)} ${p.action?.name.en} ${JSON.stringify(p.error)}`);
           expect(failed).toEqual([]);
+          // each step as the form of its button it names: an opener does not lean on another form
+          const named = played.placed.map((p) => (p.part === "prepull" ? doc.prepull[p.index].a : doc.steps[p.index].a));
+          expect(played.placed.map((p) => p.action?.id), example.name).toEqual(named);
           // no weaponskill late, and nothing lost over a gauge's cap
           expect(played.idle, example.name).toBeCloseTo(0, 6);
           // (a gauge that is full at the pull loses a little before its first use: a Monk's chakra)
           played.wasted.forEach((w, i) => {
             const resource = job.resources[i];
-            expect(w, `${example.name || ""} ${resource.id}`).toBeLessThanOrEqual(resource.start >= resource.max ? resource.max / 2 : 1e-6);
+            expect(w, `${example.name || ""} ${resource.id}`).toBeLessThanOrEqual(
+              (OPENER_WASTE[name]?.[resource.id] ?? 0) + (resource.start >= resource.max ? resource.max / 2 : 1e-6)
+            );
           });
           // an opener is a burst: well over what the job averages
           expect(played.total.pps, example.name).toBeGreaterThan(OPENER_FLOOR[name] ?? 400);

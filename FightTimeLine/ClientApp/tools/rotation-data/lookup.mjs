@@ -36,7 +36,7 @@ async function actions(job) {
     }
     // "swap": the game shows it in the place of another action; "keeps": it leaves a combo as it is
     const marks = `${a.preservesCombo ? " keeps" : ""}${a.player ? "" : " swap"}`;
-    console.log(`${a.id} ${a.name.en} | L${a.level} ${a.kind} recast ${a.recast} cast ${a.cast} group ${a.group}/${a.group2} charges ${a.charges} combo< ${a.comboFrom}${marks}`);
+    console.log(`${a.id} ${a.name.en} | L${a.level} ${a.kind} recast ${a.recast} cast ${a.cast}${a.mp ? ` mp ${a.mp}` : ""} group ${a.group}/${a.group2} charges ${a.charges} combo< ${a.comboFrom}${marks}`);
     console.log(`     ${a.description.replace(/\n+/g, " / ")}`);
   }
 }

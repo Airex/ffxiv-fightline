@@ -1,7 +1,7 @@
 import { expectedHitFactor, hitFactor } from "./formulas";
 import { POTION, RotationAction, RotationDoc, RotationJob, RotationStep } from "./model";
 import { buffsAt } from "./partyBuffs";
-import { advance, buildConfig, evaluate, fork, newSim, run, scaledTime, Sim, SimConfig, SimState, targetFactor, use, USED } from "./simulate";
+import { advance, buildConfig, evaluate, fork, newSim, run, scaledTime, Sim, SimConfig, SimState, targetFactor, use, USED, UseReport } from "./simulate";
 
 /*
   Two ways to make a rotation better, both judged by the simulation's damage over the fight.
@@ -21,6 +21,15 @@ import { advance, buildConfig, evaluate, fork, newSim, run, scaledTime, Sim, Sim
 */
 
 const EPS = 1e-6;
+
+/**
+ * What an action costs as a search counts it: all its costs, but one in the gauge the job's refill
+ * ability fills (`JobDef.refill`: MP, which Lucid Dreaming keeps up). Else every spell of a caster
+ * would have a cost, none would count as the filler, and no gauge would find its spender.
+ */
+function costsOf(job: RotationJob, a: RotationAction): RotationAction["cost"] {
+  return job.refill ? a.cost.filter((c) => c.resource !== job.refill.resource) : a.cost;
+}
 
 // ---------------------------------------------------------------- Improve
 
@@ -64,9 +73,36 @@ function withSteps(doc: RotationDoc, steps: RotationStep[], loopStart: number): 
 /**
  * The actions Improve may add or swap in: the ones that deal damage or feed it, the potion among
  * them. Not the ones that take turns (a Bard's songs): Fill adds those in their turn, and only so.
+ * Nor the refill ability (`JobDef.refill`): it adds no damage, and Fill uses it by its own rule.
+ * Nor an ability that only makes a spell instant when that is worth nothing (`idleSwift`).
  */
 function candidates(job: RotationJob, cfg: SimConfig): RotationAction[] {
-  return job.actions.filter((a) => !a.utility && worthUsing(a, job, cfg) && !job.order.some((o) => o.action === a.id));
+  return job.actions.filter(
+    (a) => !a.utility && worthUsing(a, job, cfg) && !job.order.some((o) => o.action === a.id) && a.id !== job.refill?.action && !idleSwift(a, job, cfg)
+  );
+}
+
+/**
+ * An ability whose only effect is to grant statuses that make the next spell instant (`swift`), each
+ * worth nothing to a search: no spell it applies to has a cast as long as its global cooldown (see
+ * `statusWorth`), and nothing else needs it. Swiftcast for a Summoner or a Pictomancer. Fill and
+ * Improve do not try it: written where lines happen to tie, it runs out unused. Placed by hand it
+ * plays as ever.
+ */
+function idleSwift(a: RotationAction, job: RotationJob, cfg: SimConfig): boolean {
+  if (a.gcd || a.potency || a.gain.length || a.hits.length || a.dot || a.reduce.length || a.ticks.length || a.refresh.length || !a.grant.length) {
+    return false;
+  }
+  const usable = job.actions.filter((o) => o !== a && !o.utility && worthUsing(o, job, cfg));
+  return a.grant.every((g) => {
+    const def = job.statuses[g.status];
+    // a status that does anything besides is worth that
+    const more = def.damage || def.critical || def.directHit || def.haste || def.hasteByStacks || def.hastePer || def.tick || def.onGcd || def.weaponskillPotency || def.anyCombo;
+    const instant = (o: RotationAction) => o.gcd && o.kind === "spell" && o.cast > 0 && usualCast(o) >= o.global && (def.swift === true || (Array.isArray(def.swift) && def.swift.includes(o.id)));
+    const needed = (o: RotationAction) =>
+      o.requires.some((r) => r.statuses.includes(g.status)) || o.when.some((v) => v.status === g.status) || o.cost.some((c) => c.freeWith === g.status);
+    return !!def.swift && !more && !usable.some((o) => instant(o) || needed(o));
+  });
 }
 
 /** The actions that take turns (`JobDef.order`) are kept in their order: a move does not take one past another. */
@@ -128,6 +164,20 @@ function burstDue(sim: Sim): number[] {
 }
 
 /**
+ * Whether the refill ability (`JobDef.refill`: Lucid Dreaming) is ready in the next ability slot of
+ * `sim` and its gauge holds its `below` or less: Fill uses it then, and only then.
+ */
+function refillDue(sim: Sim): boolean {
+  const job = sim.cfg.job;
+  if (!job.refill || sim.state.res[job.refill.resource] > job.refill.below + EPS) {
+    return false;
+  }
+  const action = job.byId.get(job.refill.action);
+  const at = Math.max(sim.state.free, sim.state.now);
+  return action.cd < 0 || sim.state.cdEnd[action.cd] - (action.charges - 1) * action.recast <= at + EPS;
+}
+
+/**
  * Whether the step at `index` of `doc`, an ability kept for a burst, is used within its seconds
  * after the action the burst starts after every time it is played.
  */
@@ -149,19 +199,30 @@ function burstKept(job: RotationJob, cfg: SimConfig, doc: RotationDoc, index: nu
   return true;
 }
 
-/** What an action deals from the right side of the enemy: alone, and as the next step of its combo. */
-const alone = (a: RotationAction) => a.positional?.potency ?? (a.potencyBy ? a.potencyBy.usual : a.potency);
-const inCombo = (a: RotationAction) => a.positional?.combo ?? a.comboPotency;
+/**
+ * What an action deals from the right side of the enemy: alone, and as the next step of its combo.
+ * An action of an aspect as a player usually has it (`RotationAction.aspect`): Fire IV under Astral
+ * Fire III, Fire III from Umbral Ice III.
+ */
+const alone = (a: RotationAction) => (a.positional?.potency ?? (a.potencyBy ? a.potencyBy.usual : a.potency)) * (a.aspect?.usual ?? 1);
+const inCombo = (a: RotationAction) => (a.positional?.combo ?? a.comboPotency) * (a.aspect?.usual ?? 1);
+/**
+ * The cast time a search takes an action to have, as a player usually has it (`RotationAction.aspect`):
+ * Fire III and Blizzard III cast from the other element's third stack, in half their 3.5 s. What makes
+ * such a spell instant (Swiftcast, Triplecast) is worth nothing then, as it is for a spell whose cast
+ * is shorter than its global cooldown.
+ */
+const usualCast = (a: RotationAction) => a.cast * (a.aspect?.cast ?? 1);
 
 /** A weaponskill that only deals its potency: no combo, cost, status or gauge. */
-function isPlain(a: RotationAction): boolean {
-  return a.gcd && !a.comboFrom && !a.cost.length && !a.requires.length && !a.grant.length && !a.gain.length && !a.dot && !a.hits.length && !a.when.length && a.cd < 0;
+function isPlain(a: RotationAction, job: RotationJob): boolean {
+  return a.gcd && !a.comboFrom && !costsOf(job, a).length && !a.requires.length && !a.grant.length && !a.gain.length && !a.dot && !a.hits.length && !a.when.length && a.cd < 0;
 }
 
 /** Not an action that only makes sense on more enemies than there are. */
 function worthUsing(action: RotationAction, job: RotationJob, cfg: SimConfig): boolean {
   // a ranged filler is never better than the first step of the combo
-  if (isPlain(action) && !action.comboStarter && job.actions.some((o) => o !== action && o.gcd && o.comboStarter && !o.comboFrom && o.targets !== "all" && o.potency >= action.potency)) {
+  if (isPlain(action, job) && !action.comboStarter && job.actions.some((o) => o !== action && o.gcd && o.comboStarter && !o.comboFrom && o.targets !== "all" && o.potency >= action.potency)) {
     return false;
   }
   if (action.targets !== "all" || action.dot || cfg.targets > 1) {
@@ -170,7 +231,7 @@ function worthUsing(action: RotationAction, job: RotationJob, cfg: SimConfig): b
   // On one enemy an action that hits all of them is the weaker twin of one that hits one: the
   // same cost, the same statuses needed, the same place in a combo and the same recast.
   const needs = (a: RotationAction) => a.requires.filter((r) => !r.not).map((r) => r.statuses.join(",")).join(";");
-  const costs = (a: RotationAction) => a.cost.map((c) => `${c.resource}:${c.amount}`).join(";");
+  const costs = (a: RotationAction) => costsOf(job, a).map((c) => `${c.resource}:${c.amount}`).join(";");
   return !job.actions.some(
     (other) =>
       other !== action && other.gcd === action.gcd && other.targets !== "all" && other.potency > action.potency && !other.utility &&
@@ -327,6 +388,12 @@ interface Worth {
   /** Potency of having each status, by the stacks it has (index 0: a status without stacks). */
   status: number[][];
   /**
+   * For a status some of whose spenders another status shuts out, and not all (Aetherhues II, which
+   * Water in Blue cannot spend under Subtractive Palette and Thunder in Magenta can): what it is
+   * worth while that other one is up, by its stacks. The first of the list that is up counts.
+   */
+  under: { shut: number; byStacks: number[] }[][];
+  /**
    * For a status only abilities on a recast can use (Shadow Walker: Kunai's Bane and Meisui): the
    * timers of those, and how long before a timer's end a charge is back. The status is worth
    * nothing while none of them comes back before it ends. Null: something can always use it.
@@ -364,6 +431,12 @@ interface Worth {
   procs: { status: number; value: number }[][];
   /** The actions whose damage over time another one starts over (Caustic Bite and Stormbite, by Iron Jaws). */
   kept: Set<number>;
+  /**
+   * Gauges that every action pays together, the same amount of each (a Red Mage's Black and White
+   * Mana): only as much of each as the other holds can be spent. What one holds over the other is
+   * worth `PAIR_OVER` of its worth, so a search keeps them near each other.
+   */
+  pairs: [number, number][];
 }
 
 /** A next step of a combo, as a search values it. */
@@ -376,6 +449,9 @@ interface ComboOption {
   gains: { resource: number; amount: number }[];
   /** Its own id when it puts damage over time on the enemy, else 0. */
   dot: number;
+  /** What it costs, and the statuses that pay for it instead: a step the gauges cannot pay for is worth nothing (a Red Mage's enchanted sword). */
+  costs: { resource: number; amount: number }[];
+  free: number[];
 }
 
 /**
@@ -383,9 +459,13 @@ interface ComboOption {
  * job's basic cycle averages, counting what the combo brings with it. A Paladin's combo grants
  * three Atonement weaponskills and an instant Holy Spirit, a Warrior's fills the gauge for
  * Fell Cleave: those are part of the cycle, and their potency and global cooldowns are in.
- * Anything a weaponskill deals over this is what choosing it adds.
+ * Anything a weaponskill deals over this is what choosing it adds. A job that says what it is
+ * (`JobDef.filler`: a Black Mage, each of whose spells has a cost) is taken at its word.
  */
 function fillerPotency(job: RotationJob, cfg?: SimConfig): number {
+  if (job.def.filler !== undefined) {
+    return job.def.filler;
+  }
   const one = !cfg || cfg.targets <= 1;
   const fits = (a: RotationAction) => !a.utility && (!one || a.targets !== "all");
   const weaponskills = job.actions.filter((a) => a.gcd && fits(a));
@@ -414,7 +494,7 @@ function fillerPotency(job: RotationJob, cfg?: SimConfig): number {
   let best = 0;
   for (const starter of weaponskills) {
     // not one that waits for a status; one the game swaps out under a status (True Thrust) is the usual one
-    if (!starter.comboStarter || starter.comboFrom || job.chainKeeps[starter.chain] || starter.cd >= 0 || starter.cost.length || starter.requires.some((r) => !r.not)) {
+    if (!starter.comboStarter || starter.comboFrom || job.chainKeeps[starter.chain] || starter.cd >= 0 || costsOf(job, starter).length || starter.requires.some((r) => !r.not)) {
       continue;
     }
     let potency = alone(starter);
@@ -437,10 +517,10 @@ function fillerPotency(job: RotationJob, cfg?: SimConfig): number {
       for (const g of [...next.gain, ...next.comboGain]) {
         // the gauge it fills pays for the weaponskill that can always spend it
         const spender = weaponskills
-          .filter((a) => a.cd < 0 && !a.requires.some((r) => !r.not) && a.cost.some((c) => c.resource === g.resource))
+          .filter((a) => a.cd < 0 && !a.requires.some((r) => !r.not) && costsOf(job, a).some((c) => c.resource === g.resource))
           .sort((x, y) => alone(y) - alone(x))[0];
         if (spender) {
-          const uses = g.amount / spender.cost.find((c) => c.resource === g.resource).amount;
+          const uses = g.amount / costsOf(job, spender).find((c) => c.resource === g.resource).amount;
           const granted = spender.grant.reduce((sum, grant) => sum + fromStatus(grant.status, 2)[0], 0);
           potency += uses * (alone(spender) + granted);
           count += uses;
@@ -454,12 +534,13 @@ function fillerPotency(job: RotationJob, cfg?: SimConfig): number {
     // A job without combos (a Monk): the average of the weaponskills that are always there,
     // each with half of what a gauge adds to it. (Not one that puts damage over time on the enemy
     // or starts it over: a Bard's bites and Iron Jaws come every 45 seconds.)
+    // (nor one that only exists as the next step of a combo: a Red Mage's Scorch and Resolution)
     const plain = weaponskills.filter(
       (a) =>
-        alone(a) > 0 && a.cd < 0 && a.global <= 2.5 && !a.cost.some((c) => !c.bonus) && !a.requires.some((r) => !r.not && r.statuses.length === 1) &&
-        !a.dot && !a.refresh.length
+        alone(a) > 0 && a.cd < 0 && a.global <= 2.5 && !costsOf(job, a).some((c) => !c.bonus) && !a.requires.some((r) => !r.not && r.statuses.length === 1) &&
+        !a.dot && !a.refresh.length && !a.mustCombo
     );
-    const total = plain.reduce((sum, a) => sum + alone(a) + a.cost.reduce((more, c) => more + c.bonus / 2, 0), 0);
+    const total = plain.reduce((sum, a) => sum + alone(a) + costsOf(job, a).reduce((more, c) => more + c.bonus / 2, 0), 0);
     best = plain.length ? total / plain.length : 0;
   }
   return best;
@@ -467,6 +548,8 @@ function fillerPotency(job: RotationJob, cfg?: SimConfig): number {
 
 function worthOf(job: RotationJob, cfg: SimConfig): Worth {
   const filler = fillerPotency(job, cfg);
+  // about what the job deals in potency a second (`Worth.pps`)
+  const pps = (filler / scaledTime(cfg, 2.5)) * 2.5;
   const enemies = cfg.targets;
   const usable = job.actions.filter((a) => !a.utility && worthUsing(a, job, cfg));
   // a hit that is always critical or direct, in the potency of an ordinary one
@@ -501,24 +584,39 @@ function worthOf(job: RotationJob, cfg: SimConfig): Worth {
       return granters.length > 0 && granters.every((g) => !grants(g).some((x) => x.status === index) && g.cd >= 0 && g.recast > lasts);
     });
   };
-  const statusWorth = (index: number, stacks: number, depth: number): number => {
+  /**
+   * What holding a status is worth. `shut`: a status taken as up, which shuts out the actions that
+   * need it not to be (-1: none). Water in Blue cannot spend Aetherhues II under Subtractive
+   * Palette; Thunder in Magenta does then.
+   */
+  const statusWorth = (index: number, stacks: number, depth: number, shut = -1): number => {
     if (depth <= 0) {
       return 0;
     }
     const def = job.statuses[index];
     const one = (at: number) => {
       let best = 0;
+      // What the actions that need and spend it give, over the ones they are shown in place of
+      // (`inPlaceOf`). One that needs and spends another status as well (Thunder in Magenta, a stack
+      // of Subtractive Palette besides Aetherhues II) counts only when no action spends this one
+      // alone (Water in Blue); with nothing it is shown in place of, less what the other status is
+      // worth and the time it takes over the usual global cooldown: what both give is not counted for each.
+      const { list, single } = spenders(index, at, shut);
+      for (const a of list) {
+        const instead = inPlaceOf(a, index, depth - 1, shut);
+        const besides = instead ?? (single ? 0 : timeOver(a) + coSpent(a, index).reduce((sum, c) => sum + statusWorth(c, 1, depth - 1, c === shut ? -1 : shut), 0));
+        best = Math.max(best, net(a, depth - 1, shut) - besides);
+      }
       for (const a of usable) {
-        const need = a.requires.find((r) => r.statuses.includes(index) && !r.not);
-        if (need && (!need.stacks || need.stacks === at) && a.consume.includes(index)) {
-          best = Math.max(best, net(a, depth - 1));
-        }
         // a status that makes an action better is worth the difference; one that makes it free, the cost too
         const variant = a.when.find((v) => v.status === index && !v.keep);
         if (variant) {
           // (each of its hits: Refulgent Arrow under Barrage)
           const better = dealt(a, (variant.positional ?? variant.potency ?? alone(a)) * (variant.hits ?? 1), a.critical || !!variant.critical, a.direct || !!variant.direct);
-          const free = variant.free ? a.cost.reduce((sum, c) => sum + c.amount * resource[c.resource], 0) : 0;
+          // (what it saves, but never more than the action gives when it is free: a stack of Magicked
+          // Swordplay is worth no more than an Enchanted Riposte for nothing, with its Mana Stack)
+          const saved = variant.free ? costsOf(job, a).reduce((sum, c) => sum + c.amount * resource[c.resource], 0) : 0;
+          const free = variant.free ? Math.min(saved, Math.max(0, better + net(a, depth - 1, shut) - own(a) + saved)) : 0;
           // an action that could not be used without the status (it needs another one) is worth all
           // of it; not one whose other status will not come while this one lasts: the status is
           // only worth what it adds when that one does come
@@ -526,7 +624,7 @@ function worthOf(job: RotationJob, cfg: SimConfig): Worth {
           best = Math.max(best, better - Math.max(0, own(a)) * (all ? 0 : 1) + free);
         }
         // a status that pays a cost is worth what it saves
-        for (const c of a.cost) {
+        for (const c of costsOf(job, a)) {
           if (c.freeWith === index) {
             best = Math.max(best, c.amount * resource[c.resource]);
           }
@@ -537,6 +635,16 @@ function worthOf(job: RotationJob, cfg: SimConfig): Worth {
       }
       // the weaponskill a stack is spent on gets the potency the status adds (Overheated)
       best += def.weaponskillPotency || 0;
+      if (def.swift) {
+        // A stack that makes a spell instant (Swiftcast) is worth what the best spell it applies to
+        // deals over the filler: only one whose cast takes its whole global cooldown, which the
+        // stack frees for nothing else. Never less than nothing, and never more than using it gives.
+        for (const a of usable) {
+          if (a.gcd && a.kind === "spell" && a.cast > 0 && usualCast(a) >= a.global && (def.swift === true || def.swift.includes(a.id))) {
+            best = Math.max(best, own(a));
+          }
+        }
+      }
       if (def.anyCombo) {
         // a stack lets the best end of a combo come without the steps before it
         for (const a of usable) {
@@ -561,22 +669,71 @@ function worthOf(job: RotationJob, cfg: SimConfig): Worth {
     }
     return total;
   };
+  /** The action needs this status not to be up. */
+  const shutOut = (a: RotationAction, status: number) => status >= 0 && a.requires.some((r) => r.not && r.statuses.includes(status));
+  /** The other statuses an action needs and spends besides `index`: Subtractive Palette for Thunder in Magenta. */
+  const coSpent = (a: RotationAction, index: number) =>
+    a.consume.filter((c) => c !== index && a.requires.some((r) => !r.not && r.statuses.includes(c)));
+  /**
+   * The actions that need and spend `index` at its `at`-th stack, but those `shut` shuts out; of
+   * them the ones that spend nothing else, when there are any (`single`).
+   */
+  const spenders = (index: number, at: number, shut: number) => {
+    const all = usable.filter((a) => {
+      const need = a.requires.find((r) => r.statuses.includes(index) && !r.not);
+      return need && (!need.stacks || need.stacks === at) && a.consume.includes(index) && !shutOut(a, shut);
+    });
+    const single = all.filter((a) => !coSpent(a, index).length);
+    return { list: single.length ? single : all, single: single.length > 0 };
+  };
+  /**
+   * What the seconds of global cooldown an action takes over an ordinary one are worth: at the rate
+   * a search counts time at, the job's whole damage a second, the filler's and what abilities add
+   * to it (weaponskills are about 60% of a job's damage). The Cyan line's 3.3 s and Comet in Black's.
+   */
+  const timeOver = (a: RotationAction) =>
+    a.gcd && a.global > 2.5 ? ((scaledTime(cfg, a.global) - scaledTime(cfg, 2.5)) * filler) / scaledTime(cfg, 2.5) / 0.6 : 0;
+  const positives = (a: RotationAction, index: number) =>
+    a.requires.filter((r) => !r.not && !r.statuses.includes(index)).map((r) => `${r.statuses.join(",")}:${r.stacks}`).sort().join(";");
+  const grantsOf = (a: RotationAction) => a.grant.map((g) => g.status).sort().join(",");
+  /**
+   * What the action `a`, which needs and spends `index` and takes a longer global cooldown, is
+   * shown in place of while `index` is up: an action with potency and a shorter global cooldown
+   * that needs `index` not to be up, needs the same besides, grants the same and spends nothing `a`
+   * does not (Blizzard in Cyan, 3.3 s under Subtractive Palette, in the place of Fire in Red; Comet
+   * in Black, under Monochrome Tones, in the place of Holy in White). Holding `index` is worth only
+   * what `a` adds over that one, less the time it takes over it: else holding it is worth more than
+   * using it gives. This returns what to take off `net(a)`, null for none.
+   */
+  const inPlaceOf = (a: RotationAction, index: number, depth: number, shut: number): number | null => {
+    const others = usable.filter(
+      (b) =>
+        b !== a && b.gcd === a.gcd && alone(b) > 0 && timeOver(a) > timeOver(b) && !shutOut(b, shut) &&
+        b.requires.some((r) => r.not && r.statuses.includes(index)) && positives(b, index) === positives(a, index) &&
+        grantsOf(b) === grantsOf(a) && b.consume.every((c) => a.consume.includes(c))
+    );
+    if (!others.length) {
+      return null;
+    }
+    return Math.max(...others.map((b) => net(b, depth, shut) + timeOver(a) - timeOver(b)));
+  };
   /** What using an action adds beyond the weaponskill it takes the place of: damage, gauge, statuses, less its cost. */
-  const net = (a: RotationAction, depth: number): number => {
+  const net = (a: RotationAction, depth: number, shut = -1): number => {
     let value = own(a);
     for (const g of a.gain) {
       // what comes only under a status, or on a critical hit, is not counted on; by chance, at its chance
       // (nor what goes to a gauge others fill as well, Esprit: a search counts only part of it as
       // held, so what holding the action is worth would be more than using it gives)
       const shared = job.resources[g.resource].heldUpTo !== undefined;
-      value += g.when.length || g.onCritical || shared ? 0 : g.amount * resource[g.resource] * (g.proc >= 0 ? g.chance : 1);
+      // (nor what goes by the stacks of a status: the MP of an ice spell, which comes under Umbral Ice only)
+      value += g.when.length || g.onCritical || shared || g.byStacks ? 0 : g.amount * resource[g.resource] * (g.proc >= 0 ? g.chance : 1);
     }
     for (const g of a.grant) {
       if (!g.extend && !g.addStack) {
-        value += statusWorth(g.status, job.statuses[g.status].stacks || 0, depth) * (g.proc >= 0 ? g.chance : 1);
+        value += statusWorth(g.status, (g.stacks ?? job.statuses[g.status].stacks) || 0, depth, shut) * (g.proc >= 0 ? g.chance : 1);
       }
     }
-    for (const c of a.cost) {
+    for (const c of costsOf(job, a)) {
       value -= c.amount * resource[c.resource];
     }
     // the recast it takes off an attack (Blazing Shot off Double Check): that share of a use of it
@@ -586,11 +743,29 @@ function worthOf(job: RotationJob, cfg: SimConfig): Worth {
     }
     return value;
   };
+  /**
+   * What the steps that can only follow `a` in its combo add, the best of them each time, when they
+   * cost nothing a search counts: Scorch and Resolution after Verflare. The gauge `a` takes pays for them too.
+   */
+  const follow = (a: RotationAction, depth = 4): number => {
+    const next = usable.filter((n) => n.gcd && n.comboFrom && n.comboFrom === a.comboAs && n.mustCombo && !costsOf(job, n).length);
+    return depth > 0 && next.length ? Math.max(0, ...next.map((n) => dealt(n, inCombo(n), n.critical, n.direct) + follow(n, depth - 1))) : 0;
+  };
+  // a gauge whose worth the job says (`ResourceDef.worth`: a Black Mage's MP and Umbral Hearts) is taken at its word
+  job.resources.forEach((r, index) => {
+    if (r.worth !== undefined) {
+      resource[index] = r.worth;
+    }
+  });
   for (let pass = 0; pass < 2; pass++) {
     job.resources.forEach((r, index) => {
-      const paid = (a: RotationAction) => a.cost.filter((c) => !c.bonus);
+      // the gauge the refill ability fills (MP) is worth nothing to a search: see `costsOf`
+      if (index === job.refill?.resource || r.worth !== undefined) {
+        return;
+      }
+      const paid = (a: RotationAction) => costsOf(job, a).filter((c) => !c.bonus);
       const granted = (a: RotationAction) =>
-        a.grant.reduce((sum, g) => sum + (g.extend || g.addStack ? 0 : statusWorth(g.status, job.statuses[g.status].stacks || 0, 2) * (g.proc >= 0 ? g.chance : 1)), 0);
+        a.grant.reduce((sum, g) => sum + (g.extend || g.addStack ? 0 : statusWorth(g.status, (g.stacks ?? job.statuses[g.status].stacks) || 0, 2) * (g.proc >= 0 ? g.chance : 1)), 0);
       // A gauge that only holds something under a status (Lemure Shroud and Enshrouded): needing
       // that status is no obstacle, and the action that ends it (Communio) is not what a unit of
       // the gauge is worth; that one counts for the status. So for one that belongs to a status (a
@@ -607,7 +782,19 @@ function worthOf(job: RotationJob, cfg: SimConfig): Worth {
       let best = 0;
       for (const a of always.length ? always : spenders) {
         const cost = paid(a)[0];
-        let point = (own(a) + granted(a)) / cost.amount;
+        // A gauge that is lost when its status ends (`needs`), spent by one that takes longer than
+        // the usual global cooldown (Ruby Rite's 3 s, for Fire Attunement): the search counts the
+        // time over at its going rate, about `pps` a second, so a point is worth that much less.
+        // Else holding it is worth more than spending it, and the search holds it until it is gone.
+        const longer = under >= 0 && a.gcd && a.global > 2.5 ? (a.global - 2.5) * pps : 0;
+        // (with the steps that can only follow it in its combo: Scorch and Resolution for a Mana Stack)
+        let point = (own(a) + granted(a) - longer + follow(a)) / cost.amount;
+        if (!a.gcd && a.recast <= 2.5 && !alone(a)) {
+          // An ability that deals nothing and is always there to spend it, for the statuses it grants
+          // (Subtractive Palette): a point is worth a little less than what it makes of it, as held
+          // statuses are, so the search spends the gauge when it can rather than hold it to the cap.
+          point *= HELD;
+        }
         if (cost.growHits) {
           // A gauge taken whole that makes a pet's hits grow (the Queen's Battery): a point over
           // the least it takes adds what the line of growth gives. A point is worth the smaller of
@@ -638,11 +825,33 @@ function worthOf(job: RotationJob, cfg: SimConfig): Worth {
           best = Math.max(best, over / ((costs.length - 1) * cost.amount));
         }
       }
+      // A combo each step of which costs the same gauges (a Red Mage's enchanted sword: Black and
+      // White Mana): a point of them is worth what the whole combo deals over the filler in the time
+      // it takes, with what it fills (Mana Stacks, for the finishers), shared over every point the
+      // combo costs. Never more than that: a step of it alone is worth less.
+      const gauges = (a: RotationAction) => paid(a).map((c) => c.resource).sort().join(",");
+      for (const starter of usable) {
+        if (!starter.gcd || starter.comboFrom || !starter.comboStarter || paid(starter).length < 2 || !paid(starter).some((c) => c.resource === index)) {
+          continue;
+        }
+        let value = 0;
+        let points = 0;
+        for (let step = starter, n = 0; step && n < 6; n++) {
+          // (over the filler of one global cooldown each, as a combo in progress is counted: a search
+          // counts the time a step takes itself, as lines go by what they deal over the going rate)
+          value += dealt(step, step === starter ? alone(step) : inCombo(step), step.critical, step.direct);
+          value += step.gain.filter((g) => !g.when.length && !g.onCritical && g.proc < 0).reduce((sum, g) => sum + g.amount * resource[g.resource], 0);
+          points += paid(step).reduce((sum, c) => sum + c.amount, 0);
+          const from = step;
+          step = usable.filter((x) => x.gcd && x.comboFrom && x.comboFrom === from.comboAs && gauges(x) === gauges(starter)).sort((x, y) => inCombo(y) - inCombo(x))[0];
+        }
+        best = Math.max(best, value / points);
+      }
       // A gauge an action can do without, but deals more with (a Monk's Fury, Kazematoi): what
       // it adds, less what the action gives up against the best other weaponskill in its place.
       const place = (a: RotationAction) => `${a.gcd}|${a.comboFrom}|${a.requires.filter((r) => !r.not).map((r) => r.statuses.join(",")).join(";")}`;
       for (const a of usable) {
-        const cost = a.cost.find((c) => c.resource === index && c.bonus && !c.all);
+        const cost = costsOf(job, a).find((c) => c.resource === index && c.bonus && !c.all);
         if (cost) {
           const others = usable.filter((o) => o !== a && place(o) === place(a) && o.cd < 0 && !o.spend && !paid(o).length);
           const full = (x: RotationAction) => (x.comboFrom ? inCombo(x) : alone(x));
@@ -653,7 +862,7 @@ function worthOf(job: RotationJob, cfg: SimConfig): Worth {
       // A gauge emptied together with others (a Samurai's Sen) is worth its share of what the
       // action that takes most of them deals, with what follows that one.
       // (not when that action pays with another gauge as well: that one carries the worth, a Monk's Beast Chakra)
-      const sets = usable.filter((a) => a.spend?.exactly && a.spend.of.includes(index) && !a.requires.some((q) => !q.not) && !a.cost.some((c) => !c.bonus));
+      const sets = usable.filter((a) => a.spend?.exactly && a.spend.of.includes(index) && !a.requires.some((q) => !q.not) && !costsOf(job, a).some((c) => !c.bonus));
       const largest = sets.sort((x, y) => y.spend.exactly - x.spend.exactly)[0];
       if (largest) {
         const follow = usable.filter((a) => a.comboFrom === largest.comboAs).reduce((most, a) => Math.max(most, dealt(a, inCombo(a), a.critical, a.direct)), 0);
@@ -663,12 +872,20 @@ function worthOf(job: RotationJob, cfg: SimConfig): Worth {
     });
   }
 
-  const status = job.statuses.map((def, index) => {
-    const byStacks = [Math.max(0, statusWorth(index, 0, 4))];
-    for (let stacks = 1; stacks <= (def.stacks || 0); stacks++) {
-      byStacks.push(Math.max(0, statusWorth(index, stacks, 4)));
+  const tableOf = (index: number, shut: number) => {
+    const byStacks = [Math.max(0, statusWorth(index, 0, 4, shut))];
+    for (let stacks = 1; stacks <= (job.statuses[index].stacks || 0); stacks++) {
+      byStacks.push(Math.max(0, statusWorth(index, stacks, 4, shut)));
     }
     return byStacks;
+  };
+  const status = job.statuses.map((_, index) => tableOf(index, -1));
+  // The statuses that shut out some of the actions that spend a status, not all of them (Subtractive
+  // Palette shuts out Water in Blue, not Thunder in Magenta): what holding it is worth while each is up.
+  const under = job.statuses.map((_, index) => {
+    const spending = usable.filter((a) => a.consume.includes(index) && a.requires.some((r) => !r.not && r.statuses.includes(index)));
+    const named = [...new Set(spending.flatMap((a) => a.requires.filter((r) => r.not).flatMap((r) => r.statuses)))];
+    return named.filter((s) => s !== index && spending.some((a) => !shutOut(a, s))).map((shut) => ({ shut, byStacks: tableOf(index, shut) }));
   });
 
   const gate = job.statuses.map((_, index) => {
@@ -682,23 +899,25 @@ function worthOf(job: RotationJob, cfg: SimConfig): Worth {
 
   const fuel = job.statuses.map((_, index) => {
     const users = usable.filter((a) => a.consume.includes(index) && a.requires.some((r) => r.statuses.includes(index) && !r.not));
-    return job.resources.filter((r) => r.needsStatus === index && users.some((a) => a.cost.some((c) => c.resource === r.index))).map((r) => r.index);
+    return job.resources.filter((r) => r.needsStatus === index && users.some((a) => costsOf(job, a).some((c) => c.resource === r.index))).map((r) => r.index);
   });
 
   // standing in a combo is worth what its next steps add over ordinary weaponskills: which of
   // them, and how much of what they fill still fits in the gauges, depends on the moment (held)
   const comboNext = new Map<number, ComboOption[]>();
   for (const next of usable) {
-    if (!next.comboFrom) {
+    // (a step that spends a status it needs is not counted here: the stacks it spends carry what it
+    // gives, and counting it twice would make it worth more to hold than to use; the hammers of Hammer Time)
+    if (!next.comboFrom || next.consume.some((c) => next.requires.some((r) => !r.not && r.statuses.includes(c)))) {
       continue;
     }
     let fixed = dealt(next, inCombo(next), next.critical, next.direct);
     for (const g of [...next.grant, ...next.comboGrant]) {
       if (!g.extend && !g.addStack) {
-        fixed += statusWorth(g.status, job.statuses[g.status].stacks || 0, 3);
+        fixed += statusWorth(g.status, (g.stacks ?? job.statuses[g.status].stacks) || 0, 3);
       }
     }
-    for (const c of next.cost) {
+    for (const c of costsOf(job, next)) {
       fixed -= c.bonus ? 0 : c.amount * resource[c.resource];
     }
     const option: ComboOption = {
@@ -706,6 +925,8 @@ function worthOf(job: RotationJob, cfg: SimConfig): Worth {
       fixed,
       gains: [...next.gain, ...next.comboGain].filter((g) => !g.when.length && !g.onCritical).map((g) => ({ resource: g.resource, amount: g.amount })),
       dot: next.dot ? next.id : 0,
+      costs: costsOf(job, next).filter((c) => !c.bonus).map((c) => ({ resource: c.resource, amount: c.amount })),
+      free: next.when.filter((v) => v.free).map((v) => v.status),
     };
     comboNext.set(next.comboFrom, [...(comboNext.get(next.comboFrom) || []), option]);
   }
@@ -732,7 +953,7 @@ function worthOf(job: RotationJob, cfg: SimConfig): Worth {
   for (const a of job.actions) {
     for (const g of [...a.grant, ...a.comboGrant]) {
       if (g.proc >= 0) {
-        procs[g.proc].push({ status: -1, value: status[g.status][Math.min(job.statuses[g.status].stacks || 0, status[g.status].length - 1)] });
+        procs[g.proc].push({ status: -1, value: status[g.status][Math.min((g.stacks ?? job.statuses[g.status].stacks) || 0, status[g.status].length - 1)] });
       }
     }
     for (const g of [...a.gain, ...a.comboGain]) {
@@ -753,7 +974,18 @@ function worthOf(job: RotationJob, cfg: SimConfig): Worth {
     }
   }
   const kept = new Set(job.actions.flatMap((a) => a.refresh));
-  return { resource, status, gate, fuel, regrant, ready, comboNext, spendable, detonate, pps: (filler / scaledTime(cfg, 2.5)) * 2.5, procs, kept };
+  // the gauges paid together, the same of each, by every action that pays either
+  const pairs: [number, number][] = [];
+  const amountIn = (a: RotationAction, r: number) => costsOf(job, a).filter((c) => c.resource === r && !c.bonus).reduce((sum, c) => sum + c.amount, 0);
+  job.resources.forEach((_, x) => {
+    job.resources.forEach((__, y) => {
+      const payers = usable.filter((a) => amountIn(a, x) > 0 || amountIn(a, y) > 0);
+      if (x < y && x !== job.refill?.resource && payers.length && payers.every((a) => amountIn(a, x) === amountIn(a, y))) {
+        pairs.push([x, y]);
+      }
+    });
+  });
+  return { resource, status, under, gate, fuel, regrant, ready, comboNext, spendable, detonate, pps, procs, kept, pairs };
 }
 
 /** How much more a hit at `at` deals than a plain one, from the party's buffs. */
@@ -764,6 +996,8 @@ function partyGain(cfg: SimConfig, at: number): number {
 
 /** What is held loses a little against what is dealt, so nothing is held without a reason. */
 const HELD = 0.97;
+/** What a point one gauge of a pair holds over the other is worth, of a point's worth (`Worth.pairs`). */
+const PAIR_OVER = 0.5;
 /** Seconds ahead a buff is worth holding for. */
 const HOLD_AHEAD = 12;
 /**
@@ -789,6 +1023,11 @@ function held(sim: Sim, worth: Worth): number {
       potency += Math.min(s.res[i], resource.heldUpTo ?? Infinity) * worth.resource[i];
     }
   }
+  // gauges paid together: what one holds over the other is worth less (Black and White Mana)
+  for (const [x, y] of worth.pairs) {
+    const over = Math.abs(s.res[x] - s.res[y]);
+    potency -= over * (1 - PAIR_OVER) * worth.resource[s.res[x] > s.res[y] ? x : y];
+  }
   for (let i = 0; i < s.until.length; i++) {
     const gate = worth.gate[i];
     // (a second to spare: the ability is woven, not used the moment it is back)
@@ -799,7 +1038,9 @@ function held(sim: Sim, worth: Worth): number {
       // stacks only weaponskills spend: those that do not start before it ends are lost
       const step = worth.spendable[i] ? scaledTime(cfg, worth.spendable[i]) : 0;
       const stacks = step ? Math.min(s.stacks[i], Math.ceil((s.until[i] - at) / step - EPS)) : s.stacks[i];
-      potency += worth.status[i][Math.min(stacks, worth.status[i].length - 1)];
+      // (what it is worth while a status that shuts out some of its spenders is up: Aetherhues II under Subtractive Palette)
+      const table = worth.under[i].find((u) => s.until[u.shut] > at)?.byStacks ?? worth.status[i];
+      potency += table[Math.min(stacks, table.length - 1)];
     }
   }
   for (let i = 0; i < s.ready.length; i++) {
@@ -837,11 +1078,20 @@ function held(sim: Sim, worth: Worth): number {
   // holding pays when a buff is about to start and none is up
   const soon = Math.max(partyGain(cfg, at + HOLD_AHEAD / 2), partyGain(cfg, at + HOLD_AHEAD));
   const rate = partyGain(cfg, at) > 1 + EPS ? HELD : Math.max(HELD, soon * 0.99);
+  // A damage status of the job's that never ends (Enochian, no duration): it is up for good, so every
+  // hit of the job's own to come has it. Else the ticks of High Thunder count for less than they deal,
+  // and holding Thunderhead looks better than casting it.
+  let forever = 1;
+  for (const status of cfg.damageStatuses) {
+    if (!cfg.job.statuses[status.index].duration && !status.byStacks && s.until[status.index] > at) {
+      forever *= status.damage;
+    }
+  }
   // hits on their way (a pet's, damage over time) are as good as dealt
   let coming = 0;
   for (const p of s.pending) {
     if (p.grant < 0 && !p.gain && p.detonate === undefined && p.tick === undefined && p.expire === undefined && p.at < cfg.fight) {
-      const plain = p.potency * cfg.scale[p.kind][0] * cfg.baseHit;
+      const plain = p.potency * cfg.scale[p.kind][0] * cfg.baseHit * (p.own ? forever : 1);
       if (worth.kept.has(p.dotOf)) {
         // damage over time that is started over: whole for a while, then what its buffs add
         const real = p.factor >= 0 ? p.potency * cfg.scale[p.kind][Math.max(0, p.potion)] * p.factor : plain;
@@ -903,8 +1153,13 @@ function comboValue(sim: Sim, worth: Worth, id: number, depth: number): number {
   }
   const s = sim.state;
   const resources = sim.cfg.job.resources;
+  const at = Math.max(0, s.gcdAt);
   let best = 0;
   for (const option of options) {
+    if (!option.free.some((status) => s.until[status] > at) && option.costs.some((c) => s.res[c.resource] < c.amount - EPS)) {
+      // the gauges cannot pay for it (as they are now: what comes before it may still fill them)
+      continue;
+    }
     let value = option.fixed + comboValue(sim, worth, option.as, depth - 1);
     // a gauge that is full gains nothing: a Sen that is open already
     for (const g of option.gains) {
@@ -949,7 +1204,9 @@ function stateKey(s: SimState): string {
  * Adds steps to the opener or the loop of `doc` until the part is `length` seconds long.
  * What is there stays as it is. The potion is never added: when to drink it is the user's call.
  */
-export function fill(job: RotationJob, doc: RotationDoc, options: FillOptions): FillResult {
+export function fill(job: RotationJob, given: RotationDoc, options: FillOptions): FillResult {
+  // a rotation with nothing yet starts with the cast the job starts a fight with (`JobDef.precast`)
+  const doc = job.def.precast?.length && !(given.prepull || []).length && !given.steps.length ? { ...given, prepull: job.def.precast.map((s) => ({ ...s })) } : given;
   const cfg = buildConfig(job, doc.settings);
   const loopStart = Math.max(0, Math.min(doc.loopStart ?? doc.steps.length, doc.steps.length));
   const hasLoop = loopStart < doc.steps.length;
@@ -971,7 +1228,7 @@ export function fill(job: RotationJob, doc: RotationDoc, options: FillOptions): 
   playOnce(start, opener ? { ...doc, steps: doc.steps.slice(0, loopStart) } : doc);
   const from = Math.max(0, start.state.gcdAt, start.state.free);
   if (from >= target - EPS) {
-    return { doc, added: 0 };
+    return { doc: given, added: 0 };
   }
 
   // A loop may come out a few weaponskills shorter or longer than asked for: a Dragoon's ten
@@ -1074,7 +1331,7 @@ export function fill(job: RotationJob, doc: RotationDoc, options: FillOptions): 
   if (best && !opener) {
     best = withLoopPotion(job, cfg, best, bestScore);
   }
-  return best ? { doc: best, added: best.steps.length - doc.steps.length } : { doc, added: 0 };
+  return best ? { doc: best, added: best.steps.length - doc.steps.length } : { doc: given, added: 0 };
 }
 
 /** Weaponskills a new loop may be shorter or longer than the length asked for. */
@@ -1240,6 +1497,9 @@ function search(job: RotationJob, cfg: SimConfig, start: Sim, target: number, wi
       return [o.action, { first: [[action], ...abilities.map((second) => [action, second])], second: abilities.map((first) => [first, action]) }];
     })
   );
+  // the refill ability (`JobDef.refill`: Lucid Dreaming) is in no ordinary weave: alone, or first of two
+  const refillAction = job.refill ? job.byId.get(job.refill.action) : undefined;
+  const refillWeaves = refillAction ? [[refillAction], ...abilities.map((second) => [refillAction, second])] : null;
   /** Every weave that fits after `sim` without making the next weaponskill late. */
   const woven = (sim: Sim, steps: RotationStep[], seen: Set<string>): Line[] => {
     const turn = nextTurn(sim);
@@ -1251,6 +1511,13 @@ function search(job: RotationJob, cfg: SimConfig, start: Sim, target: number, wi
       // (one that cannot be used yet waits for the next weave)
       if (inTurn.usable) {
         return inTurn.lines;
+      }
+    }
+    // the refill ability, ready while its gauge is low: in the first slot of this weave
+    if (refillWeaves && refillDue(sim)) {
+      const refilled = tryWeaves(sim, steps, seen, refillWeaves);
+      if (refilled.usable) {
+        return refilled.lines;
       }
     }
     // the abilities kept for the start of a round of turns that are ready, once it has begun: as
@@ -1278,7 +1545,9 @@ function search(job: RotationJob, cfg: SimConfig, start: Sim, target: number, wi
       const after = weave.length ? fork(sim) : sim;
       let ok = true;
       for (const ability of weave) {
-        ok = ok && burstOpen(after, ability) && !overwrites(after, ability) && use(after, ability, { a: ability.id }) === USED;
+        // (a form of a button that would be played as another one is not tried: that one is)
+        const report: UseReport = {};
+        ok = ok && burstOpen(after, ability) && !overwrites(after, ability) && use(after, ability, { a: ability.id }, undefined, undefined, report) === USED && report.played === ability;
         // (not before its turn)
         ok = ok && !(turn?.action === ability.id && after.state.cdEnd[ability.cd] - ability.recast < turn.at - EPS);
       }
@@ -1343,9 +1612,19 @@ function search(job: RotationJob, cfg: SimConfig, start: Sim, target: number, wi
       }
       open = true;
       for (const weaponskill of toTry(line.sim)) {
+        // (nor one that takes all of a gauge while what is over buys another spell: Despair at 8,000 MP)
+        if (burns(line.sim, weaponskill)) {
+          continue;
+        }
         const afterGcd = fork(line.sim);
         const step: RotationStep = { a: weaponskill.id };
-        if (use(afterGcd, weaponskill, step) !== USED || leavesStacks(line.sim, afterGcd, worth)) {
+        // (each form of a button is tried as itself: not one that would be played as another form now)
+        const report: UseReport = {};
+        // (nor a spell whose cast outlasts its global cooldown: the next one would start late, a Verthunder III without Dualcast)
+        if (
+          use(afterGcd, weaponskill, step, undefined, undefined, report) !== USED || report.played !== weaponskill || leavesStacks(line.sim, afterGcd, worth) ||
+          afterGcd.state.free > afterGcd.state.gcdAt + EPS
+        ) {
           continue;
         }
         next.push(...woven(afterGcd, [...line.steps, step], seen));
@@ -1362,6 +1641,17 @@ function search(job: RotationJob, cfg: SimConfig, start: Sim, target: number, wi
   }
   lines.sort(best);
   return lines.slice(0, 8).map((line) => line.steps).filter((steps) => steps.length);
+}
+
+/**
+ * An action that takes all of a gauge (`Cost.takesAll`) while the gauge holds more than twice the
+ * least it needs: a search does not try it. What is over buys another spell first (Despair and Flare
+ * above 1,600 MP; xivgear.app's Black Mage casts Despair at 1,600 MP or less). Without this, Manafont
+ * right after makes the burn look free for one step, and the line that casts four Fire IV first falls
+ * out of the beam before it pays. Placed by hand it plays at any MP, and Improve may swap one in.
+ */
+function burns(sim: Sim, action: RotationAction): boolean {
+  return action.cost.some((c) => c.takesAll && sim.state.res[c.resource] > 2 * c.amount + EPS);
 }
 
 /**
@@ -1479,19 +1769,50 @@ function leavesStacks(before: Sim, after: Sim, worth: Worth): boolean {
 function usableWeaponskills(sim: Sim, weaponskills: RotationAction[]): RotationAction[] {
   const s = sim.state;
   const keeps = sim.cfg.job.chainKeeps;
-  // a combo is in progress when an action could continue it
-  const open = (chain: number) => !!s.combo[chain] && weaponskills.some((a) => a.chain === chain && a.comboFrom === s.combo[chain]);
+  const at = Math.max(0, s.gcdAt);
+  // a combo is in progress when an action could continue it: one the gauges can pay for (a Red
+  // Mage's enchanted sword), or a status pays for instead
+  const job = sim.cfg.job;
+  const paid = (a: RotationAction) =>
+    a.when.some((v) => v.free && s.until[v.status] > at) || costsOf(job, a).every((c) => c.bonus || s.res[c.resource] >= c.amount - EPS);
+  const open = (chain: number) => !!s.combo[chain] && weaponskills.some((a) => a.chain === chain && a.comboFrom === s.combo[chain] && paid(a));
   const ordinaryOpen = s.combo.some((_, chain) => !keeps[chain] && open(chain));
   // under Meikyo Shisui any step of a combo can come next
-  const at = Math.max(0, s.gcdAt);
   const anyCombo = sim.cfg.job.statuses.some((status) => status.anyCombo && s.until[status.index] > at);
+  /**
+   * A combo whose steps cost gauge is started only when the gauges hold enough for all of it, with
+   * what its own steps fill, or a status pays for it: a player does not start the enchanted sword
+   * with mana for one weaponskill.
+   */
+  const whole = (starter: RotationAction): boolean => {
+    if (starter.when.some((v) => v.free && s.until[v.status] > at)) {
+      return true;
+    }
+    const left = s.res.slice();
+    for (let step = starter, n = 0; step && n < 6; n++) {
+      for (const c of costsOf(job, step)) {
+        if (!c.bonus && !(c.freeWith >= 0 && s.until[c.freeWith] > at)) {
+          left[c.resource] -= c.amount;
+          if (left[c.resource] < -EPS) {
+            return false;
+          }
+        }
+      }
+      for (const g of step.gain.filter((g) => !g.when.length && !g.onCritical && g.proc < 0)) {
+        left[g.resource] += g.amount;
+      }
+      const from = step;
+      step = weaponskills.filter((x) => x.comboFrom && x.comboFrom === from.comboAs).sort((x, y) => inCombo(y) - inCombo(x))[0];
+    }
+    return true;
+  };
   return weaponskills.filter((a) => {
     if (a.comboFrom) {
       return anyCombo || a.comboFrom === s.combo[a.chain];
     }
     if (a.comboStarter) {
       // not while its own combo is under way, nor (unless it leaves combos alone) another one
-      return !open(a.chain) && (a.preservesCombo || !ordinaryOpen);
+      return !open(a.chain) && (a.preservesCombo || !ordinaryOpen) && whole(a);
     }
     // a plain weaponskill that would break the combo in progress
     return a.preservesCombo || !ordinaryOpen;

@@ -678,6 +678,8 @@ export class RotationComponent implements OnInit, OnDestroy {
       lines.push(`${this.name(potion.name)}: +${potion.max}, ${potion.duration} s`);
     }
     const status = (index: number) => this.name(this.job.statuses[index].name);
+    // a mark the model keeps (which summon comes next) is not named
+    const shown = (index: number) => !this.job.statuses[index].hidden;
     const gauge = (index: number) => this.name(this.job.resources[index].name);
     const list = (names: string[]) => names.join(", ");
     if (action.potency) {
@@ -696,11 +698,11 @@ export class RotationComponent implements OnInit, OnDestroy {
       lines.push(t("rotation.tip.hits", { potency: action.hits.reduce((sum, h) => sum + h.potency, 0), count: action.hits.length }));
     }
     // what it is under a status: several statuses with the same effect (a Monk's forms) are one line
-    const critical = action.when.filter((v) => v.critical && !v.potency).map((v) => status(v.status));
+    const critical = action.when.filter((v) => v.critical && !v.potency && shown(v.status)).map((v) => status(v.status));
     if (critical.length) {
       lines.push(t("rotation.tip.variantCritical", { name: list(critical) }));
     }
-    for (const v of action.when) {
+    for (const v of action.when.filter((w) => shown(w.status))) {
       if (v.potency) {
         lines.push(t("rotation.tip.variant", { potency: v.potency, name: status(v.status) }));
       }
@@ -736,7 +738,11 @@ export class RotationComponent implements OnInit, OnDestroy {
       lines.push(action.spend.exactly ? t("rotation.tip.spend", { count: action.spend.exactly, name: names }) : t("rotation.tip.spendAll", { name: names }));
     }
     for (const r of action.requires) {
-      const names = list(r.statuses.map(status));
+      const visible = r.statuses.filter(shown);
+      if (!visible.length) {
+        continue;
+      }
+      const names = list(visible.map(status));
       lines.push(t(r.not ? "rotation.tip.notWith" : r.statuses.length > 1 && !r.all ? "rotation.tip.needsAny" : "rotation.tip.needs", { name: names }));
     }
     if (action.gauges?.empty.length) {
@@ -752,7 +758,7 @@ export class RotationComponent implements OnInit, OnDestroy {
       }
     }
     for (const g of [...action.grant, ...action.comboGrant]) {
-      if (!g.extend && g.whenStatus < 0 && g.unlessStatus < 0) {
+      if (!g.extend && g.whenStatus < 0 && g.unlessStatus < 0 && shown(g.status)) {
         lines.push(t("rotation.tip.grants", { name: status(g.status) }));
       }
     }

@@ -228,6 +228,15 @@ describe("rotation page view model", () => {
     expect(gone.filter((id) => keys.includes(id))).toEqual([]);
   });
 
+  it("draws no lane for a status the model keeps hidden", () => {
+    const result = simulate(job, exampleOf(job));
+    const scale = makeScale(44, -3, result.end, 0.65);
+    const marked: RotationJob = { ...job, statuses: job.statuses.map((s) => (s.id === "darkside" ? { ...s, hidden: true } : s)) };
+    const keys = statusLanes(result, marked, scale).map((l) => l.key);
+    expect(keys).not.toContain("darkside");
+    expect(keys).toEqual(statusLanes(result, job, scale).map((l) => l.key).filter((k) => k !== "darkside"));
+  });
+
   it("draws the downtime up to where it is told", () => {
     const scale = makeScale(44, 0, 60, 0.65);
     const bands = downtimeBands([[10, 20], [30, 40], [50, 55]], scale, 35);

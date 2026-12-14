@@ -48,6 +48,7 @@ const LOADERS: Record<string, () => Promise<{ def: JobDef; raw: RawJob }>> = {
   BRD: async () => ({ def: (await import("./BRD")).BRD, raw: (await import("../data/BRD.json")).default as RawJob }),
   MCH: async () => ({ def: (await import("./MCH")).MCH, raw: (await import("../data/MCH.json")).default as RawJob }),
   DNC: async () => ({ def: (await import("./DNC")).DNC, raw: (await import("../data/DNC.json")).default as RawJob }),
+  SMN: async () => ({ def: (await import("./SMN")).SMN, raw: (await import("../data/SMN.json")).default as RawJob }),
 };
 
 /** The jobs the rotation planner knows. */
@@ -107,6 +108,8 @@ export function compileJob(def: JobDef, raw: RawJob, allPotions: RawPotion[]): R
       onCritical: !!g.onCritical,
       chance: g.chance ?? -1,
       proc: g.chance !== undefined ? procIndex(`gain:${resource}:${g.amount}:${when.join(",")}`) : -1,
+      // (by the stacks of a status: the MP of an ice spell under Umbral Ice)
+      ...(g.byStacks ? { byStacks: { status: statusIndex(g.byStacks.status), amount: g.byStacks.amount } } : {}),
     };
   };
   const gains = (list: Gain[] | undefined) => (list || []).map(gain);
@@ -119,6 +122,7 @@ export function compileJob(def: JobDef, raw: RawJob, allPotions: RawPotion[]): R
       : raw.statuses.find((r) => r.id === s.raw)?.name ?? fail(`no status ${s.raw} in the game data`),
     onGcdGain: gains(s.onGcd),
     fullIndex: s.full ? statusIndex(s.full) : -1,
+    emptiedIndex: s.emptied ? statusIndex(s.emptied) : -1,
     others: s.group ? def.statuses.map((o, i) => (o.group === s.group && i !== index ? i : -1)).filter((i) => i >= 0) : [],
     tickGain: gains(s.tick?.gain),
     tickProc: s.tick?.chance !== undefined ? procIndex(`tick:${s.tick.proc ?? s.id}`) : -1,
@@ -126,6 +130,23 @@ export function compileJob(def: JobDef, raw: RawJob, allPotions: RawPotion[]): R
     tickReduce: [],
     ...(s.leaves ? { leavesTo: { status: statusIndex(s.leaves.status), resource: resourceIndex(s.leaves.stacksFrom) } } : {}),
     ...(s.hastePer ? { hasteGauge: { resource: resourceIndex(s.hastePer.resource), haste: s.hastePer.haste } } : {}),
+    // what it makes of the actions of each aspect (Astral Fire, Umbral Ice), with the gauges of the costs
+    ...(s.aspects
+      ? {
+          aspectRules: Object.fromEntries(
+            Object.entries(s.aspects).map(([aspect, rule]) => [
+              aspect,
+              {
+                ...(rule.damage ? { damage: rule.damage } : {}),
+                ...(rule.cast ? { cast: rule.cast } : {}),
+                ...(rule.cost
+                  ? { cost: { resource: resourceIndex(rule.cost.resource), factor: rule.cost.factor, spare: rule.cost.spare ? resourceIndex(rule.cost.spare) : -1 } }
+                  : {}),
+              },
+            ])
+          ),
+        }
+      : {}),
   }));
   const grants = (list: Grant[] | undefined): CompiledGrant[] =>
     (list || []).map((g) => ({
@@ -142,6 +163,13 @@ export function compileJob(def: JobDef, raw: RawJob, allPotions: RawPotion[]): R
         : {}),
       ...(g.bySpend ? { bySpend: true } : {}),
       ...(g.atLeast ? { atLeast: { resource: resourceIndex(g.atLeast.resource), amount: g.atLeast.amount } } : {}),
+      ...(g.stacks !== undefined ? { stacks: g.stacks } : {}),
+      // (what makes a grant by chance sure, or changes its chance: Verfire Ready)
+      ...(g.sureWith ? { sureWith: statusIndex(g.sureWith) } : {}),
+      ...(g.chanceWhen ? { chanceWhen: { less: resourceIndex(g.chanceWhen.less), than: resourceIndex(g.chanceWhen.than), chance: g.chanceWhen.chance } } : {}),
+      // (only at a count of the status it names; at the end of a cast: the Paradox marker, Enochian)
+      ...(g.whenStacks !== undefined ? { whenStacks: g.whenStacks } : {}),
+      ...(g.landed ? { landed: true } : {}),
     }));
 
   // one recast timer for each group of the game data that an action of the model is in
@@ -165,6 +193,28 @@ export function compileJob(def: JobDef, raw: RawJob, allPotions: RawPotion[]): R
     const index = ready.findIndex((r) => r.id === id);
     return index < 0 ? fail(`nothing readies "${id}"`) : index;
   };
+  /**
+   * What a search counts the potency (`damage`) or the cast time (`cast`) of an action of an aspect
+   * times (`RotationAction.aspect`): the last factor the status it needs gives its aspect, when that
+   * one gives one (Fire IV under Astral Fire III); for one that needs no status, the lowest factor any
+   * status gives its aspect (Fire III and Blizzard III, cast from the other element); else 1.
+   */
+  const usualAspect = (spec: JobDef["actions"][number], what: "damage" | "cast"): number => {
+    const needed = (spec.requires || []).filter((r) => !r.not).flatMap((r) => r.all || r.any || [r.status]);
+    const own = needed.map((id) => def.statuses[statusIndex(id)].aspects?.[spec.aspect]?.[what]).find((d) => d?.length);
+    if (own) {
+      return own[own.length - 1];
+    }
+    const all = def.statuses.flatMap((s) => s.aspects?.[spec.aspect]?.[what] || []);
+    return !needed.length && all.length ? Math.min(...all) : 1;
+  };
+  for (const spec of def.actions) {
+    for (const g of spec.grant || []) {
+      if (g.whenStacks !== undefined && !g.whenStatus) {
+        fail(`${spec.id}: a grant by the stacks of a status names the status`);
+      }
+    }
+  }
 
   const actions: RotationAction[] = def.actions.map((spec) => {
     const data = raw.actions.find((a) => a.id === spec.id) ?? fail(`no action ${spec.id} in the game data`);
@@ -227,6 +277,9 @@ export function compileJob(def: JobDef, raw: RawJob, allPotions: RawPotion[]): R
         growHits: c.growHits || 0,
         growTo: c.growTo || 0,
         ...(c.byAmount ? { byAmount: c.byAmount } : {}),
+        // (all of it: Despair; or, with what the other gauge holds, a share of it: Flare and the Umbral Hearts)
+        ...(c.takesAll ? { takesAll: true } : {}),
+        ...(c.leaves ? { leaves: { with: c.takesAll ? resourceIndex(c.leaves.with) : fail(`${spec.id}: a cost that leaves a share takes all`), share: c.leaves.share } } : {}),
       })),
       ...(spec.gauges ? { gauges: { empty: (spec.gauges.empty || []).map(resourceIndex), notAllFull: (spec.gauges.notAllFull || []).map(resourceIndex) } } : {}),
       gain: gains(spec.gain),
@@ -258,6 +311,7 @@ export function compileJob(def: JobDef, raw: RawJob, allPotions: RawPotion[]): R
             },
           }
         : {}),
+      ...(spec.aspect ? { aspect: { name: spec.aspect, usual: usualAspect(spec, "damage"), cast: usualAspect(spec, "cast") } } : {}),
       spec,
     };
   });
@@ -282,6 +336,18 @@ export function compileJob(def: JobDef, raw: RawJob, allPotions: RawPotion[]): R
     }
   }
   for (const status of statuses) {
+    // the spells a status makes instant must be the model's
+    for (const id of Array.isArray(status.swift) ? status.swift : []) {
+      if (!actions.some((a) => a.id === id)) {
+        fail(`no action ${id} for status "${status.id}" to make instant`);
+      }
+    }
+    // and so must the actions a status hastes
+    for (const id of status.hasteFor || []) {
+      if (!actions.some((a) => a.id === id)) {
+        fail(`no action ${id} for status "${status.id}" to haste`);
+      }
+    }
     status.tickReduce = (status.tick?.reduce || []).map((r) => ({
       cd: actions.find((a) => a.id === r.action)?.cd ?? fail(`no action ${r.action} to shorten the recast of`),
       seconds: r.seconds,
@@ -303,6 +369,22 @@ export function compileJob(def: JobDef, raw: RawJob, allPotions: RawPotion[]): R
     const action = actions.find((a) => a.id === id) ?? fail(`no action ${id} to use on its recast`);
     return action.gcd && action.cd >= 0 ? action.id : fail(`${id} is not a weaponskill with a recast of its own`);
   });
+  // the ability that fills the gauge the job's spells live on (Lucid Dreaming and MP)
+  const refill = def.refill
+    ? {
+        action: actions.find((a) => a.id === def.refill.id)?.id ?? fail(`no action ${def.refill.id} to refill a gauge with`),
+        resource: resourceIndex(def.refill.resource),
+        below: def.refill.below,
+      }
+    : null;
+  // the forms of each button, in the model's order: each with the others
+  const forms = new Map<number, RotationAction[]>();
+  for (const action of actions) {
+    const button = action.spec.button;
+    if (button) {
+      forms.set(action.id, actions.filter((other) => other !== action && other.spec.button === button));
+    }
+  }
   // the combos of the job: actions tied by "continues from", each group a chain of its own
   const chainKeeps: boolean[] = [];
   for (const action of actions) {
@@ -390,6 +472,8 @@ export function compileJob(def: JobDef, raw: RawJob, allPotions: RawPotion[]): R
     order,
     burst,
     onRecast,
+    refill,
+    forms,
     potions,
   };
 }

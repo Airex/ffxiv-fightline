@@ -1,6 +1,6 @@
 import { compileJob, loadRotationJob } from "./jobs";
 import { emptyRotation, JobDef, POTION, RawAction, RawJob, RotationDoc, RotationJob } from "./model";
-import { buildConfig, evaluate, PlacedStep, scaledTime, simulate, SimResult, targetFactor } from "./simulate";
+import { buildConfig, evaluate, newSim, PlacedStep, run, scaledTime, simulate, SimResult, targetFactor } from "./simulate";
 import { DRK as A, exampleOf, rotationOf } from "./testing";
 
 describe("rotation simulation", () => {
@@ -653,5 +653,591 @@ describe("rotation simulation of chances, songs and counts", () => {
     const late = play([BITE, STRIKE, STRIKE, STRIKE, STRIKE, STRIKE, STRIKE, JAWS, STRIKE, STRIKE]);
     expect(used(late, JAWS).at).toBeCloseTo(17.5, 6);
     expect(ticks(late).length).toBe(5);
+  });
+});
+
+/**
+ * The pieces of the engine the casters share, on a small job of their own: statuses that make the
+ * next spell instant, grants with a count of stacks of their own, a mark the model keeps, and no
+ * auto-attacks for a job whose auto-attack has no potency.
+ */
+describe("rotation simulation of casts", () => {
+  const LONG = 1, SHORT = 2, QUICK = 3, STRIKE = 4, SWIFT = 5, TRIPLE = 6, ACCEL = 7, WEAVE = 8, GRAND = 9, ICE3 = 10, ICE1 = 11, ICE0 = 12;
+  const raw = (id: number, kind: string, group: number, recast: number, cast = 0): RawAction => ({
+    id, name: { en: `A${id}`, de: `A${id}`, fr: `A${id}`, ja: `A${id}`, cn: `A${id}` }, level: 1, kind, recast, cast, comboFrom: 0,
+    group, group2: 0, charges: 0, player: true, preservesCombo: true, role: false, description: "",
+  });
+  const data: RawJob = {
+    job: "C",
+    version: "",
+    actions: [
+      raw(LONG, "Spell", 58, 2.5, 3), raw(SHORT, "Spell", 58, 2.5, 2), raw(QUICK, "Spell", 58, 2.5), raw(STRIKE, "Weaponskill", 58, 2.5, 1.5),
+      raw(SWIFT, "Ability", 10, 40), raw(TRIPLE, "Ability", 11, 60), raw(ACCEL, "Ability", 12, 1), raw(WEAVE, "Ability", 13, 1),
+      raw(GRAND, "Spell", 58, 2.5, 2.8), raw(ICE3, "Ability", 14, 1), raw(ICE1, "Ability", 15, 1), raw(ICE0, "Ability", 16, 1),
+    ],
+    statuses: [930, 931, 932, 933, 934].map((id) => ({ id, name: { en: `S${id}`, de: "s", fr: "s", ja: "s", cn: "s" }, maxStacks: 0 })),
+  };
+  const def: JobDef = {
+    job: "C", mainStat: "Intelligence", role: "other", melee: false, jobMod: 115, trait: 1.3, autoAttack: { potency: 0, delay: 3 }, speed: "sps",
+    defaultStats: { weaponDamage: 150, mainStat: 5000, determination: 2000, criticalHit: 2000, directHit: 1000, speed: 420, tenacity: 420 },
+    icons: "C", roleIcons: "C",
+    resources: [],
+    statuses: [
+      { id: "swift", raw: 930, duration: 10, swift: true },
+      { id: "triple", raw: 931, duration: 15, stacks: 3, swift: true },
+      { id: "accel", raw: 932, duration: 20, swift: [SHORT] },
+      { id: "ice", raw: 933, duration: 30, stacks: 3 },
+      { id: "mark", raw: 934, duration: 0, hidden: true },
+    ],
+    actions: [
+      { id: LONG, potency: 300 },
+      { id: SHORT, potency: 200 },
+      { id: QUICK, potency: 150 },
+      { id: STRIKE, potency: 100 },
+      { id: SWIFT, grant: [{ status: "swift" }] },
+      { id: TRIPLE, grant: [{ status: "triple" }] },
+      { id: ACCEL, grant: [{ status: "accel" }] },
+      { id: WEAVE, utility: true },
+      // a variant that names one of the statuses that make it instant: that one is spent once
+      { id: GRAND, potency: 400, when: [{ status: "triple", potency: 500 }] },
+      { id: ICE3, grant: [{ status: "ice" }, { status: "mark" }] },
+      { id: ICE1, grant: [{ status: "ice", stacks: 1 }] },
+      { id: ICE0, grant: [{ status: "ice", stacks: 0 }] },
+    ],
+  };
+  const job = compileJob(def, data, []);
+  const index = (id: string) => job.statuses.findIndex((s) => s.id === id);
+  const docOf = (steps: number[], prepull: RotationDoc["prepull"] = []): RotationDoc => ({ ...rotationOf(job, steps), prepull });
+  const play = (steps: number[], prepull: RotationDoc["prepull"] = []): SimResult => simulate(job, docOf(steps, prepull));
+  /** The state a rotation leaves, with the stacks of each status. */
+  const after = (steps: number[], prepull: RotationDoc["prepull"] = []) => {
+    const doc = docOf(steps, prepull);
+    const sim = newSim(buildConfig(job, doc.settings));
+    run(sim, doc);
+    return sim.state;
+  };
+  const up = (state: ReturnType<typeof after>, id: string) => state.until[index(id)] > state.now ? state.stacks[index(id)] || 1 : 0;
+  const cast = (seconds: number) => scaledTime(buildConfig(job, emptyRotation(job).settings), seconds);
+
+  it("casts a spell when nothing makes it instant", () => {
+    const result = play([LONG, QUICK]);
+    expect(result.placed[0].cast).toBeCloseTo(cast(3), 6);
+    expect(result.events[0].at).toBeCloseTo(cast(3), 6);
+    expect(result.placed[1].at).toBeCloseTo(cast(3) + 0.1, 6);
+  });
+
+  it("makes a cast under such a status instant in every way, and spends the status", () => {
+    const result = play([LONG, WEAVE, QUICK], [{ a: SWIFT, at: -1 }]);
+    expect(result.errors).toBe(0);
+    expect(result.placed.map((p) => p.cast)).toEqual([0, 0, 0, 0]);
+    // the hit lands at once, an ability fits after it, and the next spell comes on the global cooldown
+    expect(result.events.map((e) => e.at)).toEqual([0, 2.5]);
+    expect(result.placed[2].at).toBeCloseTo(0.5, 6);
+    expect(result.placed[3].at).toBeCloseTo(2.5, 6);
+    expect(result.spans.find((s) => s.status === index("swift")).to).toBe(0);
+    // without it the ability has no room after a cast of 3 s
+    expect(play([LONG, WEAVE, QUICK]).placed[1].error).toEqual({ code: "noRoom" });
+  });
+
+  it("spends one stack a cast: with three, one is left two casts later", () => {
+    const state = after([LONG, LONG], [{ a: TRIPLE, at: -1 }]);
+    expect(up(state, "triple")).toBe(1);
+    expect(play([LONG, LONG], [{ a: TRIPLE, at: -1 }]).placed.slice(1).map((p) => p.cast)).toEqual([0, 0]);
+    // a variant that names it spends it once, not twice
+    expect(up(after([GRAND], [{ a: TRIPLE, at: -1 }]), "triple")).toBe(2);
+    expect(play([GRAND], [{ a: TRIPLE, at: -1 }]).placed[1]).toMatchObject({ cast: 0, potency: 500 });
+  });
+
+  it("leaves it alone for a spell that takes no cast time, and for a weaponskill", () => {
+    const instant = play([QUICK, LONG], [{ a: SWIFT, at: -1 }]);
+    expect(instant.placed.map((p) => p.cast)).toEqual([0, 0, 0]);
+    expect(instant.spans.find((s) => s.status === index("swift")).to).toBeCloseTo(2.5, 6);
+    const strike = play([STRIKE], [{ a: SWIFT, at: -1 }]);
+    expect(strike.placed[1].cast).toBeCloseTo(cast(1.5), 6);
+    expect(up(after([STRIKE], [{ a: SWIFT, at: -1 }]), "swift")).toBe(1);
+  });
+
+  it("makes only the spells of its list instant, and leaves the others' casts alone", () => {
+    const result = play([LONG, SHORT], [{ a: ACCEL, at: -1 }]);
+    expect(result.placed[1].cast).toBeCloseTo(cast(3), 6);
+    expect(result.placed[2].cast).toBe(0);
+    expect(up(after([LONG], [{ a: ACCEL, at: -1 }]), "accel")).toBe(1);
+    expect(up(after([LONG, SHORT], [{ a: ACCEL, at: -1 }]), "accel")).toBe(0);
+  });
+
+  it("spends the first of the job's list when two are up, and keeps the other", () => {
+    // Triple is granted first; Swift is first in the list
+    const state = after([LONG], [{ a: TRIPLE, at: -2 }, { a: SWIFT, at: -1 }]);
+    expect(up(state, "swift")).toBe(0);
+    expect(up(state, "triple")).toBe(3);
+  });
+
+  it("refuses a list that names an action the model does not have", () => {
+    const wrong: JobDef = { ...def, statuses: def.statuses.map((s) => (s.id === "accel" ? { ...s, swift: [999] } : s)) };
+    expect(() => compileJob(wrong, data, [])).toThrow('C: no action 999 for status "accel" to make instant');
+  });
+
+  it("grants a status with the stacks the grant names, not its own", () => {
+    expect(after([QUICK, ICE3]).stacks[index("ice")]).toBe(3);
+    expect(after([QUICK, ICE1]).stacks[index("ice")]).toBe(1);
+    expect(job.actions.find((a) => a.id === ICE1).grant[0].stacks).toBe(1);
+    // with none it is not granted
+    expect(up(after([QUICK, ICE0]), "ice")).toBe(0);
+  });
+
+  it("keeps a hidden status as any other", () => {
+    const result = play([QUICK, ICE3, QUICK]);
+    expect(result.spans.filter((s) => s.status === index("mark")).map((s) => s.from)).toEqual([0.5]);
+  });
+
+  it("makes no auto-attacks when their potency is 0, and makes them when it is not", () => {
+    expect(play([QUICK, QUICK, QUICK, QUICK]).events.filter((e) => e.kind === "auto")).toEqual([]);
+    const melee = compileJob({ ...def, autoAttack: { potency: 90, delay: 3 } }, data, []);
+    const autos = simulate(melee, rotationOf(melee, [QUICK, QUICK, QUICK, QUICK])).events.filter((e) => e.kind === "auto");
+    expect(autos.map((e) => e.at)).toEqual([0, 3, 6, 9]);
+    expect(autos.every((e) => e.potency === 90 && e.damage > 0)).toBe(true);
+  });
+});
+
+/**
+ * The pieces of the engine a Pictomancer brought, on a small job of their own: haste for some
+ * actions only (Inspiration), a status its last stack spent grants (Rainbow Bright), a global
+ * cooldown nothing shortens (a Motif's), and another global cooldown under a status (Rainbow Drip).
+ */
+describe("rotation simulation of a painter's pieces", () => {
+  const HASTED = 1, PLAIN = 2, INSPIRE = 3, MOTIF = 4, DRIP = 5, QUICKEN = 6, END = 7;
+  const raw = (id: number, kind: string, group: number, recast: number, cast = 0): RawAction => ({
+    id, name: { en: `A${id}`, de: `A${id}`, fr: `A${id}`, ja: `A${id}`, cn: `A${id}` }, level: 1, kind, recast, cast, comboFrom: 0,
+    group, group2: 0, charges: 0, player: true, preservesCombo: true, role: false, description: "",
+  });
+  const data: RawJob = {
+    job: "P",
+    version: "",
+    actions: [
+      raw(HASTED, "Spell", 58, 2.5, 1.5), raw(PLAIN, "Spell", 58, 2.5, 1.5), raw(INSPIRE, "Ability", 10, 1), raw(MOTIF, "Spell", 58, 4, 3),
+      raw(DRIP, "Spell", 58, 6, 4), raw(QUICKEN, "Ability", 11, 1), raw(END, "Ability", 12, 1),
+    ],
+    statuses: [950, 951, 952, 953].map((id) => ({ id, name: { en: `S${id}`, de: "s", fr: "s", ja: "s", cn: "s" }, maxStacks: 0 })),
+  };
+  const def: JobDef = {
+    job: "P", mainStat: "Intelligence", role: "other", melee: false, jobMod: 115, trait: 1.3, autoAttack: { potency: 0, delay: 3 }, speed: "sps",
+    defaultStats: { weaponDamage: 150, mainStat: 5000, determination: 2000, criticalHit: 2000, directHit: 1000, speed: 420, tenacity: 420 },
+    icons: "P", roleIcons: "P",
+    resources: [],
+    statuses: [
+      { id: "inspired", raw: 950, duration: 30, stacks: 5, haste: 25, hasteFor: [HASTED, MOTIF], emptied: "bright", group: "g" },
+      { id: "bright", raw: 951, duration: 30 },
+      { id: "quick", raw: 952, duration: 30, haste: 20 },
+      { id: "other", raw: 953, duration: 30, group: "g" },
+    ],
+    actions: [
+      { id: HASTED, potency: 300, consume: ["inspired"] },
+      { id: PLAIN, potency: 300 },
+      { id: INSPIRE, grant: [{ status: "inspired" }] },
+      { id: MOTIF, fixedGlobal: true, instantBefore: true },
+      { id: DRIP, potency: 1000, when: [{ status: "bright", instant: true, global: 2.5 }] },
+      { id: QUICKEN, grant: [{ status: "quick" }] },
+      { id: END, grant: [{ status: "other" }] },
+    ],
+  };
+  const job = compileJob(def, data, []);
+  const index = (id: string) => job.statuses.findIndex((s) => s.id === id);
+  const docOf = (steps: number[], prepull: RotationDoc["prepull"] = [], speed = 420): RotationDoc => {
+    const doc = { ...rotationOf(job, steps), prepull };
+    doc.settings = { ...doc.settings, stats: { ...doc.settings.stats, speed } };
+    return doc;
+  };
+  const play = (steps: number[], prepull: RotationDoc["prepull"] = [], speed = 420): SimResult => simulate(job, docOf(steps, prepull, speed));
+  const time = (seconds: number, haste = 0, speed = 420) => {
+    const doc = docOf([], [], speed);
+    return scaledTime(buildConfig(job, doc.settings), seconds, haste);
+  };
+  const spans = (result: SimResult, id: string) => result.spans.filter((s) => s.status === index(id));
+  const inspired = [{ a: INSPIRE, at: -1 }];
+
+  it("hastes only the actions of its list, their cast and their global cooldown", () => {
+    const result = play([HASTED, PLAIN, HASTED], inspired);
+    expect(result.errors).toBe(0);
+    const [, hasted, plain, again] = result.placed;
+    expect(hasted.cast).toBeCloseTo(time(1.5, 25), 6);
+    expect(plain.at - hasted.at).toBeCloseTo(time(2.5, 25), 6);
+    expect(plain.cast).toBeCloseTo(time(1.5), 6);
+    expect(again.at - plain.at).toBeCloseTo(time(2.5), 6);
+    expect(time(2.5, 25)).toBeLessThan(time(2.5));
+    // a status that hastes everything still hastes everything
+    const quick = play([PLAIN, PLAIN], [{ a: QUICKEN, at: -1 }]);
+    expect(quick.placed[2].at - quick.placed[1].at).toBeCloseTo(time(2.5, 20), 6);
+  });
+
+  it("leaves the auto-attacks alone", () => {
+    const melee = compileJob({ ...def, autoAttack: { potency: 90, delay: 3 } }, data, []);
+    const doc = { ...rotationOf(melee, [PLAIN, PLAIN, PLAIN, PLAIN]), prepull: inspired };
+    expect(simulate(melee, doc).events.filter((e) => e.kind === "auto").map((e) => e.at)).toEqual([0, 3, 6, 9]);
+  });
+
+  it("refuses a list that names an action the model does not have", () => {
+    const wrong: JobDef = { ...def, statuses: def.statuses.map((s) => (s.id === "inspired" ? { ...s, hasteFor: [999] } : s)) };
+    expect(() => compileJob(wrong, data, [])).toThrow('P: no action 999 for status "inspired" to haste');
+  });
+
+  it("grants a status at once when an action spends the last stack", () => {
+    const fifth = play([HASTED, HASTED, HASTED, HASTED, HASTED, PLAIN], inspired);
+    expect(spans(fifth, "inspired").map((s) => s.to)).toEqual([fifth.placed[5].at]);
+    expect(spans(fifth, "bright").map((s) => s.from)).toEqual([fifth.placed[5].at]);
+    // four are not enough
+    expect(spans(play([HASTED, HASTED, HASTED, HASTED, PLAIN], inspired), "bright")).toEqual([]);
+  });
+
+  it("does not grant it when the status runs out, nor when something else ends it", () => {
+    const late = play([...Array(13).fill(PLAIN), HASTED], inspired);
+    expect(late.placed[14].at).toBeGreaterThan(29);
+    expect(spans(late, "bright")).toEqual([]);
+    const ended = play([HASTED, HASTED, HASTED, HASTED, END, HASTED], inspired);
+    expect(spans(ended, "inspired")[0].to).toBeCloseTo(ended.placed[5].at, 6);
+    expect(spans(ended, "bright")).toEqual([]);
+  });
+
+  it("starts another global cooldown under a status, and spends it", () => {
+    const steps = [HASTED, HASTED, HASTED, HASTED, HASTED, DRIP, DRIP, PLAIN];
+    const result = play(steps, inspired);
+    expect(result.errors).toBe(0);
+    const [first, second, after] = result.placed.slice(6);
+    expect(first.cast).toBe(0);
+    expect(second.at - first.at).toBeCloseTo(time(2.5), 6);
+    // the second has no Rainbow Bright left: its cast and its own global cooldown
+    expect(second.cast).toBeCloseTo(time(4), 6);
+    expect(after.at - second.at).toBeCloseTo(time(6), 6);
+    expect(spans(result, "bright").map((s) => s.to)).toEqual([first.at]);
+  });
+
+  it("starts a global cooldown that neither speed nor haste shortens, and shortens its cast", () => {
+    const fast = 2000;
+    expect(time(4, 0, fast)).toBeLessThan(4);
+    const motif = play([PLAIN, MOTIF, PLAIN], [], fast);
+    expect(motif.placed[2].at - motif.placed[1].at).toBeCloseTo(4, 6);
+    expect(motif.placed[1].cast).toBeCloseTo(time(3, 0, fast), 6);
+    // haste for every action, or for this one (its cast only)
+    const quick = play([MOTIF, PLAIN], [{ a: QUICKEN, at: -1 }]);
+    expect(quick.placed[2].at - quick.placed[1].at).toBeCloseTo(4, 6);
+    expect(quick.placed[1].cast).toBeCloseTo(time(3, 20), 6);
+    const hasted = play([MOTIF, PLAIN], inspired);
+    expect(hasted.placed[2].at - hasted.placed[1].at).toBeCloseTo(4, 6);
+    expect(hasted.placed[1].cast).toBeCloseTo(time(3, 25), 6);
+    // before the pull it takes no cast, and still its 4 s
+    const before = play([PLAIN], [{ a: MOTIF, at: -4 }]);
+    expect(before.placed[0]).toMatchObject({ ok: true, cast: 0 });
+    expect(before.placed[1].at).toBeCloseTo(0, 6);
+  });
+});
+
+/**
+ * The pieces of the engine a Red Mage brought, on a small job of its own: a status a spell with a
+ * cast time grants (Dualcast) that only a weaponskill ends, a grant by chance made sure by the
+ * status that made the cast instant or by a gauge under another, an ability that ends every combo,
+ * and a status that raises magic damage only.
+ */
+describe("rotation simulation of a red mage's pieces", () => {
+  const LONG = 1, SHORT = 2, QUICK = 3, FIN = 4, STRIKE = 5, NEXT = 6, ACCEL = 7, SWIFT = 8, MANA = 9, BUFF = 10, PHYS = 11, MAG = 12, WHITE = 13;
+  const raw = (id: number, kind: string, group: number, recast: number, cast = 0, comboFrom = 0): RawAction => ({
+    id, name: { en: `A${id}`, de: `A${id}`, fr: `A${id}`, ja: `A${id}`, cn: `A${id}` }, level: 1, kind, recast, cast, comboFrom,
+    group, group2: 0, charges: 0, player: true, preservesCombo: false, role: false, description: "",
+  });
+  const data: RawJob = {
+    job: "R",
+    version: "",
+    actions: [
+      raw(LONG, "Spell", 58, 2.5, 5), raw(SHORT, "Spell", 58, 2.5, 2), raw(QUICK, "Spell", 58, 2.5), raw(FIN, "Spell", 58, 2.5),
+      raw(STRIKE, "Weaponskill", 58, 2.5), raw(NEXT, "Weaponskill", 58, 2.5, 0, STRIKE), raw(ACCEL, "Ability", 10, 1), raw(SWIFT, "Ability", 11, 1),
+      raw(MANA, "Ability", 12, 1), raw(BUFF, "Ability", 13, 1), raw(PHYS, "Ability", 14, 1), raw(MAG, "Ability", 15, 1), raw(WHITE, "Ability", 16, 1),
+    ],
+    statuses: [960, 961, 962, 963, 964].map((id) => ({ id, name: { en: `S${id}`, de: "s", fr: "s", ja: "s", cn: "s" }, maxStacks: 0 })),
+  };
+  const name = (en: string) => ({ en, de: en, fr: en, ja: en, cn: en });
+  const def: JobDef = {
+    job: "R", mainStat: "Intelligence", role: "other", melee: false, jobMod: 115, trait: 1.3, autoAttack: { potency: 0, delay: 3 }, speed: "sps",
+    defaultStats: { weaponDamage: 150, mainStat: 5000, determination: 2000, criticalHit: 2000, directHit: 1000, speed: 420, tenacity: 420 },
+    icons: "R", roleIcons: "R",
+    resources: [
+      { id: "black", name: name("black"), max: 100, start: 0 },
+      { id: "white", name: name("white"), max: 100, start: 0 },
+    ],
+    statuses: [
+      // of several up, the first is spent: Acceleration, then Dualcast, then Swiftcast
+      { id: "accel", raw: 960, duration: 20, swift: [LONG] },
+      { id: "dual", raw: 961, duration: 15, swift: true, afterCast: true, endsOnGcd: "weaponskill" },
+      { id: "swift", raw: 962, duration: 10, swift: true },
+      { id: "ready", raw: 963, duration: 30 },
+      { id: "emb", raw: 964, duration: 20, damage: 1.1, magicOnly: true },
+    ],
+    actions: [
+      { id: LONG, potency: 400, gain: [{ resource: "black", amount: 6 }], grant: [{ status: "ready", chance: 0.5, sureWith: "accel" }] },
+      { id: SHORT, potency: 300 },
+      { id: QUICK, potency: 500 },
+      { id: FIN, potency: 600, gain: [{ resource: "black", amount: 20 }], grant: [{ status: "ready", chance: 0.2, chanceWhen: { less: "black", than: "white", chance: 1 } }] },
+      { id: STRIKE, potency: 200 },
+      { id: NEXT, potency: 100, combo: { potency: 400 } },
+      { id: ACCEL, grant: [{ status: "accel" }] },
+      { id: SWIFT, grant: [{ status: "swift" }] },
+      { id: MANA, endsCombos: true },
+      { id: BUFF, grant: [{ status: "emb" }] },
+      { id: PHYS, potency: 100, physical: true },
+      { id: MAG, potency: 100 },
+      { id: WHITE, gain: [{ resource: "white", amount: 10 }] },
+    ],
+  };
+  const job = compileJob(def, data, []);
+  const index = (id: string) => job.statuses.findIndex((s) => s.id === id);
+  const docOf = (steps: number[], prepull: RotationDoc["prepull"] = []): RotationDoc => ({ ...rotationOf(job, steps), prepull });
+  const play = (steps: number[], prepull: RotationDoc["prepull"] = []): SimResult => simulate(job, docOf(steps, prepull));
+  const after = (steps: number[], prepull: RotationDoc["prepull"] = []) => {
+    const doc = docOf(steps, prepull);
+    const sim = newSim(buildConfig(job, doc.settings));
+    run(sim, doc);
+    return sim.state;
+  };
+  const up = (state: ReturnType<typeof after>, id: string) => state.until[index(id)] > state.now;
+  const cast = (seconds: number) => scaledTime(buildConfig(job, emptyRotation(job).settings), seconds);
+  const casts = (result: SimResult) => result.placed.map((p) => +p.cast.toFixed(6));
+  const proc = job.procs.indexOf(`grant:ready`);
+
+  it("grants Dualcast with a spell that took a cast time, and makes the next spell instant with it", () => {
+    expect(casts(play([SHORT, LONG, LONG]))).toEqual([+cast(2).toFixed(6), 0, +cast(5).toFixed(6)]);
+    // the instant one grants none: the third is cast
+    expect(up(after([SHORT, LONG]), "dual")).toBe(false);
+    // a spell made instant by another status grants none either
+    expect(casts(play([SHORT, LONG], [{ a: SWIFT, at: -1 }]))).toEqual([0, 0, +cast(5).toFixed(6)]);
+    // before the pull a cast grants it as well, for the first spell of the fight
+    expect(casts(play([LONG], [{ a: SHORT, at: -3 }]))).toEqual([+cast(2).toFixed(6), 0]);
+  });
+
+  it("leaves Dualcast for a spell without a cast time, and ends it with a weaponskill", () => {
+    const quick = play([SHORT, QUICK, LONG]);
+    expect(casts(quick)).toEqual([+cast(2).toFixed(6), 0, 0]);
+    const strike = play([SHORT, STRIKE, LONG]);
+    expect(casts(strike)).toEqual([+cast(2).toFixed(6), 0, +cast(5).toFixed(6)]);
+    // (the last one, cast, grants it again)
+    expect(strike.spans.filter((s) => s.status === index("dual")).map((s) => +s.to.toFixed(6))[0]).toBe(+strike.placed[1].at.toFixed(6));
+  });
+
+  it("spends Acceleration before Dualcast, and Dualcast before Swiftcast", () => {
+    const accel = after([SHORT, LONG], [{ a: ACCEL, at: -1 }]);
+    expect([up(accel, "accel"), up(accel, "dual")]).toEqual([false, true]);
+    // (Swiftcast woven after an instant spell, with Dualcast up)
+    const swift = after([SHORT, QUICK, SWIFT, LONG]);
+    expect([up(swift, "dual"), up(swift, "swift")]).toEqual([false, true]);
+  });
+
+  it("makes a grant by chance sure, with no try, when the status it names made the cast instant", () => {
+    // without: every second one, by the counter
+    const plain = play([LONG, LONG]);
+    expect(plain.spans.filter((s) => s.status === index("ready")).length).toBe(1);
+    expect(after([LONG]).procs[proc]).toBeCloseTo(0.5, 9);
+    // with Acceleration: at once, and the counter is left as it was
+    const sure = after([LONG], [{ a: ACCEL, at: -1 }]);
+    expect(up(sure, "ready")).toBe(true);
+    expect(sure.procs[proc]).toBe(0);
+    // Dualcast does not make it sure
+    const dual = after([SHORT, LONG]);
+    expect(up(dual, "ready")).toBe(false);
+    expect(dual.procs[proc]).toBeCloseTo(0.5, 9);
+  });
+
+  it("takes another chance while one gauge holds less than another, before the action's own gain", () => {
+    // 0 against 0: a fifth of a try
+    const even = after([FIN]);
+    expect(up(even, "ready")).toBe(false);
+    expect(even.procs[proc]).toBeCloseTo(0.2, 9);
+    // under the other: sure, and no try
+    const under = after([QUICK, WHITE, FIN]);
+    expect(up(under, "ready")).toBe(true);
+    expect(under.procs[proc]).toBe(0);
+    // the gauge before what the action gains: 20 Black after the first, 10 White, so the second takes its fifth
+    const over = after([QUICK, WHITE, FIN, FIN]);
+    expect(over.procs[proc]).toBeCloseTo(0.2, 9);
+  });
+
+  it("ends every combo in progress with an ability that says so", () => {
+    expect(play([STRIKE, NEXT]).placed[1]).toMatchObject({ comboed: true, potency: 400 });
+    expect(play([STRIKE, MANA, NEXT]).placed[2]).toMatchObject({ comboed: false, potency: 100 });
+  });
+
+  it("raises the damage of the job's magic and not that of its physical attacks", () => {
+    const result = play([QUICK, PHYS, BUFF, QUICK, PHYS, MAG, LONG]);
+    expect(result.errors).toBe(0);
+    const [quick, phys, , again, physAgain, mag, long] = result.placed;
+    expect(again.factor / quick.factor).toBeCloseTo(1.1, 6);
+    expect(physAgain.factor / phys.factor).toBeCloseTo(1, 6);
+    expect(mag.factor / phys.factor).toBeCloseTo(1.1, 6);
+    // a cast lands under it with it
+    expect(long.cast).toBeGreaterThan(0);
+    expect(long.factor / quick.factor).toBeCloseTo(1.1, 6);
+  });
+});
+
+/**
+ * The pieces of the engine a Black Mage brought, on a small job of its own: statuses that change
+ * the damage, the cast and the cost of the actions of an aspect by their stacks (Astral Fire and
+ * Umbral Ice), a gauge point spent in place of a doubled cost (an Umbral Heart), a cost that takes
+ * all the gauge has and one that leaves a share of it (Despair, Flare), a gain by the stacks of a
+ * status (the MP of an ice spell), a grant at a count of a status (the Paradox marker) and one that
+ * comes as the cast ends (Enochian).
+ */
+describe("rotation simulation of a black mage's pieces", () => {
+  const FIRE = 1, ICE = 2, HOT = 3, COLD = 4, ONE = 5, HEART = 6, ALL = 7, SHARE = 8, MARKED = 9, QUICK = 10, NOW = 11, CHECK = 12, FREEBIE = 13, GAIN = 14;
+  const raw = (id: number, kind: string, group: number, recast: number, cast = 0): RawAction => ({
+    id, name: { en: `A${id}`, de: `A${id}`, fr: `A${id}`, ja: `A${id}`, cn: `A${id}` }, level: 1, kind, recast, cast, comboFrom: 0,
+    group, group2: 0, charges: 0, player: true, preservesCombo: true, role: false, description: "",
+  });
+  const data: RawJob = {
+    job: "B",
+    version: "",
+    actions: [
+      raw(FIRE, "Spell", 58, 2.5, 2), raw(ICE, "Spell", 58, 2.5, 3), raw(HOT, "Ability", 10, 1), raw(COLD, "Ability", 11, 1), raw(ONE, "Ability", 12, 1),
+      raw(HEART, "Ability", 13, 1), raw(ALL, "Spell", 58, 2.5), raw(SHARE, "Spell", 58, 2.5), raw(MARKED, "Spell", 58, 2.5, 2), raw(QUICK, "Spell", 58, 2.5),
+      raw(NOW, "Spell", 58, 2.5), raw(CHECK, "Ability", 14, 1), raw(FREEBIE, "Ability", 15, 1), raw(GAIN, "Ability", 16, 1),
+    ],
+    statuses: [970, 971, 972, 973, 974].map((id) => ({ id, name: { en: `S${id}`, de: "s", fr: "s", ja: "s", cn: "s" }, maxStacks: 0 })),
+  };
+  const name = (en: string) => ({ en, de: en, fr: en, ja: en, cn: en });
+  const def: JobDef = {
+    job: "B", mainStat: "Intelligence", role: "other", melee: false, jobMod: 115, trait: 1.3, autoAttack: { potency: 0, delay: 3 }, speed: "sps",
+    defaultStats: { weaponDamage: 150, mainStat: 5000, determination: 2000, criticalHit: 2000, directHit: 1000, speed: 420, tenacity: 420 },
+    icons: "B", roleIcons: "B",
+    resources: [
+      { id: "mp", name: name("mp"), max: 1000, start: 1000 },
+      { id: "spare", name: name("spare"), max: 3, start: 0 },
+    ],
+    statuses: [
+      {
+        id: "hot", raw: 970, duration: 0, stacks: 3, strength: true, group: "element",
+        aspects: {
+          fire: { damage: [1.1, 1.2, 1.5], cost: { resource: "mp", factor: [2, 2, 2], spare: "spare" } },
+          ice: { damage: [0.9, 0.8, 0.5], cast: [1, 1, 0.5], cost: { resource: "mp", factor: [0, 0, 0] } },
+        },
+      },
+      { id: "cold", raw: 971, duration: 0, stacks: 3, strength: true, group: "element", aspects: { ice: { cost: { resource: "mp", factor: [0, 0, 0] } } } },
+      { id: "mark", raw: 972, duration: 0, damage: 1.2 },
+      { id: "check", raw: 973, duration: 0 },
+      { id: "freebie", raw: 974, duration: 30 },
+    ],
+    actions: [
+      { id: FIRE, aspect: "fire", potency: 200, cost: [{ resource: "mp", amount: 100 }], when: [{ status: "freebie", free: true }] },
+      {
+        id: ICE, aspect: "ice", potency: 200, cost: [{ resource: "mp", amount: 100 }], grant: [{ status: "cold" }],
+        gain: [{ resource: "mp", amount: 0, byStacks: { status: "cold", amount: [100, 200, 1000] } }],
+      },
+      { id: HOT, grant: [{ status: "hot" }] },
+      { id: COLD, grant: [{ status: "cold" }] },
+      { id: ONE, grant: [{ status: "hot", stacks: 1 }, { status: "cold", stacks: 1, whenStatus: "check" }] },
+      { id: HEART, gain: [{ resource: "spare", amount: 1 }] },
+      { id: ALL, aspect: "fire", potency: 100, cost: [{ resource: "mp", amount: 100, takesAll: true }] },
+      { id: SHARE, aspect: "fire", potency: 100, cost: [{ resource: "mp", amount: 100, takesAll: true, leaves: { with: "spare", share: 1 / 3 } }] },
+      { id: MARKED, potency: 100, grant: [{ status: "mark", landed: true }] },
+      { id: QUICK, potency: 100 },
+      { id: NOW, potency: 100, grant: [{ status: "mark", landed: true }] },
+      { id: CHECK, grant: [{ status: "check", whenStatus: "hot", whenStacks: 3 }] },
+      { id: FREEBIE, grant: [{ status: "freebie" }] },
+      { id: GAIN, gain: [{ resource: "mp", amount: 150 }] },
+    ],
+  };
+  const job = compileJob(def, data, []);
+  const index = (id: string) => job.statuses.findIndex((s) => s.id === id);
+  const docOf = (steps: number[], prepull: RotationDoc["prepull"] = []): RotationDoc => ({ ...rotationOf(job, steps), prepull });
+  const play = (steps: number[], prepull: RotationDoc["prepull"] = []): SimResult => simulate(job, docOf(steps, prepull));
+  const after = (steps: number[], prepull: RotationDoc["prepull"] = []) => {
+    const doc = docOf(steps, prepull);
+    const sim = newSim(buildConfig(job, doc.settings));
+    run(sim, doc);
+    return sim.state;
+  };
+  const up = (state: ReturnType<typeof after>, id: string) => state.until[index(id)] > state.now;
+  const cast = (seconds: number) => scaledTime(buildConfig(job, emptyRotation(job).settings), seconds);
+  /** The last step played. (A rotation starts with a spell: an ability before the first one has no room.) */
+  const last = (result: SimResult) => result.placed[result.placed.length - 1];
+  const [MP, SPARE] = [0, 1];
+
+  it("changes the damage, the cast and the cost of an action of an aspect by the stacks of the status up as it is used", () => {
+    const plain = play([FIRE]);
+    expect(plain.placed[0].cast).toBeCloseTo(cast(2), 6);
+    expect(after([FIRE]).res[MP]).toBe(900);
+    // three stacks: half as much again, at double the cost; one stack: a tenth more
+    const hot = play([QUICK, HOT, FIRE]);
+    expect(last(hot).factor / plain.placed[0].factor).toBeCloseTo(1.5, 6);
+    expect(after([QUICK, HOT, FIRE]).res[MP]).toBe(800);
+    expect(last(play([QUICK, ONE, FIRE])).factor / plain.placed[0].factor).toBeCloseTo(1.1, 6);
+    // the other aspect under it: half the cast, half the damage, nothing to pay
+    const ice = play([QUICK, HOT, ICE]);
+    expect(last(ice).cast).toBeCloseTo(cast(1.5), 6);
+    expect(last(ice).factor / plain.placed[0].factor).toBeCloseTo(0.5, 6);
+    expect(after([QUICK, HOT, ICE]).res[MP]).toBe(1000);
+    // an action of no aspect, or under none, is as it was
+    expect(last(play([QUICK, HOT, QUICK])).factor).toBeCloseTo(play([QUICK]).placed[0].factor, 6);
+    expect(job.byId.get(QUICK).aspect).toBeUndefined();
+  });
+
+  it("takes the factors before the action's own grants, and a cast's hit carries them", () => {
+    // ICE ends the status that halves it: it is still halved, and its hit, which lands after, too
+    const ice = play([QUICK, HOT, ICE]);
+    expect(ice.events[1].at).toBeCloseTo(ice.placed[2].at + cast(1.5), 6);
+    expect(up(after([QUICK, HOT, ICE]), "hot")).toBe(false);
+    expect(ice.placed[2].factor).toBeCloseTo(play([ICE]).placed[0].factor * 0.5, 6);
+  });
+
+  it("spends a spare point in place of the doubling, and nothing when a variant makes the use free", () => {
+    const spared = after([QUICK, HOT, HEART, FIRE]);
+    expect([spared.res[MP], spared.res[SPARE]]).toEqual([900, 0]);
+    const free = after([QUICK, HOT, HEART, QUICK, FREEBIE, FIRE]);
+    expect([free.res[MP], free.res[SPARE]]).toEqual([1000, 1]);
+    // without enough for the doubled cost the action cannot be used, with a spare point it can
+    expect(play([ALL, GAIN, HOT, FIRE]).placed[3].error).toEqual({ code: "resource", resource: MP, amount: 200, has: 150 });
+    expect(play([ALL, GAIN, HOT, QUICK, HEART, FIRE]).errors).toBe(0);
+  });
+
+  it("takes all the gauge has, at least its amount, and is neither doubled nor spared", () => {
+    expect(after([ALL]).res[MP]).toBe(0);
+    expect(play([ALL, ALL]).placed[1].error).toEqual({ code: "resource", resource: MP, amount: 100, has: 0 });
+    // 150 under the doubling status: enough, all of it, and the spare point is left
+    const doubled = after([ALL, GAIN, HOT, QUICK, HEART, ALL]);
+    expect([doubled.res[MP], doubled.res[SPARE]]).toEqual([0, 1]);
+  });
+
+  it("leaves a share of the gauge when the other one holds something, and empties that one", () => {
+    // 1000 - 2 * floor(1000 / 3)
+    const shared = after([QUICK, HEART, HEART, SHARE]);
+    expect([shared.res[MP], shared.res[SPARE]]).toEqual([334, 0]);
+    expect(after([SHARE]).res[MP]).toBe(0);
+    expect(() => compileJob({ ...def, actions: [...def.actions.filter((a) => a.id !== SHARE), { id: SHARE, cost: [{ resource: "mp", amount: 1, leaves: { with: "spare", share: 0.5 } }] }] }, data, [])).toThrow(
+      "a cost that leaves a share takes all"
+    );
+  });
+
+  it("gains by the stacks of a status before the action's own grants, and nothing without it", () => {
+    expect(after([ALL, ICE]).res[MP]).toBe(0);
+    // three stacks, then one (ONE grants one of it after CHECK), though ICE grants three itself
+    expect(after([ALL, COLD, ICE]).res[MP]).toBe(1000);
+    expect(after([ALL, HOT, CHECK, QUICK, ONE, ICE]).res[MP]).toBe(100);
+    expect(after([ALL, HOT, CHECK, QUICK, ONE, ICE]).stacks[index("cold")]).toBe(3);
+  });
+
+  it("grants only at the count of the status it names", () => {
+    expect(up(after([QUICK, HOT, CHECK]), "check")).toBe(true);
+    expect(up(after([QUICK, ONE, CHECK]), "check")).toBe(false);
+    expect(up(after([QUICK, CHECK]), "check")).toBe(false);
+    expect(() => compileJob({ ...def, actions: [...def.actions, { id: 99, grant: [{ status: "check", whenStacks: 3 }] }] }, data, [])).toThrow(
+      "a grant by the stacks of a status names the status"
+    );
+  });
+
+  it("grants as the cast ends, after its own hit, and at once without a cast", () => {
+    const marked = play([MARKED, QUICK]);
+    const plain = play([QUICK]).placed[0].factor;
+    expect(marked.placed[0].factor).toBeCloseTo(plain, 6);
+    expect(marked.placed[1].factor).toBeCloseTo(plain * 1.2, 6);
+    expect(marked.spans.find((s) => s.status === index("mark")).from).toBeCloseTo(cast(2), 6);
+    expect(play([NOW]).spans.find((s) => s.status === index("mark")).from).toBe(0);
+    // before the pull: the cast's own hit is not raised, the first action at the pull is
+    const before = play([QUICK], [{ a: MARKED, at: -2.1 }]);
+    expect(before.placed[0].factor).toBeCloseTo(plain, 6);
+    expect(before.placed[1].factor).toBeCloseTo(plain * 1.2, 6);
   });
 });

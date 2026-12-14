@@ -1,4 +1,16 @@
-import { ActionSpec, RotationStats } from "../model";
+import { ActionSpec, ResourceDef, RotationStats, StatusDef } from "../model";
+
+/**
+ * MP: 10,000 at most, full at the start, 200 back every 3 s in a fight and 600 before the pull
+ * (the community's figures, xivgear.app). A Dark Knight's and every caster's.
+ */
+export const CASTER_MP: ResourceDef = {
+  id: "mp",
+  name: { en: "MP", de: "MP", fr: "PM", ja: "MP", cn: "魔力" },
+  max: 10000,
+  start: 10000,
+  regen: { every: 3, amount: 200, before: 600 },
+};
 
 /** The role actions of a tank: each takes a weave slot and its own recast, nothing else. */
 export const TANK_ROLE_ACTIONS: ActionSpec[] = [
@@ -32,6 +44,34 @@ export const RANGED_ROLE_ACTIONS: ActionSpec[] = [
 ];
 
 /**
+ * The role actions of a caster: Black Mage, Summoner, Red Mage and Pictomancer. Swiftcast is the
+ * one Fill may use freely: its recast is 40 s by the trait Enhanced Swiftcast (level 94; the game
+ * data has 60), and it grants `SWIFTCAST`. Lucid Dreaming grants `LUCID_DREAMING`, which gives MP
+ * back; Fill uses it by the job's `refill` rule. Each caster puts both statuses in its own list.
+ */
+export const CASTER_ROLE_ACTIONS: ActionSpec[] = [
+  { id: 7560, utility: true }, // Addle
+  { id: 7562, grant: [{ status: "lucidDreaming" }] }, // Lucid Dreaming
+  { id: 7559, utility: true }, // Surecast
+  { id: 25880, utility: true, cost: [{ resource: "mp", amount: 800 }] }, // Sleep: its MP as the game data has it
+  { id: 7561, recast: 40, grant: [{ status: "swiftcast" }] }, // Swiftcast
+];
+
+/**
+ * Swiftcast: "Next spell is cast immediately. Duration: 10s". A caster puts it in its list of
+ * statuses where its order of spending needs it: of several that make a spell instant, the first
+ * in the list is spent.
+ */
+export const SWIFTCAST: StatusDef = { id: "swiftcast", raw: 167, duration: 10, swift: true };
+
+/**
+ * Lucid Dreaming: "Gradually restores own MP. Potency: 55. Duration: 21s". A potency of 55 is
+ * taken as 550 MP a tick, a tick every 3 s, seven in all: the community's figure, not the
+ * tooltip's. A caster that has it puts it in its list of statuses, with `CASTER_MP` as "mp".
+ */
+export const LUCID_DREAMING: StatusDef = { id: "lucidDreaming", raw: 1204, duration: 21, tick: { every: 3, gain: [{ resource: "mp", amount: 550 }] } };
+
+/**
  * About what the item level 790 tank gear of patch 7.4 gives without materia (weapon 795).
  * `baseStrength`: 440 times the job's modifier, which is part of the strength of the character window.
  */
@@ -53,5 +93,15 @@ export function meleeStats(baseStat: number): RotationStats {
  * modifier of its main stat.
  */
 export function rangedStats(baseStat: number): RotationStats {
+  return { weaponDamage: 158, mainStat: 6008 + baseStat, determination: 2080, criticalHit: 3150, directHit: 1015, speed: 420, tenacity: 420 };
+}
+
+/**
+ * The same for a caster, and the same approximation: casting gear has the main stat of the
+ * others' gear, and direct hit where a tank's has tenacity. `speed` is spell speed. The weapon:
+ * the magic damage of an item level 795 caster's weapon, 158. `baseStat`: 440 times the job's
+ * modifier of its main stat.
+ */
+export function casterStats(baseStat: number): RotationStats {
   return { weaponDamage: 158, mainStat: 6008 + baseStat, determination: 2080, criticalHit: 3150, directHit: 1015, speed: 420, tenacity: 420 };
 }

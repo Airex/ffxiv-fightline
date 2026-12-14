@@ -68,6 +68,74 @@
     "recast": 270
   },
   {
+    "id": 49237,
+    "name": {
+      "en": "Grade 4 Gemdraught of Intelligence",
+      "de": "Juwelenremedium der Intelligenz IV",
+      "fr": "Philtre prodigieux d'in­tel­li­gence IV",
+      "ja": "知力の宝薬G4",
+      "cn": "Grade 4 Gemdraught of Intelligence"
+    },
+    "stat": "Intelligence",
+    "itemLevel": 770,
+    "status": 49,
+    "duration": 30,
+    "percent": 10,
+    "max": 541,
+    "recast": 270
+  },
+  {
+    "id": 45998,
+    "name": {
+      "en": "Grade 3 Gemdraught of Intelligence",
+      "de": "Juwelenremedium der Intelligenz III",
+      "fr": "Philtre prodigieux d'in­tel­li­gence III",
+      "ja": "知力の宝薬G3",
+      "cn": "Grade 3 Gemdraught of Intelligence"
+    },
+    "stat": "Intelligence",
+    "itemLevel": 740,
+    "status": 49,
+    "duration": 30,
+    "percent": 10,
+    "max": 461,
+    "recast": 270
+  },
+  {
+    "id": 44165,
+    "name": {
+      "en": "Grade 2 Gemdraught of Intelligence",
+      "de": "Juwelenremedium der Intelligenz II",
+      "fr": "Philtre prodigieux d'in­tel­li­gence II",
+      "ja": "知力の宝薬G2",
+      "cn": "Grade 2 Gemdraught of Intelligence"
+    },
+    "stat": "Intelligence",
+    "itemLevel": 710,
+    "status": 49,
+    "duration": 30,
+    "percent": 10,
+    "max": 392,
+    "recast": 270
+  },
+  {
+    "id": 44160,
+    "name": {
+      "en": "Grade 1 Gemdraught of Intelligence",
+      "de": "Juwelenremedium der Intelligenz I",
+      "fr": "Philtre prodigieux d'in­tel­li­gence I",
+      "ja": "知力の宝薬",
+      "cn": "Grade 1 Gemdraught of Intelligence"
+    },
+    "stat": "Intelligence",
+    "itemLevel": 690,
+    "status": 49,
+    "duration": 30,
+    "percent": 10,
+    "max": 351,
+    "recast": 270
+  },
+  {
     "id": 49234,
     "name": {
       "en": "Grade 4 Gemdraught of Strength",

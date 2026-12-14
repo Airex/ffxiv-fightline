@@ -21,6 +21,11 @@ export interface RawAction {
   /** Seconds. 2.5 for an action on the global cooldown. */
   recast: number;
   cast: number;
+  /**
+   * What it costs in MP, as the game data has it: before what statuses make of it (Paradox under
+   * Umbral Ice costs none), and the least for one that takes all MP (Despair). Absent for none.
+   */
+  mp?: number;
   /** The action it continues a combo from, 0 for none. */
   comboFrom: number;
   /** Actions with the same group share a recast. 58 is the global cooldown. */
@@ -104,10 +109,17 @@ export interface ResourceDef {
    * `max` is then the most it holds under any of them.
    */
   under?: { status: string; max: number }[];
+  /**
+   * What a point of it is worth to a search, in potency, in place of what the rule for gauges would
+   * find: for a gauge every spell of the job pays, so that no action says what it is worth (a Black
+   * Mage's MP, and the Umbral Hearts that save it).
+   */
+  worth?: number;
 }
 
 export interface Gain {
   resource: string;
+  /** What it gives; 0 with `byStacks`, which says it then. */
   amount: number;
   /** Only when one of these statuses was up as the action was used. */
   whenStatus?: string | string[];
@@ -115,6 +127,24 @@ export interface Gain {
   onCritical?: boolean;
   /** Its chance, from 0 to 1, as a whole gain at the average rate: see `Grant.chance`. */
   chance?: number;
+  /**
+   * What it gives by the stacks this status has as the action is used, from one, before the
+   * action's own grants; nothing when the status is not up. The MP an ice spell restores under
+   * Umbral Ice: 2,500, 5,000 and 10,000 for one, two and three stacks.
+   */
+  byStacks?: { status: string; amount: number[] };
+}
+
+/**
+ * What a status makes of the job's actions of one aspect (`ActionSpec.aspect`), each table by its
+ * stacks from one: `damage` multiplies what they deal, `cast` their cast time, `cost` what they cost
+ * in the gauge `resource` (2 doubles it, 0 waives it). `spare`: a gauge whose point, when it holds
+ * one, is spent instead, and the cost stays as it was (an Umbral Heart under Astral Fire).
+ */
+export interface AspectRule {
+  damage?: number[];
+  cast?: number[];
+  cost?: { resource: string; factor: number[]; spare?: string };
 }
 
 export interface StatusDef {
@@ -140,9 +170,11 @@ export interface StatusDef {
   potion?: boolean;
   /**
    * It ends when the next weaponskill or spell is used: Ready to Rip. "combo": only when one
-   * that is part of a combo is (Raiju Ready and a Ninja's melee weaponskills).
+   * that is part of a combo is (Raiju Ready and a Ninja's melee weaponskills). "weaponskill": only
+   * when a weaponskill is, and a spell leaves it. Dualcast: a spell with a cast time spends it
+   * (`swift`), one without leaves it, a weaponskill ends it.
    */
-  endsOnGcd?: boolean | "combo";
+  endsOnGcd?: boolean | "combo" | "weaponskill";
   /** Granted a stack at a time: with all its stacks it turns into this status. */
   full?: string;
   /** Added to the rates of critical and direct hits of the job's own actions: 0.1 is 10 points. */
@@ -150,6 +182,11 @@ export interface StatusDef {
   directHit?: number;
   /** Percent it shortens the global cooldown, cast times and the auto-attack delay by. */
   haste?: number;
+  /**
+   * With `haste`: the status shortens the cast time and the global cooldown of these actions only,
+   * and not the auto-attack delay. Inspiration, for Star Prism and the aetherhue spells.
+   */
+  hasteFor?: number[];
   /** Statuses of one group shut each other out: granting one ends the others (a Monk's forms). */
   group?: string;
   /**
@@ -207,6 +244,39 @@ export interface StatusDef {
    * gauge `stacksFrom`: this status, with that many stacks. Army's Paeon leaves Army's Ethos.
    */
   leaves?: { status: string; stacksFrom: string };
+  /**
+   * While it lasts the next spell that would take a cast time takes none, and spends it (one stack,
+   * or the status): Swiftcast, Triplecast, Dualcast. A list of action ids: only those spells
+   * (Acceleration). Of several that are up, the first in the job's list of statuses is spent.
+   */
+  swift?: true | number[];
+  /**
+   * The job gets it each time it uses a spell that took a cast time; not one that a `swift` status
+   * or a variant made instant. Dualcast. It is granted as the spell is used, after the spell's own
+   * cast was decided: the spell that grants it is never made instant by it.
+   */
+  afterCast?: boolean;
+  /**
+   * With `damage`: it raises only the damage of actions that are not marked `physical`. Embolden
+   * raises a Red Mage's own magic damage: not Fleche's.
+   */
+  magicOnly?: boolean;
+  /** Not shown on the track nor in any list: a mark the model keeps (which summon comes next). */
+  hidden?: boolean;
+  /**
+   * The status granted at once when an action spends its last stack (not when it runs out, nor
+   * when something else ends it): Hyperphantasia, whose fifth stack spent grants Rainbow Bright.
+   */
+  emptied?: string;
+  /**
+   * What it makes of the job's actions of an aspect (`ActionSpec.aspect`), by its stacks from one:
+   * Astral Fire and Umbral Ice. All of it is taken from what is up as the action is used, before the
+   * action's own grants (a Blizzard III cast under Astral Fire III deals 30% less, though it ends
+   * Astral Fire); the damage of a cast travels with its hit. A use a variant makes free pays nothing
+   * and spends no spare point, and a cost that takes all the gauge has (`Cost.takesAll`) is neither
+   * multiplied nor spared.
+   */
+  aspects?: { [aspect: string]: AspectRule };
 }
 
 export interface Requirement {
@@ -250,6 +320,14 @@ export interface Cost {
    * for what it took, from 1: Pitch Perfect, 100, 220 and 360 for one, two and three Repertoire.
    */
   byAmount?: number[];
+  /** It takes all the gauge has, at least `amount`, and changes nothing else: Despair, all the MP. */
+  takesAll?: boolean;
+  /**
+   * With `takesAll`: when the gauge `with` holds something, that gauge is emptied instead, and the
+   * cost leaves the first gauge what the community's rule leaves it, `mp - 2 * floor(mp / 3)` for a
+   * `share` of a third (xivgear.app). Flare with Umbral Hearts.
+   */
+  leaves?: { with: string; share: number };
 }
 
 /** Gauges an action empties together: a Samurai's Sen for Iaijutsu. */
@@ -290,6 +368,26 @@ export interface Grant {
   bySpend?: boolean;
   /** Only when this gauge held at least `amount` as the action was used: Blast Arrow Ready after Apex Arrow with 80 Soul Voice. */
   atLeast?: { resource: string; amount: number };
+  /** It is granted with this many stacks, not the count the status has of its own: Transpose, one of Umbral Ice. */
+  stacks?: number;
+  /**
+   * With `chance`: the grant is sure, and adds no try to the hidden counter, when this status made
+   * the action's cast instant. Verfire Ready from a Verthunder III cast with Acceleration.
+   */
+  sureWith?: string;
+  /**
+   * With `chance`: the chance is this one instead while the gauge `less` holds less than the gauge
+   * `than` as the action is used, before what it gains. A chance of 1 is sure and adds no try.
+   * Verflare's Verfire Ready, sure when Black Mana is under White Mana.
+   */
+  chanceWhen?: { less: string; than: string; chance: number };
+  /** With `whenStatus`: only when that status has exactly this many stacks (the Paradox marker, from Astral Fire III). */
+  whenStacks?: number;
+  /**
+   * When the action takes a cast time the status comes as the cast ends, after the spell's own hit;
+   * at once when it takes none. Enochian: the Fire III cast before the pull is not raised by it.
+   */
+  landed?: boolean;
 }
 
 /** What an action is while a status is up: Holy Spirit under Divine Might. The first that applies counts. */
@@ -311,6 +409,8 @@ export interface Variant {
   damage?: number;
   /** It strikes this many times, each with its potency: Refulgent Arrow under Barrage, three. */
   hits?: number;
+  /** The global cooldown it starts, in seconds before speed, in place of its own: Rainbow Drip under Rainbow Bright. */
+  global?: number;
 }
 
 /** A hit that lands later than the use: a pet's attack. */
@@ -416,6 +516,11 @@ export interface ActionSpec {
   needsReady?: string;
   /** A weaponskill whose own recast speed does not shorten: Soul Slice. */
   fixedRecast?: boolean;
+  /**
+   * The global cooldown it starts is not shortened by speed nor by haste; its cast time is. A
+   * Motif: "Recast timer cannot be affected by status effects or gear attributes".
+   */
+  fixedGlobal?: boolean;
   /** It has no cast time before the pull: Soulsow, which the game casts at once outside a fight. */
   instantBefore?: boolean;
   /** It can only be used once the fight has started, not before the pull: Barrel Stabilizer. */
@@ -446,6 +551,25 @@ export interface ActionSpec {
    * before it lands (a ninjutsu's mudras). Speed does not shorten them.
    */
   fixed?: { global: number; cast?: number };
+  /**
+   * The button it is a form of. The game shows one form of a button at a time, the one whose
+   * requirements are met. A step that names a form plays whichever form of its button can be used
+   * at that moment (the first in the model's list when several can), so a loop repeats though the
+   * forms take turns: Summon Bahamut and Summon Phoenix, the four Creature Motifs.
+   */
+  button?: string;
+  /** Using it ends every combo in progress: Manafication. */
+  endsCombos?: boolean;
+  /**
+   * Its hits are physical: a status with `magicOnly` does not raise them. A Red Mage's attacks whose
+   * tooltips say "Delivers an attack" (Fleche), against the magic ones that "Deal ... damage".
+   */
+  physical?: boolean;
+  /**
+   * Its element, for the statuses that change the actions of one (`StatusDef.aspects`): "fire" or
+   * "ice", a Black Mage's spells under Astral Fire and Umbral Ice.
+   */
+  aspect?: string;
 }
 
 export interface JobDef {
@@ -461,6 +585,7 @@ export interface JobDef {
   trait: number;
   /** Percent a trait shortens the global cooldown, cast times and the auto-attack delay by: Monk, Ninja. */
   haste?: number;
+  /** A potency of 0: the job makes no auto-attacks at all, as casters in a rotation (xivgear.app's caster sims). */
   autoAttack: { potency: number; delay: number };
   /** "sks": skill speed shortens the global cooldown; "sps": spell speed. */
   speed: "sks" | "sps";
@@ -499,6 +624,25 @@ export interface JobDef {
    * and steps placed by hand are not bound by it.
    */
   onRecast?: number[];
+  /**
+   * An ability that fills a gauge the job's spells live on: Fill uses it as soon as it is ready once
+   * the gauge holds `below` or less, in the first ability slot there is, and not while it holds more
+   * (what it gives would be lost to the cap). Lucid Dreaming and MP. Improve and steps placed by hand
+   * are not bound by it.
+   */
+  refill?: { id: number; resource: string; below: number };
+  /**
+   * What a global cooldown is worth to a search when nothing special is up, in potency, in place of
+   * what the rule finds from the job's combos and plain spells: for a job each of whose spells has a
+   * cost, so that the rule finds none (a Black Mage).
+   */
+  filler?: number;
+  /**
+   * What Fill puts before the pull of a rotation that has nothing there and no steps yet: the cast
+   * a job starts a fight with, which no search finds (a Black Mage's Fire III takes longer than its
+   * global cooldown from no element).
+   */
+  precast?: PrepullStep[];
 }
 
 /** A rotation to start from. */
@@ -546,7 +690,7 @@ export interface RotationAction {
   chain: number;
   /** It can only be used as the next step of its combo: an action the game swaps in. */
   mustCombo: boolean;
-  when: { status: number; potency?: number; positional?: number; instant?: boolean; free?: boolean; critical?: boolean; direct?: boolean; keep?: boolean; damage?: number; hits?: number }[];
+  when: { status: number; potency?: number; positional?: number; instant?: boolean; free?: boolean; critical?: boolean; direct?: boolean; keep?: boolean; damage?: number; hits?: number; global?: number }[];
   critical: boolean;
   direct: boolean;
   /** Recast groups it shortens. */
@@ -555,7 +699,12 @@ export interface RotationAction {
   /** It hits the boss: it waits while the boss cannot be targeted. */
   needsTarget: boolean;
   requires: CompiledRequirement[];
-  cost: { resource: number; amount: number; freeWith: number; bonus: number; all: boolean; growHits: number; growTo: number; byAmount?: number[] }[];
+  cost: {
+    resource: number; amount: number; freeWith: number; bonus: number; all: boolean; growHits: number; growTo: number; byAmount?: number[];
+    /** `Cost.takesAll`, and `Cost.leaves` with its gauge looked up. */
+    takesAll?: boolean;
+    leaves?: { with: number; share: number };
+  }[];
   gauges?: { empty: number[]; notAllFull: number[] };
   gain: CompiledGain[];
   /** Potency and combo potency from the right side, when it has one. */
@@ -591,6 +740,14 @@ export interface RotationAction {
    * gets them another way (Radiant Encore, by the codas).
    */
   potencyBy?: { status: number; potency: number[]; usual: number };
+  /**
+   * Its element (`ActionSpec.aspect`). `usual`: what a search counts its potency times, as a player
+   * usually has it: the last damage factor of the status it needs, when that one has one for its
+   * aspect (Fire IV under Astral Fire III, 1.8); for one that needs none, the lowest any status gives
+   * its aspect (Fire III and Blizzard III, cast from the other element, 0.7); else 1. `cast`: the
+   * same for its cast time (Fire III and Blizzard III, 0.5): what a search takes for its cast.
+   */
+  aspect?: { name: string; usual: number; cast: number };
   spec: ActionSpec;
 }
 
@@ -613,6 +770,8 @@ export interface CompiledGain {
   /** Its chance, and its counter in `RotationJob.procs`; -1 for a sure gain. */
   chance: number;
   proc: number;
+  /** `Gain.byStacks` with its status looked up: the amount then goes by its stacks. */
+  byStacks?: { status: number; amount: number[] };
 }
 
 /** The key of the step option of an action with a positional: off when the side was missed. */
@@ -635,6 +794,15 @@ export interface CompiledGrant {
   stacksFrom?: { resource: number; status: number };
   bySpend?: boolean;
   atLeast?: { resource: number; amount: number };
+  /** The stacks it is granted with (`Grant.stacks`), when not the status's own. */
+  stacks?: number;
+  /** The status that makes it sure when it made the cast instant (`Grant.sureWith`), -1 for none. */
+  sureWith?: number;
+  /** `Grant.chanceWhen` with its gauges looked up. */
+  chanceWhen?: { less: number; than: number; chance: number };
+  /** `Grant.whenStacks` and `Grant.landed`. */
+  whenStacks?: number;
+  landed?: boolean;
 }
 
 export interface RotationStatus extends StatusDef {
@@ -643,6 +811,8 @@ export interface RotationStatus extends StatusDef {
   onGcdGain: CompiledGain[];
   /** The status it turns into with all its stacks, -1 for none. */
   fullIndex: number;
+  /** The status its last stack spent grants (`emptied`), -1 for none. */
+  emptiedIndex: number;
   /** The other statuses of its group. */
   others: number[];
   tickGain: CompiledGain[];
@@ -653,6 +823,8 @@ export interface RotationStatus extends StatusDef {
   leavesTo?: { status: number; resource: number };
   /** `hastePer` with its gauge looked up. */
   hasteGauge?: { resource: number; haste: number };
+  /** `aspects` with the gauges of their costs looked up (`spare`: -1 for none). */
+  aspectRules?: { [aspect: string]: { damage?: number[]; cast?: number[]; cost?: { resource: number; factor: number[]; spare: number } } };
 }
 
 export interface RotationResource extends ResourceDef {
@@ -690,6 +862,13 @@ export interface RotationJob {
   burst: { actions: number[]; within: number; anchor: number } | null;
   /** The weaponskills Fill uses as soon as it can (`JobDef.onRecast`), in their order. */
   onRecast: number[];
+  /**
+   * The ability that fills a gauge the job's spells live on (`JobDef.refill`), with that gauge's
+   * index; null for none. A search counts no cost in that gauge, and the gauge as worth nothing.
+   */
+  refill: { action: number; resource: number; below: number } | null;
+  /** For each action that is a form of a button (`ActionSpec.button`): the button's other forms, in the model's order. */
+  forms: Map<number, RotationAction[]>;
   potions: RawPotion[];
 }
 

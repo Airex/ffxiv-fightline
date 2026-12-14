@@ -1,5 +1,5 @@
 import { JobDef } from "../model";
-import { TANK_ROLE_ACTIONS, tankStats } from "./roles";
+import { CASTER_MP, TANK_ROLE_ACTIONS, tankStats } from "./roles";
 
 /*
   Dark Knight at level 100.
@@ -61,13 +61,8 @@ export const DRK: JobDef = {
       start: 0,
       step: 10,
     },
-    {
-      id: MP,
-      name: { en: "MP", de: "MP", fr: "PM", ja: "MP", cn: "魔力" },
-      max: 10000,
-      start: 10000,
-      regen: { every: 3, amount: 200, before: 600 },
-    },
+    // MP as every caster has it (its id is "mp")
+    CASTER_MP,
   ],
   statuses: [
     { id: "darkside", raw: 751, duration: 30, maxDuration: 60, damage: 1.1, upkeep: true },

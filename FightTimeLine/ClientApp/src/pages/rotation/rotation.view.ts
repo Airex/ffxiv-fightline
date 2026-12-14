@@ -274,9 +274,13 @@ export interface Lane {
 
 const bar = (scale: Scale, from: number, to: number): LaneBar => ({ from, to, x: toX(scale, from), width: Math.max(2, (to - from) * scale.pps) });
 
-/** One lane for each status of the job that was up before `end`, in the job's order; a status up at `end` ends there. */
+/**
+ * One lane for each status of the job that was up before `end`, in the job's order; a status up at
+ * `end` ends there. Not for a mark the model keeps (`hidden`).
+ */
 export function statusLanes(result: SimResult, job: RotationJob, scale: Scale, end = result.end): Lane[] {
   return job.statuses
+    .filter((status) => !status.hidden)
     .map((status) => ({
       key: status.id,
       name: status.name,
