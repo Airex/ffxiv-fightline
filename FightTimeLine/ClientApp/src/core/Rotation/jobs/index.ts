@@ -48,7 +48,10 @@ const LOADERS: Record<string, () => Promise<{ def: JobDef; raw: RawJob }>> = {
   BRD: async () => ({ def: (await import("./BRD")).BRD, raw: (await import("../data/BRD.json")).default as RawJob }),
   MCH: async () => ({ def: (await import("./MCH")).MCH, raw: (await import("../data/MCH.json")).default as RawJob }),
   DNC: async () => ({ def: (await import("./DNC")).DNC, raw: (await import("../data/DNC.json")).default as RawJob }),
+  BLM: async () => ({ def: (await import("./BLM")).BLM, raw: (await import("../data/BLM.json")).default as RawJob }),
   SMN: async () => ({ def: (await import("./SMN")).SMN, raw: (await import("../data/SMN.json")).default as RawJob }),
+  RDM: async () => ({ def: (await import("./RDM")).RDM, raw: (await import("../data/RDM.json")).default as RawJob }),
+  PCT: async () => ({ def: (await import("./PCT")).PCT, raw: (await import("../data/PCT.json")).default as RawJob }),
 };
 
 /** The jobs the rotation planner knows. */

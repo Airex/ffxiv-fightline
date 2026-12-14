@@ -3,4 +3,4 @@
  * For pages that must not load the planner (the home page). `jobs.spec.ts` keeps the two equal:
  * a job added to the planner gets a line here too.
  */
-export const ROTATION_JOB_NAMES: readonly string[] = ["PLD", "WAR", "DRK", "GNB", "MNK", "DRG", "NIN", "SAM", "RPR", "VPR", "BRD", "MCH", "DNC", "SMN"];
+export const ROTATION_JOB_NAMES: readonly string[] = ["PLD", "WAR", "DRK", "GNB", "MNK", "DRG", "NIN", "SAM", "RPR", "VPR", "BRD", "MCH", "DNC", "BLM", "SMN", "RDM", "PCT"];

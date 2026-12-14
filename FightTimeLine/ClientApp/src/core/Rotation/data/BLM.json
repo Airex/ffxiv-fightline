@@ -1,0 +1,1003 @@
+{
+  "job": "BLM",
+  "version": "a6763f1ad063eb10",
+  "actions": [
+    {
+      "id": 141,
+      "name": {
+        "en": "Fire",
+        "de": "Feuer",
+        "fr": "Feu",
+        "ja": "ファイア",
+        "cn": "火炎"
+      },
+      "level": 2,
+      "kind": "Spell",
+      "recast": 2.5,
+      "cast": 2,
+      "mp": 800,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Deals fire damage with a potency of 180.\nAdditional Effect: Grants Astral Fire or removes Umbral Ice\nAdditional Effect: 40% chance to grant Firestarter\nFirestarter Effect: Next Fire III will cost no MP and have no cast time"
+    },
+    {
+      "id": 142,
+      "name": {
+        "en": "Blizzard",
+        "de": "Eis",
+        "fr": "Glace",
+        "ja": "ブリザド",
+        "cn": "冰结"
+      },
+      "level": 1,
+      "kind": "Spell",
+      "recast": 2.5,
+      "cast": 2,
+      "mp": 400,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Deals ice damage with a potency of 180.\nAdditional Effect: Grants Umbral Ice or removes Astral Fire"
+    },
+    {
+      "id": 144,
+      "name": {
+        "en": "Thunder",
+        "de": "Blitz",
+        "fr": "Foudre",
+        "ja": "サンダー",
+        "cn": "闪雷"
+      },
+      "level": 6,
+      "kind": "Spell",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Deals lightning damage with a potency of 100.\nAdditional Effect: Lightning damage over time\nPotency: 45\nDuration: 24s\nCan only be cast while under the effect of Thunderhead, granted when gaining Astral Fire or Umbral Ice from an unaspected state, or changing between their influences.\nOnly one Thunder spell-induced damage over time effect per caster can be inflicted upon a single target."
+    },
+    {
+      "id": 147,
+      "name": {
+        "en": "Fire II",
+        "de": "Feura",
+        "fr": "Extra Feu",
+        "ja": "ファイラ",
+        "cn": "烈炎"
+      },
+      "level": 18,
+      "kind": "Spell",
+      "recast": 2.5,
+      "cast": 3,
+      "mp": 1500,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Deals fire damage with a potency of 80 to target and all enemies nearby it.\nAdditional Effect: Grants Astral Fire III and removes Umbral Ice"
+    },
+    {
+      "id": 149,
+      "name": {
+        "en": "Transpose",
+        "de": "Transposition",
+        "fr": "Transposition",
+        "ja": "トランス",
+        "cn": "星灵移位"
+      },
+      "level": 4,
+      "kind": "Ability",
+      "recast": 5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 2,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Swaps Astral Fire with a single Umbral Ice, or Umbral Ice with a single Astral Fire."
+    },
+    {
+      "id": 152,
+      "name": {
+        "en": "Fire III",
+        "de": "Feuga",
+        "fr": "Méga Feu",
+        "ja": "ファイガ",
+        "cn": "爆炎"
+      },
+      "level": 35,
+      "kind": "Spell",
+      "recast": 2.5,
+      "cast": 3.5,
+      "mp": 2000,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Deals fire damage with a potency of 290.\nAdditional Effect: Grants Astral Fire III and removes Umbral Ice"
+    },
+    {
+      "id": 153,
+      "name": {
+        "en": "Thunder III",
+        "de": "Blitzga",
+        "fr": "Méga Foudre",
+        "ja": "サンダガ",
+        "cn": "暴雷"
+      },
+      "level": 45,
+      "kind": "Spell",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Deals lightning damage with a potency of 120.\nAdditional Effect: Lightning damage over time\nPotency: 50\nDuration: 27s\nCan only be cast while under the effect of Thunderhead, granted when gaining Astral Fire or Umbral Ice from an unaspected state, or changing between their influences.\nOnly one Thunder spell-induced damage over time effect per caster can be inflicted upon a single target."
+    },
+    {
+      "id": 154,
+      "name": {
+        "en": "Blizzard III",
+        "de": "Eisga",
+        "fr": "Méga Glace",
+        "ja": "ブリザガ",
+        "cn": "冰封"
+      },
+      "level": 35,
+      "kind": "Spell",
+      "recast": 2.5,
+      "cast": 3.5,
+      "mp": 800,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Deals ice damage with a potency of 290.\nAdditional Effect: Grants Umbral Ice III and removes Astral Fire"
+    },
+    {
+      "id": 155,
+      "name": {
+        "en": "Aetherial Manipulation",
+        "de": "Äthermanipulation",
+        "fr": "Manipulation de l'éther",
+        "ja": "エーテリアルステップ",
+        "cn": "以太步"
+      },
+      "level": 50,
+      "kind": "Ability",
+      "recast": 10,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 3,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Rush to a target party member's side.\nUnable to cast if bound."
+    },
+    {
+      "id": 156,
+      "name": {
+        "en": "Scathe",
+        "de": "Kollaps",
+        "fr": "Blessure",
+        "ja": "コラプス",
+        "cn": "崩溃"
+      },
+      "level": 15,
+      "kind": "Spell",
+      "recast": 2.5,
+      "cast": 0,
+      "mp": 800,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Deals unaspected damage with a potency of 100.\nAdditional Effect: 20% chance potency will double"
+    },
+    {
+      "id": 157,
+      "name": {
+        "en": "Manaward",
+        "de": "Mana-Schild",
+        "fr": "Barrière de mana",
+        "ja": "マバリア",
+        "cn": "魔罩"
+      },
+      "level": 30,
+      "kind": "Ability",
+      "recast": 120,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 22,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Creates a barrier that nullifies damage totaling up to 30% of maximum HP.\nDuration: 20s"
+    },
+    {
+      "id": 158,
+      "name": {
+        "en": "Manafont",
+        "de": "Mana-Brunnen",
+        "fr": "Vasque de mana",
+        "ja": "マナフォント",
+        "cn": "魔泉"
+      },
+      "level": 30,
+      "kind": "Ability",
+      "recast": 120,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 24,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Fully restores MP.\nAdditional Effect: Grants Astral Fire III\nAdditional Effect: Grants Thunderhead\nAdditional Effect: Grants 3 Umbral Hearts\nUmbral Heart Bonus: Nullifies Astral Fire's MP cost increase for Fire spells and reduces MP cost for Flare by one-third\nAdditional Effect: Grants Paradox\nCan only be executed while under the effect of Astral Fire."
+    },
+    {
+      "id": 159,
+      "name": {
+        "en": "Freeze",
+        "de": "Einfrieren",
+        "fr": "Gel",
+        "ja": "フリーズ",
+        "cn": "玄冰"
+      },
+      "level": 40,
+      "kind": "Spell",
+      "recast": 2.5,
+      "cast": 2,
+      "mp": 1000,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Deals ice damage with a potency of 120 to target and all enemies nearby it.\nAdditional Effect: Grants 3 Umbral Hearts\nUmbral Heart Bonus: Nullifies Astral Fire's MP cost increase for Fire spells and reduces MP cost for Flare by one-third\nCan only be executed while under the effect of Umbral Ice."
+    },
+    {
+      "id": 162,
+      "name": {
+        "en": "Flare",
+        "de": "Flare",
+        "fr": "Brasier",
+        "ja": "フレア",
+        "cn": "核爆"
+      },
+      "level": 50,
+      "kind": "Spell",
+      "recast": 2.5,
+      "cast": 2,
+      "mp": 800,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Deals fire damage to target and all enemies nearby it with a potency of 240 for the first enemy, and 30% less for all remaining enemies.\nAdditional Effect: Grants Astral Fire III\nAdditional Effect: Grants 3 stacks of Astral Soul\nEffect ends when Astral Fire expires.\nCan only be executed while under the effect of Astral Fire."
+    },
+    {
+      "id": 3573,
+      "name": {
+        "en": "Ley Lines",
+        "de": "Ley-Linien",
+        "fr": "Manalignements",
+        "ja": "黒魔紋",
+        "cn": "黑魔纹"
+      },
+      "level": 52,
+      "kind": "Ability",
+      "recast": 120,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 20,
+      "group2": 71,
+      "charges": 2,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Connects naturally occurring ley lines to create a circle of power which, while standing within it, reduces spell cast time and recast time, and auto-attack delay by 15%.\nDuration: 20s\nMaximum Charges: 2\nCannot be executed while under the effect of Ley Lines."
+    },
+    {
+      "id": 3576,
+      "name": {
+        "en": "Blizzard IV",
+        "de": "Eiska",
+        "fr": "Giga Glace",
+        "ja": "ブリザジャ",
+        "cn": "冰澈"
+      },
+      "level": 58,
+      "kind": "Spell",
+      "recast": 2.5,
+      "cast": 2,
+      "mp": 800,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Deals ice damage with a potency of 300.\nAdditional Effect: Grants 3 Umbral Hearts\nUmbral Heart Bonus: Nullifies Astral Fire's MP cost increase for Fire spells and reduces MP cost for Flare by one-third\nCan only be executed while under the effect of Umbral Ice."
+    },
+    {
+      "id": 3577,
+      "name": {
+        "en": "Fire IV",
+        "de": "Feuka",
+        "fr": "Giga Feu",
+        "ja": "ファイジャ",
+        "cn": "炽炎"
+      },
+      "level": 60,
+      "kind": "Spell",
+      "recast": 2.5,
+      "cast": 2,
+      "mp": 800,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Deals fire damage with a potency of 300.\nAdditional Effect: Grants Astral Soul\nEffect ends when Astral Fire expires.\nCan only be executed while under the effect of Astral Fire."
+    },
+    {
+      "id": 7419,
+      "name": {
+        "en": "Between the Lines",
+        "de": "Leitlinie",
+        "fr": "Entre les lignes",
+        "ja": "ラインズステップ",
+        "cn": "魔纹步"
+      },
+      "level": 62,
+      "kind": "Ability",
+      "recast": 3,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 1,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Move instantly to Ley Lines drawn by you.\nCannot be executed while bound."
+    },
+    {
+      "id": 7420,
+      "name": {
+        "en": "Thunder IV",
+        "de": "Blitzka",
+        "fr": "Giga Foudre",
+        "ja": "サンダジャ",
+        "cn": "霹雷"
+      },
+      "level": 64,
+      "kind": "Spell",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Deals lightning damage with a potency of 80 to target and all enemies nearby it.\nAdditional Effect: Lightning damage over time\nPotency: 35\nDuration: 21s\nCan only be cast while under the effect of Thunderhead, granted when gaining Astral Fire or Umbral Ice from an unaspected state, or changing between their influences.\nOnly one Thunder spell-induced damage over time effect per caster can be inflicted upon a single target."
+    },
+    {
+      "id": 7421,
+      "name": {
+        "en": "Triplecast",
+        "de": "Tripelzauber",
+        "fr": "Triple sort",
+        "ja": "三連魔",
+        "cn": "三连咏唱"
+      },
+      "level": 66,
+      "kind": "Ability",
+      "recast": 60,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 19,
+      "group2": 72,
+      "charges": 2,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "The next three spells will require no cast time.\nDuration: 15s\nMaximum Charges: 2"
+    },
+    {
+      "id": 7422,
+      "name": {
+        "en": "Foul",
+        "de": "Moder",
+        "fr": "Infect",
+        "ja": "ファウル",
+        "cn": "秽浊"
+      },
+      "level": 70,
+      "kind": "Spell",
+      "recast": 2.5,
+      "cast": 2,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Deals unaspected damage to target and all enemies nearby it with a potency of 600 for the first enemy, and 25% less for all remaining enemies.\nPolyglot Cost: 1"
+    },
+    {
+      "id": 7447,
+      "name": {
+        "en": "Thunder II",
+        "de": "Blitzra",
+        "fr": "Extra Foudre",
+        "ja": "サンダラ",
+        "cn": "震雷"
+      },
+      "level": 26,
+      "kind": "Spell",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Deals lightning damage with a potency of 60 to target and all enemies nearby it.\nAdditional Effect: Lightning damage over time\nPotency: 30\nDuration: 18s\nCan only be cast while under the effect of Thunderhead, granted when gaining Astral Fire or Umbral Ice from an unaspected state, or changing between their influences.\nOnly one Thunder spell-induced damage over time effect per caster can be inflicted upon a single target."
+    },
+    {
+      "id": 7559,
+      "name": {
+        "en": "Surecast",
+        "de": "Unbeirrbarkeit",
+        "fr": "Stoïcisme",
+        "ja": "堅実魔",
+        "cn": "沉稳咏唱"
+      },
+      "level": 44,
+      "kind": "Ability",
+      "recast": 120,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 49,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Spells can be cast without interruption.\nAdditional Effect: Nullifies most knockback and draw-in effects\nDuration: 6s"
+    },
+    {
+      "id": 7560,
+      "name": {
+        "en": "Addle",
+        "de": "Stumpfsinn",
+        "fr": "Embrouillement",
+        "ja": "アドル",
+        "cn": "昏乱"
+      },
+      "level": 8,
+      "kind": "Ability",
+      "recast": 90,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 47,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Lowers target's physical damage dealt by 5% and magic damage dealt by 10%.\nDuration: 15s"
+    },
+    {
+      "id": 7561,
+      "name": {
+        "en": "Swiftcast",
+        "de": "Spontaneität",
+        "fr": "Magie prompte",
+        "ja": "迅速魔",
+        "cn": "即刻咏唱"
+      },
+      "level": 18,
+      "kind": "Ability",
+      "recast": 60,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 44,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Next spell is cast immediately.\nDuration: 10s"
+    },
+    {
+      "id": 7562,
+      "name": {
+        "en": "Lucid Dreaming",
+        "de": "Klartraum",
+        "fr": "Rêve lucide",
+        "ja": "ルーシッドドリーム",
+        "cn": "醒梦"
+      },
+      "level": 14,
+      "kind": "Ability",
+      "recast": 60,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 45,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Gradually restores own MP.\nPotency: 55\nDuration: 21s"
+    },
+    {
+      "id": 16505,
+      "name": {
+        "en": "Despair",
+        "de": "Verzweiflung",
+        "fr": "Feu du désespoir",
+        "ja": "デスペア",
+        "cn": "绝望"
+      },
+      "level": 72,
+      "kind": "Spell",
+      "recast": 2.5,
+      "cast": 2,
+      "mp": 800,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Deals fire damage with a potency of 350.\nAdditional Effect: Grants Astral Fire III\nCan only be executed while under the effect of Astral Fire."
+    },
+    {
+      "id": 16506,
+      "name": {
+        "en": "Umbral Soul",
+        "de": "Schattenseele",
+        "fr": "Âme ombrale",
+        "ja": "アンブラルソウル",
+        "cn": "灵极魂"
+      },
+      "level": 35,
+      "kind": "Spell",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Grants Umbral Ice and 1 Umbral Heart.\nUmbral Heart Bonus: Nullifies Astral Fire's MP cost increase for Fire spells and reduces MP cost for Flare by one-third\nAdditional Effect: Restores an amount of MP commensurate with your stacks of Umbral Ice\nUmbral Ice I: 2,500 MP\nUmbral Ice II: 5,000 MP\nUmbral Ice III: 10,000 MP\nGrants Umbral Ice III and 3 Umbral Hearts, and also restores 10,000 MP when used while outside of combat.\nCan only be executed while under the effect of Umbral Ice."
+    },
+    {
+      "id": 16507,
+      "name": {
+        "en": "Xenoglossy",
+        "de": "Xenoglossie",
+        "fr": "Xénoglossie",
+        "ja": "ゼノグロシー",
+        "cn": "异言"
+      },
+      "level": 80,
+      "kind": "Spell",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Deals unaspected damage with a potency of 890.\nPolyglot Cost: 1"
+    },
+    {
+      "id": 25793,
+      "name": {
+        "en": "Blizzard II",
+        "de": "Eisra",
+        "fr": "Extra Glace",
+        "ja": "ブリザラ",
+        "cn": "冰冻"
+      },
+      "level": 12,
+      "kind": "Spell",
+      "recast": 2.5,
+      "cast": 3,
+      "mp": 800,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Deals ice damage with a potency of 80 to target and all enemies nearby it.\nAdditional Effect: Grants Umbral Ice III and removes Astral Fire"
+    },
+    {
+      "id": 25794,
+      "name": {
+        "en": "High Fire II",
+        "de": "Hohes Feura",
+        "fr": "Extra Feu majeur",
+        "ja": "ハイファイラ",
+        "cn": "高烈炎"
+      },
+      "level": 82,
+      "kind": "Spell",
+      "recast": 2.5,
+      "cast": 3,
+      "mp": 1500,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Deals fire damage with a potency of 100 to target and all enemies nearby it.\nAdditional Effect: Grants Astral Fire III and removes Umbral Ice"
+    },
+    {
+      "id": 25795,
+      "name": {
+        "en": "High Blizzard II",
+        "de": "Hohes Eisra",
+        "fr": "Extra Glace majeure",
+        "ja": "ハイブリザラ",
+        "cn": "高冰冻"
+      },
+      "level": 82,
+      "kind": "Spell",
+      "recast": 2.5,
+      "cast": 3,
+      "mp": 800,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Deals ice damage with a potency of 100 to target and all enemies nearby it.\nAdditional Effect: Grants Umbral Ice III and removes Astral Fire"
+    },
+    {
+      "id": 25796,
+      "name": {
+        "en": "Amplifier",
+        "de": "Verstärker",
+        "fr": "Amplificateur",
+        "ja": "アンプリファイア",
+        "cn": "详述"
+      },
+      "level": 86,
+      "kind": "Ability",
+      "recast": 120,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 21,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Grants Polyglot.\nCan only be executed while under the effect of Astral Fire or Umbral Ice."
+    },
+    {
+      "id": 25797,
+      "name": {
+        "en": "Paradox",
+        "de": "Paradox",
+        "fr": "Paradoxe",
+        "ja": "パラドックス",
+        "cn": "悖论"
+      },
+      "level": 90,
+      "kind": "Spell",
+      "recast": 2.5,
+      "cast": 0,
+      "mp": 1600,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Deals unaspected damage with a potency of 540.\nAstral Fire Bonus: Grants Firestarter\nFirestarter Effect: Next Fire III will require no time to cast and cost no MP\nUmbral Ice Bonus: Requires no MP to cast\nCan only be executed while under the effect of Paradox.\n\n※This action cannot be assigned to a hotbar.\n※Fire and Blizzard change to Paradox when requirements for execution are met."
+    },
+    {
+      "id": 25880,
+      "name": {
+        "en": "Sleep",
+        "de": "Schlaf",
+        "fr": "Sommeil",
+        "ja": "スリプル",
+        "cn": "催眠"
+      },
+      "level": 10,
+      "kind": "Spell",
+      "recast": 2.5,
+      "cast": 2.5,
+      "mp": 800,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": true,
+      "description": "Puts target and all nearby enemies to sleep.\nDuration: 30s\nCancels auto-attack upon execution."
+    },
+    {
+      "id": 36986,
+      "name": {
+        "en": "High Thunder",
+        "de": "Hoher Blitz",
+        "fr": "Foudre majeure",
+        "ja": "ハイサンダー",
+        "cn": "高闪雷"
+      },
+      "level": 92,
+      "kind": "Spell",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Deals lightning damage with a potency of 150.\nAdditional Effect: Lightning damage over time\nPotency: 60\nDuration: 30s\nCan only be cast while under the effect of Thunderhead, granted when gaining Astral Fire or Umbral Ice from an unaspected state, or changing between their influences.\nOnly one Thunder spell-induced damage over time effect per caster can be inflicted upon a single target."
+    },
+    {
+      "id": 36987,
+      "name": {
+        "en": "High Thunder II",
+        "de": "Hohes Blitzra",
+        "fr": "Extra Foudre majeure",
+        "ja": "ハイサンダラ",
+        "cn": "高震雷"
+      },
+      "level": 92,
+      "kind": "Spell",
+      "recast": 2.5,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Deals lightning damage with a potency of 100 to target and all enemies nearby it.\nAdditional Effect: Lightning damage over time\nPotency: 40\nDuration: 24s\nCan only be cast while under the effect of Thunderhead, granted when gaining Astral Fire or Umbral Ice from an unaspected state, or changing between their influences.\nOnly one Thunder spell-induced damage over time effect per caster can be inflicted upon a single target."
+    },
+    {
+      "id": 36988,
+      "name": {
+        "en": "Retrace",
+        "de": "Ley-Erneuerung",
+        "fr": "Réalignement",
+        "ja": "魔紋再設置",
+        "cn": "魔纹重置"
+      },
+      "level": 96,
+      "kind": "Ability",
+      "recast": 40,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 9,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Weave ley lines anew, setting your circle of power at a new location.\nCan only be executed while under the effect of Ley Lines, and the effect duration will not be reset."
+    },
+    {
+      "id": 36989,
+      "name": {
+        "en": "Flare Star",
+        "de": "Flare-Stern",
+        "fr": "Astre flamboyant",
+        "ja": "フレアスター",
+        "cn": "耀星"
+      },
+      "level": 100,
+      "kind": "Spell",
+      "recast": 2.5,
+      "cast": 2,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Deals fire damage to target and all enemies nearby it with a potency of 500 for the first enemy, and 65% less for all remaining enemies.\nCan only be executed when the Astral Gauge is full."
+    }
+  ],
+  "statuses": [
+    {
+      "id": 173,
+      "name": {
+        "en": "Astral Fire",
+        "de": "Lichtfeuer",
+        "fr": "Feu astral",
+        "ja": "アストラルファイア",
+        "cn": "星极火"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 176,
+      "name": {
+        "en": "Umbral Ice",
+        "de": "Schatteneis",
+        "fr": "Glace ombrale",
+        "ja": "アンブラルブリザード",
+        "cn": "灵极冰"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 868,
+      "name": {
+        "en": "Enochian",
+        "de": "Henochisch",
+        "fr": "Énochien",
+        "ja": "エノキアン",
+        "cn": "天语"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 3870,
+      "name": {
+        "en": "Thunderhead",
+        "de": "Schwarze Funken",
+        "fr": "Électrifié",
+        "ja": "サンダー系魔法実行可",
+        "cn": "云砧"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 165,
+      "name": {
+        "en": "Firestarter",
+        "de": "Feuga +",
+        "fr": "Pyromane",
+        "ja": "ファイガ効果アップ",
+        "cn": "火苗"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 3871,
+      "name": {
+        "en": "High Thunder",
+        "de": "Hoher Blitz",
+        "fr": "Foudre majeure",
+        "ja": "ハイサンダー",
+        "cn": "高闪雷"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 167,
+      "name": {
+        "en": "Swiftcast",
+        "de": "Spontaneität",
+        "fr": "Magie prompte",
+        "ja": "迅速魔",
+        "cn": "即刻咏唱"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 1211,
+      "name": {
+        "en": "Triplecast",
+        "de": "Tripelzauber",
+        "fr": "Triple sort",
+        "ja": "三連魔",
+        "cn": "三连咏唱"
+      },
+      "maxStacks": 3
+    },
+    {
+      "id": 738,
+      "name": {
+        "en": "Circle of Power",
+        "de": "Ley-Linien",
+        "fr": "Manalignements",
+        "ja": "黒魔紋：効果",
+        "cn": "魔纹环"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 1204,
+      "name": {
+        "en": "Lucid Dreaming",
+        "de": "Klartraum",
+        "fr": "Rêve lucide",
+        "ja": "ルーシッドドリーム",
+        "cn": "醒梦"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 49,
+      "name": {
+        "en": "Medicated",
+        "de": "Stärkung",
+        "fr": "Médicamenté",
+        "ja": "強化薬",
+        "cn": "强化药"
+      },
+      "maxStacks": 0
+    }
+  ]
+}

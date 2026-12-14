@@ -3,7 +3,8 @@
 Writes the game data the **rotation planner** reads, into `src/core/Rotation/data`:
 
 - `<JOB>.json`: the job's actions (name in five languages, level, kind, recast, cast time,
-  combo, recast group, charges, tooltip) and the statuses its model names.
+  combo, recast group, charges, tooltip) and the statuses its model names. An action that costs
+  MP has `mp`, the game data's cost in MP points (tooltips do not say it).
 - `potions.json`: the potions of each main stat, newest first, with their bonus and recast as
   high quality.
 
@@ -63,10 +64,26 @@ A job needs three things:
      adds potency when it is there (`bonus`), and a gauge that fills by chance (`onCritical`);
    - `NIN.ts` for an action that is several presses in one step (`fixed`, `recastOf`);
    - `RPR.ts` for gauges that exist only under a status (`needs`);
-   - `VPR.ts` for what the game shows after an action, once (`readies`, `needsReady`).
+   - `VPR.ts` for what the game shows after an action, once (`readies`, `needsReady`);
+   - `SMN.ts` for a caster: cast times, MP that comes back by itself and with Lucid Dreaming
+     (`CASTER_MP` and `LUCID_DREAMING` in `roles.ts`, `refill`), a pet with several hits (`pet`,
+     `hits`), and actions that are forms of one button (`button`);
+   - `PCT.ts` for forms of one button that take turns, kept by a hidden status (`hidden`,
+     `strength`), haste for some spells only (`hasteFor`), and a spell whose global cooldown
+     speed does not shorten (`fixedGlobal`);
+   - `RDM.ts` for statuses that make a spell instant (`swift`, `afterCast`), a chance that a
+     status or a gauge makes sure (`sureWith`, `chanceWhen`), and damage for magic only
+     (`magicOnly`, `physical`);
+   - `BLM.ts` for elements that change the potency, cast time and cost of a spell (`aspect`,
+     `aspects`), MP that the rotation is built on (`byStacks` for what an ice spell restores,
+     `takesAll` and `leaves` for Despair and Flare), a cast that Fill starts an empty rotation
+     with before the pull (`precast`), and what a GCD is worth to Fill when every spell has a
+     cost (`filler`).
 
    Give the job its usual openers as `openers` (one is enough; a job with several names each):
-   a spec plays them and fails if a step cannot be used. What the tooltips leave out (how much
+   a spec plays them and fails if a step cannot be used. A caster's opener that starts with a
+   cast before the pull puts it at least 0.1 s earlier than the cast is long (a Red Mage's
+   Veraero III of 5 s at -5.1), so that the first spell at the pull is not late. What the tooltips leave out (how much
    MP "Restores MP" is, when a pet hits, how long a jump locks you) comes from the community's
    sim work; say so in the file's header.
 3. A line in `LOADERS` of `src/core/Rotation/jobs/index.ts`, a line in `src/core/Rotation/jobNames.ts`

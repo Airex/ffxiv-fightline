@@ -514,8 +514,16 @@ const FILLED: Record<string, { pps: [number, number]; exact: boolean | null }> =
   BRD: { pps: [210, 260], exact: false },
   MCH: { pps: [270, 330], exact: false },
   DNC: { pps: [210, 260], exact: false },
+  // Fire III before the pull (its `precast`), then a loop of 121.6 s at 292 a second in seven minutes
+  BLM: { pps: [270, 320], exact: false },
   // a summon every minute, half a second after its recast: a minute's spells take 60.5 s at 2.5 s
   SMN: { pps: [250, 310], exact: false },
+  // As for a Viper: the recasts of 25, 35 and 55 s of its abilities do not go into two minutes, so
+  // the loop is what is left after the passes that differ
+  RDM: { pps: [250, 300], exact: null },
+  // As for a Viper: in seven minutes the loop is what is left after the passes that differ (a
+  // Pictomancer's motifs take 4 s and the Cyan line 3.3 s, so its two minutes rarely repeat as they are)
+  PCT: { pps: [250, 305], exact: null },
 };
 
 describe("rotation optimizer and a caster's MP", () => {
@@ -538,6 +546,80 @@ describe("rotation optimizer and a caster's MP", () => {
     // and no Swiftcast: no spell of a Summoner's casts as long as its global cooldown
     expect(looped.doc.steps.some((s) => s.a === 7561)).toBe(false);
   }, 60000);
+
+  it("fills a Black Mage's fight of ten minutes from nothing: Fire III before the pull, High Thunder kept up, Despair at 1,600 MP or less", async () => {
+    const job = await loadRotationJob("BLM");
+    const opener = fill(job, emptyRotation(job), { part: "opener", length: 30 });
+    expect(opener.doc.prepull).toEqual([{ a: 152, at: -3.6 }]);
+    expect(opener.added).toBe(opener.doc.steps.length);
+    const looped = fill(job, opener.doc, { part: "loop", length: 120 });
+    const played = simulate(job, looped.doc);
+    expect(played.end).toBe(600);
+    expect(played.errors).toBe(0);
+    // High Thunder is down one global cooldown at some of its refreshes: 12.7 s in all after its first use
+    // (Flare Star or Xenoglossy before it give a little more in that step, and the dot's ticks count whole later)
+    played.down.forEach((d) => expect(d.seconds).toBeLessThan(13));
+    // Despair (takes all MP) only with what buys no other spell
+    const mp = job.resources.find((r) => r.id === "mp").index;
+    const mpBefore = (at: number) => played.series[mp].filter(([t]) => t < at - 1e-6).pop()?.[1] ?? 10000;
+    const despairs = played.placed.filter((p) => p.ok && p.action.id === 16505);
+    expect(despairs.length).toBeGreaterThan(0);
+    despairs.forEach((p) => expect(mpBefore(p.at), `${p.at}`).toBeLessThanOrEqual(1600));
+    // no Polyglot lost to its cap
+    expect(played.wastedRegen[job.resources.find((r) => r.id === "polyglot").index]).toBe(0);
+  }, 60000);
+
+  it("fills a Pictomancer's fight of ten minutes with Starry Muse on its recast, no failing step and MP left", async () => {
+    const job = await loadRotationJob("PCT");
+    const opener = fill(job, emptyRotation(job), { part: "opener", length: 30 });
+    const looped = fill(job, opener.doc, { part: "loop", length: 120 });
+    const played = simulate(job, looped.doc);
+    expect(played.end).toBe(600);
+    expect(played.errors).toBe(0);
+    const mp = job.resources.find((r) => r.id === "mp").index;
+    expect(Math.min(...played.series[mp].map(([, value]) => value))).toBeGreaterThan(0);
+    // Starry Muse five times in ten minutes, each within a few seconds of its recast of 120 s
+    const muses = played.placed.filter((p) => p.ok && p.action.id === 34675);
+    expect(muses.length).toBe(5);
+    muses.slice(1).forEach((p, i) => expect(p.at - muses[i].at).toBeLessThan(125));
+    // each with Star Prism and a Rainbow Drip from Rainbow Bright (instant) in its 20 s
+    for (const muse of muses.filter((p) => p.at < 580)) {
+      const inside = played.placed.filter((p) => p.ok && p.at >= muse.at && p.at < muse.at + 20);
+      expect(inside.some((p) => p.action.id === 34681), `${muse.at}`).toBe(true);
+      expect(inside.some((p) => p.action.id === 34688 && p.cast === 0), `${muse.at}`).toBe(true);
+    }
+    // no Palette Gauge lost, and no Swiftcast
+    expect(played.wasted[job.resources.find((r) => r.id === "palette").index]).toBe(0);
+    expect(looped.doc.steps.some((s) => s.a === 7561)).toBe(false);
+  }, 120000);
+
+  it("fills a Red Mage's fight of ten minutes with no failing step, MP left and the two manas near each other", async () => {
+    const job = await loadRotationJob("RDM");
+    const opener = fill(job, emptyRotation(job), { part: "opener", length: 30 });
+    const looped = fill(job, opener.doc, { part: "loop", length: 120 });
+    const played = simulate(job, looped.doc);
+    expect(played.end).toBe(600);
+    expect(played.errors).toBe(0);
+    // (a Veraero III of the loop is cast for its 5 s in each of its two passes: 0.1 s late each, see below)
+    expect(played.idle).toBeLessThan(0.25);
+    const index = (id: string) => job.resources.find((r) => r.id === id).index;
+    expect(Math.min(...played.series[index("mp")].map(([, value]) => value))).toBeGreaterThan(0);
+    // Black and White Mana never 30 or more apart, at any change of either
+    const valueAt = (id: string, time: number) => played.series[index(id)].filter(([at]) => at <= time + 1e-9).pop()[1];
+    const changes = [...played.series[index("black")], ...played.series[index("white")]].map(([at]) => at);
+    expect(Math.max(...changes.map((at) => Math.abs(valueAt("black", at) - valueAt("white", at))))).toBeLessThan(30);
+    // Verthunder III and Veraero III instant by Dualcast, Acceleration or Swiftcast: Fill writes none
+    // cast for its 5 s, but its loop, played from another state than the one it was written from,
+    // casts one Veraero III so in each pass
+    expect(played.placed.filter((p) => p.ok && [25855, 25856].includes(p.action.id) && p.cast > 0).length).toBeLessThanOrEqual(2);
+    // Manafication right after Embolden, each time
+    const emboldens = played.placed.filter((p) => p.ok && p.action.id === 7520);
+    const manafications = played.placed.filter((p) => p.ok && p.action.id === 7521);
+    expect(manafications.length).toBe(emboldens.length);
+    manafications.forEach((p, i) => expect(p.at - emboldens[i].at).toBeLessThanOrEqual(5));
+    // Enchanted Reprise, the cheap instant that lets a pass play in the next, no more than about twice a minute
+    expect(played.placed.filter((p) => p.ok && p.action.id === 16528).length).toBeLessThanOrEqual(30);
+  }, 120000);
 });
 
 describe("rotation optimizer for every job", () => {

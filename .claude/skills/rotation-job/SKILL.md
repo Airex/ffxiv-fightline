@@ -44,6 +44,12 @@ Things that went wrong before, to plan around:
 - Fill values what a line still holds: gauges, stacks, a combo under way. If that worth is more than using it gives, the search hoards it and stalls. For a new kind of gauge or status, say what one unit is worth and what realises it.
 - A loop must repeat. Where the job's cycle does not divide into two minutes, say what Fill should do.
 - A buff the job gives the whole party is one of its own statuses (`party`), so it is not counted twice.
+- A cast before the pull starts 0.1 seconds earlier than it is long (Veraero III at -5.1, Fire III at -3.6), or the first spell at the pull is late and the opener's spec fails.
+- Actions the game shows on one button and that take turns over more than two minutes (a Summoner's summons, a Pictomancer's motifs) get a `button`: a step then plays the form that is due, and a loop repeats.
+- A caster's MP is kept by `refill` (Lucid Dreaming), and for a search its MP costs are no costs. A job whose rotation is built on MP (Black Mage) gets no `refill` and needs `filler` and a `worth` for the gauge: no rule finds them.
+- An opener's floor of potency a second is per job (`OPENER_FLOOR` in `jobs.spec.ts`): a chart that runs on for 40 seconds or more averages well under a burst. Give the builder the number to expect, or tell it to report the number and leave the floor to you.
+- With procs at their average rate a loop written for one pass may not play in the next (Red Mage, Black Mage): say in the plan that a Fill with a blemish is better than one with failing steps, and have the builder report what it writes and stop, not tune worths until a test passes.
+- A builder you continue with a message can send a stale notice of completion before its new report: look at the working tree before you take its work as done.
 
 ## 3. Hand over
 
