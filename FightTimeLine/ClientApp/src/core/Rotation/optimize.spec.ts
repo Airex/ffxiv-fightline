@@ -624,9 +624,11 @@ describe("rotation optimizer and the order of a weave", () => {
 /**
  * What a filled loop of each job deals in potency a second, and whether it comes out at the
  * length asked for: a Dragoon's ten weaponskills do not go into two minutes, so its loop is a
- * few weaponskills off. For a Viper Fill finds no two minutes that repeat as they are: it puts
- * the passes that differ before the loop, and in a fight of seven minutes the loop is what is
- * left (`exact: null`: its length is not checked, and the rate is the whole fight's).
+ * few weaponskills off. A Viper's Vicewinder comes back every 34 s under Swiftscaled, three and a
+ * half times in two minutes: a loop that repeats as it is holds three, and the half left over is
+ * lost in each pass (a gap of about 54 s between two of them). Where Fill finds such a loop is not
+ * sure (from 153 s, or only near the end of the fight), so its length is not checked and the rate
+ * is the whole fight's (`exact: null`).
  */
 const FILLED: Record<string, { pps: [number, number]; exact: boolean | null }> = {
   PLD: { pps: [300, 360], exact: true },

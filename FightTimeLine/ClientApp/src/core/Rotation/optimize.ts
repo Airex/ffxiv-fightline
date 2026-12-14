@@ -1035,8 +1035,16 @@ function worthOf(job: RotationJob, cfg: SimConfig): Worth {
   // A follow-up several actions share (a Coil's two Bites, either one of which may take the last use
   // left) is worth what the least of them adds: what Twinfang Bite adds counts the venom it grants
   // Twinblood Bite, and with one use left after it that is more than the Twinblood Bite it leaves gives.
+  // Not what one of them grants only under a status (`Grant.whenStatus`): a Bite grants the other
+  // venom only after its own Coil, so the Bite left after the other one grants nothing, and spends
+  // the venom held for it. Counted, the use left and that venom would be worth more held than the
+  // Bite deals, and the search would leave it.
+  const unsure = (a: RotationAction) =>
+    a.grant
+      .filter((g) => g.whenStatus >= 0 && !g.extend && !g.addStack)
+      .reduce((sum, g) => sum + statusWorth(g.status, (g.stacks ?? job.statuses[g.status].stacks) || 0, 3) * (g.proc >= 0 ? g.chance : 1), 0);
   const ready = job.ready.map((_, index) => {
-    const nets = usable.filter((a) => a.needsReady === index).map((a) => net(a, 3));
+    const nets = usable.filter((a) => a.needsReady === index).map((a) => net(a, 3) - unsure(a));
     return nets.length ? Math.max(0, Math.min(...nets)) : 0;
   });
   const spendable = job.statuses.map((def, index) => {
