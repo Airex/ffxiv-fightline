@@ -22,7 +22,11 @@ export class FFLogsNotConnectedError extends Error {
 /** The most pages of events one fight is read in: a safeguard, a fight has a few. */
 const MAX_EVENT_PAGES = 200;
 
-/** How long before a pull the rotation import reads: what a player used before it. */
+/**
+ * How long before a pull the rotation import asks for. On the live logs checked (2026) FFLogs sent
+ * nothing from before the pull, even asked from earlier: the import works out what began then from
+ * its end (core/Rotation/fflogsImport). Asked still, in case a report has more.
+ */
 const BEFORE_PULL_MS = 30 * 1000;
 
 /**
@@ -159,7 +163,7 @@ export class FFLogsService implements IDataService {
 
   /**
    * What the rotation planner's import reads of one player in a pull: their casts, stats and
-   * potions from 30 s before the pull, the other players' casts of party buffs, and when the
+   * potions (asked from `BEFORE_PULL_MS` before the pull), the other players' casts of party buffs, and when the
    * enemies could be targeted. Kept in the events cache under a key of its own; only what the
    * import reads is kept. Empty when the report has no such pull.
    */

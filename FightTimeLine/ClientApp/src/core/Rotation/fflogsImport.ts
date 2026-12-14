@@ -5,6 +5,7 @@ import { emptyRotation, PartyBuffSetting, POTION, PrepullStep, RotationAction, R
 import { CLOSED_POSITION, ENDING, ownBuffs, PARTY_BUFFS, PartyBuffDef } from "./partyBuffs";
 import { buildConfig, simulate } from "./simulate";
 import { cleanRotation, MAX_FIGHT, MAX_PREPULL, MAX_PREPULL_TIME, MAX_STEPS, MIN_FIGHT } from "./storage";
+import potionData from "./data/potions.json";
 
 /*
   A player's rotation from a pull of an FFLogs report: their casts in the order of the log, each
@@ -14,18 +15,30 @@ import { cleanRotation, MAX_FIGHT, MAX_PREPULL, MAX_PREPULL_TIME, MAX_STEPS, MIN
   here knows Angular or HTTP. What the simulation cannot use (a proc it counts at its average rate,
   a real mistake) stays in: the page shows it as an error, as any step that fails.
 
-  Not verified on a live log, and so read in two ways where it can be:
-   - the potion's cast: its id is taken to be 1,000,000 + the item's id, and its name is matched too;
-     failing a cast, the player's Medicated status being applied (1,000,000 + its status id, or its name)
-   - a targetability event names the enemy as its source, else as its target.
+  Seen on live logs (four kills of 2026):
+   - FFLogs sends nothing from before the pull, even when asked from earlier: the first event is at
+     0. An action begun before the pull shows only by its end, near 0 (see `beginningBefore`).
+   - The potion's cast has the id `ITEM_BASE` + the item's id, and `HQ` more for high quality. The
+     player's Medicated status (`STATUS_BASE` + 49) comes about 0.6 s after it, and stands for a
+     potion only when no cast of one came just before.
+  Not seen yet: a targetability event (The Tyrant has none), read as naming the enemy as its
+  source, else as its target.
 */
 
 /** The mudras of a Ninja (game data, ../data/NIN.json): the ninjutsu after them is the step, held to the first one. */
 const MUDRAS = new Set([2259, 2261, 2263, 18805, 18806, 18807]);
 /** A Dancer's steps (game data, ../data/DNC.json): the model's Standard and Technical Step hold them. */
 const DANCE_STEPS = new Set([15999, 16000, 16001, 16002]);
+/** Auto-attacks, Attack and Shot: no step, and not worth a line of the note. */
+const AUTO_ATTACKS = new Set([7, 8]);
 /** FFLogs counts statuses from this id on: the status's own id added to it. */
 const STATUS_BASE = 1000000;
+/** FFLogs counts the items used from this id on (2^25): the item's own id added to it. 34603667 is item 49235, high quality. */
+const ITEM_BASE = 33554432;
+/** What a high-quality item adds to its id in FFLogs, after `ITEM_BASE`. */
+const HQ = 1000000;
+/** How long before Medicated the cast of a potion is taken to have given it. */
+const MEDICATED_AFTER = 3;
 /** How far back a begincast still belongs to its cast. */
 const CAST_WINDOW = 10;
 /** Where a potion found only on the player at the pull is put before it, when the job's opener has none. */
@@ -74,7 +87,21 @@ interface Found {
   order: number;
   hold: number;
   a: number;
+  /** A spell cast before the pull whose end alone the log has: the time of that end. */
+  castEnd?: number;
 }
+
+/** The item of a potion's cast id in FFLogs, of either quality; null for an id that is no item's. */
+function itemOf(id: number): number | null {
+  if (id < ITEM_BASE) {
+    return null;
+  }
+  const rest = id - ITEM_BASE;
+  return rest >= HQ ? rest - HQ : rest;
+}
+
+/** The items of every potion of the game data, of any main stat: one drunk by mistake is a potion still. */
+const POTION_ITEMS = new Set((potionData as { id: number }[]).map((p) => p.id));
 
 const round2 = (value: number) => Math.round(value * 100) / 100;
 const round1 = (value: number) => Math.round(value * 10) / 10;
@@ -90,11 +117,13 @@ export function importRotation(source: RotationImportSource): RotationImport {
   const length = Math.min(MAX_FIGHT, Math.max(MIN_FIGHT, (fight.end_time - start) / 1000));
   const time = (e: BaseEventFields) => (e.timestamp - start) / 1000;
   const events = (source.events as LogEvent[]).slice().sort((a, b) => a.timestamp - b.timestamp);
-  const potionIds = new Set(job.potions.map((p) => p.id));
+  const potionIds = new Set([...job.potions.map((p) => p.id), ...POTION_ITEMS]);
   const potionNames = new Set(job.potions.map((p) => p.name.en.toLowerCase()));
   const medicated = new Set(job.potions.map((p) => STATUS_BASE + ((p as { status?: number }).status ?? 49)));
-  const isPotion = (id: number, name: string) =>
-    (id > STATUS_BASE && potionIds.has(id % STATUS_BASE)) || potionIds.has(id) || potionNames.has((name || "").toLowerCase());
+  const isPotion = (id: number, name: string) => {
+    const item = itemOf(id);
+    return (item !== null && potionIds.has(item)) || potionNames.has((name || "").toLowerCase());
+  };
   const isMedicated = (id: number, name: string) => medicated.has(id) || (name || "").toLowerCase() === "medicated";
   // a logged id the model does not have, whose name is that of one action of the model, is that action
   const byName = new Map<string, RotationAction | null>();
@@ -113,6 +142,8 @@ export function importRotation(source: RotationImportSource): RotationImport {
   // the begincast waiting for its cast, and the first mudra waiting for its ninjutsu
   let casting: { ability: number; at: number } | null = null;
   let mudraAt: number | null = null;
+  // no cast of the player has come yet: the next one is the first the log has
+  let first = true;
 
   for (const e of events) {
     if (e.sourceID !== player) {
@@ -129,6 +160,11 @@ export function importRotation(source: RotationImportSource): RotationImport {
     } else if (e.type === "applybuff" && isMedicated(id, name) && (e.targetID === undefined || e.targetID === player)) {
       medicatedAt.push(at);
     } else if (e.type === "cast") {
+      if (AUTO_ATTACKS.has(id)) {
+        continue;
+      }
+      const opening = first;
+      first = false;
       const begun = casting && casting.ability === id && at - casting.at <= CAST_WINDOW ? casting.at : null;
       const hold = begun ?? at;
       const action = actionOf(id, name);
@@ -157,17 +193,22 @@ export function importRotation(source: RotationImportSource): RotationImport {
         skipped.set(id, entry);
         continue;
       }
+      const cut = opening && begun === null && mudras === null ? beginningBefore(action, at) : null;
+      if (cut) {
+        found.push({ order: at, a: action.id, ...cut });
+        continue;
+      }
       found.push({ order: at, hold: mudras !== null && action.spec.recastOf ? mudras : hold, a: action.id });
     }
   }
 
   // a potion the log shows only as Medicated
   for (const at of medicatedAt) {
-    if (!potionCasts.some((cast) => cast >= at - 3 && cast <= at + 1)) {
+    if (!potionCasts.some((cast) => cast >= at - MEDICATED_AFTER && cast <= at)) {
       found.push({ order: at, hold: at, a: POTION });
     }
   }
-  // one drunk before the log begins: on the player at the pull, where the job's opener drinks it
+  // one drunk before the pull, which the log does not have: on the player at the pull, where the job's opener drinks it
   let potionEstimated = false;
   const atPull = info?.auras?.some((aura) => isMedicated(aura.ability, aura.name)) ?? false;
   if (atPull && !found.some((f) => f.a === POTION && f.hold <= 2)) {
@@ -177,10 +218,8 @@ export function importRotation(source: RotationImportSource): RotationImport {
   }
   found.sort((a, b) => a.order - b.order);
 
-  const prepull: PrepullStep[] = found
-    .filter((f) => f.hold < 0 && f.hold >= -MAX_PREPULL_TIME)
-    .map((f) => ({ a: f.a, at: round2(f.hold) }))
-    .slice(-MAX_PREPULL);
+  const before = found.filter((f) => f.hold < 0 && f.hold >= -MAX_PREPULL_TIME).slice(-MAX_PREPULL);
+  const prepull: PrepullStep[] = before.map((f) => ({ a: f.a, at: round2(f.hold) }));
   const steps: RotationStep[] = found
     .filter((f) => f.hold >= 0)
     .slice(0, MAX_STEPS)
@@ -211,6 +250,11 @@ export function importRotation(source: RotationImportSource): RotationImport {
       speedEstimated = true;
     }
   }
+  // the start of a spell cast before the pull, now that the speed is known
+  const precast = before.findIndex((f) => f.castEnd !== undefined);
+  if (precast >= 0) {
+    doc = { ...doc, prepull: doc.prepull.map((s, i) => (i === precast ? { ...s, at: precastAt(job, doc, i, before[i].castEnd) } : s)) };
+  }
   doc = cleanRotation(doc, job);
   return {
     doc,
@@ -222,6 +266,48 @@ export function importRotation(source: RotationImportSource): RotationImport {
     potionEstimated,
     privateReport: report.private === true,
   };
+}
+
+/**
+ * An action at the start whose beginning the log does not have: the first cast of the player, with
+ * no begincast or mudras before it. FFLogs sends nothing from before the pull, so an action begun
+ * then shows only by its end. Its start is that end less its length:
+ *  - a step of a fixed length whose parts came first (a ninjutsu's mudras, a Eukrasia): less the
+ *    seconds the parts take, which speed does not shorten. Before the pull it is placed there,
+ *    else it is held to that time.
+ *  - a spell whose end came before its own cast time could run from the pull: it was cast before
+ *    the pull, and is placed there. Its time is worked out once the speed is known (`precastAt`);
+ *    here it is the cast time of the game data.
+ * Null for anything else, which starts where the log has it.
+ */
+function beginningBefore(action: RotationAction, at: number): Pick<Found, "hold" | "castEnd"> | null {
+  if (action.cast <= 0) {
+    return null;
+  }
+  if (action.fixed) {
+    return { hold: at - action.cast };
+  }
+  // (one without a cast before the pull, Soulsow, has none in the log either)
+  if (at < action.cast && !action.spec.instantBefore) {
+    return { hold: Math.min(0, at - action.cast), castEnd: at };
+  }
+  return null;
+}
+
+/**
+ * The time before the pull of the spell cast then whose end the log has at `castEnd`, the step
+ * `index` of the rotation's `prepull`: where the job's opener casts it, when one does, else its
+ * end less its cast time as the rotation plays it (at the speed and with the statuses of then).
+ */
+function precastAt(job: RotationJob, doc: RotationDoc, index: number, castEnd: number): number {
+  const a = doc.prepull[index].a;
+  const usual = (job.def.openers || []).map((o) => o.prepull.find((s) => s.a === a)?.at).find((at) => at !== undefined);
+  if (usual !== undefined) {
+    return Math.min(0, usual);
+  }
+  const placed = simulate(job, doc).placed.find((p) => p.part === "prepull" && p.index === index);
+  const cast = placed && placed.cast > 0 ? placed.cast : job.byId.get(a)?.cast ?? 0;
+  return Math.min(0, round2(castEnd - cast));
 }
 
 /** "Boss · Kill · 2026-12-14", or "Boss · Wipe 45.2% · ...": no character's name, for the rotation can be shared. */

@@ -21,8 +21,16 @@ const FIGHT = 7;
 const START = 1_000_000;
 const SPRINT = 3;
 const MEDICATED = 1_000_049;
+const AUTO_ATTACK = 7;
+const AUTO_SHOT = 8;
+
+/** FFLogs's id of the cast of a potion, the item `item`: 33,554,432 + its id, and 1,000,000 more for high quality. */
+const potionCast = (item: number, hq = true) => 33_554_432 + (hq ? 1_000_000 : 0) + item;
 
 type Event = BaseEventFields & Record<string, unknown>;
+
+/** The steps as the import makes them: each one the log's. */
+const fromLog = <T extends object>(steps: T[]) => steps;
 
 /** An event of the pull `at` seconds after it starts, by the imported player unless `source` says. */
 function event(type: string, at: number, ability: number, extra: Partial<Event> = {}, name = ""): Event {
@@ -93,16 +101,16 @@ describe("rotation import from an FFLogs log", () => {
         cast(4.9, A.carve),
         cast(5.6, A.souleater),
       ]));
-      expect(result.doc.steps).toEqual([
+      expect(result.doc.steps).toEqual(fromLog([
         { a: A.hardSlash, t: 0.62 }, { a: A.edge, t: 1.4 }, { a: A.syphon, t: 3.12 }, { a: A.carve, t: 4.9 }, { a: A.souleater, t: 5.6 },
-      ]);
+      ]));
       expect(result.doc.loopStart).toBe(5);
       expect(result.steps).toBe(5);
     });
 
     it("makes no step of a cast that was begun and not finished", () => {
       const result = importRotation(source([cast(0.5, A.hardSlash), begin(3, A.unmend), begin(3.6, A.syphon), cast(4.2, A.syphon)]));
-      expect(result.doc.steps).toEqual([{ a: A.hardSlash, t: 0.5 }, { a: A.syphon, t: 3.6 }]);
+      expect(result.doc.steps).toEqual(fromLog([{ a: A.hardSlash, t: 0.5 }, { a: A.syphon, t: 3.6 }]));
     });
 
     it("leaves out what the job's model does not have, and counts it by name", () => {
@@ -113,22 +121,43 @@ describe("rotation import from an FFLogs log", () => {
       expect(result.skipped).toEqual([{ id: SPRINT, name: "Sprint", count: 3 }, { id: 9999, name: "Limit Break", count: 1 }]);
     });
 
+    it("leaves out the auto-attacks without counting them", () => {
+      const result = importRotation(source([
+        cast(0.3, AUTO_ATTACK, {}, "Attack"), cast(0.5, A.hardSlash), cast(2.9, AUTO_ATTACK, {}, "Attack"), cast(3, A.syphon), cast(5.4, AUTO_SHOT, {}, "Shot"),
+      ]));
+      expect(result.doc.steps).toEqual(fromLog([{ a: A.hardSlash, t: 0.5 }, { a: A.syphon, t: 3 }]));
+      expect(result.skipped).toEqual([]);
+    });
+
     it("takes an id the model does not have for the model's action of the same name", () => {
       const result = importRotation(source([cast(0.5, 123456, {}, "Hard Slash")]));
-      expect(result.doc.steps).toEqual([{ a: A.hardSlash, t: 0.5 }]);
+      expect(result.doc.steps).toEqual(fromLog([{ a: A.hardSlash, t: 0.5 }]));
       expect(result.skipped).toEqual([]);
     });
 
     it("finds the potion by its cast, or by the Medicated status it gives", () => {
       const potion = job.potions[0];
-      const byCast = importRotation(source([cast(0.5, A.hardSlash), cast(10, 1_000_000 + potion.id), event("applybuff", 10.1, MEDICATED, { targetID: PLAYER })]));
-      expect(byCast.doc.steps).toEqual([{ a: A.hardSlash, t: 0.5 }, { a: POTION, t: 10 }]);
+      // Medicated comes about 0.6 s after the cast: the step is held to the cast
+      const byCast = importRotation(source([cast(0.5, A.hardSlash), cast(10, potionCast(potion.id)), event("applybuff", 10.6, MEDICATED, { targetID: PLAYER })]));
+      expect(byCast.doc.steps).toEqual(fromLog([{ a: A.hardSlash, t: 0.5 }, { a: POTION, t: 10 }]));
+      expect(byCast.skipped).toEqual([]);
+      const normal = importRotation(source([cast(10, potionCast(potion.id, false)), event("applybuff", 10.6, MEDICATED, { targetID: PLAYER })]));
+      expect(normal.doc.steps).toEqual(fromLog([{ a: POTION, t: 10 }]));
+      // a potion of another main stat, drunk by mistake, is the potion still
+      const intelligence = 49237;
+      expect(job.potions.some((p) => p.id === intelligence)).toBe(false);
+      const other = importRotation(source([cast(10, potionCast(intelligence))]));
+      expect(other.doc.steps).toEqual(fromLog([{ a: POTION, t: 10 }]));
+      expect(other.skipped).toEqual([]);
+      // Medicated 3 s or less after a cast is that potion's; later, it is one of its own
+      const late = importRotation(source([cast(10, potionCast(potion.id)), event("applybuff", 12.9, MEDICATED, { targetID: PLAYER }), event("applybuff", 100, MEDICATED, { targetID: PLAYER })]));
+      expect(late.doc.steps).toEqual(fromLog([{ a: POTION, t: 10 }, { a: POTION, t: 100 }]));
       const byName = importRotation(source([cast(10, 4, {}, potion.name.en)]));
-      expect(byName.doc.steps).toEqual([{ a: POTION, t: 10 }]);
+      expect(byName.doc.steps).toEqual(fromLog([{ a: POTION, t: 10 }]));
       const byStatus = importRotation(source([cast(0.5, A.hardSlash), event("applybuff", 20, MEDICATED, { targetID: PLAYER }), cast(21, A.syphon)]));
-      expect(byStatus.doc.steps).toEqual([{ a: A.hardSlash, t: 0.5 }, { a: POTION, t: 20 }, { a: A.syphon, t: 21 }]);
+      expect(byStatus.doc.steps).toEqual(fromLog([{ a: A.hardSlash, t: 0.5 }, { a: POTION, t: 20 }, { a: A.syphon, t: 21 }]));
       const named = importRotation(source([event("applybuff", 20, 77, { targetID: PLAYER }, "Medicated")]));
-      expect(named.doc.steps).toEqual([{ a: POTION, t: 20 }]);
+      expect(named.doc.steps).toEqual(fromLog([{ a: POTION, t: 20 }]));
       expect(byStatus.potionEstimated).toBe(false);
     });
 
@@ -138,15 +167,89 @@ describe("rotation import from an FFLogs log", () => {
         // a cast begun before the pull whose end the log has after it
         begin(-0.5, A.hardSlash), cast(0.2, A.hardSlash), cast(2.7, A.syphon),
       ]));
-      expect(result.doc.prepull).toEqual([{ a: A.tbn, at: -3 }, { a: A.unmend, at: -1.04 }, { a: A.hardSlash, at: -0.5 }]);
-      expect(result.doc.steps).toEqual([{ a: A.syphon, t: 2.7 }]);
+      expect(result.doc.prepull).toEqual(fromLog([{ a: A.tbn, at: -3 }, { a: A.unmend, at: -1.04 }, { a: A.hardSlash, at: -0.5 }]));
+      expect(result.doc.steps).toEqual(fromLog([{ a: A.syphon, t: 2.7 }]));
+    });
+
+    // FFLogs sends nothing from before the pull: an action begun then has only its end in the log
+    describe("an action at the start whose beginning the log does not have", () => {
+      const FIRE_III = 152;
+      const BLIZZARD_III = 154;
+      const HIGH_THUNDER = 36986;
+      const FIRE_IV = 3577;
+
+      it("puts a spell whose end came before its cast time could run where the job's opener casts it", async () => {
+        const blackMage = await loadRotationJob("BLM");
+        const usual = blackMage.def.openers[0].prepull.find((s) => s.a === FIRE_III).at;
+        const result = importRotation({
+          ...source([cast(0, FIRE_III), cast(0.67, HIGH_THUNDER), begin(1.5, FIRE_IV), cast(4, FIRE_IV)]),
+          report: report(120, { player: "BlackMage" }), job: blackMage,
+        });
+        expect(result.doc.prepull).toEqual(fromLog([{ a: FIRE_III, at: usual }]));
+        expect(result.doc.steps).toEqual(fromLog([{ a: HIGH_THUNDER, t: 0.67 }, { a: FIRE_IV, t: 1.5 }]));
+      });
+
+      it("puts one the job's opener does not cast before the pull at its end less its cast time as it plays", async () => {
+        const blackMage = await loadRotationJob("BLM");
+        expect(blackMage.def.openers.some((o) => o.prepull.some((s) => s.a === BLIZZARD_III))).toBe(false);
+        const result = importRotation({
+          ...source([cast(0.2, BLIZZARD_III), cast(0.9, HIGH_THUNDER)]),
+          report: report(120, { player: "BlackMage" }), job: blackMage,
+        });
+        expect(result.doc.prepull.map((s) => s.a)).toEqual([BLIZZARD_III]);
+        const placed = simulate(blackMage, result.doc).placed.find((p) => p.part === "prepull");
+        expect(placed.cast).toBeGreaterThan(0);
+        expect(result.doc.prepull[0].at).toBeCloseTo(0.2 - placed.cast, 2);
+        expect(result.doc.steps).toEqual(fromLog([{ a: HIGH_THUNDER, t: 0.9 }]));
+      });
+
+      it("leaves a spell where the log has it when it is not the first cast, or its cast time could have run", async () => {
+        const redMage = await loadRotationJob("RDM");
+        const veraero = 25856;
+        const verthunder = 25855;
+        // Verthunder III made instant by Dualcast: no begincast, but Veraero III's end came first
+        const result = importRotation({
+          ...source([cast(0.02, AUTO_ATTACK, {}, "Attack"), cast(0.05, veraero), cast(0.7, verthunder)]),
+          report: report(120, { player: "RedMage" }), job: redMage,
+        });
+        const usual = redMage.def.openers[0].prepull.find((s) => s.a === veraero).at;
+        expect(result.doc.prepull).toEqual(fromLog([{ a: veraero, at: usual }]));
+        expect(result.doc.steps).toEqual(fromLog([{ a: verthunder, t: 0.7 }]));
+        // made instant by Swiftcast after the pull: later than its cast time could have run from it
+        const blackMage = await loadRotationJob("BLM");
+        const swift = importRotation({ ...source([cast(4, FIRE_III)]), report: report(120, { player: "BlackMage" }), job: blackMage });
+        expect(swift.doc.prepull).toEqual([]);
+        expect(swift.doc.steps).toEqual(fromLog([{ a: FIRE_III, t: 4 }]));
+      });
+
+      it("starts a ninjutsu whose mudras are not in the log the mudras' time before it lands", async () => {
+        const ninja = await loadRotationJob("NIN");
+        const suiton = 2271;
+        const kassatsu = 2264;
+        const spinningEdge = 2240;
+        const raiton = 2267;
+        // Suiton's three mudras take 1.5 s: begun before the pull, it goes there
+        const before = importRotation({
+          ...source([cast(0.2, AUTO_ATTACK, {}, "Attack"), cast(0.45, suiton), cast(1.07, kassatsu), cast(1.92, spinningEdge)]),
+          report: report(120, { player: "Ninja" }), job: ninja,
+        });
+        expect(before.doc.prepull).toEqual(fromLog([{ a: suiton, at: -1.05 }]));
+        expect(before.doc.steps).toEqual(fromLog([{ a: kassatsu, t: 1.07 }, { a: spinningEdge, t: 1.92 }]));
+        // Raiton's two take 1 s: begun after the pull, it is held to then
+        const after = importRotation({
+          ...source([cast(2.1, raiton), cast(2.9, spinningEdge)]),
+          report: report(120, { player: "Ninja" }), job: ninja,
+        });
+        expect(after.doc.prepull).toEqual([]);
+        expect(after.doc.steps).toEqual(fromLog([{ a: raiton, t: 1.1 }, { a: spinningEdge, t: 2.9 }]));
+      });
     });
 
     it("puts a potion that was on the player at the pull where the job's opener drinks it, and says the time is a guess", () => {
       const info = event("combatantinfo", 0, 0, { auras: [{ ability: MEDICATED, name: "Medicated", icon: "", source: PLAYER, stacks: 1 }] });
       const result = importRotation(source([info, cast(0.5, A.hardSlash)]));
       const usual = job.def.openers[0].prepull.find((s) => s.a === POTION).at;
-      expect(result.doc.prepull).toEqual([{ a: POTION, at: usual }]);
+      expect(result.doc.prepull).toEqual(fromLog([{ a: POTION, at: usual }]));
       expect(result.potionEstimated).toBe(true);
     });
 
@@ -157,7 +260,7 @@ describe("rotation import from an FFLogs log", () => {
         ...source([cast(10, 2259), cast(10.52, 2261), cast(11.1, raiton)]),
         report: report(120, { player: "Ninja" }), job: ninja,
       });
-      expect(result.doc.steps).toEqual([{ a: raiton, t: 10 }]);
+      expect(result.doc.steps).toEqual(fromLog([{ a: raiton, t: 10 }]));
       expect(result.skipped).toEqual([]);
     });
   });
@@ -317,7 +420,7 @@ describe("rotation import from an FFLogs log", () => {
           continue;
         }
         const action = placed.action;
-        const id = action.id === POTION ? 1_000_000 + own.potions[0].id : action.id;
+        const id = action.id === POTION ? potionCast(own.potions[0].id) : action.id;
         if (action.spec.recastOf && action.fixed && code === "NIN") {
           // the mudras, then the ninjutsu as it lands
           events.push(cast(placed.at, 2259), cast(placed.at + 0.5, 2261));
