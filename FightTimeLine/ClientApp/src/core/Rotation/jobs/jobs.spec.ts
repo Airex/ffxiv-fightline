@@ -16,9 +16,14 @@ import { simulate } from "../simulate";
  * A Summoner's chart runs on for 37 seconds, through Titan's Topaz Rites, and a fifth of its
  * potency is its pets', which count less a point: The Balance's opener makes 391. A Red Mage's
  * three charts run for 43 to 48 seconds, well past the burst: they make 342 to 365. A Black Mage's
- * two run for 52 to 54 seconds, through the first Umbral Ice: they make 330 and 331.
+ * two run for 52 to 54 seconds, through the first Umbral Ice: they make 330 and 331. A healer deals
+ * far less: The Balance's two White Mage charts make 283 each (four Glare III, or three Afflatus
+ * Raptures and an Afflatus Misery, deal the same in the same time). The Balance's Scholar chart, in
+ * both its orders, makes 201: Broil IV, Biolysis and six Energy Drains. The Balance's Astrologian
+ * chart makes 193: the Balance and the Spear go to a party member and add nothing of its own. The
+ * Balance's two Sage charts make 221 each: Dosis III, two Eukrasian Dosis III, two Phlegma III and Psyche.
  */
-const OPENER_FLOOR: Record<string, number> = { BRD: 300, SMN: 370, RDM: 330, BLM: 310 };
+const OPENER_FLOOR: Record<string, number> = { BRD: 300, SMN: 370, RDM: 330, BLM: 310, WHM: 250, SCH: 180, AST: 170, SGE: 190 };
 
 /**
  * What an opener may lose over a gauge's cap because its chart does: The Balance's Flare opener

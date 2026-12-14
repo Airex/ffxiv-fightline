@@ -96,6 +96,8 @@ export interface SimConfig {
   swiftStatuses: { index: number; actions: number[] | null }[];
   /** The statuses a spell that took a cast time grants (`StatusDef.afterCast`: Dualcast). */
   afterCast: number[];
+  /** The statuses that take seconds off the cast of spells (`StatusDef.castLess`: Lightspeed). */
+  castLess: { index: number; seconds: number }[];
   /** The statuses that change the actions of an aspect (`StatusDef.aspects`: Astral Fire, Umbral Ice). */
   aspectStatuses: number[];
   /** Recast and cast times with the job's speed, by their base time and the haste. */
@@ -161,6 +163,7 @@ export function buildConfig(job: RotationJob, settings: RotationSettings): SimCo
     potencyStatuses: job.statuses.filter((s) => s.weaponskillPotency).map((s) => ({ index: s.index, potency: s.weaponskillPotency })),
     swiftStatuses: job.statuses.filter((s) => s.swift).map((s) => ({ index: s.index, actions: s.swift === true ? null : s.swift })),
     afterCast: job.statuses.filter((s) => s.afterCast).map((s) => s.index),
+    castLess: job.statuses.filter((s) => s.castLess).map((s) => ({ index: s.index, seconds: s.castLess })),
     aspectStatuses: job.statuses.filter((s) => s.aspectRules).map((s) => s.index),
     times: new Map(),
   };
@@ -225,7 +228,10 @@ interface Pending {
   gain?: { resource: number; amount: number };
   /** What multiplies it besides the buffs of the moment it lands: a ninjutsu under Kassatsu. */
   scale?: number;
-  /** A pet's hit: the action that called the pet, and what cutting the pet short does with it. */
+  /**
+   * A pet's hit, or one that can be cut short (`DelayedHit.cut`): the action it is from, and what
+   * cutting it short does with it.
+   */
   from?: number;
   cut?: "drop" | "finish";
   /**
@@ -366,8 +372,9 @@ export function newSim(cfg: SimConfig, log = false): Sim {
     last: -Infinity,
     weaves: 0,
     res: job.resources.map((r) => r.start),
-    until: job.statuses.map(() => -Infinity),
-    stacks: job.statuses.map(() => 0),
+    // (a status that is up when the fight starts: an Astrologian's hand)
+    until: job.statuses.map((s) => (s.start ? s.duration || Infinity : -Infinity)),
+    stacks: job.statuses.map((s) => (s.start ? s.stacks || 0 : 0)),
     cdEnd: new Array(job.groups).fill(-Infinity),
     combo: job.chainKeeps.map(() => 0),
     comboUntil: job.chainKeeps.map(() => -Infinity),
@@ -384,6 +391,9 @@ export function newSim(cfg: SimConfig, log = false): Sim {
     procs: job.procs.map(() => 0),
     burstAt: -Infinity,
   };
+  // what is up when the fight starts is drawn from the pull
+  const spans: StatusSpan[] = [];
+  const open = job.statuses.map((s, index) => (s.start ? spans.push({ status: index, from: 0, to: state.until[index] }) - 1 : -1));
   return {
     cfg,
     state,
@@ -391,8 +401,8 @@ export function newSim(cfg: SimConfig, log = false): Sim {
       ? {
           placed: [],
           events: [],
-          spans: [],
-          open: job.statuses.map(() => -1),
+          spans,
+          open,
           series: job.resources.map((r) => [[0, r.start] as [number, number]]),
         }
       : null,
@@ -425,7 +435,7 @@ export function fork(sim: Sim): Sim {
 // ---------------------------------------------------------------- pieces
 
 /** What a gauge holds at `at`: more while the status that widens it is up; under a status it belongs to, that one's. */
-function maxOf(sim: Sim, index: number, at: number): number {
+export function maxOf(sim: Sim, index: number, at: number): number {
   const resource = sim.cfg.job.resources[index];
   if (resource.underStatuses.length) {
     return resource.underStatuses.find((u) => sim.state.until[u.status] > at)?.max ?? 0;
@@ -736,7 +746,7 @@ function settle(sim: Sim, at: number) {
  * statuses. `action`: the action used, for the statuses that haste only some (Inspiration); none
  * for the auto-attacks, which those leave alone.
  */
-function hasteAt(sim: Sim, at: number, action?: number): number {
+export function hasteAt(sim: Sim, at: number, action?: number): number {
   let haste = sim.cfg.haste;
   for (const status of sim.cfg.hasteStatuses) {
     if (sim.state.until[status.index] > at && (!status.for || (action !== undefined && status.for.includes(action)))) {
@@ -939,7 +949,7 @@ export function formOf(sim: Sim, action: RotationAction, step: RotationStep, fix
 }
 
 /** Why `action` cannot be used next in `sim`, tried on a copy; null when it can (or the fight is over). */
-function errorOf(sim: Sim, action: RotationAction, step: RotationStep, fixedAt?: number): StepError | null {
+export function errorOf(sim: Sim, action: RotationAction, step: RotationStep, fixedAt?: number): StepError | null {
   const tried: { error?: StepError } = {};
   return useAs(fork(sim), action, step, undefined, fixedAt, tried) === FAILED ? tried.error ?? null : null;
 }
@@ -1018,9 +1028,17 @@ function useAs(sim: Sim, action: RotationAction, step: RotationStep, ref?: StepR
   // damage, its cast and its cost, by the stacks there are now, before the action's own grants
   const aspect = action.aspect ? aspectAt(sim, action.aspect.name, seen) : null;
   const castBase = action.cast * (aspect?.cast ?? 1);
+  // the seconds the statuses that are up take off a spell's cast, after speed and haste (Lightspeed's
+  // 2.5): one they bring to nothing is instant, and spends nothing that makes a spell instant
+  let less = 0;
+  if (castBase > 0 && action.kind === "spell") {
+    for (const c of cfg.castLess) {
+      less += up(c.index) ? c.seconds : 0;
+    }
+  }
   // a spell that would take a cast time is instant under a status that makes the next spell so
   // (Swiftcast): which one, the first of the job's list that is up now, before the spell changes anything
-  const casts = castBase > 0 && !variant?.instant && !(prepull && action.spec.instantBefore);
+  const casts = castBase > 0 && !variant?.instant && !(prepull && action.spec.instantBefore) && !(less > 0 && timed(castBase) - less <= EPS);
   const swiftBy = casts && action.gcd && action.kind === "spell" ? cfg.swiftStatuses.find((w) => up(w.index) && (!w.actions || w.actions.includes(action.id)))?.index ?? -1 : -1;
   // a status that lets a weaponskill of a combo count as its next step, whatever came before
   // (not the combos that run beside everything: Meikyo Shisui does not affect Iaijutsu)
@@ -1282,7 +1300,7 @@ function useAs(sim: Sim, action: RotationAction, step: RotationStep, ref?: StepR
     s.idle += Math.max(0, late);
   }
 
-  const cast = casts && swiftBy < 0 ? timed(castBase) : 0;
+  const cast = casts && swiftBy < 0 ? Math.max(0, timed(castBase) - less) : 0;
   s.last = start;
   // the mudras of a ninjutsu are no cast: the ninjutsu after them takes the time of an ability
   s.free = start + (cast > 0 ? cast + (action.fixed ? action.lock || cfg.lock : CASTER_TAX) : action.lock || cfg.lock);
@@ -1424,7 +1442,8 @@ function useAs(sim: Sim, action: RotationAction, step: RotationStep, ref?: StepR
     const potion = action.pet ? potionUp(sim, start) : -1;
     for (const hit of action.hits) {
       addPending(sim, {
-        at: Math.max(0, start) + hit.delay,
+        // (a timer counts from the use, before the pull too, and never lands before it: an Earthly Star)
+        at: hit.fromUse ? Math.max(0, start + hit.delay) : Math.max(0, start) + hit.delay,
         grant: -1,
         kind: action.pet ? "pet" : "action",
         potency: hit.potency * grow * targetFactor(hit.targets, enemies),
@@ -1435,7 +1454,8 @@ function useAs(sim: Sim, action: RotationAction, step: RotationStep, ref?: StepR
         src,
         dotOf: 0,
         ...(physical && !action.pet ? { physical } : {}),
-        ...(action.pet ? { from: action.id } : {}),
+        // (the action it is from, for what cuts it short: a pet's, or a hit that can be cut)
+        ...(action.pet || hit.cut ? { from: action.id } : {}),
         ...(hit.cut ? { cut: hit.cut } : {}),
       });
     }
@@ -1466,6 +1486,15 @@ function applyDot(sim: Sim, action: RotationAction, start: number, src: number) 
   const dot = action.dot;
   // using it again replaces what is left of it
   s.pending = s.pending.filter((p) => p.dotOf !== action.id);
+  // and it takes the place of the damage over time it cannot be stacked with: their ticks to come and
+  // their status end (Eukrasian Dosis III and Eukrasian Dyskrasia)
+  for (const id of dot.instead || []) {
+    s.pending = s.pending.filter((p) => p.dotOf !== id);
+    const status = sim.cfg.job.byId.get(id)?.dotStatus ?? -1;
+    if (status >= 0 && s.until[status] > Math.max(0, start)) {
+      removeStatus(sim, status, Math.max(0, start));
+    }
+  }
   const potency = dot.potency * targetFactor(action.targets, sim.cfg.targets);
   const factor = dot.ground ? -1 : buffFactor(sim, start, 0, true, !!action.spec.physical);
   const potion = dot.ground ? -1 : potionUp(sim, start);

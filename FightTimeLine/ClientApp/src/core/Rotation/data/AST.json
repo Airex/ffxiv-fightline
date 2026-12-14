@@ -1,0 +1,1414 @@
+{
+  "job": "AST",
+  "version": "a6763f1ad063eb10",
+  "actions": [
+    {
+      "id": 3594,
+      "name": {
+        "en": "Benefic",
+        "de": "Harmonieaspekt",
+        "fr": "Bienfaisance",
+        "ja": "ベネフィク",
+        "cn": "吉星"
+      },
+      "level": 2,
+      "kind": "Spell",
+      "recast": 2.5,
+      "cast": 1.5,
+      "mp": 400,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Restores target's HP.\nCure Potency: 500\nAdditional Effect: 15% chance next Benefic II will restore critical HP\nDuration: 15s"
+    },
+    {
+      "id": 3595,
+      "name": {
+        "en": "Aspected Benefic",
+        "de": "Harmonischer Orbis",
+        "fr": "Bienfaisance aspectée",
+        "ja": "アスペクト・ベネフィク",
+        "cn": "吉星相位"
+      },
+      "level": 34,
+      "kind": "Spell",
+      "recast": 2.5,
+      "cast": 0,
+      "mp": 400,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Restores target's HP.\nCure Potency: 250\nAdditional Effect: Regen\nCure Potency: 250\nDuration: 15s"
+    },
+    {
+      "id": 3596,
+      "name": {
+        "en": "Malefic",
+        "de": "Spannungsaspekt",
+        "fr": "Malfaisance",
+        "ja": "マレフィク",
+        "cn": "凶星"
+      },
+      "level": 1,
+      "kind": "Spell",
+      "recast": 2.5,
+      "cast": 1.5,
+      "mp": 400,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Deals unaspected damage with a potency of 150."
+    },
+    {
+      "id": 3598,
+      "name": {
+        "en": "Malefic II",
+        "de": "Spannungsaspekt II",
+        "fr": "Malfaisance II",
+        "ja": "マレフィラ",
+        "cn": "灾星"
+      },
+      "level": 54,
+      "kind": "Spell",
+      "recast": 2.5,
+      "cast": 1.5,
+      "mp": 400,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Deals unaspected damage with a potency of 160."
+    },
+    {
+      "id": 3599,
+      "name": {
+        "en": "Combust",
+        "de": "Konjunktion",
+        "fr": "Conjonction supérieure",
+        "ja": "コンバス",
+        "cn": "烧灼"
+      },
+      "level": 4,
+      "kind": "Spell",
+      "recast": 2.5,
+      "cast": 0,
+      "mp": 400,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Deals unaspected damage over time.\nPotency: 50\nDuration: 30s"
+    },
+    {
+      "id": 3600,
+      "name": {
+        "en": "Helios",
+        "de": "Helios",
+        "fr": "Hélios",
+        "ja": "ヘリオス",
+        "cn": "阳星"
+      },
+      "level": 10,
+      "kind": "Spell",
+      "recast": 2.5,
+      "cast": 1.5,
+      "mp": 700,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Restores own HP and the HP of all nearby party members.\nCure Potency: 400"
+    },
+    {
+      "id": 3601,
+      "name": {
+        "en": "Aspected Helios",
+        "de": "Aspektierter Helios",
+        "fr": "Hélios aspecté",
+        "ja": "アスペクト・ヘリオス",
+        "cn": "阳星相位"
+      },
+      "level": 40,
+      "kind": "Spell",
+      "recast": 2.5,
+      "cast": 1.5,
+      "mp": 800,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Restores own HP and the HP of all nearby party members.\nCure Potency: 250\nAdditional Effect: Regen\nCure Potency: 150\nDuration: 15s"
+    },
+    {
+      "id": 3603,
+      "name": {
+        "en": "Ascend",
+        "de": "Aszension",
+        "fr": "Ascendant",
+        "ja": "アセンド",
+        "cn": "生辰"
+      },
+      "level": 12,
+      "kind": "Spell",
+      "recast": 2.5,
+      "cast": 8,
+      "mp": 2400,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Resurrects target to a weakened state."
+    },
+    {
+      "id": 3606,
+      "name": {
+        "en": "Lightspeed",
+        "de": "Lichtgeschwindigkeit",
+        "fr": "Vitesse de la lumière",
+        "ja": "ライトスピード",
+        "cn": "光速"
+      },
+      "level": 6,
+      "kind": "Ability",
+      "recast": 90,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 19,
+      "group2": 72,
+      "charges": 2,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Reduces cast times for spells by 2.5 seconds.\nDuration: 15s\nMaximum Charges: 2"
+    },
+    {
+      "id": 3608,
+      "name": {
+        "en": "Combust II",
+        "de": "Konjunktion II",
+        "fr": "Conjonction supérieure II",
+        "ja": "コンバラ",
+        "cn": "炽灼"
+      },
+      "level": 46,
+      "kind": "Spell",
+      "recast": 2.5,
+      "cast": 0,
+      "mp": 400,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Deals unaspected damage over time.\nPotency: 60\nDuration: 30s"
+    },
+    {
+      "id": 3610,
+      "name": {
+        "en": "Benefic II",
+        "de": "Harmonieaspekt II",
+        "fr": "Bienfaisance II",
+        "ja": "ベネフィラ",
+        "cn": "福星"
+      },
+      "level": 26,
+      "kind": "Spell",
+      "recast": 2.5,
+      "cast": 1.5,
+      "mp": 700,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Restores target's HP.\nCure Potency: 800"
+    },
+    {
+      "id": 3612,
+      "name": {
+        "en": "Synastry",
+        "de": "Synastrie",
+        "fr": "Synastrie",
+        "ja": "シナストリー",
+        "cn": "星位合图"
+      },
+      "level": 50,
+      "kind": "Ability",
+      "recast": 120,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 20,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Generate an aetheric bond with target party member. Each time you cast a single-target healing spell on yourself or a party member, the party member with whom you have the bond will also recover HP equaling 40% of the original spell.\nDuration: 20s"
+    },
+    {
+      "id": 3613,
+      "name": {
+        "en": "Collective Unconscious",
+        "de": "Numinosum",
+        "fr": "Inconscient collectif",
+        "ja": "運命の輪",
+        "cn": "命运之轮"
+      },
+      "level": 58,
+      "kind": "Ability",
+      "recast": 60,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 12,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Creates a celestial ring 8 yalms around the caster.\nDuration: 18s\nAdditional Effect: Reduces damage taken by 10% for self and any party members within 30 yalms and applies Wheel of Fortune to self and any party members within 8 yalms\nDuration: 10s\nWheel of Fortune Effect: Regen\nCure Potency: 100\nDuration: 15s\nWheel of Fortune will be applied continuously to self and all party members standing within the celestial ring.\nCollective Unconscious effect ends upon using another action or moving (including facing a different direction).\nCancels auto-attack upon execution."
+    },
+    {
+      "id": 3614,
+      "name": {
+        "en": "Essential Dignity",
+        "de": "Essenzielle Würde",
+        "fr": "Dignité essentielle",
+        "ja": "ディグニティ",
+        "cn": "先天禀赋"
+      },
+      "level": 15,
+      "kind": "Ability",
+      "recast": 40,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 11,
+      "group2": 71,
+      "charges": 3,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Restores target's HP.\nCure Potency: 400\nPotency increases up to 900 as the target's HP decreases, reaching its maximum value when the target has 30% HP or less.\nMaximum Charges: 3"
+    },
+    {
+      "id": 3615,
+      "name": {
+        "en": "Gravity",
+        "de": "Gravitas",
+        "fr": "Gravité",
+        "ja": "グラビデ",
+        "cn": "重力"
+      },
+      "level": 45,
+      "kind": "Spell",
+      "recast": 2.5,
+      "cast": 1.5,
+      "mp": 400,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Deals unaspected damage with a potency of 120 to target and all enemies nearby it."
+    },
+    {
+      "id": 7439,
+      "name": {
+        "en": "Earthly Star",
+        "de": "Irdischer Stern",
+        "fr": "Étoile terrestre",
+        "ja": "アーサリースター",
+        "cn": "地星"
+      },
+      "level": 62,
+      "kind": "Ability",
+      "recast": 60,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 13,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Deploys an Earthly Star in the designated area and grants the effect of Earthly Dominance.\nDuration: 10s\nExecuting Stellar Detonation while under the effect of Earthly Dominance creates a Stellar Burst dealing unaspected damage with a potency of 205 to all nearby enemies. Also restores own HP and the HP of all nearby party members.\nCure Potency: 540\nAfter 10s, Earthly Dominance effect is changed to Giant Dominance.\nDuration: 10s\nWaiting 10s or executing Stellar Detonation while under the effect of Giant Dominance creates a Stellar Explosion dealing unaspected damage with a potency of 310 to all nearby enemies. Also restores own HP and the HP of all nearby party members.\nCure Potency: 720"
+    },
+    {
+      "id": 7440,
+      "name": {
+        "en": "Stellar Burst",
+        "de": "Stellarer Knall",
+        "fr": "Éclatement stellaire",
+        "ja": "ステラバースト",
+        "cn": "星体破裂"
+      },
+      "level": 0,
+      "kind": "Ability",
+      "recast": 0,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 0,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": false,
+      "role": false,
+      "description": ""
+    },
+    {
+      "id": 7441,
+      "name": {
+        "en": "Stellar Explosion",
+        "de": "Stellare Explosion",
+        "fr": "Explosion stellaire",
+        "ja": "ステラエクスプロージョン",
+        "cn": "星体爆炸"
+      },
+      "level": 0,
+      "kind": "Ability",
+      "recast": 0,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 0,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": false,
+      "role": false,
+      "description": ""
+    },
+    {
+      "id": 7442,
+      "name": {
+        "en": "Malefic III",
+        "de": "Spannungsaspekt III",
+        "fr": "Malfaisance III",
+        "ja": "マレフィガ",
+        "cn": "祸星"
+      },
+      "level": 64,
+      "kind": "Spell",
+      "recast": 2.5,
+      "cast": 1.5,
+      "mp": 400,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Deals unaspected damage with a potency of 190."
+    },
+    {
+      "id": 7444,
+      "name": {
+        "en": "Lord of Crowns",
+        "de": "König der Kronen",
+        "fr": "Roi des couronnes",
+        "ja": "クラウンロード",
+        "cn": "王冠之领主"
+      },
+      "level": 70,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 7,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Deals unaspected damage with a potency of 400 to all nearby enemies.\n\n※This action cannot be assigned to a hotbar.\n※Minor Arcana changes to Lord of Crowns when requirements for execution are met."
+    },
+    {
+      "id": 7445,
+      "name": {
+        "en": "Lady of Crowns",
+        "de": "Königin der Kronen",
+        "fr": "Reine des couronnes",
+        "ja": "クラウンレディ",
+        "cn": "王冠之贵妇"
+      },
+      "level": 70,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 7,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Restores own HP and the HP of all nearby party members.\nCure Potency: 400\n\n※This action cannot be assigned to a hotbar.\n※Minor Arcana changes to Lady of Crowns when requirements for execution are met."
+    },
+    {
+      "id": 7559,
+      "name": {
+        "en": "Surecast",
+        "de": "Unbeirrbarkeit",
+        "fr": "Stoïcisme",
+        "ja": "堅実魔",
+        "cn": "沉稳咏唱"
+      },
+      "level": 44,
+      "kind": "Ability",
+      "recast": 120,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 49,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Spells can be cast without interruption.\nAdditional Effect: Nullifies most knockback and draw-in effects\nDuration: 6s"
+    },
+    {
+      "id": 7561,
+      "name": {
+        "en": "Swiftcast",
+        "de": "Spontaneität",
+        "fr": "Magie prompte",
+        "ja": "迅速魔",
+        "cn": "即刻咏唱"
+      },
+      "level": 18,
+      "kind": "Ability",
+      "recast": 60,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 44,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Next spell is cast immediately.\nDuration: 10s"
+    },
+    {
+      "id": 7562,
+      "name": {
+        "en": "Lucid Dreaming",
+        "de": "Klartraum",
+        "fr": "Rêve lucide",
+        "ja": "ルーシッドドリーム",
+        "cn": "醒梦"
+      },
+      "level": 14,
+      "kind": "Ability",
+      "recast": 60,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 45,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Gradually restores own MP.\nPotency: 55\nDuration: 21s"
+    },
+    {
+      "id": 7568,
+      "name": {
+        "en": "Esuna",
+        "de": "Medica",
+        "fr": "Guérison",
+        "ja": "エスナ",
+        "cn": "康复"
+      },
+      "level": 10,
+      "kind": "Spell",
+      "recast": 2.5,
+      "cast": 0,
+      "mp": 400,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": true,
+      "description": "Removes a single detrimental effect from target."
+    },
+    {
+      "id": 7571,
+      "name": {
+        "en": "Rescue",
+        "de": "Rettung",
+        "fr": "Secours",
+        "ja": "救出",
+        "cn": "营救"
+      },
+      "level": 48,
+      "kind": "Ability",
+      "recast": 120,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 50,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": true,
+      "description": "Instantly draws target party member to your side. Cannot be used outside of combat or when target is suffering from certain enfeeblements."
+    },
+    {
+      "id": 8324,
+      "name": {
+        "en": "Stellar Detonation",
+        "de": "Stellare Detonation",
+        "fr": "Détonation stellaire",
+        "ja": "ステラデトネーション",
+        "cn": "星体爆轰"
+      },
+      "level": 62,
+      "kind": "Ability",
+      "recast": 3,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 9,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "While under the effect of Earthly Dominance, detonates the currently deployed Earthly Star, creating a Stellar Burst that deals unaspected damage with a potency of 205 to all nearby enemies.\nAdditional Effect: Restores own HP and the HP of all nearby party members\nCure Potency: 540\nWhile under the effect of Giant Dominance, detonates the currently deployed Earthly Star, creating a Stellar Explosion that deals unaspected damage with a potency of 310 to all nearby enemies.\nAdditional Effect: Restores own HP and the HP of all nearby party members\nCure Potency: 720"
+    },
+    {
+      "id": 16552,
+      "name": {
+        "en": "Divination",
+        "de": "Weissagung",
+        "fr": "Divination",
+        "ja": "ディヴィネーション",
+        "cn": "占卜"
+      },
+      "level": 50,
+      "kind": "Ability",
+      "recast": 120,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 21,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Increases damage dealt by self and nearby party members by 6%.\nDuration: 20s\nAdditional Effect: Grants Divining\nDuration: 30s"
+    },
+    {
+      "id": 16553,
+      "name": {
+        "en": "Celestial Opposition",
+        "de": "Opposition",
+        "fr": "Opposition céleste",
+        "ja": "星天対抗",
+        "cn": "天星冲日"
+      },
+      "level": 60,
+      "kind": "Ability",
+      "recast": 60,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 14,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Restores own HP and the HP of all nearby party members.\nCure Potency: 200\nAdditional Effect: Regen\nCure Potency: 100\nDuration: 15s"
+    },
+    {
+      "id": 16554,
+      "name": {
+        "en": "Combust III",
+        "de": "Konjunktion III",
+        "fr": "Conjonction supérieure III",
+        "ja": "コンバガ",
+        "cn": "焚灼"
+      },
+      "level": 72,
+      "kind": "Spell",
+      "recast": 2.5,
+      "cast": 0,
+      "mp": 400,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Deals unaspected damage over time.\nPotency: 70\nDuration: 30s"
+    },
+    {
+      "id": 16555,
+      "name": {
+        "en": "Malefic IV",
+        "de": "Spannungsaspekt IV",
+        "fr": "Malfaisance IV",
+        "ja": "マレフィジャ",
+        "cn": "煞星"
+      },
+      "level": 72,
+      "kind": "Spell",
+      "recast": 2.5,
+      "cast": 1.5,
+      "mp": 400,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Deals unaspected damage with a potency of 230."
+    },
+    {
+      "id": 16556,
+      "name": {
+        "en": "Celestial Intersection",
+        "de": "Kongruenz",
+        "fr": "Rencontre céleste",
+        "ja": "星天交差",
+        "cn": "天星交错"
+      },
+      "level": 74,
+      "kind": "Ability",
+      "recast": 30,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 10,
+      "group2": 73,
+      "charges": 2,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Restores own or target party member's HP.\nCure Potency: 200\nAdditional Sect Effect: Erects a magicked barrier which nullifies damage equaling 200% of the amount of HP restored\nDuration: 30s\nMaximum Charges: 2"
+    },
+    {
+      "id": 16557,
+      "name": {
+        "en": "Horoscope",
+        "de": "Horoskop",
+        "fr": "Horoscope",
+        "ja": "ホロスコープ",
+        "cn": "天宫图"
+      },
+      "level": 76,
+      "kind": "Ability",
+      "recast": 60,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 15,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Reads your fortune and those of nearby party members, granting them Horoscope.\nDuration: 10s\nEffect upgraded to Horoscope Helios upon receiving the effects of Helios or Helios Conjunction.\nDuration: 30s\nRestores the HP of those under either effect when the cards are read a second time or the effect expires.\nHoroscope Cure Potency: 200\nHoroscope Helios Cure Potency: 400"
+    },
+    {
+      "id": 16558,
+      "name": {
+        "en": "Horoscope",
+        "de": "Horoskop",
+        "fr": "Horoscope",
+        "ja": "ホロスコープ",
+        "cn": "天宫图"
+      },
+      "level": 76,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 6,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Restores own HP and the HP of all nearby party members.\nPotency is determined by the Horoscope effect of party members. Effect expires upon execution.\nHoroscope Potency: 200\nHoroscope Helios Potency: 400"
+    },
+    {
+      "id": 16559,
+      "name": {
+        "en": "Neutral Sect",
+        "de": "Neutral",
+        "fr": "Adepte de la neutralité",
+        "ja": "ニュートラルセクト",
+        "cn": "中间学派"
+      },
+      "level": 80,
+      "kind": "Ability",
+      "recast": 120,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 22,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Increases healing magic potency by 20%.\nDuration: 20s\nAdditional Effect: When casting Aspected Benefic or Helios Conjunction, erects a magicked barrier which nullifies damage\nAspected Benefic Effect: Nullifies damage equaling 250% of the amount of HP restored\nHelios Conjunction Effect: Nullifies damage equaling 125% of the amount of HP restored\nDuration: 30s\nAdditional Effect: Grants Suntouched\nDuration: 30s"
+    },
+    {
+      "id": 16560,
+      "name": {
+        "en": "Repose",
+        "de": "Schlummer",
+        "fr": "Sérénité",
+        "ja": "リポーズ",
+        "cn": "沉静"
+      },
+      "level": 8,
+      "kind": "Spell",
+      "recast": 2.5,
+      "cast": 2.5,
+      "mp": 600,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": true,
+      "description": "Afflicts target with Sleep.\nDuration: 30s\nCancels auto-attack upon execution."
+    },
+    {
+      "id": 25871,
+      "name": {
+        "en": "Fall Malefic",
+        "de": "Aspekt im Fall",
+        "fr": "Malfaisance en chute",
+        "ja": "フォールマレフィク",
+        "cn": "落陷凶星"
+      },
+      "level": 82,
+      "kind": "Spell",
+      "recast": 2.5,
+      "cast": 1.5,
+      "mp": 400,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Deals unaspected damage with a potency of 270."
+    },
+    {
+      "id": 25872,
+      "name": {
+        "en": "Gravity II",
+        "de": "Gravitra",
+        "fr": "Extra Gravité",
+        "ja": "グラビラ",
+        "cn": "中重力"
+      },
+      "level": 82,
+      "kind": "Spell",
+      "recast": 2.5,
+      "cast": 1.5,
+      "mp": 400,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Deals unaspected damage with a potency of 140 to target and all enemies nearby it."
+    },
+    {
+      "id": 25873,
+      "name": {
+        "en": "Exaltation",
+        "de": "Exaltation",
+        "fr": "Exaltation",
+        "ja": "エクザルテーション",
+        "cn": "擢升"
+      },
+      "level": 86,
+      "kind": "Ability",
+      "recast": 60,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 16,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Reduces damage taken by self or target party member by 10%.\nDuration: 8s\nAdditional Effect: Restores HP at the end of the effect's duration\nCure Potency: 500"
+    },
+    {
+      "id": 25874,
+      "name": {
+        "en": "Macrocosmos",
+        "de": "Makrokosmos",
+        "fr": "Macrocosme",
+        "ja": "マクロコスモス",
+        "cn": "大宇宙"
+      },
+      "level": 90,
+      "kind": "Spell",
+      "recast": 180,
+      "cast": 0,
+      "mp": 600,
+      "comboFrom": 0,
+      "group": 23,
+      "group2": 58,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Deals unaspected damage to all nearby enemies with a potency of 270 for the first enemy, and 40% less for all remaining enemies.\nAdditional Effect: Grants Macrocosmos to self and all nearby party members\nDuration: 15s\nFor the effect's duration, 50% of damage taken is compiled.\nRestores HP equal to a cure of 200 potency plus compiled damage when the effect expires or upon execution of Microcosmos.\nAmount restored cannot exceed the target's maximum HP.\nRecast timer cannot be affected by status effects or gear attributes."
+    },
+    {
+      "id": 25875,
+      "name": {
+        "en": "Microcosmos",
+        "de": "Mikrokosmos",
+        "fr": "Microcosme",
+        "ja": "ミクロコスモス",
+        "cn": "小宇宙"
+      },
+      "level": 90,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 1,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Triggers the healing effect of Macrocosmos, restoring HP equal to a cure of 200 potency plus 50% of compiled damage.\nAmount restored cannot exceed the target's maximum HP."
+    },
+    {
+      "id": 37017,
+      "name": {
+        "en": "Astral Draw",
+        "de": "Lichtziehen",
+        "fr": "Tirage astral",
+        "ja": "アストラルドロー",
+        "cn": "星极抽卡"
+      },
+      "level": 30,
+      "kind": "Ability",
+      "recast": 55,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 17,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Draws the Balance, the Arrow, the Spire, and the Lord of Crowns from your divining deck.\nAdditional Effect: Restores 20% of maximum MP\nUpon execution, Play I changes to The Balance, Play II changes to The Arrow, Play III changes to The Spire, Minor Arcana changes to Lord of Crowns, and Astral Draw changes to Umbral Draw.\nShares a recast timer with Umbral Draw."
+    },
+    {
+      "id": 37018,
+      "name": {
+        "en": "Umbral Draw",
+        "de": "Schattenziehen",
+        "fr": "Tirage ombral",
+        "ja": "アンブラルドロー",
+        "cn": "灵极抽卡"
+      },
+      "level": 30,
+      "kind": "Ability",
+      "recast": 55,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 17,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Draws the Spear, the Bole, the Ewer, and the Lady of Crowns from your divining deck.\nAdditional Effect: Restores 20% of maximum MP\nUpon execution, Play I changes to The Spear, Play II changes to The Bole, Play III changes to The Ewer, Minor Arcana changes to Lady of Crowns, and Umbral Draw changes to Astral Draw.\nShares a recast timer with Astral Draw.\n\n※This action cannot be assigned to a hotbar.\n※Astral Draw changes to Umbral Draw when requirements for execution are met."
+    },
+    {
+      "id": 37019,
+      "name": {
+        "en": "Play I",
+        "de": "Ausspielen I",
+        "fr": "Atout I",
+        "ja": "プレイI",
+        "cn": "出卡I"
+      },
+      "level": 30,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 2,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Plays the drawn arcanum after executing Astral Draw or Umbral Draw.\nAstral Draw Effect: Action changes to The Balance\nUmbral Draw Effect: Action changes to The Spear"
+    },
+    {
+      "id": 37020,
+      "name": {
+        "en": "Play II",
+        "de": "Ausspielen II",
+        "fr": "Atout II",
+        "ja": "プレイII",
+        "cn": "出卡II"
+      },
+      "level": 30,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 3,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Plays the drawn arcanum after executing Astral Draw or Umbral Draw.\nAstral Draw Effect: Action changes to The Arrow\nUmbral Draw Effect: Action changes to The Bole"
+    },
+    {
+      "id": 37021,
+      "name": {
+        "en": "Play III",
+        "de": "Ausspielen III",
+        "fr": "Atout III",
+        "ja": "プレイIII",
+        "cn": "出卡III"
+      },
+      "level": 30,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 4,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Plays the drawn arcanum after executing Astral Draw or Umbral Draw.\nAstral Draw Effect: Action changes to The Spire\nUmbral Draw Effect: Action changes to The Ewer"
+    },
+    {
+      "id": 37022,
+      "name": {
+        "en": "Minor Arcana",
+        "de": "Kleine Arkana",
+        "fr": "Arcane mineur",
+        "ja": "マイナーアルカナ",
+        "cn": "小奥秘卡"
+      },
+      "level": 70,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 7,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Plays the drawn arcanum after executing Astral Draw or Umbral Draw.\nAstral Draw Effect: Action changes to Lord of Crowns\nUmbral Draw Effect: Action changes to Lady of Crowns"
+    },
+    {
+      "id": 37023,
+      "name": {
+        "en": "the Balance",
+        "de": "Waage",
+        "fr": "La Balance",
+        "ja": "アーゼマの均衡",
+        "cn": "太阳神之衡"
+      },
+      "level": 30,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 2,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Increases damage dealt by a party member or self by 6% if target is melee DPS or tank, or 3% for all other roles.\nDuration: 15s\n\n※This action cannot be assigned to a hotbar.\n※Play I changes to The Balance when requirements for execution are met."
+    },
+    {
+      "id": 37024,
+      "name": {
+        "en": "the Arrow",
+        "de": "Pfeil",
+        "fr": "La Flèche",
+        "ja": "オシュオンの矢",
+        "cn": "放浪神之箭"
+      },
+      "level": 30,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 3,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Increases HP recovery via healing actions for a party member or self by 10%.\nDuration: 15s\n\n※This action cannot be assigned to a hotbar.\n※Play II changes to The Arrow when requirements for execution are met."
+    },
+    {
+      "id": 37025,
+      "name": {
+        "en": "the Spire",
+        "de": "Turm",
+        "fr": "La Tour",
+        "ja": "ビエルゴの塔",
+        "cn": "建筑神之塔"
+      },
+      "level": 30,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 4,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Creates a barrier around self or target party member that absorbs damage equivalent to a heal of 400 potency.\nDuration: 30s\n\n※This action cannot be assigned to a hotbar.\n※Play III changes to The Spire when requirements for execution are met."
+    },
+    {
+      "id": 37026,
+      "name": {
+        "en": "the Spear",
+        "de": "Speer",
+        "fr": "L'Épieu",
+        "ja": "ハルオーネの槍",
+        "cn": "战争神之枪"
+      },
+      "level": 30,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 2,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Increases damage dealt by a party member or self by 6% if target is ranged DPS or healer, or 3% for all other roles.\nDuration: 15s\n\n※This action cannot be assigned to a hotbar.\n※Play I changes to The Spear when requirements for execution are met."
+    },
+    {
+      "id": 37027,
+      "name": {
+        "en": "the Bole",
+        "de": "Eiche",
+        "fr": "Le Tronc",
+        "ja": "世界樹の幹",
+        "cn": "世界树之干"
+      },
+      "level": 30,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 3,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Reduces damage taken by a party member or self by 10%.\nDuration: 15s\n\n※This action cannot be assigned to a hotbar.\n※Play II changes to The Bole when requirements for execution are met."
+    },
+    {
+      "id": 37028,
+      "name": {
+        "en": "the Ewer",
+        "de": "Krug",
+        "fr": "L'Aiguière",
+        "ja": "サリャクの水瓶",
+        "cn": "河流神之瓶"
+      },
+      "level": 30,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 4,
+      "group2": 0,
+      "charges": 0,
+      "player": false,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Grants healing over time effect to a party member or self.\nCure Potency: 200\nDuration: 15s\n\n※This action cannot be assigned to a hotbar.\n※Play III changes to The Ewer when requirements for execution are met."
+    },
+    {
+      "id": 37029,
+      "name": {
+        "en": "Oracle",
+        "de": "Orakel",
+        "fr": "Oracle",
+        "ja": "オラクル",
+        "cn": "神谕"
+      },
+      "level": 92,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 5,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Deals unaspected damage to target and all enemies nearby it with a potency of 860 for the first enemy and 50% less for all remaining enemies.\nCan only be executed while Divining."
+    },
+    {
+      "id": 37030,
+      "name": {
+        "en": "Helios Conjunction",
+        "de": "Helios in Konjunktion",
+        "fr": "Hélios combiné",
+        "ja": "コンジャンクション・ヘリオス",
+        "cn": "阳星合相"
+      },
+      "level": 96,
+      "kind": "Spell",
+      "recast": 2.5,
+      "cast": 1.5,
+      "mp": 800,
+      "comboFrom": 0,
+      "group": 58,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": false,
+      "role": false,
+      "description": "Restores own HP and the HP of all nearby party members.\nCure Potency: 250\nAdditional Effect: Regen\nCure Potency: 175\nDuration: 15s"
+    },
+    {
+      "id": 37031,
+      "name": {
+        "en": "Sun Sign",
+        "de": "Sonnenzeichen",
+        "fr": "Signe solaire",
+        "ja": "サンサイン",
+        "cn": "太阳星座"
+      },
+      "level": 100,
+      "kind": "Ability",
+      "recast": 1,
+      "cast": 0,
+      "comboFrom": 0,
+      "group": 8,
+      "group2": 0,
+      "charges": 0,
+      "player": true,
+      "preservesCombo": true,
+      "role": false,
+      "description": "Reduces damage taken by self and nearby party members by 10%.\nDuration: 15s\nCan only be executed while Suntouched."
+    }
+  ],
+  "statuses": [
+    {
+      "id": 49,
+      "name": {
+        "en": "Medicated",
+        "de": "Stärkung",
+        "fr": "Médicamenté",
+        "ja": "強化薬",
+        "cn": "强化药"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 167,
+      "name": {
+        "en": "Swiftcast",
+        "de": "Spontaneität",
+        "fr": "Magie prompte",
+        "ja": "迅速魔",
+        "cn": "即刻咏唱"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 1204,
+      "name": {
+        "en": "Lucid Dreaming",
+        "de": "Klartraum",
+        "fr": "Rêve lucide",
+        "ja": "ルーシッドドリーム",
+        "cn": "醒梦"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 841,
+      "name": {
+        "en": "Lightspeed",
+        "de": "Lichtgeschwindigkeit",
+        "fr": "Vitesse de la lumière",
+        "ja": "ライトスピード",
+        "cn": "光速"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 1878,
+      "name": {
+        "en": "Divination",
+        "de": "Weissagung",
+        "fr": "Divination",
+        "ja": "ディヴィネーション",
+        "cn": "占卜"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 3893,
+      "name": {
+        "en": "Divining",
+        "de": "Auge des Orakels",
+        "fr": "Oracle préparé",
+        "ja": "オラクル実行可",
+        "cn": "神谕预备"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 1881,
+      "name": {
+        "en": "Combust III",
+        "de": "Konjunktion III",
+        "fr": "Conjonction supérieure III",
+        "ja": "コンバガ",
+        "cn": "焚灼"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 1224,
+      "name": {
+        "en": "Earthly Dominance",
+        "de": "Irdische Herrschaft",
+        "fr": "Domination terrestre",
+        "ja": "星の支配者",
+        "cn": "地星主宰"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 1248,
+      "name": {
+        "en": "Giant Dominance",
+        "de": "Planetare Herrschaft",
+        "fr": "Domination stellaire",
+        "ja": "巨星の支配者",
+        "cn": "巨星主宰"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 3887,
+      "name": {
+        "en": "The Balance",
+        "de": "Waage",
+        "fr": "La Balance",
+        "ja": "アーゼマの均衡",
+        "cn": "太阳神之衡"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 3889,
+      "name": {
+        "en": "The Spear",
+        "de": "Speer",
+        "fr": "L'Épieu",
+        "ja": "ハルオーネの槍",
+        "cn": "战争神之枪"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 3895,
+      "name": {
+        "en": "Suntouched",
+        "de": "Stand der Sonne",
+        "fr": "Signe solaire préparé",
+        "ja": "サンサイン実行可",
+        "cn": "太阳星座预备"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 1892,
+      "name": {
+        "en": "Neutral Sect",
+        "de": "Neutral",
+        "fr": "Adepte de la neutralité",
+        "ja": "ニュートラルセクト",
+        "cn": "中间学派"
+      },
+      "maxStacks": 0
+    },
+    {
+      "id": 2718,
+      "name": {
+        "en": "Macrocosmos",
+        "de": "Makrokosmos",
+        "fr": "Macrocosme",
+        "ja": "マクロコスモス",
+        "cn": "大宇宙"
+      },
+      "maxStacks": 0
+    }
+  ]
+}

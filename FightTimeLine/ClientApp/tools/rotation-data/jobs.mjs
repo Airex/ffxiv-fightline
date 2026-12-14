@@ -111,5 +111,29 @@ JOBS.PCT = {
   statuses: [167, 1204, 3675, 3676, 3674, 3691, 3690, 3680, 3681, 3679, 3688, 3685, 49],
 };
 
+// the healers: their statuses are filled in as each job's model is written
+JOBS.WHM = {
+  categories: ["WHM", "CNJ WHM"],
+  // Medicated, Swiftcast, Lucid Dreaming, Presence of Mind, Sacred Sight, Dia (on the target), Thin Air, Divine Grace
+  statuses: [49, 167, 1204, 157, 3879, 1871, 1217, 3881],
+};
+JOBS.SCH = {
+  categories: ["SCH", "ACN SMN SCH"],
+  // Medicated, Swiftcast, Lucid Dreaming, Chain Stratagem (on the target), Impact Imminent, Biolysis (on the target),
+  // Dissipation, Recitation, Seraphism
+  statuses: [49, 167, 1204, 1221, 3882, 1895, 791, 1896, 3884],
+};
+JOBS.AST = {
+  categories: ["AST"],
+  // Medicated, Swiftcast, Lucid Dreaming, Lightspeed, Divination, Divining, Combust III (on the target), Earthly
+  // Dominance, Giant Dominance, The Balance, The Spear, Suntouched, Neutral Sect, Macrocosmos
+  statuses: [49, 167, 1204, 841, 1878, 3893, 1881, 1224, 1248, 3887, 3889, 3895, 1892, 2718],
+};
+JOBS.SGE = {
+  categories: ["SGE"],
+  // Medicated, Swiftcast, Lucid Dreaming, Eukrasia, Eukrasian Dosis III (on the target), Eukrasian Dyskrasia (on the target)
+  statuses: [49, 167, 1204, 2606, 2616, 3897],
+};
+
 /** The main stats potions are read for. */
-export const POTION_STATS = ["Strength", "Dexterity", "Intelligence"];
+export const POTION_STATS = ["Strength", "Dexterity", "Intelligence", "Mind"];

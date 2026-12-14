@@ -1,7 +1,7 @@
 import { expectedHitFactor, hitFactor } from "./formulas";
 import { POTION, RotationAction, RotationDoc, RotationJob, RotationStep } from "./model";
 import { buffsAt } from "./partyBuffs";
-import { advance, buildConfig, evaluate, fork, newSim, run, scaledTime, Sim, SimConfig, SimState, targetFactor, use, USED, UseReport } from "./simulate";
+import { advance, buildConfig, errorOf, evaluate, fork, hasteAt, maxOf, newSim, run, scaledTime, Sim, SimConfig, SimState, targetFactor, use, USED, UseReport } from "./simulate";
 
 /*
   Two ways to make a rotation better, both judged by the simulation's damage over the fight.
@@ -23,13 +23,19 @@ import { advance, buildConfig, evaluate, fork, newSim, run, scaledTime, Sim, Sim
 const EPS = 1e-6;
 
 /**
- * What an action costs as a search counts it: all its costs, but one in the gauge the job's refill
- * ability fills (`JobDef.refill`: MP, which Lucid Dreaming keeps up). Else every spell of a caster
- * would have a cost, none would count as the filler, and no gauge would find its spender.
+ * What an action costs as a search counts it: all its costs, but one in a gauge one of the job's
+ * refill abilities fills (`JobDef.refill`: MP, which Lucid Dreaming keeps up). Else every spell of a
+ * caster would have a cost, none would count as the filler, and no gauge would find its spender.
  */
 function costsOf(job: RotationJob, a: RotationAction): RotationAction["cost"] {
-  return job.refill ? a.cost.filter((c) => c.resource !== job.refill.resource) : a.cost;
+  return job.refill.length ? a.cost.filter((c) => !refilled(job, c.resource)) : a.cost;
 }
+
+/** One of the job's refill abilities (`JobDef.refill`) fills this gauge: a search counts it as worth nothing. */
+const refilled = (job: RotationJob, resource: number) => job.refill.some((r) => r.resource === resource);
+
+/** The action is one of the job's refill abilities (`JobDef.refill`): Fill uses it by its own rule only. */
+const isRefill = (job: RotationJob, id: number) => job.refill.some((r) => r.action === id);
 
 // ---------------------------------------------------------------- Improve
 
@@ -73,12 +79,12 @@ function withSteps(doc: RotationDoc, steps: RotationStep[], loopStart: number): 
 /**
  * The actions Improve may add or swap in: the ones that deal damage or feed it, the potion among
  * them. Not the ones that take turns (a Bard's songs): Fill adds those in their turn, and only so.
- * Nor the refill ability (`JobDef.refill`): it adds no damage, and Fill uses it by its own rule.
+ * Nor the refill abilities (`JobDef.refill`): they add no damage, and Fill uses them by their own rule.
  * Nor an ability that only makes a spell instant when that is worth nothing (`idleSwift`).
  */
 function candidates(job: RotationJob, cfg: SimConfig): RotationAction[] {
   return job.actions.filter(
-    (a) => !a.utility && worthUsing(a, job, cfg) && !job.order.some((o) => o.action === a.id) && a.id !== job.refill?.action && !idleSwift(a, job, cfg)
+    (a) => !a.utility && worthUsing(a, job, cfg) && !job.order.some((o) => o.action === a.id) && !isRefill(job, a.id) && !idleSwift(a, job, cfg)
   );
 }
 
@@ -150,7 +156,13 @@ function burstOpen(sim: Sim, ability: RotationAction): boolean {
   return at >= used - EPS && at <= used + job.burst.within + EPS;
 }
 
-/** The abilities kept for the start of a round of turns that could be used in the next ability slot of `sim`. */
+/**
+ * The abilities kept for the start of a round of turns that could be used in the next ability slot of
+ * `sim`: open, off their recast, and not shut out for another reason, tried on a copy (a status they
+ * need is missing: an Astrologian's Spear before Umbral Draw, or the Balance once it is played). One that
+ * cannot be used would fail every weave the burst asks for, and the search would fall back on weaves by
+ * worth, which never hold an ability that deals nothing.
+ */
 function burstDue(sim: Sim): number[] {
   const job = sim.cfg.job;
   if (!job.burst) {
@@ -159,22 +171,43 @@ function burstDue(sim: Sim): number[] {
   const at = Math.max(sim.state.free, sim.state.now);
   return job.burst.actions.filter((id) => {
     const action = job.byId.get(id);
-    return burstOpen(sim, action) && sim.state.cdEnd[action.cd] <= at + EPS;
+    if (!burstOpen(sim, action) || sim.state.cdEnd[action.cd] > at + EPS) {
+      return false;
+    }
+    // (a matter of time, the weave's room or the recast, is no reason: the weave says so itself)
+    const why = errorOf(sim, action, { a: id });
+    return !why || why.code === "notReady" || why.code === "noRoom";
   });
 }
 
 /**
- * Whether the refill ability (`JobDef.refill`: Lucid Dreaming) is ready in the next ability slot of
- * `sim` and its gauge holds its `below` or less: Fill uses it then, and only then.
+ * Whether the refill ability `refill` (one of `JobDef.refill`: Lucid Dreaming) is ready in the next
+ * ability slot of `sim` and its gauge holds its `below` or less: Fill uses it then, and only then.
  */
-function refillDue(sim: Sim): boolean {
-  const job = sim.cfg.job;
-  if (!job.refill || sim.state.res[job.refill.resource] > job.refill.below + EPS) {
+function refillDue(sim: Sim, refill: RotationJob["refill"][number]): boolean {
+  if (sim.state.res[refill.resource] > refill.below + EPS) {
     return false;
   }
-  const action = job.byId.get(job.refill.action);
+  const action = sim.cfg.job.byId.get(refill.action);
   const at = Math.max(sim.state.free, sim.state.now);
   return action.cd < 0 || sim.state.cdEnd[action.cd] - (action.charges - 1) * action.recast <= at + EPS;
+}
+
+/**
+ * The refill abilities (`JobDef.refill`) that are due in the next ability slot of `sim` (`refillDue`)
+ * and can be used now, tried on a copy, in the job's order. One that cannot (a Sage's Druochole with
+ * no Addersgall) is passed over; a matter of time, the weave's room, is no reason: the weave says so
+ * itself.
+ */
+function refillsDue(sim: Sim): RotationAction[] {
+  const job = sim.cfg.job;
+  return job.refill
+    .filter((r) => refillDue(sim, r))
+    .map((r) => job.byId.get(r.action))
+    .filter((action) => {
+      const why = errorOf(sim, action, { a: action.id });
+      return !why || why.code === "notReady" || why.code === "noRoom";
+    });
 }
 
 /**
@@ -429,7 +462,10 @@ interface Worth {
    * up (-1: always). A counter is worth its fraction of that, never more.
    */
   procs: { status: number; value: number }[][];
-  /** The actions whose damage over time another one starts over (Caustic Bite and Stormbite, by Iron Jaws). */
+  /**
+   * The actions whose damage over time another one starts over (Caustic Bite and Stormbite, by Iron
+   * Jaws), or that the job keeps up by casting it again (`DotDef.kept`: Dia).
+   */
   kept: Set<number>;
   /**
    * Gauges that every action pays together, the same amount of each (a Red Mage's Black and White
@@ -759,8 +795,8 @@ function worthOf(job: RotationJob, cfg: SimConfig): Worth {
   });
   for (let pass = 0; pass < 2; pass++) {
     job.resources.forEach((r, index) => {
-      // the gauge the refill ability fills (MP) is worth nothing to a search: see `costsOf`
-      if (index === job.refill?.resource || r.worth !== undefined) {
+      // a gauge a refill ability fills (MP) is worth nothing to a search: see `costsOf`
+      if (refilled(job, index) || r.worth !== undefined) {
         return;
       }
       const paid = (a: RotationAction) => costsOf(job, a).filter((c) => !c.bonus);
@@ -932,7 +968,8 @@ function worthOf(job: RotationJob, cfg: SimConfig): Worth {
   }
   // weaponskills are about 60% of a job's damage; abilities and auto-attacks the rest
   const regrant = job.statuses.map((_, index) =>
-    job.onRecast.map((id) => job.byId.get(id)).filter((a) => a.grant.some((g) => g.status === index && !g.extend && !g.addStack)).map((a) => a.cd)
+    // (not one without a recast of its own, used as soon as its cost is there: no timer says when it is back)
+    job.onRecast.map((id) => job.byId.get(id)).filter((a) => a.cd >= 0 && a.grant.some((g) => g.status === index && !g.extend && !g.addStack)).map((a) => a.cd)
   );
   const ready = job.ready.map((_, index) => Math.max(0, ...usable.filter((a) => a.needsReady === index).map((a) => net(a, 3))));
   const spendable = job.statuses.map((def, index) => {
@@ -973,14 +1010,16 @@ function worthOf(job: RotationJob, cfg: SimConfig): Worth {
       procs[def.tickProc].push({ status: def.index, value });
     }
   }
-  const kept = new Set(job.actions.flatMap((a) => a.refresh));
+  // (and the ones the job keeps up by casting them again: else ticks to come count as dealt, and a
+  // search casts Dia again with most of it left)
+  const kept = new Set([...job.actions.flatMap((a) => a.refresh), ...job.actions.filter((a) => a.dot?.kept).map((a) => a.id)]);
   // the gauges paid together, the same of each, by every action that pays either
   const pairs: [number, number][] = [];
   const amountIn = (a: RotationAction, r: number) => costsOf(job, a).filter((c) => c.resource === r && !c.bonus).reduce((sum, c) => sum + c.amount, 0);
   job.resources.forEach((_, x) => {
     job.resources.forEach((__, y) => {
       const payers = usable.filter((a) => amountIn(a, x) > 0 || amountIn(a, y) > 0);
-      if (x < y && x !== job.refill?.resource && payers.length && payers.every((a) => amountIn(a, x) === amountIn(a, y))) {
+      if (x < y && !refilled(job, x) && payers.length && payers.every((a) => amountIn(a, x) === amountIn(a, y))) {
         pairs.push([x, y]);
       }
     });
@@ -1497,9 +1536,9 @@ function search(job: RotationJob, cfg: SimConfig, start: Sim, target: number, wi
       return [o.action, { first: [[action], ...abilities.map((second) => [action, second])], second: abilities.map((first) => [first, action]) }];
     })
   );
-  // the refill ability (`JobDef.refill`: Lucid Dreaming) is in no ordinary weave: alone, or first of two
-  const refillAction = job.refill ? job.byId.get(job.refill.action) : undefined;
-  const refillWeaves = refillAction ? [[refillAction], ...abilities.map((second) => [refillAction, second])] : null;
+  // the refill abilities (`JobDef.refill`: Lucid Dreaming) are in no ordinary weave: the first that is
+  // due goes first, alone, or before an ordinary ability or the next refill ability that is due
+  const refillWeaves = (due: RotationAction[]) => [[due[0]], ...abilities.map((second) => [due[0], second]), ...(due.length > 1 ? [[due[0], due[1]]] : [])];
   /** Every weave that fits after `sim` without making the next weaponskill late. */
   const woven = (sim: Sim, steps: RotationStep[], seen: Set<string>): Line[] => {
     const turn = nextTurn(sim);
@@ -1513,11 +1552,12 @@ function search(job: RotationJob, cfg: SimConfig, start: Sim, target: number, wi
         return inTurn.lines;
       }
     }
-    // the refill ability, ready while its gauge is low: in the first slot of this weave
-    if (refillWeaves && refillDue(sim)) {
-      const refilled = tryWeaves(sim, steps, seen, refillWeaves);
-      if (refilled.usable) {
-        return refilled.lines;
+    // the refill abilities ready while their gauge is low: the first of them in the first slot of this weave
+    const refills = job.refill.length ? refillsDue(sim) : [];
+    if (refills.length) {
+      const refilledLines = tryWeaves(sim, steps, seen, refillWeaves(refills));
+      if (refilledLines.usable) {
+        return refilledLines.lines;
       }
     }
     // the abilities kept for the start of a round of turns that are ready, once it has begun: as
@@ -1574,11 +1614,23 @@ function search(job: RotationJob, cfg: SimConfig, start: Sim, target: number, wi
     return { lines: result, usable };
   };
 
+  // the damage over time the job keeps up by casting it again (`DotDef.kept`), in the job's order
+  const keptDots = weaponskills.filter((a) => a.dot?.kept);
+  // what is tried by its own rule only, never by its worth: the damage over time the job keeps up
+  // (cast when it would lapse, never earlier) and the feeders (cast between bursts, a gauge kept back)
+  const byRuleOnly = new Set([...keptDots.map((a) => a.id), ...job.feeders.map((f) => f.action)]);
   /**
-   * The weaponskills to try after `sim`: of those used as soon as they can be (`JobDef.onRecast`),
-   * the first that can be used now, alone; else all that can come next.
+   * The weaponskills to try after `sim`: damage over time the job keeps up that is due (`keptDue`),
+   * alone; else of those used as soon as they can be (`JobDef.onRecast`), the first that can be used
+   * now, alone; else a feeder that is due (`feederDue`), alone; else all that can come next, but
+   * those two kinds, which are tried by their rules only.
    */
   const toTry = (sim: Sim): RotationAction[] => {
+    for (const action of keptDots) {
+      if (keptDue(sim, action) && use(fork(sim), action, { a: action.id }) === USED) {
+        return [action];
+      }
+    }
     const usable = usableWeaponskills(sim, weaponskills);
     for (const id of job.onRecast) {
       const action = usable.find((a) => a.id === id);
@@ -1586,7 +1638,13 @@ function search(job: RotationJob, cfg: SimConfig, start: Sim, target: number, wi
         return [action];
       }
     }
-    return usable;
+    for (const feeder of job.feeders) {
+      const action = usable.find((a) => a.id === feeder.action);
+      if (action && feederDue(sim, action, feeder.keep)) {
+        return [action];
+      }
+    }
+    return byRuleOnly.size ? usable.filter((a) => !byRuleOnly.has(a.id)) : usable;
   };
 
   // A line that took a short weaponskill (a ninjutsu of Ten Chi Jin: one second) is behind the
@@ -1641,6 +1699,52 @@ function search(job: RotationJob, cfg: SimConfig, start: Sim, target: number, wi
   }
   lines.sort(best);
   return lines.slice(0, 8).map((line) => line.steps).filter((steps) => steps.length);
+}
+
+/**
+ * Whether the damage over time of `action`, one the job keeps up by casting it again (`DotDef.kept`:
+ * Dia), would be over before a cast of it one global cooldown later than the next could land: then it
+ * is cast at the next, and only then. That global cooldown is the one a 2.5 s spell starts at the next
+ * one with the haste that is up then (Presence of Mind: 2 s), else it is cast a hasted spell early.
+ * Not up at all, it is due at once (a fill from nothing starts with it). Damage over time and its
+ * status are put on the target as the action is pressed, also by one of fixed time whose hit lands
+ * later (`ActionSpec.fixed`: a Sage's Eukrasian Dosis III, a Ninja's Doton): the seconds before it
+ * lands are not added.
+ */
+function keptDue(sim: Sim, action: RotationAction): boolean {
+  const s = sim.state;
+  const at = Math.max(0, s.gcdAt);
+  return s.until[action.dotStatus] < at + scaledTime(sim.cfg, 2.5, hasteAt(sim, at, action.id)) - EPS;
+}
+
+/**
+ * Whether Fill casts `action`, a feeder (`JobDef.feeders`: Afflatus Rapture), in place of a filler
+ * at the next global cooldown of `sim`: it can be used; every gauge it pays with holds its cost and
+ * `keep` more; all it gains still fits in its gauge (with the Blood Lily in bloom, no Rapture); and
+ * nothing raises damage then (the potion, the party's buffs, the job's own damage statuses), when the
+ * fillers it would take the place of are worth more.
+ */
+function feederDue(sim: Sim, action: RotationAction, keep: number): boolean {
+  const cfg = sim.cfg;
+  const at = Math.max(0, sim.state.gcdAt);
+  // the gauges as they are at that moment: a Lily that comes before it counts
+  const then = fork(sim);
+  advance(then, at);
+  const s = then.state;
+  if (cfg.potionStatus >= 0 && s.until[cfg.potionStatus] > at) {
+    return false;
+  }
+  if (cfg.damageStatuses.some((status) => s.until[status.index] > at) || partyGain(cfg, at) > 1 + EPS) {
+    return false;
+  }
+  if (action.cost.some((c) => !c.bonus && s.res[c.resource] < c.amount + keep - EPS)) {
+    return false;
+  }
+  const gains = action.gain.filter((g) => !g.when.length || g.when.some((w) => s.until[w] > at));
+  if (gains.some((g) => s.res[g.resource] + g.amount > maxOf(then, g.resource, at) + EPS)) {
+    return false;
+  }
+  return use(then, action, { a: action.id }) === USED;
 }
 
 /**

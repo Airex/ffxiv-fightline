@@ -59,7 +59,7 @@ describe("RotationComponent", () => {
     const first = build();
     await first.page.ngOnInit();
     expect(first.page.job.job).toBe("PLD");
-    expect(first.page.jobChoices.map((c) => c.job)).toEqual(["PLD", "WAR", "DRK", "GNB", "MNK", "DRG", "NIN", "SAM", "RPR", "VPR", "BRD", "MCH", "DNC", "BLM", "SMN", "RDM", "PCT"]);
+    expect(first.page.jobChoices.map((c) => c.job)).toEqual(["PLD", "WAR", "DRK", "GNB", "WHM", "SCH", "AST", "SGE", "MNK", "DRG", "NIN", "SAM", "RPR", "VPR", "BRD", "MCH", "DNC", "BLM", "SMN", "RDM", "PCT"]);
     // a Paladin has no gauge the planner counts; its usual opener starts with a Holy Spirit cast before the pull
     expect(first.page.result.series).toEqual([]);
     first.page.loadExample();

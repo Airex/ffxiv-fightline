@@ -57,10 +57,12 @@ const nameFields = ["Name", ...LANGS.map((l) => `Name@lang(${l})`)].join(",");
  * cost of 3 is 300 MP). 96 and 92: MP with a status or paint as a second condition, the
  * Pictomancer's Red, Green, Blue, Cyan, Yellow and Magenta spells (96) and Holy in White and Comet
  * in Black (92), with values of 3 and 4. 78: MP with the Mana Stacks as a second condition, the
- * Red Mage's Verflare and Verholy, with a value of 4. Those readings are by the pattern of the
- * values, not checked in the game. Other types are gauges, statuses or stacks.
+ * Red Mage's Verflare and Verholy, with a value of 4. 70: MP under Eukrasia, the Sage's Eukrasian
+ * spells, with values of 4 (Eukrasian Dosis III, Eukrasian Dyskrasia) and 8 (Eukrasian Diagnosis,
+ * Eukrasian Prognosis II). Those readings are by the pattern of the values, not checked in the
+ * game. Other types are gauges, statuses or stacks.
  */
-const MP_COSTS = new Set([3, 4, 72, 73, 74, 76, 78, 92, 96]);
+const MP_COSTS = new Set([3, 4, 70, 72, 73, 74, 76, 78, 92, 96]);
 
 /** What an action costs in MP, or undefined (no field) when its primary cost is not MP. */
 function mpOf(fields) {

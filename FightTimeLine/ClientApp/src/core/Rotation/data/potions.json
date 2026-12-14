@@ -136,6 +136,74 @@
     "recast": 270
   },
   {
+    "id": 49238,
+    "name": {
+      "en": "Grade 4 Gemdraught of Mind",
+      "de": "Juwelenremedium der Willenskraft IV",
+      "fr": "Philtre prodigieux d'esprit IV",
+      "ja": "心力の宝薬G4",
+      "cn": "Grade 4 Gemdraught of Mind"
+    },
+    "stat": "Mind",
+    "itemLevel": 770,
+    "status": 49,
+    "duration": 30,
+    "percent": 10,
+    "max": 541,
+    "recast": 270
+  },
+  {
+    "id": 45999,
+    "name": {
+      "en": "Grade 3 Gemdraught of Mind",
+      "de": "Juwelenremedium der Willenskraft III",
+      "fr": "Philtre prodigieux d'esprit III",
+      "ja": "心力の宝薬G3",
+      "cn": "Grade 3 Gemdraught of Mind"
+    },
+    "stat": "Mind",
+    "itemLevel": 740,
+    "status": 49,
+    "duration": 30,
+    "percent": 10,
+    "max": 461,
+    "recast": 270
+  },
+  {
+    "id": 44166,
+    "name": {
+      "en": "Grade 2 Gemdraught of Mind",
+      "de": "Juwelenremedium der Willenskraft II",
+      "fr": "Philtre prodigieux d'esprit II",
+      "ja": "心力の宝薬G2",
+      "cn": "Grade 2 Gemdraught of Mind"
+    },
+    "stat": "Mind",
+    "itemLevel": 710,
+    "status": 49,
+    "duration": 30,
+    "percent": 10,
+    "max": 392,
+    "recast": 270
+  },
+  {
+    "id": 44161,
+    "name": {
+      "en": "Grade 1 Gemdraught of Mind",
+      "de": "Juwelenremedium der Willenskraft I",
+      "fr": "Philtre prodigieux d'esprit I",
+      "ja": "心力の宝薬",
+      "cn": "Grade 1 Gemdraught of Mind"
+    },
+    "stat": "Mind",
+    "itemLevel": 690,
+    "status": 49,
+    "duration": 30,
+    "percent": 10,
+    "max": 351,
+    "recast": 270
+  },
+  {
     "id": 49234,
     "name": {
       "en": "Grade 4 Gemdraught of Strength",
