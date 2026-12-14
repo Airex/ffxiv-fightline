@@ -652,9 +652,15 @@ export interface JobDef {
    * the burst starts each round of `order`, with its first action (a Bard's buffs, after the
    * Wanderer's Minuet); a Dancer's Devilment comes after Quadruple Technical Finish. Placed by
    * hand they are played wherever they are. A loop Fill makes for a job with a burst is as long as
-   * asked, or one weaponskill longer, as for one with turns.
+   * asked, or one weaponskill longer, as for one with turns. In a weave Fill puts them before a refill
+   * ability (`refill`), which would push the rest of the burst later. With `inOrder` Fill plays them
+   * in the order listed: one waits for an ability listed before it that has a recast of its own, has
+   * not been used in this burst yet and comes ready within its seconds (an Astrologian's Balance,
+   * Lord of Crowns and Umbral Draw wait for Divination, so that Lord of Crowns gets its 6%). One that
+   * cannot come within the burst is not waited for. Without it the abilities that are ready go first,
+   * whatever their place in the list (a Bard's, a Dancer's).
    */
-  burst?: { ids: number[]; within: number; after?: number };
+  burst?: { ids: number[]; within: number; after?: number; inOrder?: true };
   /**
    * Weaponskills Fill uses as soon as their recast and what they need allow, the first of the list
    * first: a player does not hold them, and a loop that holds one finds it back later in each pass
@@ -667,7 +673,9 @@ export interface JobDef {
   /**
    * An ability that fills a gauge the job's spells live on: Fill uses it as soon as it is ready once
    * the gauge holds `below` or less, in the first ability slot there is, and not while it holds more
-   * (what it gives would be lost to the cap). Lucid Dreaming and MP. Improve and steps placed by hand
+   * (what it gives would be lost to the cap). When it comes ready between two global cooldowns, while
+   * an ability still fits before the next one, it waits for its recast there rather than going to the
+   * next gap; abilities of a burst (`burst`) go before it in a weave. Lucid Dreaming and MP. Improve and steps placed by hand
    * are not bound by it. Or a list of them, the first first: a Sage keeps its MP with Lucid Dreaming
    * and with Druochole, which spends an Addersgall for 700 MP. One that is due but cannot be used
    * (no Addersgall) is passed over.
@@ -923,8 +931,11 @@ export interface RotationJob {
   procs: string[];
   /** The actions that take turns (`JobDef.order`), in their order. */
   order: { action: number; after: number }[];
-  /** The abilities kept for a burst (`JobDef.burst`), and the action whose use starts it; null for none. */
-  burst: { actions: number[]; within: number; anchor: number } | null;
+  /**
+   * The abilities kept for a burst (`JobDef.burst`), the action whose use starts it, and whether Fill
+   * plays them in the order listed (`inOrder`); null for none.
+   */
+  burst: { actions: number[]; within: number; anchor: number; inOrder: boolean } | null;
   /** The weaponskills Fill uses as soon as it can (`JobDef.onRecast`), in their order. */
   onRecast: number[];
   /**

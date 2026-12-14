@@ -35,14 +35,17 @@ import { HEALER_MP, HEALER_ROLE_ACTIONS, healerStats, LUCID_DREAMING, SWIFTCAST 
    - Gravity II is on the bar: on one enemy the search leaves it out as Fall Malefic's weaker twin.
      Macrocosmos deals its potency when placed, and Fill never adds it (`utility`): a heal left to the
      player, every 180 s.
-   - Fill: Combust III by the rule for damage over time that is kept up (by that rule only); Lightspeed
-     each two minutes in the first ability slot (`order`; its second charge is left to the player); in
-     its 15 s Divination, the Balance, Lord of Crowns, Umbral Draw, the Spear and Oracle, in that order,
-     two to a weave (`burst`: Umbral Draw throws away what is left of the first hand, so the Balance and
-     Lord of Crowns come before it, and the Spear only exists after it). Astral Draw and Earthly Star by
-     their own worth, and Lucid Dreaming whenever it is ready, every 60 s, as healers do (`refill` below
-     10,000 MP). Swiftcast is left out: no spell of an Astrologian casts as long as its global cooldown.
-     The heals and the role actions are left to the player.
+   - Fill: Combust III by the rule for damage over time that is kept up (by that rule only), every 30 s;
+     Lightspeed each two minutes in the first ability slot (`order`; its second charge is left to the
+     player), and a loop of two minutes; in its 15 s Divination first, then the Balance, Lord of Crowns,
+     Umbral Draw, the Spear and Oracle (the last two in one weave, either first), two to a weave (`burst`
+     with `inOrder`: Lord of Crowns gets
+     Divination's 6%; Umbral Draw throws away what is left of the first hand, so the Balance and Lord of
+     Crowns come before it, and the Spear only exists after it). Astral Draw and Earthly Star by their
+     own worth, and Lucid Dreaming whenever it is ready, every 60 s, as healers do (`refill` below
+     10,000 MP), after the abilities of the burst in a weave. Swiftcast is left out: no spell of an
+     Astrologian casts as long as its global cooldown. The heals and the role actions are left to the
+     player.
    - The opener is The Balance's "Dawntrail Opener" (drawn for patch 7.01, listed for 7.3), as it is drawn.
   Not from tooltips:
    1. A fight starts with the Astral hand drawn (the Balance, the Arrow, the Spire, Lord of Crowns) and
@@ -124,8 +127,9 @@ export const AST: JobDef = {
   refill: { id: LUCID, resource: MP, below: 10000 },
   // Lightspeed each two minutes, in the first ability slot
   order: [{ id: LIGHTSPEED, after: 120 }],
-  // in its 15 s, in this order: the Balance and Lord of Crowns before Umbral Draw throws the hand away
-  burst: { ids: [DIVINATION, BALANCE, LORD, UMBRAL_DRAW, SPEAR, ORACLE], within: 15 },
+  // in its 15 s, in this order (`inOrder`): Divination first, so that Lord of Crowns gets its 6%; the
+  // Balance and Lord of Crowns before Umbral Draw throws the hand away
+  burst: { ids: [DIVINATION, BALANCE, LORD, UMBRAL_DRAW, SPEAR, ORACLE], within: 15, inOrder: true },
   precast: [{ a: EARTHLY_STAR, at: -4 }, { a: FALL_MALEFIC, at: -2.1 }],
   resources: [HEALER_MP],
   statuses: [

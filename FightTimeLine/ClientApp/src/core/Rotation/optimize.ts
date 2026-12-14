@@ -144,9 +144,15 @@ function burstStarted(sim: Sim): number {
 /**
  * Whether `ability` may be used next in `sim`: one kept for a burst only within its seconds after
  * the action it starts after was used (a Bard's buffs after the Minuet, a Dancer's Devilment after
- * Quadruple Technical Finish).
+ * Quadruple Technical Finish), and for a burst played in its order not while it waits for one listed
+ * before it (`burstWaitsFor`: an Astrologian's cards for Divination).
  */
 function burstOpen(sim: Sim, ability: RotationAction): boolean {
+  return inBurstWindow(sim, ability) && !burstWaitsFor(sim, ability);
+}
+
+/** Whether `ability`, if it is one kept for a burst, is within the burst's seconds in the next ability slot of `sim`. */
+function inBurstWindow(sim: Sim, ability: RotationAction): boolean {
   const job = sim.cfg.job;
   if (!inBurst(job, ability.id)) {
     return true;
@@ -157,11 +163,56 @@ function burstOpen(sim: Sim, ability: RotationAction): boolean {
 }
 
 /**
+ * For a burst played in its order (`JobDef.burst.inOrder`): the ability listed before `ability` that it
+ * waits for, if there is one. That is one with a recast of its own that has not been used since the
+ * burst started, comes ready within the burst's seconds, and could be used, tried on a copy as
+ * `burstDue` does: an Astrologian's Balance waits for Divination. One that cannot come within the burst
+ * (still on its recast after it, or shut out by a status) is not waited for, so nothing waits for good.
+ * An ability without a recast of its own (the cards, Lord of Crowns) is not waited for: the statuses it
+ * needs and spends keep it in its place. `skip`: abilities not waited for, as they come first in the
+ * same weave.
+ */
+function burstWaitsFor(sim: Sim, ability: RotationAction, skip: number[] = []): RotationAction | undefined {
+  const job = sim.cfg.job;
+  if (!job.burst?.inOrder) {
+    return undefined;
+  }
+  const index = job.burst.actions.indexOf(ability.id);
+  if (index <= 0) {
+    return undefined;
+  }
+  const started = burstStarted(sim);
+  const end = started + job.burst.within;
+  for (const id of job.burst.actions.slice(0, index)) {
+    const earlier = job.byId.get(id);
+    if (earlier.cd < 0 || skip.includes(id)) {
+      continue;
+    }
+    // used since the burst started: its recast began then or later
+    if (sim.state.cdEnd[earlier.cd] - earlier.recast >= started - EPS) {
+      continue;
+    }
+    const ready = sim.state.cdEnd[earlier.cd] - (earlier.charges - 1) * earlier.recast;
+    if (ready > end + EPS) {
+      continue;
+    }
+    // (a matter of time, the weave's room or the recast, is no reason not to wait)
+    const why = errorOf(sim, earlier, { a: id });
+    if (!why || why.code === "notReady" || why.code === "noRoom") {
+      return earlier;
+    }
+  }
+  return undefined;
+}
+
+/**
  * The abilities kept for the start of a round of turns that could be used in the next ability slot of
  * `sim`: open, off their recast, and not shut out for another reason, tried on a copy (a status they
  * need is missing: an Astrologian's Spear before Umbral Draw, or the Balance once it is played). One that
  * cannot be used would fail every weave the burst asks for, and the search would fall back on weaves by
- * worth, which never hold an ability that deals nothing.
+ * worth, which never hold an ability that deals nothing. For a burst played in its order, not one that
+ * waits for an earlier one (`burstWaitsFor`), but for an earlier one that is due too: that one comes
+ * first in the same weave.
  */
 function burstDue(sim: Sim): number[] {
   const job = sim.cfg.job;
@@ -169,35 +220,43 @@ function burstDue(sim: Sim): number[] {
     return [];
   }
   const at = Math.max(sim.state.free, sim.state.now);
-  return job.burst.actions.filter((id) => {
+  const due: number[] = [];
+  for (const id of job.burst.actions) {
     const action = job.byId.get(id);
-    if (!burstOpen(sim, action) || sim.state.cdEnd[action.cd] > at + EPS) {
-      return false;
+    if (!inBurstWindow(sim, action) || sim.state.cdEnd[action.cd] > at + EPS) {
+      continue;
     }
     // (a matter of time, the weave's room or the recast, is no reason: the weave says so itself)
     const why = errorOf(sim, action, { a: id });
-    return !why || why.code === "notReady" || why.code === "noRoom";
-  });
+    if ((!why || why.code === "notReady" || why.code === "noRoom") && !burstWaitsFor(sim, action, due)) {
+      due.push(id);
+    }
+  }
+  return due;
 }
 
 /**
- * Whether the refill ability `refill` (one of `JobDef.refill`: Lucid Dreaming) is ready in the next
- * ability slot of `sim` and its gauge holds its `below` or less: Fill uses it then, and only then.
+ * Whether the refill ability `refill` (one of `JobDef.refill`: Lucid Dreaming) is ready in the gap
+ * before the next global cooldown of `sim`, by the last moment an ability still fits in it, and its
+ * gauge holds its `below` or less: Fill uses it then, and only then. One that comes ready within the
+ * gap waits there for its recast rather than for the next gap: under Lightspeed an Astrologian's first
+ * ability slot comes 0.5 s after the spell, and a Lucid Dreaming ready a second later would else slip a
+ * whole global cooldown, and the next minute with it.
  */
 function refillDue(sim: Sim, refill: RotationJob["refill"][number]): boolean {
   if (sim.state.res[refill.resource] > refill.below + EPS) {
     return false;
   }
   const action = sim.cfg.job.byId.get(refill.action);
-  const at = Math.max(sim.state.free, sim.state.now);
+  const at = Math.max(sim.state.free, sim.state.now, Math.max(0, sim.state.gcdAt) - (action.lock || sim.cfg.lock));
   return action.cd < 0 || sim.state.cdEnd[action.cd] - (action.charges - 1) * action.recast <= at + EPS;
 }
 
 /**
- * The refill abilities (`JobDef.refill`) that are due in the next ability slot of `sim` (`refillDue`)
- * and can be used now, tried on a copy, in the job's order. One that cannot (a Sage's Druochole with
- * no Addersgall) is passed over; a matter of time, the weave's room, is no reason: the weave says so
- * itself.
+ * The refill abilities (`JobDef.refill`) that are due in the gap before the next global cooldown of
+ * `sim` (`refillDue`) and can be used now, tried on a copy, in the job's order. One that cannot (a
+ * Sage's Druochole with no Addersgall) is passed over; a matter of time, the weave's room or the wait
+ * for its recast, is no reason: the weave says so itself.
  */
 function refillsDue(sim: Sim): RotationAction[] {
   const job = sim.cfg.job;
@@ -1481,20 +1540,31 @@ function repaired(job: RotationJob, cfg: SimConfig, doc: RotationDoc, from: numb
 }
 
 /**
- * The rotation with the potion in its loop, where it adds most over the fight; the rotation as
- * it is when the loop has one or none helps. The search above cannot place it: where the loop
- * starts the potion of the opener is still on its recast.
+ * The rotation with the potion in its loop where it adds most over the fight, each place tried by
+ * playing the whole fight; the rotation as it is when no place adds more. Where the loop starts,
+ * the potion of the opener is still on its recast, so the search above mostly leaves it out. When
+ * it puts one in (found in a later pass, where the potion is ready again), its place is only as good
+ * as what the search takes the potion to be worth while it is up, which is a guess (see `search`):
+ * that one is tried at every other place of the loop too, and stays where it is when none adds
+ * more. An Astrologian's then comes just before Lightspeed, not half a minute into the pass. A loop
+ * with more than one potion is left as it is.
  */
 function withLoopPotion(job: RotationJob, cfg: SimConfig, doc: RotationDoc, score: Score): RotationDoc {
-  if (!job.byId.has(POTION) || doc.steps.slice(doc.loopStart).some((s) => s.a === POTION)) {
+  const placed = doc.steps.map((s, i) => (i >= doc.loopStart && s.a === POTION ? i : -1)).filter((i) => i >= 0);
+  if (!job.byId.has(POTION) || placed.length > 1) {
     return doc;
   }
+  // (the loop without the one the search placed, if it did)
+  const without = placed.length ? withSteps(doc, doc.steps.filter((_, i) => i !== placed[0]), doc.loopStart) : doc;
   let best = doc;
   let bestScore = score;
-  for (let i = doc.loopStart + 1; i <= doc.steps.length; i++) {
-    const steps = doc.steps.slice();
+  for (let i = without.loopStart + 1; i <= without.steps.length; i++) {
+    if (i === placed[0]) {
+      continue;
+    }
+    const steps = without.steps.slice();
     steps.splice(i, 0, { a: POTION });
-    const candidate = withSteps(doc, steps, doc.loopStart);
+    const candidate = withSteps(without, steps, without.loopStart);
     const s = evaluate(candidate, cfg, bestScore.errors);
     if (better(s, bestScore)) {
       best = candidate;
@@ -1552,16 +1622,10 @@ function search(job: RotationJob, cfg: SimConfig, start: Sim, target: number, wi
         return inTurn.lines;
       }
     }
-    // the refill abilities ready while their gauge is low: the first of them in the first slot of this weave
-    const refills = job.refill.length ? refillsDue(sim) : [];
-    if (refills.length) {
-      const refilledLines = tryWeaves(sim, steps, seen, refillWeaves(refills));
-      if (refilledLines.usable) {
-        return refilledLines.lines;
-      }
-    }
     // the abilities kept for the start of a round of turns that are ready, once it has begun: as
-    // many of them as fit in this weave, the way a player uses a burst
+    // many of them as fit in this weave, the way a player uses a burst. Before a refill ability: one
+    // that took a slot of the burst would push the rest of it later, and with an ability on a long
+    // recast (Divination) every burst after it
     const due = burstDue(sim);
     if (due.length) {
       const both = Math.min(due.length, 2);
@@ -1570,6 +1634,15 @@ function search(job: RotationJob, cfg: SimConfig, start: Sim, target: number, wi
       const inBurst = tryWeaves(sim, steps, seen, weaves.filter((w) => w.length >= both && first.every((id) => w.slice(0, both).some((a) => a.id === id))));
       if (inBurst.usable) {
         return inBurst.lines;
+      }
+    }
+    // the refill abilities due while their gauge is low: the first of them in the first slot of this
+    // weave, waiting there for its recast when it comes ready within the gap
+    const refills = job.refill.length ? refillsDue(sim) : [];
+    if (refills.length) {
+      const refilledLines = tryWeaves(sim, steps, seen, refillWeaves(refills));
+      if (refilledLines.usable) {
+        return refilledLines.lines;
       }
     }
     return tryWeaves(sim, steps, seen, weaves).lines;
@@ -1698,7 +1771,21 @@ function search(job: RotationJob, cfg: SimConfig, start: Sim, target: number, wi
     }
   }
   lines.sort(best);
-  return lines.slice(0, 8).map((line) => line.steps).filter((steps) => steps.length);
+  // What the potion is worth while it is up (`held`) is a guess, and by it a line that drinks it a
+  // global cooldown later always looks a little better than one that drank it already: the best
+  // eight can all drink it late, after an Astrologian's burst, while the one that drank it in the
+  // burst deals more. So of the lines after them, the best for each place of the potion goes along
+  // too, and the whole part played decides where it is drunk.
+  const place = (line: Line) => line.steps.findIndex((s) => s.a === POTION);
+  const picked = lines.slice(0, 8);
+  const places = new Set(picked.map(place));
+  for (const line of lines.slice(8)) {
+    if (!places.has(place(line))) {
+      places.add(place(line));
+      picked.push(line);
+    }
+  }
+  return picked.map((line) => line.steps).filter((steps) => steps.length);
 }
 
 /**
