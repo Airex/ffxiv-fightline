@@ -125,7 +125,8 @@ export const MCH: JobDef = {
     // the one on the target: the row whose text says it gathers damage from the weaponskills landed
     { id: "wildfire", raw: 861, duration: 10, detonate: { potency: 240, max: 6 } },
     // the Queen is out, until her last hit: the game has no status for it
-    { id: "queen", raw: 0, nameOf: QUEEN, duration: 16.1 },
+    // the opener image draws her time out, from her call to her last hit, as The Balance's chart does
+    { id: "queen", raw: 0, nameOf: QUEEN, duration: 16.1, image: true },
     { id: "medicated", raw: 49, duration: 30, potion: true },
   ],
   actions: [

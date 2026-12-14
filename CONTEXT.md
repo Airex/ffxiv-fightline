@@ -41,6 +41,7 @@ translations say the same thing. When you write UI text, help or a translation, 
 | A setting kept with the plan and shared when planning together | **plan setting**, under **Calculation** | `Holders` fields, `SetPlanSettingCommand` | option (for these) |
 | The order a job uses its abilities in to deal damage, built on its own page apart from plans | **rotation**; the page is the **rotation planner** | `RotationDoc`, `src/core/Rotation`, `pages/rotation` | priority list, sequence (a sequence is boss attacks), plan (a plan is a fight) |
 | The part of a rotation played once from the pull, and the part played again to the end of the fight | **opener**, **loop**; one time through the loop is a **pass** | `steps`, `loopStart`, `pass` | cycle, burst (a burst is the time party buffs are up), repeat (Repeat adds boss attacks again) |
+| A PNG of a rotation's opener, made in the browser from the rotation as it is played: its abilities in order, what is used before the pull with its seconds, and how long the job's own statuses that raise damage or speed last | **opener image** | `openerChart` (`pages/rotation/image`), `RotationImageDialogComponent` | chart (The Balance's are charts), screenshot, export (Export saves the rotation as a file) |
 | One ability at one place of a rotation | **step** in code and specs; in UI text it is the **ability** | `RotationStep`, `PlacedStep` | use (a use is on a plan's timeline) |
 | The recast weaponskills and spells share, 2.5 s before speed | **GCD**; an ability used between two is **woven** (a **weave**) and is an **oGCD** | `gcd`, `GCD_GROUP`, `weaves` | global cooldown in UI text (players write GCD), clip |
 | What the tooltip of an ability says it deals, and the same with every buff counted in | **potency**; a second of it is **potency a second** | `potency`, `pps` | power, damage (damage is the estimate in numbers) |
@@ -82,6 +83,7 @@ The translations of the main words as the UI uses them. Use these in help pages 
 | auto-plan | Auto-Plan | Plan auto | 自動プラン | 自动规划 |
 | rotation / rotation planner | Rotation / Rotationsplaner | Rotation / Planificateur de rotation | スキル回し / スキル回しプランナー | 循环 / 循环规划 |
 | opener / loop / pass | Opener / Schleife / Durchgang | Ouverture / Boucle / Passage | 開幕 / ループ / 周（N 周目） | 起手 / 循环段 / 轮 |
+| opener image | Opener-Bild | Image de l'ouverture | 開幕の画像 | 起手图 |
 | potency | Attacke-Wert | Puissance | 威力 | 威力 |
 | gauge | Balken | Jauge | ゲージ | 量谱 |
 | potion | Arznei | Médicament | 薬品 | 药品 |

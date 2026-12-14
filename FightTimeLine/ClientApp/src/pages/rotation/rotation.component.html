@@ -81,7 +81,9 @@
     </span>
 
     <span class="rp-item">
-      <button nz-button type="button" (click)="share()" nz-tooltip [nzTooltipTitle]="'rotation.share.hint' | translate" nzTooltipPlacement="bottom">
+      <button nz-button type="button" nz-popover popoverToggle nzPopoverTrigger="click" nzPopoverPlacement="bottomLeft"
+        nzPopoverOverlayClassName="tp-popover" [nzPopoverContent]="sharePanel" [nzPopoverVisible]="!!open.share"
+        (nzPopoverVisibleChange)="shareOpenChange($event)" aria-haspopup="dialog">
         <i nz-icon nzType="link" aria-hidden="true"></i><span class="tp-trigger-label">{{ "rotation.share._" | translate }}</span>
       </button>
     </span>
@@ -433,6 +435,34 @@
       </div>
       <button nz-button nzType="primary" type="button" (click)="runFill()" [disabled]="!!working">
         {{ (working === 'fill' ? "rotation.optimize.working" : "rotation.optimize.fill") | translate }}
+      </button>
+    </section>
+  </div>
+</ng-template>
+
+<ng-template #sharePanel>
+  <div class="tp-panel rp-panel rp-share-panel noselect" role="dialog" tabindex="-1" [attr.aria-label]="'rotation.share._' | translate">
+    <section class="tp-cell">
+      <button type="button" class="rp-share-row" (click)="share()">
+        <i nz-icon nzType="link" aria-hidden="true"></i>
+        <span class="tp-switch-text">
+          <span class="tp-switch-label">{{ "rotation.share.copyLink" | translate }}</span>
+          <span class="tp-hint">{{ "rotation.share.hint" | translate }}</span>
+        </span>
+      </button>
+      @if (shareFailed) {
+        <div class="rp-share-failed">
+          <p class="tp-hint">{{ "rotation.share.copyByHand" | translate }}</p>
+          <input class="rp-share-link" type="text" readonly [value]="link" [attr.aria-label]="'rotation.share.copyLink' | translate"
+            (focus)="$any($event.target).select()" />
+        </div>
+      }
+      <button type="button" class="rp-share-row" (click)="openerImage()" [disabled]="!canMakeImage">
+        <i nz-icon nzType="picture" aria-hidden="true"></i>
+        <span class="tp-switch-text">
+          <span class="tp-switch-label">{{ "rotation.share.image" | translate }}</span>
+          <span class="tp-hint">{{ "rotation.share.imageHint" | translate }}</span>
+        </span>
       </button>
     </section>
   </div>

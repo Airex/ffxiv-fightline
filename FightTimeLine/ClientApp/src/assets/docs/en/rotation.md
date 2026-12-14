@@ -81,7 +81,11 @@ Both search, they do not prove: the result is a good rotation, not always the be
 ## Saving and sharing
 
 - A rotation is saved in **this browser** with its first change, and listed under **Rotations**. It is not in your account.
-- **Share** copies a link that carries the whole rotation. It opens for anyone, without an account. A rotation opened from a link is kept only when you change it or click **Keep it in my rotations**.
+- **Share** opens a small menu. **Copy link** copies a link that carries the whole rotation. It opens for anyone, without an account. A rotation opened from a link is kept only when you change it or click **Keep it in my rotations**. When the browser does not let the page copy, the menu shows the link to copy by hand.
+- **Share → Opener image…** makes a picture of the opener, as players share them: the order of the abilities only, not their times. The weaponskills and spells (GCDs) stand on a line, numbered, with the abilities woven after each drawn above it; what is used before the pull stands on the left with its seconds before the pull (-5, -0.7). Under the line, a bracket for each use of a status of the job's own that raises its damage or speed (Wildfire, Raging Strikes, No Mercy...) shows how long it lasts, with an arrow when it lasts past the last ability drawn. Party buffs are never drawn, the job's own (Battle Voice, Technical Finish...) included.
+  - **Title**: the rotation's name, or the opener's. **GCDs**: how many are drawn; at first those of the opener when a loop follows it, else 15. **Names** writes the abilities' names. **Dark** or **Light** colours, whatever the page's theme. **GCD icons** and **oGCD icons** set the size of each in pixels; an oGCD is never larger than a GCD. **Statuses**: which lines are drawn. A status the job keeps up all fight (Darkside, Surging Tempest...) and the potion are off at first.
+  - **Download PNG** saves the picture; **Copy image** puts it on the clipboard, where the browser allows it. The picture is made in this browser; the colours, the names, the icon sizes and the statuses switched are kept here for next time, not the title nor the GCDs.
+  - A rotation imported from a report that is not public on FFLogs asks first, once, as **Copy link** does.
 - **Rotations** also exports a rotation to a file, imports one, makes a copy, and clears the opener, the loop or everything.
 
 ## Import from FFLogs

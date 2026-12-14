@@ -1,0 +1,177 @@
+/* The opener image. Its colours come from its own Dark / Light switch, set on the element, never
+   from the app's theme; every place comes from the model of the image (openerChart.ts). */
+
+:host {
+  display: block;
+  width: max-content;
+}
+
+.oc {
+  font-family: Helvetica Neue, Helvetica, Arial, sans-serif;
+  line-height: 1.2;
+  overflow: hidden;
+  position: relative;
+}
+
+.oc > * {
+  position: absolute;
+}
+
+/* ---- the title, the job and the site */
+
+.oc-head {
+  align-items: center;
+  display: flex;
+  gap: 18px;
+  left: 32px;
+  right: 32px;
+  top: 26px;
+}
+
+.oc-job {
+  flex: none;
+  height: 60px;
+  width: 60px;
+}
+
+.oc-titles {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.oc-title {
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.oc-sub-row {
+  align-items: center;
+  display: flex;
+  gap: 14px;
+}
+
+.oc-sub {
+  flex: none;
+  font-size: 17px;
+}
+
+.oc-rule {
+  flex: 1;
+  height: 1px;
+}
+
+.oc-brand {
+  align-items: center;
+  align-self: flex-start;
+  display: flex;
+  flex: none;
+  gap: 10px;
+}
+
+.oc-mark {
+  height: 30px;
+  width: 30px;
+}
+
+.oc-brand-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.oc-site {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.oc-host {
+  font-size: 13px;
+}
+
+/* ---- the rail, the lines */
+
+.oc-lines {
+  left: 0;
+  top: 0;
+}
+
+.oc-time {
+  font-size: 15px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.oc-pull-label {
+  font-size: 22px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* ---- the abilities */
+
+.oc-icon {
+  border-radius: 6px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+.oc-icon.gcd {
+  border-radius: 7px;
+}
+
+.oc-name {
+  display: flex;
+  font-size: 12.5px;
+  justify-content: center;
+  text-align: center;
+}
+
+/* above an ability's icon: the name sits on the icon, its box grows upwards */
+.oc-name.above {
+  align-items: flex-end;
+  font-size: 12px;
+  height: 34px;
+}
+
+.oc-name-text {
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  display: -webkit-box;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.oc-number {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  transform: translateX(-50%);
+}
+
+/* ---- the statuses' lines */
+
+.oc-bar-label {
+  align-items: center;
+  display: flex;
+  font-size: 13px;
+  gap: 5px;
+  height: 22px;
+  padding: 0 6px;
+  white-space: nowrap;
+}
+
+.oc-bar-label img {
+  border-radius: 3px;
+  height: 18px;
+  width: 18px;
+}
+
+.oc-bar-seconds {
+  font-variant-numeric: tabular-nums;
+  margin-left: 2px;
+}

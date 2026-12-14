@@ -271,6 +271,12 @@ export interface StatusDef {
   /** Not shown on the track nor in any list: a mark the model keeps (which summon comes next). */
   hidden?: boolean;
   /**
+   * Whether the opener image draws it, against its rule (the job's own statuses that raise damage, a
+   * hit rate or speed, and the potion): true, drawn though the rule leaves it out (Inner Release);
+   * false, never drawn though the rule takes it (a Bard's songs). A party buff is never drawn.
+   */
+  image?: boolean;
+  /**
    * It is up when the fight starts, before anything is used (before the pull too), with its `stacks`
    * and for its `duration` from the pull, for good with a duration of 0: the hand of cards an
    * Astrologian begins a fight with.

@@ -7,6 +7,7 @@ import type { LoginDialogResult } from "../dialogs/loginDialog/loginDialog.compo
 import type { RegisterDialogResult } from "../dialogs/registerDialog/register.model";
 import type { FFLogsImportData, FFLogsImportResult } from "../dialogs/ffLogsImportDialog/ffLogsImportDialog.component";
 import type { RotationImportResult } from "../dialogs/rotationImportDialog/rotationImportDialog.component";
+import type { RotationImageData } from "../dialogs/rotationImageDialog/rotationImageDialog.component";
 import type { BossTemplatesData } from "../dialogs/bossTemplatesDialog/bossTemplatesDialog.component";
 import type { SettingsDialogData, SettingsSectionId } from "../dialogs/settingsDialog/settings.model";
 import type { CharacterDialogData, CharacterDialogResult } from "../dialogs/character-dialog/character.model";
@@ -58,6 +59,7 @@ const dialogs = {
   quickAttack: () => import("../dialogs/quickAttackDialog/quickAttackDialog.component").then((m) => m.QuickAttackDialogComponent),
   register: () => import("../dialogs/registerDialog/registerDialog.component").then((m) => m.RegisterDialogComponent),
   repeatAttacks: () => import("../dialogs/repeatAttacksDialog/repeatAttacksDialog.component").then((m) => m.RepeatAttacksDialogComponent),
+  rotationImage: () => import("../dialogs/rotationImageDialog/rotationImageDialog.component").then((m) => m.RotationImageDialogComponent),
   rotationImport: () => import("../dialogs/rotationImportDialog/rotationImportDialog.component").then((m) => m.RotationImportDialogComponent),
   settings: () => import("../dialogs/settingsDialog/settingsDialog.component").then((m) => m.SettingsDialogComponent),
   tableView: () => import("../dialogs/tableViewDialog/tableViewDialog.component").then((m) => m.TableViewDialogComponent),
@@ -344,6 +346,18 @@ export class DialogService {
     return this.result<unknown, RotationImportResult>(dialogs.rotationImport, {
       nzTitle: this.translate.instant(marker("dialog.rotationImport.title")),
       nzWidth: "min(720px, 94vw)",
+    });
+  }
+
+  /** The opener image of a rotation, to save as a PNG or copy. Resolves when it is closed. */
+  openRotationImage(data: RotationImageData): Promise<void> {
+    return this.result<RotationImageData, void>(dialogs.rotationImage, {
+      nzTitle: this.translate.instant(marker("rotation.image._")),
+      nzWidth: "min(1200px, 96vw)",
+      // it only makes a picture: nothing to lose
+      nzClosable: true,
+      nzKeyboard: true,
+      nzData: data,
     });
   }
 
