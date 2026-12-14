@@ -457,6 +457,14 @@ export interface RotationWarning {
 
 const SMALL = 0.011;
 
+/**
+ * What a step loses over a gauge's cap that is worth telling: at least one whole unit once rounded.
+ * A gain by chance (Monk's Chakra on a critical hit) loses a share of one: that is not told.
+ */
+export function wastedToTell(placed: PlacedStep): PlacedStep["wasted"] {
+  return placed.wasted.filter((w) => Math.round(w.amount) >= 1);
+}
+
 /** What a step that cannot be used is told with: the text of its error and what it names. */
 export function errorText(error: StepError, job: RotationJob): Pick<RotationWarning, "key" | "params" | "other"> {
   switch (error.code) {
@@ -524,7 +532,7 @@ export function warningsOf(result: SimResult, job: RotationJob, doc?: RotationDo
     if (placed.comboMissed && once(placed, "combo")) {
       list.push({ ...base, level: "warning", key: "rotation.warning.combo", params: {}, other: job.byId.get(placed.action.comboFrom)?.name });
     }
-    for (const wasted of placed.wasted) {
+    for (const wasted of wastedToTell(placed)) {
       if (once(placed, `wasted${wasted.resource}`)) {
         list.push({ ...base, level: "warning", key: "rotation.warning.wasted", params: { amount: Math.round(wasted.amount) }, other: job.resources[wasted.resource].name });
       }

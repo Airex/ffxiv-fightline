@@ -6,7 +6,7 @@ import { DRK as A, exampleOf, rotationOf } from "../../core/Rotation/testing";
 import { defOf, partyBuff } from "../../core/Rotation/partyBuffs";
 import {
   burstBands, clock, clockTenths, damageBars, DEFAULT_VIEW, downtimeBands, dropIndex, effectParts, errorText, gaugeCharts, makeScale, partyLanes, readView, seconds,
-  shownEnd, statusLanes, StepBox, stepBoxes, ticks, toTime, toX, valueAt, warningsOf,
+  shownEnd, statusLanes, StepBox, stepBoxes, ticks, toTime, toX, valueAt, warningsOf, wastedToTell,
 } from "./rotation.view";
 
 describe("rotation page view model", () => {
@@ -401,6 +401,19 @@ describe("rotation page view model", () => {
       expect(wasted.filter((w) => w.other.en === "MP").map((w) => w.params.amount)).toEqual([600, 600, 600, 600, 600, 600]);
       expect(wasted.filter((w) => w.other.en === "Blood Gauge").map((w) => w.params.amount)).toEqual([20]);
       expect(list[list.length - 1].key).toBe("rotation.warning.down");
+    });
+
+    it("tells nothing of a share of a chakra lost by chance, and a whole one lost for sure", async () => {
+      const monk = await loadRotationJob("MNK");
+      const chakra = monk.resources.find((r) => r.id === "chakra").index;
+      // five at the pull: Dragon Kick, Twin Snakes and Demolish each lose their chance of one; Leaping Opo in its form loses a whole one
+      const result = simulate(monk, rotationOf(monk, [74, 61, 66, 36945]));
+      const lost = result.placed.map((p) => p.wasted.filter((w) => w.resource === chakra).reduce((sum, w) => sum + w.amount, 0));
+      expect(lost.slice(0, 3).every((amount) => amount > 0 && amount < 0.5)).toBe(true);
+      expect(lost[3]).toBeCloseTo(1, 6);
+      expect(result.placed.map((p) => wastedToTell(p).length)).toEqual([0, 0, 0, 1]);
+      const wasted = warningsOf(result, monk).filter((w) => w.key === "rotation.warning.wasted");
+      expect(wasted.map((w) => [w.action.id, w.params.amount])).toEqual([[36945, 1]]);
     });
 
     describe("of a rotation from a log", () => {

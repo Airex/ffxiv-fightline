@@ -9,7 +9,7 @@ import { BuffWindow, cleanCustomBuff, defOf, isCustom, newCustomBuff, partyBuffs
 import { PlacedStep, SimResult } from "../../../core/Rotation/simulate";
 import {
   burstBands, clock, damageBars, DamageBar, downtimeBands, dropIndex, effectParts, gaugeCharts, GaugeChart, Lane, LaneBar, partyLanes,
-  RotationView, Scale, seconds, shownEnd, statusLanes, StepBox, stepBoxes, Tick, ticks, toTime, toX, valueAt,
+  RotationView, Scale, seconds, shownEnd, statusLanes, StepBox, stepBoxes, Tick, ticks, toTime, toX, valueAt, wastedToTell,
 } from "../rotation.view";
 import { switched } from "../settings/settings.component";
 
@@ -197,7 +197,7 @@ export class RotationTrackComponent implements OnChanges {
   }
 
   hasWarning(placed: PlacedStep): boolean {
-    return placed.ok && (placed.clip > 0.011 || placed.comboMissed || placed.wasted.length > 0);
+    return placed.ok && (placed.clip > 0.011 || placed.comboMissed || wastedToTell(placed).length > 0);
   }
 
   trackBox(_: number, box: StepBox): number {
