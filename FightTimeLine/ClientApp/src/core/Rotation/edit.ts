@@ -1,4 +1,4 @@
-import { PrepullStep, RotationDoc, RotationSettings, RotationStep } from "./model";
+import { LATE_WEAVE, PrepullStep, RotationDoc, RotationJob, RotationSettings, RotationStep } from "./model";
 import { MAX_PREPULL, MAX_PREPULL_TIME, MAX_STEPS } from "./storage";
 
 /*
@@ -148,6 +148,32 @@ export function setStepOption(doc: RotationDoc, pick: StepPick, key: string, val
   return pick.part === "prepull"
     ? { ...doc, prepull: doc.prepull.map((s, i) => (i === pick.index ? change(s) : s)) }
     : { ...doc, steps: doc.steps.map((s, i) => (i === pick.index ? change(s) : s)) };
+}
+
+/**
+ * The step at `index` of the opener and loop is the only ability between two GCDs: the step before
+ * it and the step after it are GCDs. After the loop's last step comes its first again; after the
+ * last step of an opener without a loop comes nothing.
+ */
+export function aloneBetweenGcds(doc: RotationDoc, job: RotationJob, index: number): boolean {
+  const gcd = (step: RotationStep | undefined) => !!step && !!job.byId.get(step.a)?.gcd;
+  const next = index + 1 < doc.steps.length ? index + 1 : doc.loopStart < doc.steps.length ? doc.loopStart : -1;
+  return index > 0 && gcd(doc.steps[index - 1]) && next >= 0 && next !== index && gcd(doc.steps[next]);
+}
+
+/**
+ * The ability at `index` of the opener and loop woven late (`LATE_WEAVE`) when `late` is asked
+ * and it is the only ability between two GCDs, without a hold and not the log's; else without the
+ * option, so no flag is left that would not apply. A GCD, or a step already so, is left as it is.
+ */
+export function withLateWeave(doc: RotationDoc, job: RotationJob, index: number, late: boolean): RotationDoc {
+  const step = doc.steps[index];
+  const action = step ? job.byId.get(step.a) : undefined;
+  if (!action || action.gcd) {
+    return doc;
+  }
+  const value = late && step.t === undefined && !step.log && aloneBetweenGcds(doc, job, index);
+  return (step.o?.[LATE_WEAVE] === true) === value ? doc : setStepOption(doc, { part: "main", index }, LATE_WEAVE, value, !value);
 }
 
 export type RotationPart = "prepull" | "opener" | "loop" | "all";

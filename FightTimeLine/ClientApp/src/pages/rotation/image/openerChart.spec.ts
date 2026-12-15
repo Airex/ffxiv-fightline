@@ -1,5 +1,5 @@
 import { loadRotationJob } from "../../../core/Rotation/jobs";
-import { RotationDoc, RotationJob } from "../../../core/Rotation/model";
+import { LATE_WEAVE, RotationDoc, RotationJob } from "../../../core/Rotation/model";
 import { simulate } from "../../../core/Rotation/simulate";
 import { DRK, exampleOf, rotationOf } from "../../../core/Rotation/testing";
 import { ChartStep, defaultGcds, gcdsPlaced, iconSizes, imageBuffs, OpenerChart, openerChart, roundSeconds, timeText } from "./openerChart";
@@ -42,37 +42,53 @@ describe("the opener image", () => {
   let drk: RotationJob;
   let blm: RotationJob;
   let war: RotationJob;
+  let smn: RotationJob;
 
   beforeAll(async () => {
-    [mch, brd, drk, blm, war] = await Promise.all(["MCH", "BRD", "DRK", "BLM", "WAR"].map(loadRotationJob));
+    [mch, brd, drk, blm, war, smn] = await Promise.all(["MCH", "BRD", "DRK", "BLM", "WAR", "SMN"].map(loadRotationJob));
   });
 
   describe("the statuses it can draw", () => {
-    it("are the job's own that raise damage or speed, and the potion; Wildfire too, and the Queen as the model says", () => {
-      expect(listed(mch)).toEqual(["overheated", "wildfire", "queen", "medicated (off)"]);
+    it("are every status of the job, in its order; those that raise damage or speed on at first, Wildfire and the Queen among them", () => {
+      expect(listed(mch)).toEqual([
+        "reassembled (off)", "overheated", "hypercharged (off)", "fullMetalMachinist (off)", "excavatorReady (off)", "wildfire", "queen", "medicated (off)",
+      ]);
+      expect([...onByDefault(mch)]).toEqual(["overheated", "wildfire", "queen"]);
     });
 
-    it("never are party buffs, even the job's own", () => {
+    it("take in the party buffs the job gives, and its procs, off at first", () => {
       const bard = listed(brd);
       expect(bard).toContain("ragingStrikes");
+      expect(bard).toContain("battleVoice (off)");
+      expect(bard).toContain("radiantFinale (off)");
+      expect(bard).toContain("barrage (off)");
+      expect(bard).toContain("hawksEye (off)");
       expect(bard).toContain("medicated (off)");
-      expect(bard).not.toContain("battleVoice");
-      expect(bard).not.toContain("radiantFinale");
-      expect(bard.some((id) => id.startsWith("battleVoice") || id.startsWith("radiantFinale"))).toBe(false);
     });
 
-    it("leave out what the model says not to draw, and take in what it says to", () => {
+    it("leave out the hidden ones", () => {
+      const summoner = imageBuffs(smn).map((b) => b.status.id);
+      expect(summoner).not.toContain("nextBahamut");
+      expect(summoner).not.toContain("ifrit");
+      expect(summoner.length).toBe(smn.statuses.filter((s) => !s.hidden).length);
+    });
+
+    it("are on at first as the model says, against the rule", () => {
       // the songs are party buffs in the game
-      expect(listed(brd)).toEqual(["ragingStrikes", "armysMuse", "medicated (off)"]);
+      expect([...onByDefault(brd)]).toEqual(["ragingStrikes", "armysMuse"]);
+      expect(listed(brd)).toContain("minuet (off)");
       // Enochian is up all fight
-      expect(listed(blm)).not.toContain("enochian");
+      expect(listed(blm)).toContain("enochian (off)");
       expect(listed(blm)).toContain("leyLines");
       // Inner Release raises no number of its own, its stacks make Fell Cleave a critical direct hit
-      expect(listed(war)).toEqual(["surgingTempest (off)", "innerRelease", "medicated (off)"]);
+      expect([...onByDefault(war)]).toEqual(["innerRelease"]);
+      expect(listed(war)).toContain("surgingTempest (off)");
     });
 
-    it("are off at first when the job keeps them up all fight", () => {
-      expect(listed(drk)).toEqual(["darkside (off)", "medicated (off)"]);
+    it("are off at first when the job keeps them up all fight, and the potion", () => {
+      expect(listed(drk)).toContain("darkside (off)");
+      expect(listed(drk)).toContain("medicated (off)");
+      expect(onByDefault(drk).size).toBe(0);
     });
   });
 
@@ -91,8 +107,13 @@ describe("the opener image", () => {
     expect(gcds[14].id).toBe(MCH.clean);
     expect(ids(between(chart, 1))).toEqual([MCH.checkmate, MCH.doubleCheck]);
 
-    // evenly spaced: the same room for every GCD whose abilities fit in the least of it
-    expect(gcds[3].x - gcds[2].x).toBe(gcds[2].x - gcds[1].x);
+    // evenly spaced: the same room for every GCD with no ability after it, and for every one with
+    // one or two (one woven alone has the room of two, to stand early or late in it)
+    const rooms = (woven: number[]) =>
+      new Set(gcds.slice(0, -1).flatMap((g, k) => (woven.includes(between(chart, k + 1).length) ? [gcds[k + 1].x - g.x] : [])));
+    expect(rooms([0]).size).toBe(1);
+    expect(rooms([1, 2]).size).toBe(1);
+    expect([...rooms([1, 2])][0]).toBeGreaterThan([...rooms([0])][0]);
     // the abilities above the rail, smaller than the GCDs on it, and two side by side take turns for their names
     const [checkmate, doubleCheck] = between(chart, 1);
     expect(checkmate.size).toBeLessThan(gcds[0].size);
@@ -125,7 +146,7 @@ describe("the opener image", () => {
     expect(chart.height).toBeGreaterThan(Math.max(...chart.bars.map((b) => b.y)));
   });
 
-  it("draws the Bard's 2.49 opener with the potion before the pull, and the party buffs never", () => {
+  it("draws the Bard's 2.49 opener with the potion before the pull, and the party buffs when switched on", () => {
     const doc = exampleOf(brd, 1);
     expect(brd.def.openers[1].name).toBe("2.49 Standard Opener (comfy)");
     const all = new Set(imageBuffs(brd).map((b) => b.status.id));
@@ -133,8 +154,13 @@ describe("the opener image", () => {
     expect(chart.times.map((t) => t.text)).toEqual(["-0.7"]);
     expect(chart.buffsInRange).toContain("ragingStrikes");
     expect(chart.buffsInRange).toContain("medicated");
-    expect(chart.buffsInRange).not.toContain("battleVoice");
-    expect(chart.bars.some((b) => b.statusId === "battleVoice" || b.statusId === "radiantFinale")).toBe(false);
+    expect(chart.buffsInRange).toContain("battleVoice");
+    expect(chart.bars.some((b) => b.statusId === "battleVoice")).toBe(true);
+    // Battle Voice's line starts at its use, with its icon
+    const voice = chart.bars.find((b) => b.statusId === "battleVoice");
+    const use = chart.steps.find((s) => s.icon === voice.icon);
+    expect(use).toBeDefined();
+    expect(voice.x1).toBeCloseTo(use.x, 6);
     // the potion lasts past the last ability drawn: an arrow to the edge, with its whole 30 s
     const potion = chart.bars.find((b) => b.statusId === "medicated");
     expect(potion.arrow).toBe(true);
@@ -145,6 +171,8 @@ describe("the opener image", () => {
     const plain = chartOf(brd, doc).chart;
     expect(plain.bars.some((b) => b.statusId === "medicated")).toBe(false);
     expect(plain.bars.some((b) => b.statusId === "ragingStrikes")).toBe(true);
+    // nor the party buffs
+    expect(plain.bars.some((b) => b.statusId === "battleVoice" || b.statusId === "radiantFinale")).toBe(false);
   });
 
   it("draws the Warrior's Inner Release from its use", () => {
@@ -156,6 +184,37 @@ describe("the opener image", () => {
     expect(bar).toBeDefined();
     expect(bar.x1).toBeCloseTo(use.x, 6);
     expect(bar.icon).toBe(use.icon);
+  });
+
+  describe("an ability woven alone", () => {
+    const steps = [DRK.hardSlash, DRK.edge, DRK.syphon, DRK.carve, DRK.edge, DRK.souleater];
+    const doc = (late: boolean) => {
+      const made = rotationOf(drk, steps);
+      if (late) {
+        made.steps[1] = { a: DRK.edge, o: { [LATE_WEAVE]: true } };
+      }
+      return made;
+    };
+    const gap = (chart: OpenerChart, from: number) => gcdsOf(chart)[from].x - gcdsOf(chart)[from - 1].x;
+
+    it("has the room of two, and stands left of the middle of its gap when used early, right of it when late", () => {
+      const early = chartOf(drk, doc(false));
+      const late = chartOf(drk, doc(true));
+      expect(late.result.errors).toBe(0);
+      expect(late.result.placed[1].late).toBe(true);
+      for (const { chart } of [early, late]) {
+        // one ability in the first gap, two in the second: the same room
+        expect(between(chart, 1).length).toBe(1);
+        expect(between(chart, 2).length).toBe(2);
+        expect(gap(chart, 1)).toBe(gap(chart, 2));
+      }
+      const middle = (chart: OpenerChart) => (gcdsOf(chart)[0].x + gcdsOf(chart)[1].x) / 2;
+      expect(between(early.chart, 1)[0].x).toBeLessThan(middle(early.chart));
+      expect(between(late.chart, 1)[0].x).toBeGreaterThan(middle(late.chart));
+      // the two woven side by side stand as they did
+      expect(between(late.chart, 2).map((s) => s.x)).toEqual(between(early.chart, 2).map((s) => s.x));
+      expect(late.chart.width).toBe(early.chart.width);
+    });
   });
 
   describe("how many GCDs it draws at first", () => {

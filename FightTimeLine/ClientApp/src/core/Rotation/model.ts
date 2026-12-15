@@ -271,9 +271,11 @@ export interface StatusDef {
   /** Not shown on the track nor in any list: a mark the model keeps (which summon comes next). */
   hidden?: boolean;
   /**
-   * Whether the opener image draws it, against its rule (the job's own statuses that raise damage, a
-   * hit rate or speed, and the potion): true, drawn though the rule leaves it out (Inner Release);
-   * false, never drawn though the rule takes it (a Bard's songs). A party buff is never drawn.
+   * Whether the opener image draws it by default, against its rule (the job's own statuses that
+   * raise damage, a hit rate or speed are drawn unless switched off): true, drawn though the rule
+   * leaves it out (Inner Release); false, not drawn though the rule takes it (a Bard's songs). Every
+   * status that is not `hidden` can be switched on or off in the image; a party buff the job gives,
+   * one the job keeps up all fight and the potion are off by default whatever this says.
    */
   image?: boolean;
   /**
@@ -867,6 +869,18 @@ export interface CompiledGain {
 
 /** The key of the step option of an action with a positional: off when the side was missed. */
 export const POSITIONAL = "positional";
+
+/**
+ * The key of the step option "Late weave", which any ability of the opener or the loop has: on,
+ * the ability is used as late as the next weaponskill or spell allows, so that it is over just as
+ * that one can start, instead of as early as it can. It applies only to an ability that is alone
+ * between two weaponskills or spells (the one before it used after the pull), that is not held to
+ * a time of a log and is not the log's, and only where the global cooldown runs on with no
+ * downtime ahead; elsewhere the option is passed over and the ability is used early. Off by
+ * default, so only `true` is ever kept. The page sets it when the ability is dropped in the right
+ * half of its gap on the track, and takes it away in the left half (`withLateWeave`).
+ */
+export const LATE_WEAVE = "late";
 
 /** A grant with its statuses looked up. */
 export interface CompiledGrant {

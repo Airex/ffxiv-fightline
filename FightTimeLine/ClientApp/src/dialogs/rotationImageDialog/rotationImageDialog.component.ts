@@ -86,7 +86,9 @@ export class RotationImageDialogComponent {
   readonly maxGcds: number;
   choices: ImageChoices;
   chart!: OpenerChart;
+  /** The statuses with a use in the part drawn, in the job's order: those drawn by default, then the rest ("More statuses"). */
   buffRows: BuffRow[] = [];
+  moreRows: BuffRow[] = [];
   /** A picture is being made. */
   busy = false;
 
@@ -155,9 +157,11 @@ export class RotationImageDialogComponent {
       gcds: this.gcds, names: this.names, buffs: on, gcdSize: this.choices.gcdSize, weaveSize: this.choices.weaveSize,
     });
     const shown = new Set(this.chart.buffsInRange);
-    this.buffRows = this.buffs
+    const rows = this.buffs
       .filter((b) => shown.has(b.status.id))
       .map((buff) => ({ buff, name: this.name(buff.status.name), on: on.has(buff.status.id) }));
+    this.buffRows = rows.filter((row) => row.buff.on);
+    this.moreRows = rows.filter((row) => !row.buff.on);
   }
 
   private name(translation: Translation): string {

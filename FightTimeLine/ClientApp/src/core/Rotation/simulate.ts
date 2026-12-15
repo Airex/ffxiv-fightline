@@ -2,6 +2,7 @@ import { DamageScale, damageScale, expectedHitFactor, gcdTime, hitFactor } from 
 import {
   CompiledGain,
   CompiledGrant,
+  LATE_WEAVE,
   POSITIONAL,
   POTION,
   PrepullStep,
@@ -21,6 +22,8 @@ import { BuffTimeline, buffsAt, buildBuffTimeline, withoutOwnBuffs } from "./par
   weaponskills at the usual speed (a potion and one more), and a third is an error: it is left
   out, as is an action whose recast, status or gauge is missing. An ability may wait for its
   recast while it still fits. Nothing is random: critical and direct hits count at their average.
+  An ability alone between two weaponskills whose step says "Late weave" (`LATE_WEAVE`) is used
+  as late as the next weaponskill allows instead, over just as that one can start.
 
   The potion is the one action a loop may hold without being able to use it every time: its
   recast is longer than any loop. In a pass where it is not ready it is passed over, without an
@@ -314,6 +317,26 @@ export interface SimState {
   burstAt: number;
   /** The action used last was the log's (`RotationStep.log`): the next step of the log follows the log's times. */
   lastLog: boolean;
+  /** The action used last was a weaponskill or spell used after the pull: no ability has been woven since. */
+  afterGcd: boolean;
+  /**
+   * The step to be played after the one being played, when it is a weaponskill or spell: what a
+   * late weave (`LATE_WEAVE`) needs to know. `run` sets it before each step and clears it after;
+   * null elsewhere, so an ability is used early.
+   */
+  nextGcd: NextGcd | null;
+}
+
+/** The weaponskill or spell of the next step (`SimState.nextGcd`). */
+export interface NextGcd {
+  action: RotationAction;
+  step: RotationStep;
+}
+
+/** The next step as `SimState.nextGcd`: its action when that is a weaponskill or spell, else null. */
+export function nextGcdOf(job: RotationJob, step: RotationStep | undefined): NextGcd | null {
+  const action = step ? job.byId.get(step.a) : undefined;
+  return action?.gcd ? { action, step } : null;
 }
 
 export type StepError =
@@ -371,6 +394,11 @@ export interface PlacedStep extends StepRef {
   /** Seconds it waited: an ability for its recast (it still fit), anything for the boss to come back. */
   wait: number;
   wasted: { resource: number; amount: number }[];
+  /**
+   * An ability its step asks to weave late (`LATE_WEAVE`) that was used late in this pass: as late
+   * as the next weaponskill allowed. Absent when it was used early, the option off or passed over.
+   */
+  late?: boolean;
 }
 
 export interface DamageEvent {
@@ -431,6 +459,8 @@ export function newSim(cfg: SimConfig, log = false): Sim {
     procs: job.procs.map(() => 0),
     burstAt: -Infinity,
     lastLog: false,
+    afterGcd: false,
+    nextGcd: null,
   };
   // what is up when the fight starts is drawn from the pull
   const spans: StatusSpan[] = [];
@@ -1000,10 +1030,31 @@ export function errorOf(sim: Sim, action: RotationAction, step: RotationStep, fi
 }
 
 /**
+ * Whether `action`, its step asking for a late weave, may be used late in `sim`: it can be used
+ * then, and the next weaponskill (`SimState.nextGcd`) has no error it would not have after an
+ * early use (a status granted a moment after the ability, which the weaponskill needs).
+ */
+function lateFits(sim: Sim, action: RotationAction, step: RotationStep): boolean {
+  const late = fork(sim);
+  if (useAs(late, action, step, undefined, undefined, undefined, true) !== USED) {
+    return false;
+  }
+  const next = sim.state.nextGcd;
+  const early = fork(sim);
+  useAs(early, action, step, undefined, undefined, undefined, false);
+  const nextError = (tried: Sim) => errorOf(tried, formOf(tried, next.action, next.step), next.step);
+  return !nextError(late) || !!nextError(early);
+}
+
+/**
  * `use` for the action itself, whatever button it is a form of. With `dry` it only finds out
  * whether the action can be used: it stops before it does anything, and puts the error there.
+ * `weaveLate` settles a late weave (`LATE_WEAVE`) where it applies, without trying it first: true
+ * weaves it late, false early (see `lateFits`).
  */
-function useAs(sim: Sim, action: RotationAction, step: RotationStep, ref?: StepRef, fixedAt?: number, dry?: { error?: StepError }): number {
+function useAs(
+  sim: Sim, action: RotationAction, step: RotationStep, ref?: StepRef, fixedAt?: number, dry?: { error?: StepError }, weaveLate?: boolean
+): number {
   const cfg = sim.cfg;
   const s = sim.state;
   const prepull = fixedAt !== undefined;
@@ -1066,14 +1117,25 @@ function useAs(sim: Sim, action: RotationAction, step: RotationStep, ref?: StepR
   // An ability that waits for its hold, and for nothing after it, is used where the log has it, as
   // one placed before the pull is: when it is not over in time, the next weaponskill starts late.
   const placedByHold = held && wait === 0;
+  let usedLate = false;
   if (!error && !action.gcd && !prepull && !placedByHold) {
     // an ability must be over when the next weaponskill can start: that one is never made late
     const gcdOpen = downtimeEnd(cfg, Math.max(0, s.gcdAt));
     const rolling = gcdOpen <= Math.max(0, s.gcdAt) + EPS;
-    if (start + (action.lock || cfg.lock) > gcdOpen + EPS) {
+    const lock = action.lock || cfg.lock;
+    if (start + lock > gcdOpen + EPS) {
       error = ready > ideal + EPS ? { code: "notReady", wait: ready - ideal } : { code: "noRoom" };
     } else if (rolling && s.weaves >= MAX_WEAVES) {
       error = { code: "noRoom" };
+    } else if (rolling && step.o?.[LATE_WEAVE] && !logged && !held && s.afterGcd && s.nextGcd) {
+      // Late weave: an ability alone between two weaponskills is used as late as the next one
+      // allows, over just as it can start; only where that leaves no error early use would not
+      const at = Math.max(start, gcdOpen - lock);
+      const open = !action.needsTarget || downtimeEnd(cfg, at) <= at + EPS;
+      if (open && at < cfg.fight - EPS && (weaveLate ?? lateFits(sim, action, step))) {
+        start = at;
+        usedLate = true;
+      }
     }
   }
   // an action that cannot be used stays where it was pressed
@@ -1229,6 +1291,7 @@ function useAs(sim: Sim, action: RotationAction, step: RotationStep, ref?: StepR
       clip: error ? 0 : clip,
       wait: error ? 0 : wait,
       wasted: [],
+      ...(usedLate && !error ? { late: true } : {}),
     };
     src = log.placed.push(placed) - 1;
   }
@@ -1362,6 +1425,8 @@ function useAs(sim: Sim, action: RotationAction, step: RotationStep, ref?: StepR
   // (an ability of the log is placed as one before the pull is: it takes no room from the abilities after it)
   s.weaves = action.gcd ? 0 : s.weaves + (logged ? 0 : 1);
   s.lastLog = logged;
+  // (what is used before the pull opens no gap: the abilities after the pull and before the first weaponskill are not alone)
+  s.afterGcd = action.gcd && !prepull;
   if (action.id === cfg.job.burst?.anchor) {
     s.burstAt = start;
   }
@@ -1735,7 +1800,12 @@ export function run(sim: Sim, doc: RotationDoc, maxErrors = Infinity): RunResult
       errors++;
       return false;
     }
+    // what comes next, for a late weave: in the opener the next step (the loop's first after its
+    // last), in the loop the next one or, after its last, its first again for the next pass
+    const next = index + 1 < steps.length ? index + 1 : part === "loop" ? loopStart : -1;
+    s.nextGcd = nextGcdOf(job, steps[next]);
     const result = use(sim, action, steps[index], ref);
+    s.nextGcd = null;
     ended = result === ENDED;
     if (result === FAILED) {
       errors++;

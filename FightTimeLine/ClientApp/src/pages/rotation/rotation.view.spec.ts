@@ -5,7 +5,7 @@ import { simulate } from "../../core/Rotation/simulate";
 import { DRK as A, exampleOf, rotationOf } from "../../core/Rotation/testing";
 import { defOf, partyBuff } from "../../core/Rotation/partyBuffs";
 import {
-  burstBands, clock, clockTenths, damageBars, DEFAULT_VIEW, downtimeBands, dropIndex, effectParts, errorText, gaugeCharts, makeScale, partyLanes, readView, seconds,
+  burstBands, clock, clockTenths, damageBars, DEFAULT_VIEW, downtimeBands, dropIndex, effectParts, lateSlot, errorText, gaugeCharts, makeScale, partyLanes, readView, seconds,
   shownEnd, statusLanes, StepBox, stepBoxes, ticks, toTime, toX, valueAt, warningsOf, wastedToTell,
 } from "./rotation.view";
 
@@ -201,6 +201,32 @@ describe("rotation page view model", () => {
     expect(dropIndex(result, 25, 6, 3, half)).toEqual({ index: 6, intoLoop: true });
     const open = simulate(job, rotationOf(job, [A.hardSlash]));
     expect(dropIndex(open, 9, 1, 1, half)).toEqual({ index: 1, intoLoop: false });
+  });
+
+  it("finds where a dropped ability is woven late: the right half of the gap between two GCDs", () => {
+    const doc = rotationOf(job, [A.hardSlash, A.edge, A.syphon, A.souleater, A.hardSlash, A.syphon], 3);
+    doc.settings.fight = 30;
+    const result = simulate(job, doc);
+    const half = 0.4;
+    const slot = (time: number) => lateSlot(result, time, dropIndex(result, time, 6, 3, half).index);
+    // Hard Slash at 0, Syphon Strike at 2.5: the middle is 1.25
+    expect(slot(1.3)).toBeCloseTo(2.5 - result.cfg.lock, 6);
+    expect(slot(2.2)).toBeCloseTo(2.5 - result.cfg.lock, 6);
+    expect(slot(1.2)).toBeNull();
+    expect(slot(0.6)).toBeNull();
+    // the gap between Syphon Strike and Souleater, which has no ability
+    expect(slot(3.9)).toBeCloseTo(5 - result.cfg.lock, 6);
+    expect(slot(3.6)).toBeNull();
+    // just past a GCD, a drop still goes in before it (dropIndex): late in the gap before it
+    expect(dropIndex(result, 2.6, 6, 3, half).index).toBe(2);
+    expect(slot(2.6)).toBeCloseTo(2.5 - result.cfg.lock, 6);
+    // before the first GCD, after the last one of the first pass, before the pull: never
+    expect(lateSlot(result, 0.1, 0)).toBeNull();
+    expect(lateSlot(result, 13, 6)).toBeNull();
+    expect(lateSlot(result, -1, 1)).toBeNull();
+    // a rotation of one GCD has no gap
+    const one = simulate(job, rotationOf(job, [A.hardSlash]));
+    expect(lateSlot(one, 2, 1)).toBeNull();
   });
 
   it("draws a lane for each status that was up", () => {

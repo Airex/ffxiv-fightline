@@ -289,6 +289,63 @@ describe("RotationComponent", () => {
     page.ngOnDestroy();
   });
 
+  it("weaves an ability alone between two GCDs late when it is dropped in the right half of its gap", async () => {
+    const { page } = await opened();
+    page.loadExample();
+    let target: any = { part: "main", index: 3, intoLoop: false, x: 0, late: true };
+    page.track = { dropAt: () => target, nudge: () => undefined, reveal: () => undefined } as any;
+    const drag = (index: number) => {
+      page.stepDown({ event: press(5, 5), placed: page.result.placed.find((p) => p.part === "opener" && p.index === index) });
+      move(80, 5);
+      release();
+    };
+    // Living Shadow, alone between Hard Slash and Syphon Strike: the same place, in the right half
+    const order = ids(page.doc);
+    const early = page.result.placed.find((p) => p.part === "opener" && p.index === 2).at;
+    drag(2);
+    expect(ids(page.doc)).toEqual(order);
+    expect(page.doc.steps[2].o).toEqual({ late: true });
+    expect(page.selected).toEqual({ part: "main", index: 2 });
+    expect(page.selectedPlaced.late).toBe(true);
+    expect(page.selectedPlaced.at).toBeGreaterThan(early);
+    expect(page.lateWeaveOn).toBe(true);
+    expect(page.result.errors).toBe(0);
+    // the move and the option are one step to undo
+    page.undo();
+    expect(page.doc.steps[2].o).toBeUndefined();
+    page.redo();
+    expect(page.doc.steps[2].o).toEqual({ late: true });
+
+    // back in the left half: early again
+    target = { ...target, late: false };
+    drag(2);
+    expect(page.doc.steps[2].o).toBeUndefined();
+    expect(page.result.placed.find((p) => p.part === "opener" && p.index === 2).at).toBeCloseTo(early, 6);
+    // dropped where it is, as it is: nothing to undo; Undo takes back the drop before
+    drag(2);
+    page.undo();
+    expect(page.doc.steps[2].o).toEqual({ late: true });
+    page.redo();
+
+    // Salted Earth shares its gap with Edge of Shadow: no late weave
+    expect(page.doc.steps[7].a).toBe(A.saltedEarth);
+    target = { part: "main", index: 8, intoLoop: false, x: 0, late: true };
+    drag(7);
+    expect(page.doc.steps[7].a).toBe(A.saltedEarth);
+    expect(page.doc.steps[7].o).toBeUndefined();
+
+    // from the bar into the right half of the empty gap between Syphon Strike and Souleater
+    expect([page.doc.steps[3].a, page.doc.steps[4].a]).toEqual([A.syphon, A.souleater]);
+    target = { part: "main", index: 4, intoLoop: false, x: 0, late: true };
+    page.barDown(press(10, 10), job.byId.get(A.rampart));
+    move(60, 60);
+    release();
+    expect(page.doc.steps[4]).toEqual({ a: A.rampart, o: { late: true } });
+    expect(page.selectedPlaced.late).toBe(true);
+    expect(page.result.errors).toBe(0);
+    page.ngOnDestroy();
+  });
+
   it("answers the keyboard", async () => {
     const { page } = await opened();
     page.loadExample();

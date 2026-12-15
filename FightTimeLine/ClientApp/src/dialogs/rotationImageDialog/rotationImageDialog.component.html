@@ -37,13 +37,29 @@
 
     <section class="ri-buffs">
       <h3 class="tp-title">{{ "rotation.image.buffs" | translate }}</h3>
-      @if (buffRows.length) {
-        <div class="ri-buff-list">
-          @for (row of buffRows; track row.buff.status.id) {
-            <button type="button" class="tp-switch-row ri-switch" role="switch" [attr.aria-checked]="row.on" (click)="toggleBuff(row)">
-              <span class="tp-switch-text"><span class="tp-switch-label">{{ row.name }}</span></span>
-              <span class="tp-switch" aria-hidden="true"></span>
-            </button>
+      @if (buffRows.length || moreRows.length) {
+        <!-- a job can have many statuses: the list scrolls rather than push the image away -->
+        <div class="ri-buff-scroll" customScroll>
+          @if (buffRows.length) {
+            <div class="ri-buff-list">
+              @for (row of buffRows; track row.buff.status.id) {
+                <button type="button" class="tp-switch-row ri-switch" role="switch" [attr.aria-checked]="row.on" (click)="toggleBuff(row)">
+                  <span class="tp-switch-text"><span class="tp-switch-label">{{ row.name }}</span></span>
+                  <span class="tp-switch" aria-hidden="true"></span>
+                </button>
+              }
+            </div>
+          }
+          @if (moreRows.length) {
+            <h4 class="ri-more">{{ "rotation.image.moreBuffs" | translate }}</h4>
+            <div class="ri-buff-list ri-more-list">
+              @for (row of moreRows; track row.buff.status.id) {
+                <button type="button" class="tp-switch-row ri-switch" role="switch" [attr.aria-checked]="row.on" (click)="toggleBuff(row)">
+                  <span class="tp-switch-text"><span class="tp-switch-label">{{ row.name }}</span></span>
+                  <span class="tp-switch" aria-hidden="true"></span>
+                </button>
+              }
+            </div>
           }
         </div>
       } @else {

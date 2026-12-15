@@ -119,7 +119,10 @@ describe("RotationImageDialogComponent", () => {
 
   it("lists the statuses drawn in the part shown, and switching one off takes its line away", () => {
     const { dialog, image, click } = open();
-    expect(dialog.buffRows.map((r) => [r.buff.status.id, r.on])).toEqual([["overheated", true], ["wildfire", true], ["queen", true], ["medicated", false]]);
+    expect(dialog.buffRows.map((r) => [r.buff.status.id, r.on])).toEqual([["overheated", true], ["wildfire", true], ["queen", true]]);
+    // the potion and the rest under "More statuses", off
+    expect(dialog.moreRows.map((r) => r.buff.status.id)).toContain("medicated");
+    expect(dialog.moreRows.every((r) => !r.on)).toBe(true);
     click(".ri-buff-list .tp-switch-row", "Wildfire");
     expect(dialog.chart.bars.some((b) => b.statusId === "wildfire")).toBe(false);
     expect([...image().querySelectorAll(".oc-bar-name")].map((n) => n.textContent)).not.toContain("Wildfire");
@@ -135,7 +138,35 @@ describe("RotationImageDialogComponent", () => {
     // Air Anchor alone
     const { dialog, root } = open(dataOf(mch, rotationOf(mch, [16500])));
     expect(dialog.buffRows).toEqual([]);
+    expect(dialog.moreRows).toEqual([]);
     expect(root().textContent).toContain("rotation.image.noBuffs");
+    expect(root().querySelector(".ri-more")).toBeNull();
+  });
+
+  it("lists a party buff the job gives under More statuses, off, and draws its line once switched on", async () => {
+    const brd = await loadRotationJob("BRD");
+    const { dialog, root, image, click } = open(dataOf(brd, exampleOf(brd, 1)));
+    expect(dialog.buffRows.map((r) => r.buff.status.id)).not.toContain("battleVoice");
+    const voice = dialog.moreRows.find((r) => r.buff.status.id === "battleVoice");
+    expect(voice.on).toBe(false);
+    expect(dialog.chart.bars.some((b) => b.statusId === "battleVoice")).toBe(false);
+    // under its own heading, after the statuses drawn at first
+    const more = root().querySelector(".ri-more");
+    expect(more.textContent).toContain("rotation.image.moreBuffs");
+    const switches = [...root().querySelectorAll<HTMLElement>(".ri-more-list .tp-switch-row")].map((e) => e.textContent);
+    expect(switches.some((text) => text.includes("Battle Voice"))).toBe(true);
+    expect(root().querySelector(".ri-buff-scroll.custom-scroll")).not.toBeNull();
+
+    click(".ri-more-list .tp-switch-row", "Battle Voice");
+    expect(dialog.moreRows.find((r) => r.buff.status.id === "battleVoice").on).toBe(true);
+    expect(dialog.chart.bars.some((b) => b.statusId === "battleVoice")).toBe(true);
+    expect([...image().querySelectorAll(".oc-bar-name")].map((n) => n.textContent)).toContain("Battle Voice");
+    expect(readChoices(JSON.parse(localStorage.getItem(ROTATION_IMAGE_KEY))).buffs).toEqual({ BRD: { battleVoice: true } });
+    TestBed.resetTestingModule();
+    // kept for next time
+    const again = open(dataOf(brd, exampleOf(brd, 1)));
+    expect(again.dialog.chart.bars.some((b) => b.statusId === "battleVoice")).toBe(true);
+    expect(again.dialog.moreRows.find((r) => r.buff.status.id === "battleVoice").on).toBe(true);
   });
 
   it("keeps the GCDs between one and those placed, and draws as many", () => {
@@ -213,7 +244,7 @@ describe("RotationImageDialogComponent", () => {
     const again = open().dialog;
     expect(again.dark).toBe(true);
     expect(again.names).toBe(true);
-    expect(again.buffRows.find((r) => r.buff.status.id === "medicated").on).toBe(false);
+    expect(again.moreRows.find((r) => r.buff.status.id === "medicated").on).toBe(false);
   });
 
   it("downloads the image, drawn at twice the size on its own background, under its title", async () => {
