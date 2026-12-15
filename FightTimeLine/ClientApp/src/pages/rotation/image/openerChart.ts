@@ -7,9 +7,11 @@ import { PlacedStep, SimResult } from "../../../core/Rotation/simulate";
 
   The image shows the order of the rotation, not its times: the weaponskills and spells (GCDs) are
   evenly spaced on a rail, numbered from 1, each with the abilities woven after it drawn smaller
-  above the rail. What is used before the pull stands on the left, with its seconds before the
-  pull. Under the rail, a line for each use of a status of the job's own that raises its damage
-  or speed, from where it was granted to where it ends. Party buffs are never drawn.
+  above the rail; an ability woven alone is drawn on the side of the gap it was used on, early or
+  late. What is used before the pull stands on the left, with its seconds before the pull. Under
+  the rail, a line for each use of a status switched on, from where it was granted to where it
+  ends: at first the job's own statuses that raise its damage or speed; any other status of the
+  job, a party buff it gives among them, can be switched on.
 
   Everything is in CSS pixels; the component only places what it is given here.
 */
@@ -52,7 +54,7 @@ const BAR_ROW = 28;
 const BAR_LABEL_OFFSET = 14;
 const BAR_FONT = 13;
 
-/** A status of the job's own that the image can draw, and whether it is drawn unless switched. */
+/** A status of the job that the image can draw, and whether it is drawn unless switched. */
 export interface ImageBuff {
   status: RotationStatus;
   on: boolean;
@@ -153,24 +155,27 @@ export interface OpenerChart {
 
 // ---------------------------------------------------------------- the statuses
 
-/** What makes a status worth a line: it raises damage, a hit rate or speed. */
+/** What makes a status worth a line by default: it raises damage, a hit rate or speed. */
 const RAISES: (keyof RotationStatus)[] = [
   "damage", "critical", "directHit", "damageByStacks", "haste", "hasteByStacks", "hastePer", "autoHaste",
   "weaponskillPotency", "onGcdHit", "detonate",
 ];
 
 /**
- * The statuses an image can draw, in the job's order: the job's own that raise its damage, a hit
- * rate or speed, and the potion, unless the model says otherwise (`StatusDef.image`). A party buff
- * the job gives (Battle Voice, Technical Finish...) is never one. Each is drawn unless it is
- * switched off, except one the job keeps up all fight and the potion, which are not drawn unless
- * switched on.
+ * The statuses an image can draw, in the job's order: every status of the job's model but the
+ * hidden ones, the party buffs the job gives (Battle Voice, Technical Finish...), its procs and the
+ * potion among them. Drawn unless switched off are those that raise the job's damage, a hit rate
+ * or speed, or as the model says (`StatusDef.image`), but not a party buff, one the job keeps up
+ * all fight or the potion; the rest are drawn only when switched on.
  */
 export function imageBuffs(job: RotationJob): ImageBuff[] {
-  const byRule = (s: RotationStatus) => s.potion || RAISES.some((key) => !!s[key]);
+  const byRule = (s: RotationStatus) => RAISES.some((key) => !!s[key]);
   return job.statuses
-    .filter((s) => !s.hidden && !s.party && (s.image === true || (s.image !== false && byRule(s))))
-    .map((status) => ({ status, on: !status.upkeep && !status.potion }));
+    .filter((s) => !s.hidden)
+    .map((status) => ({
+      status,
+      on: !status.party && !status.upkeep && !status.potion && (status.image === true || (status.image !== false && byRule(status))),
+    }));
 }
 
 // ---------------------------------------------------------------- how many GCDs
@@ -360,9 +365,16 @@ export function openerChart(job: RotationJob, result: SimResult, doc: RotationDo
   let railEnd = Math.max(pullX + 60, x + 16);
   gcds.forEach((g, k) => {
     step(g.i, "gcd", centre, { number: k + 1 });
-    const distance = slot(g.weaves.length, names, sizes);
-    if (g.weaves.length) {
-      weaves(g.weaves, centre + sizes.gcd / 2, centre + distance - sizes.gcd / 2);
+    // an ability woven alone has the room of two, and stands in the first place when it was used
+    // early, in the second when it was used late (`PlacedStep.late`)
+    const alone = g.weaves.length === 1;
+    const distance = slot(alone ? 2 : g.weaves.length, names, sizes);
+    const from = centre + sizes.gcd / 2;
+    const to = centre + distance - sizes.gcd / 2;
+    if (alone) {
+      step(g.weaves[0], "weave", weaveCentres(2, from, to, sizes.weave)[result.placed[g.weaves[0]].late ? 1 : 0]);
+    } else if (g.weaves.length) {
+      weaves(g.weaves, from, to);
     }
     railEnd = centre + distance - sizes.gcd / 2;
     centre += distance;

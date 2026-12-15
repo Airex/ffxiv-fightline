@@ -8,7 +8,7 @@ import { CustomBuff, PartyBuffSetting, RotationJob } from "../../../core/Rotatio
 import { BuffWindow, cleanCustomBuff, defOf, isCustom, newCustomBuff, partyBuffsFor } from "../../../core/Rotation/partyBuffs";
 import { PlacedStep, SimResult } from "../../../core/Rotation/simulate";
 import {
-  burstBands, clock, damageBars, DamageBar, downtimeBands, dropIndex, effectParts, gaugeCharts, GaugeChart, Lane, LaneBar, partyLanes,
+  burstBands, clock, damageBars, DamageBar, downtimeBands, dropIndex, effectParts, gaugeCharts, GaugeChart, Lane, LaneBar, lateSlot, partyLanes,
   RotationView, Scale, seconds, shownEnd, statusLanes, StepBox, stepBoxes, Tick, ticks, toTime, toX, valueAt, wastedToTell,
 } from "../rotation.view";
 import { switched } from "../settings/settings.component";
@@ -16,7 +16,8 @@ import { switched } from "../settings/settings.component";
 /** Where a dragged action would land. */
 export type DropTarget =
   | { part: "prepull"; at: number; x: number }
-  | { part: "main"; index: number; intoLoop: boolean; x: number };
+  /** `late`: in the right half of the gap between two GCDs, where an ability alone is woven late. */
+  | { part: "main"; index: number; intoLoop: boolean; x: number; late?: boolean };
 
 /** What the pointer is over, for the card that tells about it. */
 export interface TrackHover {
@@ -219,7 +220,9 @@ export class RotationTrackComponent implements OnChanges {
       return { part: "prepull", at, x: toX(this.scale, at) };
     }
     const target = dropIndex(this.result, time, steps, loopStart, this.scale.gcd / 2 / this.scale.pps);
-    return { part: "main", ...target, x: this.caretX(target.index, steps) };
+    // in the right half of a gap between two GCDs the caret stands where an ability is woven late
+    const late = lateSlot(this.result, time, target.index);
+    return { part: "main", ...target, x: late === null ? this.caretX(target.index, steps) : toX(this.scale, late), late: late !== null };
   }
 
   /** The time under a point of the window. */
@@ -510,7 +513,7 @@ export class RotationTrackComponent implements OnChanges {
       icon: p.action.icon,
       lines,
       bad: p.ok || p.skipped ? undefined : "rotation.hover.cannot",
-      note: p.skipped ? "rotation.hover.skipped" : undefined,
+      note: p.skipped ? "rotation.hover.skipped" : p.late ? "rotation.hover.late" : undefined,
     };
   }
 

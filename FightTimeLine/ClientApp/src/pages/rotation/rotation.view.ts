@@ -265,6 +265,25 @@ export function dropIndex(result: SimResult, time: number, steps: number, loopSt
   return { index, intoLoop: loopStart < steps && index >= loopStart && (index > loopStart || time >= loopAt - half) };
 }
 
+/**
+ * Where an ability dropped at `time`, going in before the step at `index` (`dropIndex`), would be
+ * woven late: the next GCD's time less the animation lock, when the drop is in the right half of
+ * the gap between two GCDs after the pull, split at the middle between their times (first pass).
+ * Null in the left half, before the first GCD after the pull, after the last one and before the pull.
+ */
+export function lateSlot(result: SimResult, time: number, index: number): number | null {
+  if (time < 0) {
+    return null;
+  }
+  const gcds = result.placed.filter((p) => p.part !== "prepull" && p.pass === 0 && p.action?.gcd && !p.skipped);
+  const before = gcds.filter((p) => p.index < index).pop();
+  const after = gcds.find((p) => p.index >= index);
+  if (!before || !after || time < (before.at + after.at) / 2) {
+    return null;
+  }
+  return after.at - result.cfg.lock;
+}
+
 // ---------------------------------------------------------------- lanes
 
 export interface LaneBar {

@@ -1,8 +1,8 @@
 import {
-  addPrepull, clearPart, hasHolds, History, insertStep, moveStep, prepullTime, releaseHold, releaseHolds, removePick, removeStep, setLoopStart, setPrepullTime,
-  setSettings, setStepOption,
+  addPrepull, aloneBetweenGcds, clearPart, hasHolds, History, insertStep, moveStep, prepullTime, releaseHold, releaseHolds, removePick, removeStep, setLoopStart, setPrepullTime,
+  setSettings, setStepOption, withLateWeave,
 } from "./edit";
-import { RotationDoc } from "./model";
+import { RotationDoc, RotationJob } from "./model";
 
 const doc = (steps: number[], loopStart = steps.length): RotationDoc => ({
   v: 1, job: "DRK", name: "", prepull: [], steps: steps.map((a) => ({ a })), loopStart,
@@ -173,5 +173,36 @@ describe("rotation edits", () => {
     expect([history.undo(9), history.undo(8), history.undo(7), history.undo(6)]).toEqual([8, 7, 6, 6]);
     history.clear();
     expect(history.canUndo || history.canRedo).toBe(false);
+  });
+});
+
+describe("a late weave set by a drop", () => {
+  // 1 and 2 are GCDs, 7 and 8 abilities
+  const job = { byId: new Map([1, 2, 7, 8].map((id) => [id, { id, gcd: id < 5 }])) } as unknown as RotationJob;
+
+  it("is the only ability between two GCDs, the loop's first step coming after its last", () => {
+    const opener = doc([1, 7, 2, 7, 8, 1, 8]);
+    expect([0, 1, 2, 3, 4, 5, 6].map((i) => aloneBetweenGcds(opener, job, i))).toEqual([false, true, false, false, false, false, false]);
+    // after the loop's last step comes its first, a GCD
+    const looped = doc([1, 7, 2, 7], 2);
+    expect(aloneBetweenGcds(looped, job, 3)).toBe(true);
+    // an ability first is not between two GCDs
+    expect(aloneBetweenGcds(doc([7, 1]), job, 0)).toBe(false);
+  });
+
+  it("sets the option only where it applies, takes it away otherwise, and leaves a GCD alone", () => {
+    const base = doc([1, 7, 2, 7, 8, 1]);
+    const late = withLateWeave(base, job, 1, true);
+    expect(late.steps[1].o).toEqual({ late: true });
+    expect(withLateWeave(late, job, 1, true)).toBe(late);
+    expect(withLateWeave(late, job, 1, false).steps[1].o).toBeUndefined();
+    // two abilities in the gap: none
+    expect(withLateWeave(base, job, 3, true)).toBe(base);
+    const stale = setStepOption(base, { part: "main", index: 3 }, "late", true, false);
+    expect(withLateWeave(stale, job, 3, true).steps[3].o).toBeUndefined();
+    // a GCD, a held step
+    expect(withLateWeave(base, job, 0, true)).toBe(base);
+    const held = { ...base, steps: base.steps.map((s, i) => (i === 1 ? { ...s, t: 1 } : s)) };
+    expect(withLateWeave(held, job, 1, true)).toBe(held);
   });
 });

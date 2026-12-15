@@ -206,7 +206,7 @@ export const BLM: JobDef = {
         fire: { damage: [0.9, 0.8, 0.7], cast: [1, 1, 0.5], cost: { resource: MP, factor: [0, 0, 0] } },
       },
     },
-    // up all fight: the opener image does not draw it
+    // up all fight: the opener image does not draw it unless switched on
     { id: "enochian", raw: 868, duration: 0, damage: 1.27, image: false },
     // the Paradox marker of the gauge: the game has no status row for it
     { id: "paradox", raw: 0, nameOf: A.paradox, duration: 0 },

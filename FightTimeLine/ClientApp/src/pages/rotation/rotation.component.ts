@@ -11,11 +11,11 @@ import { NzTooltipDirective } from "ng-zorro-antd/tooltip";
 import type { Translation } from "../../core/Models";
 import {
   addPrepull, clearPart, hasHolds, History, insertStep, moveStep, releaseHold, releaseHolds, removePick, removePrepull, removeStep,
-  RotationPart, setLoopStart, setPrepullTime, setSettings, setStepOption, StepPick,
+  RotationPart, setLoopStart, setPrepullTime, setSettings, setStepOption, StepPick, withLateWeave,
 } from "../../core/Rotation/edit";
 import { gcdTime, speedForGcd } from "../../core/Rotation/formulas";
 import { loadRotationJob, ROTATION_JOBS } from "../../core/Rotation/jobs";
-import { emptyRotation, Opener, PartyBuffSetting, POTION, RotationAction, RotationDoc, RotationJob, RotationSettings, StepOptionDef } from "../../core/Rotation/model";
+import { emptyRotation, LATE_WEAVE, Opener, PartyBuffSetting, POTION, RotationAction, RotationDoc, RotationJob, RotationSettings, StepOptionDef } from "../../core/Rotation/model";
 import { Change, fill, improve, ImproveResult } from "../../core/Rotation/optimize";
 import { defOf, moveBuffUse, partyBuff, partyBuffsFor, withBuff, withoutBuff } from "../../core/Rotation/partyBuffs";
 import { PlacedStep, simulate, SimResult } from "../../core/Rotation/simulate";
@@ -56,6 +56,11 @@ const ROTATION_SHARE_TEXTS: PrivateShareTexts = {
 
 /** How long the note after an import from FFLogs stays, in ms. */
 const IMPORT_NOTE_TIME = 12000;
+
+/** Two rotations with the same steps, before the pull and after, and the same loop. */
+function sameSteps(a: RotationDoc, b: RotationDoc): boolean {
+  return a === b || (a.loopStart === b.loopStart && JSON.stringify(a.steps) === JSON.stringify(b.steps) && JSON.stringify(a.prepull) === JSON.stringify(b.prepull));
+}
 
 /** A group of the action bar. */
 interface BarGroup {
@@ -528,6 +533,12 @@ export class RotationComponent implements OnInit, OnDestroy {
     this.apply(setStepOption(this.doc, this.selected, option.key, value, value === option.default));
   }
 
+  /** The selected step asks to be woven late (`LATE_WEAVE`), as a drag into the right half of its gap sets it. */
+  get lateWeaveOn(): boolean {
+    const s = this.selected;
+    return s?.part === "main" && this.doc?.steps[s.index]?.o?.[LATE_WEAVE] === true;
+  }
+
   setSelectedTime(event: Event): void {
     const value = Number((event.target as HTMLInputElement).value);
     if (this.selected?.part === "prepull" && Number.isFinite(value)) {
@@ -697,21 +708,38 @@ export class RotationComponent implements OnInit, OnDestroy {
     const step = from === "bar" ? { a: drag.action.id } : from.part === "prepull" ? { a: doc.prepull[from.index].a, o: doc.prepull[from.index].o } : doc.steps[from.index];
     if (drop.part === "prepull") {
       if (from !== "bar" && from.part === "prepull") {
-        this.apply(setPrepullTime(doc, from.index, drop.at), from);
+        this.applyDrop(setPrepullTime(doc, from.index, drop.at), from);
       } else {
         const base = from === "bar" ? doc : removeStep(doc, from.index);
-        this.apply(addPrepull(base, step, drop.at), { part: "prepull", index: base.prepull.length });
+        this.applyDrop(addPrepull(base, step, drop.at), { part: "prepull", index: base.prepull.length });
       }
       return;
     }
+    let next: RotationDoc;
+    let index = drop.index;
     if (from === "bar") {
-      this.apply(insertStep(doc, drop.index, step, drop.intoLoop), { part: "main", index: drop.index });
+      next = insertStep(doc, drop.index, step, drop.intoLoop);
     } else if (from.part === "prepull") {
       const { o, ...plain } = step;
-      this.apply(insertStep(removePrepull(doc, from.index), drop.index, o ? { ...plain, o } : plain, drop.intoLoop), { part: "main", index: drop.index });
+      next = insertStep(removePrepull(doc, from.index), drop.index, o ? { ...plain, o } : plain, drop.intoLoop);
     } else {
-      const index = drop.index > from.index ? drop.index - 1 : drop.index;
-      this.apply(moveStep(doc, from.index, drop.index, drop.intoLoop), { part: "main", index });
+      index = drop.index > from.index ? drop.index - 1 : drop.index;
+      next = moveStep(doc, from.index, drop.index, drop.intoLoop);
+    }
+    // an ability alone between two GCDs is woven late when dropped in the right half of its gap,
+    // early in the left half: with the move, one step to undo
+    if (next !== doc && this.job) {
+      next = withLateWeave(next, this.job, index, !!drop.late);
+    }
+    this.applyDrop(next, { part: "main", index });
+  }
+
+  /** A drop that changes nothing (the same order, times and options) is no step to undo: it only selects. */
+  private applyDrop(next: RotationDoc, select: StepPick): void {
+    if (sameSteps(next, this.doc)) {
+      this.selected = select;
+    } else {
+      this.apply(next, select);
     }
   }
 

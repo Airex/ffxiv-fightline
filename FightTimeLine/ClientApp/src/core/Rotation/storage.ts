@@ -1,4 +1,4 @@
-import { defaultSettings, PrepullStep, RotationDoc, RotationJob, RotationSettings, RotationStats, RotationStep } from "./model";
+import { defaultSettings, LATE_WEAVE, PrepullStep, RotationDoc, RotationJob, RotationSettings, RotationStats, RotationStep } from "./model";
 import { cleanCustomBuff, isCustom, partyBuff } from "./partyBuffs";
 import { isObject, MAX_NAME, numberOr } from "./library";
 
@@ -40,7 +40,8 @@ function cleanStep(raw: unknown, job: RotationJob, prepull = false): RotationSte
     return null;
   }
   const step: RotationStep = { a: raw.a };
-  const options = job.byId.get(raw.a)?.options || [];
+  const action = job.byId.get(raw.a);
+  const options = action?.options || [];
   if (isObject(raw.o)) {
     for (const option of options) {
       const value = raw.o[option.key];
@@ -48,6 +49,10 @@ function cleanStep(raw: unknown, job: RotationJob, prepull = false): RotationSte
       if (typeof value === "boolean" && value !== option.default) {
         step.o = { ...step.o, [option.key]: value };
       }
+    }
+    // a late weave, which only an ability of the opener and the loop has; off by default
+    if (raw.o[LATE_WEAVE] === true && !prepull && action && !action.gcd) {
+      step.o = { ...step.o, [LATE_WEAVE]: true };
     }
   }
   const hold = prepull ? undefined : cleanHold(raw.t);

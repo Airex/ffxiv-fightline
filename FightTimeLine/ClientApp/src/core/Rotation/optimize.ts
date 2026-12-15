@@ -2,7 +2,7 @@ import { withoutHold } from "./edit";
 import { expectedHitFactor, hitFactor } from "./formulas";
 import { POTION, RotationAction, RotationDoc, RotationJob, RotationStep } from "./model";
 import { buffsAt } from "./partyBuffs";
-import { advance, buildConfig, errorOf, evaluate, fork, hasteAt, maxOf, newSim, run, scaledTime, Sim, SimConfig, SimState, targetFactor, use, USED, UseReport } from "./simulate";
+import { advance, buildConfig, errorOf, evaluate, fork, hasteAt, maxOf, newSim, nextGcdOf, run, scaledTime, Sim, SimConfig, SimState, targetFactor, use, USED, UseReport } from "./simulate";
 
 /*
   Two ways to make a rotation better, both judged by the simulation's damage over the fight.
@@ -1926,12 +1926,15 @@ function playOnce(sim: Sim, doc: RotationDoc) {
       use(sim, action, step, undefined, Math.min(step.at, 0));
     }
   }
-  for (const step of once.steps) {
+  once.steps.forEach((step, i) => {
     const action = job.byId.get(step.a);
     if (action) {
+      // the next step, as `run` hands it on: a late weave plays as it does there
+      sim.state.nextGcd = nextGcdOf(job, once.steps[i + 1]);
       use(sim, action, step);
+      sim.state.nextGcd = null;
     }
-  }
+  });
 }
 
 /** When the loop of `doc` starts, or would start if it had steps. */

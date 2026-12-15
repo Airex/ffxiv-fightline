@@ -1,5 +1,5 @@
 import { compileJob, loadRotationJob } from "./jobs";
-import { emptyRotation, JobDef, POTION, RawAction, RawJob, RotationDoc, RotationJob } from "./model";
+import { emptyRotation, JobDef, LATE_WEAVE, POTION, RawAction, RawJob, RotationDoc, RotationJob } from "./model";
 import { buildConfig, evaluate, LOG_PRECISION, LOG_STATUS_SLACK, newSim, PlacedStep, run, scaledTime, simulate, SimResult, targetFactor } from "./simulate";
 import { DRK as A, exampleOf, rotationOf } from "./testing";
 import astData from "./data/AST.json";
@@ -196,6 +196,92 @@ describe("rotation simulation", () => {
     });
   });
 
+  describe("a late weave", () => {
+    const late = { [LATE_WEAVE]: true };
+    const darkside = (result: SimResult) => result.spans.find((span) => job.statuses[span.status].id === "darkside");
+
+    it("uses an ability alone between two weaponskills as late as the next one allows", () => {
+      const early = play(rotationOf(job, [A.hardSlash, A.edge, A.syphon]));
+      const doc = rotationOf(job, [A.hardSlash, A.edge, A.syphon]);
+      doc.steps[1] = { a: A.edge, o: late };
+      const result = play(doc);
+      expect(result.errors).toBe(0);
+      expect(early.placed[1].at).toBeCloseTo(0.5, 6);
+      expect(early.placed[1].late).toBeUndefined();
+      // over just as Syphon Strike can start: at 2.5 s, less its animation lock
+      expect(result.placed[1].at).toBeCloseTo(2.5 - result.cfg.lock, 6);
+      expect(result.placed[1].late).toBe(true);
+      expect(result.placed[1].clip).toBe(0);
+      expect(named(result, "Syphon Strike").at).toBeCloseTo(2.5, 6);
+      expect(named(result, "Syphon Strike").clip).toBe(0);
+      expect(result.idle).toBe(0);
+      // its status starts, and ends, that much later
+      const moved = result.placed[1].at - early.placed[1].at;
+      expect(darkside(result).from - darkside(early).from).toBeCloseTo(moved, 6);
+      expect(darkside(result).from).toBeCloseTo(result.placed[1].at, 6);
+    });
+
+    it("passes over the option for an ability that is not alone in its gap", () => {
+      const first = rotationOf(job, [A.hardSlash, A.edge, A.rampart, A.syphon]);
+      first.steps[1] = { a: A.edge, o: late };
+      const result = play(first);
+      expect(result.errors).toBe(0);
+      expect(result.placed[1].at).toBeCloseTo(0.5, 6);
+      expect(result.placed[1].late).toBeUndefined();
+      // the second of two: an ability was woven before it
+      const second = rotationOf(job, [A.hardSlash, A.rampart, A.edge, A.syphon]);
+      second.steps[2] = { a: A.edge, o: late };
+      const after = play(second);
+      expect(after.errors).toBe(0);
+      expect(after.placed[2].at).toBeCloseTo(1, 6);
+      expect(after.placed[2].late).toBeUndefined();
+    });
+
+    it("passes over the option for a held step, before the pull, and before the first weaponskill", () => {
+      const held = rotationOf(job, [A.hardSlash, A.edge, A.syphon]);
+      held.steps[1] = { a: A.edge, o: late, t: 0.8 };
+      const result = play(held);
+      expect(result.placed[1].at).toBeCloseTo(0.8, 6);
+      expect(result.placed[1].late).toBeUndefined();
+
+      const before = rotationOf(job, [A.hardSlash]);
+      before.prepull = [{ a: A.edge, at: -2, o: late }];
+      expect(named(play(before), "Edge of Shadow").at).toBe(-2);
+      expect(named(play(before), "Edge of Shadow").late).toBeUndefined();
+
+      // after Unmend cast before the pull, the ability right after the pull is not alone between two weaponskills
+      const lead = rotationOf(job, [A.edge, A.hardSlash]);
+      lead.prepull = [{ a: A.unmend, at: -1 }];
+      lead.steps[0] = { a: A.edge, o: late };
+      const led = play(lead);
+      expect(led.errors).toBe(0);
+      expect(named(led, "Edge of Shadow").at).toBeCloseTo(0, 6);
+      expect(named(led, "Edge of Shadow").late).toBeUndefined();
+    });
+
+    it("counts the loop's first step as what comes after its last", () => {
+      const steps = [A.hardSlash, A.syphon, A.souleater, A.edge];
+      const looped = rotationOf(job, steps, 0);
+      looped.steps[3] = { a: A.edge, o: late };
+      // (short enough for its MP)
+      looped.settings = { ...looped.settings, fight: 20 };
+      const result = play(looped);
+      expect(result.errors).toBe(0);
+      const edges = result.placed.filter((p) => p.action.id === A.edge);
+      expect(edges.length).toBe(2);
+      edges.forEach((edge) => {
+        expect(edge.late).toBe(true);
+        expect(edge.at).toBeCloseTo((edge.pass + 1) * 7.5 - result.cfg.lock, 6);
+      });
+      // without a loop nothing comes after it: used early
+      const plain = rotationOf(job, steps);
+      plain.steps[3] = { a: A.edge, o: late };
+      const last = play(plain).placed[3];
+      expect(last.at).toBeCloseTo(5.5, 6);
+      expect(last.late).toBeUndefined();
+    });
+  });
+
   describe("what an action needs", () => {
     it("marks a weaponskill without its gauge and goes on without it", () => {
       const result = play(rotationOf(job, [A.hardSlash, A.bloodspiller, A.syphon]));
@@ -352,7 +438,7 @@ describe("rotation simulation", () => {
  * cut short, a status on the target that counts weaponskills, and one that adds to them.
  */
 describe("rotation simulation of a job's own pieces", () => {
-  const STRIKE = 1, SWEEP = 2, OPENING = 3, SUMMON = 4, DISMISS = 5, MARK = 6, BURST = 7, HEAT = 8, CHARGE = 9;
+  const STRIKE = 1, SWEEP = 2, OPENING = 3, SUMMON = 4, DISMISS = 5, MARK = 6, BURST = 7, HEAT = 8, CHARGE = 9, PRIME = 10, FINISH = 11;
   const raw = (id: number, kind: string, group: number, recast: number): RawAction => ({
     id, name: { en: `A${id}`, de: `A${id}`, fr: `A${id}`, ja: `A${id}`, cn: `A${id}` }, level: 1, kind, recast, cast: 0, comboFrom: 0,
     group, group2: 0, charges: 0, player: true, preservesCombo: true, role: false, description: "",
@@ -363,7 +449,7 @@ describe("rotation simulation of a job's own pieces", () => {
     actions: [
       raw(STRIKE, "Weaponskill", 58, 2.5), raw(SWEEP, "Weaponskill", 58, 2.5), raw(OPENING, "Ability", 10, 60), raw(SUMMON, "Ability", 11, 6),
       raw(DISMISS, "Ability", 12, 1), raw(MARK, "Ability", 13, 120), raw(BURST, "Ability", 14, 1), raw(HEAT, "Ability", 15, 1),
-      raw(CHARGE, "Ability", 16, 1),
+      raw(CHARGE, "Ability", 16, 1), raw(PRIME, "Ability", 17, 1), raw(FINISH, "Weaponskill", 58, 2.5),
     ],
     statuses: [900, 901, 902].map((id) => ({ id, name: { en: `S${id}`, de: "s", fr: "s", ja: "s", cn: "s" }, maxStacks: 0 })),
   };
@@ -377,6 +463,7 @@ describe("rotation simulation of a job's own pieces", () => {
       { id: "hot", raw: 901, duration: 10, weaponskillPotency: 20 },
       { id: "buff", raw: 902, duration: 30, damage: 1.5 },
       { id: "out", raw: 0, nameOf: SUMMON, duration: 12 },
+      { id: "primed", raw: 0, nameOf: PRIME, duration: 10 },
     ],
     actions: [
       { id: STRIKE, potency: 200 },
@@ -392,6 +479,9 @@ describe("rotation simulation of a job's own pieces", () => {
       { id: BURST, requires: [{ status: "mark" }], detonates: "mark" },
       { id: HEAT, grant: [{ status: "hot" }] },
       { id: CHARGE, gain: [{ resource: "gauge", amount: 25 }] },
+      // a status granted a moment after the ability, which the weaponskill after it needs
+      { id: PRIME, grant: [{ status: "primed", delay: 0.6 }] },
+      { id: FINISH, potency: 300, requires: [{ status: "primed" }] },
     ],
   };
   const job = compileJob(def, data, []);
@@ -484,6 +574,25 @@ describe("rotation simulation of a job's own pieces", () => {
   it("adds a status's potency to the weaponskills that hit one enemy", () => {
     const result = play([STRIKE, HEAT, STRIKE, SWEEP]);
     expect(result.placed.map((p) => p.potency)).toEqual([200, 0, 220, 100]);
+  });
+
+  it("weaves an ability late only where that leaves the next weaponskill what it needs", () => {
+    const lateDoc = (next: number): RotationDoc => {
+      const doc = rotationOf(job, [STRIKE, PRIME, next]);
+      doc.steps[1] = { a: PRIME, o: { [LATE_WEAVE]: true } };
+      return doc;
+    };
+    // late, its status would come 0.1 s after the weaponskill that needs it: it is used early
+    const needs = simulate(job, lateDoc(FINISH));
+    expect(needs.errors).toBe(0);
+    expect(needs.placed[1].at).toBeCloseTo(0.5, 6);
+    expect(needs.placed[1].late).toBeUndefined();
+    expect(needs.placed[2].ok).toBe(true);
+    // before one that does not need it, it is used late
+    const free = simulate(job, lateDoc(STRIKE));
+    expect(free.errors).toBe(0);
+    expect(free.placed[1].at).toBeCloseTo(2, 6);
+    expect(free.placed[1].late).toBe(true);
   });
 });
 

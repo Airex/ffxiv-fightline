@@ -209,6 +209,11 @@
           @if (placed.skipped) {
             <p class="rp-fact">{{ "rotation.hover.skipped" | translate }}</p>
           }
+          @if (placed.late) {
+            <p class="rp-fact rp-late">{{ "rotation.picked.late" | translate }}</p>
+          } @else if (lateWeaveOn) {
+            <p class="rp-fact rp-late-ignored">{{ "rotation.picked.lateIgnored" | translate }}</p>
+          }
           @if (selectedHold; as time) {
             <p class="rp-fact rp-hold">
               <span>{{ "rotation.picked.held" | translate: { time: time } }}</span>

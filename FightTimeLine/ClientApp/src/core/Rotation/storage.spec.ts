@@ -1,5 +1,5 @@
 import { loadRotationJob } from "./jobs";
-import { defaultSettings, POTION, RotationJob } from "./model";
+import { defaultSettings, LATE_WEAVE, POTION, RotationJob } from "./model";
 import {
   cleanRotation, cleanSettings, loadLibrary, MAX_NAME, MAX_STEPS, packedJob, packRotation, readLibrary, ROTATIONS_KEY, saveLibrary,
   unpackRotation, withoutSaved, withSaved,
@@ -23,6 +23,15 @@ describe("rotation storage", () => {
       expect(text).toMatch(/^[A-Za-z0-9_-]+$/);
       expect(packedJob(text)).toBe("DRK");
       expect(unpackRotation(text, job)).toEqual(doc);
+    });
+
+    it("carries a late weave", () => {
+      const doc = exampleOf(job);
+      const ability = doc.steps.findIndex((s) => !job.byId.get(s.a).gcd);
+      doc.steps[ability] = { ...doc.steps[ability], o: { [LATE_WEAVE]: true } };
+      const back = unpackRotation(packRotation(doc, job), job);
+      expect(back).toEqual(doc);
+      expect(back.steps[ability].o).toEqual({ late: true });
     });
 
     it("is short: settings at their default are left out", () => {
@@ -148,6 +157,20 @@ describe("rotation storage", () => {
         steps: [{ a: A.tbn, o: { breaks: false, junk: true } }, { a: A.tbn, o: { breaks: true } }, { a: A.hardSlash, o: { breaks: false } }, { a: 1.5 }, { b: 1 }],
       }, job);
       expect(doc.steps).toEqual([{ a: A.tbn, o: { breaks: false } }, { a: A.tbn }, { a: A.hardSlash }]);
+    });
+
+    it("keeps a late weave only for an ability after the pull, and only when it is on", () => {
+      const doc = cleanRotation({
+        steps: [
+          { a: A.hardSlash, o: { [LATE_WEAVE]: true } }, { a: A.edge, o: { [LATE_WEAVE]: true } }, { a: A.edge, o: { [LATE_WEAVE]: false } },
+          { a: A.edge, o: { [LATE_WEAVE]: "yes" } }, { a: A.tbn, o: { breaks: false, [LATE_WEAVE]: true } }, { a: 99999, o: { [LATE_WEAVE]: true } },
+        ],
+        prepull: [{ a: A.edge, at: -1, o: { [LATE_WEAVE]: true } }],
+      }, job);
+      expect(doc.steps).toEqual([
+        { a: A.hardSlash }, { a: A.edge, o: { late: true } }, { a: A.edge }, { a: A.edge }, { a: A.tbn, o: { breaks: false, late: true } }, { a: 99999 },
+      ]);
+      expect(doc.prepull).toEqual([{ a: A.edge, at: -1 }]);
     });
 
     it("keeps a hold within the fight, in hundredths, only for steps after the pull", () => {

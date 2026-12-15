@@ -100,6 +100,8 @@
           <span class="rt-caret" [style.left.px]="target.x">
             @if (target.part === 'prepull') {
               <span class="rt-caret-time">{{ target.at }}</span>
+            } @else if (target.late) {
+              <span class="rt-caret-time rt-caret-late">{{ "rotation.track.lateWeave" | translate }}</span>
             }
           </span>
         }

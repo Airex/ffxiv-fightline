@@ -1,6 +1,6 @@
 import { SimpleChange } from "@angular/core";
 import { loadRotationJob } from "../../../core/Rotation/jobs";
-import { POTION, RotationDoc, RotationJob } from "../../../core/Rotation/model";
+import { LATE_WEAVE, POTION, RotationDoc, RotationJob } from "../../../core/Rotation/model";
 import { simulate } from "../../../core/Rotation/simulate";
 import { DRK as A, exampleOf, rotationOf } from "../../../core/Rotation/testing";
 import { clock, DEFAULT_VIEW, makeScale, RotationView, toX } from "../rotation.view";
@@ -217,6 +217,19 @@ describe("RotationTrackComponent", () => {
     expect(track.timeAt(x(7.5))).toBeCloseTo(7.5, 6);
   });
 
+  it("tells a drop in the right half of a gap between two GCDs, and puts the caret where it is woven late", () => {
+    const { track } = draw(exampleOf(job));
+    const x = (time: number) => 132 + toX(track.scale, time);
+    // Hard Slash at 1.5 s, Syphon Strike at 4 s: the middle is 2.75 s
+    const late = track.dropAt(x(3.2), 200, 20, 20);
+    expect(late).toMatchObject({ part: "main", late: true });
+    expect(late.x).toBeCloseTo(toX(track.scale, 4 - track.result.cfg.lock), 6);
+    const early = track.dropAt(x(2.5), 200, 20, 20);
+    expect(early).toMatchObject({ part: "main", late: false });
+    // before the first GCD: never late
+    expect(track.dropAt(x(0.2), 200, 20, 20)).toMatchObject({ part: "main", late: false });
+  });
+
   it("scrolls when a drag is near an edge, and to a time that is out of sight", () => {
     const { track, host } = draw(exampleOf(job));
     track.nudge(790);
@@ -299,6 +312,14 @@ describe("RotationTrackComponent", () => {
     expect(track.hover.title).toBe("0:10 – 0:12");
     track.overDamage(at(132 + toX(track.scale, 40)));
     expect(track.hover).toBeNull();
+    // a step woven late says so, the others nothing
+    track.overStep(at(300), hard);
+    expect(track.hover.note).toBeUndefined();
+    const doc = exampleOf(job);
+    doc.steps[2] = { a: A.livingShadow, o: { [LATE_WEAVE]: true } };
+    const woven = draw(doc).track;
+    woven.overStep(at(300), woven.boxes.find((b) => b.placed.action.id === A.livingShadow));
+    expect(woven.hover.note).toBe("rotation.hover.late");
     track.lang = "de";
     track.overStep(at(300), hard);
     expect(track.hover.title).toBe("Harter Schlitzer");
