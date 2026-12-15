@@ -228,6 +228,10 @@ describe("RotationTrackComponent", () => {
     expect(early).toMatchObject({ part: "main", late: false });
     // before the first GCD: never late
     expect(track.dropAt(x(0.2), 200, 20, 20)).toMatchObject({ part: "main", late: false });
+    // an ability with a longer animation lock stands earlier, where it would land
+    const long = track.dropAt(x(3.2), 200, 20, 20, 1.6);
+    expect(long).toMatchObject({ part: "main", late: true });
+    expect(long.x).toBeCloseTo(toX(track.scale, 4 - 1.6), 6);
   });
 
   it("scrolls when a drag is near an edge, and to a time that is out of sight", () => {

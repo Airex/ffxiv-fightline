@@ -227,6 +227,15 @@ describe("rotation page view model", () => {
     // a rotation of one GCD has no gap
     const one = simulate(job, rotationOf(job, [A.hardSlash]));
     expect(lateSlot(one, 2, 1)).toBeNull();
+
+    // the ability's own animation lock: 0.8 s before Souleater at 5 s; none or 0 is the rotation's
+    expect(lateSlot(result, 3.9, 3, 0.8)).toBeCloseTo(4.2, 6);
+    expect(lateSlot(result, 3.9, 3, 0)).toBeCloseTo(5 - result.cfg.lock, 6);
+    // a lock longer than the gap: where the GCD before lets it start, the early place
+    const syphon = result.placed.find((p) => p.part !== "prepull" && p.pass === 0 && p.index === 2);
+    expect(syphon.action.id).toBe(A.syphon);
+    expect(lateSlot(result, 3.9, 3, 3)).toBeCloseTo(syphon.end, 6);
+    expect(syphon.end).toBeGreaterThan(5 - 3);
   });
 
   it("draws a lane for each status that was up", () => {
