@@ -207,8 +207,11 @@ export class RotationTrackComponent implements OnChanges {
 
   // ---- what the page asks
 
-  /** Where an action dropped at this point of the window would land; null outside the track. */
-  dropAt(clientX: number, clientY: number, steps: number, loopStart: number): DropTarget | null {
+  /**
+   * Where an action dropped at this point of the window would land; null outside the track. `lock`:
+   * the dragged ability's animation lock, for where it would be woven late (`lateSlot`).
+   */
+  dropAt(clientX: number, clientY: number, steps: number, loopStart: number, lock?: number): DropTarget | null {
     const host = this.scroller.nativeElement.getBoundingClientRect();
     if (clientX < host.left || clientX > host.right || clientY < host.top || clientY > host.bottom) {
       return null;
@@ -221,7 +224,7 @@ export class RotationTrackComponent implements OnChanges {
     }
     const target = dropIndex(this.result, time, steps, loopStart, this.scale.gcd / 2 / this.scale.pps);
     // in the right half of a gap between two GCDs the caret stands where an ability is woven late
-    const late = lateSlot(this.result, time, target.index);
+    const late = lateSlot(this.result, time, target.index, lock);
     return { part: "main", ...target, x: late === null ? this.caretX(target.index, steps) : toX(this.scale, late), late: late !== null };
   }
 

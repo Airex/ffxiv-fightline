@@ -649,7 +649,8 @@ export class RotationComponent implements OnInit, OnDestroy {
     drag.moved = drag.moved || Math.hypot(drag.x - drag.startX, drag.y - drag.startY) > 4;
     if (drag.moved && this.track) {
       this.track.nudge(drag.x);
-      const target = this.track.dropAt(drag.x, drag.y, this.doc.steps.length, this.doc.loopStart);
+      // (the dragged ability's own animation lock: where it would be woven late)
+      const target = this.track.dropAt(drag.x, drag.y, this.doc.steps.length, this.doc.loopStart, drag.action?.lock);
       // the loop's flag goes among the steps after the pull only
       this.drop = drag.from === "loop" && target?.part === "prepull" ? null : target;
     }
