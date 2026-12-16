@@ -23,7 +23,7 @@ To set this for one job only, use the job's own filter. See [Jobs and abilities]
 
 ### Fight level
 
-Plan at level 50, 60, 70, 80, 90 or 100. Jobs then have only the abilities and traits of that level, so you can plan older content as it is played now with level sync.
+Plan at level 50, 60, 70, 80, 90 or 100. Jobs then have only the abilities and traits of that level, so you can plan older content as it is played now with level sync. Job stats still at their default follow the level too, see [Jobs and abilities](#party).
 
 ### Presets
 

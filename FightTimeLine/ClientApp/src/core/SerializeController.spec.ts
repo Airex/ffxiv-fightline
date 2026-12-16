@@ -1,5 +1,9 @@
 import { createController, createHolders } from "../tests/testFunctions";
-import { DamageType, DefaultTags, IBossAbility } from "./Models";
+import { defaultStats } from "../Jobs/FFXIV/defaults";
+import { LocalStorageService } from "../services/LocalStorageService";
+import { captureSyncState } from "./Collab/SyncState";
+import { DamageType, DefaultTags, IBossAbility, IJobStats } from "./Models";
+import { PresenterManager } from "./PresentationManager";
 import { IBossSerializeData, IFightSerializeData } from "./SerializeController";
 import { Utils } from "./Utils";
 
@@ -344,5 +348,163 @@ describe("FightTimeLineController.loadFight with names saved by older versions",
 
     expect(holders.jobs.getAll().map((j) => j.job.name)).toEqual([jobName]);
     expect(holders.itemUsages.getAll()).toEqual([]);
+  });
+});
+
+describe("SerializeController and the stats and player of each job", () => {
+  afterEach(() => localStorage.clear());
+
+  const gear = { page: "bis|whm|current", set: 1, name: "2.50" };
+
+  /** A plan as a viewer at this fight level has it. */
+  function planAt(level: number) {
+    localStorage.setItem("lang", "en");
+    const holders = createHolders();
+    const presenter = new PresenterManager(new LocalStorageService());
+    presenter.setFightLevel(level);
+    const controller = createController(holders, { presenter });
+    const job = (id: string) => holders.jobs.get(id);
+    return { holders, controller, job };
+  }
+
+  /** The plan's save, read back as the page reads it; `change` is what another version or person wrote. */
+  function saved(plan: ReturnType<typeof planAt>, change?: (jobs: any[]) => void) {
+    const fight = plan.controller.createSerializer().serializeFight();
+    const data = JSON.parse(fight.data) as IFightSerializeData;
+    change?.(data.jobs);
+    return { fight, data };
+  }
+
+  function open(level: number, { fight, data }: ReturnType<typeof saved>, commands?: { name: string; params: any }[]) {
+    const plan = planAt(level);
+    const sent = jest.fn();
+    plan.controller.history.commandExecuted.subscribe(sent);
+    plan.controller.loader.loadFight(fight, data, commands);
+    return { ...plan, sent };
+  }
+
+  // Save kept neither: a saved plan opened without names and with the role's default stats
+  it("opens a saved plan with the same stats, gear sets and names", () => {
+    const plan = planAt(100);
+    const { party } = plan.controller;
+    party.addJob("typed", "WAR", "Bob");
+    party.setJobStats("typed", { hp: 123456, determination: 2000, tenacity: 1 });
+    party.addJob("log", "WHM", "Ann");
+    party.setJobStats("log", { ...plan.job("log").storedStats, hp: 170000 });
+    party.addJob("gear", "SCH");
+    party.setJobStats("gear", { hp: 1, gear });
+    party.addJob("edited", "SGE");
+    party.setJobStats("edited", { hp: 2, gear: { ...gear, edited: true } });
+    party.addJob("empty", "BLM", "Cid");
+    party.setJobStats("empty", {});
+    party.addJob("untouched", "DRG");
+
+    const opened = open(100, saved(plan));
+
+    expect(opened.job("typed").storedStats).toEqual({ hp: 123456, determination: 2000, tenacity: 1 });
+    expect(opened.job("typed").actorName).toBe("Bob");
+    expect(opened.job("log").storedStats).toEqual({ ...defaultStats(opened.job("log").job, 100), hp: 170000 });
+    expect(opened.job("gear").storedStats).toEqual({ hp: 1, gear });
+    expect(opened.job("gear").actorName).toBe("");
+    expect(opened.job("edited").storedStats).toEqual({ hp: 2, gear: { ...gear, edited: true } });
+    expect(opened.job("empty").storedStats).toEqual({});
+    expect(captureSyncState(opened.holders)).toEqual(captureSyncState(plan.holders));
+  });
+
+  it("writes no name for a job without one", () => {
+    const plan = planAt(100);
+    plan.controller.party.addJob("war", "WAR");
+
+    expect("actorName" in saved(plan).data.jobs[0]).toBe(false);
+  });
+
+  it("saves what the plan keeps, not what the saver's fight level shows", () => {
+    const plan = planAt(100);
+    plan.controller.party.addJob("whm", "WHM");
+    const stored = { ...plan.job("whm").storedStats };
+    (plan.controller as any).presenterManager.setFightLevel(70);
+    expect(plan.job("whm").stats).not.toEqual(stored);
+
+    expect(saved(plan).data.jobs[0].stats).toEqual(stored);
+  });
+
+  it("opens at another fight level with that level's defaults, and typed HP as it is", () => {
+    const plan = planAt(70);
+    plan.controller.party.addJob("whm", "WHM");
+    plan.controller.party.setJobStats("whm", { ...plan.job("whm").storedStats, hp: 17000 });
+
+    const opened = open(100, saved(plan));
+
+    expect(opened.job("whm").storedStats).toEqual(plan.job("whm").storedStats);
+    expect(opened.job("whm").stats).toEqual({ ...defaultStats(opened.job("whm").job, 100), hp: 17000 });
+  });
+
+  it("opens a plan saved before they were kept without names and with the defaults of the fight level", () => {
+    const plan = planAt(100);
+    plan.controller.party.addJob("war", "WAR", "Bob");
+    plan.controller.party.setJobStats("war", { hp: 1 });
+    const old = saved(plan, (jobs) => jobs.forEach((j) => { delete j.stats; delete j.actorName; }));
+
+    const opened = open(70, old);
+
+    expect(opened.job("war").actorName).toBe("");
+    expect(opened.job("war").storedStats).toEqual(defaultStats(opened.job("war").job, 70));
+  });
+
+  it("puts what was changed after the save on top", () => {
+    const plan = planAt(100);
+    plan.controller.party.addJob("war", "WAR", "Bob");
+    plan.controller.party.setJobStats("war", { hp: 1 });
+
+    const opened = open(100, saved(plan), [
+      { name: "changeJobStats", params: { id: "war", newData: JSON.stringify({ hp: 2 }) } },
+      { name: "setJobActor", params: { id: "war", actorName: "Ann" } },
+    ]);
+
+    expect(opened.job("war").storedStats).toEqual({ hp: 2 });
+    expect(opened.job("war").actorName).toBe("Ann");
+  });
+
+  // the saved data can be of another person's plan
+  it.each<[string, unknown, IJobStats | "defaults"]>([
+    ["text", "hp", "defaults"],
+    ["null", null, "defaults"],
+    ["a list", [1, 2], "defaults"],
+    ["a number", 5, "defaults"],
+    // NaN and Infinity are saved as null
+    ["numbers that are none", { hp: null, determination: "2000", criticalHit: Infinity, directHit: 7 }, { directHit: 7 }],
+    ["an unknown gear page", { hp: 5, gear: { page: "https://example.com/", set: 0, name: "x" } }, { hp: 5 }],
+    ["a gear set that is none", { hp: 5, gear: "bis" }, { hp: 5 }],
+  ])("opens a plan whose stats are %s", (_, stats, expected) => {
+    const plan = planAt(100);
+    plan.controller.party.addJob("war", "WAR");
+    plan.controller.party.addJob("whm", "WHM", "Ann");
+
+    const opened = open(100, saved(plan, (jobs) => (jobs.find((j) => j.id === "war").stats = stats)));
+
+    expect(opened.job("war").storedStats).toEqual(expected === "defaults" ? defaultStats(opened.job("war").job, 100) : expected);
+    expect(opened.job("whm").actorName).toBe("Ann");
+  });
+
+  it.each([[5], [{ name: "Bob" }], [["Bob"]], [null], [true]])("opens a plan whose player's name is %p as one without a name", (name) => {
+    const plan = planAt(100);
+    plan.controller.party.addJob("war", "WAR", "Bob");
+
+    const opened = open(100, saved(plan, (jobs) => (jobs[0].actorName = name)));
+
+    expect(opened.job("war").actorName).toBe("");
+  });
+
+  it("adds nothing to undo and sends nothing by opening the plan", () => {
+    const plan = planAt(100);
+    plan.controller.party.addJob("war", "WAR", "Bob");
+    plan.controller.party.setJobStats("war", { hp: 1 });
+
+    const opened = open(100, saved(plan));
+
+    expect(opened.sent).not.toHaveBeenCalled();
+    expect(opened.controller.history.canUndo).toBe(false);
+    expect(opened.controller.history.canRedo).toBe(false);
+    expect(opened.controller.history.hasChanges).toBe(false);
   });
 });

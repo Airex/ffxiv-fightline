@@ -392,6 +392,11 @@ export class FightLineComponent implements OnInit, OnDestroy {
   updateFilter(source?: string): void {
     this.visStorage.holders.level = this.presenterManager.fightLevel;
     this.fightLineController.view.applyFilter(null, source);
+    if (source === "level") {
+      // the default stats and the formulas are those of the level: the warnings, the plan health,
+      // the HP bars, the deaths and the mitigation curve change with it
+      this.scheduleWarnings();
+    }
     this.sidepanel.refresh();
     this.presenterManager.save(this.fightId);
   }

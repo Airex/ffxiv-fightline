@@ -23,7 +23,7 @@ Pour régler cela pour un seul job, utilisez le filtre propre au job. Voir [Jobs
 
 ### Niveau du combat
 
-Planifiez au niveau 50, 60, 70, 80, 90 ou 100. Les jobs n'ont alors que les capacités et les traits de ce niveau : vous pouvez ainsi planifier du contenu plus ancien tel qu'il se joue aujourd'hui avec la synchronisation de niveau.
+Planifiez au niveau 50, 60, 70, 80, 90 ou 100. Les jobs n'ont alors que les capacités et les traits de ce niveau : vous pouvez ainsi planifier du contenu plus ancien tel qu'il se joue aujourd'hui avec la synchronisation de niveau. Les statistiques des jobs restées à leur valeur par défaut suivent aussi le niveau, voir [Jobs et capacités](#party).
 
 ### Préréglages
 

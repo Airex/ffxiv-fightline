@@ -75,7 +75,8 @@ export function emptyParties(): PartyStorage {
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const text = (v: unknown): string => (typeof v === "string" ? v.trim() : "");
 
-function readStats(v: unknown): IJobStats {
+/** A job's stats from anything stored, other people's plans too: only finite numbers and a gear set that is one. */
+export function readStats(v: unknown): IJobStats {
   const stats: IJobStats = {};
   if (isObject(v)) {
     Object.entries(v).forEach(([k, value]) => {

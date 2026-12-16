@@ -1,3 +1,4 @@
+import _ from "lodash";
 import { ISettings } from "../../services/SettingsService";
 import { AddBatchAttacksCommand } from "../commands/AddBatchAttacksCommand";
 import { AddBossAttackCommand } from "../commands/AddBossAttackCommand";
@@ -8,6 +9,7 @@ import { RemoveDownTimeCommand } from "../commands/RemoveDownTimeCommand";
 import { SetBossCommand } from "../commands/SetBossCommand";
 import { ImportController } from "../ImportController";
 import * as M from "../Models";
+import { readStats } from "../Parties";
 import { Parser } from "../Parser";
 import { IBossSerializeData, IFightSerializeData } from "../SerializeController";
 import { normalizePlanData } from "../Survival/AutoPlanSettings";
@@ -133,7 +135,11 @@ export class PlanLoader {
 
       if (loadedData?.jobs) {
         for (const j of loadedData.jobs.sort((a, b) => b.order - a.order)) {
-          this.party.addJob(j.id, this.resolveSavedJobName(j.name), null, j.pet, j.collapsed, false);
+          // the plan can be another person's: what is no name or no stats is as if it was not saved.
+          // A plan saved before they were kept gets no name and the typical stats of the role
+          const actorName = (typeof j.actorName === "string" && j.actorName) || null;
+          const stats = _.isPlainObject(j.stats) ? readStats(j.stats) : undefined;
+          this.party.addJob(j.id, this.resolveSavedJobName(j.name), actorName, j.pet, j.collapsed, false, stats);
         }
       }
 

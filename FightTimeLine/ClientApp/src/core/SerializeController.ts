@@ -1,4 +1,4 @@
-import { IFightData, IFilter, IView, IFight, IBoss, IBossAbility, IAbilityFilter, DamageType, IPresenterData } from "./Models";
+import { IFightData, IFilter, IView, IFight, IBoss, IBossAbility, IAbilityFilter, IJobStats, DamageType, IPresenterData } from "./Models";
 import { Utils } from "./Utils";
 import * as Holders from "./Holders";
 import { JobMap, BossAttackMap, AbilityUsageMap } from "./Maps";
@@ -199,6 +199,10 @@ export class SerializeController {
         name: value.job.name,
         order: value.order,
         pet: value.pet,
+        actorName: value.actorName || undefined,
+        // as the plan keeps them, not as this viewer's fight level shows them; none set is {}, so
+        // that stats emptied on purpose do not come back as the defaults
+        stats: value.storedStats,
         // filter: value.filter,
         compact: value.isCompact,
         collapsed: value.collapsed
@@ -347,6 +351,10 @@ export interface IJobSerializeData {
   name: string;
   order: number;
   pet: string;
+  /** The player's name; missing when the job has none, and in plans saved before it was kept. */
+  actorName?: string;
+  /** The stats with their gear set, {} for none set; missing in plans saved before they were kept. */
+  stats?: IJobStats;
   filter: IAbilityFilter;
   compact: boolean;
   collapsed: boolean;

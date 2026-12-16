@@ -18,20 +18,22 @@ export class PartyEditor {
     private readonly applyFilter: () => void
   ) {}
 
+  /** Adds a job with the stats given, or with its role's typical ones. */
   addJob(
     id: string,
     name: string,
     actorName?: string,
     pet?: string,
     collapsed: boolean = false,
-    doUpdates: boolean = true
+    doUpdates: boolean = true,
+    stats?: M.IJobStats
   ): string {
-    const { idgen, gameService, holders, history } = this.ctx;
+    const { idgen, gameService, holders, history, presenter } = this.ctx;
     const rid = id || idgen.getNextId(M.EntryType.Job);
-    const jobStats = defaultStats(gameService.jobRegistry.getJob(name));
+    const defaults = defaultStats(gameService.jobRegistry.getJob(name), presenter.fightLevel);
     history.execute([
       new AddJobCommand(rid, name, actorName, holders.bossTargets.initialBossTarget, doUpdates, pet, collapsed),
-      jobStats && new ChangeJobStats(rid, jobStats),
+      new ChangeJobStats(rid, stats || defaults),
     ]);
     if (doUpdates) {
       this.applyFilter();
@@ -53,7 +55,7 @@ export class PartyEditor {
       }
       const rid = this.ctx.idgen.getNextId(M.EntryType.Job);
       ids.push(rid);
-      commands.push(...this.newJobCommands(rid, j.name, j.actorName, { ...defaultStats(job), ...(j.stats || {}) }));
+      commands.push(...this.newJobCommands(rid, j.name, j.actorName, { ...defaultStats(job, this.ctx.presenter.fightLevel), ...(j.stats || {}) }));
     });
     if (commands.length) {
       this.ctx.history.execute(commands);
@@ -85,7 +87,7 @@ export class PartyEditor {
    * the members left are added. Returns what it did.
    */
   replaceParty(members: readonly JobToAdd[]): PartyReplacement {
-    const { holders, gameService, idgen, history } = this.ctx;
+    const { holders, gameService, idgen, history, presenter } = this.ctx;
     const registry = gameService.jobRegistry;
     const known = members.filter((m) => !!registry.getJob(m.name));
     const plan = holders.jobs.getAll().map((j) => ({ id: j.id, job: j.job.name, actorName: j.actorName }));
@@ -98,13 +100,16 @@ export class PartyEditor {
         commands.push(new SetJobActorCommand(id, member.actorName));
       }
       if (member.stats) {
-        commands.push(new ChangeJobStats(id, { ...defaultStats(job.job), ...member.stats }));
+        commands.push(new ChangeJobStats(id, { ...defaultStats(job.job, presenter.fightLevel), ...member.stats }));
       }
     });
     change.add.forEach((m) => {
       const rid = idgen.getNextId(M.EntryType.Job);
       commands.push(
-        ...this.newJobCommands(rid, m.name, m.actorName, { ...defaultStats(registry.getJob(m.name)), ...(m.stats || {}) })
+        ...this.newJobCommands(rid, m.name, m.actorName, {
+          ...defaultStats(registry.getJob(m.name), presenter.fightLevel),
+          ...(m.stats || {}),
+        })
       );
     });
     if (commands.length) {

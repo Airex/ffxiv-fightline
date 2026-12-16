@@ -97,7 +97,7 @@ export function captureSyncState(holders: Holders, boss?: IBoss | null): ISyncSt
       name: job.job.name,
       actor: job.actorName,
       pet: job.pet,
-      stats: JSON.stringify(job.stats || {}),
+      stats: JSON.stringify(job.storedStats),
     });
   }
 

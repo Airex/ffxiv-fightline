@@ -53,7 +53,7 @@ export class ImportController {
         // The HP is the player's own from the log when it has one
         const job = this.jobRegistry.getJob(it.job);
         if (job) {
-          const stats = defaultStats(job);
+          const stats = defaultStats(job, this.holders.level || 100);
           const hp = logHp.get(it.id);
           if (isPlausibleHp(hp)) {
             stats.hp = hp;

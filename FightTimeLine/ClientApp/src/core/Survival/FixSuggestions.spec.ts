@@ -2,13 +2,17 @@ import {
   aoe,
   boss,
   damage,
+  det,
   hits,
   hp,
   job,
   jobs,
+  main,
   notHealed,
   play,
   tb,
+  tenacity,
+  wd,
 } from "../../tests/testFunctions";
 import { calculateMitigationForAllAttacks } from "../Defensives/functions";
 import { deathFixes, deathId, FixSuggestion, MAX_FIX_SUGGESTIONS, targetSettings } from "./FixSuggestions";
@@ -106,8 +110,9 @@ describe("fix suggestions on a death", () => {
   it("start from what the hits before left, for a player not healed between them", () => {
     // the second hit lands on 60k - 40k = 20k: 24k kills by 4k, as 64k on full HP would
     const p = play(
-      job("WAR", hp(100000)),
-      job("WHM", hp(60000)),
+      // shields of the size that goes with this HP: the defaults of level 100 are for three times it
+      job("WAR", hp(100000), main(2900), wd(126), det(1806), tenacity(615)),
+      job("WHM", hp(60000), main(2945), wd(126), det(1620)),
       boss("1:00", "First", damage(40000), aoe),
       boss("1:20", "Second", damage(24000), aoe, notHealed("WHM"))
     );

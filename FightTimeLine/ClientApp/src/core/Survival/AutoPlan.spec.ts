@@ -1,4 +1,4 @@
-import { aoe, boss, damage, hits, hp, job, jobs, play, tb } from "../../tests/testFunctions";
+import { aoe, boss, damage, det, hits, hp, job, jobs, main, play, tb, tenacity, wd } from "../../tests/testFunctions";
 import { calculateMitigationForAllAttacks } from "../Defensives/functions";
 import { Holders } from "../Holders";
 import { AbilityUsageMap } from "../Maps";
@@ -62,7 +62,10 @@ function names(p: Played, result: AutoPlanResult, attack?: string): string[] {
     .map((u) => p.holders.abilities.get(u.abilityId).ability.name);
 }
 
-const party = [job("WAR", hp(100000)), job("WHM", hp(60000)), job("BLM", hp(60000))];
+// heals and shields of the size that goes with this HP: the defaults of level 100 are for three times it
+const war = job("WAR", hp(100000), main(2900), wd(126), det(1806), tenacity(615));
+const healer = (name: string) => job(name, hp(60000), main(2945), wd(126), det(1620));
+const party = [war, healer("WHM"), job("BLM", hp(60000))];
 
 describe("auto-plan", () => {
   it("adds nothing when every hit already leaves the party above the floor", () => {
@@ -132,7 +135,7 @@ describe("auto-plan", () => {
   });
 
   it("leaves invulnerabilities out unless they are switched on", () => {
-    const p = play(job("WAR", hp(100000)), boss("2:00", "Buster", damage(400000), tb, hits("targeted", "WAR")));
+    const p = play(war, boss("2:00", "Buster", damage(400000), tb, hits("targeted", "WAR")));
     const off = run(p);
     expect(names(p, off)).not.toContain("Holmgang");
     expect(off.uncovered.map((u) => u.reason)).toEqual(["notEnough"]);
@@ -159,7 +162,7 @@ describe("auto-plan", () => {
   });
 
   it("adds healer GCD shields only when they are allowed", () => {
-    const p = play(job("WAR", hp(100000)), job("SCH", hp(60000)), boss("1:00", "Raidwide", damage(64000), aoe));
+    const p = play(war, healer("SCH"), boss("1:00", "Raidwide", damage(64000), aoe));
     const gcd = (r: AutoPlanResult) => r.add.filter((u) => p.holders.abilities.get(u.abilityId).ability.gcd);
     expect(gcd(run(p, { gcdShields: true })).length).toBeGreaterThan(0);
     expect(gcd(run(p, { gcdShields: false }))).toEqual([]);

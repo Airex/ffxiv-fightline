@@ -160,7 +160,7 @@ function editJobStats(host: PlanEventsHost, id: string): void {
   host.dialogService
     .openCharacterDialog({
       stats: { ...job.stats },
-      defaults: defaultStats(job.job),
+      defaults: defaultStats(job.job, level),
       job: {
         icon: job.job.icon,
         name: job.job.name,

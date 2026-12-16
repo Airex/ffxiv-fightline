@@ -212,10 +212,13 @@ export class SettingsDialogPartiesTabComponent implements OnInit {
     return fields;
   }
 
-  /** What an empty field stands for: the role's value when the member is added to a plan. */
+  /**
+   * What an empty field stands for: the role's value when the member is added to a plan. Settings
+   * has no plan, so it is the value of level 100; a plan of another level takes that level's.
+   */
   placeholder(job: string, key: StatKey): string {
     const option = this.option(job);
-    const value = option ? defaultStats(option.job)[key] : undefined;
+    const value = option ? defaultStats(option.job, 100)[key] : undefined;
     return value === undefined ? this.translate.instant(marker("dialog.character.notSet")) : String(value);
   }
 

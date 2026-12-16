@@ -94,7 +94,7 @@ describe("SettingsDialogPartiesTabComponent", () => {
     const component = create();
     expect(component.fields("WAR").map((f) => f.key)).toContain("tenacity");
     expect(component.fields("WHM").map((f) => f.key)).not.toContain("tenacity");
-    expect(component.placeholder("WAR", "tenacity")).toBe("615");
+    expect(component.placeholder("WAR", "tenacity")).toBe("676");
     expect(component.placeholder("WHM", "tenacity")).toBe("dialog.character.notSet");
   });
 
