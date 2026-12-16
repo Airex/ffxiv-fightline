@@ -1,3 +1,4 @@
+import _ from "lodash";
 import { IFightData, IFilter, IView, IFight, IBoss, IBossAbility, IAbilityFilter, IJobStats, DamageType, IPresenterData } from "./Models";
 import { Utils } from "./Utils";
 import * as Holders from "./Holders";
@@ -138,7 +139,8 @@ export class SerializeController {
 
   /**
    * @param template for a boss template: what only this plan has (who is not healed
-   * before an attack, the players an attack hits) is left out; the groups it hits are kept.
+   * before an attack, the players an attack hits, what they took in a log) is left out; the groups
+   * it hits are kept.
    */
   serializeBoss(template = false): IBoss {
 
@@ -168,6 +170,8 @@ export class SerializeController {
             notHealed: template || !ab.attack.notHealed?.length ? undefined : [...ab.attack.notHealed],
             pinned: ab.attack.pinned,
             fflogsAttackSource: ab.attack.fflogsAttackSource,
+            // what each player took in the log, by the plan's jobs: a template has none of them
+            fflogsData: template || _.isEmpty(ab.attack.fflogsData) ? undefined : ab.attack.fflogsData,
           } as IBossAbility
         } as IBossAbilityUsageData;
       });

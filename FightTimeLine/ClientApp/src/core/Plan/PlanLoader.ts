@@ -134,7 +134,8 @@ export class PlanLoader {
       }
 
       if (loadedData?.jobs) {
-        for (const j of loadedData.jobs.sort((a, b) => b.order - a.order)) {
+        // a job is drawn below those added before it, and a lower order is higher up
+        for (const j of loadedData.jobs.sort((a, b) => a.order - b.order)) {
           // the plan can be another person's: what is no name or no stats is as if it was not saved.
           // A plan saved before they were kept gets no name and the typical stats of the role
           const actorName = (typeof j.actorName === "string" && j.actorName) || null;

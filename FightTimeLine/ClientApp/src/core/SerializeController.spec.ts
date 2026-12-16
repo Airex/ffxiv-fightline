@@ -233,6 +233,7 @@ describe("SerializeController and what only the plan knows of a boss attack", ()
       notHealed: [jobName],
       hitPattern: "stack",
       hitTargets: [jobName, "@healers"],
+      fflogsData: { [jobName]: { amount: 61000, unmitigated: 90000, hits: 2 } },
     } as IBossAbility);
     return fightLine;
   };
@@ -253,6 +254,8 @@ describe("SerializeController and what only the plan knows of a boss attack", ()
     const attack = loaded.holders.bossAttacks.getByName("Raidwide")[0].attack;
     expect(attack.notHealed).toEqual([jobName]);
     expect(attack.untargetable).toBe(true);
+    // the Damage Taken table and the attack's panel read it
+    expect(attack.fflogsData).toEqual({ [jobName]: { amount: 61000, unmitigated: 90000, hits: 2 } });
   });
 
   it("leaves the players out of a boss template", () => {
@@ -261,10 +264,37 @@ describe("SerializeController and what only the plan knows of a boss attack", ()
       .attacks[0].ability;
 
     expect(saved.notHealed).toBeUndefined();
+    expect(saved.fflogsData).toBeUndefined();
     expect(saved.untargetable).toBe(true);
     // the groups mean the same in every plan, the players do not
     expect(saved.hitPattern).toBe("stack");
     expect(saved.hitTargets).toEqual(["@healers"]);
+  });
+});
+
+describe("SerializeController and the order of the jobs", () => {
+  afterEach(() => {
+    localStorage.clear();
+  });
+
+  const byRow = (holders: ReturnType<typeof load>) =>
+    holders.jobs.getAll().slice().sort((a, b) => a.order - b.order).map((j) => j.job.name);
+
+  // the rows came back upside down each time a saved plan was opened
+  it("opens a plan with its jobs in the order they were saved in, also the second time", () => {
+    const { controller, holders } = createFightLine("en");
+    ["SCH", "WAR", "DRG"].forEach((name) => controller.party.addJob(null, name));
+    expect(byRow(holders)).toEqual(["SCH", "WAR", "DRG"]);
+
+    const once = createFightLine("en");
+    const fight = controller.createSerializer().serializeFight();
+    once.controller.loader.loadFight(fight, JSON.parse(fight.data));
+    expect(byRow(once.holders)).toEqual(["SCH", "WAR", "DRG"]);
+
+    const twice = createFightLine("en");
+    const again = once.controller.createSerializer().serializeFight();
+    twice.controller.loader.loadFight(again, JSON.parse(again.data));
+    expect(byRow(twice.holders)).toEqual(["SCH", "WAR", "DRG"]);
   });
 });
 
