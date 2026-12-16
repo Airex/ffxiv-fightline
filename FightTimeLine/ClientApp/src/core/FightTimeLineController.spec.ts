@@ -753,7 +753,7 @@ describe("FightTimeLineController.addJobs", () => {
     const [war, whm] = ids.map((id) => holders.jobs.get(id));
     expect(war.actorName).toBe("Bob");
     // the stats the member has, and the role's for the others
-    expect(war.stats).toMatchObject({ hp: 120000, determination: 1806 });
+    expect(war.stats).toMatchObject({ hp: 120000, determination: 3146 });
     expect(whm.actorName).toBe("Ann");
     expect(whm.stats.hp).toBeGreaterThan(0);
 

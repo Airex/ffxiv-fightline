@@ -1,4 +1,5 @@
-import { IFightData, IFilter, IView, IFight, IBoss, IBossAbility, IAbilityFilter, DamageType, IPresenterData } from "./Models";
+import _ from "lodash";
+import { IFightData, IFilter, IView, IFight, IBoss, IBossAbility, IAbilityFilter, IJobStats, DamageType, IPresenterData } from "./Models";
 import { Utils } from "./Utils";
 import * as Holders from "./Holders";
 import { JobMap, BossAttackMap, AbilityUsageMap } from "./Maps";
@@ -138,7 +139,8 @@ export class SerializeController {
 
   /**
    * @param template for a boss template: what only this plan has (who is not healed
-   * before an attack, the players an attack hits) is left out; the groups it hits are kept.
+   * before an attack, the players an attack hits, what they took in a log) is left out; the groups
+   * it hits are kept.
    */
   serializeBoss(template = false): IBoss {
 
@@ -168,6 +170,8 @@ export class SerializeController {
             notHealed: template || !ab.attack.notHealed?.length ? undefined : [...ab.attack.notHealed],
             pinned: ab.attack.pinned,
             fflogsAttackSource: ab.attack.fflogsAttackSource,
+            // what each player took in the log, by the plan's jobs: a template has none of them
+            fflogsData: template || _.isEmpty(ab.attack.fflogsData) ? undefined : ab.attack.fflogsData,
           } as IBossAbility
         } as IBossAbilityUsageData;
       });
@@ -199,6 +203,10 @@ export class SerializeController {
         name: value.job.name,
         order: value.order,
         pet: value.pet,
+        actorName: value.actorName || undefined,
+        // as the plan keeps them, not as this viewer's fight level shows them; none set is {}, so
+        // that stats emptied on purpose do not come back as the defaults
+        stats: value.storedStats,
         // filter: value.filter,
         compact: value.isCompact,
         collapsed: value.collapsed
@@ -347,6 +355,10 @@ export interface IJobSerializeData {
   name: string;
   order: number;
   pet: string;
+  /** The player's name; missing when the job has none, and in plans saved before it was kept. */
+  actorName?: string;
+  /** The stats with their gear set, {} for none set; missing in plans saved before they were kept. */
+  stats?: IJobStats;
   filter: IAbilityFilter;
   compact: boolean;
   collapsed: boolean;

@@ -15,7 +15,7 @@ export class ChangeJobStats extends Command {
   }
   execute(context: ICommandExecutionContext): void {
     const job = context.holders.jobs.get(this.id);
-    this.prevData = JSON.stringify(job.stats || {});
+    this.prevData = JSON.stringify(job.storedStats);
     job.replaceStats(this.newData);
   }
 

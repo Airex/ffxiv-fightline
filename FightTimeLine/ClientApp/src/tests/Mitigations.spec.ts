@@ -4,6 +4,7 @@ import {
   main,
   job,
   det,
+  hp,
   aoe,
   play,
   target,
@@ -109,7 +110,7 @@ describe("Mitigations", () => {
 
   it("MNK Mantra increases SCH Adloquium shield value", async () => {
     const result = play(
-      job("SCH", wd(100), main(2300), det(2300)), // SCH with 100 WD, 2300 main stat, 2300 det
+      job("SCH", wd(100), main(2300), det(2300), hp(65042)), // SCH with 100 WD, 2300 main stat, 2300 det
       jobs.MNK("0:03", "Mantra"), // MNK uses Mantra
       jobs.SCH("0:05", "Adloquium"), // SCH casts Adloquium on himself
       boss("0:10", "test", damage(120000), aoe) // Boss attacks
@@ -120,7 +121,8 @@ describe("Mitigations", () => {
 
   it("WHM Temperance does not increase SCH Adloquium shield value", async () => {
     const result = play(
-      job("SCH", wd(100), main(2300), det(2300)), // SCH with 100 WD, 2300 main stat, 2300 det
+      job("SCH", wd(100), main(2300), det(2300), hp(65042)), // SCH with 100 WD, 2300 main stat, 2300 det
+      job("WHM", hp(65042)),
       jobs.WHM("0:03", "Temperance"), // WHM uses Temperance
       jobs.SCH("0:05", "Adloquium", target("WHM")), // SCH casts Adloquium on himself
       boss("0:10", "test", damage(120000), aoe) // Boss attacks
@@ -134,8 +136,8 @@ describe("Mitigations", () => {
 
   it("WAR Thrill Of Battle increases SCH Adloquium shield value on WAR only", async () => {
     const result = play(
-      job("SCH", wd(100), main(2300), det(2300)), // SCH with 100 WD, 2300 main stat, 2300 det
-      job("WAR", wd(100), main(2300), det(2300)), // DRK with 100 WD, 2300 main stat, 2300 det
+      job("SCH", wd(100), main(2300), det(2300), hp(65042)), // SCH with 100 WD, 2300 main stat, 2300 det
+      job("WAR", wd(100), main(2300), det(2300), hp(102637)), // DRK with 100 WD, 2300 main stat, 2300 det
       job("DRK", wd(100), main(2300), det(2300)), // DRK with 100 WD, 2300 main stat, 2300 det
       jobs.WAR("0:03", "Thrill of Battle"), // WAR uses Thrill Of Battle
       jobs.SCH("0:05", "Adloquium", target("WAR")), // SCH casts Adloquium on WAR
@@ -153,8 +155,8 @@ describe("Mitigations", () => {
 
   it("WAR Thrill Of Battle does not increases SCH Adloquium shield value if removed with Shake it off", async () => {
     const result = play(
-      job("SCH", wd(100), main(2300), det(2300)), // SCH with 100 WD, 2300 main stat, 2300 det
-      job("WAR", wd(100), main(2300), det(2300)), // DRK with 100 WD, 2300 main stat, 2300 det
+      job("SCH", wd(100), main(2300), det(2300), hp(65042)), // SCH with 100 WD, 2300 main stat, 2300 det
+      job("WAR", wd(100), main(2300), det(2300), hp(102637)), // DRK with 100 WD, 2300 main stat, 2300 det
       jobs.WAR("0:03", "Thrill of Battle"), // WAR uses Thrill Of Battle
       jobs.WAR("0:05", "Shake It Off"), // WAR uses Shake It Off
       jobs.SCH("0:07", "Adloquium", target("WAR")), // SCH casts Adloquium on WAR

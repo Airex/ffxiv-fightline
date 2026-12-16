@@ -23,7 +23,7 @@ Um das nur für einen Job festzulegen, nutze den Filter des Jobs. Siehe [Jobs un
 
 ### Kampfstufe
 
-Plane auf Stufe 50, 60, 70, 80, 90 oder 100. Jobs haben dann nur die Fähigkeiten und Eigenschaften dieser Stufe, sodass du ältere Inhalte so planen kannst, wie sie heute mit Stufensynchronisierung gespielt werden.
+Plane auf Stufe 50, 60, 70, 80, 90 oder 100. Jobs haben dann nur die Fähigkeiten und Eigenschaften dieser Stufe, sodass du ältere Inhalte so planen kannst, wie sie heute mit Stufensynchronisierung gespielt werden. Auch die Werte der Jobs, die noch Standardwerte sind, folgen der Stufe, siehe [Jobs und Fähigkeiten](#party).
 
 ### Voreinstellungen
 

@@ -30,6 +30,9 @@ export class ViewApplier {
     }
 
     if (source === "level") {
+      // the calculation takes the stats and the formula of the same level: the tables only tell
+      // the presenter
+      holders.level = presenter.fightLevel;
       gameService.jobRegistry.setLevel(presenter.fightLevel);
       holders.jobs.getAll().forEach((j) => {
         j.job = gameService.jobRegistry.getJob(j.job.name);

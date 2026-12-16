@@ -1,4 +1,5 @@
 import { createController, createHolders } from "../../tests/testFunctions";
+import { defaultStats } from "../../Jobs/FFXIV/defaults";
 import { DamageType, IBossAbility } from "../../core/Models";
 import { PresenterManager } from "../../core/PresentationManager";
 import { targetSettings } from "../../core/Survival/FixSuggestions";
@@ -200,6 +201,25 @@ describe("bindPlanEvents", () => {
     plan.dispatcher.dispatch("downtimeRemove", phase.id);
     expect(plan.holders.bossDownTime.getAll()).toHaveLength(0);
     expect(plan.host.setSidePanel).toHaveBeenLastCalledWith(null);
+  });
+
+  it("opens the stats of a job as they are at the fight level, with the defaults of that level", async () => {
+    const plan = setUp();
+    bindPlanEvents(plan.dispatcher, plan.host);
+    const id = plan.controller.party.addJobs([{ name: "WHM", stats: { hp: 17000 } }])[0];
+    plan.host.presenter.setFightLevel(70);
+    plan.controller.view.applyFilter(undefined, "level");
+    const defaults = defaultStats(plan.holders.jobs.get(id).job, 70);
+    const openCharacterDialog = jest.fn().mockResolvedValue(undefined);
+    plan.host.dialogService = { openCharacterDialog };
+    plan.host.storage = { getObject: () => undefined };
+
+    plan.dispatcher.dispatch("editJobStats", id);
+    await Promise.resolve();
+
+    expect(openCharacterDialog).toHaveBeenCalledWith(
+      expect.objectContaining({ level: 70, defaults, stats: { ...defaults, hp: 17000 } })
+    );
   });
 
   it("passes the page's own events on to it", () => {

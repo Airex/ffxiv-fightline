@@ -1,6 +1,6 @@
 // the test helpers first, as the other specs: loading the commands first meets UndoRedo half loaded
 import "../tests/testFunctions";
-import { DefaultRoleStats } from "../Jobs/FFXIV/defaults";
+import { defaultStats } from "../Jobs/FFXIV/defaults";
 import { Holders } from "./Holders";
 import { ImportController, isPlausibleHp } from "./ImportController";
 import { IdGenerator } from "./Generators";
@@ -16,6 +16,8 @@ describe("ImportController", () => {
   const jobRegistry = {
     getJob: (name: string) => (name === "WHM" ? { name, role: Role.Healer } : undefined),
   } as unknown as IJobRegistryService;
+
+  const healer = (level: number) => defaultStats({ name: "WHM", role: Role.Healer }, level);
 
   const parser = (jobs: string[], hp: [number, number][] = [], privateReport = false) => ({
     players: jobs.map((job, i) => ({ id: i + 1, job, actorName: job + " player", role: 1 })),
@@ -37,7 +39,7 @@ describe("ImportController", () => {
   it("gives an imported job the stats of its role, as a job added by hand", () => {
     const found = statsOf(new ImportController(idgen, holders, jobRegistry).buildImportCommand(defaultSettings(), parser(["WHM"])));
 
-    expect(found.stats).toEqual(DefaultRoleStats[Role.Healer]);
+    expect(found.stats).toEqual(healer(100));
     expect(found.id).toBe(found.addId);
   });
 
@@ -45,14 +47,23 @@ describe("ImportController", () => {
     const found = statsOf(new ImportController(idgen, holders, jobRegistry)
       .buildImportCommand(defaultSettings(), parser(["WHM"], [[1, 98765]])));
 
-    expect(found.stats).toEqual({ ...DefaultRoleStats[Role.Healer], hp: 98765 });
+    expect(found.stats).toEqual({ ...healer(100), hp: 98765 });
   });
 
   it("keeps the role's HP when the log's is not one a player can have", () => {
     const found = statsOf(new ImportController(idgen, holders, jobRegistry)
       .buildImportCommand(defaultSettings(), parser(["WHM"], [[1, 12]])));
 
-    expect(found.stats.hp).toBe(DefaultRoleStats[Role.Healer].hp);
+    expect(found.stats.hp).toBe(healer(100).hp);
+  });
+
+  it("takes the defaults of the plan's level, and the HP from the log all the same", () => {
+    const at70 = { ...holders, level: 70 } as unknown as Holders;
+    const found = statsOf(new ImportController(idgen, at70, jobRegistry)
+      .buildImportCommand(defaultSettings(), parser(["WHM"], [[1, 17000]])));
+
+    expect(found.stats).toEqual({ ...healer(70), hp: 17000 });
+    expect(found.stats).not.toEqual({ ...healer(100), hp: 17000 });
   });
 
   it("leaves a job it does not know without stats", () => {

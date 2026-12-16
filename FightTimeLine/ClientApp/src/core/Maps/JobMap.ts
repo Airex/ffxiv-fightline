@@ -1,7 +1,8 @@
 import { DataGroup } from "vis-timeline";
+import { statsAtLevel } from "../../Jobs/FFXIV/defaults";
 import { BaseEventFields } from "../FFLogs";
 import { IForSidePanel } from "../Holders/BaseHolder";
-import { IAbilityFilter, IJob, IJobStats, IPresenterData } from "../Models";
+import { IAbilityFilter, IJob, IJobStats, IPresenterData, Role } from "../Models";
 import { BaseMap } from "./BaseMap";
 
 export interface IJobMapData {
@@ -10,6 +11,8 @@ export interface IJobMapData {
 }
 
 export class JobMap extends BaseMap<string, DataGroup, IJobMapData> implements IForSidePanel {
+  /** What `stats` gave last, and what it was worked out from. */
+  private shown?: { stored: IJobStats; role: Role; level: number; stats: IJobStats };
 
   constructor(presenter: IPresenterData, id: string, public job: IJob, data: IJobMapData, public pet?: string) {
     super(presenter, id);
@@ -38,9 +41,33 @@ export class JobMap extends BaseMap<string, DataGroup, IJobMapData> implements I
     this.applyData();
   }
 
-  get stats(): IJobStats {
+  /**
+   * The stats as the plan keeps them, the same for everyone who follows it: what is stored, sent,
+   * undone and compared. What shows them or calculates with them reads `stats`.
+   */
+  get storedStats(): IJobStats {
     this.data.stats ||= {};
     return this.data.stats;
+  }
+
+  /**
+   * The stats at the fight level: a number that is still the role's default is the default of that
+   * level (see statsAtLevel). The fight level belongs to each viewer and is not part of the plan,
+   * so this is worked out when read and never stored: a change of level is no step to undo and
+   * nothing the others get. Not to be written into. The last result is kept, the survival
+   * calculation and the auto-plan read it in their loops.
+   */
+  get stats(): Readonly<IJobStats> {
+    const stored = this.storedStats;
+    const role = this.job.role;
+    const level = this.presenter?.fightLevel || 100;
+    const last = this.shown;
+    if (last && last.stored === stored && last.role === role && last.level === level) {
+      return last.stats;
+    }
+    const stats = statsAtLevel(stored, role, level);
+    this.shown = { stored, role, level, stats };
+    return stats;
   }
 
   /**

@@ -6,12 +6,16 @@ type Played = ReturnType<typeof play>;
 const absorbOf = (played: Played, who: string) =>
   played.mitigate("test").mitigations.find((m) => m.id === who).absorb;
 
+/** Healers with the base Critical Hit of level 100: their critical heals are 1.4 times a normal one. */
+const baseCrit = [job("SCH", critStat(430)), job("SGE", critStat(430))];
+
 /** The absorb on each job at a hit at 0:30, with the same party in every case. */
 const shieldAt = (who: string, ...actions: Parameters<typeof play>) =>
   absorbOf(
     play(
       jobs.WAR("9:00", "Rampart"),
       jobs.DRG("9:00", "Feint"),
+      ...baseCrit,
       ...actions,
       boss("0:30", "test", damage(120000), aoe)
     ),
@@ -69,6 +73,7 @@ describe("a critical Adloquium", () => {
     const spread = (...settings: Parameters<typeof jobs.SCH>[2][]) =>
       play(
         jobs.WAR("9:00", "Rampart"),
+        ...baseCrit,
         jobs.SCH("0:05", "Adloquium", ...settings),
         jobs.SCH("0:07", "Deployment Tactics"),
         boss("0:30", "test", damage(120000), aoe)
