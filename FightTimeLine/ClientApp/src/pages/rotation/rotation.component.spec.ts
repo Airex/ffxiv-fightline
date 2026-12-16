@@ -142,6 +142,27 @@ describe("RotationComponent", () => {
     page.ngOnDestroy();
   });
 
+  it("takes a gear set as one step to undo, and marks it as changed when an opener sets the speed", async () => {
+    const { page } = build();
+    await page.ngOnInit();
+    await page.newRotation("BRD");
+    const before = page.doc.settings;
+    const gear = { page: "bis|brd|current", set: 0, name: "2.50" };
+    page.onSettings({ stats: { ...before.stats, mainStat: 6400 }, gear });
+    expect(page.doc.settings.gear).toEqual(gear);
+    // an opener played at the rotation's own global cooldown changes no stat
+    page.loadExample(2);
+    expect(page.doc.settings.gear).toEqual(gear);
+    page.loadExample(0);
+    expect(page.doc.settings.gear).toEqual({ ...gear, edited: true });
+    page.undo();
+    expect(page.doc.settings.gear).toEqual(gear);
+    page.undo();
+    page.undo();
+    expect(page.doc.settings).toEqual(before);
+    page.ngOnDestroy();
+  });
+
   it("leaves the speed alone when the opener's global cooldown is already the rotation's", async () => {
     const { page, notification } = build();
     await page.ngOnInit();

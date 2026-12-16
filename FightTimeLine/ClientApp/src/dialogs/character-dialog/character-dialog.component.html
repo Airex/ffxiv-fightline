@@ -54,6 +54,9 @@
     </div>
   }
 
+  <gear-picker [job]="data.job.name" [level]="data.level" [party]="true" [source]="source" [line]="gearLine"
+    (picked)="fillFromGear($event)"></gear-picker>
+
   @for (g of groups; track g.id) {
     <fieldset class="group">
       <legend class="group-title">{{ "dialog.character.group." + g.id | translate }}</legend>

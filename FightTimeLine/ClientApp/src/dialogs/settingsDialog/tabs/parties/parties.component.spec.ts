@@ -1,8 +1,13 @@
 import { ElementRef } from "@angular/core";
-import { TranslateService } from "@ngx-translate/core";
+import { TestBed } from "@angular/core/testing";
+import * as icons from "@ant-design/icons-angular/icons";
+import { provideTranslateService, TranslateService } from "@ngx-translate/core";
+import { provideNzIcons } from "ng-zorro-antd/icon";
+import type { GearSet, GearSource } from "../../../../core/GearSet";
 import { SupportedLanguages } from "../../../../core/Models";
 import { createMember, createParty, PartyStorage } from "../../../../core/Parties";
 import { FFXIVJobRegistryService } from "../../../../services/jobregistry-ffxiv.service";
+import { XivGearService } from "../../../../services/XivGearService";
 import { SettingsDialogPartiesTabComponent } from "./parties.component";
 
 describe("SettingsDialogPartiesTabComponent", () => {
@@ -91,6 +96,65 @@ describe("SettingsDialogPartiesTabComponent", () => {
     expect(component.fields("WHM").map((f) => f.key)).not.toContain("tenacity");
     expect(component.placeholder("WAR", "tenacity")).toBe("615");
     expect(component.placeholder("WHM", "tenacity")).toBe("dialog.character.notSet");
+  });
+
+  describe("gear sets", () => {
+    const source: GearSource = { page: "bis|whm|current", set: 1, name: "2.50" };
+    const set: GearSet = {
+      index: 1, name: "2.50", job: "WHM", level: 100,
+      stats: { weaponDamage: 158, mainStat: 6795, determination: 2567, criticalHit: 3344, directHit: 1234, skillSpeed: 420, spellSpeed: 700, tenacity: 420, hp: 210000 },
+    };
+
+    it("give a member the stats for a job, with where they came from", () => {
+      const component = create();
+      const whm = parties.parties[0].members[0].jobs.WHM;
+      whm.source = "plan";
+      whm.updatedAt = 1;
+      component.setGear(whm, "WHM", { set, source });
+      // no tenacity: it is not a tank's
+      expect(whm.stats).toEqual({
+        attackMagicPotency: 6795, weaponDamage: 158, determination: 2567, criticalHit: 3344, directHit: 1234, hp: 210000, gear: source,
+      });
+      expect(whm.source).toBe("manual");
+      expect(whm.updatedAt).toBeGreaterThan(1);
+    });
+
+    it("are marked as changed by another value, not by the same one", () => {
+      const component = create();
+      const whm = parties.parties[0].members[0].jobs.WHM;
+      component.setGear(whm, "WHM", { set, source });
+      component.setStat(whm, "hp", 210000);
+      expect(whm.stats.gear).toEqual(source);
+      component.setStat(whm, "hp", null);
+      expect(whm.stats.gear).toEqual({ ...source, edited: true });
+      expect(source.edited).toBeUndefined();
+    });
+  });
+
+  it("has the gear picker above a job's stats, with the party bonus and for any level", async () => {
+    const set = { index: 0, name: "A", job: "WHM", level: 90, stats: { hp: 210000 } } as GearSet;
+    const sheet = jest.fn(async () => ({ page: "bis|whm|current", name: "", sets: [set] }));
+    TestBed.configureTestingModule({
+      imports: [SettingsDialogPartiesTabComponent],
+      providers: [provideTranslateService(), provideNzIcons(Object.values(icons)), { provide: XivGearService, useValue: { sheet } }],
+    });
+    const fixture = TestBed.createComponent(SettingsDialogPartiesTabComponent);
+    fixture.componentRef.setInput("parties", parties);
+    fixture.componentRef.setInput("jobs", registry.getJobs());
+    fixture.componentInstance.editing = parties.parties[0].members[0].id;
+    fixture.autoDetectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    expect(root.querySelector("gear-picker").nextElementSibling.classList).toContain("stats");
+
+    root.querySelector<HTMLElement>(".gp-toggle").click();
+    root.querySelector<HTMLElement>(".gp-bis").click();
+    await new Promise((resolve) => setTimeout(resolve, 1));
+
+    expect(sheet).toHaveBeenCalledWith("bis|whm|current", true);
+    expect(parties.parties[0].members[0].jobs.WHM.stats).toMatchObject({ hp: 210000, gear: { page: "bis|whm|current", set: 0, name: "A" } });
+    expect(root.querySelector(".gp-name").textContent).toBe("A");
+    // no level to compare with, so no note
+    expect(root.querySelector("gear-picker [role=status]").textContent.trim()).toBe("");
   });
 
   it("keeps no empty server", () => {

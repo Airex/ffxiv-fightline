@@ -31,6 +31,23 @@ describe("ChangeJobStats", () => {
     expect(stats()).toEqual({ hp: 1 });
   });
 
+  it("keeps the gear set with the stats, and undo puts back the one before, or none", () => {
+    const { controller, id, stats } = setup();
+    const gear = { page: "bis|whm|current", set: 0, name: "2.50" };
+    controller.party.setJobStats(id, { hp: 1 });
+    controller.party.setJobStats(id, { hp: 2, gear });
+    controller.party.setJobStats(id, { hp: 3, gear: { ...gear, edited: true } });
+
+    controller.history.undo();
+    expect(stats()).toEqual({ hp: 2, gear });
+
+    controller.history.undo();
+    expect(stats()).toEqual({ hp: 1 });
+
+    controller.history.redo();
+    expect(stats()).toEqual({ hp: 2, gear });
+  });
+
   it("does not share the stats object it is given", () => {
     const { controller, id, stats } = setup();
     const given = { hp: 5 };

@@ -64,6 +64,7 @@ Buffs that raise your damage are on the track, in the lanes under **Party buffs*
 
 - **Fight**: its length, how many enemies your attacks hit, the animation lock, and **downtime**, when the boss cannot be targeted. In downtime abilities that hit the boss wait and nothing deals damage.
 - **Stats**: the values of your character window. They change the DPS estimate and the GCD, not which rotation is better. *Party bonus* adds the 5% of a full party.
+- **Stats from a gear set**: click **From xivgear** above the stats and paste the link to a set or a sheet on [xivgear.app](https://xivgear.app), or click **Best in slot** for the job's current best-in-slot (BiS) sheet, and pick a set. Its food is counted in. The planner takes the stats without the party bonus and adds it itself, so leave *Party bonus* on for a full party. The set's name stays above the stats, with a link to it; **Refresh** takes its stats again, and *changed* says that a stat was edited by hand since. The healers and Black Mage have no best-in-slot sheet there now: paste a link. The planner works at level 100, so a set of another level cannot be picked. xivgear.app is a gear planner of the community, not affiliated with this site.
 - **Potion**: which grade you drink.
 
 ## Optimize

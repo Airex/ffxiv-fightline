@@ -449,6 +449,31 @@ describe("Undo with others in the fight", () => {
     expect(loaded(server)).toBe(before);
   });
 
+  it("gives every client the gear set of a job's stats, and takes it back with undo", async () => {
+    const server = new FakeServer();
+    const a = new FightClient(server, "A").follow().load();
+    const b = new FightClient(server, "B").follow().load();
+    const war = a.addJob("WAR");
+    a.controller.party.setJobStats(war, { hp: 100000 });
+    await together(a, b);
+    const gear = { page: "bis|war|current", set: 1, name: "2.50" };
+
+    a.controller.party.setJobStats(war, { hp: 325262, gear });
+    await together(a, b);
+    expect(b.holders.jobs.get(war).stats).toEqual({ hp: 325262, gear });
+
+    // an undo reaches the others as the difference of two states
+    a.controller.history.undo();
+    await together(a, b);
+    expect(b.holders.jobs.get(war).stats).toEqual({ hp: 100000 });
+
+    a.controller.history.redo();
+    await together(a, b);
+    expect(b.holders.jobs.get(war).stats).toEqual({ hp: 325262, gear });
+    expect(a.state()).toBe(b.state());
+    expect(loaded(server)).toBe(a.state());
+  });
+
   it("ends up the same on every client when it meets a change of somebody else", async () => {
     const server = new FakeServer();
     const a = new FightClient(server, "A").follow().load();

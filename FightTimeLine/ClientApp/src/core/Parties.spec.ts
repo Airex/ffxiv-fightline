@@ -69,6 +69,21 @@ describe("Parties", () => {
     expect(uniquePartyName("Party", [createParty("party"), createParty("Party 2")])).toBe("Party 3");
   });
 
+  describe("gear sets", () => {
+    const gear = { page: "bis|war|current", set: 1, name: "2.50" };
+    const stored = (stats: unknown) =>
+      readParties({ version: 1, parties: [{ id: "p", name: "Static", members: [{ id: "m", name: "Ann", mainJob: "WAR", jobs: { WAR: { stats } } }] }] })
+        .parties[0].members[0].jobs.WAR.stats;
+
+    it("are kept with the stats", () => {
+      expect(stored({ hp: 5, gear: { ...gear, edited: true, more: 1 } })).toEqual({ hp: 5, gear: { ...gear, edited: true } });
+    });
+
+    it("are left out when they are none, a number too", () => {
+      [5, null, "x", { ...gear, page: "javascript:alert(1)" }].forEach((raw) => expect(stored({ hp: 5, gear: raw })).toEqual({ hp: 5 }));
+    });
+  });
+
   describe("members", () => {
     it("sets and removes a member's jobs", () => {
       const member = setMemberJob(createMember("Ann", "WHM", { hp: 1 }, "manual", 1), "SCH", { hp: 2 }, "plan", 5);

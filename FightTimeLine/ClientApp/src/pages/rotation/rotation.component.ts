@@ -8,6 +8,7 @@ import { NzIconDirective } from "ng-zorro-antd/icon";
 import { NzPopoverDirective } from "ng-zorro-antd/popover";
 import { NzSpaceCompactComponent, NzSpaceCompactItemDirective } from "ng-zorro-antd/space";
 import { NzTooltipDirective } from "ng-zorro-antd/tooltip";
+import { editedGear } from "../../core/GearSet";
 import type { Translation } from "../../core/Models";
 import {
   clearPart, dropOnto, hasHolds, History, insertStep, releaseHold, releaseHolds, removePick, RotationPart, setLoopStart, setPrepullTime,
@@ -481,7 +482,8 @@ export class RotationComponent implements OnInit, OnDestroy {
     const stats = this.doc.settings.stats;
     const speed = example.gcd && gcdTime(2.5, stats.speed, haste) !== example.gcd ? speedForGcd(example.gcd, haste) : null;
     if (speed !== null) {
-      next = setSettings(next, { stats: { ...stats, speed } });
+      const gear = editedGear(this.doc.settings.gear);
+      next = setSettings(next, { stats: { ...stats, speed }, ...(gear ? { gear } : {}) });
     }
     this.apply(next, null);
     if (speed !== null) {

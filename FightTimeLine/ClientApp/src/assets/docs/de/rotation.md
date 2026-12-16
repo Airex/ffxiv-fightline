@@ -64,6 +64,7 @@ Buffs, die deinen Schaden erhöhen, liegen auf der Spur, in den Zeilen unter **G
 
 - **Kampf**: seine Länge, wie viele Gegner deine Angriffe treffen, die Animationssperre und die **Downtime**, in der der Boss nicht anvisierbar ist. In der Downtime warten Fähigkeiten, die den Boss treffen, und nichts macht Schaden.
 - **Werte**: die Werte aus deinem Charakterfenster. Sie ändern die DPS-Schätzung und den GCD, nicht, welche Rotation besser ist. *Gruppenbonus* gibt die 5 % einer vollen Gruppe dazu.
+- **Werte aus einem Ausrüstungsset**: Klicke über den Werten auf **Von xivgear** und füge den Link zu einem Set oder einer Liste auf [xivgear.app](https://xivgear.app) ein, oder klicke auf **BiS** für die aktuelle BiS-Liste des Jobs, und wähle ein Set. Sein Essen ist eingerechnet. Der Planer übernimmt die Werte ohne den Gruppenbonus und rechnet ihn selbst dazu, lass *Gruppenbonus* für eine volle Gruppe also an. Der Name des Sets bleibt über den Werten stehen, mit einem Link dorthin; **Aktualisieren** übernimmt seine Werte neu, und *geändert* sagt, dass seitdem ein Wert von Hand geändert wurde. Für die Heiler und den Schwarzmagier gibt es dort zurzeit keine BiS-Liste: Füge einen Link ein. Der Planer arbeitet auf Stufe 100, ein Set einer anderen Stufe lässt sich nicht wählen. xivgear.app ist ein Ausrüstungsplaner der Community und steht in keiner Verbindung zu dieser Seite.
 - **Arznei**: welche Stufe du trinkst.
 
 ## Optimieren

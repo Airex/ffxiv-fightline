@@ -1,3 +1,4 @@
+import { cleanGear } from "./GearSet";
 import { IJobStats } from "./Models";
 
 /** Where the parties of this browser are kept. */
@@ -78,10 +79,14 @@ function readStats(v: unknown): IJobStats {
   const stats: IJobStats = {};
   if (isObject(v)) {
     Object.entries(v).forEach(([k, value]) => {
-      if (typeof value === "number" && Number.isFinite(value)) {
-        stats[k as keyof IJobStats] = value;
+      if (k !== "gear" && typeof value === "number" && Number.isFinite(value)) {
+        stats[k as Exclude<keyof IJobStats, "gear">] = value;
       }
     });
+    const gear = cleanGear(v.gear);
+    if (gear) {
+      stats.gear = gear;
+    }
   }
   return stats;
 }

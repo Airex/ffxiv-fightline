@@ -40,6 +40,8 @@
 
     <section class="tp-cell" aria-labelledby="rs-stats">
       <h3 class="tp-title" id="rs-stats">{{ "rotation.settings.stats" | translate }}</h3>
+      <gear-picker class="rs-gear" [job]="job.job" [level]="level" [strictLevel]="true" [source]="settings.gear" [lang]="lang"
+        [line]="gearLine" (picked)="setGear($event)"></gear-picker>
       @for (field of stats; track field.key) {
         <label class="rs-field">
           <span class="rs-name">{{ field.label | translate }}</span>

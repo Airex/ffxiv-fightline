@@ -64,6 +64,7 @@ Les buffs qui augmentent vos dégâts sont sur la piste, dans les lignes sous **
 
 - **Combat** : sa durée, le nombre d'ennemis touchés par vos attaques, le blocage d'animation et les **temps morts**, quand le boss est non ciblable. Pendant un temps mort, les capacités qui touchent le boss attendent et rien n'inflige de dégâts.
 - **Statistiques** : les valeurs de votre fenêtre de personnage. Elles changent l'estimation du DPS et le GCD, pas la rotation qui est la meilleure. *Bonus de groupe* ajoute les 5 % d'un groupe complet.
+- **Statistiques d'un set d'équipement** : cliquez sur **Depuis xivgear** au-dessus des statistiques et collez le lien vers un set ou une feuille de [xivgear.app](https://xivgear.app), ou cliquez sur **BiS** pour la feuille BiS actuelle du job, puis choisissez un set. Sa nourriture est comptée. Le planificateur prend les statistiques sans le bonus de groupe et l'ajoute lui-même : laissez *Bonus de groupe* activé pour un groupe complet. Le nom du set reste au-dessus des statistiques, avec un lien vers lui ; **Actualiser** reprend ses statistiques, et *modifié* indique qu'une statistique a été changée à la main depuis. Les soigneurs et le Mage noir n'y ont pas de feuille BiS pour le moment : collez un lien. Le planificateur fonctionne au niveau 100 : un set d'un autre niveau ne peut pas être choisi. xivgear.app est un planificateur d'équipement de la communauté, sans lien avec ce site.
 - **Médicament** : la qualité que vous prenez.
 
 ## Optimiser

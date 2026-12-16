@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, Inject } from "@angular/core";
 import { NZ_MODAL_DATA, NzModalRef, NzModalFooterDirective } from "ng-zorro-antd/modal";
+import { GearPickerComponent, hpLine, PickedGear } from "../../components/gearPicker/gearPicker.component";
+import { cleanGear, editedGear, GearSource, planStatsOf } from "../../core/GearSet";
 import { IJobStats } from "../../core/Models";
 import {
   CharacterDialogData,
@@ -8,6 +10,7 @@ import {
   MemberOption,
   memberKey,
   membersByParty,
+  sameNumbers,
   sameStats,
   shownEstimate,
   StatGroup,
@@ -39,12 +42,19 @@ import { TranslatePipe } from "@ngx-translate/core";
     templateUrl: "./character-dialog.component.html",
     styleUrls: ["./character-dialog.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [AmountInputComponent, NzSpaceCompactItemDirective, NzSelectComponent, FormsModule, NzOptionGroupComponent, NzOptionComponent, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, NzIconDirective, NzCheckboxComponent, NzModalFooterDirective, DecimalPipe, TranslatePipe]
+    imports: [AmountInputComponent, GearPickerComponent, NzSpaceCompactItemDirective, NzSelectComponent, FormsModule, NzOptionGroupComponent, NzOptionComponent, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, NzIconDirective, NzCheckboxComponent, NzModalFooterDirective, DecimalPipe, TranslatePipe]
 })
 export class CharacterDialogComponent {
   readonly groups: StatGroup[];
   private readonly fields: StatGroup["fields"];
   values: StatValues;
+  /** The gear set the stats came from, as it was picked or as the job has it. */
+  private gear?: GearSource;
+  /** The same, marked as changed: made once, as a new one on every check would draw the picker again. */
+  private changedGear?: GearSource;
+  /** The fields as the gear set gave them, or as the dialog opened: other values mark it as changed. */
+  private given: StatValues;
+  readonly gearLine = hpLine;
   readonly memberGroups: ReturnType<typeof membersByParty>;
   /** The member chosen, by memberKey. */
   member: string | null;
@@ -57,7 +67,7 @@ export class CharacterDialogComponent {
   ) {
     this.groups = statGroups(data.job.role);
     this.fields = this.groups.flatMap((g) => g.fields);
-    this.values = toValues(data.stats, this.fields.map((f) => f.key));
+    this.fill(data.stats, data.stats.gear);
     this.memberGroups = membersByParty(data.party?.members || []);
     this.member = memberKey(data.party?.linked);
     // the job is this member: its stats go on being theirs
@@ -77,8 +87,24 @@ export class CharacterDialogComponent {
   fillFromMember(): void {
     const stats = this.selectedMember?.stats;
     if (stats) {
-      this.values = toValues({ ...this.data.defaults, ...stats }, this.fields.map((f) => f.key));
+      this.fill({ ...this.data.defaults, ...stats }, stats.gear);
     }
+  }
+
+  /** Puts a gear set's stats in the fields. Saving still decides. */
+  fillFromGear({ set, source }: PickedGear): void {
+    this.fill(planStatsOf(set, this.data.job.role, this.result), source);
+  }
+
+  private fill(stats: IJobStats, gear: GearSource | undefined): void {
+    this.values = toValues(stats, this.fields.map((f) => f.key));
+    this.given = { ...this.values };
+    this.setGear(gear);
+  }
+
+  private setGear(gear: GearSource | undefined): void {
+    this.gear = cleanGear(gear);
+    this.changedGear = editedGear(this.gear);
   }
 
   trackMember(_: number, m: MemberOption): string {
@@ -86,7 +112,15 @@ export class CharacterDialogComponent {
   }
 
   get result(): IJobStats {
-    return toStats(this.values, this.fields, this.data.stats);
+    const { gear: _, ...stats } = toStats(this.values, this.fields, this.data.stats);
+    const gear = this.source;
+    return gear ? { ...stats, gear } : stats;
+  }
+
+  /** The gear set of the stats in the form: marked as changed once a field is not what it gave. */
+  get source(): GearSource | undefined {
+    const same = sameNumbers(toStats(this.values, this.fields, {}), toStats(this.given, this.fields, {}));
+    return same ? this.gear : this.changedGear;
   }
 
   get changed(): boolean {
@@ -103,15 +137,16 @@ export class CharacterDialogComponent {
   }
 
   get atDefaults(): boolean {
-    return this.fields.every((f) => !this.differs(f.key));
+    return !this.gear && this.fields.every((f) => !this.differs(f.key));
   }
 
   differs(key: StatKey): boolean {
     return differsFromDefault(this.values, this.data.defaults, key);
   }
 
-  /** Puts the role's typical stats in the fields it has a value for. Saving still decides. */
+  /** Puts the role's typical stats in the fields it has a value for: no gear set's any more. Saving still decides. */
   resetToDefaults(): void {
+    this.setGear(undefined);
     this.fields.forEach(({ key }) => {
       const value = this.data.defaults[key];
       if (value !== undefined && value !== null) {

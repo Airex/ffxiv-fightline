@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from "@angular/core";
 import { TranslatePipe } from "@ngx-translate/core";
+import { GearLine, GearPickerComponent, PickedGear } from "../../../components/gearPicker/gearPicker.component";
+import { editedGear, rotationStatsOf, sameGear } from "../../../core/GearSet";
 import type { Translation } from "../../../core/Models";
 import { gcdTime } from "../../../core/Rotation/formulas";
 import { PartyBuffSetting, RotationJob, RotationSettings, RotationStats } from "../../../core/Rotation/model";
@@ -13,6 +15,9 @@ export function switched(buff: PartyBuffSetting): PartyBuffSetting {
   const { off, ...rest } = buff;
   return off ? rest : { ...rest, off: true };
 }
+
+/** The level the planner works at: its formulas and potencies are of this level. */
+export const ROTATION_LEVEL = 100;
 
 /** A stat field of the form. */
 interface StatField {
@@ -35,7 +40,7 @@ export interface PartyJob {
   templateUrl: "./settings.component.html",
   styleUrls: ["../../fightline/toolbar-panel.css", "./settings.component.css"],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [TranslatePipe, CustomScrollDirective],
+  imports: [TranslatePipe, CustomScrollDirective, GearPickerComponent],
 })
 export class RotationSettingsComponent {
   @Input() job: RotationJob;
@@ -49,6 +54,7 @@ export class RotationSettingsComponent {
 
   readonly minFight = MIN_FIGHT;
   readonly maxFight = MAX_FIGHT;
+  readonly level = ROTATION_LEVEL;
 
   get stats(): StatField[] {
     const fields: StatField[] = [
@@ -97,7 +103,24 @@ export class RotationSettingsComponent {
 
   setStat(key: keyof RotationStats, event: Event): void {
     const value = Math.min(99999, Math.max(0, Math.round(this.number(event, this.settings.stats[key]))));
-    this.changed.emit({ stats: { ...this.settings.stats, [key]: value } });
+    const stats = { ...this.settings.stats, [key]: value };
+    // no longer what the gear set gave
+    const edited = this.settings.gear && value !== this.settings.stats[key];
+    this.changed.emit(edited ? { stats, gear: editedGear(this.settings.gear) } : { stats });
+  }
+
+  /** The global cooldown a gear set gives, as the list of sets shows it. */
+  readonly gearLine: GearLine = (set) => {
+    const { speed } = rotationStatsOf(set, this.job.def, this.settings.stats);
+    return { key: "rotation.settings.gcd", params: { seconds: gcdTime(2.5, speed, this.job.def.haste || 0).toFixed(2) } };
+  };
+
+  /** The stats of a gear set, and where they came from, as one change. The same ones again are none. */
+  setGear({ set, source }: PickedGear): void {
+    const stats = rotationStatsOf(set, this.job.def, this.settings.stats);
+    if (!sameGear(source, this.settings.gear) || JSON.stringify(stats) !== JSON.stringify(this.settings.stats)) {
+      this.changed.emit({ stats, gear: source });
+    }
   }
 
   togglePartyBonus(): void {

@@ -4,6 +4,7 @@ import * as M from "../../core/Models";
 import { Holders } from "../../core/Holders";
 import { AbilityMap } from "../../core/Maps/AbilityMap";
 import { JobMap } from "../../core/Maps/JobMap";
+import type { StatKey } from "../../dialogs/character-dialog/character.model";
 import { ABILITY_FILTER_GROUPS } from "../../dialogs/settingsDialog/settings.model";
 import { VisStorageService } from "../../services/VisStorageService";
 import { DispatcherPayloads, DispatcherService } from "../../services/dispatcher.service";
@@ -25,7 +26,7 @@ export type CooldownRow = {
 type FilterKey = keyof M.IAbilityFilter;
 
 /** The stats of a job, in the order of the character sheet of the game. */
-const STATS: readonly (keyof M.IJobStats)[] = [
+const STATS: readonly StatKey[] = [
   "attackMagicPotency",
   "weaponDamage",
   "criticalHit",

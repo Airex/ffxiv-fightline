@@ -762,6 +762,19 @@ describe("FightTimeLineController.addJobs", () => {
     expect(holders.jobs.getAll().length).toBe(0);
   });
 
+  it("brings a member's gear set along, and none where the member has none", () => {
+    const { controller, holders } = createFightLine();
+    const gear = { page: "bis|war|current", set: 1, name: "2.50" };
+
+    const [war, pld] = controller.party.addJobs([{ name: "WAR", stats: { hp: 1, gear } }, { name: "PLD", stats: { hp: 1 } }]);
+    expect(holders.jobs.get(war).stats.gear).toEqual(gear);
+    expect("gear" in holders.jobs.get(pld).stats).toBe(false);
+
+    // a member without one who takes the job over takes the gear set away with the stats
+    controller.party.replaceParty([{ name: "WAR", actorName: "Bob", stats: { hp: 2 } }]);
+    expect("gear" in holders.jobs.get(war).stats).toBe(false);
+  });
+
   it("does nothing for no jobs", () => {
     const { controller, holders } = createFightLine();
     expect(controller.party.addJobs([])).toEqual([]);

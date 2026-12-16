@@ -1,3 +1,4 @@
+import type { GearSource } from "../GearSet";
 import type { Translation } from "../Models";
 
 /*
@@ -1050,6 +1051,8 @@ export interface RotationSettings {
   /** Fight length in seconds. */
   fight: number;
   stats: RotationStats;
+  /** The gear set of xivgear.app the stats came from, when they came from one. */
+  gear?: GearSource;
   /** The 5% main stat a full party gives. */
   partyBonus: boolean;
   /** Seconds an action locks the next one out: the animation plus latency. */

@@ -437,6 +437,8 @@ describe("rotation import from an FFLogs log", () => {
       });
       expect(result.statsFromLog).toBe(true);
       expect(result.speedEstimated).toBe(false);
+      // the stats are the log's, not a gear set's
+      expect("gear" in result.doc.settings).toBe(false);
     });
 
     it("works the speed out from the time between weaponskills when the log has no stats", () => {

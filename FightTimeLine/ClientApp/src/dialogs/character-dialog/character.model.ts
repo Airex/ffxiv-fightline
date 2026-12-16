@@ -1,7 +1,9 @@
+import { sameGear } from "../../core/GearSet";
 import { IJobStats, Role } from "../../core/Models";
 import { findMember, MemberRef, PartyStorage } from "../../core/Parties";
 
-export type StatKey = keyof IJobStats;
+/** The stats that are numbers: all but the gear set they came from. */
+export type StatKey = Exclude<keyof IJobStats, "gear">;
 
 /** The values of the form: an empty field is null. */
 export type StatValues = Partial<Record<StatKey, number | null>>;
@@ -14,6 +16,8 @@ export interface CharacterDialogData {
   defaults: IJobStats;
   job: {
     icon?: string;
+    /** The job's abbreviation in English, as gear sets have it. */
+    name: string;
     /** The player's name, or the job's when there is none. */
     title: string;
     /** The job's name under a player's name. */
@@ -157,9 +161,17 @@ export function toStats(values: StatValues, fields: StatField[], previous: IJobS
   return stats;
 }
 
-/** Whether two sets of stats are the same; a stat that is not set equals one that is missing. */
+/**
+ * Whether two sets of stats are the same, and from the same gear set; a stat that is not set equals
+ * one that is missing.
+ */
 export function sameStats(a: IJobStats, b: IJobStats): boolean {
-  const keys = new Set([...Object.keys(a || {}), ...Object.keys(b || {})]) as Set<StatKey>;
+  return sameNumbers(a, b) && sameGear(a?.gear, b?.gear);
+}
+
+/** Whether the numbers of two sets of stats are the same, wherever they came from. */
+export function sameNumbers(a: IJobStats, b: IJobStats): boolean {
+  const keys = new Set([...Object.keys(a || {}), ...Object.keys(b || {})].filter((k) => k !== "gear")) as Set<StatKey>;
   return [...keys].every((k) => valueOf(a, k) === valueOf(b, k));
 }
 

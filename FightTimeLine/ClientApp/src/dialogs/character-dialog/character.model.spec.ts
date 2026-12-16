@@ -5,6 +5,7 @@ import {
   membersByParty,
   partyChoices,
   differsFromDefault,
+  sameNumbers,
   sameStats,
   shownEstimate,
   statGroups,
@@ -58,6 +59,15 @@ describe("character model", () => {
     expect(sameStats({ hp: 1, tenacity: undefined }, { hp: 1 })).toBe(true);
     expect(sameStats({ hp: 1 }, { hp: 2 })).toBe(false);
     expect(sameStats({ hp: 1 }, { hp: 1, determination: 3 })).toBe(false);
+  });
+
+  it("takes the same numbers from another gear set as other stats", () => {
+    const gear = { page: "bis|war|current", set: 1, name: "2.50" };
+    expect(sameStats({ hp: 1, gear }, { gear: { ...gear }, hp: 1 })).toBe(true);
+    expect(sameStats({ hp: 1, gear }, { hp: 1 })).toBe(false);
+    expect(sameStats({ hp: 1, gear }, { hp: 1, gear: { ...gear, edited: true } })).toBe(false);
+    expect(sameNumbers({ hp: 1, gear }, { hp: 1 })).toBe(true);
+    expect(sameNumbers({ hp: 1, gear }, { hp: 2, gear })).toBe(false);
   });
 
   it("compares a field with its role default only when there is one", () => {

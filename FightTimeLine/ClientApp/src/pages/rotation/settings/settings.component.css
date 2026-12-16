@@ -87,6 +87,11 @@
   margin-left: 4px;
 }
 
+.rs-gear {
+  display: block;
+  margin: 8px 0 12px;
+}
+
 .rs-wide {
   align-items: stretch;
   flex-direction: column;

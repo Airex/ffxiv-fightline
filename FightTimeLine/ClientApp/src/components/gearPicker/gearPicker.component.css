@@ -1,0 +1,152 @@
+/* The picker sits in the rotation planner's panel, which has tokens, and in dialogs, which have none:
+   there the fallbacks are the dialogs' own neutral greys, which read in both themes. */
+.gp {
+  --gp-line: var(--line, rgba(128, 128, 128, 0.35));
+  --gp-soft: var(--ink-soft, color-mix(in srgb, currentColor 65%, transparent));
+  --gp-accent: var(--accent, #1890ff);
+  --gp-sunk: var(--surface-sunk, rgba(128, 128, 128, 0.12));
+
+  min-width: 0;
+}
+
+.gp-row {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.gp-source {
+  align-items: baseline;
+  display: inline-flex;
+  flex: 1 1 140px;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  min-width: 0;
+}
+
+.gp-name {
+  color: var(--gp-accent);
+  font-weight: 500;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.gp-name:hover {
+  text-decoration: underline;
+}
+
+.gp-soft {
+  color: var(--gp-soft);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.gp-changed {
+  font-style: italic;
+}
+
+.gp-button {
+  background: none;
+  border: 0;
+  color: var(--gp-accent);
+  cursor: pointer;
+  flex: none;
+  font: inherit;
+  font-size: 13px;
+  padding: 2px 0;
+}
+
+.gp-button:hover {
+  text-decoration: underline;
+}
+
+.gp-button:focus-visible,
+.gp-set:focus-visible,
+.gp-name:focus-visible {
+  border-radius: 4px;
+  outline: 2px solid var(--gp-accent);
+  outline-offset: 1px;
+}
+
+.gp-chooser {
+  margin-top: 6px;
+}
+
+.gp-label {
+  color: var(--gp-soft);
+  display: block;
+  font-size: 12px;
+  margin-bottom: 2px;
+}
+
+.gp-input {
+  background: var(--surface, transparent);
+  border: 1px solid var(--gp-line);
+  border-radius: 6px;
+  color: inherit;
+  flex: 1 1 140px;
+  font: inherit;
+  height: 28px;
+  min-width: 0;
+  outline: 0;
+  padding: 0 8px;
+}
+
+.gp-input:focus {
+  border-color: var(--gp-accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--gp-accent) 22%, transparent);
+}
+
+.gp-message {
+  font-size: 12.5px;
+  line-height: 1.4;
+  margin: 6px 0 0;
+  overflow-wrap: anywhere;
+}
+
+/* about eight sets, then it scrolls */
+.gp-sets {
+  border: 1px solid var(--gp-line);
+  border-radius: 6px;
+  list-style: none;
+  margin: 6px 0 0;
+  max-height: 244px;
+  overflow: hidden auto;
+  padding: 2px;
+}
+
+.gp-set {
+  align-items: baseline;
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  font: inherit;
+  gap: 10px;
+  justify-content: space-between;
+  min-height: 30px;
+  padding: 4px 8px;
+  text-align: left;
+  width: 100%;
+}
+
+.gp-set:hover:not(:disabled) {
+  background: var(--gp-sunk);
+}
+
+.gp-set:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.gp-set-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.gp-set .gp-soft {
+  flex: none;
+}
