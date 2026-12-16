@@ -10,8 +10,8 @@ import { NzSpaceCompactComponent, NzSpaceCompactItemDirective } from "ng-zorro-a
 import { NzTooltipDirective } from "ng-zorro-antd/tooltip";
 import type { Translation } from "../../core/Models";
 import {
-  addPrepull, clearPart, hasHolds, History, insertStep, moveStep, releaseHold, releaseHolds, removePick, removePrepull, removeStep,
-  RotationPart, setLoopStart, setPrepullTime, setSettings, setStepOption, StepPick, withLateWeave,
+  clearPart, dropOnto, hasHolds, History, insertStep, releaseHold, releaseHolds, removePick, RotationPart, setLoopStart, setPrepullTime,
+  setSettings, setStepOption, StepPick,
 } from "../../core/Rotation/edit";
 import { gcdTime, speedForGcd } from "../../core/Rotation/formulas";
 import { loadRotationJob, ROTATION_JOBS } from "../../core/Rotation/jobs";
@@ -38,7 +38,7 @@ import { importNote } from "../../dialogs/rotationImportDialog/rotationImport.mo
 import { confirmPrivateShare, PrivateShareTexts } from "../../helpers/privateShare";
 import {
   clock, clockTenths, DEFAULT_VIEW, DEFAULT_ZOOM, errorText, makeScale, MAX_ZOOM, MIN_ZOOM, readView, RotationView, RotationWarning, Scale, seconds,
-  shownEnd, VIEW_KEY, VIEW_OPTIONS, warningsOf,
+  shownEnd, toX, VIEW_KEY, VIEW_OPTIONS, warningsOf,
 } from "./rotation.view";
 import { PartyJob, RotationSettingsComponent } from "./settings/settings.component";
 import { DropTarget, RotationTrackComponent } from "./track/track.component";
@@ -79,6 +79,9 @@ interface Drag {
   y: number;
   moved: boolean;
 }
+
+/** A drop after the pull. */
+type MainDrop = Extract<DropTarget, { part: "main" }>;
 
 /** A warning with its text in the page's language. */
 interface WarningLine extends RotationWarning {
@@ -134,6 +137,8 @@ export class RotationComponent implements OnInit, OnDestroy {
   selected: StepPick | null = null;
   drag: Drag | null = null;
   drop: DropTarget | null = null;
+  /** The drop being dragged, played: which target (`key`) and the step where it lands. */
+  private preview: { key: string; landed: PlacedStep | null } | null = null;
   tip: Tip | null = null;
 
   /** The id the rotation is saved under; null for one from a link that was not changed yet. */
@@ -637,6 +642,7 @@ export class RotationComponent implements OnInit, OnDestroy {
     window.removeEventListener("pointercancel", this.onCancel);
     this.drag = null;
     this.drop = null;
+    this.preview = null;
   }
 
   private readonly onMove = (event: PointerEvent): void => {
@@ -649,10 +655,12 @@ export class RotationComponent implements OnInit, OnDestroy {
     drag.moved = drag.moved || Math.hypot(drag.x - drag.startX, drag.y - drag.startY) > 4;
     if (drag.moved && this.track) {
       this.track.nudge(drag.x);
-      // (the dragged ability's own animation lock: where it would be woven late)
-      const target = this.track.dropAt(drag.x, drag.y, this.doc.steps.length, this.doc.loopStart, drag.action?.lock);
+      // a step of the track dragged does not count among the abilities of its gap
+      const dragged = typeof drag.from === "object" && drag.from.part === "main" ? drag.from : null;
+      const target = this.track.dropAt(drag.x, drag.y, this.doc.steps.length, this.doc.loopStart, dragged);
       // the loop's flag goes among the steps after the pull only
-      this.drop = drag.from === "loop" && target?.part === "prepull" ? null : target;
+      const drop = drag.from === "loop" && target?.part === "prepull" ? null : target;
+      this.drop = drop?.part === "main" && drag.from !== "loop" ? this.previewed(drag.from, drag.action, drop) : drop;
     }
     this.cdr.markForCheck();
   };
@@ -704,35 +712,38 @@ export class RotationComponent implements OnInit, OnDestroy {
   }
 
   private dropped(drag: Drag, drop: DropTarget): void {
-    const doc = this.doc;
-    const from = drag.from as "bar" | StepPick;
-    const step = from === "bar" ? { a: drag.action.id } : from.part === "prepull" ? { a: doc.prepull[from.index].a, o: doc.prepull[from.index].o } : doc.steps[from.index];
-    if (drop.part === "prepull") {
-      if (from !== "bar" && from.part === "prepull") {
-        this.applyDrop(setPrepullTime(doc, from.index, drop.at), from);
-      } else {
-        const base = from === "bar" ? doc : removeStep(doc, from.index);
-        this.applyDrop(addPrepull(base, step, drop.at), { part: "prepull", index: base.prepull.length });
-      }
-      return;
+    const { doc, select } = dropOnto(this.doc, this.job, drag.from as "bar" | StepPick, drag.action, drop);
+    this.applyDrop(doc, select);
+  }
+
+  /**
+   * The caret of a drop after the pull, moved to where the dropped step really lands as the
+   * simulation plays the rotation with it, with what the simulation says of it there: woven late,
+   * or not usable. Played again only when the target changes, not on every move of the pointer.
+   */
+  private previewed(from: "bar" | StepPick, action: RotationAction | null, target: MainDrop): MainDrop {
+    const key = JSON.stringify([from, target.index, target.intoLoop, target.wantsLate]);
+    if (this.preview?.key !== key) {
+      this.preview = { key, landed: this.landing(from, action, target) };
     }
-    let next: RotationDoc;
-    let index = drop.index;
-    if (from === "bar") {
-      next = insertStep(doc, drop.index, step, drop.intoLoop);
-    } else if (from.part === "prepull") {
-      const { o, ...plain } = step;
-      next = insertStep(removePrepull(doc, from.index), drop.index, o ? { ...plain, o } : plain, drop.intoLoop);
-    } else {
-      index = drop.index > from.index ? drop.index - 1 : drop.index;
-      next = moveStep(doc, from.index, drop.index, drop.intoLoop);
+    const landed = this.preview.landed;
+    if (!landed || !this.scale) {
+      return target;
     }
-    // an ability alone between two GCDs is woven late when dropped in the right half of its gap,
-    // early in the left half: with the move, one step to undo
-    if (next !== doc && this.job) {
-      next = withLateWeave(next, this.job, index, !!drop.late);
+    return { ...target, x: toX(this.scale, landed.at), late: !!landed.late, bad: !landed.ok && !landed.skipped };
+  }
+
+  /** The step where a drop lands, first pass; null when the rotation would not take it. */
+  private landing(from: "bar" | StepPick, action: RotationAction | null, target: MainDrop): PlacedStep | null {
+    if (!this.job) {
+      return null;
     }
-    this.applyDrop(next, { part: "main", index });
+    const { doc, select } = dropOnto(this.doc, this.job, from, action, target);
+    // a drop that changes nothing shows the step where it is: the rotation is played already
+    const result = sameSteps(doc, this.doc) ? this.result : simulate(this.job, doc);
+    const landed = result?.placed.find((p) => p.part !== "prepull" && p.pass === 0 && p.index === select.index);
+    // a full rotation takes no more steps: what stands there is another one
+    return landed && landed.action?.id === action?.id ? landed : null;
   }
 
   /** A drop that changes nothing (the same order, times and options) is no step to undo: it only selects. */

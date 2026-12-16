@@ -1528,7 +1528,7 @@
 	"rotation.picked.releaseHold": "解除定时",
 	"rotation.picked.overruled": "按日志使用；循环规划会提示：{{text}}",
 	"rotation.picked.late": "已推后插入：在下一个GCD允许的最晚时刻使用。",
-	"rotation.picked.lateIgnored": "已尽早使用：它不是两个GCD之间唯一的能力技，或者推后使用会让下一个GCD延后。",
+	"rotation.picked.lateIgnored": "已尽早使用：它不是下一个GCD之前的最后一个能力技，或者推后使用会让下一个GCD延后。",
 	"rotation.warnings._": "警告",
 	"rotation.warnings.start": "循环是空的。把技能拖到轨道上，从常用起手开始，或让“优化”来填充。",
 	"rotation.warnings.none": "没有需要修正的地方：每个技能都能使用，且没有延迟。",

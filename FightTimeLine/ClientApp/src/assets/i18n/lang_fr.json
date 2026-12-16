@@ -1528,7 +1528,7 @@
 	"rotation.picked.releaseHold": "Lever le maintien",
 	"rotation.picked.overruled": "Utilisée comme dans le log ; le planificateur de rotation dirait : {{text}}",
 	"rotation.picked.late": "Weave tardif : utilisée aussi tard que le GCD suivant le permet.",
-	"rotation.picked.lateIgnored": "Utilisée au plus tôt : ce n'est pas la seule capacité entre deux GCD, ou plus tard elle retarderait le GCD suivant.",
+	"rotation.picked.lateIgnored": "Utilisée au plus tôt : ce n'est pas la dernière capacité avant le GCD suivant, ou plus tard elle retarderait le GCD suivant.",
 	"rotation.warnings._": "Avertissements",
 	"rotation.warnings.start": "La rotation est vide. Faites glisser des capacités sur la piste, partez de l'ouverture habituelle ou laissez Optimiser la remplir.",
 	"rotation.warnings.none": "Rien à corriger : chaque capacité est utilisable et aucune n'est en retard.",

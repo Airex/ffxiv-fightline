@@ -8,16 +8,20 @@ import { CustomBuff, PartyBuffSetting, RotationJob } from "../../../core/Rotatio
 import { BuffWindow, cleanCustomBuff, defOf, isCustom, newCustomBuff, partyBuffsFor } from "../../../core/Rotation/partyBuffs";
 import { PlacedStep, SimResult } from "../../../core/Rotation/simulate";
 import {
-  burstBands, clock, damageBars, DamageBar, downtimeBands, dropIndex, effectParts, gaugeCharts, GaugeChart, Lane, LaneBar, lateSlot, partyLanes,
+  burstBands, clock, damageBars, DamageBar, downtimeBands, dropIndex, effectParts, gapDrop, gaugeCharts, GaugeChart, Lane, LaneBar, partyLanes,
   RotationView, Scale, seconds, shownEnd, statusLanes, StepBox, stepBoxes, Tick, ticks, toTime, toX, valueAt, wastedToTell,
 } from "../rotation.view";
 import { switched } from "../settings/settings.component";
 
-/** Where a dragged action would land. */
+/**
+ * Where a dragged action would go, and where its caret stands (`x`). After the pull:
+ * `wantsLate` when the point is in the right half of an empty gap between two GCDs, which asks for a
+ * late weave (`gapDrop`); `late` and `bad` are what the page's preview of the drop says of the step
+ * where it lands: woven late, or one that cannot be used there.
+ */
 export type DropTarget =
   | { part: "prepull"; at: number; x: number }
-  /** `late`: in the right half of the gap between two GCDs, where an ability alone is woven late. */
-  | { part: "main"; index: number; intoLoop: boolean; x: number; late?: boolean };
+  | { part: "main"; index: number; intoLoop: boolean; x: number; wantsLate: boolean; late?: boolean; bad?: boolean };
 
 /** What the pointer is over, for the card that tells about it. */
 export interface TrackHover {
@@ -208,10 +212,12 @@ export class RotationTrackComponent implements OnChanges {
   // ---- what the page asks
 
   /**
-   * Where an action dropped at this point of the window would land; null outside the track. `lock`:
-   * the dragged ability's animation lock, for where it would be woven late (`lateSlot`).
+   * Where an action dropped at this point of the window would go; null outside the track. In a gap
+   * between two GCDs by its zones (`gapDrop`; `dragged`, the step of the track being dragged, does
+   * not count), elsewhere by the steps' middles (`dropIndex`). After the pull the caret stands before
+   * the step it goes in front of; the page moves it to where the dropped step really lands.
    */
-  dropAt(clientX: number, clientY: number, steps: number, loopStart: number, lock?: number): DropTarget | null {
+  dropAt(clientX: number, clientY: number, steps: number, loopStart: number, dragged?: StepPick | null): DropTarget | null {
     const host = this.scroller.nativeElement.getBoundingClientRect();
     if (clientX < host.left || clientX > host.right || clientY < host.top || clientY > host.bottom) {
       return null;
@@ -222,10 +228,9 @@ export class RotationTrackComponent implements OnChanges {
       const at = Math.round(Math.max(time, -this.scale.before + 0.5) * 10) / 10;
       return { part: "prepull", at, x: toX(this.scale, at) };
     }
-    const target = dropIndex(this.result, time, steps, loopStart, this.scale.gcd / 2 / this.scale.pps);
-    // in the right half of a gap between two GCDs the caret stands where an ability is woven late
-    const late = lateSlot(this.result, time, target.index, lock);
-    return { part: "main", ...target, x: late === null ? this.caretX(target.index, steps) : toX(this.scale, late), late: late !== null };
+    const half = this.scale.gcd / 2 / this.scale.pps;
+    const target = gapDrop(this.result, time, steps, loopStart, half, dragged) ?? { ...dropIndex(this.result, time, steps, loopStart, half), wantsLate: false };
+    return { part: "main", ...target, x: this.caretX(target.index, steps) };
   }
 
   /** The time under a point of the window. */

@@ -1528,7 +1528,7 @@
 	"rotation.picked.releaseHold": "ホールドを解除",
 	"rotation.picked.overruled": "ログのとおりに使用。スキル回しプランナーの判定：{{text}}",
 	"rotation.picked.late": "後ろに挟んでいます：次のGCDが許す限り遅く使います。",
-	"rotation.picked.lateIgnored": "できるだけ早く使っています：GCDの間に挟むアビリティがこれ1つではないか、後ろに使うと次のGCDが遅れます。",
+	"rotation.picked.lateIgnored": "できるだけ早く使っています：次のGCDの直前のアビリティではないか、後ろに使うと次のGCDが遅れます。",
 	"rotation.warnings._": "警告",
 	"rotation.warnings.start": "スキル回しは空です。アビリティをトラックにドラッグするか、一般的な開幕から始めるか、「最適化」で自動入力します。",
 	"rotation.warnings.none": "直すところはありません。すべてのアビリティが使用でき、遅れもありません。",

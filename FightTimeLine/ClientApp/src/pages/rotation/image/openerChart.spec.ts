@@ -217,6 +217,47 @@ describe("the opener image", () => {
     });
   });
 
+  describe("two abilities whose second is woven late", () => {
+    const steps = [DRK.hardSlash, DRK.carve, DRK.edge, DRK.syphon, DRK.rampart, DRK.edge, DRK.souleater];
+    const doc = (late: boolean) => {
+      const made = rotationOf(drk, steps);
+      if (late) {
+        made.steps[2] = { a: DRK.edge, o: { [LATE_WEAVE]: true } };
+      }
+      return made;
+    };
+    const gap = (chart: OpenerChart, from: number) => gcdsOf(chart)[from].x - gcdsOf(chart)[from - 1].x;
+
+    it("have the room of three, in its first and third places, so the space between them shows", () => {
+      const early = chartOf(drk, doc(false));
+      const late = chartOf(drk, doc(true));
+      expect(late.result.errors).toBe(0);
+      expect(late.result.placed[2].late).toBe(true);
+      expect(late.result.placed[1].late).toBeUndefined();
+      const [first, second] = between(late.chart, 1);
+      const [earlyFirst, earlySecond] = between(early.chart, 1);
+      // twice as far apart as two side by side, around the middle of the gap
+      expect(second.x - first.x).toBeCloseTo(2 * (earlySecond.x - earlyFirst.x), 6);
+      const middle = (chart: OpenerChart) => (gcdsOf(chart)[0].x + gcdsOf(chart)[1].x) / 2;
+      expect((first.x + second.x) / 2).toBeCloseTo(middle(late.chart), 6);
+      expect(gap(late.chart, 1)).toBeGreaterThanOrEqual(gap(late.chart, 2));
+      // their names take turns, as for any two
+      expect(first.leader).toBeUndefined();
+      expect(second.leader).toBeDefined();
+    });
+
+    it("leave a pair used early side by side, as it was", () => {
+      const early = chartOf(drk, doc(false));
+      const late = chartOf(drk, doc(true));
+      expect(early.result.placed[2].late).toBeUndefined();
+      expect(gap(early.chart, 1)).toBe(gap(early.chart, 2));
+      // the early pair of the second gap stands the same in both
+      const spacing = (chart: OpenerChart, k: number) => between(chart, k)[1].x - between(chart, k)[0].x;
+      expect(spacing(late.chart, 2)).toBeCloseTo(spacing(early.chart, 1), 6);
+      expect(spacing(early.chart, 2)).toBeCloseTo(spacing(early.chart, 1), 6);
+    });
+  });
+
   describe("how many GCDs it draws at first", () => {
     const combo = [DRK.hardSlash, DRK.syphon, DRK.souleater];
     const steps = Array.from({ length: 8 }, () => combo).flat();

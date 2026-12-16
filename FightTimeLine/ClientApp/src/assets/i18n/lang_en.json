@@ -1511,7 +1511,7 @@
 	"rotation.picked.releaseHold": "Release hold",
 	"rotation.picked.overruled": "Used as in the log; the planner would say: {{text}}",
 	"rotation.picked.late": "Woven late: used as late as the next GCD allows.",
-	"rotation.picked.lateIgnored": "Used as early as it can: it is not the only ability between two GCDs, or using it later would hold up the next GCD.",
+	"rotation.picked.lateIgnored": "Used as early as it can: it is not the last ability before the next GCD, or using it later would hold up the next GCD.",
 	"rotation.warnings._": "Warnings",
 	"rotation.warnings.start": "The rotation is empty. Drag abilities onto the track, start from the usual opener, or let Optimize fill it.",
 	"rotation.warnings.none": "Nothing to fix: every ability can be used and none is late.",

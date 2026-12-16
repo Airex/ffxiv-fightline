@@ -22,8 +22,9 @@ import { BuffTimeline, buffsAt, buildBuffTimeline, withoutOwnBuffs } from "./par
   weaponskills at the usual speed (a potion and one more), and a third is an error: it is left
   out, as is an action whose recast, status or gauge is missing. An ability may wait for its
   recast while it still fits. Nothing is random: critical and direct hits count at their average.
-  An ability alone between two weaponskills whose step says "Late weave" (`LATE_WEAVE`) is used
-  as late as the next weaponskill allows instead, over just as that one can start.
+  The last ability before a weaponskill, alone or the second of two, whose step says "Late weave"
+  (`LATE_WEAVE`) is used as late as that weaponskill allows instead, over just as it can start;
+  the ability before it in the gap is used early.
 
   The potion is the one action a loop may hold without being able to use it every time: its
   recast is longer than any loop. In a pass where it is not ready it is passed over, without an
@@ -317,8 +318,11 @@ export interface SimState {
   burstAt: number;
   /** The action used last was the log's (`RotationStep.log`): the next step of the log follows the log's times. */
   lastLog: boolean;
-  /** The action used last was a weaponskill or spell used after the pull: no ability has been woven since. */
-  afterGcd: boolean;
+  /**
+   * The weaponskill or spell used last was used after the pull: an ability now comes after one, with
+   * any abilities between, and not among those between the pull and the first.
+   */
+  gcdAfterPull: boolean;
   /**
    * The step to be played after the one being played, when it is a weaponskill or spell: what a
    * late weave (`LATE_WEAVE`) needs to know. `run` sets it before each step and clears it after;
@@ -395,8 +399,9 @@ export interface PlacedStep extends StepRef {
   wait: number;
   wasted: { resource: number; amount: number }[];
   /**
-   * An ability its step asks to weave late (`LATE_WEAVE`) that was used late in this pass: as late
-   * as the next weaponskill allowed. Absent when it was used early, the option off or passed over.
+   * An ability its step asks to weave late (`LATE_WEAVE`) that was used late in this pass, the last
+   * before the next weaponskill: as late as that one allowed. Absent when it was used early, the
+   * option off or passed over.
    */
   late?: boolean;
 }
@@ -459,7 +464,7 @@ export function newSim(cfg: SimConfig, log = false): Sim {
     procs: job.procs.map(() => 0),
     burstAt: -Infinity,
     lastLog: false,
-    afterGcd: false,
+    gcdAfterPull: false,
     nextGcd: null,
   };
   // what is up when the fight starts is drawn from the pull
@@ -1127,9 +1132,10 @@ function useAs(
       error = ready > ideal + EPS ? { code: "notReady", wait: ready - ideal } : { code: "noRoom" };
     } else if (rolling && s.weaves >= MAX_WEAVES) {
       error = { code: "noRoom" };
-    } else if (rolling && step.o?.[LATE_WEAVE] && !logged && !held && s.afterGcd && s.nextGcd) {
-      // Late weave: an ability alone between two weaponskills is used as late as the next one
-      // allows, over just as it can start; only where that leaves no error early use would not
+    } else if (rolling && step.o?.[LATE_WEAVE] && !logged && !held && s.gcdAfterPull && s.nextGcd) {
+      // Late weave: the last ability before a weaponskill, alone or after another, is used as late
+      // as that one allows, over just as it can start; only where that leaves no error early use
+      // would not
       const at = Math.max(start, gcdOpen - lock);
       const open = !action.needsTarget || downtimeEnd(cfg, at) <= at + EPS;
       if (open && at < cfg.fight - EPS && (weaveLate ?? lateFits(sim, action, step))) {
@@ -1425,8 +1431,10 @@ function useAs(
   // (an ability of the log is placed as one before the pull is: it takes no room from the abilities after it)
   s.weaves = action.gcd ? 0 : s.weaves + (logged ? 0 : 1);
   s.lastLog = logged;
-  // (what is used before the pull opens no gap: the abilities after the pull and before the first weaponskill are not alone)
-  s.afterGcd = action.gcd && !prepull;
+  // (what is used before the pull opens no gap: the abilities after the pull and before the first weaponskill are in none)
+  if (action.gcd) {
+    s.gcdAfterPull = !prepull;
+  }
   if (action.id === cfg.job.burst?.anchor) {
     s.burstAt = start;
   }

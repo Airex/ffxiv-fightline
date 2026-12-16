@@ -873,12 +873,13 @@ export const POSITIONAL = "positional";
 /**
  * The key of the step option "Late weave", which any ability of the opener or the loop has: on,
  * the ability is used as late as the next weaponskill or spell allows, so that it is over just as
- * that one can start, instead of as early as it can. It applies only to an ability that is alone
- * between two weaponskills or spells (the one before it used after the pull), that is not held to
- * a time of a log and is not the log's, and only where the global cooldown runs on with no
- * downtime ahead; elsewhere the option is passed over and the ability is used early. Off by
- * default, so only `true` is ever kept. The page sets it when the ability is dropped in the right
- * half of its gap on the track, and takes it away in the left half (`withLateWeave`).
+ * that one can start, instead of as early as it can. It applies only to the last ability before a
+ * weaponskill or spell, alone in its gap or the second of two (the weaponskill before them used
+ * after the pull), that is not held to a time of a log and is not the log's, and only where the
+ * global cooldown runs on with no downtime ahead; elsewhere the option is passed over and the
+ * ability is used early. The ability before it in the gap is used early. Off by default, so only
+ * `true` is ever kept. The page sets it when the ability is dropped last in the right half of its
+ * gap on the track, and takes it away in the left half (`withLateWeave`).
  */
 export const LATE_WEAVE = "late";
 

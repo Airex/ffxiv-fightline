@@ -217,21 +217,29 @@ describe("RotationTrackComponent", () => {
     expect(track.timeAt(x(7.5))).toBeCloseTo(7.5, 6);
   });
 
-  it("tells a drop in the right half of a gap between two GCDs, and puts the caret where it is woven late", () => {
+  it("places a drop in a gap between two GCDs by its zones, and leaves the caret before the next step", () => {
     const { track } = draw(exampleOf(job));
     const x = (time: number) => 132 + toX(track.scale, time);
-    // Hard Slash at 1.5 s, Syphon Strike at 4 s: the middle is 2.75 s
-    const late = track.dropAt(x(3.2), 200, 20, 20);
-    expect(late).toMatchObject({ part: "main", late: true });
-    expect(late.x).toBeCloseTo(toX(track.scale, 4 - track.result.cfg.lock), 6);
-    const early = track.dropAt(x(2.5), 200, 20, 20);
-    expect(early).toMatchObject({ part: "main", late: false });
-    // before the first GCD: never late
-    expect(track.dropAt(x(0.2), 200, 20, 20)).toMatchObject({ part: "main", late: false });
-    // an ability with a longer animation lock stands earlier, where it would land
-    const long = track.dropAt(x(3.2), 200, 20, 20, 1.6);
-    expect(long).toMatchObject({ part: "main", late: true });
-    expect(long.x).toBeCloseTo(toX(track.scale, 4 - 1.6), 6);
+    const half = track.scale.gcd / 2 / track.scale.pps;
+    // Hard Slash at 1.5 s, Living Shadow, Syphon Strike at 4 s: the gap runs between their icons' middles
+    const from = 1.5 + half;
+    const to = 4 + half;
+    const left = from + (to - from) * 0.3;
+    const right = from + (to - from) * 0.7;
+    expect(track.dropAt(x(left), 200, 20, 20)).toMatchObject({ part: "main", index: 2, wantsLate: false });
+    const behind = track.dropAt(x(right), 200, 20, 20);
+    // behind Living Shadow, the last before Syphon Strike, in the right half: a late weave is asked
+    expect(behind).toMatchObject({ part: "main", index: 3, wantsLate: true });
+    // where the ability lands is the page's to say, from the simulation: the track puts the caret
+    // before the step it goes in front of
+    expect(behind.x).toBeCloseTo(toX(track.scale, 4) - 3, 6);
+    expect(behind).not.toHaveProperty("late");
+    // Living Shadow dragged leaves the gap empty: its right half asks for a late weave
+    const shadow = { part: "main" as const, index: 2 };
+    expect(track.dropAt(x(right), 200, 20, 20, shadow)).toMatchObject({ part: "main", index: 3, wantsLate: true });
+    expect(track.dropAt(x(left), 200, 20, 20, shadow)).toMatchObject({ part: "main", index: 3, wantsLate: false });
+    // before the middle of the first GCD: by the steps' middles, never late
+    expect(track.dropAt(x(0.2), 200, 20, 20)).toMatchObject({ part: "main", wantsLate: false });
   });
 
   it("scrolls when a drag is near an edge, and to a time that is out of sight", () => {

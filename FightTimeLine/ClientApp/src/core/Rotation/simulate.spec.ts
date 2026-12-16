@@ -221,20 +221,40 @@ describe("rotation simulation", () => {
       expect(darkside(result).from).toBeCloseTo(result.placed[1].at, 6);
     });
 
-    it("passes over the option for an ability that is not alone in its gap", () => {
+    it("passes over the option for an ability that is not the last before the next weaponskill", () => {
       const first = rotationOf(job, [A.hardSlash, A.edge, A.rampart, A.syphon]);
       first.steps[1] = { a: A.edge, o: late };
       const result = play(first);
       expect(result.errors).toBe(0);
       expect(result.placed[1].at).toBeCloseTo(0.5, 6);
       expect(result.placed[1].late).toBeUndefined();
-      // the second of two: an ability was woven before it
-      const second = rotationOf(job, [A.hardSlash, A.rampart, A.edge, A.syphon]);
-      second.steps[2] = { a: A.edge, o: late };
-      const after = play(second);
-      expect(after.errors).toBe(0);
-      expect(after.placed[2].at).toBeCloseTo(1, 6);
-      expect(after.placed[2].late).toBeUndefined();
+      // the ability after it is used early too, right after it
+      expect(result.placed[2].at).toBeCloseTo(1, 6);
+      expect(result.placed[2].late).toBeUndefined();
+    });
+
+    it("uses the second of two abilities late, apart from the first, which stays early", () => {
+      const doc = rotationOf(job, [A.hardSlash, A.rampart, A.edge, A.syphon]);
+      doc.steps[2] = { a: A.edge, o: late };
+      const result = play(doc);
+      expect(result.errors).toBe(0);
+      expect(result.placed[1].at).toBeCloseTo(0.5, 6);
+      expect(result.placed[1].late).toBeUndefined();
+      // over just as Syphon Strike can start: at 2.5 s, less its own animation lock
+      const edge = result.placed[2];
+      expect(edge.late).toBe(true);
+      expect(edge.at).toBeCloseTo(2.5 - (job.byId.get(A.edge).lock || result.cfg.lock), 6);
+      expect(edge.at).toBeGreaterThan(result.placed[1].end + 0.1);
+      expect(edge.clip).toBe(0);
+      expect(named(result, "Syphon Strike").at).toBeCloseTo(2.5, 6);
+      expect(named(result, "Syphon Strike").clip).toBe(0);
+      expect(result.idle).toBe(0);
+      // a third ability is still one too many, late or not
+      const third = rotationOf(job, [A.hardSlash, A.rampart, A.reprisal, A.edge, A.syphon]);
+      third.steps[3] = { a: A.edge, o: late };
+      const crowded = play(third);
+      expect(crowded.placed[3].error).toEqual({ code: "noRoom" });
+      expect(crowded.placed[3].late).toBeUndefined();
     });
 
     it("passes over the option for a held step, before the pull, and before the first weaponskill", () => {

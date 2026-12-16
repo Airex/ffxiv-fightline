@@ -2,11 +2,12 @@ import { Subject } from "rxjs";
 import { speedForGcd } from "../../core/Rotation/formulas";
 import { loadRotationJob } from "../../core/Rotation/jobs";
 import { POTION, RotationDoc, RotationJob } from "../../core/Rotation/model";
+import * as simulation from "../../core/Rotation/simulate";
 import { simulate } from "../../core/Rotation/simulate";
 import { packRotation, ROTATIONS_KEY } from "../../core/Rotation/storage";
 import { DRK as A, exampleOf } from "../../core/Rotation/testing";
 import { CURRENT_KEY, RotationComponent } from "./rotation.component";
-import { clockTenths, VIEW_KEY } from "./rotation.view";
+import { clockTenths, dropIndex, gapDrop, toX, VIEW_KEY } from "./rotation.view";
 
 // the project has no @types/node: what the specs use of Node
 declare const __dirname: string;
@@ -41,6 +42,24 @@ const press = (x = 0, y = 0, button = 0) => ({ button, clientX: x, clientY: y, p
 const move = (x: number, y: number) => window.dispatchEvent(new MouseEvent("pointermove", { clientX: x, clientY: y }));
 const release = (target: EventTarget = window) => target.dispatchEvent(new MouseEvent("pointerup", { bubbles: true }));
 const ids = (doc: RotationDoc) => doc.steps.map((s) => s.a);
+
+/**
+ * A track for the page that finds drops after the pull as the real one does (`gapDrop`, else
+ * `dropIndex`), a point's x being its time in hundredths of a second; `seen` gets what the page
+ * says is dragged.
+ */
+function zonedTrack(page: RotationComponent, half: number, seen: unknown[] = []) {
+  return {
+    dropAt: (x: number, _y: number, steps: number, loopStart: number, dragged?: unknown) => {
+      seen.push(dragged);
+      const time = x / 100;
+      const target = gapDrop(page.result, time, steps, loopStart, half, dragged as any) ?? { ...dropIndex(page.result, time, steps, loopStart, half), wantsLate: false };
+      return { part: "main", ...target, x: 0 };
+    },
+    nudge: () => undefined,
+    reveal: () => undefined,
+  } as any;
+}
 
 describe("RotationComponent", () => {
   let job: RotationJob;
@@ -168,7 +187,7 @@ describe("RotationComponent", () => {
     page.barDown(press(10, 10), job.byId.get(A.rampart));
     move(60, 60);
     expect(page.drag.moved).toBe(true);
-    expect(page.drop).toBe(target);
+    expect(page.drop).toMatchObject({ part: "main", index: 2, intoLoop: false });
     release();
     expect(page.doc.steps[2].a).toBe(A.rampart);
     expect(page.selected).toEqual({ part: "main", index: 2 });
@@ -292,7 +311,7 @@ describe("RotationComponent", () => {
   it("weaves an ability alone between two GCDs late when it is dropped in the right half of its gap", async () => {
     const { page } = await opened();
     page.loadExample();
-    let target: any = { part: "main", index: 3, intoLoop: false, x: 0, late: true };
+    let target: any = { part: "main", index: 3, intoLoop: false, x: 0, wantsLate: true };
     page.track = { dropAt: () => target, nudge: () => undefined, reveal: () => undefined } as any;
     const drag = (index: number) => {
       page.stepDown({ event: press(5, 5), placed: page.result.placed.find((p) => p.part === "opener" && p.index === index) });
@@ -317,7 +336,7 @@ describe("RotationComponent", () => {
     expect(page.doc.steps[2].o).toEqual({ late: true });
 
     // back in the left half: early again
-    target = { ...target, late: false };
+    target = { ...target, wantsLate: false };
     drag(2);
     expect(page.doc.steps[2].o).toBeUndefined();
     expect(page.result.placed.find((p) => p.part === "opener" && p.index === 2).at).toBeCloseTo(early, 6);
@@ -329,20 +348,215 @@ describe("RotationComponent", () => {
 
     // Salted Earth shares its gap with Edge of Shadow: no late weave
     expect(page.doc.steps[7].a).toBe(A.saltedEarth);
-    target = { part: "main", index: 8, intoLoop: false, x: 0, late: true };
+    target = { part: "main", index: 8, intoLoop: false, x: 0, wantsLate: true };
     drag(7);
     expect(page.doc.steps[7].a).toBe(A.saltedEarth);
     expect(page.doc.steps[7].o).toBeUndefined();
 
     // from the bar into the right half of the empty gap between Syphon Strike and Souleater
     expect([page.doc.steps[3].a, page.doc.steps[4].a]).toEqual([A.syphon, A.souleater]);
-    target = { part: "main", index: 4, intoLoop: false, x: 0, late: true };
+    target = { part: "main", index: 4, intoLoop: false, x: 0, wantsLate: true };
     page.barDown(press(10, 10), job.byId.get(A.rampart));
     move(60, 60);
     release();
     expect(page.doc.steps[4]).toEqual({ a: A.rampart, o: { late: true } });
     expect(page.selectedPlaced.late).toBe(true);
     expect(page.result.errors).toBe(0);
+    page.ngOnDestroy();
+  });
+
+  it("stands the drop's caret where the dropped ability really lands, as the simulation plays it", async () => {
+    const { page } = await opened();
+    page.loadExample();
+    let target: any;
+    page.track = { dropAt: () => target, nudge: () => undefined, reveal: () => undefined } as any;
+    const opener = (index: number) => page.result.placed.find((p) => p.part === "opener" && p.pass === 0 && p.index === index);
+    /** Drags Rampart from the bar to the target and tells the caret before it is let go; the drop stays. */
+    const dropRampart = (to: object) => {
+      target = { part: "main", intoLoop: false, x: 0, ...to };
+      page.barDown(press(10, 10), job.byId.get(A.rampart));
+      move(60, 60);
+      const caret = page.drop;
+      release();
+      expect(page.doc.steps[page.selected.index].a).toBe(A.rampart);
+      return { caret, landed: page.selectedPlaced };
+    };
+
+    // the empty gap between Syphon Strike and Souleater; in its left half Rampart goes right after
+    // Syphon Strike, not before Souleater
+    expect([page.doc.steps[3].a, page.doc.steps[4].a]).toEqual([A.syphon, A.souleater]);
+    const syphon = opener(3);
+    const souleater = opener(4);
+    let { caret, landed } = dropRampart({ index: 4, wantsLate: false });
+    expect(landed.at).toBeCloseTo(syphon.end, 6);
+    expect(caret.x).toBeCloseTo(toX(page.scale, landed.at), 6);
+    expect(caret.x).toBeLessThan(toX(page.scale, souleater.at) - 10);
+    expect(caret).toMatchObject({ late: false, bad: false });
+    page.undo();
+
+    // in its right half Rampart is woven late: the caret stands there and says so
+    ({ caret, landed } = dropRampart({ index: 4, wantsLate: true }));
+    expect(landed.late).toBe(true);
+    expect(landed.at).toBeGreaterThan(syphon.end + 0.1);
+    expect(caret.x).toBeCloseTo(toX(page.scale, landed.at), 6);
+    expect(caret).toMatchObject({ late: true, bad: false });
+    page.undo();
+
+    // in front of Living Shadow, which then shares the gap: not the last before the GCD, so no late
+    // weave, asked or not, and the caret where Rampart is used, right after Hard Slash
+    expect(page.doc.steps[2].a).toBe(A.livingShadow);
+    ({ caret, landed } = dropRampart({ index: 2, wantsLate: true }));
+    expect(landed.late).toBeFalsy();
+    expect(landed.at).toBeCloseTo(opener(1).end, 6);
+    expect(caret.x).toBeCloseTo(toX(page.scale, landed.at), 6);
+    expect(caret).toMatchObject({ late: false, bad: false });
+    page.undo();
+
+    // Salted Earth and Edge of Shadow fill their gap: a third ability after them cannot be used
+    expect([page.doc.steps[7].a, page.doc.steps[8].a, job.byId.get(page.doc.steps[9].a).gcd]).toEqual([A.saltedEarth, A.edge, true]);
+    ({ caret, landed } = dropRampart({ index: 9, wantsLate: true }));
+    expect(landed.ok).toBe(false);
+    expect(caret).toMatchObject({ late: false, bad: true });
+    page.undo();
+
+    // a step dropped where it is, as it is, shows where it is
+    const shadow = opener(2);
+    target = { part: "main", index: 2, intoLoop: false, x: 0, wantsLate: false };
+    page.stepDown({ event: press(5, 5), placed: shadow });
+    move(80, 5);
+    expect(page.drop).toMatchObject({ x: toX(page.scale, shadow.at), late: false, bad: false });
+    release();
+    page.ngOnDestroy();
+  });
+
+  it("drops in front of a late ability in the left half of its gap and behind it in the right half", async () => {
+    const { page } = await opened();
+    page.loadExample();
+    const half = 0.4;
+    const seen: unknown[] = [];
+    page.track = zonedTrack(page, half, seen);
+    const opener = (index: number) => page.result.placed.find((p) => p.part === "opener" && p.pass === 0 && p.index === index);
+    // Living Shadow, alone between Hard Slash and Syphon Strike
+    expect(page.doc.steps[2].a).toBe(A.livingShadow);
+    const from = opener(1).at + half;
+    const to = opener(3).at + half;
+    const at = (share: number) => Math.round((from + (to - from) * share) * 100);
+
+    // dragged into the right half of its own gap: woven late
+    page.stepDown({ event: press(5, 5), placed: opener(2) });
+    move(at(0.7), 5);
+    expect(seen.pop()).toEqual({ part: "main", index: 2 });
+    release();
+    expect(page.doc.steps[2].o).toEqual({ late: true });
+    expect(opener(2).late).toBe(true);
+
+    /** Drags Rampart from the bar to a share of the gap; the caret before it is let go, and where it landed. */
+    const dropRampart = (share: number) => {
+      page.barDown(press(10, 10), job.byId.get(A.rampart));
+      move(at(share), 60);
+      expect(seen.pop()).toBeNull();
+      const caret = page.drop;
+      release();
+      return { caret, landed: page.selectedPlaced };
+    };
+    // all of the left half goes in front of Living Shadow, though it stands late, near Syphon Strike
+    for (const share of [0.1, 0.45]) {
+      const { caret, landed } = dropRampart(share);
+      expect(ids(page.doc).slice(1, 5)).toEqual([A.hardSlash, A.rampart, A.livingShadow, A.syphon]);
+      expect(caret.x).toBeCloseTo(toX(page.scale, landed.at), 6);
+      page.undo();
+    }
+    // and all of the right half behind it
+    for (const share of [0.55, 0.9]) {
+      const { caret, landed } = dropRampart(share);
+      expect(ids(page.doc).slice(1, 5)).toEqual([A.hardSlash, A.livingShadow, A.rampart, A.syphon]);
+      expect(caret.x).toBeCloseTo(toX(page.scale, landed.at), 6);
+      page.undo();
+    }
+    expect(page.doc.steps[2].o).toEqual({ late: true });
+
+    // Living Shadow dragged into the left half of its own gap: early again
+    page.stepDown({ event: press(5, 5), placed: opener(2) });
+    move(at(0.3), 5);
+    release();
+    expect(ids(page.doc).slice(1, 4)).toEqual([A.hardSlash, A.livingShadow, A.syphon]);
+    expect(page.doc.steps[2].o).toBeUndefined();
+    page.ngOnDestroy();
+  });
+
+  it("weaves a second ability late, apart from the first, when it is dropped behind it in the right half of the gap", async () => {
+    const { page } = await opened();
+    page.loadExample();
+    const half = 0.4;
+    page.track = zonedTrack(page, half);
+    const opener = (index: number) => page.result.placed.find((p) => p.part === "opener" && p.pass === 0 && p.index === index);
+    // Living Shadow, early and alone between Hard Slash and Syphon Strike
+    expect(page.doc.steps[2].a).toBe(A.livingShadow);
+    const shadowAt = opener(2).at;
+    expect(opener(2).late).toBeUndefined();
+    const from = opener(1).at + half;
+    const to = opener(3).at + half;
+    const at = (share: number) => Math.round((from + (to - from) * share) * 100);
+
+    // Rampart from the bar into the right half: behind it, woven late, the first still early
+    page.barDown(press(10, 10), job.byId.get(A.rampart));
+    move(at(0.75), 60);
+    const caret = page.drop as any;
+    release();
+    expect(ids(page.doc).slice(1, 5)).toEqual([A.hardSlash, A.livingShadow, A.rampart, A.syphon]);
+    expect(page.doc.steps[3]).toEqual({ a: A.rampart, o: { late: true } });
+    const rampart = opener(3);
+    expect(rampart.late).toBe(true);
+    expect(rampart.at).toBeCloseTo(opener(4).at - (job.byId.get(A.rampart).lock || page.result.cfg.lock), 6);
+    expect(opener(2).at).toBeCloseTo(shadowAt, 6);
+    expect(opener(2).late).toBeUndefined();
+    expect(page.result.errors).toBe(0);
+    expect(caret).toMatchObject({ late: true, bad: false });
+    expect(caret.x).toBeCloseTo(toX(page.scale, rampart.at), 6);
+
+    // Rampart dragged into the left half of the gap: in front of Living Shadow, both early, back to back
+    page.stepDown({ event: press(5, 5), placed: rampart });
+    move(at(0.25), 5);
+    expect(page.drop).toMatchObject({ late: false, bad: false });
+    release();
+    expect(ids(page.doc).slice(1, 5)).toEqual([A.hardSlash, A.rampart, A.livingShadow, A.syphon]);
+    expect(page.doc.steps[2]).toEqual({ a: A.rampart });
+    expect(opener(2).late).toBeUndefined();
+    expect(opener(3).late).toBeUndefined();
+    expect(opener(3).at).toBeCloseTo(opener(2).end, 6);
+    page.ngOnDestroy();
+  });
+
+  it("plays a drop again only when its target changes, not on every move of the pointer", async () => {
+    const { page } = await opened();
+    page.loadExample();
+    let target: any = { part: "main", index: 4, intoLoop: false, x: 0, wantsLate: false };
+    page.track = { dropAt: () => target, nudge: () => undefined, reveal: () => undefined } as any;
+    const played = jest.spyOn(simulation, "simulate");
+    try {
+      page.barDown(press(10, 10), job.byId.get(A.rampart));
+      move(60, 60);
+      move(61, 60);
+      move(64, 61);
+      expect(played).toHaveBeenCalledTimes(1);
+      // the right half of the same gap is another target
+      target = { ...target, wantsLate: true };
+      move(70, 60);
+      move(72, 60);
+      expect(played).toHaveBeenCalledTimes(2);
+      // and back to the left half
+      target = { ...target, wantsLate: false };
+      move(60, 60);
+      expect(played).toHaveBeenCalledTimes(3);
+      // before the pull: no preview
+      target = { part: "prepull", at: -1, x: 0 };
+      move(5, 60);
+      expect(played).toHaveBeenCalledTimes(3);
+      window.dispatchEvent(new MouseEvent("pointercancel"));
+      expect(page.drag).toBeNull();
+    } finally {
+      played.mockRestore();
+    }
     page.ngOnDestroy();
   });
 

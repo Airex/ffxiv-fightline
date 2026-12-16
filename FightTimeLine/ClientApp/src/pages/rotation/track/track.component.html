@@ -97,7 +97,7 @@
         }
 
         @if (drop; as target) {
-          <span class="rt-caret" [style.left.px]="target.x">
+          <span class="rt-caret" [style.left.px]="target.x" [class.bad]="target.part === 'main' && target.bad">
             @if (target.part === 'prepull') {
               <span class="rt-caret-time">{{ target.at }}</span>
             } @else if (target.late) {

@@ -151,20 +151,29 @@ export function setStepOption(doc: RotationDoc, pick: StepPick, key: string, val
 }
 
 /**
- * The step at `index` of the opener and loop is the only ability between two GCDs: the step before
- * it and the step after it are GCDs. After the loop's last step comes its first again; after the
- * last step of an opener without a loop comes nothing.
+ * The step at `index` of the opener and loop is the last ability before a GCD, in a gap between two:
+ * the step after it is a GCD, and before it, past any other abilities, comes a GCD of the opener
+ * and loop (not the start of the steps). After the loop's last step comes its first again; after
+ * the last step of an opener without a loop comes nothing.
  */
-export function aloneBetweenGcds(doc: RotationDoc, job: RotationJob, index: number): boolean {
+export function lastBeforeGcd(doc: RotationDoc, job: RotationJob, index: number): boolean {
   const gcd = (step: RotationStep | undefined) => !!step && !!job.byId.get(step.a)?.gcd;
   const next = index + 1 < doc.steps.length ? index + 1 : doc.loopStart < doc.steps.length ? doc.loopStart : -1;
-  return index > 0 && gcd(doc.steps[index - 1]) && next >= 0 && next !== index && gcd(doc.steps[next]);
+  if (next < 0 || next === index || !gcd(doc.steps[next])) {
+    return false;
+  }
+  let before = index - 1;
+  while (before >= 0 && !gcd(doc.steps[before])) {
+    before--;
+  }
+  return before >= 0;
 }
 
 /**
  * The ability at `index` of the opener and loop woven late (`LATE_WEAVE`) when `late` is asked
- * and it is the only ability between two GCDs, without a hold and not the log's; else without the
- * option, so no flag is left that would not apply. A GCD, or a step already so, is left as it is.
+ * and it is the last ability before a GCD (`lastBeforeGcd`: alone in its gap or the second of two),
+ * without a hold and not the log's; else without the option, so no flag is left that would not
+ * apply. A GCD, or a step already so, is left as it is, and so are the other abilities of the gap.
  */
 export function withLateWeave(doc: RotationDoc, job: RotationJob, index: number, late: boolean): RotationDoc {
   const step = doc.steps[index];
@@ -172,8 +181,51 @@ export function withLateWeave(doc: RotationDoc, job: RotationJob, index: number,
   if (!action || action.gcd) {
     return doc;
   }
-  const value = late && step.t === undefined && !step.log && aloneBetweenGcds(doc, job, index);
+  const value = late && step.t === undefined && !step.log && lastBeforeGcd(doc, job, index);
   return (step.o?.[LATE_WEAVE] === true) === value ? doc : setStepOption(doc, { part: "main", index }, LATE_WEAVE, value, !value);
+}
+
+/**
+ * Where a dragged action goes: before the pull at a time, or in front of the step at `index` of
+ * the opener and loop (`intoLoop` as for `insertStep`). `wantsLate`: dropped in the right half of
+ * the gap between two GCDs, which asks for a late weave (`withLateWeave`).
+ */
+export type StepDrop = { part: "prepull"; at: number } | { part: "main"; index: number; intoLoop: boolean; wantsLate?: boolean };
+
+/**
+ * The rotation after a drop of an action from the bar (`action`), or of a step of the rotation
+ * (`from`), and the step it became, to select. A step of the opener and loop moved after the
+ * pull goes where it is dropped, the ones after it closing up; one before the pull keeps its
+ * options. After the pull the last ability before a GCD is woven late when the drop asks for it,
+ * early when not: with the move, one step to undo. A drop the rotation does not take (it is full)
+ * gives the same rotation.
+ */
+export function dropOnto(
+  doc: RotationDoc, job: RotationJob | null | undefined, from: "bar" | StepPick, action: { id: number } | null, drop: StepDrop,
+): { doc: RotationDoc; select: StepPick } {
+  const step: RotationStep = from === "bar" ? { a: action.id } : from.part === "prepull" ? { a: doc.prepull[from.index].a, o: doc.prepull[from.index].o } : doc.steps[from.index];
+  if (drop.part === "prepull") {
+    if (from !== "bar" && from.part === "prepull") {
+      return { doc: setPrepullTime(doc, from.index, drop.at), select: from };
+    }
+    const base = from === "bar" ? doc : removeStep(doc, from.index);
+    return { doc: addPrepull(base, step, drop.at), select: { part: "prepull", index: base.prepull.length } };
+  }
+  let next: RotationDoc;
+  let index = drop.index;
+  if (from === "bar") {
+    next = insertStep(doc, drop.index, step, drop.intoLoop);
+  } else if (from.part === "prepull") {
+    const { o, ...plain } = step;
+    next = insertStep(removePrepull(doc, from.index), drop.index, o ? { ...plain, o } : plain, drop.intoLoop);
+  } else {
+    index = drop.index > from.index ? drop.index - 1 : drop.index;
+    next = moveStep(doc, from.index, drop.index, drop.intoLoop);
+  }
+  if (next !== doc && job) {
+    next = withLateWeave(next, job, index, !!drop.wantsLate);
+  }
+  return { doc: next, select: { part: "main", index } };
 }
 
 export type RotationPart = "prepull" | "opener" | "loop" | "all";
