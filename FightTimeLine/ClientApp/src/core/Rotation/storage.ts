@@ -1,3 +1,4 @@
+import { cleanGear } from "../GearSet";
 import { defaultSettings, LATE_WEAVE, PrepullStep, RotationDoc, RotationJob, RotationSettings, RotationStats, RotationStep } from "./model";
 import { cleanCustomBuff, isCustom, partyBuff } from "./partyBuffs";
 import { isObject, MAX_NAME, numberOr } from "./library";
@@ -77,6 +78,7 @@ export function cleanSettings(raw: unknown, job: RotationJob): RotationSettings 
       stats[key] = Math.round(numberOr(raw.stats[key], stats[key], 0, 99999));
     }
   }
+  const gear = cleanGear(raw.gear);
   const fight = numberOr(raw.fight, base.fight, MIN_FIGHT, MAX_FIGHT);
   const potion = job.potions.some((p) => p.id === raw.potion) ? (raw.potion as number) : base.potion;
   const party = (Array.isArray(raw.party) ? raw.party : [])
@@ -103,6 +105,7 @@ export function cleanSettings(raw: unknown, job: RotationJob): RotationSettings 
   return {
     fight,
     stats,
+    ...(gear ? { gear } : {}),
     partyBonus: typeof raw.partyBonus === "boolean" ? raw.partyBonus : base.partyBonus,
     lock: numberOr(raw.lock, base.lock, 0.3, 1.5),
     targets: Math.round(numberOr(raw.targets, base.targets, 1, 20)),
@@ -303,6 +306,11 @@ export function packRotation(doc: RotationDoc, job: RotationJob): string {
     if (JSON.stringify(doc.settings[key]) !== JSON.stringify(defaults[key])) {
       (settings as Record<string, unknown>)[key] = doc.settings[key];
     }
+  }
+  // no default has a gear set: it is written when there is one
+  const gear = cleanGear(doc.settings.gear);
+  if (gear) {
+    settings.gear = gear;
   }
   const holds = packHolds(doc.steps);
   const logRuns = packLogRuns(doc.steps);

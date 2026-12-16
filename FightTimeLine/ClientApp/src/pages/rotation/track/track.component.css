@@ -509,6 +509,13 @@
   z-index: 7;
 }
 
+/* the dropped step could not be used where it lands */
+.rt-caret.bad,
+.rt-caret.bad .rt-caret-time {
+  background: var(--bad);
+  color: #fff;
+}
+
 .rt-caret-time {
   background: var(--tl-accent);
   border-radius: 3px;

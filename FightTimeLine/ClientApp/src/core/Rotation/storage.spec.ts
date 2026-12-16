@@ -34,6 +34,20 @@ describe("rotation storage", () => {
       expect(back.steps[ability].o).toEqual({ late: true });
     });
 
+    it("carries the gear set the stats came from", () => {
+      const doc = exampleOf(job);
+      doc.settings = { ...doc.settings, gear: { page: "bis|drk|current", set: 2, name: "2.50 — 開幕", edited: true } };
+      expect(unpackRotation(packRotation(doc, job), job)).toEqual(doc);
+    });
+
+    it("is the same text as before there were gear sets, for a rotation without one", () => {
+      const doc = exampleOf(job);
+      doc.settings = { ...doc.settings, targets: 2, stats: { ...doc.settings.stats, speed: 500 } };
+      expect(packRotation(doc, job)).toBe(
+        "eyJ2IjoxLCJqIjoiRFJLIiwidCI6WzE2NDcwLDM2MTcsMTY0NzIsMzYyMywzNjMyLDczOTAsMzY5MzIsMzYzOSwzNjkyOCwyNTc1NywzNjkyOSwzNjQzLDM2OTMwLDczOTIsMjU3NTUsNzM5MywzNjI0LC0xXSwicyI6IkFCQ0RFRkdIQUlKQUtMQU1KQU5PIiwibCI6MjAsInAiOltbMTUsLTMwMF0sWzE2LC0xMDBdLFsxNywtMzBdXSwieCI6eyJzdGF0cyI6eyJ3ZWFwb25EYW1hZ2UiOjE1OCwibWFpblN0YXQiOjY0NzAsImRldGVybWluYXRpb24iOjIwODAsImNyaXRpY2FsSGl0IjozMTUwLCJkaXJlY3RIaXQiOjQyMCwic3BlZWQiOjUwMCwidGVuYWNpdHkiOjEwMTV9LCJ0YXJnZXRzIjoyfX0"
+      );
+    });
+
     it("is short: settings at their default are left out", () => {
       const text = packRotation(exampleOf(job), job);
       expect(text.length).toBeLessThan(320);
@@ -220,6 +234,14 @@ describe("rotation storage", () => {
         { buff: "SCH.chain", first: 7, delays: [0, 12.3, 0, 0, 600] },
         { buff: "custom:1", first: 30, custom: { name: "<b>Trick</b>", duration: 15, every: 60, damage: 0.1, critical: 1, directHit: 0 } },
       ]);
+    });
+
+    it("keeps a gear set, and nothing that is not one", () => {
+      const gear = { page: "bis|drk|current", set: 2, name: "2.50" };
+      expect(cleanSettings({ gear: { ...gear, more: 1 } }, job).gear).toEqual(gear);
+      for (const raw of [undefined, null, "x", { ...gear, page: "javascript:alert(1)" }, { ...gear, set: -1 }]) {
+        expect("gear" in cleanSettings({ gear: raw }, job)).toBe(false);
+      }
     });
 
     it("takes a buff once", () => {

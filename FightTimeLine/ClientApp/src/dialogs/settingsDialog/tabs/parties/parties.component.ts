@@ -1,7 +1,9 @@
 import { Component, ElementRef, Input, OnInit, ChangeDetectionStrategy } from "@angular/core";
 import { TranslateService, TranslatePipe } from "@ngx-translate/core";
 import { marker } from "@biesbjerg/ngx-translate-extract-marker";
-import { IJob, IJobStats, SupportedLanguages } from "../../../../core/Models";
+import { GearPickerComponent, hpLine, PickedGear } from "../../../../components/gearPicker/gearPicker.component";
+import { editedGear, planStatsOf } from "../../../../core/GearSet";
+import { IJob, SupportedLanguages } from "../../../../core/Models";
 import {
   createMember,
   createParty,
@@ -14,7 +16,7 @@ import {
   uniquePartyName,
 } from "../../../../core/Parties";
 import { defaultStats } from "../../../../Jobs/FFXIV/defaults";
-import { StatField, statGroups } from "../../../character-dialog/character.model";
+import { StatField, statGroups, StatKey } from "../../../character-dialog/character.model";
 import { NzSpaceCompactItemDirective } from "ng-zorro-antd/space";
 import { NzButtonComponent } from "ng-zorro-antd/button";
 import { NzWaveDirective } from "ng-zorro-antd/core/wave";
@@ -48,6 +50,7 @@ export interface JobOption {
     styleUrls: ["../settings-section.css", "./parties.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
     imports: [AmountInputComponent, 
+        GearPickerComponent,
         NzSpaceCompactItemDirective,
         NzButtonComponent,
         NzWaveDirective,
@@ -76,6 +79,7 @@ export class SettingsDialogPartiesTabComponent implements OnInit {
   editing: string | null = null;
   newName = "";
   newJob: string | null = null;
+  readonly gearLine = hpLine;
   private readonly fieldsByJob = new Map<string, StatField[]>();
 
   constructor(private translate: TranslateService, private element: ElementRef<HTMLElement>) {}
@@ -209,15 +213,18 @@ export class SettingsDialogPartiesTabComponent implements OnInit {
   }
 
   /** What an empty field stands for: the role's value when the member is added to a plan. */
-  placeholder(job: string, key: keyof IJobStats): string {
+  placeholder(job: string, key: StatKey): string {
     const option = this.option(job);
     const value = option ? defaultStats(option.job)[key] : undefined;
     return value === undefined ? this.translate.instant(marker("dialog.character.notSet")) : String(value);
   }
 
-  /** A changed stat is the member's own from now on. */
-  setStat(entry: MemberJob, key: keyof IJobStats, value: number | string | null): void {
+  /** A changed stat is the member's own from now on, and no longer what a gear set gave. */
+  setStat(entry: MemberJob, key: StatKey, value: number | string | null): void {
     const number = typeof value === "number" && Number.isFinite(value) ? Math.max(0, Math.floor(value)) : null;
+    if (entry.stats.gear && number !== (entry.stats[key] ?? null)) {
+      entry.stats.gear = editedGear(entry.stats.gear);
+    }
     if (number === null) {
       delete entry.stats[key];
     } else {
@@ -225,6 +232,16 @@ export class SettingsDialogPartiesTabComponent implements OnInit {
     }
     entry.source = "manual";
     entry.updatedAt = Date.now();
+  }
+
+  /** Takes a gear set's stats for a job of the member. */
+  setGear(entry: MemberJob, job: string, { set, source }: PickedGear): void {
+    const option = this.option(job);
+    if (option) {
+      entry.stats = { ...planStatsOf(set, option.job.role, entry.stats), gear: source };
+      entry.source = "manual";
+      entry.updatedAt = Date.now();
+    }
   }
 
   option(job: string): JobOption | undefined {

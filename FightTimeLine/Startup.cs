@@ -6,6 +6,7 @@ using FightTimeLine.Contracts;
 using FightTimeLine.DataLayer;
 using FightTimeLine.FFLogs;
 using FightTimeLine.Hubs;
+using FightTimeLine.XivGear;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.DataProtection;
@@ -73,6 +74,9 @@ namespace FightTimeLine
                services.AddSingleton<FFLogsUserLimiter>();
                services.AddHttpClient<FFLogsApi>(client => client.Timeout = TimeSpan.FromSeconds(60));
                services.AddHttpClient(FFLogsAppToken.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(30));
+
+               // the gear sets of xivgear.app: asked for by the server, never by the browser
+               services.AddXivGear();
 
                // the keys that encrypt the cookies, in the database: shared by every instance and
                // kept across restarts, so a deploy does not disconnect everyone from FFLogs

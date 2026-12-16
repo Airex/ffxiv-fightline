@@ -1,5 +1,9 @@
+import { TestBed } from "@angular/core/testing";
+import { provideTranslateService } from "@ngx-translate/core";
+import type { GearSet, GearSource } from "../../../core/GearSet";
 import { loadRotationJob } from "../../../core/Rotation/jobs";
 import { defaultSettings, RotationJob, RotationSettings } from "../../../core/Rotation/model";
+import { XivGearService } from "../../../services/XivGearService";
 import { RotationSettingsComponent, switched } from "./settings.component";
 
 describe("RotationSettingsComponent", () => {
@@ -47,6 +51,71 @@ describe("RotationSettingsComponent", () => {
     expect(component.gcd).toBe("2.45");
     component.setStat("criticalHit", input(-5));
     expect(component.settings.stats.criticalHit).toBe(0);
+  });
+
+  describe("gear sets", () => {
+    const source: GearSource = { page: "bis|drk|current", set: 1, name: "2.46" };
+    const set: GearSet = {
+      index: 1, name: "2.46", job: "DRK", level: 100,
+      stats: { weaponDamage: 158, mainStat: 6472, determination: 2567, criticalHit: 3344, directHit: 1234, skillSpeed: 700, spellSpeed: 420, tenacity: 900, hp: 309782 },
+    };
+
+    it("takes the stats of a set and where they came from as one change", () => {
+      const { component, emitted } = panel();
+      component.setGear({ set, source });
+      expect(emitted).toEqual([
+        { stats: { weaponDamage: 158, mainStat: 6472, determination: 2567, criticalHit: 3344, directHit: 1234, speed: 700, tenacity: 900 }, gear: source },
+      ]);
+      // the same set again, as Refresh gives it, is no change to undo
+      component.setGear({ set, source: { ...source } });
+      expect(emitted.length).toBe(1);
+    });
+
+    it("marks the set as changed once a stat is another one", () => {
+      const { component, emitted } = panel({ gear: source });
+      component.setStat("speed", input(component.settings.stats.speed));
+      expect("gear" in emitted[0]).toBe(false);
+      component.setStat("speed", input(837));
+      expect(emitted[1]).toEqual({ stats: { ...job.def.defaultStats, speed: 837 }, gear: { ...source, edited: true } });
+      expect(source.edited).toBeUndefined();
+      // Refresh takes the mark away
+      component.setGear({ set, source });
+      expect(component.settings.gear).toEqual(source);
+    });
+
+    it("adds no gear set to stats typed by hand", () => {
+      const { component, emitted } = panel();
+      component.setStat("speed", input(837));
+      expect("gear" in emitted[0]).toBe(false);
+    });
+
+    it("shows the global cooldown of a set in the list", () => {
+      expect(panel().component.gearLine(set, "en")).toEqual({ key: "rotation.settings.gcd", params: { seconds: "2.46" } });
+    });
+
+    it("has the picker at the top of the stats, for level 100 and without the party bonus", async () => {
+      const sheet = jest.fn(async () => ({ page: source.page, name: "", sets: [set, { ...set, index: 2, level: 90 }] }));
+      TestBed.configureTestingModule({
+        imports: [RotationSettingsComponent],
+        providers: [provideTranslateService(), { provide: XivGearService, useValue: { sheet } }],
+      });
+      const fixture = TestBed.createComponent(RotationSettingsComponent);
+      const inputs = { job, settings: defaultSettings(job), lang: "en", partyJobs: [], buffName: () => ({ name: undefined }) };
+      Object.entries(inputs).forEach(([key, value]) => fixture.componentRef.setInput(key, value));
+      const emitted: Partial<RotationSettings>[] = [];
+      fixture.componentInstance.changed.subscribe((c) => emitted.push(c));
+      fixture.autoDetectChanges();
+      const root: HTMLElement = fixture.nativeElement;
+      expect(root.querySelector("#rs-stats").nextElementSibling.tagName).toBe("GEAR-PICKER");
+
+      root.querySelector<HTMLElement>(".gp-toggle").click();
+      root.querySelector<HTMLElement>(".gp-bis").click();
+      await new Promise((resolve) => setTimeout(resolve, 1));
+
+      expect(sheet).toHaveBeenCalledWith("bis|drk|current", false);
+      // the set of level 90 does not count: there is one to take
+      expect(emitted.map((c) => c.gear)).toEqual([source]);
+    });
   });
 
   it("switches the party bonus and picks the potion", () => {

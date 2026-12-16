@@ -1,0 +1,54 @@
+<!-- Enter on a button or in the field is the picker's own: a dialog around it would save -->
+<div class="gp" (keydown.enter)="$event.stopPropagation()">
+  <div class="gp-row">
+    @if (gear; as g) {
+      <span class="gp-source">
+        <a class="gp-name" [href]="url" target="_blank" rel="noopener noreferrer" [attr.title]="'gear.openLink' | translate">{{ nameOf(g.name, g.set) }}</a>
+        <span class="gp-soft">xivgear.app</span>
+        @if (g.edited) {
+          <span class="gp-soft gp-changed" [attr.title]="'gear.changedHint' | translate">{{ "gear.changed" | translate }}</span>
+        }
+      </span>
+      <button type="button" class="gp-button gp-refresh" [attr.title]="'gear.refreshHint' | translate" (click)="refresh()">{{ "gear.refresh" | translate }}</button>
+    }
+    <button type="button" class="gp-button gp-toggle" [attr.aria-expanded]="open" (click)="toggle()">
+      {{ (gear ? "gear.another" : "gear.open") | translate }}
+    </button>
+  </div>
+
+  @if (open) {
+    <div class="gp-chooser">
+      <label class="gp-label" [for]="inputId">{{ "gear.link" | translate }}</label>
+      <div class="gp-row">
+        <input type="text" class="gp-input" [id]="inputId" autocomplete="off" spellcheck="false" placeholder="https://xivgear.app/?page=…"
+          [value]="text" (input)="text = $any($event.target).value" (keydown.enter)="onEnter($event)" (paste)="onPaste($event)" />
+        <button type="button" class="gp-button gp-load" (click)="loadLink()">{{ "gear.load" | translate }}</button>
+        <button type="button" class="gp-button gp-bis" (click)="loadBis()">{{ "gear.bis" | translate }}</button>
+      </div>
+    </div>
+  }
+
+  <div role="status">
+    @if (message; as m) {
+      <p class="gp-message">{{ m.key | translate: m.params }}</p>
+    }
+  </div>
+
+  @if (open && rows) {
+    <ul class="gp-sets" customScroll [attr.aria-label]="'gear.sets' | translate">
+      @for (r of rows; track r.set.index) {
+        <li>
+          <button type="button" class="gp-set" [disabled]="r.disabled" (click)="pick(r.set)">
+            <span class="gp-set-name">{{ nameOf(r.set.name, r.set.index) }}</span>
+            <span class="gp-soft">
+              @if (r.level !== null) {
+                {{ "gear.level" | translate: { level: r.level } }} ·
+              }
+              {{ r.line.key | translate: r.line.params }}
+            </span>
+          </button>
+        </li>
+      }
+    </ul>
+  }
+</div>

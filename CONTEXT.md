@@ -50,6 +50,8 @@ translations say the same thing. When you write UI text, help or a translation, 
 | The drink that raises the main stat for 30 s | **potion** | `POTION`, `RawPotion`; the plan's ability is "Medicine" | tincture, pot |
 | A buff another player gives that raises damage, or one the user defines, on the rotation's track | **party buff**; one the user defines is **a buff of your own** | `PartyBuffSetting`, `CustomBuff`, `PARTY_BUFFS` | raid buff (in UI text), aura |
 | The 5% main stat of a full party | **party bonus** | `partyBonus` | — |
+| A set of gear with its stats, food counted in, from xivgear.app, which a player's stats can be taken from; a list of them there is a **sheet** | **gear set** (or **set** where it is clear) | `GearSource` (which one), `GearSet` (with its stats), `GearPickerComponent` | build, loadout |
+| The gear set the community takes for the best of a job now | **best in slot** (**BiS**) | `bisPage` | optimal gear, meta set |
 | The time an ability keeps the next one from starting | **animation lock** | `lock` | — |
 | A step's time from an FFLogs log: the step waits until then, and plays as early as it can once the hold is released | **hold**; the step is **held**, **Release hold** takes it away | `RotationStep.t`, `releaseHold`, `releaseHolds` | lock (the animation lock), pin (the pin is how the track shows a hold), delay |
 | Making an existing rotation better by small changes, and writing the rest of one | **Improve**, **Fill**, both under **Optimize** | `improve`, `fill` (`optimize.ts`) | solver, auto-rotation, auto-plan (auto-plan adds defensives to a plan) |
@@ -89,6 +91,7 @@ The translations of the main words as the UI uses them. Use these in help pages 
 | potion | Arznei | Médicament | 薬品 | 药品 |
 | party buff / a buff of your own | Gruppen-Buff / ein eigener Buff | Buff de groupe / un buff à vous | パーティーのバフ / 自分で決めるバフ | 小队增伤 / 自定义增益 |
 | weaponskill / spell / oGCD ability | Waffenfertigkeit / Zauber / Fähigkeit (oGCD) | Technique d'arme / Sort / Capacité (oGCD) | ウェポンスキル / 魔法 / アビリティ (oGCD) | 战技 / 魔法 / 能力技 |
+| gear set / best in slot (BiS) | Ausrüstungsset / BiS | Set d'équipement / BiS | 装備セット / 最終装備（BiS） | 配装 / 毕业装（BiS） |
 | animation lock | Animationssperre | Blocage d'animation | アニメーションロック | 动画锁 |
 | Improve / Fill / Optimize | Verbessern / Auffüllen / Optimieren | Améliorer / Remplir / Optimiser | 改善 / 自動入力 / 最適化 | 改进 / 填充 / 优化 |
 | hold / Release hold | Haltezeit / Haltezeit lösen | maintien / Lever le maintien | ホールド / ホールドを解除 | 定时 / 解除定时 |

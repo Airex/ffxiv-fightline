@@ -5,7 +5,7 @@ import { simulate } from "../../core/Rotation/simulate";
 import { DRK as A, exampleOf, rotationOf } from "../../core/Rotation/testing";
 import { defOf, partyBuff } from "../../core/Rotation/partyBuffs";
 import {
-  burstBands, clock, clockTenths, damageBars, DEFAULT_VIEW, downtimeBands, dropIndex, effectParts, lateSlot, errorText, gaugeCharts, makeScale, partyLanes, readView, seconds,
+  burstBands, clock, clockTenths, damageBars, DEFAULT_VIEW, downtimeBands, dropIndex, effectParts, errorText, gapDrop, gaugeCharts, makeScale, partyLanes, readView, seconds,
   shownEnd, statusLanes, StepBox, stepBoxes, ticks, toTime, toX, valueAt, warningsOf, wastedToTell,
 } from "./rotation.view";
 
@@ -203,39 +203,69 @@ describe("rotation page view model", () => {
     expect(dropIndex(open, 9, 1, 1, half)).toEqual({ index: 1, intoLoop: false });
   });
 
-  it("finds where a dropped ability is woven late: the right half of the gap between two GCDs", () => {
-    const doc = rotationOf(job, [A.hardSlash, A.edge, A.syphon, A.souleater, A.hardSlash, A.syphon], 3);
-    doc.settings.fight = 30;
-    const result = simulate(job, doc);
+  describe("a drop in the gap between two GCDs", () => {
     const half = 0.4;
-    const slot = (time: number) => lateSlot(result, time, dropIndex(result, time, 6, 3, half).index);
-    // Hard Slash at 0, Syphon Strike at 2.5: the middle is 1.25
-    expect(slot(1.3)).toBeCloseTo(2.5 - result.cfg.lock, 6);
-    expect(slot(2.2)).toBeCloseTo(2.5 - result.cfg.lock, 6);
-    expect(slot(1.2)).toBeNull();
-    expect(slot(0.6)).toBeNull();
-    // the gap between Syphon Strike and Souleater, which has no ability
-    expect(slot(3.9)).toBeCloseTo(5 - result.cfg.lock, 6);
-    expect(slot(3.6)).toBeNull();
-    // just past a GCD, a drop still goes in before it (dropIndex): late in the gap before it
-    expect(dropIndex(result, 2.6, 6, 3, half).index).toBe(2);
-    expect(slot(2.6)).toBeCloseTo(2.5 - result.cfg.lock, 6);
-    // before the first GCD, after the last one of the first pass, before the pull: never
-    expect(lateSlot(result, 0.1, 0)).toBeNull();
-    expect(lateSlot(result, 13, 6)).toBeNull();
-    expect(lateSlot(result, -1, 1)).toBeNull();
-    // a rotation of one GCD has no gap
-    const one = simulate(job, rotationOf(job, [A.hardSlash]));
-    expect(lateSlot(one, 2, 1)).toBeNull();
+    const placedAt = (result: ReturnType<typeof simulate>, index: number) => result.placed.find((p) => p.part !== "prepull" && p.pass === 0 && p.index === index);
 
-    // the ability's own animation lock: 0.8 s before Souleater at 5 s; none or 0 is the rotation's
-    expect(lateSlot(result, 3.9, 3, 0.8)).toBeCloseTo(4.2, 6);
-    expect(lateSlot(result, 3.9, 3, 0)).toBeCloseTo(5 - result.cfg.lock, 6);
-    // a lock longer than the gap: where the GCD before lets it start, the early place
-    const syphon = result.placed.find((p) => p.part !== "prepull" && p.pass === 0 && p.index === 2);
-    expect(syphon.action.id).toBe(A.syphon);
-    expect(lateSlot(result, 3.9, 3, 3)).toBeCloseTo(syphon.end, 6);
-    expect(syphon.end).toBeGreaterThan(5 - 3);
+    it("in an empty gap asks for a late weave in its right half, from the middle of one icon to the middle of the next", () => {
+      // Hard Slash at 0, Edge of Shadow, Syphon Strike at 2.5, nothing, Souleater at 5
+      const doc = rotationOf(job, [A.hardSlash, A.edge, A.syphon, A.souleater]);
+      const result = simulate(job, doc);
+      expect(placedAt(result, 3).at).toBeCloseTo(5, 6);
+      // the gap runs from 2.9 to 5.4: its middle is 4.15
+      expect(gapDrop(result, 3.0, 4, 4, half)).toEqual({ index: 3, intoLoop: false, wantsLate: false });
+      expect(gapDrop(result, 4.1, 4, 4, half)).toEqual({ index: 3, intoLoop: false, wantsLate: false });
+      expect(gapDrop(result, 4.2, 4, 4, half)).toEqual({ index: 3, intoLoop: false, wantsLate: true });
+      // over the left half of Souleater's icon still
+      expect(gapDrop(result, 5.3, 4, 4, half)).toEqual({ index: 3, intoLoop: false, wantsLate: true });
+      // the loop starting at Souleater: over its icon the drop joins the loop, as by `dropIndex`
+      const looped = simulate(job, rotationOf(job, [A.hardSlash, A.edge, A.syphon, A.souleater, A.hardSlash], 3));
+      expect(gapDrop(looped, 4.2, 5, 3, half)).toMatchObject({ index: 3, intoLoop: false });
+      expect(gapDrop(looped, 4.7, 5, 3, half)).toMatchObject({ index: 3, intoLoop: true });
+    });
+
+    it("with one ability: its left half in front of it, its right half behind it and late, woven early or late", () => {
+      const doc = rotationOf(job, [A.hardSlash, A.edge, A.syphon]);
+      const early = simulate(job, doc);
+      // early Edge of Shadow stands near Hard Slash: by its middle, 1.2 would already be behind it
+      expect(placedAt(early, 1).at).toBeLessThan(1);
+      expect(gapDrop(early, 1.2, 3, 3, half)).toEqual({ index: 1, intoLoop: false, wantsLate: false });
+      expect(gapDrop(early, 1.7, 3, 3, half)).toEqual({ index: 2, intoLoop: false, wantsLate: true });
+
+      doc.steps[1].o = { late: true };
+      const late = simulate(job, doc);
+      // late it stands near Syphon Strike: by its middle, 2.0 would still be in front of it
+      expect(placedAt(late, 1).late).toBe(true);
+      expect(placedAt(late, 1).at + half).toBeGreaterThan(2.0);
+      expect(gapDrop(late, 1.6, 3, 3, half)).toEqual({ index: 1, intoLoop: false, wantsLate: false });
+      expect(gapDrop(late, 2.0, 3, 3, half)).toEqual({ index: 2, intoLoop: false, wantsLate: true });
+    });
+
+    it("with two: thirds; the one dragged does not count, so it can change places with the other", () => {
+      const doc = rotationOf(job, [A.hardSlash, A.edge, A.livingShadow, A.syphon]);
+      const result = simulate(job, doc);
+      // the gap runs from 0.4 to 2.9: thirds at 1.23 and 2.07
+      expect(gapDrop(result, 1.0, 4, 4, half)).toEqual({ index: 1, intoLoop: false, wantsLate: false });
+      // the middle third is past the gap's middle (1.65), but the drop does not go last: no late weave
+      expect(gapDrop(result, 1.8, 4, 4, half)).toEqual({ index: 2, intoLoop: false, wantsLate: false });
+      // the last third goes behind both, a third ability, and asks for late all the same
+      expect(gapDrop(result, 2.5, 4, 4, half)).toEqual({ index: 3, intoLoop: false, wantsLate: true });
+      // Edge of Shadow dragged: Living Shadow alone, by halves, behind it late
+      const edge = { part: "main" as const, index: 1 };
+      expect(gapDrop(result, 1.0, 4, 4, half, edge)).toEqual({ index: 2, intoLoop: false, wantsLate: false });
+      expect(gapDrop(result, 2.0, 4, 4, half, edge)).toEqual({ index: 3, intoLoop: false, wantsLate: true });
+      // a step before the pull or from the bar counts nothing out
+      expect(gapDrop(result, 1.6, 4, 4, half, { part: "prepull", index: 1 }).index).toBe(2);
+    });
+
+    it("is none before the middle of the first GCD, after the middle of the last and before the pull", () => {
+      const result = simulate(job, rotationOf(job, [A.hardSlash, A.edge, A.syphon]));
+      expect(gapDrop(result, 0.2, 3, 3, half)).toBeNull();
+      expect(gapDrop(result, 3.0, 3, 3, half)).toBeNull();
+      expect(gapDrop(result, -1, 3, 3, half)).toBeNull();
+      // a rotation of one GCD has no gap
+      expect(gapDrop(simulate(job, rotationOf(job, [A.hardSlash])), 2, 1, 1, half)).toBeNull();
+    });
   });
 
   it("draws a lane for each status that was up", () => {

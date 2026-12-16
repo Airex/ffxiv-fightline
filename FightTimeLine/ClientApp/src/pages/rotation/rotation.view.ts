@@ -1,4 +1,5 @@
 import type { Translation } from "../../core/Models";
+import type { StepPick } from "../../core/Rotation/edit";
 import { RotationAction, RotationDoc, RotationJob } from "../../core/Rotation/model";
 import { BuffWindow, PartyBuffDef } from "../../core/Rotation/partyBuffs";
 import { DamageEvent, PlacedStep, SimResult, StepError } from "../../core/Rotation/simulate";
@@ -261,30 +262,48 @@ export function dropIndex(result: SimResult, time: number, steps: number, loopSt
       break;
     }
   }
+  return { index, intoLoop: intoLoopAt(result, time, steps, loopStart, half, index) };
+}
+
+/** A drop at `time` going in before the step at `index` joins the loop: at its border, when it is over the loop's first step. */
+function intoLoopAt(result: SimResult, time: number, steps: number, loopStart: number, half: number, index: number): boolean {
   const loopAt = result.loop?.at ?? Infinity;
-  return { index, intoLoop: loopStart < steps && index >= loopStart && (index > loopStart || time >= loopAt - half) };
+  return loopStart < steps && index >= loopStart && (index > loopStart || time >= loopAt - half);
 }
 
 /**
- * Where an ability dropped at `time`, going in before the step at `index` (`dropIndex`), would be
- * woven late: the next GCD's time less the ability's animation lock (`lock`; without one, or 0, the
- * rotation's, as the simulation has it), when the drop is in the right half of the gap between two
- * GCDs after the pull, split at the middle between their times (first pass). Never before the GCD
- * before it lets the next action start: a lock too long for the gap puts it at the early place,
- * where the simulation uses it. Null in the left half, before the first GCD after the pull, after
- * the last one and before the pull.
+ * Where an action dropped at `time` goes in the gap between two GCDs after the pull (first pass),
+ * from the middle of one's icon to the middle of the next one's (`half`: half an icon, in seconds).
+ * The gap is cut in equal zones, one more than the abilities in it, wherever they stand: with one,
+ * its left half puts the drop in front of it and its right half behind it, be it woven early or
+ * late. The step being dragged (`dragged`) does not count, so it can change places with another.
+ * A drop that goes last in the gap, in its right half, asks for a late weave (`wantsLate`): alone,
+ * or behind the ability there, to stand apart from it. Whether the ability is woven late, and where
+ * it lands, is the simulation's to say. Null outside a gap: before the middle of the first GCD
+ * after the pull, after the middle of the last one and before the pull (`dropIndex`).
  */
-export function lateSlot(result: SimResult, time: number, index: number, lock?: number): number | null {
+export function gapDrop(
+  result: SimResult, time: number, steps: number, loopStart: number, half: number, dragged?: StepPick | null,
+): { index: number; intoLoop: boolean; wantsLate: boolean } | null {
   if (time < 0) {
     return null;
   }
-  const gcds = result.placed.filter((p) => p.part !== "prepull" && p.pass === 0 && p.action?.gcd && !p.skipped);
-  const before = gcds.filter((p) => p.index < index).pop();
-  const after = gcds.find((p) => p.index >= index);
-  if (!before || !after || time < (before.at + after.at) / 2) {
-    return null;
+  const first = result.placed.filter((p) => p.part !== "prepull" && p.pass === 0);
+  const gcds = first.filter((p) => p.action?.gcd && !p.skipped);
+  const isDragged = (p: PlacedStep) => dragged?.part === "main" && p.index === dragged.index;
+  for (let i = 0; i + 1 < gcds.length; i++) {
+    const from = gcds[i].at + half;
+    const to = gcds[i + 1].at + half;
+    if (time < from || time >= to) {
+      continue;
+    }
+    const between = first.filter((p) => p.index > gcds[i].index && p.index < gcds[i + 1].index && !isDragged(p));
+    const zone = Math.min(between.length, Math.floor(((time - from) / (to - from)) * (between.length + 1)));
+    const index = zone < between.length ? between[zone].index : gcds[i + 1].index;
+    const wantsLate = zone === between.length && time >= (from + to) / 2;
+    return { index, intoLoop: intoLoopAt(result, time, steps, loopStart, half, index), wantsLate };
   }
-  return Math.max(before.end, after.at - (lock || result.cfg.lock));
+  return null;
 }
 
 // ---------------------------------------------------------------- lanes

@@ -1,3 +1,4 @@
+import type { GearSource } from "./GearSet";
 import type { HitPattern } from "./HitPattern";
 import * as FFLogs from "./FFLogs";
 import * as FFLogsCollectors from "./FflogsCollectors/FFLogsCollectors";
@@ -64,6 +65,8 @@ export interface IJobStats {
   tenacity?: number;
   directHit?: number;
   hp?: number;
+  /** The gear set they came from, when they came from one. The only one that is no number. */
+  gear?: GearSource;
 }
 
 export interface IFraction {

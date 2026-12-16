@@ -195,6 +195,11 @@
   font-size: 12px;
 }
 
+.gear {
+  display: block;
+  margin-bottom: 8px;
+}
+
 .stats {
   display: grid;
   gap: 6px 10px;

@@ -163,6 +163,7 @@ function editJobStats(host: PlanEventsHost, id: string): void {
       defaults: defaultStats(job.job),
       job: {
         icon: job.job.icon,
+        name: job.job.name,
         title: job.actorName || job.fullName,
         subtitle: job.actorName ? job.fullName : undefined,
         role: job.job.role,

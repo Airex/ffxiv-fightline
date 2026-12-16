@@ -323,11 +323,14 @@ export function openerChart(job: RotationJob, result: SimResult, doc: RotationDo
     steps.push(s);
     return s;
   };
-  /** Abilities woven side by side: their names take turns on the lower and the upper level. */
-  const weaves = (indexes: number[], from: number, to: number) => {
-    weaveCentres(indexes.length, from, to, sizes.weave).forEach((x, k) => {
+  /**
+   * Abilities woven side by side, or at the centres given (`places`): their names take turns on the
+   * lower and the upper level.
+   */
+  const weaves = (indexes: number[], from: number, to: number, places = weaveCentres(indexes.length, from, to, sizes.weave)) => {
+    indexes.forEach((index, k) => {
       const upper = names && k % 2 === 1;
-      step(indexes[k], "weave", x, upper ? { nameY: upperY, leader: { y1: upperY + LEVEL_HEIGHT, y2: weaveY } } : {});
+      step(index, "weave", places[k], upper ? { nameY: upperY, leader: { y1: upperY + LEVEL_HEIGHT, y2: weaveY } } : {});
     });
   };
 
@@ -366,13 +369,18 @@ export function openerChart(job: RotationJob, result: SimResult, doc: RotationDo
   gcds.forEach((g, k) => {
     step(g.i, "gcd", centre, { number: k + 1 });
     // an ability woven alone has the room of two, and stands in the first place when it was used
-    // early, in the second when it was used late (`PlacedStep.late`)
+    // early, in the second when it was used late (`PlacedStep.late`); two whose second was used late
+    // have the room of three, in the first and the third place, so the space between them shows
     const alone = g.weaves.length === 1;
-    const distance = slot(alone ? 2 : g.weaves.length, names, sizes);
+    const apart = g.weaves.length === 2 && !!result.placed[g.weaves[1]].late;
+    const distance = slot(alone ? 2 : apart ? 3 : g.weaves.length, names, sizes);
     const from = centre + sizes.gcd / 2;
     const to = centre + distance - sizes.gcd / 2;
     if (alone) {
       step(g.weaves[0], "weave", weaveCentres(2, from, to, sizes.weave)[result.placed[g.weaves[0]].late ? 1 : 0]);
+    } else if (apart) {
+      const places = weaveCentres(3, from, to, sizes.weave);
+      weaves(g.weaves, from, to, [places[0], places[2]]);
     } else if (g.weaves.length) {
       weaves(g.weaves, from, to);
     }

@@ -113,6 +113,8 @@
                     </button>
                   }
                 </header>
+                <gear-picker class="gear" [job]="j" [party]="true" [source]="m.jobs[j].stats.gear" [lang]="language" [line]="gearLine"
+                  (picked)="setGear(m.jobs[j], j, $event)"></gear-picker>
                 <div class="stats">
                   @for (f of fields(j); track trackKey($index, f)) {
                     <label class="stat">

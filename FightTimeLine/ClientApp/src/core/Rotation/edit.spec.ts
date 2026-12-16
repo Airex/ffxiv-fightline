@@ -1,6 +1,6 @@
 import {
-  addPrepull, aloneBetweenGcds, clearPart, hasHolds, History, insertStep, moveStep, prepullTime, releaseHold, releaseHolds, removePick, removeStep, setLoopStart, setPrepullTime,
-  setSettings, setStepOption, withLateWeave,
+  addPrepull, clearPart, dropOnto, hasHolds, History, insertStep, lastBeforeGcd, moveStep, prepullTime, releaseHold, releaseHolds, removePick, removeStep,
+  setLoopStart, setPrepullTime, setSettings, setStepOption, withLateWeave,
 } from "./edit";
 import { RotationDoc, RotationJob } from "./model";
 
@@ -180,14 +180,16 @@ describe("a late weave set by a drop", () => {
   // 1 and 2 are GCDs, 7 and 8 abilities
   const job = { byId: new Map([1, 2, 7, 8].map((id) => [id, { id, gcd: id < 5 }])) } as unknown as RotationJob;
 
-  it("is the only ability between two GCDs, the loop's first step coming after its last", () => {
+  it("is the last ability before a GCD, alone or the second of two, the loop's first step coming after its last", () => {
     const opener = doc([1, 7, 2, 7, 8, 1, 8]);
-    expect([0, 1, 2, 3, 4, 5, 6].map((i) => aloneBetweenGcds(opener, job, i))).toEqual([false, true, false, false, false, false, false]);
+    // alone after the first GCD, the second of two after the second; the last step has nothing after it
+    expect([0, 1, 2, 3, 4, 5, 6].map((i) => lastBeforeGcd(opener, job, i))).toEqual([false, true, false, false, true, false, false]);
     // after the loop's last step comes its first, a GCD
     const looped = doc([1, 7, 2, 7], 2);
-    expect(aloneBetweenGcds(looped, job, 3)).toBe(true);
-    // an ability first is not between two GCDs
-    expect(aloneBetweenGcds(doc([7, 1]), job, 0)).toBe(false);
+    expect(lastBeforeGcd(looped, job, 3)).toBe(true);
+    // abilities first are not between two GCDs, however many
+    expect(lastBeforeGcd(doc([7, 1]), job, 0)).toBe(false);
+    expect(lastBeforeGcd(doc([7, 8, 1]), job, 1)).toBe(false);
   });
 
   it("sets the option only where it applies, takes it away otherwise, and leaves a GCD alone", () => {
@@ -196,13 +198,89 @@ describe("a late weave set by a drop", () => {
     expect(late.steps[1].o).toEqual({ late: true });
     expect(withLateWeave(late, job, 1, true)).toBe(late);
     expect(withLateWeave(late, job, 1, false).steps[1].o).toBeUndefined();
-    // two abilities in the gap: none
+    // two abilities in the gap: not the first
     expect(withLateWeave(base, job, 3, true)).toBe(base);
     const stale = setStepOption(base, { part: "main", index: 3 }, "late", true, false);
     expect(withLateWeave(stale, job, 3, true).steps[3].o).toBeUndefined();
+    // the second, the last before the GCD, and the flag of the first left as it is
+    expect(withLateWeave(base, job, 4, true).steps[4].o).toEqual({ late: true });
+    const both = withLateWeave(stale, job, 4, true);
+    expect([both.steps[3].o, both.steps[4].o]).toEqual([{ late: true }, { late: true }]);
+    expect(withLateWeave(both, job, 4, false).steps[3].o).toEqual({ late: true });
     // a GCD, a held step
     expect(withLateWeave(base, job, 0, true)).toBe(base);
     const held = { ...base, steps: base.steps.map((s, i) => (i === 1 ? { ...s, t: 1 } : s)) };
     expect(withLateWeave(held, job, 1, true)).toBe(held);
+  });
+});
+
+describe("a drop", () => {
+  // 1 and 2 are GCDs, 7 and 8 abilities
+  const job = { byId: new Map([1, 2, 7, 8].map((id) => [id, { id, gcd: id < 5 }])) } as unknown as RotationJob;
+  const main = (index: number, wantsLate = false, intoLoop = false) => ({ part: "main" as const, index, intoLoop, wantsLate });
+
+  it("from the bar goes in front of the step it is dropped on, into the opener or the loop", () => {
+    const base = doc([1, 2, 1, 2], 2);
+    const dropped = dropOnto(base, job, "bar", { id: 8 }, main(1));
+    expect(ids(dropped.doc)).toEqual([1, 8, 2, 1, 2]);
+    expect(dropped.select).toEqual({ part: "main", index: 1 });
+    expect(dropped.doc.loopStart).toBe(3);
+    expect(dropOnto(base, job, "bar", { id: 8 }, main(2, false, true)).doc.loopStart).toBe(2);
+  });
+
+  it("of a step moves it forward and back, the steps between closing up", () => {
+    const base = doc([1, 7, 2, 8, 1]);
+    const later = dropOnto(base, job, { part: "main", index: 1 }, null, main(4));
+    expect(ids(later.doc)).toEqual([1, 2, 8, 7, 1]);
+    // it was in front of the step at 4, which is at 3 once it is out: it is at 3
+    expect(later.select).toEqual({ part: "main", index: 3 });
+    const earlier = dropOnto(base, job, { part: "main", index: 3 }, null, main(0));
+    expect(ids(earlier.doc)).toEqual([8, 1, 7, 2, 1]);
+    expect(earlier.select).toEqual({ part: "main", index: 0 });
+    // where it is: the same steps
+    expect(ids(dropOnto(base, job, { part: "main", index: 1 }, null, main(1)).doc)).toEqual(ids(base));
+  });
+
+  it("brings a step from before the pull with its options, and takes one there", () => {
+    const base: RotationDoc = { ...doc([1, 2]), prepull: [{ a: 7, at: -2, o: { x: true } }, { a: 8, at: -1 }] };
+    const brought = dropOnto(base, job, { part: "prepull", index: 0 }, null, main(1));
+    expect(brought.doc.steps).toEqual([{ a: 1 }, { a: 7, o: { x: true } }, { a: 2 }]);
+    expect(brought.doc.prepull).toEqual([{ a: 8, at: -1 }]);
+    expect(brought.select).toEqual({ part: "main", index: 1 });
+    const plain = dropOnto(base, job, { part: "prepull", index: 1 }, null, main(0));
+    expect(plain.doc.steps[0]).toEqual({ a: 8 });
+
+    const taken = dropOnto(base, job, { part: "main", index: 0 }, null, { part: "prepull", at: -0.66 });
+    expect(ids(taken.doc)).toEqual([2]);
+    expect(taken.doc.prepull[2]).toEqual({ a: 1, at: -0.7 });
+    expect(taken.select).toEqual({ part: "prepull", index: 2 });
+    // from the bar too
+    expect(dropOnto(base, job, "bar", { id: 7 }, { part: "prepull", at: -3 }).doc.prepull[2]).toEqual({ a: 7, at: -3 });
+    // one before the pull dragged along it changes its time only
+    const moved = dropOnto(base, job, { part: "prepull", index: 1 }, null, { part: "prepull", at: -4 });
+    expect(moved.doc.prepull).toEqual([{ a: 7, at: -2, o: { x: true } }, { a: 8, at: -4 }]);
+    expect(moved.select).toEqual({ part: "prepull", index: 1 });
+  });
+
+  it("weaves an ability late when it asks to and is the last before a GCD, and not in front of another", () => {
+    const base = doc([1, 2, 7, 1]);
+    // alone between 1 and 2
+    const lone = dropOnto(base, job, "bar", { id: 8 }, main(1, true));
+    expect(lone.doc.steps[1]).toEqual({ a: 8, o: { late: true } });
+    expect(dropOnto(base, job, "bar", { id: 8 }, main(1)).doc.steps[1]).toEqual({ a: 8 });
+    // in the gap of 7: behind it, the last before the GCD, it is woven late; in front of it, not
+    const behind = dropOnto(base, job, "bar", { id: 8 }, main(3, true));
+    expect(ids(behind.doc)).toEqual([1, 2, 7, 8, 1]);
+    expect(behind.doc.steps[3]).toEqual({ a: 8, o: { late: true } });
+    const front = dropOnto(base, job, "bar", { id: 8 }, main(2, true));
+    expect(ids(front.doc)).toEqual([1, 2, 8, 7, 1]);
+    expect(front.doc.steps[2]).toEqual({ a: 8 });
+    // a step moved within its own gap to the right half: woven late; back to the left half: early
+    const own = doc([1, 7, 2]);
+    const late = dropOnto(own, job, { part: "main", index: 1 }, null, main(1, true));
+    expect(late.doc.steps[1]).toEqual({ a: 7, o: { late: true } });
+    expect(dropOnto(late.doc, job, { part: "main", index: 1 }, null, main(1)).doc.steps[1]).toEqual({ a: 7 });
+    // a GCD is never woven
+    expect(dropOnto(own, job, "bar", { id: 2 }, main(1, true)).doc.steps[1]).toEqual({ a: 2 });
   });
 });

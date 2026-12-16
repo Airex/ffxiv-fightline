@@ -7,6 +7,7 @@
 // // </copyright>
 
 using System;
+using System.Collections.Generic;
 using Newtonsoft.Json;
 
 namespace FightTimeLine.DataModels
@@ -295,6 +296,74 @@ namespace FightTimeLine.DataModels
           /// <summary>FFLogs' own words, when it gave a reason.</summary>
           [JsonProperty("message", NullValueHandling = NullValueHandling.Ignore)]
           public string Message { get; set; }
+
+          [JsonProperty("error")]
+          public string Error { get; set; }
+     }
+
+     /// <summary>A sheet of gear sets from xivgear.app, with what the page uses of it.</summary>
+     public class XivGearSheet
+     {
+          /// <summary>Its name at xivgear: "sl|uuid" or "bis|war|current".</summary>
+          [JsonProperty("page")]
+          public string Page { get; set; }
+          [JsonProperty("name")]
+          public string Name { get; set; }
+          [JsonProperty("sets")]
+          public List<XivGearSet> Sets { get; set; } = new List<XivGearSet>();
+     }
+
+     public class XivGearSet
+     {
+          /// <summary>The set's place in the sheet, headings counted: what xivgear's links call onlySetIndex.</summary>
+          [JsonProperty("index")]
+          public int Index { get; set; }
+          [JsonProperty("name")]
+          public string Name { get; set; }
+          /// <summary>The job's abbreviation, as ours.</summary>
+          [JsonProperty("job")]
+          public string Job { get; set; }
+          [JsonProperty("level")]
+          public int Level { get; set; }
+          [JsonProperty("stats")]
+          public XivGearStats Stats { get; set; }
+     }
+
+     /// <summary>A set's stats, with its food.</summary>
+     public class XivGearStats
+     {
+          [JsonProperty("weaponDamage")]
+          public int WeaponDamage { get; set; }
+          [JsonProperty("mainStat")]
+          public int MainStat { get; set; }
+          [JsonProperty("determination")]
+          public int Determination { get; set; }
+          [JsonProperty("criticalHit")]
+          public int CriticalHit { get; set; }
+          [JsonProperty("directHit")]
+          public int DirectHit { get; set; }
+          [JsonProperty("skillSpeed")]
+          public int SkillSpeed { get; set; }
+          [JsonProperty("spellSpeed")]
+          public int SpellSpeed { get; set; }
+          [JsonProperty("tenacity")]
+          public int Tenacity { get; set; }
+          [JsonProperty("hp")]
+          public int Hp { get; set; }
+     }
+
+     /// <summary>Why a request for a sheet of xivgear.app was refused, for the page to say.</summary>
+     public class XivGearError
+     {
+          public const string InvalidRequest = "invalidRequest";
+          /// <summary>A call without the X-FTL-Request header: maybe made by another site.</summary>
+          public const string MissingRequestHeader = "missingRequestHeader";
+          /// <summary>No such sheet, or xivgear failed: it answers both the same way.</summary>
+          public const string NotFound = "notFound";
+          /// <summary>Too many calls: xivgear's limit, or the site's. See Retry-After.</summary>
+          public const string RateLimited = "rateLimited";
+          /// <summary>xivgear could not be reached, or answered with an error.</summary>
+          public const string Unavailable = "unavailable";
 
           [JsonProperty("error")]
           public string Error { get; set; }
