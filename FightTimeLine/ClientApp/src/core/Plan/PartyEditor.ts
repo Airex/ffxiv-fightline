@@ -18,7 +18,10 @@ export class PartyEditor {
     private readonly applyFilter: () => void
   ) {}
 
-  /** Adds a job with the stats given, or with its role's typical ones. */
+  /**
+   * Adds a job with the stats given, or with its role's typical ones. Returns its id; a job the
+   * game does not know is not added, and gives undefined.
+   */
   addJob(
     id: string,
     name: string,
@@ -27,10 +30,14 @@ export class PartyEditor {
     collapsed: boolean = false,
     doUpdates: boolean = true,
     stats?: M.IJobStats
-  ): string {
+  ): string | undefined {
     const { idgen, gameService, holders, history, presenter } = this.ctx;
+    const job = gameService.jobRegistry.getJob(name);
+    if (!job) {
+      return undefined;
+    }
     const rid = id || idgen.getNextId(M.EntryType.Job);
-    const defaults = defaultStats(gameService.jobRegistry.getJob(name), presenter.fightLevel);
+    const defaults = defaultStats(job, presenter.fightLevel);
     history.execute([
       new AddJobCommand(rid, name, actorName, holders.bossTargets.initialBossTarget, doUpdates, pet, collapsed),
       new ChangeJobStats(rid, stats || defaults),

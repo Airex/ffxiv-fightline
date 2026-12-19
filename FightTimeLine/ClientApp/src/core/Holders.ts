@@ -15,6 +15,7 @@ import { PullMarksHolder } from "./Holders/PullMarksHolder";
 import type { PlanHealth } from "./Survival/PlanHealth";
 import type { AutoPlanPlanData } from "./Survival/AutoPlanSettings";
 import type { AttackSequence } from "./AttackSequences";
+import { noUnreadJobs, UnreadJobs } from "./Plan/UnreadJobs";
 
 export class Holders {
   itemUsages: AbilityUsageHolder;
@@ -49,6 +50,11 @@ export class Holders {
    * the plan; never changed in place, a command puts a new list here.
    */
   sequences: AttackSequence[] = [];
+  /**
+   * The jobs of the saved plan this version does not know, with their uses, as they were read.
+   * They are not shown; Save writes them back so that they stay in the plan.
+   */
+  unreadJobs: UnreadJobs = noUnreadJobs();
 
   constructor(
     mainTimeLine: ITimelineContainer,
@@ -94,6 +100,7 @@ export class Holders {
     this.fromPrivateReport = false;
     this.autoPlan = null;
     this.sequences = [];
+    this.unreadJobs = noUnreadJobs();
   }
 
   isIn(ids: string[]) {

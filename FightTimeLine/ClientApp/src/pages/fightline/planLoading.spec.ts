@@ -1,5 +1,6 @@
 import { of } from "rxjs";
 import * as M from "../../core/Models";
+import { noUnreadJobs } from "../../core/Plan/UnreadJobs";
 import { PlanLoading, PlanLoadingHost, planRoute, savedFightData, storedCommands } from "./planLoading";
 
 describe("planRoute", () => {
@@ -53,7 +54,7 @@ function setUp() {
   let fightId = "";
   const host = {
     controller: () => controller as any,
-    holders: {} as any,
+    holders: { unreadJobs: noUnreadJobs() } as any,
     presenter: {
       reset: jest.fn(),
       setSettings: jest.fn(),
@@ -70,7 +71,7 @@ function setUp() {
     } as any,
     settingsService: { load: () => ({ main: {} }) } as any,
     dialogService: { executeWithLoading: (_: string, run: (r: typeof ref) => void) => run(ref) } as any,
-    notification: { error: jest.fn(), showUnableToLoadFight: jest.fn() } as any,
+    notification: { error: jest.fn(), showUnableToLoadFight: jest.fn(), showUnknownJobs: jest.fn() } as any,
     recent: { register: jest.fn() } as any,
     recentAfterChange: { wait: jest.fn() } as any,
     sync: { startLoaded: jest.fn((_s, _w, load: () => void) => (load(), true)), close: jest.fn(), session: undefined } as any,
@@ -131,6 +132,27 @@ describe("PlanLoading", () => {
     expect(plan.host.refreshPlan).toHaveBeenCalled();
     expect(plan.host.recent.register).not.toHaveBeenCalled();
     expect(plan.host.showPlan).not.toHaveBeenCalled();
+  });
+
+  it("names the jobs of the loaded plan this version does not know", () => {
+    const plan = setUp();
+    plan.host.fightService.getFight.mockReturnValue(of({ id: "F1", data: JSON.stringify({ seq: 1 }) }));
+    plan.controller.loader.loadFight.mockImplementation(() => {
+      plan.host.holders.unreadJobs = { jobs: [{ id: "sch", name: "XYZ", order: 1 }], abilities: [] };
+    });
+
+    plan.loading.loadFight("F1");
+
+    expect(plan.host.notification.showUnknownJobs).toHaveBeenCalledWith(["XYZ"]);
+  });
+
+  it("names no job when the loaded plan has none it does not know", () => {
+    const plan = setUp();
+    plan.host.fightService.getFight.mockReturnValue(of({ id: "F1", data: JSON.stringify({ seq: 1 }) }));
+
+    plan.loading.loadFight("F1");
+
+    expect(plan.host.notification.showUnknownJobs).toHaveBeenCalledWith([]);
   });
 
   it("starts a new plan under the new fight's id, with the new plan's settings once followed", async () => {

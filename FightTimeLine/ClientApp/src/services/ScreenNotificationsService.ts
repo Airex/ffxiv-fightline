@@ -3,6 +3,7 @@ import { marker } from "@biesbjerg/ngx-translate-extract-marker";
 import { TranslateService } from "@ngx-translate/core";
 import { NzMessageService } from "ng-zorro-antd/message";
 import * as M from "../core/Models";
+import { Utils } from "../core/Utils";
 
 /** Short messages at the top of the page, in the language of the site. */
 @Injectable({
@@ -29,6 +30,16 @@ export class ScreenNotificationsService {
 
   public showUnableToImport() {
     this.error(this.translate.instant(marker("notification.unableToImport")));
+  }
+
+  /** Names the jobs of the plan this version does not know; nothing for none. */
+  public showUnknownJobs(names: string[]) {
+    if (!names.length) {
+      return;
+    }
+    // the names come from the plan, which can be anybody's, and the message is put in the page as HTML
+    const jobs = names.map((n) => Utils.escapeHtml(n)).join(", ");
+    this.warn(this.translate.instant(marker("notification.unknownJobs"), { jobs }), 10000);
   }
 
   public showUserConnected(user: M.IHubUser) {

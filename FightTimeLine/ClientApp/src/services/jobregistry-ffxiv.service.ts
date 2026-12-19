@@ -141,7 +141,8 @@ export class FFXIVJobRegistryService implements IJobRegistryService {
   }
 
   getJob(jobName: string): Models.IJob {
-    const job = this.jobs[jobName];
+    // only a job's own name: "constructor" or "toString" from a saved plan is no job
+    const job = Object.prototype.hasOwnProperty.call(this.jobs, jobName) ? this.jobs[jobName] : undefined;
     return job;
   }
 

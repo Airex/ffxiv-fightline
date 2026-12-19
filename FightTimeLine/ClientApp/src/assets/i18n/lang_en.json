@@ -1241,6 +1241,7 @@
 	"notification.unableToImport": "The FFLogs import failed",
 	"notification.userConnected": "{{name}} joined",
 	"notification.userDisconnected": "{{name}} left",
+	"notification.unknownJobs": "This version of the site does not know a job of this plan: {{jobs}}. It is not shown, and it stays in the plan when you save. Reload the page to get the latest version.",
 	"tableview.mit.header": "Mitigation",
 	"tableview.mit.headerHint": "The lowest mitigation and shield among the players the attack hits, and how many of them die",
 	"tableview.mit.target": "{{name}}: {{mitigation}} mitigation, {{shield}} shield",

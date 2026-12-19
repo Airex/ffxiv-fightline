@@ -1,6 +1,7 @@
 import { Command, ICommandExecutionContext, ICommandData } from "../UndoRedo";
 import { AbilityUsageMap, JobMap, JobStanceMap } from "../Maps/index";
 import { IAbilityWithUsages } from "./Commands";
+import { withoutUnreadJob } from "../Plan/UnreadJobs";
 
 
 export class RemoveJobCommand extends Command {
@@ -72,6 +73,9 @@ export class RemoveJobCommand extends Command {
     this.storedData = {};
     // somebody else removed it a moment before
     if (!job) {
+      // or it is a job this version does not show, removed by somebody with a newer version after
+      // the save: without this, Save here would bring it back. There is nothing to undo for it
+      context.holders.unreadJobs = withoutUnreadJob(context.holders.unreadJobs, this.id);
       return;
     }
 

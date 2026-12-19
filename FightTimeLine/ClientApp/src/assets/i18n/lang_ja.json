@@ -1241,6 +1241,7 @@
 	"notification.unableToImport": "FFLogsからのインポートに失敗しました",
 	"notification.userConnected": "{{name}} が参加しました",
 	"notification.userDisconnected": "{{name}} が退出しました",
+	"notification.unknownJobs": "このバージョンのサイトでは、このプランのジョブを認識できません：{{jobs}}。表示されませんが、保存してもプランに残ります。ページを再読み込みすると最新のバージョンになります。",
 	"tableview.mit.header": "軽減",
 	"tableview.mit.headerHint": "攻撃を受けるプレイヤーの中で最も低い軽減とバリア、そして倒れる人数",
 	"tableview.mit.target": "{{name}}：軽減 {{mitigation}}、バリア {{shield}}",
