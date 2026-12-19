@@ -13,9 +13,15 @@ import {
   mergeJobsFilter,
   REDO_KEYS,
   fflogsTableLink,
+  acceptsValue,
+  cheatSheetUrl,
+  parseOptions,
   tableLink,
   UNDO_KEYS,
 } from "./tableview.model";
+import { TestBed } from "@angular/core/testing";
+import { provideRouter, Router } from "@angular/router";
+import { ChoiceOptionsSetting, TableOptionSettingType } from "../../core/ExportModels";
 
 describe("tableview.model", () => {
   const host = {} as TableActionHost;
@@ -159,5 +165,61 @@ describe("the links of a table", () => {
   // a code typed in the import dialog is not trusted to be a single part of the link
   it("keep each part to itself", () => {
     expect(fflogsTableLink("a/b?c", 1, "defence")).toBe("/table/fflogs/a%2Fb%3Fc/1/defence");
+  });
+});
+
+describe("the link of a cheat sheet", () => {
+  const url = (fightId: string | undefined, jobId: string) => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const router = TestBed.inject(Router);
+    return router.serializeUrl(cheatSheetUrl(router, fightId, jobId));
+  };
+
+  it("opens the plan in the Cheat sheet table, with the player chosen", () => {
+    expect(url("abc", "WAR")).toBe("/table/abc/cheatSheet?p=WAR");
+  });
+
+  it("opens a plan not saved yet on dummy, as Open as Table does", () => {
+    expect(url(undefined, "WHM")).toBe("/table/dummy/cheatSheet?p=WHM");
+  });
+});
+
+describe("the options of a table's link", () => {
+  it("are read as each kind of option keeps them", () => {
+    expect(parseOptions(TableOptionSettingType.Boolean, "true")).toBe(true);
+    expect(parseOptions(TableOptionSettingType.NumberRange, "90")).toBe(90);
+    expect(parseOptions(TableOptionSettingType.Tags, "icon,text")).toEqual(["icon", "text"]);
+    expect(parseOptions(TableOptionSettingType.LimitedNumberRange, "-5,5")).toEqual([-5, 5]);
+  });
+
+  // ?p=<job id> picks the player of a cheat sheet
+  it("read a choice as the id chosen", () => {
+    expect(parseOptions(TableOptionSettingType.Choice, "WAR")).toBe("WAR");
+  });
+
+  // a link to a player who left the party, or a party that changed, gives the first player again
+  it("take a choice only from its list", () => {
+    const player: ChoiceOptionsSetting = {
+      name: "p",
+      kind: TableOptionSettingType.Choice,
+      displayName: "Player",
+      visible: true,
+      defaultValue: "WAR",
+      options: { items: [{ id: "WAR", text: "Warrior" }, { id: "WHM", text: "White Mage" }] },
+    };
+    expect(acceptsValue(player, "WHM")).toBe(true);
+    expect(acceptsValue(player, "SCH")).toBe(false);
+    expect(acceptsValue({ name: "l", kind: TableOptionSettingType.NumberRange, displayName: "", visible: true }, 90)).toBe(true);
+  });
+
+  // links and saved options keep the numbers of the kinds: a new kind comes after them
+  it("keep the numbers of the kinds there were", () => {
+    expect([
+      TableOptionSettingType.Boolean,
+      TableOptionSettingType.NumberRange,
+      TableOptionSettingType.Tags,
+      TableOptionSettingType.LimitedNumberRange,
+      TableOptionSettingType.Choice,
+    ]).toEqual([0, 1, 2, 3, 4]);
   });
 });

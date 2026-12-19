@@ -170,6 +170,12 @@ export function isTagsOptionsSetting(
   return setting.kind === TableOptionSettingType.Tags;
 }
 
+export function isChoiceOptionsSetting(
+  setting: ITableOptionsSetting
+): setting is ChoiceOptionsSetting {
+  return setting.kind === TableOptionSettingType.Choice;
+}
+
 export type IExportItemBase = {
   visible?: boolean;
   filterFn?: (a: string[]) => boolean;
@@ -236,6 +242,8 @@ export enum TableOptionSettingType {
   NumberRange,
   Tags,
   LimitedNumberRange,
+  /** one of a list, as a player; appended: the numbers of the others are kept in links */
+  Choice,
 }
 
 export interface ITableOptionsSetting<TOptions = any> {
@@ -275,6 +283,19 @@ export type TableOptionsSettingItem = {
 export interface TagsOptionsSetting
   extends ITableOptionsSetting<{ items: TableOptionsSettingItem[] }> {
   kind: TableOptionSettingType.Tags;
+}
+
+/** One of the things to choose from, as a job with its icon. */
+export type TableOptionsChoiceItem = {
+  id: string;
+  text: string;
+  icon?: string;
+};
+
+/** One of a list: its value is the id of the item chosen. */
+export interface ChoiceOptionsSetting
+  extends ITableOptionsSetting<{ items: TableOptionsChoiceItem[] }> {
+  kind: TableOptionSettingType.Choice;
 }
 
 export type ITableOptionSettings = ITableOptionsSetting[];

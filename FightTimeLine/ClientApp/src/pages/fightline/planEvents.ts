@@ -55,6 +55,8 @@ export interface PlanEventsHost extends PlanSelectionHost {
   updateFilter(): void;
   updateView(): void;
   openTable(template: string): void;
+  /** Opens the cheat sheet of the job with this id in a new tab. */
+  openCheatSheet(jobId: string): void;
 }
 
 /**
@@ -66,6 +68,7 @@ export function bindPlanEvents(dispatcher: DispatcherService<DispatcherPayloads>
   bindSelectionEvents(dispatcher, host);
 
   dispatcher.on("openTable").subscribe((template) => host.openTable(template));
+  dispatcher.on("openCheatSheet").subscribe((jobId) => host.openCheatSheet(jobId));
   dispatcher.on("updateSettings").subscribe(() => host.settingsChanged());
   dispatcher.on("updateFilter").subscribe(() => host.updateFilter());
   dispatcher.on("updateView").subscribe(() => host.updateView());

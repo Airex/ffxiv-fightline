@@ -38,6 +38,7 @@ translations say the same thing. When you write UI text, help or a translation, 
 | A problem the plan finds, listed behind the red ⚠ button | **warning**; a player who doesn't survive a hit is a **death** | `Warning`, `Warnings` | error, alert |
 | The level the party plays at | **fight level** | `fightLevel` | sync level, ilvl |
 | Defensives FTL adds until every hit leaves each player above the HP set, from Tools in the toolbar or a table's top bar | **auto-plan**; what it adds are **auto-planned** uses | `autoPlan` (`Survival/AutoPlan.ts`), `AUTO_PLAN_SETTING` | auto-mit, optimizer, solver |
+| A table of one player's uses in time order, each with the boss attacks it is for, to save as a picture | **cheat sheet** | `CheatSheetTemplate` | macro, callout sheet |
 | A setting kept with the plan and shared when planning together | **plan setting**, under **Calculation** | `Holders` fields, `SetPlanSettingCommand` | option (for these) |
 | The order a job uses its abilities in to deal damage, built on its own page apart from plans | **rotation**; the page is the **rotation planner** | `RotationDoc`, `src/core/Rotation`, `pages/rotation` | priority list, sequence (a sequence is boss attacks), plan (a plan is a fight) |
 | The part of a rotation played once from the pull, and the part played again to the end of the fight | **opener**, **loop**; one time through the loop is a **pass** | `steps`, `loopStart`, `pass` | cycle, burst (a burst is the time party buffs are up), repeat (Repeat adds boss attacks again) |

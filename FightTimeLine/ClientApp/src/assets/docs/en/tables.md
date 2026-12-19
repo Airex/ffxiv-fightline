@@ -20,6 +20,15 @@ A table shows the plan as a list of boss attacks with what your party does for e
 | **Damage taken** | One row per attack with its time, name and damage, then one column per player: the damage the player takes after mitigation, before shields, and the HP it leaves with its share of max HP (`90k → 30k 25%`). A hit that kills is red with a ☠ and the overkill. For an attack imported from FFLogs, **This pull** under it is the same from the damage that player took in the pull, and **Logged** is what FFLogs recorded. Point at a cell for the details. These are estimates, the plan at its worst case, as in the attack's side panel. |
 | **Cooldown use** | One row per ability of each job with a cooldown: the job, the ability, its uses in the plan against the uses that fit from the pull to the last boss attack (each as soon as its cooldown or a charge allows), as *4 of 6*, and each use placed so late that a later one no longer fits, as *Drift at 01:15, uses lost: 1*. Click the job, the ability or a drift to open it. Read only. **Hide abilities the plan does not use** leaves out the rows of unused abilities. |
 | **Pull comparison** | Opened from the bar of a pull comparison (**Table**), with the pull in its link: one row per planned use, with the job, the ability, the plan's time, the pull's time and the result (*On time*, *Late 6 s*, *Early 4 s*, *Missed*), then a row for each use of the pull the plan does not have (*Not in the plan*). Click a use to open it. Read only. **Hide uses on time** leaves out the rows on time. |
+| **Cheat sheet** | One player's uses in time order, each with the boss attacks it is for (see below). Read only. |
+
+## Cheat sheet
+
+The **Cheat sheet** lists the uses of one player in time order, so each player can read only their own part of the plan: the time to press, the ability (with the icon of the player it is put on, when it has a target) and **For**, the boss attacks the use is for. Every ability the player has planned is listed: defensives, heals and the rest, such as *Provoke* or a potion. Abilities the fight level does not have are left out.
+
+- **For** a defensive: the attacks that land while its effect is on and hit the players it protects, everyone for a party defensive, else the player it is put on. For a heal: the attacks from 5 s before to 5 s after it. Other abilities have none.
+- Open it from the side panel of a job (**Cheat sheet**, on the plan or in a table), or as any other table: **Menu → Open as Table**, **Menu → Table View**, or the table icon of a plan on the home page. **Player** under **Options** picks whose uses it lists; it starts with the first job of the party.
+- **Menu → Image** saves it as a PNG. The title starts as the player's name and the name of the plan.
 
 ## Editing in a table
 

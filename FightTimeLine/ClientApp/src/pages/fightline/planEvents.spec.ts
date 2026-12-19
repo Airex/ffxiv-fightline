@@ -31,6 +31,7 @@ function setUp() {
     updateFilter: jest.fn(),
     updateView: jest.fn(),
     openTable: jest.fn(),
+    openCheatSheet: jest.fn(),
   } satisfies PlanEventsHost;
   return { holders, controller, dispatcher, host };
 }
@@ -235,5 +236,14 @@ describe("bindPlanEvents", () => {
     expect(plan.host.updateFilter).toHaveBeenCalled();
     expect(plan.host.updateView).toHaveBeenCalled();
     expect(plan.host.openTable).toHaveBeenCalledWith("defence");
+  });
+
+  it("opens the cheat sheet of the job the side panel asks for", () => {
+    const plan = setUp();
+    bindPlanEvents(plan.dispatcher, plan.host);
+
+    plan.dispatcher.dispatch("openCheatSheet", "war");
+
+    expect(plan.host.openCheatSheet).toHaveBeenCalledWith("war");
   });
 });

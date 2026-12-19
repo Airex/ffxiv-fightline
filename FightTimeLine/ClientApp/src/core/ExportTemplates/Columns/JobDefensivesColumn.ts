@@ -18,6 +18,34 @@ import {
 import { Utils } from "../../Utils";
 import { IJobRegistryService } from "../../../services/jobregistry.service-interface";
 
+/** A defensive: it mitigates, shields or raises max HP, of its user, its target or the party. */
+export function isDefenceType(type: AbilityType): boolean {
+  return (
+    (type & AbilityType.SelfDefense) === AbilityType.SelfDefense ||
+    (type & AbilityType.PartyDefense) === AbilityType.PartyDefense ||
+    (type & AbilityType.SelfShield) === AbilityType.SelfShield ||
+    (type & AbilityType.TargetDefense) === AbilityType.TargetDefense ||
+    (type & AbilityType.PartyShield) === AbilityType.PartyShield
+  );
+}
+
+/** A healing ability: it heals, or makes heals stronger, for one player or the party. */
+export function isHealingType(type: AbilityType): boolean {
+  return (
+    (type & AbilityType.HealingBuff) === AbilityType.HealingBuff ||
+    (type & AbilityType.PartyHealing) === AbilityType.PartyHealing ||
+    (type & AbilityType.PartyHealingBuff) === AbilityType.PartyHealingBuff ||
+    (type & AbilityType.Healing) === AbilityType.Healing
+  );
+}
+
+/** The icon of the job a use is put on, when the use has a Target setting. */
+export function targetIconOf(usage: AbilityUsageMap, jobs: JobsMapHolder): string | undefined {
+  const targetJobId = usage.getSettingData(SettingsEnum.Target)?.value;
+  const job = targetJobId && jobs.get(targetJobId);
+  return job?.job?.icon;
+}
+
 type Candidate = {
   usage: AbilityUsageMap;
   isDefence: boolean;
@@ -189,31 +217,18 @@ export class JobDefensivesColumn
   }
 
   private isDefence(type: AbilityType) {
-    return (
-      (type & AbilityType.SelfDefense) === AbilityType.SelfDefense ||
-      (type & AbilityType.PartyDefense) === AbilityType.PartyDefense ||
-      (type & AbilityType.SelfShield) === AbilityType.SelfShield ||
-      (type & AbilityType.TargetDefense) === AbilityType.TargetDefense ||
-      (type & AbilityType.PartyShield) === AbilityType.PartyShield
-    );
+    return isDefenceType(type);
   }
 
   private isHealing(type: AbilityType) {
-    return (
-      (type & AbilityType.HealingBuff) === AbilityType.HealingBuff ||
-      (type & AbilityType.PartyHealing) === AbilityType.PartyHealing ||
-      (type & AbilityType.PartyHealingBuff) === AbilityType.PartyHealingBuff ||
-      (type & AbilityType.Healing) === AbilityType.Healing
-    );
+    return isHealingType(type);
   }
 
   private buildTargetIcon(
     ability: AbilityUsageMap,
     jobs: JobsMapHolder
   ): string {
-    const targetJobId = ability.getSettingData(SettingsEnum.Target)?.value;
-    const job = targetJobId && jobs.get(targetJobId);
-    return job?.job?.icon;
+    return targetIconOf(ability, jobs);
   }
 
   private createSoloPartFilter() {

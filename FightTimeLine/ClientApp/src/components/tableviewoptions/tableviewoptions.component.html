@@ -59,6 +59,17 @@
                         </nz-slider>
                       </div>
                     }
+                    <!-- one of a list, as the player of a cheat sheet -->
+                    @case (4) {
+                      <nz-radio-group class="choice" nzSize="small" nzButtonStyle="solid" [formControlName]="setting.name"
+                        (ngModelChange)="change(setting.name, $event)" [id]="setting.name">
+                        @for (item of setting.options.items; track item.id) {
+                          <label nz-radio-button [nzValue]="item.id">@if (item.icon) {
+                            <img class="choice-icon" width="16" height="16" alt="" [src]="item.icon">
+                          }{{item.text | translate}}</label>
+                        }
+                      </nz-radio-group>
+                    }
                   }
                 </div>
               </nz-form-control>

@@ -119,6 +119,11 @@ export class JobComponent implements OnDestroy, ISidePanelComponent {
     this.dispatcher.dispatch("editJobStats", this.it.id);
   }
 
+  /** The page opens the player's cheat sheet in a tab of its own. */
+  openCheatSheet() {
+    this.dispatcher.dispatch("openCheatSheet", this.it.id);
+  }
+
   compact() {
     this.dispatcher.dispatch("toggleJobCompactView", this.it.id);
   }

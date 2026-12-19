@@ -54,6 +54,7 @@ import { MoveCommand } from "../../core/commands/MoveCommand";
 import { BossAttackAndMitigationAbilities } from "../../core/ExportTemplates/BossAttackAndMitigationAbilities";
 import { DamageTakenTemplate } from "../../core/ExportTemplates/DamageTakenTemplate";
 import { CooldownUseTemplate } from "../../core/ExportTemplates/CooldownUseTemplate";
+import { CheatSheetTemplate } from "../../core/ExportTemplates/CheatSheetTemplate";
 import { PullComparisonTemplate } from "../../core/ExportTemplates/PullComparisonTemplate";
 import { onTimeWindowMs, parsePullParam, PullData, readPull } from "../../core/PullComparison";
 import { Subscription } from "rxjs";
@@ -77,6 +78,7 @@ import {
 import { JobToAdd } from "../../core/Parties";
 import { SettingsSectionId } from "../../dialogs/settingsDialog/settings.model";
 import {
+  acceptsValue,
   actionForKey,
   buildMenu,
   hasActions,
@@ -86,7 +88,9 @@ import {
   mergeJobsFilter,
   MenuGroup,
   REDO_KEYS,
+  cheatSheetUrl,
   fflogsTableLink,
+  parseOptions,
   tableLink,
   UNDO_KEYS,
 } from "./tableview.model";
@@ -246,7 +250,8 @@ export class TableViewComponent implements OnInit, OnDestroy {
   /** the choices of the picture of the table */
   image: TableImageOptions = { title: "", hideUnmitigated: false };
   imageOpen = false;
-  private imageTitled = false;
+  /** the title the picture was last offered, while nothing else was typed; none before the first */
+  private offeredTitle: string | undefined;
   /** a picture is being made */
   imageBusy = false;
   /** while the picture is made the table is drawn whole: these are its rows */
@@ -327,6 +332,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
     damagetaken: DamageTakenTemplate,
     cooldownuse: CooldownUseTemplate,
     pullcomparison: PullComparisonTemplate,
+    cheatsheet: CheatSheetTemplate,
   } as const;
 
   /** The pull of the link, for the Pull comparison table: read from FFLogs, never saved. */
@@ -590,6 +596,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
     });
 
     dispatcher.on("removeJob").subscribe((id) => this.removeJob(id));
+    dispatcher.on("openCheatSheet").subscribe((jobId) => this.openCheatSheet(jobId));
 
     handleBossTemplates(dispatcher, this.importHost);
   }
@@ -716,6 +723,11 @@ export class TableViewComponent implements OnInit, OnDestroy {
       case "fflogsBossAttacks":
         return this.importBossAttacksFromFFLogs();
     }
+  }
+
+  /** The cheat sheet of a player, from the side panel of the job: in a tab of its own, as on the plan. */
+  private openCheatSheet(jobId: string): void {
+    window.open(this.router.serializeUrl(cheatSheetUrl(this.router, this.fightId, jobId)), "_blank");
   }
 
   // the link the router last went to may be this one: a new plan is made again all the same
@@ -1004,8 +1016,15 @@ export class TableViewComponent implements OnInit, OnDestroy {
     ].filter(Boolean);
   }
 
-  /** Sets what an option starts with, and the ticks of a list of tags to match. */
+  /**
+   * Sets what an option starts with, and the ticks of a list of tags to match. A choice that
+   * is not in its list (a player who left the party) is not taken: the option keeps its default.
+   */
   private setInitialValue(opts: ExportModels.ITableOptionsSetting, value: any) {
+    if (!acceptsValue(opts, value)) {
+      opts.initialValue = undefined;
+      return;
+    }
     opts.initialValue = value;
     if (opts.kind === ExportModels.TableOptionSettingType.Tags) {
       opts.options.items.forEach((opt) => {
@@ -1091,15 +1110,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
       this.lvl = lvl;
     }
 
-    const context = {
-      presenter: this.visStorage.presenter,
-      jobRegistry: this.gameService.jobRegistry,
-      options: this.currentOptions,
-      holders: this.visStorage.holders,
-      translate: (key, params) => this.translate.instant(key, params),
-      pull: this.pull,
-    } as ExportTemplateContext;
-    this.set = this.tpl.buildTable(context);
+    this.set = this.tpl.buildTable(this.tableContext());
     const pinned = this.set.columns.some((c) => c.sticky);
     this.scrollX = pinned ? tableWidth(this.set.columns) : null;
     // ng-zorro takes a width per header cell of the first row, whatever it spans:
@@ -1116,6 +1127,19 @@ export class TableViewComponent implements OnInit, OnDestroy {
     }
 
     this.filterChange(null, null);
+  }
+
+  /** What the template builds the table from: the plan, the options, the pull of the link. */
+  private tableContext(): ExportTemplateContext {
+    return {
+      presenter: this.visStorage.presenter,
+      jobRegistry: this.gameService.jobRegistry,
+      options: this.currentOptions,
+      holders: this.visStorage.holders,
+      translate: (key, params) => this.translate.instant(key, params),
+      pull: this.pull,
+      fightName: this.fightLineController?.data.fight?.name,
+    };
   }
 
   private readCellOptions() {
@@ -1354,12 +1378,21 @@ export class TableViewComponent implements OnInit, OnDestroy {
   // ---------------------------------------------------------------------------
   // picture of the table
 
-  /** The title starts as the name of the plan; what is typed is kept for the next picture. */
+  /**
+   * The title starts as the table gives it (the player and the plan, for a cheat sheet), else
+   * as the name of the plan; what is typed is kept for the next picture. Until something is
+   * typed, the title follows the table: another player chosen, another title offered.
+   */
   imageOpenChange(open: boolean): void {
     this.imageOpen = open;
-    if (open && !this.imageTitled) {
-      this.imageTitled = true;
-      this.image = { ...this.image, title: this.fightLineController?.data.fight?.name || "" };
+    if (!open) {
+      return;
+    }
+    const offer =
+      ((this.tpl && this.tpl.imageTitle(this.tableContext())) ?? this.fightLineController?.data.fight?.name) || "";
+    if (this.offeredTitle === undefined || this.image.title === this.offeredTitle) {
+      this.offeredTitle = offer;
+      this.image = { ...this.image, title: offer };
     }
   }
 
@@ -1690,21 +1723,5 @@ export class TableViewComponent implements OnInit, OnDestroy {
 
   langChanged() {
     this.loadTable();
-  }
-}
-
-function parseOptions(
-  type: ExportModels.TableOptionSettingType,
-  p: string
-): any {
-  switch (type) {
-    case ExportModels.TableOptionSettingType.Boolean:
-      return p === "true";
-    case ExportModels.TableOptionSettingType.NumberRange:
-      return +p;
-    case ExportModels.TableOptionSettingType.Tags:
-      return p.split(",");
-    case ExportModels.TableOptionSettingType.LimitedNumberRange:
-      return p.split(",").map((x) => +x);
   }
 }

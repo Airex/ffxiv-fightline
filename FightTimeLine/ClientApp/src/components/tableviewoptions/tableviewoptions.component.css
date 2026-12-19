@@ -5,3 +5,14 @@
 .ant-tag{
   padding: 0 2px !important;
 }
+
+/* the buttons of a choice wrap: a party of eight does not fit on one line */
+.choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.choice-icon {
+  margin: -3px 4px 0 0;
+}

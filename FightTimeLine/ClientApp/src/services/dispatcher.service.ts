@@ -39,6 +39,8 @@ export type DispatcherPayloads = {
   editJobStats: string;
   /** Opens the plan as this table (a TableTemplate) in a new tab. */
   openTable: string;
+  /** Opens the cheat sheet of the job with this id in a new tab. */
+  openCheatSheet: string;
   similarClick: string;
   similarAllClick: string[];
   abilityClick: string;

@@ -103,6 +103,7 @@ import { NzTooltipDirective } from "ng-zorro-antd/tooltip";
 import { Warnings } from "../../core/Warnings";
 import { planHealth } from "../../core/Survival/PlanHealth";
 import { PullBarComponent } from "./pullBar/pullBar.component";
+import { cheatSheetUrl } from "../tableview/tableview.model";
 
 /** How long the plan has to stay as it is before its warnings are worked out again. */
 const WARNINGS_DELAY_MS = 400;
@@ -377,6 +378,11 @@ export class FightLineComponent implements OnInit, OnDestroy {
       ),
       "_blank"
     );
+  }
+
+  /** The cheat sheet of a player, from the side panel of the job. */
+  onCheatSheet(jobId: string) {
+    window.open(this.router.serializeUrl(cheatSheetUrl(this.router, this.fightId, jobId)), "_blank");
   }
 
   // private openStanceSelector(data: M.IContextMenuData[]): void {
@@ -839,6 +845,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
       updateFilter: () => this.updateFilter(),
       updateView: () => this.updateView(),
       openTable: (template) => this.onTable(template),
+      openCheatSheet: (jobId) => this.onCheatSheet(jobId),
     });
     handleBossTemplates(dispatcher, this.importHost);
   }

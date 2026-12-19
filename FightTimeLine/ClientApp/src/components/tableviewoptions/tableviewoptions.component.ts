@@ -18,6 +18,7 @@ import { NzTooltipDirective } from "ng-zorro-antd/tooltip";
 import { NzSwitchComponent } from "ng-zorro-antd/switch";
 import { NzSliderComponent } from "ng-zorro-antd/slider";
 import { NzTagComponent } from "ng-zorro-antd/tag";
+import { NzRadioComponent, NzRadioGroupComponent } from "ng-zorro-antd/radio";
 import { TranslatePipe } from "@ngx-translate/core";
 
 @Component({
@@ -25,7 +26,7 @@ import { TranslatePipe } from "@ngx-translate/core";
     templateUrl: "./tableviewoptions.component.html",
     styleUrls: ["./tableviewoptions.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, NzPopoverDirective, PopoverToggleDirective, NzIconDirective, NzRowDirective, NzColDirective, FormsModule, NzFormDirective, ReactiveFormsModule, NzFormItemComponent, NzFormLabelComponent, NzTooltipDirective, NzFormControlComponent, NzSwitchComponent, NzSliderComponent, NzTagComponent, TranslatePipe]
+    imports: [NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, NzPopoverDirective, PopoverToggleDirective, NzIconDirective, NzRowDirective, NzColDirective, FormsModule, NzFormDirective, ReactiveFormsModule, NzFormItemComponent, NzFormLabelComponent, NzTooltipDirective, NzFormControlComponent, NzSwitchComponent, NzSliderComponent, NzTagComponent, NzRadioGroupComponent, NzRadioComponent, TranslatePipe]
 })
 export class TableViewOptionsComponent implements OnInit, OnDestroy {
 

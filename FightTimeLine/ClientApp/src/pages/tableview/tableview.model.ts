@@ -1,3 +1,7 @@
+import type { Router, UrlTree } from "@angular/router";
+import { isChoiceOptionsSetting, ITableOptionsSetting, TableOptionSettingType } from "../../core/ExportModels";
+// a type only: the plan page reads this file, and does not load the tables
+import type { CheatSheetOptions } from "../../core/ExportTemplates/CheatSheetTemplate";
 import {
   TableAction,
   TableActionChoice,
@@ -145,4 +149,45 @@ export function tableLink(fightId: string, template: string): string {
 /** The link that makes a new plan from a fight of a report, in a table. */
 export function fflogsTableLink(code: string, fight: string | number, template: string): string {
   return "/table/fflogs/" + [code, String(fight), template].map(encodeURIComponent).join("/");
+}
+
+/** The option of the cheat sheet that picks the player: the template's name for it, checked by its type. */
+const CHEAT_SHEET_PLAYER: (typeof CheatSheetOptions)["Player"] = "p";
+
+/**
+ * The link of a player's cheat sheet: the plan in the Cheat sheet table, with the job chosen.
+ * A plan not saved yet has no link of its own, so the table opens on "dummy" (as Open as Table does).
+ */
+export function cheatSheetUrl(
+  router: Pick<Router, "createUrlTree">,
+  fightId: string | undefined,
+  jobId: string
+): UrlTree {
+  return router.createUrlTree(["/table", fightId || "dummy", "cheatSheet"], {
+    queryParams: { [CHEAT_SHEET_PLAYER]: jobId },
+  });
+}
+
+/**
+ * Whether an option can take this value, from the link or from before the party changed: a
+ * choice only one of its list (a player who left the party is not), any other option any value.
+ */
+export function acceptsValue(setting: ITableOptionsSetting, value: unknown): boolean {
+  return !isChoiceOptionsSetting(setting) || setting.options.items.some((item) => item.id === value);
+}
+
+/** The value of an option as the link of a table gives it (see Utils.serializeOptions). */
+export function parseOptions(type: TableOptionSettingType, p: string): any {
+  switch (type) {
+    case TableOptionSettingType.Boolean:
+      return p === "true";
+    case TableOptionSettingType.NumberRange:
+      return +p;
+    case TableOptionSettingType.Tags:
+      return p.split(",");
+    case TableOptionSettingType.LimitedNumberRange:
+      return p.split(",").map((x) => +x);
+    case TableOptionSettingType.Choice:
+      return p;
+  }
 }
