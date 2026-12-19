@@ -7,6 +7,7 @@ import { ExportAbility, ExportData, ExportDataData } from "./ExportModels";
 import type { AutoPlanPlanData } from "./Survival/AutoPlanSettings";
 import type { AttackSequence } from "./AttackSequences";
 import { templateTargets } from "./HitPattern";
+import { jobsWithUnread } from "./Plan/UnreadJobs";
 
 export class SerializeController {
   constructor(
@@ -114,9 +115,10 @@ export class SerializeController {
       fromPrivateReport: this.holders.fromPrivateReport || undefined,
       autoPlan: this.holders.autoPlan || undefined,
       sequences: this.holders.sequences.length ? this.holders.sequences : undefined,
-      jobs: this.serializeJobs(),
+      // a job this version does not know stays in the plan with its uses, as they were read, in its row
+      jobs: jobsWithUnread(this.serializeJobs(), this.holders.unreadJobs),
       abilityMaps: abilitymaps,
-      abilities,
+      abilities: [...abilities, ...this.holders.unreadJobs.abilities],
       stances,
       encounter: ""
     } as IFightSerializeData;

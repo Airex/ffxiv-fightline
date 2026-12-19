@@ -1241,6 +1241,7 @@
 	"notification.unableToImport": "Der FFLogs-Import ist fehlgeschlagen",
 	"notification.userConnected": "{{name}} ist beigetreten",
 	"notification.userDisconnected": "{{name}} hat den Plan verlassen",
+	"notification.unknownJobs": "Diese Version der Seite kennt einen Job dieses Plans nicht: {{jobs}}. Er wird nicht angezeigt und bleibt beim Speichern im Plan. Lade die Seite neu, um die neueste Version zu erhalten.",
 	"tableview.mit.header": "Mitigation",
 	"tableview.mit.headerHint": "Die niedrigste Mitigation und der kleinste Schild der getroffenen Spieler und wie viele von ihnen sterben",
 	"tableview.mit.target": "{{name}}: {{mitigation}} Mitigation, {{shield}} Schild",

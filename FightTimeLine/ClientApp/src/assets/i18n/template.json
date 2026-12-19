@@ -1241,6 +1241,7 @@
 	"notification.unableToImport": "notification.unableToImport",
 	"notification.userConnected": "notification.userConnected",
 	"notification.userDisconnected": "notification.userDisconnected",
+	"notification.unknownJobs": "notification.unknownJobs",
 	"tableview.mit.header": "tableview.mit.header",
 	"tableview.mit.headerHint": "tableview.mit.headerHint",
 	"tableview.mit.target": "tableview.mit.target",

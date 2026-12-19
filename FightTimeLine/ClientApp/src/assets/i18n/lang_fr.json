@@ -1241,6 +1241,7 @@
 	"notification.unableToImport": "L'importation depuis FFLogs a échoué",
 	"notification.userConnected": "{{name}} a rejoint le plan",
 	"notification.userDisconnected": "{{name}} a quitté le plan",
+	"notification.unknownJobs": "Cette version du site ne connaît pas un job de ce plan : {{jobs}}. Il n'est pas affiché et reste dans le plan quand vous enregistrez. Rechargez la page pour obtenir la dernière version.",
 	"tableview.mit.header": "Atténuation",
 	"tableview.mit.headerHint": "L'atténuation et le bouclier les plus faibles parmi les joueurs touchés, et combien d'entre eux meurent",
 	"tableview.mit.target": "{{name}} : {{mitigation}} d'atténuation, {{shield}} de bouclier",

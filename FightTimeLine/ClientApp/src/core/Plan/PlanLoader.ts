@@ -11,7 +11,7 @@ import { ImportController } from "../ImportController";
 import * as M from "../Models";
 import { readStats } from "../Parties";
 import { Parser } from "../Parser";
-import { IBossSerializeData, IFightSerializeData } from "../SerializeController";
+import { IBossSerializeData, IFightSerializeData, IJobSerializeData } from "../SerializeController";
 import { normalizePlanData } from "../Survival/AutoPlanSettings";
 import { Command, ICommandData } from "../UndoRedo";
 import { Utils } from "../Utils";
@@ -20,6 +20,7 @@ import { DerivedRows } from "./DerivedRows";
 import { PartyEditor } from "./PartyEditor";
 import { bossGroup, PlanContext } from "./PlanContext";
 import { SurvivalOverlays } from "./SurvivalOverlays";
+import { noUnreadJobs } from "./UnreadJobs";
 import { ViewApplier } from "./ViewApplier";
 
 /** Builds the plan from a saved fight, a boss template, a view preset or an FFLogs report. */
@@ -119,6 +120,7 @@ export class PlanLoader {
       holders.fromPrivateReport = loadedData?.fromPrivateReport === true;
       holders.autoPlan = normalizePlanData(loadedData?.autoPlan);
       holders.sequences = normalizeSequences(loadedData?.sequences);
+      holders.unreadJobs = noUnreadJobs();
 
       holders.jobs.clear();
       holders.abilities.clear();
@@ -133,9 +135,23 @@ export class PlanLoader {
         holders.bossAttacks.applyFilter(loadedData.filter.attacks);
       }
 
-      if (loadedData?.jobs) {
+      // the plan can be another person's: jobs or uses that are no list are none
+      if (Array.isArray(loadedData?.jobs)) {
+        const registry = this.ctx.gameService.jobRegistry;
+        // an entry that is no job at all is left out
+        const saved = (loadedData.jobs as unknown[]).filter((j): j is IJobSerializeData => _.isPlainObject(j));
+        const order = (j: IJobSerializeData) => (typeof j.order === "number" ? j.order : 0);
+        saved.sort((a, b) => order(a) - order(b));
+        // the rows as saved, for Save to put the jobs not shown back in theirs
+        holders.unreadJobs.savedOrder = saved.map((j) => j.id).filter((id) => typeof id === "string");
         // a job is drawn below those added before it, and a lower order is higher up
-        for (const j of loadedData.jobs.sort((a, b) => a.order - b.order)) {
+        for (const j of saved) {
+          // A job this version does not know (one added to the site later) is not shown, but kept as
+          // it was read, so that Save does not delete it from the plan
+          if (typeof j.name !== "string" || !registry.getJob(this.resolveSavedJobName(j.name))) {
+            holders.unreadJobs.jobs.push(j);
+            continue;
+          }
           // the plan can be another person's: what is no name or no stats is as if it was not saved.
           // A plan saved before they were kept gets no name and the typical stats of the role
           const actorName = (typeof j.actorName === "string" && j.actorName) || null;
@@ -151,7 +167,14 @@ export class PlanLoader {
         }
       }
 
-      for (const a of loadedData?.abilities || []) {
+      // a job saved without an id has no uses: a use without a job is not one of its
+      const unreadIds = new Set(holders.unreadJobs.jobs.map((j) => j.id).filter((id) => id !== undefined && id !== null));
+      for (const a of Array.isArray(loadedData?.abilities) ? loadedData.abilities : []) {
+        // a use of a job that is not shown is kept with that job
+        if (_.isPlainObject(a) && unreadIds.has(a.job)) {
+          holders.unreadJobs.abilities.push(a);
+          continue;
+        }
         if (a && a.name) {
           // fights saved by older versions hold the name in the saver's UI language
           const abilityMap =

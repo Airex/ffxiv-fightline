@@ -1241,6 +1241,7 @@
 	"notification.unableToImport": "从FFLogs导入失败",
 	"notification.userConnected": "{{name}} 已加入",
 	"notification.userDisconnected": "{{name}} 已离开",
+	"notification.unknownJobs": "此版本的网站无法识别此方案中的职业：{{jobs}}。该职业不会显示，保存时仍会保留在方案中。请刷新页面以获取最新版本。",
 	"tableview.mit.header": "减伤",
 	"tableview.mit.headerHint": "受到攻击的玩家中最低的减伤与护盾，以及死亡人数",
 	"tableview.mit.target": "{{name}}：减伤 {{mitigation}}，护盾 {{shield}}",

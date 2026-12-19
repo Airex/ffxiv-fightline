@@ -5,6 +5,7 @@ import { FightTimeLineController } from "../../core/FightTimeLineController";
 import { Holders } from "../../core/Holders";
 import * as M from "../../core/Models";
 import { PresenterManager } from "../../core/PresentationManager";
+import { unreadJobNames } from "../../core/Plan/UnreadJobs";
 import { IFightSerializeData } from "../../core/SerializeController";
 import { DialogService, IFightService, ScreenNotificationsService, SettingsService } from "../../services";
 import { FightSyncService } from "../../services/FightSyncService";
@@ -221,6 +222,8 @@ export class PlanLoading {
               }
               // after the fight is loaded: the window ends at its last boss attack
               host.showPlan(host.controller().attacks.getLatestBossAttackTime());
+              // jobs of the plan this version does not know are not shown: say so
+              host.notification.showUnknownJobs(unreadJobNames(host.holders.unreadJobs));
               ref.close();
             },
             error: (error) => {

@@ -111,6 +111,7 @@ import {
 import { bindSelectionEvents } from "../fightline/planEvents";
 import { PlanSync } from "../fightline/planSync";
 import { savedFightData, storedCommands } from "../fightline/planLoading";
+import { unreadJobNames } from "../../core/Plan/UnreadJobs";
 import { TableViewOptionsComponent } from "../../components/tableviewoptions/tableviewoptions.component";
 import { AddJobComponent } from "../fightline/addJob/addJob.component";
 import { NzSpaceCompactItemDirective, NzSpaceCompactComponent } from "ng-zorro-antd/space";
@@ -873,6 +874,8 @@ export class TableViewComponent implements OnInit, OnDestroy {
                     (loadedData && loadedData.sessions) || undefined
                   )
                 );
+                // jobs of the plan this version does not know are not shown: say so
+                this.notification.showUnknownJobs(unreadJobNames(this.visStorage.holders.unreadJobs));
                 session.start(Math.max((page && page.lastId) || 0, seq || 0));
 
                 this.gameService.jobRegistry.setLevel(100);
