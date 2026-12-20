@@ -116,7 +116,7 @@ describe("Mitigations", () => {
       boss("0:10", "test", damage(120000), aoe) // Boss attacks
     ).mitigate("test"); // Check mitigation on the boss attack named "test"
 
-    expect(result.mitigations[0].shield).toBe(0.156); // Assuming the Adloquium shield value is 0.134 * 1.2
+    expect(result.mitigations[0].shield).toBe(0.143); // the Adloquium shield, 0.13, * 1.1 (Mantra: +10% healing received)
   });
 
   it("WHM Temperance does not increase SCH Adloquium shield value", async () => {

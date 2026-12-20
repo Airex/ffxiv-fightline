@@ -1,6 +1,6 @@
 import { REFERENCE_LEVEL } from "../../src/dialogs/helpDialog/mitigationReference";
 import { GuideRow, guideNumber, MarkupChangedError } from "./guide";
-import { AbilityFacts } from "./ours";
+import { AbilityFacts, PERCENT_KINDS } from "./ours";
 
 /*
  * Our abilities against the rows of a job's guide pages: one finding for each value of ours the
@@ -87,6 +87,13 @@ export interface AbilityText {
   seconds: number[];
   potencies: number[];
   percents: number[];
+  /**
+   * The barrier is as big as a heal: "equivalent to a heal of 300 potency", "equaling the amount
+   * of HP restored". A shield from a heal of 100% agrees with it.
+   */
+  wholeHeal: boolean;
+  /** The mitigation of "suffer 85% of all damage": 15. */
+  suffered: number[];
 }
 
 /** The tooltip of the row and those of the traits (level ≤ 100) on the page that name the ability. */
@@ -104,7 +111,18 @@ export function abilityText(row: GuideRow, rows: readonly GuideRow[]): AbilityTe
     // "Cure Potency: 300", "a potency of 55", "Potency: 300"; and "a heal of 4,000 potency"
     potencies: numbers(lines, /potency(?:\s+of)?\s*:?\s*(\d[\d,]*(?:\.\d+)?)|(\d[\d,]*(?:\.\d+)?)\s+potency/gi),
     percents: numbers(lines, /(\d+(?:\.\d+)?)\s*%/g),
+    wholeHeal: lines.some((l) => /equivalent to a heal of \d[\d,]* potency|equaling the amount of HP restored/i.test(l)),
+    suffered: numbers(lines, /suffer (\d+(?:\.\d+)?)% of all damage/gi).map((n) => 100 - n),
   };
+}
+
+/** Whether the text shows a percent of ours, read as the effect it is. */
+function percentAgrees(text: AbilityText, what: string, value: number): boolean {
+  return (
+    text.percents.includes(value) ||
+    (what === PERCENT_KINDS.shieldFromHeal && value === 100 && text.wholeHeal) ||
+    (what === PERCENT_KINDS.mitigation && text.suffered.includes(value))
+  );
 }
 
 const list = (values: number[], unit: string): string => (values.length ? values.map((v) => v + unit).join(", ") : "none");
@@ -183,7 +201,11 @@ export function compareJob(input: JobInput, aliases: Readonly<Record<string, str
 
     ours.statuses.forEach((s) =>
       s.percents.forEach((p) => {
-        if (!text.percents.includes(p.value)) {
+        // an invulnerability is counted as 100% mitigation: the guide gives no number for it
+        if (ours.invuln && p.what === PERCENT_KINDS.mitigation && p.value === 100) {
+          return;
+        }
+        if (!percentAgrees(text, p.what, p.value)) {
           differs(p.what, `${p.value}%`, list(text.percents, "%"));
         }
       })

@@ -49,7 +49,7 @@ const abilities = [
     xivDbId: 25799,
     abilityType: AbilityType.SelfShield,
     statuses: [statuses.radiantAegis],
-    levelAcquired: 66,
+    levelAcquired: 2,
   },
   {
     name: "Mountain Buster",
@@ -101,10 +101,11 @@ const abilities = [
       fr: "Aspiration d\u0027\u00E9nergie",
       cn: "能量吸收",
     },
-    cooldown: 30,
+    // shares its 60 s recast with Energy Siphon in the game, which is not in our data
+    cooldown: 60,
     xivDbId: "16508",
     abilityType: AbilityType.Damage,
-    levelAcquired: 18,
+    levelAcquired: 10,
   },
   {
     name: "Fester",
@@ -124,8 +125,9 @@ const abilities = [
 
 const traits: ITrait[] = [
   {
+    // "Allows the accumulation of charges for consecutive uses of Radiant Aegis. Maximum Charges: 2"
     name: "Enhanced Radiant Aegis",
-    level: 84,
+    level: 88,
     apply: abilityTrait("Radiant Aegis", (ab) => {
       ab.charges = {
         initialCount: 2,

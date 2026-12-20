@@ -27,8 +27,9 @@ Sous le tableau, **Warnings** (avertissements) liste les problèmes de cette att
 | *Cant use on self* | La capacité ne peut être utilisée que sur quelqu'un d'autre, mais sa cible est le joueur qui l'utilise. |
 | *No effect: the boss cannot be targeted* | Rétorsion, Restreinte, Embrouillement ou Brise-arme est utilisée pour une attaque marquée **Boss non ciblable**, où elle n'a aucun effet. |
 | *No charge left* | Une capacité à charges, comme Oblation, est utilisée plus souvent que ses charges ne le permettent. |
-| *Only within … after …* | Une capacité de suite est utilisée sans sa capacité d'origine dans la fenêtre précédente : Caresse divine dans les 30 s après Tempérance, Signe sol dans les 30 s après Adepte de la neutralité, Dictame dans les 22 s après Invocation Séraphin, tant que Séraphin est là. |
-| *Already used after …* | Une deuxième Caresse divine ou un deuxième Signe sol après la même Tempérance ou le même Adepte de la neutralité, qui n'en permet qu'un. |
+| *Before the recast of … is over* | Une utilisation commence avant la fin du temps de recharge d'une utilisation précédente de la même capacité, ou d'une capacité avec laquelle elle partage son temps de recharge. Le placement à la main ne le permet pas, mais un plan enregistré avant qu'un temps de recharge soit allongé garde une telle utilisation. |
+| *Only within … after …* | Une capacité de suite est utilisée sans sa capacité d'origine dans la fenêtre précédente : Caresse divine dans les 30 s après Tempérance, Signe solaire dans les 30 s après Adepte de la neutralité, Dictame dans les 22 s après Invocation Séraphin, tant que Séraphin est là, Tempera grassa dans les 10 s après Enduit a tempera, Final improvisé dans les 15 s après Improvisation, Tranchage du lémure et Faux du lémure dans les 30 s après Linceul du lémure. |
+| *Already used after …* | Une deuxième Caresse divine, un deuxième Signe solaire, une deuxième Tempera grassa ou un deuxième Final improvisé après la même Tempérance, le même Adepte de la neutralité, le même Enduit a tempera ou la même Improvisation, qui n'en permettent qu'un. |
 
 Les nombres sont des estimations calculées à partir des statistiques des jobs et des valeurs connues des capacités. Vérifiez-les sur un vrai pull avant de vous y fier.
 
@@ -57,7 +58,7 @@ Un bouclier qui vient d'un soin est une part de ce soin : il grandit avec les st
 
 - **Spreadlo** : placez Stratagème du déploiement de l'érudit après un Traité du réconfort, tant que son bouclier est actif (30 s). Le groupe reçoit le même bouclier, de Stratagème du déploiement jusqu'à la fin de celui du Traité du réconfort. Le plan l'étend à chaque joueur pour les coups après Stratagème du déploiement.
 - **Critlo** : un Traité du réconfort critique (ou Manifestation, sous Séraphisme) donne un bouclier plus grand, et un second de même taille, sur sa cible seulement. Stratagème du déploiement étend le premier, pas le second. Activez **Critique** dans le panneau latéral du Traité du réconfort.
-- **Récitation** : le premier Traité du réconfort, Manifestation, Traité de la concentration, Traité de la persévérance ou Traité de l'excogitation après elle est critique de lui-même. Son interrupteur **Critique** est activé et ne peut pas être changé.
+- **Récitation** : le premier Traité du réconfort, Manifestation, Traité de l'exultation, Traité de la persévérance ou Traité de l'excogitation après elle est critique de lui-même. Son interrupteur **Critique** est activé et ne peut pas être changé.
 - **Sage** : une Diagnosis eucrasique critique donne un bouclier plus grand, et un second de même taille. Choisissez sa **Cible** et activez **Critique** dans son panneau latéral.
 - La taille d'un soin critique dépend de la statistique **Coup critique** du soigneur, dans **Soins et boucliers** des statistiques du job. Une valeur sous la base du niveau compte comme la base : un soin critique vaut alors 1,4 fois un soin normal.
 

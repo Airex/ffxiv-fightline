@@ -8,7 +8,7 @@ import { FFXIVJobRegistryService } from "../../src/services/jobregistry-ffxiv.se
  */
 
 /** The kinds of effect whose value is a percent the guide's tooltip writes, with the word for each. */
-const PERCENT_KINDS: Partial<Record<EffectInfo["kind"], string>> = {
+export const PERCENT_KINDS: Partial<Record<EffectInfo["kind"], string>> = {
   mitigation: "mitigation",
   shield: "shield",
   shieldFromHeal: "shield from a heal",
@@ -40,6 +40,8 @@ export interface AbilityFacts {
   charges: number;
   /** A GCD: its cooldown in our data is not the game's recast. */
   gcd: boolean;
+  /** An invulnerability (or Cover): its 100% mitigation is FTL's, the guide gives no number. */
+  invuln?: boolean;
   potency?: number;
   /** A better source of its values than the guide. */
   source?: string;
@@ -53,10 +55,14 @@ export function referenceJobs(): IJob[] {
   return registry.getJobs();
 }
 
-/** The abilities of a job the reference lists, by level, then name. */
+/**
+ * The abilities of a job the reference lists, by level, then name. Items (Medicine) are left
+ * out: the job guides list actions only.
+ */
 export function referenceAbilities(job: IJob): IAbility[] {
   return Object.values(job.abilities)
     .filter(shownAtReferenceLevel)
+    .filter((a) => a.xivDbType !== "item")
     .sort((a, b) => (a.levelAcquired || 0) - (b.levelAcquired || 0) || a.name.localeCompare(b.name));
 }
 
@@ -68,6 +74,7 @@ export function abilityFacts(a: IAbility): AbilityFacts {
     recast: a.charges ? a.charges.cooldown : a.cooldown,
     charges: a.charges?.count || 1,
     gcd: !!a.gcd,
+    ...(a.invuln ? { invuln: true } : {}),
     potency: a.potency || undefined,
     source: a.source,
     statuses: (a.statuses || []).map((s) => ({

@@ -133,6 +133,42 @@ describe("compareJob", () => {
     expect(text.potencies).toEqual([4000, 1200, 100]);
   });
 
+  it("takes a barrier the size of a heal as a shield of 100% of that heal", () => {
+    const shield = (value: number) => damnation({ statuses: [{ duration: 15, percents: [{ what: "shield from a heal", value }] }] });
+    const healOf = { ...DAMNATION, content: "Creates a barrier that absorbs damage equivalent to a heal of 1,000 potency.<br>Duration: 15s" };
+    const restored = { ...DAMNATION, content: "Cure Potency: 250<br>Erects a magicked barrier which nullifies damage equaling the amount of HP restored<br>Duration: 15s" };
+    const share = { ...DAMNATION, content: "Cure Potency: 200<br>Erects a magicked barrier which nullifies damage equaling 180% of the amount of HP restored<br>Duration: 15s" };
+
+    expect(found(input([shield(100)], [healOf]))).toEqual([]);
+    expect(found(input([shield(100)], [restored]))).toEqual([]);
+    expect(found(input([shield(180)], [share]))).toEqual([]);
+    // "180% of the amount of HP restored" is not the whole heal
+    expect(found(input([shield(100)], [share]))).toEqual([["shield from a heal", "100%", "180%"]]);
+    // only a shield from a heal is read so
+    expect(found(input([damnation({ statuses: [{ duration: 15, percents: [{ what: "shield", value: 100 }] }] })], [healOf]))).toEqual([
+      ["shield", "100%", "none"],
+    ]);
+  });
+
+  it("reads \"suffer 85% of all damage\" as 15% mitigation", () => {
+    const area = { ...DAMNATION, content: "Creates a designated area in which party members will only suffer 85% of all damage inflicted.<br>Duration: 15s" };
+    const mitigation = (value: number) => damnation({ statuses: [{ duration: 15, percents: [{ what: "mitigation", value }] }] });
+
+    expect(found(input([mitigation(15)], [area]))).toEqual([]);
+    expect(found(input([mitigation(10)], [area]))).toEqual([["mitigation", "10%", "85%"]]);
+  });
+
+  it("does not compare the 100% mitigation of an invulnerability, which the guide gives no number for", () => {
+    const statuses = [{ duration: 15, percents: [{ what: "mitigation", value: 100 }] }];
+
+    expect(found(input([damnation({ invuln: true, statuses })]))).toEqual([]);
+    expect(found(input([damnation({ statuses })]))).toEqual([["mitigation", "100%", "40%"]]);
+    // its other values still are
+    expect(found(input([damnation({ invuln: true, statuses: [{ duration: 15, percents: [{ what: "mitigation", value: 30 }] }] })]))).toEqual([
+      ["mitigation", "30%", "40%"],
+    ]);
+  });
+
   it("compares the names of each language read with the row of the same id", () => {
     const other = (name: string): GuideRow[] => rows([{ ...DAMNATION, name }]);
     const result = compareJob({

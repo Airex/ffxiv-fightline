@@ -44,9 +44,15 @@ const statuses = MapStatuses({
     effects: [Effects.shieldFromHeal.party(320)],
     shareGroup: "sge",
   },
+  // "nullifies damage equaling 360% of the amount of HP restored"
+  eprogII: {
+    duration: 30,
+    effects: [Effects.shieldFromHeal.party(360)],
+    shareGroup: "sge",
+  },
+  // its stacks raise the heal of Kardion, which the plan does not count
   soteria: {
     duration: 15,
-    effects: [Effects.healingIncrease.solo(10)],
   },
   kerachole: {
     duration: 15,
@@ -62,9 +68,13 @@ const statuses = MapStatuses({
     shareGroup: "hole",
     effects: [Effects.mitigation.solo(10)],
   },
+  // "absorbs damage equivalent to a heal of 300 potency" (the ability's potency). "When the
+  // barrier is completely absorbed, a stack of Haimatinon is consumed and a new barrier is
+  // applied": read as 5 new barriers after the first, 6 in all [not checked in the game]. The
+  // heal when it ends is not counted: the plan does not count heals
   haima: {
     duration: 15,
-    effects: [Effects.shieldFromHeal.solo(100)],
+    effects: [Effects.shieldFromHeal.solo(100).renewing(5)],
   },
   holos: {
     duration: 20,
@@ -75,10 +85,11 @@ const statuses = MapStatuses({
     potency: 300,
     effects: [Effects.shieldFromHeal.party(100)],
   },
+  // as Haima, for self and the party: a heal of 200 potency (the ability's), 5 stacks of
+  // Panhaimatinon
   panhaima: {
-    potency: 500,
     duration: 15,
-    effects: [Effects.shieldFromHeal.party(200)], // todo: review this value
+    effects: [Effects.shieldFromHeal.party(100).renewing(5)],
   },
   krasis: {
     duration: 10,
@@ -176,7 +187,7 @@ const abilities = [
     levelAcquired: 96,
     potency: 100,
     xivDbId: 37034,
-    statuses: [statuses.eprog],
+    statuses: [statuses.eprogII],
     abilityType: AbilityType.PartyShield,
   },
 
@@ -308,7 +319,7 @@ const abilities = [
     },
     cooldown: 120,
     xivDbId: 24305,
-    levelAcquired: 62,
+    levelAcquired: 70,
     potency: 300,
     settings: [settings.target],
     statuses: [statuses.haima],
@@ -370,7 +381,7 @@ const abilities = [
     },
     cooldown: 60,
     xivDbId: 24317,
-    levelAcquired: 80,
+    levelAcquired: 86,
     statuses: [statuses.krasis],
     settings: [settings.target],
     abilityType: AbilityType.HealingBuff,
@@ -393,11 +404,12 @@ const abilities = [
     name: "Psyche",
     translation: {
       de: "Psyche",
-      ja: "\u30B5\u30A4\u30B1",
+      ja: "プシュケー",
       en: "Psyche",
-      fr: "Psyche",
+      fr: "Psyché",
       cn: "心灵",
     },
+    formerNames: ["Psyche", "サイケ"],
     cooldown: 60,
     xivDbId: 37033,
     levelAcquired: 92,

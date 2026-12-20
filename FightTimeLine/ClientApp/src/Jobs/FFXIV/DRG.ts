@@ -20,7 +20,7 @@ const statuses = MapStatuses({
     duration: 20,
   },
   battleLitany: {
-    duration: 15,
+    duration: 20,
   },
 });
 
@@ -43,12 +43,13 @@ const abilities = [
   {
     name: "Winged Glide",
     translation: {
-      de: "Schweben",
-      ja: "\u30A6\u30A3\u30F3\u30B0\u30C9\u30A4\u30F3\u30B0",
+      de: "Gleitflügel",
+      ja: "ウィンググライド",
       en: "Winged Glide",
       fr: "Glissade a\u00E9rienne",
       cn: "飞翔",
     },
+    formerNames: ["Schweben", "ウィングドイング"],
     cooldown: 60,
     xivDbId: "36951",
     abilityType: AbilityType.Utility,
@@ -177,12 +178,13 @@ const abilities = [
   {
     name: "Rise of the Dragon",
     translation: {
-      de: "Drachenherz",
-      ja: "\u30C9\u30E9\u30B4\u30F3\u30CF\u30FC\u30C4",
+      de: "Steigender Drache",
+      ja: "ドラゴンライズ",
       en: "Rise of the Dragon",
-      fr: "Ascension du dragon",
+      fr: "Envol du dragon",
       cn: "龙之心",
     },
+    formerNames: ["Drachenherz", "Ascension du dragon", "ドラゴンハーツ"],
     cooldown: 1,
     abilityType: AbilityType.Damage,
     levelAcquired: 92,
@@ -193,11 +195,12 @@ const abilities = [
     name: "Starcross",
     translation: {
       de: "Sternenkreuz",
-      ja: "\u30B9\u30BF\u30FC\u30AF\u30ED\u30B9",
+      ja: "スタークロッサー",
       en: "Starcross",
-      fr: "Croix c\u00E9leste",
+      fr: "Traversée céleste",
       cn: "星交叉",
     },
+    formerNames: ["Croix céleste", "スタークロス"],
     cooldown: 1,
     abilityType: AbilityType.Damage,
     levelAcquired: 100,
@@ -213,7 +216,7 @@ const traits: ITrait[] = [
     apply: abilityTrait("Life Surge", {
       charges: {
         count: 2,
-        cooldown: 45,
+        cooldown: 40,
       },
     }),
   },

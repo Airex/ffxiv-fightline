@@ -3,6 +3,7 @@ import { jobGuideUrl } from "../../src/dialogs/helpDialog/mitigationReference";
 import { Args, CheckArgs, parseArgs, USAGE, UsageError } from "./args";
 import { compareJob, JobResult, NameLang, newestMark, updatedList } from "./compare";
 import { checkedRows, GuideRow, MarkupChangedError, parseGuide } from "./guide";
+import { KNOWN, KnownDifference, splitKnown } from "./known";
 import { abilityFacts, referenceAbilities, referenceJobs } from "./ours";
 import { markdown, Outcome, Problem, summary } from "./report";
 
@@ -45,6 +46,8 @@ export interface Deps {
   now(): Date;
   /** The jobs at level 100; the app's own unless a spec gives others. */
   jobs?: () => IJob[];
+  /** The known differences (known.ts) unless a spec gives others. */
+  known?: readonly KnownDifference[];
 }
 
 /** na.finalfantasyxiv.com/jobguide/warrior/ → na, warrior. */
@@ -159,12 +162,16 @@ async function check(args: CheckArgs, io: Io, deps: Deps): Promise<number> {
   }
 
   const newest = newestMark(pages);
+  const split = splitKnown(results, deps.known ?? KNOWN);
   const outcome: Outcome = {
     date: deps.now().toISOString().slice(0, 10),
     newest,
     since: args.since,
     langs: args.langs,
-    results,
+    results: split.results,
+    known: split.known,
+    unused: split.unused,
+    // a known difference still differs: it is marked so in the list of updated abilities
     updated: updatedList(results, newest, args.sinceSeconds),
     problems,
   };
@@ -176,7 +183,8 @@ async function check(args: CheckArgs, io: Io, deps: Deps): Promise<number> {
   if (problems.length) {
     return 1;
   }
-  return results.some((r) => r.findings.length || r.missing.length) ? 2 : 0;
+  // a known difference does not count; a known entry no longer needed does, to keep the list clean
+  return split.unused.length || split.results.some((r) => r.findings.length || r.missing.length) ? 2 : 0;
 }
 
 export async function run(argv: readonly string[], io: Io, deps: Deps): Promise<number> {

@@ -42,6 +42,8 @@ export class AvailabilityController {
     if (this.presenter.view.showAbilityAvailablity) {
       const deps = [
         ...(changedAbility.overlapStrategy?.getDependencies() || []),
+        // a use takes a charge of the abilities it shares its charges with too
+        ...(changedAbility.charges?.sharesWith || []),
         changedAbility.name,
       ];
       const maps = this.holders.abilities.filter(

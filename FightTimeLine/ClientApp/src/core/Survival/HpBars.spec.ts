@@ -65,15 +65,15 @@ describe("HP bars of a plan", () => {
   });
 
   it("counts the shield before the hit", () => {
-    // BLM Manaward: 10% of max HP
+    // BLM Manaward: 30% of max HP
     const [blm] = play(
       job("BLM", hp(100000)),
       jobs.BLM("0:00", "Manaward"),
       boss("0:05", "Raidwide", damage(4000), aoe)
     ).bars();
 
-    expect(blm.shield).toBe(10000);
-    expect(blm.hpLeft).toBe(106000);
+    expect(blm.shield).toBe(30000);
+    expect(blm.hpLeft).toBe(126000);
   });
 
   it("leaves out a player without HP", () => {

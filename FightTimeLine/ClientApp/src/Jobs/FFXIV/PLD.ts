@@ -208,11 +208,12 @@ const abilities = [
     name: "Imperator",
     translation: {
       de: "Imperator",
-      ja: "\u30A4\u30F3\u30DA\u30E9\u30C8\u30FC\u30EB",
+      ja: "インペラトル",
       en: "Imperator",
       fr: "Imperator",
       cn: "帝王",
     },
+    formerNames: ["インペラトール"],
     cooldown: 60,
     xivDbId: 36921,
     requiresBossTarget: true,
@@ -238,12 +239,13 @@ const abilities = [
   {
     name: "Guardian",
     translation: {
-      de: "W\u00E4chter",
+      de: "Heilige Wacht",
       ja: "エクストリームガード", // the official Japanese job guide (Patch 7.5)
       en: "Guardian",
-      fr: "Gardien",
+      fr: "Garde extrême",
       cn: "守护",
     },
+    formerNames: ["Wächter", "Gardien"],
     cooldown: 120,
     xivDbId: 36920,
     statuses: [statuses.guardian],
@@ -438,11 +440,12 @@ const abilities = [
     name: "Blade of Honor",
     translation: {
       de: "Klinge der Ehre",
-      ja: "ブレイド・オブ・オナー",
+      ja: "ブレード・オブ・オナー",
       en: "Blade of Honor",
       fr: "Lame d'honneur",
       cn: "荣誉之刃",
     },
+    formerNames: ["ブレイド・オブ・オナー"],
     abilityType: AbilityType.Damage,
     cooldown: 1,
     levelAcquired: 100,

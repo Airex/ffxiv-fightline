@@ -65,6 +65,10 @@ describe("the report", () => {
         "| Damnation | duration | 10s | 15s |",
         "| Holmgang | mitigation | 100% | none (our value from https://example.org/a\\|b) |",
         "",
+        "## Known differences",
+        "",
+        "None.",
+        "",
         "## Not in the guide",
         "",
         "| Job | Ability | Level |",
@@ -103,6 +107,46 @@ describe("the report", () => {
     expect(text).toContain("## Not in the guide\n\nNothing.\n");
     expect(text).toContain("## Marked as updated by the guide (since 2026-12-01)\n\nNothing.\n");
     expect(text).toContain("## Aliases used\n\nNone.\n");
+  });
+
+  describe("with the known list", () => {
+    const known = outcome({
+      known: [{ job: "PLD", ability: "Holy Sheltron", what: "recast", ours: "30s", guide: "5s", why: "Oath Gauge | 2 charges" }],
+      unused: [{ job: "SCH", ability: "Energy Drain", what: "recast", ours: "3s", guide: "1s", why: "Aetherflow" }],
+    });
+
+    it("lists the known differences with their reason, and the entries no longer needed", () => {
+      const text = markdown(known);
+
+      expect(text).toContain("2 marked as updated, 1 known difference, 1 known entry no longer needed.");
+      expect(text).toContain(
+        [
+          "## Known differences",
+          "",
+          "| Job | Ability | What | Ours | Guide | Why |",
+          "| --- | --- | --- | --- | --- | --- |",
+          "| PLD | Holy Sheltron | recast | 30s | 5s | Oath Gauge \\| 2 charges |",
+          "",
+          "## Known entries no longer needed",
+          "",
+          "| Job | Ability | What | Ours | Guide |",
+          "| --- | --- | --- | --- | --- |",
+          "| SCH | Energy Drain | recast | 3s | 1s |",
+          "",
+          "## Not in the guide",
+        ].join("\n")
+      );
+    });
+
+    it("counts them on the console and prints the entries no longer needed", () => {
+      const lines = summary(known, "/work/job-guide-check/report.md");
+
+      expect(lines[0]).toBe(
+        "2 jobs, 4 abilities compared: 2 differ (3 findings), 1 not in the guide, 2 marked as updated (2026-12-16), 1 known difference, 1 known entry no longer needed"
+      );
+      expect(lines).toContain("  no longer needed: SCH Energy Drain: recast ours 3s, guide 1s");
+      expect(lines.join("\n")).not.toContain("Holy Sheltron");
+    });
   });
 
   it("sums up on the console with the lines of Differs and where the report is", () => {

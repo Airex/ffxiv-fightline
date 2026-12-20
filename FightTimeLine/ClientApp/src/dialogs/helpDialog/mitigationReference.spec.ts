@@ -73,6 +73,14 @@ describe("the mitigation reference", () => {
     expect(rowOf("Divine Caress")).toContain("FTL counts one use per Temperance.");
   });
 
+  it("says when a shield is put on again after a hit uses it up (Haima, Panhaima)", () => {
+    expect(rowOf("Haima")).toBe(
+      "| Haima | 70 | 120 s | shield of 100% of the heal, renewed up to 5 times when a hit uses it up (target) for 15 s |"
+    );
+    expect(rowOf("Panhaima")).toContain("shield of 100% of the heal, renewed up to 5 times when a hit uses it up (party) for 15 s");
+    expect(rowOf("Eukrasian Prognosis II")).not.toContain("renewed");
+  });
+
   it("links an ability's own source and shows its note, where the data gives them", () => {
     const whm = jobs().find((j) => j.name === "WHM");
     const job = {

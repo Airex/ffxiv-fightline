@@ -1,4 +1,5 @@
 import { Finding, JobResult, Updated } from "./compare";
+import { KnownDifference, KnownFinding } from "./known";
 
 /* What a run found: the Markdown file in full, and a short summary for the console. */
 
@@ -15,7 +16,12 @@ export interface Outcome {
   /** The date given with --since, YYYY-MM-DD. */
   since?: string;
   langs: readonly string[];
+  /** Without the known findings. */
   results: JobResult[];
+  /** The findings of the known list (known.ts), with the reason for each. */
+  known?: KnownFinding[];
+  /** The entries of the known list that matched no finding. */
+  unused?: KnownDifference[];
   updated: Updated[];
   /** Pages that could not be read or whose markup changed. */
   problems: Problem[];
@@ -55,6 +61,16 @@ export function counts(o: Outcome): Counts {
   };
 }
 
+/** ", 3 known differences, 1 known entry no longer needed", or nothing when there are none. */
+function knownCounts(o: Outcome): string {
+  const known = o.known?.length ?? 0;
+  const unused = o.unused?.length ?? 0;
+  return (
+    (known ? `, ${known} known difference${known === 1 ? "" : "s"}` : "") +
+    (unused ? `, ${unused} known entr${unused === 1 ? "y" : "ies"} no longer needed` : "")
+  );
+}
+
 export function markdown(o: Outcome): string {
   const c = counts(o);
   const marked = o.since ? `since ${o.since}` : o.newest ? day(o.newest) : "none";
@@ -65,7 +81,7 @@ export function markdown(o: Outcome): string {
       `Languages: ${o.langs.join(", ")}.`,
     "",
     `${c.jobs} jobs, ${c.compared} abilities compared: ${c.differ} differ (${c.findings} findings), ` +
-      `${c.notFound} not in the guide, ${c.updated} marked as updated.`,
+      `${c.notFound} not in the guide, ${c.updated} marked as updated${knownCounts(o)}.`,
     "",
     "Each finding is to be checked by hand against the guide: the check reads text, and a value " +
       "can be written in a way it does not recognise.",
@@ -88,6 +104,21 @@ export function markdown(o: Outcome): string {
     out.push(`### ${r.job}`, "", row(["Ability", "What", "Ours", "Guide"]), row(["---", "---", "---", "---"]));
     r.findings.forEach((f) => out.push(row([f.ability, f.what, f.ours, guideCell(f)])));
   });
+
+  out.push("", "## Known differences", "");
+  if (!o.known?.length) {
+    out.push("None.");
+  } else {
+    out.push(row(["Job", "Ability", "What", "Ours", "Guide", "Why"]), row(["---", "---", "---", "---", "---", "---"]));
+    o.known.forEach((f) => out.push(row([f.job, f.ability, f.what, f.ours, guideCell(f), f.why])));
+  }
+
+  if (o.unused?.length) {
+    // the value changed on one side, or the finding is gone: the entry is to be taken out or changed
+    out.push("", "## Known entries no longer needed", "");
+    out.push(row(["Job", "Ability", "What", "Ours", "Guide"]), row(["---", "---", "---", "---", "---"]));
+    o.unused.forEach((k) => out.push(row([k.job, k.ability, k.what, k.ours, k.guide])));
+  }
 
   out.push("", "## Not in the guide", "");
   const missing = o.results.flatMap((r) => r.missing);
@@ -117,17 +148,21 @@ export function markdown(o: Outcome): string {
   return out.join("\n") + "\n";
 }
 
-/** The console's summary: the counts and the lines of "Differs". */
+/** The console's summary: the counts, the lines of "Differs" and the known entries no longer needed. */
 export function summary(o: Outcome, reportPath: string): string[] {
   const c = counts(o);
   const lines = [
     `${c.jobs} jobs, ${c.compared} abilities compared: ${c.differ} differ (${c.findings} findings), ` +
       `${c.notFound} not in the guide, ${c.updated} marked as updated` +
       (o.newest || o.since ? ` (${o.since ? "since " + o.since : day(o.newest)})` : "") +
+      knownCounts(o) +
       (c.problems ? `; ${c.problems} pages not read` : ""),
   ];
   o.results.forEach((r) =>
     r.findings.forEach((f) => lines.push(`  ${f.job} ${f.ability}: ${f.what} ours ${f.ours}, guide ${guideCell(f)}`))
+  );
+  (o.unused || []).forEach((k) =>
+    lines.push(`  no longer needed: ${k.job} ${k.ability}: ${k.what} ours ${k.ours}, guide ${k.guide}`)
   );
   lines.push(`Report: ${reportPath}`);
   return lines;

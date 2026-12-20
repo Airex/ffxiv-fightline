@@ -14,10 +14,20 @@ import {
 import { getAbilitiesFrom, withRangeSharedAbilities } from "./shared";
 import { abilityTrait } from "./traits";
 
+/**
+ * Improvised Finish's shield in % of max HP by the stacks of Rising Rhythm it is used with: one
+ * for every 3 s of Improvisation, 4 at most (the Dancer job guide).
+ */
+export const IMPROVISED_FINISH_SHIELD = [5, 6, 7, 8, 10] as const;
+
+/** The stacks of Rising Rhythm after Improvisation was held this long. */
+export const risingRhythmStacks = (seconds: number): number =>
+  Math.min(IMPROVISED_FINISH_SHIELD.length - 1, Math.max(0, Math.floor(seconds / 3)));
+
+/** Its shield by the time since the latest Improvisation before it; none without one. */
 class ImprovisationFinishModifier implements IMitigator {
   /** Shown in the help's mitigation reference. */
   static readonly noteKey = marker("help.reference.note.improvisationFinish");
-  constructor(private value: number) {}
   apply(context: MitigationVisitorContext) {
     const current = context.holders.itemUsages.get(context.sourceAbilityId);
     const improvisation = context.holders.abilities.getByParentAndAbility(
@@ -37,8 +47,7 @@ class ImprovisationFinishModifier implements IMitigator {
       .sort((a, b) => b.startAsNumber - a.startAsNumber)[0];
     if (found) {
       const seconds = (current.startAsNumber - found.startAsNumber) / 1000;
-      const times = Math.min(5, seconds / 3);
-      context.addShieldForParty(this.value + times);
+      context.addShieldForParty(IMPROVISED_FINISH_SHIELD[risingRhythmStacks(seconds)]);
     }
   }
 }
@@ -111,7 +120,9 @@ const abilities: IAbility[] = [
       cn: "即兴表演结束",
       ja: "\u30a4\u30f3\u30d7\u30ed\u30d3\u30bc\u30fc\u30b7\u30e7\u30f3\u30fb\u30d5\u30a3\u30cb\u30c3\u30b7\u30e5",
     },
-    cooldown: 90,
+    // "Can only be executed while Improvisation is active."; its recast is the game's 1.5 s
+    cooldown: 1.5,
+    followUp: { of: "Improvisation", window: 15, once: true },
     xivDbId: "25789",
     settings: [settings.improvisationStacks],
     statuses: [statuses.improvisationFinish],

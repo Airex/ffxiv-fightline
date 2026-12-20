@@ -1,5 +1,6 @@
 import { AbilityType, IAbility, IJob, Role } from "../../src/core/Models";
 import { CheckFiles, Deps, PageResponse, run, USER_AGENT } from "./cli";
+import { KnownDifference } from "./known";
 import { actionRow, guidePage } from "./page.fixture";
 
 const ability = (over: Partial<IAbility>): IAbility => ({
@@ -38,7 +39,9 @@ const GUIDES: Record<string, string> = {
   "https://jp.finalfantasyxiv.com/jobguide/scholar/": page("野戦治療の陣", 50, "30秒"),
 };
 
-function setup(options: { guides?: Record<string, string | number>; saved?: Record<string, string> } = {}) {
+function setup(
+  options: { guides?: Record<string, string | number>; saved?: Record<string, string>; known?: KnownDifference[] } = {}
+) {
   const guides = options.guides ?? GUIDES;
   const written: Record<string, string> = {};
   const fetched: string[] = [];
@@ -66,6 +69,8 @@ function setup(options: { guides?: Record<string, string | number>; saved?: Reco
     sleep: async (ms) => void sleeps.push(ms),
     now: () => new Date("2026-12-20T10:00:00Z"),
     jobs: JOBS,
+    // the real list is of the real jobs: these specs give their own
+    known: options.known ?? [],
   };
   const io = { log: (t: string) => logs.push(t), error: (t: string) => errors.push(t) };
   return { deps, io, written, fetched, headers, sleeps, logs, errors };
@@ -104,6 +109,27 @@ describe("the check", () => {
 
     expect(await run([], s.io, s.deps)).toBe(2);
     expect(s.logs).toContain("  SCH Sacred Soil: recast ours 30s, guide 60s");
+  });
+
+  it("leaves a known difference out of Differs and ends with 0, counting it", async () => {
+    const s = setup({
+      guides: { ...GUIDES, "https://na.finalfantasyxiv.com/jobguide/scholar/": page("Sacred Soil", 50, "60s") },
+      known: [{ job: "SCH", ability: "Sacred Soil", what: "recast", ours: "30s", guide: "60s", why: "a reason" }],
+    });
+
+    expect(await run([], s.io, s.deps)).toBe(0);
+    expect(s.logs).not.toContain("  SCH Sacred Soil: recast ours 30s, guide 60s");
+    expect(s.logs).toContain(
+      "2 jobs, 2 abilities compared: 0 differ (0 findings), 0 not in the guide, 1 marked as updated (2026-12-16), 1 known difference"
+    );
+    expect(s.written["job-guide-check/report.md"]).toContain("| SCH | Sacred Soil | recast | 30s | 60s | a reason |");
+  });
+
+  it("ends with 2 when a known entry matches no finding", async () => {
+    const s = setup({ known: [{ job: "SCH", ability: "Sacred Soil", what: "recast", ours: "30s", guide: "60s", why: "a reason" }] });
+
+    expect(await run([], s.io, s.deps)).toBe(2);
+    expect(s.logs).toContain("  no longer needed: SCH Sacred Soil: recast ours 30s, guide 60s");
   });
 
   it("ends with 2 when an ability of ours is not in the guide", async () => {

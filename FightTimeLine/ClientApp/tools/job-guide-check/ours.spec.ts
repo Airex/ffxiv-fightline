@@ -82,6 +82,11 @@ describe("our abilities", () => {
     });
   });
 
+  it("mark an invulnerability, and only one", () => {
+    expect(abilityFacts(ability({ invuln: true })).invuln).toBe(true);
+    expect("invuln" in abilityFacts(ability({}))).toBe(false);
+  });
+
   it("give one charge and the cooldown without charges, and mark a GCD", () => {
     const facts = abilityFacts(ability({ cooldown: 90, gcd: true, levelAcquired: undefined }));
 
@@ -94,6 +99,8 @@ describe("our abilities", () => {
 
     expect(names).toContain("Damnation");
     expect(names).not.toContain("Vengeance");
+    // an item, not an action of the job guide
+    expect(names).not.toContain("Medicine");
     const rampart = abilityFacts(war.abilities["Rampart"]);
     // Enhanced Rampart (level 94) applied
     expect(rampart.statuses[0].percents).toEqual([

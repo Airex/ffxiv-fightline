@@ -31,6 +31,8 @@ export type ShieldPart = {
   /** When it runs out, ms. */
   end: number;
   amount: number;
+  /** How many times a new one is put on when a hit uses it up (Haima), see ShieldTracker. */
+  renewals?: number;
 };
 
 export class HealIncreaseVisitor implements IEffectVisitor {
@@ -124,11 +126,13 @@ export class MitigationVisitor implements IEffectVisitor {
       same.amount += value;
       return;
     }
+    const renewals = context.effect?.renewals;
     parts.push({
       key,
       start,
       end: start + (status?.duration ?? 0) * 1000,
       amount: value,
+      ...(renewals ? { renewals } : {}),
     });
   }
 

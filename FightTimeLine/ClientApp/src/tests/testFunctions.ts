@@ -388,6 +388,7 @@ export namespace jobs {
   export const MCH = jobAbilities("MCH");
   export const MNK = jobAbilities("MNK");
   export const NIN = jobAbilities("NIN");
+  export const PCT = jobAbilities("PCT");
   export const PLD = jobAbilities("PLD");
   export const RDM = jobAbilities("RDM");
   export const RPR = jobAbilities("RPR");

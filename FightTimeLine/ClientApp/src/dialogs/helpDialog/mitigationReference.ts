@@ -44,6 +44,7 @@ const EFFECT_KEYS = {
   healingIncrease: marker("help.reference.effect.healingIncrease"),
   incomingHealingIncrease: marker("help.reference.effect.incomingHealingIncrease"),
   hpIncrease: marker("help.reference.effect.hpIncrease"),
+  renewed: marker("help.reference.effect.renewed"),
 };
 
 const WHO_KEYS = {
@@ -176,7 +177,9 @@ function effect(d: EffectInfo, s: IAbilityStatus, hasTarget: boolean, t: Transla
     default:
       key = EFFECT_KEYS[d.kind];
   }
-  const text = t(key, { value: d.value, potency: s.potency ? Math.round((s.potency * d.value) / 100) : undefined });
+  const plain = t(key, { value: d.value, potency: s.potency ? Math.round((s.potency * d.value) / 100) : undefined });
+  // a shield put on again when a hit uses it up (Haima)
+  const text = d.renewals ? t(EFFECT_KEYS.renewed, { effect: plain, count: d.renewals }) : plain;
   const who = d.target === "party" ? "party" : d.target === "solo" && hasTarget ? "target" : "self";
   return t(K.who, { effect: text, who: t(WHO_KEYS[who]) });
 }

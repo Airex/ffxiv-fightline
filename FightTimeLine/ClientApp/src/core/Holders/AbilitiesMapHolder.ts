@@ -90,19 +90,21 @@ export class AbilitiesMapHolder extends BaseHolder.BaseHolder<string, DataGroup,
   }
 
   /**
-   * Finds an ability of a job by its name in any supported language.
-   * Fights saved before ability names were serialized in English hold the name
-   * translated to the UI language of whoever saved them.
+   * Finds an ability of a job by its name in any supported language, or by a name it had before
+   * a rename (`formerNames`). Fights saved before ability names were serialized in English hold
+   * the name translated to the UI language of whoever saved them. A current name wins over a
+   * former one.
    */
   getByParentAndTranslatedAbility(jobId: string, name: string): AbilityMap {
     if (!name) {
       return undefined;
     }
     const upperName = name.toUpperCase();
-    return this.values.find((b: AbilityMap) =>
-      b.job.id === jobId &&
-      b.ability?.translation &&
-      Object.values(b.ability.translation).some(t => !!t && t.toUpperCase() === upperName));
+    const named = (names: readonly string[] | undefined) =>
+      !!names && names.some(t => !!t && t.toUpperCase() === upperName);
+    const ofJob = this.values.filter((b: AbilityMap) => b.job.id === jobId && !!b.ability);
+    return ofJob.find((b: AbilityMap) => b.ability.translation && named(Object.values(b.ability.translation))) ||
+      ofJob.find((b: AbilityMap) => named(b.ability.formerNames));
   }
 
   getStancesAbility(jobGroup: string): AbilityMap {

@@ -20,7 +20,7 @@ const statuses = MapStatuses({
     duration: 10,
   },
   hypercharge: {
-    duration: 8,
+    duration: 10,
   },
   dismantle: {
     duration: 10,
@@ -72,12 +72,13 @@ const abilities = [
   {
     name: "Double Check",
     translation: {
-      de: "Doppelschuss",
-      ja: "\u30C0\u30D7\u30EB\u30C9\u30C1\u30A7\u30C3\u30AF",
+      de: "Doppelschach",
+      ja: "ダブルチェック",
       en: "Double Check",
-      fr: "Double tir",
+      fr: "Double échec",
       cn: "双重射击",
     },
+    formerNames: ["Doppelschuss", "Double tir", "ダプルドチェック"],
     cooldown: 30,
     xivDbId: "36979",
     requiresBossTarget: true,
@@ -128,11 +129,12 @@ const abilities = [
     name: "Checkmate",
     translation: {
       de: "Schachmatt",
-      ja: "\u30C1\u30A7\u30C3\u30AF\u30E1\u30FC\u30C8",
+      ja: "チェックメイト",
       en: "Checkmate",
-      fr: "Mat",
+      fr: "Échec et mat",
       cn: "绝杀",
     },
+    formerNames: ["Mat", "チェックメート"],
     cooldown: 30,
     xivDbId: "36980",
     requiresBossTarget: true,
