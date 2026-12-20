@@ -159,6 +159,17 @@
       (closed)="pullPanel.close()"
     ></pullBar>
   }
+  @if (fightLineController?.overlays.statsReport; as stats) {
+    <reportStatsBar
+      [code]="stats.code"
+      [stats]="fightLineController.overlays.reportStatsResult"
+      [seconds]="pullPanel.seconds"
+      [tableDisabled]="!fightId"
+      (windowChange)="pullPanel.setWindow($event)"
+      (openTable)="pullPanel.openStatsTable()"
+      (closed)="pullPanel.closeStats()"
+    ></reportStatsBar>
+  }
   <sidepanel #sidepanel [home]="paletteHome" (closed)="planArea.clearSelection()" (homeClosed)="setPalette(false)"></sidepanel>
   <ng-progress
     #progressBar

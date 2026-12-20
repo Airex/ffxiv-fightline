@@ -21,6 +21,87 @@ export function bossEventsFilter(enemyIds: readonly number[]): string {
     ) and ability.id not in (${BOSS_AUTO_ATTACKS})`;
 }
 
+/**
+ * What the party clause and the buffs clause of a filter are made of, for these players: the
+ * abilities their jobs are found by, the statuses (abilities found by a status, and stances),
+ * and the ids of the players and their pets.
+ */
+function partyFilterParts(
+  jobRegistry: Jobregistryserviceinterface.IJobRegistryService,
+  players: IJobInfo[]
+): { abilityIds: string; buffs: string; partyIds: string } {
+  const js = jobRegistry
+    .getJobs()
+    .filter((j) => players.some((j1) => j1.job === j.name));
+
+  const abilityIds = _.uniq(
+    _.flattenDeep(
+      _.concat(
+        [],
+        js.map((j) =>
+          Object.values(j.abilities).map(
+            (a) => a.detectStrategy.deps.abilities
+          )
+        )
+      )
+    )
+  )
+    .filter((a) => !!a)
+    .join();
+  const abilityByBuffIds = _.concat(
+    [],
+    js.map((j) =>
+      Object.values(j.abilities).map((a) => a.detectStrategy.deps.buffs)
+    )
+  );
+  const stances = _.concat(
+    [],
+    js.map(
+      (j) =>
+        j.stances && j.stances.map((a) => a.ability.detectStrategy.deps.buffs)
+    )
+  );
+  const buffs = _.uniq(_.flattenDeep(_.concat(stances, abilityByBuffIds)))
+    .filter((a) => !!a)
+    .join();
+  const partyIds = _.concat(
+    players.map((j) => j.guid),
+    _.flattenDeep(players.map((p) => p.petguids))
+  ).join();
+  return { abilityIds, buffs, partyIds };
+}
+
+/**
+ * FFLogs' filter for the report statistics, over several pulls at once: the party clause and
+ * the buffs clause of `Parser.createFilter`, for the players of every pull, without the enemies'
+ * casts and hits (no use of the party is found by them, see PullUsesCollector), and the deaths.
+ * The deaths are asked for whoever died: those of the pull's players are picked out after (see
+ * ReportStats.readPullSummary). A death is kept even when a boss's auto-attack killed.
+ */
+export function reportStatsFilter(
+  jobRegistry: Jobregistryserviceinterface.IJobRegistryService,
+  report: FFLogs.ReportFightsResponse,
+  fightIds: readonly number[]
+): string {
+  const seen = new Set<number>();
+  const players = fightIds
+    .flatMap((fight) => new Parser(fight, report).players)
+    .filter((p) => !seen.has(p.id) && !!seen.add(p.id));
+  const { abilityIds, buffs, partyIds } = partyFilterParts(jobRegistry, players);
+  return `
+    (
+      (
+        (
+          type in ('cast', 'damage') and ability.id in (${abilityIds}) and source.id in (${partyIds})
+        )or(
+          type in ('applybuff','removebuff') and ability.id in (${buffs})
+        )
+      ) and ability.id not in (${BOSS_AUTO_ATTACKS})
+    )or(
+      type in ('death')
+    )`;
+}
+
 export class Parser {
   public players: IJobInfo[];
   public fight: FFLogs.Fight;
@@ -72,45 +153,7 @@ export class Parser {
     bossOnly: boolean
   ): string {
     const enemyIds = this.rawFight.enemies.map((e) => e.guid).join();
-
-    const js = jobRegistry
-      .getJobs()
-      .filter((j) => this.players.some((j1) => j1.job === j.name));
-
-    const abilityIds = _.uniq(
-      _.flattenDeep(
-        _.concat(
-          [],
-          js.map((j) =>
-            Object.values(j.abilities).map(
-              (a) => a.detectStrategy.deps.abilities
-            )
-          )
-        )
-      )
-    )
-      .filter((a) => !!a)
-      .join();
-    const abilityByBuffIds = _.concat(
-      [],
-      js.map((j) =>
-        Object.values(j.abilities).map((a) => a.detectStrategy.deps.buffs)
-      )
-    );
-    const stances = _.concat(
-      [],
-      js.map(
-        (j) =>
-          j.stances && j.stances.map((a) => a.ability.detectStrategy.deps.buffs)
-      )
-    );
-    const buffs = _.uniq(_.flattenDeep(_.concat(stances, abilityByBuffIds)))
-      .filter((a) => !!a)
-      .join();
-    const partyIds = _.concat(
-      this.players.map((j) => j.guid),
-      _.flattenDeep(this.players.map((p) => p.petguids))
-    ).join();
+    const { abilityIds, buffs, partyIds } = partyFilterParts(jobRegistry, this.players);
 
     const bossAutoAttacks = BOSS_AUTO_ATTACKS;
 

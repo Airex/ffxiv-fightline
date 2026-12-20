@@ -228,11 +228,20 @@ namespace FightTimeLine.DataModels
           public string Name { get; set; }
      }
 
-     /// <summary>A page of a fight's events to load; the filter is FFLogs' expression language.</summary>
+     /// <summary>
+     /// A page of events to load, of one fight or of several fights of the report; the filter is
+     /// FFLogs' expression language. Exactly one of <see cref="Fight"/> and <see cref="Fights"/> is given.
+     /// </summary>
      public class FFLogsEventsRequest
      {
           [JsonProperty("fight")]
-          public int Fight { get; set; }
+          public int? Fight { get; set; }
+          /// <summary>
+          /// Several fights in one query, as the report statistics read every pull of a boss: the
+          /// events carry their fight. 1 to <c>FFLogsController.MaxFights</c> different ids.
+          /// </summary>
+          [JsonProperty("fights")]
+          public int[] Fights { get; set; }
           [JsonProperty("start")]
           public double Start { get; set; }
           [JsonProperty("end")]

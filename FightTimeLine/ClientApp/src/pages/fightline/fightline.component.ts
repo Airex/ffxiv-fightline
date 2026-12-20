@@ -103,6 +103,7 @@ import { NzTooltipDirective } from "ng-zorro-antd/tooltip";
 import { Warnings } from "../../core/Warnings";
 import { planHealth } from "../../core/Survival/PlanHealth";
 import { PullBarComponent } from "./pullBar/pullBar.component";
+import { ReportStatsBarComponent } from "./reportStatsBar/reportStatsBar.component";
 import { cheatSheetUrl } from "../tableview/tableview.model";
 
 /** How long the plan has to stay as it is before its warnings are worked out again. */
@@ -113,7 +114,7 @@ const WARNINGS_DELAY_MS = 400;
     templateUrl: "./fightline.component.html",
     styleUrls: ["./fightline.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [ToolbarComponent, AddJobComponent, MenuComponent, NzSpaceCompactComponent, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, NzIconDirective, FilterComponent, ViewComponent, CalculationComponent, ToolsComponent, PingComponent, NgStyle, NzTooltipDirective, PlanAreaComponent, PullBarComponent, SidepanelComponent, AttackStripComponent, NgProgressRef, NgProgressbar, TranslatePipe]
+    imports: [ToolbarComponent, AddJobComponent, MenuComponent, NzSpaceCompactComponent, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, NzIconDirective, FilterComponent, ViewComponent, CalculationComponent, ToolsComponent, PingComponent, NgStyle, NzTooltipDirective, PlanAreaComponent, PullBarComponent, ReportStatsBarComponent, SidepanelComponent, AttackStripComponent, NgProgressRef, NgProgressbar, TranslatePipe]
 })
 export class FightLineComponent implements OnInit, OnDestroy {
   fightId: string;
@@ -197,7 +198,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
     refreshPlan: () => this.planArea.refresh(),
     pickFFLogsFight: (code) => this.importFromFFLogs(code),
   });
-  /** The plan compared with a pull, in the bar under the timeline. */
+  /** The plan compared with a pull, or with the pulls of a report, in the bar under the timeline. */
   pullPanel = new PullPanel({
     controller: () => this.fightLineController,
     holders: this.visStorage.holders,
@@ -217,6 +218,11 @@ export class FightLineComponent implements OnInit, OnDestroy {
     openTable: (fightId, pull) =>
       window.open(
         this.router.serializeUrl(this.router.createUrlTree(["/table", fightId, "pullComparison"], { queryParams: { pull } })),
+        "_blank"
+      ),
+    openStatsTable: (fightId, params) =>
+      window.open(
+        this.router.serializeUrl(this.router.createUrlTree(["/table", fightId, "reportStats"], { queryParams: params })),
         "_blank"
       ),
   });
@@ -345,6 +351,10 @@ export class FightLineComponent implements OnInit, OnDestroy {
       // the uses changed: the pull is compared with them again
       if (this.fightLineController.overlays.comparedPull) {
         this.fightLineController.overlays.comparePull();
+      }
+      // ...and the report's pulls are summed up against them again
+      if (this.fightLineController.overlays.statsReport) {
+        this.fightLineController.overlays.computeReportStats();
       }
       this.fightLineController.overlays.closeCallShare = closeShare;
       this.fightLineController.overlays.phoneLayout = !!this.planArea?.compact;
@@ -529,6 +539,8 @@ export class FightLineComponent implements OnInit, OnDestroy {
         return this.importBossAttacksFromFFLogs();
       case "comparePull":
         return this.pullPanel.compareFromFFLogs();
+      case "reportStats":
+        return this.pullPanel.reportStatsFromFFLogs();
     }
   }
 

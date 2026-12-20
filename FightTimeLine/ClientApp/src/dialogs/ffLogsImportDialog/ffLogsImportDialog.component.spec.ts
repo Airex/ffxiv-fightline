@@ -27,7 +27,7 @@ describe("FFLogsImportDialogComponent", () => {
     title: "Raid night", owner: "Owner", start: 0, end: 0, zone: 1, fights, phases: [],
   } as unknown as ReportFightsResponse);
 
-  const open = (data: { code?: string } = {}) => {
+  const open = (data: { code?: string; multiple?: boolean } = {}) => {
     const dialog = new FFLogsImportDialogComponent(
       dialogRef as unknown as NzModalRef,
       { dataService, jobRegistry: { getJobs: () => [] } } as unknown as IGameService,
@@ -551,6 +551,97 @@ describe("FFLogsImportDialogComponent", () => {
 
       expect(document.activeElement).toBe(radio);
       expect(down.preventDefault).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("several pulls, for the report statistics", () => {
+    // two bosses: 100 pulled three times (one kill), 200 once
+    const night = () => report([
+      fight({ id: 1, boss: 100, start_time: 0, end_time: 60_000 }),
+      fight({ id: 2, boss: 200, name: "Other", start_time: 70_000, end_time: 90_000, kill: true }),
+      fight({ id: 3, boss: 100, start_time: 100_000, end_time: 400_000, kill: true }),
+      fight({ id: 4, boss: 100, start_time: 500_000, end_time: 560_000 }),
+    ]);
+
+    beforeEach(() => dataService.getFight.mockResolvedValue(night()));
+
+    it("checks every pull of the boss of the pull picked, kills and wipes, and closes with those still checked", async () => {
+      const dialog = open({ multiple: true });
+      type(dialog, code);
+      await settle();
+      // kills are listed first; picking one takes every pull of its boss
+      dialog.selectFight(dialog.fights.find((f) => f.id === 3));
+
+      expect(dialog.view).toBe("pulls");
+      expect(dialog.bossPulls.map((f) => f.id)).toEqual([1, 3, 4]);
+      expect([...dialog.checked]).toEqual([1, 3, 4]);
+      expect(dialogRef.close).not.toHaveBeenCalled();
+
+      dialog.togglePull(1, false);
+      dialog.confirmPulls();
+      expect(dialogRef.close).toHaveBeenCalledWith({ reportId: code, fightIds: [3, 4] });
+    });
+
+    it("does not close with no pull checked", async () => {
+      const dialog = open({ multiple: true });
+      type(dialog, code);
+      await settle();
+      dialog.selectFight(dialog.fights[0]);
+
+      dialog.checkAll(false);
+      dialog.confirmPulls();
+      expect(dialogRef.close).not.toHaveBeenCalled();
+
+      dialog.checkAll(true);
+      expect(dialog.checked.size).toBe(3);
+    });
+
+    it("goes back to the report's list", async () => {
+      const dialog = open({ multiple: true });
+      type(dialog, code);
+      await settle();
+      dialog.selectFight(dialog.fights[0]);
+
+      dialog.backToReport();
+      expect(dialog.view).toBe("report");
+      dialog.confirmPulls();
+      expect(dialogRef.close).not.toHaveBeenCalled();
+    });
+
+    it("starts from the pull of a link, or the last one, instead of closing with it", async () => {
+      const dialog = open({ multiple: true });
+      type(dialog, `https://www.fflogs.com/reports/${code}#fight=2`);
+      await settle();
+      expect(dialogRef.close).not.toHaveBeenCalled();
+      expect(dialog.view).toBe("pulls");
+      expect(dialog.bossPulls.map((f) => f.id)).toEqual([2]);
+
+      type(dialog, "");
+      type(dialog, `https://www.fflogs.com/reports/${code}?fight=last`);
+      await settle();
+      expect(dialogRef.close).not.toHaveBeenCalled();
+      expect(dialog.bossPulls.map((f) => f.id)).toEqual([1, 3, 4]);
+    });
+
+    it("starts from a parse's pull, in its report", async () => {
+      const dialog = open({ multiple: true });
+      dialog.selectParse({ reportID: other, fightID: 4 } as never);
+      await settle();
+
+      expect(dataService.getFight).toHaveBeenCalledWith(other);
+      expect(dialogRef.close).not.toHaveBeenCalled();
+      expect(dialog.bossPulls.map((f) => f.id)).toEqual([1, 3, 4]);
+      dialog.confirmPulls();
+      expect(dialogRef.close).toHaveBeenCalledWith({ reportId: other, fightIds: [1, 3, 4] });
+    });
+
+    it("leaves the one-pull dialog as it was: a pull picked closes it", async () => {
+      const dialog = open();
+      type(dialog, code);
+      await settle();
+      dialog.selectFight(dialog.fights.find((f) => f.id === 3));
+
+      expect(dialogRef.close).toHaveBeenCalledWith({ reportId: code, fightId: "3" });
     });
   });
 

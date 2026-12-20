@@ -4,6 +4,8 @@ import { FFLogsNotConnectedError, FFLogsService, toZone } from "./FFLogs-data.se
 import { FFLogsAuthService } from "./FFLogsAuthService";
 import { LocalStorageService } from "./LocalStorageService";
 import { SettingsService } from "./SettingsService";
+import { FFXIVJobRegistryService } from "./jobregistry-ffxiv.service";
+import { startOffsetConst } from "../core/Utils";
 
 describe("FFLogsService.getCached", () => {
   const cacheKey = "test_cache";
@@ -280,6 +282,102 @@ describe("FFLogsService, through the site's server", () => {
 
       expect(await service.getPlayerEvents("AbCdEfGh12345678", 9, 1, () => {})).toEqual([]);
       expect(calls.filter((c) => c.method === "POST")).toEqual([]);
+    });
+  });
+
+  describe("the pulls of the report statistics", () => {
+    // a made-up report: a tank and a healer, three pulls of one boss
+    const statsReport = (live = false) => ({
+      ...report,
+      fights: [
+        { id: 1, encounterID: 10, name: "Boss", startTime: 1000, endTime: 61000, kill: false, friendlyPlayers: [1, 2], enemyNPCs: [{ id: 3, gameID: 900 }] },
+        { id: 2, encounterID: 10, name: "Boss", startTime: 70000, endTime: 190000, kill: true, friendlyPlayers: [1, 2], enemyNPCs: [{ id: 3, gameID: 900 }] },
+        { id: 3, encounterID: 10, name: "Boss", startTime: 200000, endTime: 260000, kill: false, inProgress: live, friendlyPlayers: [1, 2], enemyNPCs: [{ id: 3, gameID: 900 }] },
+      ],
+      masterData: {
+        lang: "en",
+        abilities: [
+          { gameID: 7531, name: "Rampart", icon: "r.png", type: "1" },
+          { gameID: 16536, name: "Temperance", icon: "t.png", type: "1" },
+          { gameID: 900, name: "Big Hit", icon: "b.png", type: "128" },
+        ],
+        actors: [
+          { id: 1, gameID: 11, name: "Tank Player", type: "Player", subType: "Warrior" },
+          { id: 2, gameID: 12, name: "Heal Player", type: "Player", subType: "WhiteMage" },
+          { id: 3, gameID: 900, name: "Boss", type: "NPC", subType: "Boss" },
+        ],
+      },
+    });
+    const events = [
+      { timestamp: 11000, fight: 1, type: "cast", sourceID: 1, targetID: 1, abilityGameID: 7531 },
+      { timestamp: 41000, fight: 1, type: "death", sourceID: -1, targetID: 2, abilityGameID: 0, killingAbilityGameID: 900 },
+      { timestamp: 80000, fight: 2, type: "cast", sourceID: 1, targetID: 1, abilityGameID: 7531 },
+      { timestamp: 205000, fight: 3, type: "cast", sourceID: 2, targetID: 2, abilityGameID: 16536 },
+      // the boss dying is no death of a player
+      { timestamp: 189000, fight: 2, type: "death", sourceID: -1, targetID: 3 },
+    ];
+    const answering = (live = false) =>
+      fakeHttp((method, url, body) => {
+        if (method === "GET") {
+          return of(statsReport(live));
+        }
+        const fights = (body as { fights: number[] }).fights;
+        return of({ data: events.filter((e) => fights.includes(e.fight)), nextPageTimestamp: null });
+      });
+    const registry = () => new FFXIVJobRegistryService();
+    const posts = (calls: { method: string; body?: unknown }[]) =>
+      calls.filter((c) => c.method === "POST").map((c) => c.body as Record<string, any>);
+    const at = (seconds: number) => startOffsetConst + seconds * 1000;
+
+    it("reads the pulls not cached in one query of their events, without the enemies' casts and hits", async () => {
+      const { http, calls } = answering();
+      const service = new FFLogsService(registry(), http, settingsWith(), new LocalStorageService(), null);
+      const progress: number[] = [];
+
+      const pulls = await service.getPullsForStats("AbCdEfGh12345678", [1, 2, 3], (p) => progress.push(p));
+
+      const [post] = posts(calls);
+      expect(posts(calls)).toHaveLength(1);
+      expect([post.fights, post.fight, post.start, post.end]).toEqual([[1, 2, 3], undefined, 1000, 260000]);
+      expect(post.filter).toContain("type in ('death')");
+      // the enemies' clause of the plan import's filter names the boss by its id
+      expect(post.filter).not.toContain("source.id in (900)");
+      expect(pulls.map((p) => [p.fight, p.kill, p.durationMs])).toEqual([[1, false, 60000], [2, true, 120000], [3, false, 60000]]);
+      expect(pulls[0].casts).toEqual([{ player: "Tank Player", job: "WAR", ability: "Rampart", at: at(10) }]);
+      expect(pulls[0].deaths).toEqual([{ player: "Heal Player", job: "WHM", at: at(40), ability: "Big Hit" }]);
+      expect(pulls[1].deaths).toEqual([]);
+      expect(pulls[2].casts.map((c) => c.ability)).toEqual(["Temperance"]);
+      expect(progress[progress.length - 1]).toBe(1);
+    });
+
+    it("keeps a summary per pull, never the events, and asks only for the pulls it does not have", async () => {
+      const { http, calls } = answering();
+      const service = new FFLogsService(registry(), http, settingsWith(), new LocalStorageService(), null);
+
+      const first = await service.getPullsForStats("AbCdEfGh12345678", [1, 2], () => {});
+      const again = await service.getPullsForStats("AbCdEfGh12345678", [2, 1], () => {});
+      expect(posts(calls)).toHaveLength(1);
+      expect(again).toEqual([first[1], first[0]]);
+
+      // a pull the report does not have is left out
+      const more = await service.getPullsForStats("AbCdEfGh12345678", [1, 3, 9], () => {});
+      expect(posts(calls).map((b) => [b.fights, b.start, b.end])).toEqual([[[1, 2], 1000, 190000], [[3], 200000, 260000]]);
+      expect(more.map((p) => p.fight)).toEqual([1, 3]);
+
+      const keys = (JSON.parse(localStorage.getItem("pullstats_cache")) as { key: string }[]).map((i) => i.key);
+      expect(keys.sort()).toEqual(["stats1:AbCdEfGh12345678:1", "stats1:AbCdEfGh12345678:2", "stats1:AbCdEfGh12345678:3"]);
+      // the events cache of the plan import is not touched
+      expect(localStorage.getItem("events_cache")).toBeNull();
+    });
+
+    it("does not keep a pull still being logged", async () => {
+      const { http, calls } = answering(true);
+      const service = new FFLogsService(registry(), http, settingsWith(), new LocalStorageService(), null);
+
+      await service.getPullsForStats("AbCdEfGh12345678", [2, 3], () => {});
+      await service.getPullsForStats("AbCdEfGh12345678", [2, 3], () => {});
+
+      expect(posts(calls).map((b) => b.fights)).toEqual([[2, 3], [3]]);
     });
   });
 

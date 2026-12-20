@@ -1,6 +1,7 @@
 import { Observable } from "rxjs";
 import * as FFLogs from "../core/FFLogs";
 import * as Parser from "../core/Parser";
+import type { PullSummary } from "../core/ReportStats";
 
 export type GetEventsOptions = {
   bossAttacksOnly?: boolean
@@ -29,4 +30,6 @@ export interface IDataService {
   getCharacters(): Observable<FFLogsCharacter[]>;
   /** What the rotation planner's import reads of one player in a pull (see FFLogsService). */
   getPlayerEvents(code: string, fight: number, player: number, callBack: (percentage: number) => void): Promise<FFLogs.BaseEventFields[]>;
+  /** What the report statistics read of these pulls of a report, one summary each (see FFLogsService). */
+  getPullsForStats(code: string, fightIds: readonly number[], callBack: (percentage: number) => void): Promise<PullSummary[]>;
 }

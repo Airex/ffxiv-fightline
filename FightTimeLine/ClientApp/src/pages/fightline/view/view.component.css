@@ -97,6 +97,11 @@
 .on .glyph .pk-x { fill: var(--pull-extra); }
 .on .glyph .pk-miss { stroke: var(--pull-missed); }
 
+/* the report statistics (styles.css, .statsMark and .deathMark): not on time in most pulls, in some, a death */
+.on .glyph .pk-most { fill: var(--pull-missed); }
+.on .glyph .pk-some { fill: var(--pull-off-time); }
+.on .glyph .dk { fill: var(--stats-death); }
+
 /* the party mitigation curve (styles.css, .mitigationCurve): a line per damage type, shields, attack spikes */
 .glyph .cv {
   fill: none;

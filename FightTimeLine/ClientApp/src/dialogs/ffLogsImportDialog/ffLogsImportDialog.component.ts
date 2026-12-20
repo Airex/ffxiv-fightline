@@ -31,6 +31,11 @@ import { TranslatePipe } from "@ngx-translate/core";
 export interface FFLogsImportData {
   /** The report to list, such as the one the current plan was imported from. */
   code?: string;
+  /**
+   * Several pulls of one boss, for the report statistics: a pull picked checks every pull of its
+   * boss, the user unchecks some, and OK closes with them (FFLogsPullsResult).
+   */
+  multiple?: boolean;
 }
 
 export interface FFLogsImportResult {
@@ -38,8 +43,14 @@ export interface FFLogsImportResult {
   fightId: string;
 }
 
-/** What the body of the dialog shows. */
-export type ImportView = "parses" | "loading" | "report" | "noFights" | "processing" | "notConnected" | "error";
+/** The pulls chosen in the dialog's several-pulls mode: at least one, in the order they were fought. */
+export interface FFLogsPullsResult {
+  reportId: string;
+  fightIds: number[];
+}
+
+/** What the body of the dialog shows. "pulls": the pulls of the boss picked, to check (several-pulls mode). */
+export type ImportView = "parses" | "loading" | "report" | "pulls" | "noFights" | "processing" | "notConnected" | "error";
 
 /** notConnected: FFLogs is not connected; unavailable: the server has no FFLogs. */
 export type ParsesState = "notConnected" | "unavailable" | "noCharacter" | "loading" | "loaded" | "empty" | "error";
@@ -74,6 +85,10 @@ export class FFLogsImportDialogComponent implements OnInit, AfterViewInit, OnDes
   killsOnly = true;
   killCount = 0;
 
+  /** Several-pulls mode: the pulls of the boss picked, and those checked. */
+  bossPulls: FightRow[] = [];
+  checked = new Set<number>();
+
   parsesState: ParsesState = "loading";
   parses: ParseRow[] = [];
   character: { name: string; server: string } | null = null;
@@ -86,6 +101,8 @@ export class FFLogsImportDialogComponent implements OnInit, AfterViewInit, OnDes
   private code: string | null = null;
   /** The text asks for the last boss pull of the report (fight=last), not for its list. */
   private openLast = false;
+  /** Several-pulls mode: the pull the text or a parse named, whose boss is picked once the report is in. */
+  private startFrom: number | null = null;
   /** Answers to an older request are dropped: the user may have pasted another link meanwhile. */
   private request = 0;
   private parsesSubscription?: Subscription;
@@ -94,7 +111,7 @@ export class FFLogsImportDialogComponent implements OnInit, AfterViewInit, OnDes
   connecting = false;
 
   constructor(
-    private dialogRef: NzModalRef<FFLogsImportDialogComponent, FFLogsImportResult>,
+    private dialogRef: NzModalRef<FFLogsImportDialogComponent, FFLogsImportResult | FFLogsPullsResult>,
     @Inject(gameServiceToken) private service: IGameService,
     private settingsService: SettingsService,
     // The modal container of ng-zorro 22 is OnPush: an answer that arrives later is drawn only
@@ -121,6 +138,11 @@ export class FFLogsImportDialogComponent implements OnInit, AfterViewInit, OnDes
     this.request++;
     this.closed = true;
     this.parsesSubscription?.unsubscribe();
+  }
+
+  /** The dialog chooses several pulls of a boss, for the report statistics. */
+  get multiple(): boolean {
+    return !!this.data?.multiple;
   }
 
   /** The FFLogs user name, once connected. */
@@ -164,6 +186,11 @@ export class FFLogsImportDialogComponent implements OnInit, AfterViewInit, OnDes
     }
 
     if (reference.fight && reference.fight !== "last") {
+      if (this.multiple) {
+        // the pull of the link starts the choice: every pull of its boss
+        this.loadReport(reference.code, false, Number(reference.fight));
+        return;
+      }
       this.close({ reportId: reference.code, fightId: reference.fight });
       return;
     }
@@ -199,11 +226,59 @@ export class FFLogsImportDialogComponent implements OnInit, AfterViewInit, OnDes
   }
 
   selectFight(fight: FightRow): void {
+    if (this.multiple) {
+      this.pickBoss(fight);
+      return;
+    }
     this.close({ reportId: this.code!, fightId: String(fight.id) });
   }
 
   selectParse(parse: ParseRow): void {
+    if (this.multiple) {
+      // the parse's report, with every pull of its boss checked
+      this.text = reportUrl(parse.reportID);
+      this.loadReport(parse.reportID, false, parse.fightID);
+      return;
+    }
     this.close({ reportId: parse.reportID, fightId: String(parse.fightID) });
+  }
+
+  /** Several-pulls mode: lists every pull of the boss of this one, kills and wipes, all checked. */
+  pickBoss(fight: FightRow): void {
+    this.bossPulls = this.fights.filter((f) => f.boss === fight.boss);
+    this.checked = new Set(this.bossPulls.map((f) => f.id));
+    this.view = "pulls";
+  }
+
+  togglePull(id: number, on: boolean): void {
+    const checked = new Set(this.checked);
+    if (on) {
+      checked.add(id);
+    } else {
+      checked.delete(id);
+    }
+    this.checked = checked;
+  }
+
+  /** Checks every pull of the boss, or none. */
+  checkAll(on: boolean): void {
+    this.checked = new Set(on ? this.bossPulls.map((f) => f.id) : []);
+  }
+
+  /** Back from the pulls of a boss to the report's list. */
+  backToReport(): void {
+    this.view = "report";
+    this.bossPulls = [];
+    this.checked = new Set();
+  }
+
+  /** Several-pulls mode: closes with the pulls checked, at least one. */
+  confirmPulls(): void {
+    const fightIds = this.bossPulls.filter((f) => this.checked.has(f.id)).map((f) => f.id);
+    if (this.view !== "pulls" || !fightIds.length) {
+      return;
+    }
+    this.close({ reportId: this.code!, fightIds });
   }
 
   cancel(): void {
@@ -245,10 +320,11 @@ export class FFLogsImportDialogComponent implements OnInit, AfterViewInit, OnDes
     }
   }
 
-  private loadReport(code: string, openLast: boolean): void {
+  private loadReport(code: string, openLast: boolean, startFrom: number | null = null): void {
     const request = ++this.request;
     this.code = code;
     this.openLast = openLast;
+    this.startFrom = startFrom;
     this.report = null;
     this.view = "loading";
 
@@ -265,7 +341,7 @@ export class FFLogsImportDialogComponent implements OnInit, AfterViewInit, OnDes
 
         this.fights = toFightRows(response.fights, response.phases);
         // what the text asks for now: it can have changed to the same report without fight=last
-        if (this.openLast) {
+        if (this.openLast && !this.multiple) {
           const last = lastBossFight(this.fights);
           if (last !== null) {
             this.close({ reportId: code, fightId: String(last) });
@@ -284,6 +360,14 @@ export class FFLogsImportDialogComponent implements OnInit, AfterViewInit, OnDes
         // a progression report may have no kill yet: list its wipes then
         this.setKillsOnly(true);
         this.view = this.fights.length ? "report" : "noFights";
+        if (this.multiple) {
+          // the pull the link or the parse named, or the last for fight=last: its boss is picked
+          const start = this.openLast ? lastBossFight(this.fights) : this.startFrom;
+          const row = this.fights.find((f) => f.id === start);
+          if (row) {
+            this.pickBoss(row);
+          }
+        }
       })
       .catch((error) => {
         if (request !== this.request) {
@@ -368,7 +452,7 @@ export class FFLogsImportDialogComponent implements OnInit, AfterViewInit, OnDes
     this.cdr.markForCheck();
   }
 
-  private close(result: FFLogsImportResult): void {
+  private close(result: FFLogsImportResult | FFLogsPullsResult): void {
     this.request++;
     this.dialogRef.close(result);
   }

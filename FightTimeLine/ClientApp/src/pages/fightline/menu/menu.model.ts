@@ -6,7 +6,7 @@ export type TableTemplate =
 
 export type MenuCommandId =
   | "new" | "load" | "save" | "copyLink" | "export" | "bossTemplates" | "attackCatalogs" | "clearUses"
-  | "tableView" | "openTimeline" | "image" | "fflogsImport" | "fflogsBossAttacks" | "comparePull";
+  | "tableView" | "openTimeline" | "image" | "fflogsImport" | "fflogsBossAttacks" | "comparePull" | "reportStats";
 
 /** What the menu asks the page to do. */
 export type MenuCommand = { id: MenuCommandId } | { id: "openTable"; template: TableTemplate };
@@ -141,6 +141,11 @@ export const MENU_GROUPS: readonly MenuGroup[] = [
         id: "comparePull", icon: "diff",
         labelKey: marker("fightline.toolbar.menu.fflogs.comparePull"),
         hintKey: marker("fightline.toolbar.menu.hint.comparePull")
+      },
+      {
+        id: "reportStats", icon: "bar-chart",
+        labelKey: marker("fightline.toolbar.menu.fflogs.reportStats"),
+        hintKey: marker("fightline.toolbar.menu.hint.reportStats")
       },
     ]
   },

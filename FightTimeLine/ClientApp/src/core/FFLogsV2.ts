@@ -104,6 +104,11 @@ export interface V2Event {
   sourceID?: number;
   targetID?: number;
   abilityGameID?: number;
+  /**
+   * A death: the ability that killed the player (the target). Named as FFLogs' v2 death events
+   * are expected to name it; not checked against a live report.
+   */
+  killingAbilityGameID?: number;
   [field: string]: unknown;
 }
 
@@ -278,6 +283,11 @@ function toEvent(e: V2Event, abilities: Map<number, V2Ability>, friendly: Set<nu
       type: abilityType(ability?.type),
       abilityIcon: ability?.icon ?? "",
     };
+  }
+  // a death names the ability that killed by its id too: translated the same way
+  if (typeof e.killingAbilityGameID === "number" && e.killingAbilityGameID > 0) {
+    const killing = abilities.get(e.killingAbilityGameID);
+    event.killingAbility = { guid: e.killingAbilityGameID, name: killing?.name ?? "" };
   }
   event.sourceIsFriendly = typeof e.sourceID === "number" && friendly.has(e.sourceID);
   event.targetIsFriendly = typeof e.targetID === "number" && friendly.has(e.targetID);

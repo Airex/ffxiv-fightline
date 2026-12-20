@@ -268,7 +268,8 @@ namespace FightTimeLine.Tests
                Assert.Equal(5, page.GetProperty("data")[0].GetProperty("timestamp").GetInt32());
                var sent = Assert.Single(_ffLogs.Requests);
                Assert.Equal(FFLogsQueries.Events, sent.Query);
-               Assert.Equal(3, sent.Variables.GetProperty("fight").GetInt32());
+               // one fight goes to FFLogs as a list of one
+               Assert.Equal("[3]", sent.Variables.GetProperty("fights").GetRawText().Replace(" ", ""));
                Assert.Equal(100, sent.Variables.GetProperty("start").GetDouble());
                Assert.Equal(5000, sent.Variables.GetProperty("end").GetDouble());
                Assert.Equal(filter, sent.Variables.GetProperty("filter").GetString());
@@ -276,11 +277,49 @@ namespace FightTimeLine.Tests
                Assert.True(sent.Variables.GetProperty("resources").GetBoolean());
           }
 
+          [Fact]
+          public async Task Events_of_several_fights_are_asked_in_one_query()
+          {
+               _ffLogs.Answer = _ => FakeFFLogs.Json("""{"data":{"reportData":{"report":{"events":{"data":[{"timestamp":5,"fight":4}],"nextPageTimestamp":null}}}}}""");
+               var cookie = await ConnectedCookieAsync();
+
+               var page = JsonOf(await Controller(cookie).Events(Code, new FFLogsEventsRequest
+               {
+                    Fights = new[] { 3, 4, 7 }, Start = 100, End = 5000, Filter = "type = 'death'",
+               }));
+
+               Assert.Equal(4, page.GetProperty("data")[0].GetProperty("fight").GetInt32());
+               var sent = Assert.Single(_ffLogs.Requests);
+               Assert.Equal(FFLogsQueries.Events, sent.Query);
+               Assert.Equal("[3,4,7]", sent.Variables.GetProperty("fights").GetRawText().Replace(" ", ""));
+               Assert.False(sent.Variables.TryGetProperty("fight", out _));
+          }
+
+          [Fact]
+          public void A_list_of_up_to_100_different_fights_is_valid()
+          {
+               Assert.True(FFLogsController.IsValid(new FFLogsEventsRequest { Fights = new[] { 1 }, End = 1 }, out _));
+               Assert.True(FFLogsController.IsValid(
+                    new FFLogsEventsRequest { Fights = Enumerable.Range(1, FFLogsController.MaxFights).ToArray(), End = 1 }, out _));
+          }
+
           public static IEnumerable<object[]> BadEventRequests()
           {
                FFLogsEventsRequest Good() => new FFLogsEventsRequest { Fight = 1, Start = 0, End = 10 };
+               FFLogsEventsRequest GoodList() => new FFLogsEventsRequest { Fights = new[] { 1, 2 }, Start = 0, End = 10 };
                yield return new object[] { null };
                yield return new object[] { Change(Good(), r => r.Fight = 0) };
+               yield return new object[] { Change(Good(), r => r.Fight = 100_001) };
+               // neither a fight nor a list
+               yield return new object[] { Change(Good(), r => r.Fight = null) };
+               // both
+               yield return new object[] { Change(GoodList(), r => r.Fight = 1) };
+               yield return new object[] { Change(GoodList(), r => r.Fights = Array.Empty<int>()) };
+               yield return new object[] { Change(GoodList(), r => r.Fights = Enumerable.Range(1, FFLogsController.MaxFights + 1).ToArray()) };
+               yield return new object[] { Change(GoodList(), r => r.Fights = new[] { 2, 3, 2 }) };
+               yield return new object[] { Change(GoodList(), r => r.Fights = new[] { 2, 0 }) };
+               yield return new object[] { Change(GoodList(), r => r.Fights = new[] { 2, -4 }) };
+               yield return new object[] { Change(GoodList(), r => r.Fights = new[] { 2, 100_001 }) };
                yield return new object[] { Change(Good(), r => r.Start = -1) };
                yield return new object[] { Change(Good(), r => r.End = -5) };
                yield return new object[] { Change(Good(), r => r.Start = double.NaN) };

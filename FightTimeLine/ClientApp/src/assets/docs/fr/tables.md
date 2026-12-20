@@ -20,6 +20,7 @@ Un tableau présente le plan comme une liste d'attaques du boss, avec ce que vot
 | **Dégâts subis** | Une ligne par attaque avec son temps, son nom et ses dégâts, puis une colonne par joueur : les dégâts que le joueur subit après atténuation, avant boucliers, et les PV qui lui restent avec leur part des PV max (`90k → 30k 25%`). Un coup mortel est en rouge, avec ☠ et l'excédent. Pour une attaque importée de FFLogs, **Ce pull** en dessous fait de même à partir des dégâts subis par ce joueur dans le pull, et **Logs** montre ce que FFLogs a enregistré. Survolez une cellule pour les détails. Ce sont des estimations, le plan dans le pire des cas, comme dans le panneau latéral de l'attaque. |
 | **Utilisation des temps de recharge** | Une ligne par capacité de chaque job avec un temps de recharge : le job, la capacité, ses utilisations dans le plan face à celles qui tiennent du pull à la dernière attaque du boss (chacune dès que le temps de recharge ou une charge le permet), comme *4 sur 6*, et chaque utilisation placée si tard qu'une suivante ne tient plus, comme *Dérive à 01:15, utilisations perdues : 1*. Cliquez sur le job, la capacité ou une dérive pour l'ouvrir. En lecture seule. **Masquer les capacités que le plan n'utilise pas** retire les lignes des capacités inutilisées. |
 | **Comparaison avec un pull** | Ouvert depuis la barre d'une comparaison avec un pull (**Tableau**), avec le pull dans son lien : une ligne par utilisation prévue, avec le job, la capacité, l'heure du plan, l'heure du pull et le résultat (*À l'heure*, *En retard de 6 s*, *En avance de 4 s*, *Manquée*), puis une ligne pour chaque utilisation du pull absente du plan (*Hors du plan*). Cliquez sur une utilisation pour l'ouvrir. En lecture seule. **Masquer les utilisations à l'heure** retire les lignes à l'heure. |
+| **Statistiques du rapport** | Ouvert depuis la barre des statistiques du rapport (**Ouvrir le tableau**), avec le rapport et ses pulls dans son lien : chaque utilisation prévue sur l'ensemble des pulls, ou les attaques dont les joueurs sont morts (voir plus bas). En lecture seule. |
 | **Aide-mémoire** | Les utilisations d'un joueur dans l'ordre du combat, chacune avec les attaques du boss qu'elle vise (voir plus bas). En lecture seule. |
 
 ## Aide-mémoire
@@ -29,6 +30,15 @@ L'**Aide-mémoire** liste les utilisations d'un joueur dans l'ordre du combat, p
 - **For** d'une capacité défensive : les attaques qui tombent pendant son effet et touchent les joueurs qu'elle protège, tout le monde pour une défensive de groupe, sinon le joueur sur qui elle est lancée. Pour un soin : les attaques de 5 s avant à 5 s après lui. Les autres capacités n'en ont pas.
 - Ouvrez-le depuis le panneau latéral d'un job (**Aide-mémoire**, sur le plan ou dans un tableau), ou comme tout autre tableau : **Menu → Ouvrir en tableau**, **Menu → Vue tableau**, ou l'icône de tableau d'un plan sur la page d'accueil. **Joueur** dans **Options** choisit de qui il liste les utilisations ; il commence par le premier job du groupe.
 - **Menu → Image** l'enregistre en PNG. Le titre reprend d'abord le nom du joueur et le nom du plan.
+
+## Statistiques du rapport
+
+Le tableau **Statistiques du rapport** s'ouvre depuis la barre des statistiques du rapport (voir [Importer depuis FFLogs](#fflogs)). **Afficher** dans **Options** choisit ce qu'il liste :
+
+- **Utilisations** : une ligne par utilisation prévue, avec le job, la capacité, son heure dans le plan, **Pulls** (les pulls qui l'ont atteinte : ils ont duré jusque-là et avaient un joueur de son job), combien de fois elle a été **à l'heure**, **en retard**, **en avance** ou **manquée**, et **Avg offset**, l'écart moyen des retards et des avances (*+4 s*). Les utilisations le plus souvent pas à l'heure viennent d'abord, puis par heure ; une utilisation qu'aucun pull n'a atteinte vient en dernier. Cliquez sur une utilisation pour l'ouvrir. **Masquer les utilisations toujours à l'heure** laisse de côté celles à l'heure dans chaque pull qui les a atteintes.
+- **Morts** : une ligne par groupe de morts, les plus nombreux d'abord : l'heure (de la première mort du groupe à la dernière), l'attaque qui a tué telle que FFLogs la nomme, les **Deaths** (morts), les **Pulls** où elles ont eu lieu, les **First deaths** (chacune la première de son pull ; les joueurs morts au même instant comptent tous) et les **Players** (joueurs) avec leurs jobs.
+
+Le tableau relit les pulls depuis son lien, à partir de ce que ce navigateur en a gardé quand la page du plan les a lus.
 
 ## Modifier dans un tableau
 

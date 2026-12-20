@@ -127,6 +127,9 @@
             </label>
           </nz-radio-group>
         </header>
+        @if (multiple) {
+          <p class="pick-hint">{{ "dialog.fflogsImport.pickBoss" | translate }}</p>
+        }
         @for (group of groups; track group) {
           <section class="zone">
             <h5 class="zone-title">{{ group.zone }}</h5>
@@ -165,6 +168,52 @@
           </section>
         }
       }
+      @case ('pulls') {
+        <header class="list-header">
+          <div class="report-heading">
+            <h4 class="list-title">{{ "dialog.fflogsImport.pullsOf" | translate: { name: bossPulls[0]?.name } }}</h4>
+            <p class="list-sub">
+              {{ report?.title || report?.code }} ·
+              {{ "dialog.fflogsImport.checked" | translate: { count: checked.size, total: bossPulls.length } }}
+            </p>
+          </div>
+          <div class="pick-actions">
+            <button nz-button nzSize="small" type="button" (click)="checkAll(true)">{{ "dialog.fflogsImport.checkAll" | translate }}</button>
+            <button nz-button nzSize="small" type="button" (click)="checkAll(false)">{{ "dialog.fflogsImport.checkNone" | translate }}</button>
+            <button nz-button nzSize="small" type="button" (click)="backToReport()">
+              <i nz-icon nzType="arrow-left" aria-hidden="true"></i>
+              {{ "dialog.fflogsImport.back" | translate }}
+            </button>
+          </div>
+        </header>
+        <ul class="rows">
+          @for (f of bossPulls; track f.id) {
+            <li>
+              <label class="pick-row">
+                <input type="checkbox" [checked]="checked.has(f.id)" (change)="togglePull(f.id, $any($event.target).checked)" />
+                <span class="row-main">
+                  <span class="row-title">
+                    {{ "dialog.fflogsImport.pull" | translate: { n: f.pull } }} · {{ formatDuration(f.durationMs) }}
+                  </span>
+                </span>
+                @if (f.kill) {
+                  <span class="outcome kill">{{ "dialog.fflogsImport.kill" | translate }}</span>
+                } @else {
+                  <span class="outcome wipe">
+                    <span>{{ "dialog.fflogsImport.wipe" | translate }}</span>
+                    @if (f.phase) {
+                      <span>· {{ "dialog.fflogsImport.phase" | translate: { n: f.phase } }}</span>
+                    }
+                    @if (f.bossHpLeft !== null) {
+                      <span class="hp">· {{ formatPercent(f.bossHpLeft) }}%</span>
+                    }
+                  </span>
+                }
+              </label>
+            </li>
+          }
+        </ul>
+      }
       @case ('noFights') {
         <div class="state">
           <p class="state-text">{{ "dialog.fflogsImport.noFights" | translate }}</p>
@@ -198,5 +247,10 @@
 
   <div *nzModalFooter>
     <button nz-button type="button" (click)="cancel()">{{ "dialog.cancel" | translate }}</button>
+    @if (multiple) {
+      <button nz-button nzType="primary" type="button" [disabled]="view !== 'pulls' || !checked.size" (click)="confirmPulls()">
+        {{ "dialog.fflogsImport.showStats" | translate }}
+      </button>
+    }
   </div>
 </div>

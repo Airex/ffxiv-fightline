@@ -151,6 +151,18 @@ describe("toEvents", () => {
     expect(event.targetIsFriendly).toBe(true);
   });
 
+  it("names the ability that killed in a death, and none for a death without one", () => {
+    const [death, unnamed, without] = toEvents([
+      { timestamp: 1, type: "death", targetID: 1, abilityGameID: 0, killingAbilityGameID: 100 },
+      { timestamp: 2, type: "death", targetID: 1, killingAbilityGameID: 555 },
+      { timestamp: 3, type: "death", targetID: 1, killingAbilityGameID: 0 },
+    ], translated()) as any[];
+
+    expect(death.killingAbility).toEqual({ guid: 100, name: "Attack" });
+    expect(unnamed.killingAbility).toEqual({ guid: 555, name: "" });
+    expect(without.killingAbility).toBeUndefined();
+  });
+
   it("passes on the HP of source and target as it comes, and a shield's absorb as it is", () => {
     const sourceResources = { hitPoints: 50, maxHitPoints: 100 };
     const targetResources = { hitPoints: 70, maxHitPoints: 80 };

@@ -1,4 +1,5 @@
 import type { PullData } from "./PullComparison";
+import type { PullSummary } from "./ReportStats";
 import { marker } from "@biesbjerg/ngx-translate-extract-marker";
 import { Utils } from "./Utils";
 import {
@@ -35,6 +36,8 @@ export type ExportTemplateContext = {
   translate?: Translate;
   /** The pull of the table's link, for the Pull comparison table; not part of the plan. */
   pull?: { data: PullData; onTimeMs: number };
+  /** The pulls of the table's link, for the Report statistics table; not part of the plan. */
+  reportStats?: { code: string; pulls: PullSummary[]; onTimeMs: number };
   /** The name of the plan, for the title of a picture of the table. */
   fightName?: string;
 };

@@ -5,7 +5,7 @@ import { IFightSaveDialogData, fightForSave } from "../dialogs/fightSaveDialog/f
 import type { IHelpDialogData } from "../dialogs/helpDialog/helpDialog.component";
 import type { LoginDialogResult } from "../dialogs/loginDialog/loginDialog.component";
 import type { RegisterDialogResult } from "../dialogs/registerDialog/register.model";
-import type { FFLogsImportData, FFLogsImportResult } from "../dialogs/ffLogsImportDialog/ffLogsImportDialog.component";
+import type { FFLogsImportData, FFLogsImportResult, FFLogsPullsResult } from "../dialogs/ffLogsImportDialog/ffLogsImportDialog.component";
 import type { RotationImportResult } from "../dialogs/rotationImportDialog/rotationImportDialog.component";
 import type { RotationImageData } from "../dialogs/rotationImageDialog/rotationImageDialog.component";
 import type { BossTemplatesData } from "../dialogs/bossTemplatesDialog/bossTemplatesDialog.component";
@@ -335,6 +335,18 @@ export class DialogService {
       nzTitle: this.translate.instant(marker("dialog.fflogsImport.title")),
       nzWidth: "min(720px, 94vw)",
       nzData: { code },
+    });
+  }
+
+  /**
+   * Several pulls of one boss of a report, for the report statistics: the import dialog, where a
+   * pull picked checks every pull of its boss. Resolves to the pulls checked, or undefined.
+   */
+  openReportStatsPulls(code: string = null): Promise<FFLogsPullsResult | undefined> {
+    return this.result<FFLogsImportData, FFLogsPullsResult>(dialogs.ffLogsImport, {
+      nzTitle: this.translate.instant(marker("dialog.fflogsImport.statsTitle")),
+      nzWidth: "min(720px, 94vw)",
+      nzData: { code, multiple: true },
     });
   }
 

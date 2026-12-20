@@ -90,7 +90,9 @@
   padding: 0;
 }
 
-.row {
+/* a pull to check (several pulls) looks as a row, but is not one of the rows the arrows move between */
+.row,
+.pick-row {
   align-items: center;
   background: none;
   border: 0;
@@ -105,7 +107,8 @@
   width: 100%;
 }
 
-.row:hover {
+.row:hover,
+.pick-row:hover {
   background: rgba(128, 128, 128, 0.12);
 }
 
@@ -244,4 +247,24 @@
   margin: 0;
   max-width: 420px;
   opacity: 0.75;
+}
+
+/* Several pulls, for the report statistics: what a click on a pull does, and the pulls to check. */
+.pick-hint {
+  font-size: 12px;
+  margin: -4px 0 8px;
+  opacity: 0.75;
+}
+
+.pick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pick-row input {
+  accent-color: #1890ff;
+  flex: none;
+  height: 16px;
+  width: 16px;
 }

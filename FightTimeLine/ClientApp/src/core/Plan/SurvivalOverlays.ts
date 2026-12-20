@@ -1,6 +1,7 @@
 import { MitigationsResult } from "../Defensives/types";
 import { noTranslation, Translate } from "../ExportModels";
 import { comparePull, PullComparison, PullData, pullMarkItems } from "../PullComparison";
+import { PullSummary, ReportStats, reportStats, reportStatsMarkItems } from "../ReportStats";
 import { buildHpBars, HpBar, hpBarItem } from "../Survival/HpBars";
 import { lethalPlayerNames, showsLethalAttacks } from "../Survival/Lethal";
 import { curveScale, mitigationCurve, mitigationCurveItem, mitigationCurveLabel } from "../Survival/MitigationCurve";
@@ -13,10 +14,19 @@ export interface PullComparisonInput {
   translate: Translate;
 }
 
+/** The pulls of a report against the plan (not saved, not shared), with the window and tooltip texts. */
+export interface ReportStatsInput {
+  /** The report's code. */
+  code: string;
+  pulls: PullSummary[];
+  onTimeMs: number;
+  translate: Translate;
+}
+
 /**
  * What the timeline draws over the plan from what is worked out of it, never stored with it:
- * HP bars, attacks that kill, the mitigation curve and the marks of a compared pull. Each is
- * drawn only with its View option on.
+ * HP bars, attacks that kill, the mitigation curve, the marks of a compared pull and those of
+ * the report statistics. Each is drawn only with its View option on.
  */
 export class SurvivalOverlays {
   /** Set by the page: on a phone the HP bars are drawn as dots. */
@@ -29,10 +39,13 @@ export class SurvivalOverlays {
   translateText: Translate = noTranslation;
   /** The plan against the pull, worked out again with the warnings; undefined without a pull. */
   pullResult?: PullComparison;
+  /** The plan against the report's pulls, worked out again with the warnings; undefined without them. */
+  reportStatsResult?: ReportStats;
 
   private survival?: ReadonlyMap<string, MitigationsResult>;
   private hpBarsById = new Map<string, HpBar>();
   private pullComparison?: PullComparisonInput;
+  private reportStatsInput?: ReportStatsInput;
 
   constructor(
     private readonly ctx: PlanContext,
@@ -67,6 +80,36 @@ export class SurvivalOverlays {
     this.ctx.holders.pullMarks.set(pullMarkItems(this.ctx.holders, this.pullResult, c.translate));
   }
 
+  /** The pulls of the report statistics, or none; draws their marks with View → Report statistics. */
+  get statsReport(): ReportStatsInput | undefined {
+    return this.reportStatsInput;
+  }
+
+  /** Sums up these pulls against the plan, or stops; works the statistics out at once. */
+  setReportStats(input: ReportStatsInput | undefined): void {
+    this.reportStatsInput = input;
+    this.computeReportStats();
+  }
+
+  /** Works the statistics out again, as after a change of the plan, and draws their marks. */
+  computeReportStats(): void {
+    const s = this.reportStatsInput;
+    this.reportStatsResult = s ? reportStats(this.ctx.holders, s.pulls, s.onTimeMs) : undefined;
+    this.drawReportStatsMarks(!!this.ctx.presenter.view?.reportStats);
+  }
+
+  drawReportStatsMarks(on: boolean): void {
+    const s = this.reportStatsInput;
+    if (!on || !s || !this.reportStatsResult) {
+      this.ctx.holders.reportStatsMarks.clear();
+      this.ctx.holders.deathMarks.clear();
+      return;
+    }
+    const marks = reportStatsMarkItems(this.ctx.holders, this.reportStatsResult, s.translate);
+    this.ctx.holders.reportStatsMarks.set(marks.uses);
+    this.ctx.holders.deathMarks.set(marks.deaths);
+  }
+
   /**
    * The results of the whole plan, worked out with the warnings once the plan stops changing.
    * The HP bars are drawn from them: the timeline works nothing out itself.
@@ -85,8 +128,9 @@ export class SurvivalOverlays {
     this.survival = undefined;
     this.ctx.holders.hpBars.clear();
     this.ctx.holders.mitigationCurve.clear();
-    // a comparison is with the plan it was opened on
+    // a comparison, and the statistics, are with the plan they were opened on
     this.setPullComparison(undefined);
+    this.setReportStats(undefined);
   }
 
   /** View → Mitigation Curve: worked out from the plan as it is now; with `on` false, the row goes. */

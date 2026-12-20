@@ -4,7 +4,8 @@ import { map, tap } from "rxjs/operators";
 import { LocalStorageService } from "./LocalStorageService";
 import { BaseEventFields, Parse, ReportFightsResponse, Zone } from "../core/FFLogs";
 import { isLive, toEvents, toReportFights, TranslatedReport, V2EventsPage, V2Report } from "../core/FFLogsV2";
-import { Parser } from "../core/Parser";
+import { Parser, reportStatsFilter } from "../core/Parser";
+import type { PullSummary } from "../core/ReportStats";
 import { IJobRegistryService } from "./jobregistry.service-interface";
 import { FFLogsCharacter, GetEventsOptions, IDataService, ParsesCharacter } from "./data.service-interface";
 import { SettingsService } from "./SettingsService";
@@ -21,6 +22,17 @@ export class FFLogsNotConnectedError extends Error {
 
 /** The most pages of events one fight is read in: a safeguard, a fight has a few. */
 const MAX_EVENT_PAGES = 200;
+
+/**
+ * Where the report statistics keep what they read of each pull: a summary per pull (its casts,
+ * length and deaths), never the events. Apart from the events cache, whose few large entries
+ * would push them out; a smaller share of local storage, which the events cache shares too.
+ */
+// one of FFLOGS_CACHES: forgotten with the others on disconnect and Settings → Clear caches
+const PULL_STATS_CACHE = "pullstats_cache";
+const PULL_STATS_MAX_ITEMS = 100;
+const PULL_STATS_DAYS = 10;
+const PULL_STATS_MAX_SIZE = 1000 * 1000;
 
 /**
  * How long before a pull the rotation import asks for. On the live logs checked (2026) FFLogs sent
@@ -83,18 +95,61 @@ export class FFLogsService implements IDataService {
       (it) => it.key !== itemKey && cacheItemAge(it) < maxAge
     );
     cache.push(item);
+    this.writeCache(cacheKey, cache, maxItems, maxCacheSize);
+
+    return item.data;
+  }
+
+  /**
+   * Several items of a cache at once, read and written once: those not cached (or too old) are
+   * loaded together by `load`. As getCached, an item read or loaded moves to the end, and one
+   * `keep` refuses is not stored.
+   */
+  private async getCachedMany<T>(
+    cacheKey: string,
+    itemKeys: readonly string[],
+    maxItems: number,
+    cacheDays: number,
+    maxSize: number,
+    load: (missing: string[]) => Promise<Map<string, T>>,
+    keep: (itemKey: string, data: T) => boolean
+  ): Promise<Map<string, T>> {
+    const maxAge = 1000 * 60 * 60 * 24 * cacheDays;
+    const fresh = (this.storage.getObject<ICacheItem<T>[]>(cacheKey) || []).filter((it) => cacheItemAge(it) < maxAge);
+    const wanted = new Set(itemKeys);
+    const found = new Map(fresh.filter((it) => wanted.has(it.key)).map((it) => [it.key, it]));
+    const missing = itemKeys.filter((key) => !found.has(key));
+    const loaded = missing.length ? await load(missing) : new Map<string, T>();
+
+    const now = Date.now();
+    const added = missing
+      .filter((key) => loaded.has(key) && keep(key, loaded.get(key)))
+      .map((key) => ({ key, timestamp: now, data: loaded.get(key) }) as ICacheItem<T>);
+    const read = itemKeys.map((key) => found.get(key)).filter(Boolean);
+    this.writeCache(cacheKey, [...fresh.filter((it) => !wanted.has(it.key)), ...read, ...added], maxItems, maxSize);
+
+    const result = new Map<string, T>();
+    for (const key of itemKeys) {
+      const data = found.has(key) ? found.get(key).data : loaded.get(key);
+      if (data !== undefined) {
+        result.set(key, data);
+      }
+    }
+    return result;
+  }
+
+  /** Stores a cache, oldest items first, within its number of items and its share of the storage. */
+  private writeCache<T>(cacheKey: string, cache: ICacheItem<T>[], maxItems: number, maxSize: number): void {
     if (cache.length > maxItems) {
       cache.splice(0, cache.length - maxItems);
     }
     // event lists are large and local storage is small and shared with the settings:
     // drop the oldest entries until the cache fits its share
-    while (cache.length > 0 && JSON.stringify(cache).length > maxCacheSize) {
+    while (cache.length > 0 && JSON.stringify(cache).length > maxSize) {
       cache.shift();
     }
 
     this.storage.setObject(cacheKey, cache);
-
-    return item.data;
   }
 
   getFight(code: string): Promise<ReportFightsResponse> {
@@ -119,7 +174,8 @@ export class FFLogsService implements IDataService {
 
   private loadEventsPage(
     code: string,
-    fight: number,
+    /** One fight, or several read in one query (their events carry their fight). */
+    fight: number | readonly number[],
     start: number,
     end: number,
     filter: string,
@@ -131,14 +187,14 @@ export class FFLogsService implements IDataService {
   ): Promise<V2EventsPage> {
     return this.call(() => firstValueFrom(this.httpClient.post<V2EventsPage>(
       `${FFLOGS_API}reports/${encodeURIComponent(code)}/events`,
-      { fight, start, end, filter, translate, resources, ...(hostility ? { hostility } : {}) },
+      { ...(typeof fight === "number" ? { fight } : { fights: fight }), start, end, filter, translate, resources, ...(hostility ? { hostility } : {}) },
       { headers: FFLOGS_HEADERS })));
   }
 
   /** Every page of events from `start` to `end`, following nextPageTimestamp as getEvents does. */
   private async loadAllEvents(
     code: string,
-    fight: number,
+    fight: number | readonly number[],
     start: number,
     end: number,
     filter: string,
@@ -193,6 +249,59 @@ export class FFLogsService implements IDataService {
       }
     );
     return events || [];
+  }
+
+  /**
+   * What the report statistics read of these pulls of a report: a summary of each (casts as the
+   * pull comparison reads them, how long it lasted, who died to what), in the order asked, one
+   * per pull the report has. The summaries are cached, one per pull; the pulls not cached are
+   * read together in one query of their events, which leaves out the enemies' casts and hits
+   * (Parser's reportStatsFilter). A pull still being logged is not cached.
+   */
+  async getPullsForStats(code: string, fightIds: readonly number[], callBack: (percentage: number) => void): Promise<PullSummary[]> {
+    const report = await this.getReport(code);
+    const fights = fightIds
+      .map((id) => (report?.fights || []).find((f) => f.id === id))
+      .filter(Boolean);
+    const keyOf = (fight: number) => `stats1:${code}:${fight}`;
+    const byKey = new Map(fights.map((f) => [keyOf(f.id), f]));
+
+    const summaries = await this.getCachedMany<PullSummary>(
+      PULL_STATS_CACHE,
+      fights.map((f) => keyOf(f.id)),
+      PULL_STATS_MAX_ITEMS,
+      PULL_STATS_DAYS,
+      PULL_STATS_MAX_SIZE,
+      async (missing) => {
+        const toRead = missing.map((key) => byKey.get(key));
+        const ids = toRead.map((f) => f.id);
+        const start = Math.min(...toRead.map((f) => f.start_time));
+        const end = Math.max(...toRead.map((f) => f.end_time));
+        const filter = reportStatsFilter(this.jobRegistry, report, ids);
+        const events = await this.loadAllEvents(code, ids, start, end, filter, undefined, report, callBack);
+
+        const byFight = new Map<number, BaseEventFields[]>(ids.map((id) => [id, []]));
+        for (const event of events) {
+          // of one fight read alone, an event that does not say its fight is of that one
+          const fight = (event as BaseEventFields & { fight?: number }).fight ?? (ids.length === 1 ? ids[0] : undefined);
+          byFight.get(fight)?.push(event);
+        }
+        const settings = this.settings.load();
+        // loaded with the page that asks: the collectors are not part of the first bundle
+        const { readPullSummary } = await import("../core/ReportStats");
+        const loaded = new Map<string, PullSummary>();
+        for (const f of toRead) {
+          const parser = new Parser(f.id, report);
+          parser.setEvents(byFight.get(f.id));
+          loaded.set(keyOf(f.id), readPullSummary(parser, this.jobRegistry, settings, code, f.id));
+        }
+        return loaded;
+      },
+      // a pull still being logged will change: read again next time
+      (key) => !(byKey.get(key) as { inProgress?: boolean } | undefined)?.inProgress
+    );
+    callBack(1);
+    return fights.map((f) => summaries.get(keyOf(f.id))).filter(Boolean);
   }
 
   async getEvents(

@@ -607,6 +607,12 @@ export interface IView {
    * comparison; opening one turns it on for that tab only.
    */
   pullComparison: boolean;
+  /**
+   * Marks of the report statistics (every pull of a report against the plan): on the ability rows
+   * how often each planned use was not on time, on the boss row where players die. Draws nothing
+   * without statistics; opening them turns it on for that tab only.
+   */
+  reportStats: boolean;
   /** A row under the boss attacks: the mitigation every player has over time, and each attack as a spike. */
   mitigationCurve: boolean;
   /**
@@ -635,6 +641,7 @@ export const defaultView: () => IView = () => ({
   lethalAttacks: true,
   attackColorBy: "damageType",
   pullComparison: false,
+  reportStats: false,
   mitigationCurve: false,
   attackChips: false,
 });
