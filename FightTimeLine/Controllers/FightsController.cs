@@ -378,6 +378,13 @@ namespace FightTimeLine.Controllers
             .Where(entity => guids.Contains(entity.Identifier) && (entity.UserName == nameClaim || user.IsAdmin))
             .ToArrayAsync().ConfigureAwait(false);
 
+         // the plans' named versions go with them
+         var removed = data.Select(entity => entity.Identifier).ToArray();
+         var versions = await _dataContext.PlanVersions
+            .Where(entity => removed.Contains(entity.Fight))
+            .ToArrayAsync().ConfigureAwait(false);
+
+         _dataContext.PlanVersions.RemoveRange(versions);
          _dataContext.Fights.RemoveRange(data);
          await _dataContext.SaveChangesAsync().ConfigureAwait(false);
 

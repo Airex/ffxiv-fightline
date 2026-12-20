@@ -18,6 +18,7 @@ import { PartyEditor } from "./Plan/PartyEditor";
 import { IDialogs, PlanContext } from "./Plan/PlanContext";
 import { PlanHistory } from "./Plan/PlanHistory";
 import { PlanLoader } from "./Plan/PlanLoader";
+import { PlanRestorer } from "./Plan/PlanRestorer";
 import { SurvivalOverlays } from "./Plan/SurvivalOverlays";
 import { TimelineItemEditor } from "./Plan/TimelineItemEditor";
 import { ViewApplier } from "./Plan/ViewApplier";
@@ -50,6 +51,8 @@ export class FightTimeLineController {
   readonly downtimes: DowntimeEditor;
   readonly items: TimelineItemEditor;
   readonly loader: PlanLoader;
+  /** Puts a version of the plan in place of the plan. */
+  readonly restorer: PlanRestorer;
 
   private readonly ctx: PlanContext;
 
@@ -92,6 +95,7 @@ export class FightTimeLineController {
     this.downtimes = new DowntimeEditor(this.ctx);
     this.items = new TimelineItemEditor(this.ctx, this.uses, this.attacks, this.party, this.derived);
     this.loader = new PlanLoader(this.ctx, this.party, this.uses, this.derived, this.view, this.overlays);
+    this.restorer = new PlanRestorer(this.ctx, this.derived, () => this.view.applyFilter());
 
     this.colorSettings = settingsService.load().colors;
   }

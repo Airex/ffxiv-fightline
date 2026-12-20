@@ -18,6 +18,15 @@ Das siehst du in der Adressleiste des Browsers: Sie wechselt auf den Link des Pl
 
 Um dich anzumelden oder ein Konto zu erstellen, klicke oben rechts auf **Anmelden**. Sobald du ein Konto erstellt hast, bist du damit angemeldet.
 
+## Benannte Versionen
+
+**Menü → Versionen** behält den Plan, wie er ist, unter einem Namen, damit du später sehen kannst, was sich geändert hat, oder zu ihm zurückkehren kannst. Versionen gibt es für gespeicherte Pläne. Nur der angemeldete Besitzer legt sie an, benennt sie um, löscht und stellt sie wieder her; wer den Plan öffnen kann, sieht sie und kann sie vergleichen.
+
+- Gib einen Namen ein und klicke auf **Version speichern**. Ein Plan behält bis zu 50 benannte Versionen.
+- **Vergleichen** zeigt eine Version gegen den Plan, wie er jetzt ist. Eine Leiste unter der Zeitleiste nennt, wie viele Einsätze verschoben, hinzugefügt und entfernt wurden und wie viele Angriffsänderungen und weitere Änderungen es gibt, und **Ansicht → Versionsunterschiede** markiert sie auf der Zeitleiste. **Liste öffnen** öffnet jeden Unterschied als Tabelle. Um zwei Versionen miteinander zu vergleichen, hake beide an und klicke auf **Die beiden vergleichen**.
+- **Wiederherstellen** setzt die Version an die Stelle des Plans, für alle, die ihn offen haben. Der bisherige Plan wird vorher als *automatische* Version *Vor dem Wiederherstellen von …* behalten (die letzten 10 bleiben), und **Rückgängig** holt ihn zurück. Ansicht, Filter und eingeklappte Zeilen bleiben, wie sie sind.
+- Die Versionen eines Plans werden mit dem Plan gelöscht, und mit deinem Konto.
+
 ## Einen Plan teilen
 
 **Menü → Link kopieren** legt den Link des Plans in die Zwischenablage: Schick ihn an deine Gruppe. In einer Tabelle kopiert es den Link dieser Tabelle. Du kannst den Link auch aus der Adressleiste kopieren.

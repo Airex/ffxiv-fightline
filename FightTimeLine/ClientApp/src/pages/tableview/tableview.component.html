@@ -320,7 +320,7 @@
           <ng-template #noRows>
             <!-- a new plan: what to add first -->
             <div class="tv-empty">
-              {{ (actions.length ? "tableview.emptyEditable" : "tableview.empty") | translate }}
+              {{ (emptyText || (actions.length ? "tableview.emptyEditable" : "tableview.empty")) | translate }}
             </div>
           </ng-template>
         </div>

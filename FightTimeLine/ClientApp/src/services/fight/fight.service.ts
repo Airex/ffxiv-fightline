@@ -4,6 +4,7 @@ import { Observable } from "rxjs";
 import { IBoss, IFight, IBossSearchEntry } from "../../core/Models";
 import { IAttackCatalog, IAttackCatalogSummary } from "../../core/AttackCatalogs";
 import { ISyncPage, ISyncReceipt } from "../../core/Collab/FightSyncSession";
+import { IPlanVersion, IPlanVersionData } from "../../core/PlanVersions";
 import { IFightService } from "./fight.service-interface";
 import * as Gameserviceprovider from "../game.service-provider";
 import * as Gameserviceinterface from "../game.service-interface";
@@ -145,6 +146,47 @@ export class FightsService implements IFightService {
       {
         headers: this.headers,
         params: { since: String(timestamp) }
+      });
+  }
+
+  getVersions(fight: string): Observable<IPlanVersion[]> {
+    return this.httpClient.get<IPlanVersion[]>(this.basePath + `api/data/versions/${encodeURIComponent(fight)}`,
+      {
+        headers: this.headers
+      });
+  }
+
+  getVersion(fight: string, version: string): Observable<IPlanVersionData> {
+    return this.httpClient.get<IPlanVersionData>(
+      this.basePath + `api/data/versions/${encodeURIComponent(fight)}/${encodeURIComponent(version)}`,
+      {
+        headers: this.headers
+      });
+  }
+
+  createVersion(fight: string, name: string, data: string, automatic: boolean): Observable<IPlanVersion> {
+    return this.httpClient.post<IPlanVersion>(this.basePath + `api/data/versions/${encodeURIComponent(fight)}`,
+      { name, data, automatic },
+      {
+        headers: this.headers
+      });
+  }
+
+  renameVersion(fight: string, version: string, name: string): Observable<IPlanVersion> {
+    return this.httpClient.post<IPlanVersion>(
+      this.basePath + `api/data/versions/${encodeURIComponent(fight)}/${encodeURIComponent(version)}/rename`,
+      { name },
+      {
+        headers: this.headers
+      });
+  }
+
+  removeVersion(fight: string, version: string): Observable<void> {
+    return this.httpClient.post<void>(
+      this.basePath + `api/data/versions/${encodeURIComponent(fight)}/${encodeURIComponent(version)}/remove`,
+      null,
+      {
+        headers: this.headers
       });
   }
 }

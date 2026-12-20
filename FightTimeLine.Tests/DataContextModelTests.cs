@@ -25,8 +25,9 @@ namespace FightTimeLine.Tests
                     .Where(property => property.ClrType == typeof(DateTimeOffset) || property.ClrType == typeof(DateTimeOffset?))
                     .ToArray();
 
-               // Bosses, Fights and AttackCatalogs: CreateDate, ModifiedDate; Commands: DateCreated; Sessions: LastTouched
-               Assert.Equal(8, times.Length);
+               // Bosses, Fights and AttackCatalogs: CreateDate, ModifiedDate; Commands: DateCreated; Sessions: LastTouched;
+               // PlanVersions: CreateDate
+               Assert.Equal(9, times.Length);
                Assert.All(times, property =>
                {
                     Assert.Equal("datetime(6)", property.GetColumnType());
@@ -74,6 +75,22 @@ namespace FightTimeLine.Tests
                Assert.DoesNotContain("`Data`", ofBoss);
                Assert.Contains("FROM `AttackCatalogs`", ofAccount);
                Assert.DoesNotContain("`Data`", ofAccount);
+          }
+
+          // The list of a plan's versions never reads the plans they hold.
+          [Fact]
+          public void The_list_of_versions_translates_to_MySql()
+          {
+               var options = new DbContextOptionsBuilder<FightTimelineDataContext>()
+                    .UseMySQL("server=localhost;database=ftl")
+                    .Options;
+               using var context = new FightTimelineDataContext(options);
+
+               var sql = Controllers.PlanVersionsController.ListQuery(context, Guid.NewGuid()).ToQueryString();
+
+               Assert.Contains("FROM `PlanVersions`", sql);
+               Assert.Contains("ORDER BY", sql);
+               Assert.DoesNotContain("`Data`", sql);
           }
 
           [Fact]

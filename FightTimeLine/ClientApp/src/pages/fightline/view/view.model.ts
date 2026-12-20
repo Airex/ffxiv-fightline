@@ -132,6 +132,11 @@ export const VIEW_GROUPS: readonly ViewGroup[] = [
         labelKey: marker("view.reportStats"),
         hintKey: marker("fightline.toolbar.view.hint.reportStats")
       },
+      {
+        key: "versionDiff",
+        labelKey: marker("view.versionDiff"),
+        hintKey: marker("fightline.toolbar.view.hint.versionDiff")
+      },
     ]
   },
   {

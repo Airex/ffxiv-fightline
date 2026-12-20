@@ -613,6 +613,12 @@ export interface IView {
    * without statistics; opening them turns it on for that tab only.
    */
   reportStats: boolean;
+  /**
+   * Marks of a version of the plan compared with the plan as it is: on the ability rows where a
+   * use was in the version, was added or removed, on the boss row the same for attacks. Draws
+   * nothing without a comparison; starting one turns it on for that tab only.
+   */
+  versionDiff: boolean;
   /** A row under the boss attacks: the mitigation every player has over time, and each attack as a spike. */
   mitigationCurve: boolean;
   /**
@@ -642,6 +648,7 @@ export const defaultView: () => IView = () => ({
   attackColorBy: "damageType",
   pullComparison: false,
   reportStats: false,
+  versionDiff: false,
   mitigationCurve: false,
   attackChips: false,
 });

@@ -27,13 +27,16 @@ export interface PullPanelHost {
   openTable(fightId: string, pull: string): void;
   /** Opens the plan's report statistics table in a tab of its own, with the report and pulls in its link. */
   openStatsTable(fightId: string, params: { report: string; pulls: string }): void;
+  /** Ends a comparison with a version of the plan: its bar is where these are. */
+  closeVersionComparison?(): void;
 }
 
 /**
  * The plan compared with a pull of FFLogs, or with every pull of a boss in a report (the report
  * statistics), in a bar under the timeline: the pulls are read as the import reads them, but kept
  * apart from the plan. Not saved and not shared; another comparison, Close or a reload drops
- * them. One at a time: opening the comparison closes the statistics, and the other way round.
+ * them. One at a time: opening the comparison closes the statistics, and the other way round;
+ * either closes a comparison with a version of the plan.
  */
 export class PullPanel {
   /** The on-time window of the comparison, in seconds: the user's, kept in the settings. */
@@ -76,6 +79,7 @@ export class PullPanel {
     if (this.host.controller().overlays.statsReport) {
       this.closeStats();
     }
+    this.host.closeVersionComparison?.();
     this.seconds = onTimeWindowMs(this.host.settingsService.load().main?.pullOnTimeSeconds) / 1000;
     this.host.presenter.setViewForTab("pullComparison", true);
     this.compare(pull);
@@ -147,6 +151,7 @@ export class PullPanel {
     if (this.host.controller().overlays.comparedPull) {
       this.close();
     }
+    this.host.closeVersionComparison?.();
     this.seconds = onTimeWindowMs(this.host.settingsService.load().main?.pullOnTimeSeconds) / 1000;
     this.host.presenter.setViewForTab("reportStats", true);
     this.sumUp(code, pulls);

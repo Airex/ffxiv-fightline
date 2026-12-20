@@ -41,6 +41,7 @@ translations say the same thing. When you write UI text, help or a translation, 
 | A table of one player's uses in time order, each with the boss attacks it is for, to save as a picture | **cheat sheet** | `CheatSheetTemplate` | macro, callout sheet |
 | Every pull of a boss in an FFLogs report against the plan: how often each planned use was on time, late, early or missed, and the attacks players died to; kept apart from the plan, never saved | **report statistics** | `ReportStats` (`core/ReportStats.ts`), `ReportStatsTemplate`, View `reportStats` | report analysis, pull stats, summary |
 | A pull that lasted until a planned use and the on-time window after it, and had a player of the use's job: only such pulls count for the use | the pull **reached** the use | `reachedUse`, `UseStats.reached` | covered, relevant |
+| A copy of a whole saved plan kept on the server under a name, which its owner can restore in place of the plan; the one kept by itself before a restore is an **automatic version** | **version** (a **named version**); putting one in place of the plan is **Restore**; what differs between two is the **version differences** | `PlanVersionEntity`, `IPlanVersion` (`core/PlanVersions.ts`), `PlanRestorer`, `diffPlans` (`core/PlanVersionDiff.ts`), View `versionDiff` | snapshot, backup, revision, history, checkpoint, copy (Save as copy makes another plan) |
 | A setting kept with the plan and shared when planning together | **plan setting**, under **Calculation** | `Holders` fields, `SetPlanSettingCommand` | option (for these) |
 | The order a job uses its abilities in to deal damage, built on its own page apart from plans | **rotation**; the page is the **rotation planner** | `RotationDoc`, `src/core/Rotation`, `pages/rotation` | priority list, sequence (a sequence is boss attacks), plan (a plan is a fight) |
 | The part of a rotation played once from the pull, and the part played again to the end of the fight | **opener**, **loop**; one time through the loop is a **pass** | `steps`, `loopStart`, `pass` | cycle, burst (a burst is the time party buffs are up), repeat (Repeat adds boss attacks again) |
@@ -89,6 +90,7 @@ The translations of the main words as the UI uses them. Use these in help pages 
 | rotation / rotation planner | Rotation / Rotationsplaner | Rotation / Planificateur de rotation | スキル回し / スキル回しプランナー | 循环 / 循环规划 |
 | opener / loop / pass | Opener / Schleife / Durchgang | Ouverture / Boucle / Passage | 開幕 / ループ / 周（N 周目） | 起手 / 循环段 / 轮 |
 | opener image | Opener-Bild | Image de l'ouverture | 開幕の画像 | 起手图 |
+| version / automatic version / Restore / version differences | Version / automatische Version / Wiederherstellen / Versionsunterschiede | Version / version automatique / Restaurer / Différences entre versions | バージョン / 自動バージョン / 復元 / バージョンの差分 | 版本 / 自动版本 / 恢复 / 版本差异 |
 | report statistics / reached | Berichtsstatistik / erreicht | Statistiques du rapport / atteint | レポートの統計 / 到達した | 报告统计 / 到达 |
 | potency | Attacke-Wert | Puissance | 威力 | 威力 |
 | gauge | Balken | Jauge | ゲージ | 量谱 |

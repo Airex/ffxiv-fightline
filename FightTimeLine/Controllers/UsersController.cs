@@ -78,8 +78,8 @@ namespace FightTimeLine.Controllers
 
       /// <summary>
       /// Deletes the account signed in and what it made (GDPR Art. 17): its fights with their edit
-      /// history, its boss templates and catalogs of boss attacks (public ones too) and its editing
-      /// sessions. Edits it made in
+      /// history and their named versions, its boss templates and catalogs of boss attacks (public
+      /// ones too) and its editing sessions. Edits it made in
       /// the fights of others stay, as they are part of those fights, without its name.
       /// Everything goes in one save, so a failure leaves the account as it was.
       /// </summary>
@@ -107,6 +107,10 @@ namespace FightTimeLine.Controllers
          var editsElsewhere = await _dataContext.Commands
             .Where(entity => entity.UserName == name && !fightIds.Contains(entity.Fight))
             .ToListAsync();
+         // the versions of its plans, and any other it made
+         var versions = await _dataContext.PlanVersions
+            .Where(entity => entity.UserName == name || fightIds.Contains(entity.Fight))
+            .ToListAsync();
          var sessions = await _dataContext.Sessions
             .Where(entity => entity.UserName == name || fightIds.Contains(entity.Fight))
             .ToListAsync();
@@ -115,6 +119,7 @@ namespace FightTimeLine.Controllers
          foreach (var command in editsElsewhere)
             command.UserName = null;
          _dataContext.Sessions.RemoveRange(sessions);
+         _dataContext.PlanVersions.RemoveRange(versions);
          _dataContext.Fights.RemoveRange(fights);
          _dataContext.Bosses.RemoveRange(bosses);
          // the public ones too: a catalog shows its owner's name

@@ -120,6 +120,58 @@ namespace FightTimeLine.DataModels
           public int? Seq { get; set; }
      }
 
+     /// <summary>A named version of a plan, as a list shows it: without the plan itself.</summary>
+     public class PlanVersionSummary
+     {
+          [JsonProperty("id")]
+          public string Id { get; set; }
+          [JsonProperty("name")]
+          public string Name { get; set; }
+          /// <summary>Made by the site before a version was restored, not by hand.</summary>
+          [JsonProperty("automatic")]
+          public bool Automatic { get; set; }
+          [JsonProperty("createDate")]
+          public DateTimeOffset CreateDate { get; set; }
+          [JsonProperty("userName")]
+          public string UserName { get; set; }
+     }
+
+     /// <summary>A named version with the plan as it was then (JSON in the format of a saved plan).</summary>
+     public class PlanVersionData : PlanVersionSummary
+     {
+          [JsonProperty("data")]
+          public string Data { get; set; }
+     }
+
+     /// <summary>A version to make: its name and the plan; or a new name, to rename one.</summary>
+     public class PlanVersionRequest
+     {
+          [JsonProperty("name")]
+          public string Name { get; set; }
+          [JsonProperty("data")]
+          public string Data { get; set; }
+          [JsonProperty("automatic")]
+          public bool Automatic { get; set; }
+     }
+
+     /// <summary>Why a version was refused, for the page to say.</summary>
+     public class PlanVersionProblem
+     {
+          public const string NameRequired = "nameRequired";
+          public const string NameTooLong = "nameTooLong";
+          /// <summary>The plan is not a JSON object.</summary>
+          public const string DataInvalid = "dataInvalid";
+          /// <summary>The plan is a draft: only a saved plan has versions.</summary>
+          public const string NotSaved = "notSaved";
+          /// <summary>The plan has as many named versions as it may keep.</summary>
+          public const string TooManyVersions = "tooManyVersions";
+
+          [JsonProperty("problem")]
+          public string Problem { get; set; }
+          [JsonProperty("message")]
+          public string Message { get; set; }
+     }
+
      public class BossSearchResult
      {
           public string Id { get; set; }

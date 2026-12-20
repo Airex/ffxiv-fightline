@@ -68,7 +68,8 @@ namespace FightTimeLine.Tests
 
                var known = new[]
                {
-                    "20261212085748_Initial", "20261212090209_AttackCatalogs", "20261212120044_AttackCatalogSequences"
+                    "20261212085748_Initial", "20261212090209_AttackCatalogs", "20261212120044_AttackCatalogSequences",
+                    "20261220002607_PlanVersions"
                };
 
                Assert.Equal(known, context.Database.GetMigrations().Take(known.Length).ToArray());
@@ -201,6 +202,10 @@ namespace FightTimeLine.Tests
                          Identifier = id, Name = "Bahamut", UserName = "Alice", Game = "ffxiv", Reference = 93,
                          Data = "[]", AttackCount = 0, CreateDate = made, ModifiedDate = made
                     });
+                    context.PlanVersions.Add(new PlanVersionEntity
+                    {
+                         Identifier = id, Fight = id, Name = "option B", UserName = "Alice", Data = "{}", CreateDate = made
+                    });
                     context.SaveChanges();
                }
 
@@ -211,6 +216,10 @@ namespace FightTimeLine.Tests
                     Assert.Equal(made, read.CreateDate);
                     Assert.Empty(Controllers.CatalogsController.ListQuery(context, "ffxiv", 94, false, null));
                     Assert.Equal("Bahamut", Controllers.CatalogsController.MineQuery(context, "ffxiv", "Alice").Single().Name);
+                    var version = Controllers.PlanVersionsController.ListQuery(context, id).Single();
+                    Assert.Equal("option B", version.Name);
+                    Assert.Equal(made, version.CreateDate);
+                    Assert.Empty(Controllers.PlanVersionsController.ListQuery(context, Guid.NewGuid()));
                }
           }
 

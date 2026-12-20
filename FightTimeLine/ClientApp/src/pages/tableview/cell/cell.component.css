@@ -239,6 +239,24 @@ nz-tag.selected {
   font-weight: 600;
 }
 
+/* a change between two versions of the plan (Version differences): the colours of its marks on the timeline */
+.tone-version-added {
+  color: var(--version-added);
+}
+
+.tone-version-removed {
+  color: var(--version-removed);
+  font-weight: 600;
+}
+
+.tone-version-moved {
+  color: var(--version-moved);
+}
+
+.tone-version-changed {
+  color: var(--version-changed);
+}
+
 .tone-dmg-dead {
   color: var(--tone-death);
   font-weight: 600;

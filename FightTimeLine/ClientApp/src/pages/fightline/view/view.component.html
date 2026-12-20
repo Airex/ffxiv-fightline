@@ -174,6 +174,18 @@
                     <rect class="pk pk-ok" x="30.8" y="9" width="2.2" height="8" rx="0.9" />
                   </g>
                 }
+                @case ('versionDiff') {
+                  <!-- a use moved: where it was in the version and where it is; one added; an attack changed -->
+                  <g>
+                    <rect class="r" x="3" y="2" width="34" height="5" rx="1.5" />
+                    <rect class="pk vk-changed" x="24" y="1" width="2.2" height="7" rx="0.8" />
+                    <rect class="pk vk-was vk-moved" x="5.4" y="9.4" width="2.4" height="7.2" rx="1" />
+                    <rect class="t" x="14" y="11" width="8" height="4" rx="2" /><rect class="r" x="22" y="11" width="12" height="4" rx="2" />
+                    <rect class="t" x="6" y="18" width="8" height="4" rx="2" /><rect class="r" x="14" y="18" width="10" height="4" rx="2" />
+                    <rect class="pk vk-added" x="5.4" y="16" width="2.2" height="8" rx="0.9" />
+                    <rect class="pk vk-was vk-removed" x="29.4" y="16.4" width="2.4" height="7.2" rx="1" />
+                  </g>
+                }
                 @case ('highlightLoaded') {
                   <g>
                     <rect class="e" x="4" y="5" width="8" height="5" rx="2.5" /><rect class="r" x="12" y="5" width="10" height="5" rx="2.5" />

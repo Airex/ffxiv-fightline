@@ -57,9 +57,13 @@ import { CooldownUseTemplate } from "../../core/ExportTemplates/CooldownUseTempl
 import { CheatSheetTemplate } from "../../core/ExportTemplates/CheatSheetTemplate";
 import { PullComparisonTemplate } from "../../core/ExportTemplates/PullComparisonTemplate";
 import { ReportStatsTemplate } from "../../core/ExportTemplates/ReportStatsTemplate";
+import { VersionDiffTemplate } from "../../core/ExportTemplates/VersionDiffTemplate";
+import { VersionDiffInput, VersionDiffSide } from "../../core/PlanVersionDiff";
+import { CURRENT_VERSION, parseVersionDiffParams, versionPlan } from "../../core/PlanVersions";
+import { VersionPanel } from "../fightline/planVersions";
 import { parseReportStatsParams, PullSummary } from "../../core/ReportStats";
 import { onTimeWindowMs, parsePullParam, PullData, readPull } from "../../core/PullComparison";
-import { Subscription } from "rxjs";
+import { firstValueFrom, Subscription } from "rxjs";
 import { TranslateService, TranslatePipe } from "@ngx-translate/core";
 import { marker } from "@biesbjerg/ngx-translate-extract-marker";
 import { BossAttackMap } from "../../core/Maps";
@@ -335,6 +339,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
     cooldownuse: CooldownUseTemplate,
     pullcomparison: PullComparisonTemplate,
     reportstats: ReportStatsTemplate,
+    versiondiff: VersionDiffTemplate,
     cheatsheet: CheatSheetTemplate,
   } as const;
 
@@ -342,6 +347,15 @@ export class TableViewComponent implements OnInit, OnDestroy {
   private pull?: { data: PullData; onTimeMs: number };
   /** The pulls of the link, for the Report statistics table: read from FFLogs (or its cache), never saved. */
   private reportStats?: { code: string; pulls: PullSummary[]; onTimeMs: number };
+  /**
+   * The versions of the link, for the Version differences table: read from the server, never
+   * saved. `current` is the plan as it is, read each time the table is built.
+   */
+  private versionSides?: { a: VersionDiffSide; b: VersionDiffSide | typeof CURRENT_VERSION } | { problem: "link" | "notFound" };
+  /** What the table says while it has no rows, when its template says something of its own. */
+  emptyText: string | undefined;
+  /** The named versions of the plan (Plan menu → Versions); comparing one opens the Version differences table. */
+  private versionPanel: VersionPanel;
 
   private idgen = new Generators.IdGenerator();
   private refreshPending = false;
@@ -374,6 +388,29 @@ export class TableViewComponent implements OnInit, OnDestroy {
     private palette: AttackPaletteService
   ) {
     this.recentAfterChange = new RecentAfterChange(recentService);
+    this.versionPanel = new VersionPanel({
+      controller: () => this.fightLineController,
+      presenter: visStorage.presenter,
+      fightService,
+      dialogService,
+      notification,
+      translate,
+      username: () => (authenticationService.authenticated ? authenticationService.username : null),
+      fightId: () => this.fightId,
+      // a table has no timeline to mark: comparing opens the list
+      drawsMarks: false,
+      openTable: (fightId, params) =>
+        window.open(this.router.serializeUrl(this.router.createUrlTree(["/table", fightId, "versionDiff"], { queryParams: params })), "_blank"),
+      closeOtherComparisons: () => undefined,
+      restored: (level) => {
+        // the table's own level, as its option does
+        if (level !== undefined && this.currentOptions && this.currentOptions.l !== undefined && this.currentOptions.l !== level) {
+          this.optionsChanged({ ...this.currentOptions, l: level });
+        } else {
+          this.scheduleRefresh();
+        }
+      },
+    });
     this.planSync = new PlanSync({
       sync,
       settingsService,
@@ -560,6 +597,14 @@ export class TableViewComponent implements OnInit, OnDestroy {
       if (statsPulls && template?.toLowerCase() === "reportstats") {
         this.loadReportStats(statsPulls.code, statsPulls.fights);
       }
+      if (template?.toLowerCase() === "versiondiff") {
+        const sides = parseVersionDiffParams(query.get("a"), query.get("b"));
+        if (sides && id && id.toLowerCase() !== "new") {
+          this.loadVersionDiff(id, sides.a, sides.b);
+        } else {
+          this.versionSides = { problem: "link" };
+        }
+      }
       if (r.code && r.fight && template) {
         this.startFromFFLogs(template, r.code, +r.fight);
         return;
@@ -593,6 +638,48 @@ export class TableViewComponent implements OnInit, OnDestroy {
         console.error(error);
         this.notification.showUnableToImport();
       });
+  }
+
+  /** Reads the versions of the link, and builds the table again with them once the plan is there. */
+  private loadVersionDiff(fightId: string, a: string, b: string): void {
+    const side = (version: string): Promise<VersionDiffSide | undefined> =>
+      firstValueFrom(this.fightService.getVersion(fightId, version)).then((v) => {
+        const data = versionPlan(v?.data);
+        return data ? { name: v.name, createDate: v.createDate, data } : undefined;
+      });
+    Promise.all([side(a), b === CURRENT_VERSION ? Promise.resolve<typeof CURRENT_VERSION>(CURRENT_VERSION) : side(b)])
+      .then(([sideA, sideB]) => {
+        this.versionSides = sideA && sideB ? { a: sideA, b: sideB } : { problem: "notFound" };
+      })
+      .catch((error) => {
+        // a version of another plan, or one deleted since: the server does not have it for this plan
+        console.error(error);
+        this.versionSides = { problem: "notFound" };
+      })
+      .finally(() => {
+        if (this.tpl) {
+          this.loadTable();
+        }
+      });
+  }
+
+  /** The two sides of the Version differences table, the plan as it is read now. */
+  private versionDiffInput(): VersionDiffInput | undefined {
+    const sides = this.versionSides;
+    if (!sides) {
+      return undefined;
+    }
+    if ("problem" in sides) {
+      return { problem: sides.problem };
+    }
+    if (sides.b !== CURRENT_VERSION) {
+      return { a: sides.a, b: sides.b };
+    }
+    if (!this.fightLineController) {
+      return undefined;
+    }
+    const data = JSON.parse(this.fightLineController.createSerializer().serializeFight(undefined).data);
+    return { a: sides.a, b: { name: this.translate.instant(marker("versions.current")), data } };
   }
 
   /** Reads the pulls of the link (from the cache when the plan's page read them), and builds the table again with them. */
@@ -716,6 +803,9 @@ export class TableViewComponent implements OnInit, OnDestroy {
         return this.openLoad();
       case "save":
         return this.save();
+      case "versions":
+        this.versionPanel.open();
+        return;
       case "copyLink":
         if (this.fightId) {
           confirmPrivateShare(this.fightLineController.fromPrivateReport, this.fightId, this.dialogService).then(ok => {
@@ -1137,7 +1227,9 @@ export class TableViewComponent implements OnInit, OnDestroy {
       this.lvl = lvl;
     }
 
-    this.set = this.tpl.buildTable(this.tableContext());
+    const context = this.tableContext();
+    this.set = this.tpl.buildTable(context);
+    this.emptyText = this.tpl.getEmptyText(context);
     const pinned = this.set.columns.some((c) => c.sticky);
     this.scrollX = pinned ? tableWidth(this.set.columns) : null;
     // ng-zorro takes a width per header cell of the first row, whatever it spans:
@@ -1166,6 +1258,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
       translate: (key, params) => this.translate.instant(key, params),
       pull: this.pull,
       reportStats: this.reportStats,
+      versionDiff: this.versionDiffInput(),
       fightName: this.fightLineController?.data.fight?.name,
     };
   }

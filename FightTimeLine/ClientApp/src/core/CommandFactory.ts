@@ -28,6 +28,8 @@ import { SetBossCommand } from "./commands/SetBossCommand";
 import { SetPlanSettingCommand } from "./commands/SetPlanSettingCommand";
 import { SetAutoPlanCommand } from "./commands/SetAutoPlanCommand";
 import { SetSequenceCommand } from "./commands/SetSequenceCommand";
+import { SetJobOrderCommand } from "./commands/SetJobOrderCommand";
+import { readUnreadJobs, SetUnreadJobsCommand } from "./commands/SetUnreadJobsCommand";
 import { normalizeSequence } from "./AttackSequences";
 import { IView, IBossAbility } from "./Models";
 import { Utils, startOffsetConst } from "./Utils";
@@ -181,6 +183,12 @@ export class CommandFactory {
         );
       case "setBoss":
         return new SetBossCommand(data.params.boss || null);
+      case "setJobOrder":
+        // read with care: the command comes from another client
+        return new SetJobOrderCommand(
+          Array.isArray(data.params.ids) ? data.params.ids.filter((id: unknown) => typeof id === "string") : []);
+      case "setUnreadJobs":
+        return new SetUnreadJobsCommand(readUnreadJobs(data.params));
       case "attachPreset":
         return new AttachPresetCommand(
           data.params.id,

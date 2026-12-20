@@ -118,6 +118,17 @@ describe("PullPanel", () => {
       expect(plan.presenter.view.pullComparison).toBe(true);
     });
 
+    it("closes a comparison with a version when the pull comparison or the statistics open", () => {
+      const plan = setUp();
+      const closeVersionComparison = jest.fn();
+      const panel = new PullPanel({ ...plan.host, closeVersionComparison });
+
+      panel.open(pull);
+      expect(closeVersionComparison).toHaveBeenCalledTimes(1);
+      panel.openStats("abc", pulls);
+      expect(closeVersionComparison).toHaveBeenCalledTimes(2);
+    });
+
     it("sums up again with a new window", () => {
       const plan = setUp();
       plan.panel.openStats("abc", pulls);

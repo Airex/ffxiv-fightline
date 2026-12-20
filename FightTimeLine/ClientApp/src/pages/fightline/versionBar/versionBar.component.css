@@ -1,0 +1,8 @@
+/* the marks on the timeline (styles.css, .versionMark): where it was, removed, added, changed */
+.moved .dot { background: transparent; border: 1.5px dashed var(--version-moved, #6741d9); width: 6px; }
+.removed .dot { background: transparent; border: 1.5px solid var(--version-removed, #d6336c); width: 6px; }
+.added .dot { background: var(--version-added, #0b7a75); }
+
+.name {
+  max-width: 340px;
+}

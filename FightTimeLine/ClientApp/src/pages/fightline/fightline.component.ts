@@ -83,6 +83,7 @@ import { bindPlanEvents } from "./planEvents";
 import { PlanSync } from "./planSync";
 import { PlanAreaActions } from "./planAreaActions";
 import { PullPanel } from "./planPull";
+import { VersionPanel } from "./planVersions";
 import { PlanLoading, planRoute } from "./planLoading";
 import { TranslateService, TranslatePipe } from "@ngx-translate/core";
 import { marker } from "@biesbjerg/ngx-translate-extract-marker";
@@ -104,6 +105,7 @@ import { Warnings } from "../../core/Warnings";
 import { planHealth } from "../../core/Survival/PlanHealth";
 import { PullBarComponent } from "./pullBar/pullBar.component";
 import { ReportStatsBarComponent } from "./reportStatsBar/reportStatsBar.component";
+import { VersionBarComponent } from "./versionBar/versionBar.component";
 import { cheatSheetUrl } from "../tableview/tableview.model";
 
 /** How long the plan has to stay as it is before its warnings are worked out again. */
@@ -114,7 +116,7 @@ const WARNINGS_DELAY_MS = 400;
     templateUrl: "./fightline.component.html",
     styleUrls: ["./fightline.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [ToolbarComponent, AddJobComponent, MenuComponent, NzSpaceCompactComponent, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, NzIconDirective, FilterComponent, ViewComponent, CalculationComponent, ToolsComponent, PingComponent, NgStyle, NzTooltipDirective, PlanAreaComponent, PullBarComponent, ReportStatsBarComponent, SidepanelComponent, AttackStripComponent, NgProgressRef, NgProgressbar, TranslatePipe]
+    imports: [ToolbarComponent, AddJobComponent, MenuComponent, NzSpaceCompactComponent, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, NzIconDirective, FilterComponent, ViewComponent, CalculationComponent, ToolsComponent, PingComponent, NgStyle, NzTooltipDirective, PlanAreaComponent, PullBarComponent, ReportStatsBarComponent, VersionBarComponent, SidepanelComponent, AttackStripComponent, NgProgressRef, NgProgressbar, TranslatePipe]
 })
 export class FightLineComponent implements OnInit, OnDestroy {
   fightId: string;
@@ -225,6 +227,45 @@ export class FightLineComponent implements OnInit, OnDestroy {
         this.router.serializeUrl(this.router.createUrlTree(["/table", fightId, "reportStats"], { queryParams: params })),
         "_blank"
       ),
+    closeVersionComparison: () => {
+      if (this.fightLineController?.overlays.comparedVersion) {
+        this.versionPanel.close();
+      }
+    },
+  });
+  /** The named versions of the plan, and a version compared with the plan in the bar under the timeline. */
+  versionPanel = new VersionPanel({
+    controller: () => this.fightLineController,
+    presenter: this.visStorage.presenter,
+    fightService: this.fightService,
+    dialogService: this.dialogService,
+    notification: this.notification,
+    translate: this.translate,
+    username: () => (this.authenticationService.authenticated ? this.authenticationService.username : null),
+    fightId: () => this.fightId,
+    drawsMarks: true,
+    openTable: (fightId, params) =>
+      window.open(
+        this.router.serializeUrl(this.router.createUrlTree(["/table", fightId, "versionDiff"], { queryParams: params })),
+        "_blank"
+      ),
+    closeOtherComparisons: () => {
+      if (this.fightLineController?.overlays.comparedPull) {
+        this.pullPanel.close();
+      }
+      if (this.fightLineController?.overlays.statsReport) {
+        this.pullPanel.closeStats();
+      }
+    },
+    restored: (level) => {
+      if (level !== undefined && level !== this.presenterManager.fightLevel) {
+        // as the level control does: the default stats and the formulas are those of the level
+        this.presenterManager.setFightLevel(level);
+        this.updateFilter("level");
+      }
+      this.planArea.refresh();
+      this.sidepanel.refresh();
+    },
   });
   private warningsTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -355,6 +396,10 @@ export class FightLineComponent implements OnInit, OnDestroy {
       // ...and the report's pulls are summed up against them again
       if (this.fightLineController.overlays.statsReport) {
         this.fightLineController.overlays.computeReportStats();
+      }
+      // ...and the version is compared with the plan as it is now
+      if (this.fightLineController.overlays.comparedVersion) {
+        this.fightLineController.overlays.computeVersionDiff();
       }
       this.fightLineController.overlays.closeCallShare = closeShare;
       this.fightLineController.overlays.phoneLayout = !!this.planArea?.compact;
@@ -513,6 +558,9 @@ export class FightLineComponent implements OnInit, OnDestroy {
         return this.load();
       case "save":
         return this.saveFight();
+      case "versions":
+        this.versionPanel.open();
+        return;
       case "copyLink":
         confirmPrivateShare(this.fightLineController.fromPrivateReport, this.fightId, this.dialogService).then(ok => {
           if (ok) {

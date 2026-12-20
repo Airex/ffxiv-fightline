@@ -5,7 +5,7 @@ export type TableTemplate =
   | "defence" | "descriptive" | "mitigations" | "mitWithAbilities" | "damageTaken" | "cooldownUse" | "cheatSheet";
 
 export type MenuCommandId =
-  | "new" | "load" | "save" | "copyLink" | "export" | "bossTemplates" | "attackCatalogs" | "clearUses"
+  | "new" | "load" | "save" | "versions" | "copyLink" | "export" | "bossTemplates" | "attackCatalogs" | "clearUses"
   | "tableView" | "openTimeline" | "image" | "fflogsImport" | "fflogsBossAttacks" | "comparePull" | "reportStats";
 
 /** What the menu asks the page to do. */
@@ -61,6 +61,11 @@ const PLAN_COMMANDS: readonly MenuItem[] = [
     labelKey: marker("fightline.toolbar.menu.save"),
     hintKey: marker("fightline.toolbar.menu.hint.save"),
     signedOutHintKey: marker("fightline.toolbar.menu.hint.saveSignedOut")
+  },
+  {
+    id: "versions", icon: "history",
+    labelKey: marker("fightline.toolbar.menu.versions"),
+    hintKey: marker("fightline.toolbar.menu.hint.versions")
   },
   {
     id: "copyLink", icon: "link",

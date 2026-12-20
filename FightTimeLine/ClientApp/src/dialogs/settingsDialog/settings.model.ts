@@ -124,6 +124,7 @@ export const VIEW_OPTIONS: readonly LabeledKey<keyof IView>[] = [
   { key: "lethalAttacks", labelKey: marker("view.lethalAttacks") },
   { key: "pullComparison", labelKey: marker("view.pullComparison") },
   { key: "reportStats", labelKey: marker("view.reportStats") },
+  { key: "versionDiff", labelKey: marker("view.versionDiff") },
   { key: "showUnavailableAbilities", labelKey: marker("view.showUnavailableAbilities") },
   { key: "attackChips", labelKey: marker("view.attackChips") },
 ];

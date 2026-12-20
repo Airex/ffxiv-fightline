@@ -19,6 +19,7 @@ import type { AutoPlanDialogData } from "../dialogs/autoPlanDialog/autoPlan.mode
 import type { AttackCatalogsData } from "../dialogs/attackCatalogsDialog/attackCatalogs.model";
 import type { RepeatAttacksData, RepeatAttacksResult } from "../dialogs/repeatAttacksDialog/repeatAttacks.model";
 import type { AttackSequenceData, AttackSequenceResult, SequenceDefinition } from "../dialogs/attackSequenceDialog/attackSequence.model";
+import type { VersionsDialogData, VersionsDialogResult } from "../dialogs/versionsDialog/versions.model";
 import type { IChangeNote } from "./changeNotes.service";
 import type { TableTemplate } from "../pages/fightline/menu/menu.model";
 import type { IGoogleRegisterDialogData } from "../dialogs/googleRegisterDialog/googleRegisterDialog.component";
@@ -63,6 +64,7 @@ const dialogs = {
   rotationImport: () => import("../dialogs/rotationImportDialog/rotationImportDialog.component").then((m) => m.RotationImportDialogComponent),
   settings: () => import("../dialogs/settingsDialog/settingsDialog.component").then((m) => m.SettingsDialogComponent),
   tableView: () => import("../dialogs/tableViewDialog/tableViewDialog.component").then((m) => m.TableViewDialogComponent),
+  versions: () => import("../dialogs/versionsDialog/versionsDialog.component").then((m) => m.VersionsDialogComponent),
   whatsNew: () => import("../dialogs/whatsNewDialog/whatsNewDialog.component").then((m) => m.WhatsNewDialogComponent),
 };
 
@@ -536,6 +538,17 @@ export class DialogService {
       nzTitle: null,
       nzWidth: 480,
       // the dialog selects the name itself
+      nzAutofocus: null,
+      nzData: data,
+    });
+  }
+
+  /** The named versions of the plan; resolves to what the page is to do with one, or nothing. */
+  openVersions(data: VersionsDialogData): Promise<VersionsDialogResult | undefined> {
+    return this.result<VersionsDialogData, VersionsDialogResult>(dialogs.versions, {
+      nzTitle: null,
+      nzWidth: 640,
+      // the dialog focuses the name itself, for the owner only
       nzAutofocus: null,
       nzData: data,
     });

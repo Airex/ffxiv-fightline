@@ -102,6 +102,18 @@
 .on .glyph .pk-some { fill: var(--pull-off-time); }
 .on .glyph .dk { fill: var(--stats-death); }
 
+/* a version compared with the plan (styles.css, .versionMark): where it was, added, changed */
+.glyph .vk-was {
+  fill: var(--surface-sunk);
+  stroke: var(--ink-soft);
+  stroke-width: 1.2;
+}
+
+.on .glyph .vk-moved { stroke: var(--version-moved); stroke-dasharray: 2 1; }
+.on .glyph .vk-removed { stroke: var(--version-removed); }
+.on .glyph .vk-added { fill: var(--version-added); }
+.on .glyph .vk-changed { fill: var(--version-changed); }
+
 /* the party mitigation curve (styles.css, .mitigationCurve): a line per damage type, shields, attack spikes */
 .glyph .cv {
   fill: none;

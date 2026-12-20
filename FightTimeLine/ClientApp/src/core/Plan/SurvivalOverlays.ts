@@ -1,7 +1,10 @@
 import { MitigationsResult } from "../Defensives/types";
 import { noTranslation, Translate } from "../ExportModels";
+import { diffPlans, VersionDiff, versionMarkItems } from "../PlanVersionDiff";
+import { IPlanVersion } from "../PlanVersions";
 import { comparePull, PullComparison, PullData, pullMarkItems } from "../PullComparison";
 import { PullSummary, ReportStats, reportStats, reportStatsMarkItems } from "../ReportStats";
+import { IFightSerializeData } from "../SerializeController";
 import { buildHpBars, HpBar, hpBarItem } from "../Survival/HpBars";
 import { lethalPlayerNames, showsLethalAttacks } from "../Survival/Lethal";
 import { curveScale, mitigationCurve, mitigationCurveItem, mitigationCurveLabel } from "../Survival/MitigationCurve";
@@ -23,6 +26,16 @@ export interface ReportStatsInput {
   translate: Translate;
 }
 
+/** A version of the plan compared with the plan as it is now (not saved, not shared), with the tooltip texts. */
+export interface VersionComparisonInput {
+  version: IPlanVersion;
+  /** The plan the version keeps. */
+  data: IFightSerializeData;
+  /** The plan as it is now, as Save would write it. */
+  current: () => IFightSerializeData;
+  translate: Translate;
+}
+
 /**
  * What the timeline draws over the plan from what is worked out of it, never stored with it:
  * HP bars, attacks that kill, the mitigation curve, the marks of a compared pull and those of
@@ -41,11 +54,14 @@ export class SurvivalOverlays {
   pullResult?: PullComparison;
   /** The plan against the report's pulls, worked out again with the warnings; undefined without them. */
   reportStatsResult?: ReportStats;
+  /** The version against the plan, worked out again with the warnings; undefined without a version. */
+  versionDiffResult?: VersionDiff;
 
   private survival?: ReadonlyMap<string, MitigationsResult>;
   private hpBarsById = new Map<string, HpBar>();
   private pullComparison?: PullComparisonInput;
   private reportStatsInput?: ReportStatsInput;
+  private versionInput?: VersionComparisonInput;
 
   constructor(
     private readonly ctx: PlanContext,
@@ -110,6 +126,37 @@ export class SurvivalOverlays {
     this.ctx.holders.deathMarks.set(marks.deaths);
   }
 
+  /** The version the plan is compared with, or none; draws its marks with View → Version differences. */
+  get comparedVersion(): VersionComparisonInput | undefined {
+    return this.versionInput;
+  }
+
+  /** Compares the plan with this version, or stops comparing; works the differences out at once. */
+  setVersionComparison(input: VersionComparisonInput | undefined): void {
+    this.versionInput = input;
+    this.computeVersionDiff();
+  }
+
+  /** Works the differences out again, as after a change of the plan, and draws their marks. */
+  computeVersionDiff(): void {
+    const v = this.versionInput;
+    this.versionDiffResult = v ? diffPlans(v.data, v.current()) : undefined;
+    this.drawVersionMarks(!!this.ctx.presenter.view?.versionDiff);
+  }
+
+  drawVersionMarks(on: boolean): void {
+    const v = this.versionInput;
+    const holders = this.ctx.holders;
+    if (!on || !v || !this.versionDiffResult) {
+      holders.versionMarks.clear();
+      holders.versionAttackMarks.clear();
+      return;
+    }
+    const marks = versionMarkItems(holders, this.versionDiffResult, v.version.name, v.translate);
+    holders.versionMarks.set(marks.uses);
+    holders.versionAttackMarks.set(marks.attacks);
+  }
+
   /**
    * The results of the whole plan, worked out with the warnings once the plan stops changing.
    * The HP bars are drawn from them: the timeline works nothing out itself.
@@ -131,6 +178,7 @@ export class SurvivalOverlays {
     // a comparison, and the statistics, are with the plan they were opened on
     this.setPullComparison(undefined);
     this.setReportStats(undefined);
+    this.setVersionComparison(undefined);
   }
 
   /** View → Mitigation Curve: worked out from the plan as it is now; with `on` false, the row goes. */

@@ -1,5 +1,6 @@
 import type { PullData } from "./PullComparison";
 import type { PullSummary } from "./ReportStats";
+import type { VersionDiffInput } from "./PlanVersionDiff";
 import { marker } from "@biesbjerg/ngx-translate-extract-marker";
 import { Utils } from "./Utils";
 import {
@@ -38,6 +39,8 @@ export type ExportTemplateContext = {
   pull?: { data: PullData; onTimeMs: number };
   /** The pulls of the table's link, for the Report statistics table; not part of the plan. */
   reportStats?: { code: string; pulls: PullSummary[]; onTimeMs: number };
+  /** The two sides of the table's link, for the Version differences table; not part of the plan. */
+  versionDiff?: VersionDiffInput;
   /** The name of the plan, for the title of a picture of the table. */
   fightName?: string;
 };
@@ -76,6 +79,14 @@ export abstract class TableViewTemplate<RowType = any> {
   /** The translation key of how to use its cells, shown after the legend where the table is edited. */
   public getLegendHint(): string | undefined {
     return marker("tableview.legend.hint");
+  }
+
+  /**
+   * The translation key of what the table says while it has no rows; none: what every table says.
+   * A table read from its link says why it is empty: a link that is broken is not "nothing here".
+   */
+  public getEmptyText(context: ExportTemplateContext): string | undefined {
+    return undefined;
   }
 
   /** The title a picture of the table starts with; none: the name of the plan. */

@@ -170,6 +170,15 @@
       (closed)="pullPanel.closeStats()"
     ></reportStatsBar>
   }
+  @if (fightLineController?.overlays.comparedVersion; as compared) {
+    <versionBar
+      [version]="compared.version"
+      [diff]="fightLineController.overlays.versionDiffResult"
+      [tableDisabled]="!fightId"
+      (openTable)="versionPanel.openTable()"
+      (closed)="versionPanel.close()"
+    ></versionBar>
+  }
   <sidepanel #sidepanel [home]="paletteHome" (closed)="planArea.clearSelection()" (homeClosed)="setPalette(false)"></sidepanel>
   <ng-progress
     #progressBar

@@ -18,6 +18,15 @@ Vous pouvez le voir dans la barre d'adresse du navigateur, qui affiche le lien d
 
 Pour vous connecter ou créer un compte, cliquez sur **Se connecter** en haut à droite. Une fois votre compte créé, vous êtes connecté avec.
 
+## Versions nommées
+
+**Menu → Versions** garde le plan tel qu'il est sous un nom, pour voir plus tard ce qui a changé ou y revenir. Les versions sont gardées pour un plan enregistré. Seul son propriétaire, connecté, les crée, les renomme, les supprime et les restaure ; toute personne qui peut ouvrir le plan les voit et peut les comparer.
+
+- Tapez un nom et cliquez sur **Enregistrer la version**. Un plan garde jusqu'à 50 versions nommées.
+- **Comparer** montre une version face au plan tel qu'il est maintenant. Une barre sous la frise indique combien d'utilisations ont été déplacées, ajoutées et retirées, et combien de changements d'attaques et d'autres changements il y a, et **Affichage → Différences entre versions** les marque sur la frise. **Ouvrir la liste** ouvre chaque différence dans un tableau. Pour comparer deux versions entre elles, cochez-les et cliquez sur **Comparer les deux**.
+- **Restaurer** met la version à la place du plan, pour tous ceux qui l'ont ouvert. Le plan tel qu'il était est d'abord gardé comme version *automatique* nommée *Avant de restaurer …* (les 10 dernières sont gardées), et **Annuler** le ramène. L'affichage, le filtre et les lignes repliées restent tels quels.
+- Les versions d'un plan sont supprimées avec le plan, et avec votre compte.
+
 ## Partager un plan
 
 **Menu → Copier le lien** met le lien du plan dans le presse-papiers : envoyez-le à votre groupe. Dans un tableau, il copie le lien de ce tableau. Vous pouvez aussi copier le lien depuis la barre d'adresse.

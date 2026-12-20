@@ -36,6 +36,10 @@ export class Holders {
   reportStatsMarks: PullMarksHolder;
   /** The marks of the report statistics' death groups, on the boss row. */
   deathMarks: PullMarksHolder;
+  /** The marks of a version compared with the plan, on the ability rows. */
+  versionMarks: PullMarksHolder;
+  /** The marks of a version compared with the plan, on the boss row. */
+  versionAttackMarks: PullMarksHolder;
   warnings: Warning[] = [];
   /** The summary at the top of the warnings panel, worked out with the warnings. */
   health?: PlanHealth;
@@ -83,6 +87,8 @@ export class Holders {
     this.pullMarks = new PullMarksHolder(mainTimeLine.items);
     this.reportStatsMarks = new PullMarksHolder(mainTimeLine.items);
     this.deathMarks = new PullMarksHolder(bossTimeLine.items);
+    this.versionMarks = new PullMarksHolder(mainTimeLine.items);
+    this.versionAttackMarks = new PullMarksHolder(bossTimeLine.items);
     this.mitigationCurve = new MitigationCurveHolder(bossTimeLine.items, bossTimeLine.groups);
   }
 
@@ -100,6 +106,8 @@ export class Holders {
     this.pullMarks.clear();
     this.reportStatsMarks.clear();
     this.deathMarks.clear();
+    this.versionMarks.clear();
+    this.versionAttackMarks.clear();
     this.mitigationCurve.clear();
     // the holders outlive a fight: do not carry its boss target and level into the next one
     this.bossTargets.resetInitialBossTarget();

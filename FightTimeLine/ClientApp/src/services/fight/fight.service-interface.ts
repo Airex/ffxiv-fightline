@@ -1,6 +1,7 @@
 import { IBoss, IFight, IBossSearchEntry } from "../../core/Models";
 import { IAttackCatalog, IAttackCatalogSummary } from "../../core/AttackCatalogs";
 import { ISyncPage, ISyncReceipt } from "../../core/Collab/FightSyncSession";
+import { IPlanVersion, IPlanVersionData } from "../../core/PlanVersions";
 import { Observable } from "rxjs";
 
 export interface IFightService {
@@ -36,4 +37,19 @@ export interface IFightService {
   getCommandsAfter(fight: string, after: number): Observable<ISyncPage>;
   /** The commands of the fight stored after a time: for a saved fight that does not tell the id it was saved at. */
   getCommandsSince(fight: string, timestamp: number): Observable<ISyncPage>;
+  /** The named versions of a plan, newest first, without the plans they keep. Anyone who can open the plan reads them. */
+  getVersions(fight: string): Observable<IPlanVersion[]>;
+  /** A version with the plan it keeps. Fails with 404 when it is gone, or is not one of this plan. */
+  getVersion(fight: string, version: string): Observable<IPlanVersionData>;
+  /**
+   * Keeps the plan as a version. Only the owner of a saved plan does: 401, 403, or 409 with
+   * `{ problem: "notSaved" }`; a plan with as many named versions as it may have answers 409 with
+   * `{ problem: "tooManyVersions" }`. An automatic one replaces the oldest automatic one.
+   * @param data the plan as Save writes it
+   */
+  createVersion(fight: string, name: string, data: string, automatic: boolean): Observable<IPlanVersion>;
+  /** Gives the owner's version another name. */
+  renameVersion(fight: string, version: string, name: string): Observable<IPlanVersion>;
+  /** Deletes the owner's version. */
+  removeVersion(fight: string, version: string): Observable<void>;
 }
