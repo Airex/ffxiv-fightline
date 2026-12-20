@@ -1,6 +1,6 @@
 import { Holders } from "../Holders";
 import { AbilityMap } from "../Maps";
-import { abilityLevelValid } from "../Defensives/functions";
+import { abilityLevelValid, chargePool } from "../Defensives/functions";
 import { startOffsetConst } from "../Utils";
 
 /** An ability with a cooldown shorter than this is a spell of the global cooldown: not counted. */
@@ -61,6 +61,9 @@ export function cooldownUsesOfJob(holders: Holders, jobId: string): CooldownUse[
  * Charges come back one at a time, a cooldown apart, while fewer than all are left; while
  * all are left none comes back. Time spent like that before a use is the use's drift: when
  * it adds up to a whole cooldown, a use is lost, and the use that ends it is marked.
+ *
+ * Abilities that share their charges (Afflatus Solace and Afflatus Rapture) are counted as one:
+ * `used` and `possible` are those of all of them, and each marks only its own uses.
  */
 export function cooldownUse(holders: Holders, ability: AbilityMap): CooldownUse | undefined {
   const attacks = holders.bossAttacks.getAll();
@@ -72,8 +75,10 @@ export function cooldownUse(holders: Holders, ability: AbilityMap): CooldownUse 
   const count = a.charges?.count ?? 1;
   const initial = Math.min(count, a.charges?.initialCount ?? count);
 
-  const uses = holders.itemUsages
-    .getByAbility(ability.id)
+  // the ability's own uses: only those are marked
+  const own = new Set(holders.itemUsages.getByAbility(ability.id).map((u) => u.id));
+  const uses = chargePool(holders, ability)
+    .flatMap((member) => holders.itemUsages.getByAbility(member.id))
     .sort((x, y) => x.startAsNumber - y.startAsNumber || x.id.localeCompare(y.id));
   const lastAttack = Math.max(...attacks.map((x) => x.startAsNumber));
   const from = Math.min(startOffsetConst, ...uses.map((u) => u.startAsNumber));
@@ -107,7 +112,7 @@ export function cooldownUse(holders: Holders, ability: AbilityMap): CooldownUse 
       const before = fits(lostTime);
       lostTime += Math.max(0, Math.min(at, to) - fullSince);
       const lost = before - fits(lostTime);
-      if (lost > 0) {
+      if (lost > 0 && own.has(u.id)) {
         drifted.push({ usageId: u.id, lost });
       }
       fullSince = null;

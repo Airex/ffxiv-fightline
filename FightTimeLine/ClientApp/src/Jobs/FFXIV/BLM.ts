@@ -15,10 +15,10 @@ import { abilityTrait } from "./traits";
 const statuses = MapStatuses({
   manaward: {
     duration: 20,
-    effects: [Effects.shield.solo(10)],
+    effects: [Effects.shield.solo(30)],
   },
   leyLines: {
-    duration: 30,
+    duration: 20,
   },
   tripleCast: {
     duration: 15,
@@ -105,7 +105,7 @@ const abilities = [
     xivDbId: "7421",
     statuses: [statuses.tripleCast],
     abilityType: AbilityType.Utility,
-    levelAcquired: 65,
+    levelAcquired: 66,
     charges: {
       count: 2,
       cooldown: 60,
@@ -123,7 +123,7 @@ const abilities = [
     cooldown: 120,
     xivDbId: "25796",
     abilityType: AbilityType.Utility,
-    levelAcquired: 54,
+    levelAcquired: 86,
   },
 ] as IAbility[];
 

@@ -153,7 +153,7 @@ describe("death", () => {
 });
 
 describe("shields carried over between hits", () => {
-  // BLM Manaward: a barrier of 10% of max HP, 10 000 here, for 20 s
+  // BLM Manaward: a barrier of 30% of max HP, 30 000 here, for 20 s
   const manaward = jobs.BLM("0:00", "Manaward");
   const blm = job("BLM", hp(100000));
   const absorbAt = (result: Result) => of(result, "BLM").absorb;
@@ -161,22 +161,22 @@ describe("shields carried over between hits", () => {
   it("counts every shield in full at every hit while the setting is off", () => {
     const plan = play(
       blm, manaward,
-      boss("0:05", "first", damage(6000), aoe),
-      boss("0:10", "second", damage(6000), aoe)
+      boss("0:05", "first", damage(18000), aoe),
+      boss("0:10", "second", damage(18000), aoe)
     );
-    expect(absorbAt(plan.mitigate("first"))).toBe(10000);
-    expect(absorbAt(plan.mitigate("second"))).toBe(10000);
+    expect(absorbAt(plan.mitigate("first"))).toBe(30000);
+    expect(absorbAt(plan.mitigate("second"))).toBe(30000);
   });
 
   it("leaves what the first of two raidwides 5 s apart did not take", () => {
     const plan = play(
       shieldsCarryOver, blm, manaward,
-      boss("0:05", "first", damage(6000), aoe),
-      boss("0:10", "second", damage(6000), aoe),
-      boss("0:15", "third", damage(6000), aoe)
+      boss("0:05", "first", damage(18000), aoe),
+      boss("0:10", "second", damage(18000), aoe),
+      boss("0:15", "third", damage(18000), aoe)
     );
-    expect(absorbAt(plan.mitigate("first"))).toBe(10000);
-    expect(absorbAt(plan.mitigate("second"))).toBe(4000);
+    expect(absorbAt(plan.mitigate("first"))).toBe(30000);
+    expect(absorbAt(plan.mitigate("second"))).toBe(12000);
     // drained by the second hit: gone before it runs out
     expect(absorbAt(plan.mitigate("third"))).toBe(0);
   });
@@ -187,11 +187,11 @@ describe("shields carried over between hits", () => {
       shieldsCarryOver, blm, manaward,
       job("SCH", hp(100000)),
       jobs.SCH("0:00", "Succor"),
-      boss("0:05", "first", damage(12000), aoe),
+      boss("0:05", "first", damage(32000), aoe),
       boss("0:25", "after Manaward", damage(1), aoe)
     );
-    expect(absorbAt(plan.mitigate("first"))).toBe(20000);
-    // Manaward took 10 000 and Succor the other 2 000
+    expect(absorbAt(plan.mitigate("first"))).toBe(40000);
+    // Manaward took 30 000 and Succor the other 2 000
     expect(absorbAt(plan.mitigate("after Manaward"))).toBe(8000);
   });
 
@@ -215,15 +215,15 @@ describe("shields carried over between hits", () => {
     const deaths = (...setting: Parameters<typeof play>) =>
       play(
         ...setting, blm, manaward,
-        boss("0:05", "first", damage(9000), aoe),
+        boss("0:05", "first", damage(27000), aoe),
         boss("0:10", "second", damage(105000), aoe)
       )
         .warnings()
         .filter((w) => w.type === "death" && w.jobId === "BLM");
 
-    // 100 000 HP and the full 10 000 barrier survive 105 000
+    // 100 000 HP and the full 30 000 barrier survive 105 000
     expect(deaths()).toEqual([]);
-    // 100 000 HP and the 1 000 left do not
+    // 100 000 HP and the 3 000 left do not
     expect(deaths(shieldsCarryOver)).toHaveLength(1);
   });
 });

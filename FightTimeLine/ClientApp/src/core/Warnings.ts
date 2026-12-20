@@ -2,7 +2,9 @@ import {
   calculateMitigationForAllAttacks,
   followUpProblems,
   FollowUpProblem,
+  usagesInsideRecast,
   usagesWithoutCharge,
+  UseInsideRecast,
 } from "./Defensives/functions";
 import { DefsCalcResultAbility, MitigationsResult, Warning } from "./Defensives/types";
 import { Holders } from "./Holders";
@@ -127,6 +129,21 @@ export namespace Warnings {
     };
   }
 
+  /**
+   * A use that starts before the recast of an earlier use is over: placing by hand refuses it,
+   * but a plan saved before the recast was made longer keeps it.
+   */
+  export function insideRecast(p: UseInsideRecast): Warning {
+    return {
+      id: `inside_recast_${p.usage.id}`,
+      message: `Before the recast of ${p.previous.ability.ability.name} is over @ ${p.usage.offset}`,
+      category: "Mitigation",
+      type: "warning",
+      icon: p.usage.ability.ability.icon,
+      source: p.usage.id,
+    };
+  }
+
   /** A follow-up ability (Divine Caress, Sun Sign, Consolation) its parent does not allow there. */
   export function followUp(p: FollowUpProblem): Warning {
     return {
@@ -197,6 +214,10 @@ export namespace Warnings {
     }
     for (const u of usagesWithoutCharge(holders)) {
       const w = noChargeLeft(u);
+      warnings[w.id] = w;
+    }
+    for (const p of usagesInsideRecast(holders)) {
+      const w = insideRecast(p);
       warnings[w.id] = w;
     }
     for (const p of followUpProblems(holders)) {

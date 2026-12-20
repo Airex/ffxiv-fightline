@@ -13,7 +13,7 @@ import { abilityRemovedTrait, abilityTrait } from "./traits";
 const statuses = MapStatuses({
   mantra: {
     duration: 15,
-    effects: [Effects.healingIncrease.party(20)],
+    effects: [Effects.healingIncrease.party(10)],
   },
   perfectBalance: {
     duration: 20,
@@ -165,11 +165,12 @@ const abilities = [
     xivDbId: 36944,
     translation: {
       en: "Earth's Reply",
-      de: "Erwiderung der Erde",
-      fr: "Riposte tellurique",
-      ja: "大地の反響",
+      de: "Erdumrundung",
+      fr: "Réaction de la terre",
+      ja: "金剛周天",
       cn: "大地之响应",
     },
+    formerNames: ["Erwiderung der Erde", "Riposte tellurique", "大地の反響"],
     abilityType: AbilityType.PartyHealing,
     potency: 500,
     cooldown: 1,

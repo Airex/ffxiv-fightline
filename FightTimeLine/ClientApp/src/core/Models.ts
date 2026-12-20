@@ -245,6 +245,11 @@ export interface IAbility {
   detectStrategy?: IDetectionStrategy;
   overlapStrategy?: IOverlapStrategy;
   charges?: IAbilityCharges;
+  /**
+   * Names the ability had in German, French or Japanese before a rename: a plan saved by an
+   * older version may hold the name in the saver's UI language (getByParentAndTranslatedAbility).
+   */
+  formerNames?: readonly string[];
   /** Usable only for a while after another ability of the same job, such as Divine Caress after Temperance. */
   followUp?: IFollowUp;
   /** A better source for its values than the job's official guide, linked in the help's reference. */
@@ -355,10 +360,18 @@ export interface EffectInfo {
   target?: "solo" | "party" | "owner" | "self";
   /** The translation key of what makes the value depend on other abilities, from its modifier. */
   noteKey?: string;
+  /** For a shield: how many times a new one is put on when a hit uses it up (Haima). */
+  renewals?: number;
 }
 
 export interface IAbilityEffect {
   potency?: number;
+  /**
+   * For a shield: how many times a new one, as big as the first, is put on when a hit uses it
+   * up, while its status lasts (Haima's Haimatinon). Only with shields carrying over between
+   * hits: otherwise every hit meets the whole shield anyway.
+   */
+  renewals?: number;
   describe?(): EffectInfo;
   visit(
     visitor: IEffectVisitor,
@@ -370,6 +383,11 @@ export interface IAbilityCharges {
   initialCount?: number;
   count: number;
   cooldown: number;
+  /**
+   * The names of the job's abilities that draw on the same charges, as Afflatus Solace and
+   * Afflatus Rapture share the Lilies: a use of any of them takes one, and they come back one
+   * every `cooldown` seconds for all of them. Each of them names the others.
+   */
   sharesWith?: string[];
 }
 

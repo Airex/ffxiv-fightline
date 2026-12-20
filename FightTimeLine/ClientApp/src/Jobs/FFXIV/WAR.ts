@@ -293,7 +293,7 @@ const abilities: IAbility[] = [
       ja: "\u30C0\u30E0\u30CD\u30FC\u30B7\u30E7\u30F3",
       en: "Damnation",
       fr: "Damnation",
-      cn: "Damnation", // todo: translate
+      cn: "戮罪",
     },
     cooldown: 120,
     xivDbId: 36923,
@@ -433,7 +433,7 @@ const abilities: IAbility[] = [
       ja: "原初の激震",
       en: "Primal Wrath",
       fr: "Trépidation bestiale",
-      cn: "Primal Wrath", // todo: translate
+      cn: "原初的怒震",
     },
     cooldown: 1,
     xivDbId: 36924,

@@ -219,7 +219,7 @@ const abilities: IAbility[] = [
       fr: "Minne de la nature",
       cn: "大地神的抒情恋歌",
     },
-    cooldown: 90,
+    cooldown: 120,
     xivDbId: "7408",
     statuses: [statuses.naturesMinne],
     abilityType: AbilityType.PartyHealingBuff,

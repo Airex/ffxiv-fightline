@@ -39,9 +39,9 @@ const statuses = MapStatuses({
     duration: 8,
     effects: [Effects.mitigation.solo(15)],
   },
+  // it heals after each hit the White Mage takes, which the plan does not count: no effect
   LiturgyOfTheBell: {
     duration: 20,
-    effects: [Effects.shield.party(7)],
   },
   divineCaress: {
     duration: 10,
@@ -55,12 +55,13 @@ const abilities: IAbility[] = [
   {
     name: "Aetherial Shift",
     translation: {
-      de: "Etherealer Schub",
-      ja: "\u30A8\u30B5\u30EA\u30A2\u30EB\u30B7\u30D5\u30C8",
+      de: "Ätherische Verschiebung",
+      ja: "エーテリアルシフト",
       en: "Aetherial Shift",
-      fr: "Pouss\u00E9e \u00E9th\u00E9rale",
+      fr: "Déplacement éthéréen",
       cn: "以太推进",
     },
+    formerNames: ["Etherealer Schub", "Poussée éthérale", "エサリアルシフト"],
     cooldown: 60,
     xivDbId: "37008",
     abilityType: AbilityType.Utility,
@@ -135,7 +136,10 @@ const abilities: IAbility[] = [
       fr: "Offrande de r\u00E9confort",
       cn: "安慰之心",
     },
+    // a GCD that takes a Lily: one every 20 s, three at most, shared with Afflatus Rapture
+    gcd: true,
     cooldown: 1,
+    charges: { count: 3, cooldown: 20, sharesWith: ["Afflatus Rapture"] },
     xivDbId: "16531",
     abilityType: AbilityType.Healing,
     settings: [settings.target],
@@ -150,7 +154,10 @@ const abilities: IAbility[] = [
       fr: "Offrande de ravissement",
       cn: "狂喜之心",
     },
+    // a GCD that takes a Lily, as Afflatus Solace does: the Lilies are their shared charges
+    gcd: true,
     cooldown: 1,
+    charges: { count: 3, cooldown: 20, sharesWith: ["Afflatus Solace"] },
     xivDbId: "16534",
     abilityType: AbilityType.PartyHealing,
     levelAcquired: 76,
@@ -263,18 +270,19 @@ const abilities: IAbility[] = [
     cooldown: 180,
     xivDbId: 25862,
     statuses: [statuses.LiturgyOfTheBell],
-    abilityType: AbilityType.PartyHealing | AbilityType.PartyShield,
+    abilityType: AbilityType.PartyHealing,
     levelAcquired: 90,
   },
   {
     name: "Divine Caress",
     translation: {
-      de: "G\u00F6ttliche Liebkosung",
-      ja: "\u30C7\u30A3\u30D3\u30F3\u30FB\u30AB\u30EC\u30B9",
+      de: "Göttliche Umarmung",
+      ja: "ディヴァインカレス",
       en: "Divine Caress",
       fr: "Caresse divine",
       cn: "神之抚慰",
     },
+    formerNames: ["Göttliche Liebkosung", "ディビン・カレス"],
     cooldown: 1,
     xivDbId: 37011,
     abilityType: AbilityType.PartyShield,

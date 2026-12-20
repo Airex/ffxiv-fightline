@@ -63,13 +63,16 @@ const statuses = MapStatuses({
     duration: 30,
     effects: [Effects.shield.party(10)],
   },
+  // "nullifies damage equaling 180% of the amount of HP restored", of a heal of the ability's
+  // potency (Concitation 200, Accession 240). The game does not stack it with certain sage
+  // barriers; FTL does not model that, as for Galvanize
   concitation: {
     duration: 30,
-    effects: [Effects.shield.party(10)],
+    effects: [Effects.shieldFromHeal.party(180)],
   },
   accession: {
     duration: 30,
-    effects: [Effects.shield.party(10)],
+    effects: [Effects.shieldFromHeal.party(180)],
   },
   adloquium: {
     duration: 30,
@@ -162,12 +165,13 @@ const abilities = [
   {
     name: "Concitation",
     translation: {
-      de: "Konzentration",
-      ja: "\u96C6\u4E2D\u306E\u7B56",
+      de: "Übermut",
+      ja: "意気軒昂の策",
       en: "Concitation",
-      fr: "Trait\u00E9 de la concentration",
+      fr: "Traité de l'exultation",
       cn: "集中之策",
     },
+    formerNames: ["Konzentration", "Traité de la concentration", "集中の策"],
     cooldown: 30,
     gcd: true,
     xivDbId: "37013",
@@ -180,12 +184,13 @@ const abilities = [
   {
     name: "Accession",
     translation: {
-      de: "Zugang",
-      ja: "\u30A2\u30AF\u30BB\u30B7\u30AA\u30F3",
+      de: "Höchstes Gut",
+      ja: "アクセッション",
       en: "Accession",
-      fr: "Acc\u00E8s",
+      fr: "Accession",
       cn: "加护",
     },
+    formerNames: ["Zugang", "Accès", "アクセシオン"],
     cooldown: 30,
     gcd: true,
     xivDbId: "37016",
@@ -218,11 +223,12 @@ const abilities = [
     name: "Manifestation",
     translation: {
       de: "Manifestation",
-      ja: "\u30DE\u30CB\u30D5\u30A7\u30B9\u30C7\u30A3\u30FC\u30B7\u30E7\u30F3",
+      ja: "マニフェステーション",
       en: "Manifestation",
       fr: "Manifestation",
       cn: "显现",
     },
+    formerNames: ["マニフェスディーション"],
     cooldown: 30,
     gcd: true,
     xivDbId: "37015",
@@ -408,7 +414,7 @@ const abilities = [
       fr: "Pacte d\u0027\u00E9ther",
       cn: "以太契约",
     },
-    cooldown: 1,
+    cooldown: 3,
     xivDbId: "7437",
     abilityType: AbilityType.Healing,
     levelAcquired: 70,
@@ -441,7 +447,7 @@ const abilities = [
     cooldown: 60,
     xivDbId: "16543",
     abilityType: AbilityType.PartyHealing,
-    levelAcquired: 75,
+    levelAcquired: 76,
   },
   {
     name: "Summon Seraph",
@@ -514,12 +520,13 @@ const abilities = [
   {
     name: "Baneful Impaction",
     translation: {
-      de: "Verderbliche Wirkung",
-      ja: "\u30D0\u30CD\u30D5\u30A3\u30EB\u30A4\u30F3\u30D1\u30AF\u30B7\u30E7\u30F3",
+      de: "Gift und Galle",
+      ja: "埋伏の毒",
       en: "Baneful Impaction",
-      fr: "Impact nocif",
+      fr: "Impaction venimeuse",
       cn: "有害冲击",
     },
+    formerNames: ["Verderbliche Wirkung", "Impact nocif", "バネフィルインパクション"],
     cooldown: 1,
     xivDbId: 37012,
     abilityType: AbilityType.Damage,
@@ -529,12 +536,13 @@ const abilities = [
   {
     name: "Seraphism",
     translation: {
-      de: "Seraphismus",
+      de: "Seraphenlehre",
       ja: "\u30BB\u30E9\u30D5\u30A3\u30BA\u30E0",
       en: "Seraphism",
       fr: "S\u00E9raphisme",
       cn: "炽天",
     },
+    formerNames: ["Seraphismus"],
     cooldown: 180,
     xivDbId: 37014,
     requiresBossTarget: true,

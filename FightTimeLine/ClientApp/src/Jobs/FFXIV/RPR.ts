@@ -70,7 +70,7 @@ const abilities: IAbility[] = [
     cooldown: 1,
     xivDbId: 24392,
     abilityType: AbilityType.Damage,
-    levelAcquired: 50,
+    levelAcquired: 55,
   },
   {
     name: "Unveiled Gibbet",
@@ -127,7 +127,7 @@ const abilities: IAbility[] = [
     cooldown: 60,
     xivDbId: 24393,
     abilityType: AbilityType.Damage,
-    levelAcquired: 70,
+    levelAcquired: 76,
   },
   {
     name: "Sacrificium",
@@ -157,7 +157,7 @@ const abilities: IAbility[] = [
     xivDbId: 24394,
     statuses: [statuses.enshroud],
     abilityType: AbilityType.Damage,
-    levelAcquired: 70,
+    levelAcquired: 80,
   },
   {
     name: "Lemure's Slice",
@@ -171,7 +171,9 @@ const abilities: IAbility[] = [
     cooldown: 1,
     xivDbId: 24399,
     abilityType: AbilityType.Damage,
-    levelAcquired: 70,
+    // usable while Enshrouded lasts, as often as the Void Shroud allows
+    followUp: { of: "Enshroud", window: 30 },
+    levelAcquired: 86,
   },
   {
     name: "Lemure's Scythe",
@@ -185,7 +187,9 @@ const abilities: IAbility[] = [
     xivDbId: 24400,
     cooldown: 1,
     abilityType: AbilityType.Damage,
-    levelAcquired: 70,
+    // usable while Enshrouded lasts, as often as the Void Shroud allows
+    followUp: { of: "Enshroud", window: 30 },
+    levelAcquired: 86,
   },
 ];
 

@@ -204,7 +204,7 @@ const magicSharedAbilities: IAbilities = {
       ja: "\u30eb\u30fc\u30b7\u30c3\u30c9\u30c9\u30ea\u30fc\u30e0",
       cn: "醒梦",
     },
-    levelAcquired: 24,
+    levelAcquired: 14,
     cooldown: 60,
     xivDbId: "7562",
     iconPrefix: "mrange",
@@ -237,7 +237,7 @@ const meleeSharedAbilities: IAbilities = {
     abilityType: AbilityType.PartyDefense,
     requiresBossTarget: true,
     bossDebuff: true,
-    levelAcquired: 2,
+    levelAcquired: 22,
     statuses: [
       {
         duration: 10,

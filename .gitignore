@@ -270,6 +270,9 @@ GoFightTimeLineBackstage
 # what tools/fflogs-seed read from FFLogs: looked through and published, never committed
 /FightTimeLine/ClientApp/fflogs-seed/
 
+# the job guide pages tools/job-guide-check saves and its report: read again on every run
+/FightTimeLine/ClientApp/job-guide-check/
+
 # Claude Code: what a session leaves behind, and the settings of one machine
 .claude/worktrees/
 .claude/scheduled_tasks.lock

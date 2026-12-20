@@ -20,6 +20,10 @@ import { PlanContext } from "./PlanContext";
 export class AbilityUseEditor {
   constructor(private readonly ctx: PlanContext) {}
 
+  /**
+   * Adds a use of the ability at the time. Placed by hand (`loaded` false), it is refused where
+   * the ability's recast does not allow it; loaded from a save, it is added wherever it is.
+   */
   addClassAbility(
     id: string,
     map: AbilityMap,
@@ -34,7 +38,9 @@ export class AbilityUseEditor {
     if (map.ability.requiresBossTarget && time < new Date(startOffsetConst)) {
       return;
     }
-    if (this.overlaps(map, id, time)) {
+    // a use loaded from a save stays where it was saved, even inside the recast of another use
+    // (a recast made longer since, say): the warnings list it (usagesInsideRecast)
+    if (!loaded && this.overlaps(map, id, time)) {
       return;
     }
     const add = new AddAbilityCommand(
@@ -44,7 +50,8 @@ export class AbilityUseEditor {
       map.ability.name,
       time,
       loaded,
-      JSON.parse(settings)
+      JSON.parse(settings),
+      loaded
     );
     // placed by hand, not loaded from a save or a log: its follow-ups too, as one step to undo
     const followUps = loaded ? [] : this.followUpsToAdd(map, time);

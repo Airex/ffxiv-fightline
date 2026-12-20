@@ -110,7 +110,13 @@ class ShieldEffect implements IAbilityEffect, IMitigator {
 
 class ShieldFromHealEffect implements IAbilityEffect, IMitigator {
   describe(): EffectInfo {
-    return { kind: "shieldFromHeal", value: this.value, target: TARGETS[this.targetType], noteKey: noteOf(this.modifier) };
+    return {
+      kind: "shieldFromHeal",
+      value: this.value,
+      target: TARGETS[this.targetType],
+      noteKey: noteOf(this.modifier),
+      renewals: this.renewals,
+    };
   }
   constructor(
     private value: number,
@@ -118,6 +124,13 @@ class ShieldFromHealEffect implements IAbilityEffect, IMitigator {
   ) {}
 
   private modifier: IMitigatorOverride;
+  renewals?: number;
+
+  /** A new shield of the same size is put on each time a hit uses it up, `times` times at most. */
+  renewing(times: number): this {
+    this.renewals = times;
+    return this;
+  }
 
   apply(context: MitigationVisitorContext) {
     switch (this.targetType) {

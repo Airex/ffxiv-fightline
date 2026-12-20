@@ -35,11 +35,12 @@ const abilities = [
     name: "Hissatsu: Shinten",
     translation: {
       de: "Hissatsu: Shinten",
-      ja: "\u5FC5\u6BBA\u5263\u30FB\u795E\u5929",
+      ja: "必殺剣・震天",
       en: "Hissatsu: Shinten",
       fr: "Hissatsu : Shinten",
       cn: "必杀剑·神天",
     },
+    formerNames: ["必殺剣・神天"],
     xivDbId: "7490",
     cooldown: 1,
     abilityType: AbilityType.Damage,
@@ -64,11 +65,12 @@ const abilities = [
     name: "Hagakure",
     translation: {
       de: "Hagakure",
-      ja: "\u88C5\u3044",
+      ja: "葉隠",
       en: "Hagakure",
       fr: "Hagakure",
       cn: "装束",
     },
+    formerNames: ["装い"],
     cooldown: 5,
     xivDbId: "7495",
     abilityType: AbilityType.Utility,
@@ -100,11 +102,7 @@ const abilities = [
     cooldown: 60,
     xivDbId: "16483",
     abilityType: AbilityType.Damage,
-    levelAcquired: 76,
-    charges: {
-      count: 2,
-      cooldown: 60,
-    },
+    levelAcquired: 74,
   },
   {
     name: "Shoha",
@@ -124,11 +122,12 @@ const abilities = [
     name: "Zanshin",
     translation: {
       de: "Zanshin",
-      ja: "\u5B88\u5C71",
+      ja: "残心",
       en: "Zanshin",
       fr: "Zanshin",
       cn: "赞颂",
     },
+    formerNames: ["守山"],
     xivDbId: "36964",
     abilityType: AbilityType.Damage,
     levelAcquired: 96,
@@ -145,16 +144,6 @@ const traits: ITrait[] = [
       charges: {
         count: 2,
         cooldown: 55,
-      },
-    }),
-  },
-  {
-    name: "Enhanced Tsubame-gaeshi",
-    level: 84,
-    apply: abilityTrait("Tsubame-gaeshi", {
-      charges: {
-        count: 2,
-        cooldown: 60,
       },
     }),
   },

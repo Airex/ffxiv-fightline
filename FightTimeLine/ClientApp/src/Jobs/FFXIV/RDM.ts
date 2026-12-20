@@ -41,7 +41,7 @@ const abilities: IAbility[] = [
     xivDbId: "7520",
     statuses: [statuses.embolden],
     abilityType: AbilityType.PartyDamageBuff,
-    levelAcquired: 60,
+    levelAcquired: 58,
   },
   {
     name: "Fleche",
@@ -124,12 +124,13 @@ const abilities: IAbility[] = [
   {
     name: "Vice of Thorns",
     translation: {
-      de: "Dornenpein",
-      ja: "\u30B3\u30FC\u30B9\u30AA\u30D5\u30B9",
+      de: "Blüte des Mutes",
+      ja: "ブライヤー・クロゼ",
       en: "Vice of Thorns",
-      fr: "Vice de ronces",
+      fr: "Épine croisée",
       cn: "荆棘之恶",
     },
+    formerNames: ["Dornenpein", "Vice de ronces", "コースオフス"],
     cooldown: 1,
     xivDbId: 37005,
     requiresBossTarget: true,
@@ -139,12 +140,13 @@ const abilities: IAbility[] = [
   {
     name: "Prefulgence",
     translation: {
-      de: "Pr\u00E4fulgenz",
-      ja: "\u30D7\u30EC\u30D5\u30EB\u30B8\u30A7\u30F3\u30B9",
+      de: "Kristallglanz",
+      ja: "プリフルジェンス",
       en: "Prefulgence",
-      fr: "Pr\u00E9fulgence",
+      fr: "Syncristallisation",
       cn: "光辉",
     },
+    formerNames: ["Präfulgenz", "Préfulgence", "プレフルジェンス"],
     cooldown: 1,
     xivDbId: 37007,
     requiresBossTarget: true,

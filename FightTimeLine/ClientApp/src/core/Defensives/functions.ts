@@ -28,6 +28,7 @@ import {
 } from "./types";
 import { MitigationVisitor, ShieldPart } from "./visitors";
 import { calculateDuration, getDurations } from "../Durations/functions";
+import { AllowOverlapStrategy, ChargesBasedOverlapStrategy, SharedOverlapStrategy } from "../Overlap";
 
 export type AvailabilityForAbilityResult = ReturnType<
   ReturnType<typeof getAvailabilitiesForAbility>
@@ -62,11 +63,8 @@ export const getAvailableRangesForAbility =
       return ranges;
     }
 
-    const times = holders.itemUsages
-      .getByAbility(it.id)
-      .filter((u) => u.id !== usageExceptId)
-      .map((u) => u.startAsNumber)
-      .sort((a, b) => a - b);
+    // the uses of every ability that draws on the same charges
+    const times = poolUsagesOf(holders, it, usageExceptId).map((u) => u.startAsNumber);
     if (times.length === 0) {
       return undefined;
     }
@@ -243,12 +241,92 @@ const usagesOf = (holders: Holders, it: AbilityMap, usageExceptId?: string) =>
     .filter((f) => f.id !== usageExceptId)
     .sort((a, b) => a.startAsNumber - b.startAsNumber);
 
-/** Every use of an ability with charges that finds no charge left. */
+/**
+ * The abilities of the job that draw on the same charges as this one, itself first: those its
+ * charges are shared with (`IAbilityCharges.sharesWith`), as Afflatus Solace and Afflatus
+ * Rapture share the Lilies. Just the ability when it shares them with none.
+ */
+export function chargePool(holders: Holders, it: AbilityMap): AbilityMap[] {
+  const others = (it.ability.charges?.sharesWith || [])
+    .map((name) => holders.abilities.getByParentAndAbility(it.job.id, name))
+    .filter((other) => !!other && other !== it && !!other.ability.charges);
+  return [it, ...others];
+}
+
+/** The uses of the ability and of those it shares its charges with, in time order. */
+const poolUsagesOf = (holders: Holders, it: AbilityMap, usageExceptId?: string) =>
+  chargePool(holders, it)
+    .flatMap((member) => holders.itemUsages.getByAbility(member.id))
+    .filter((f) => f.id !== usageExceptId)
+    .sort((a, b) => a.startAsNumber - b.startAsNumber);
+
+/**
+ * Every use of an ability with charges that finds no charge left. A use of either of two
+ * abilities that share their charges takes one from both.
+ */
 export function usagesWithoutCharge(holders: Holders): AbilityUsageMap[] {
   return holders.abilities
     .getAll()
     .filter((it) => !it.isStance && it.ability.charges)
-    .flatMap((it) => walkCharges(usagesOf(holders, it), it.ability.charges).withoutCharge);
+    .flatMap((it) =>
+      walkCharges(poolUsagesOf(holders, it), it.ability.charges)
+        // each ability lists its own: the pool is walked once for each of its abilities
+        .withoutCharge.filter((u) => u.ability === it)
+    );
+}
+
+/** A use that starts before the recast of an earlier use is over, and that use. */
+export interface UseInsideRecast {
+  usage: AbilityUsageMap;
+  /** The earlier use whose recast is not over: of the same ability, or of one it shares its recast with. */
+  previous: AbilityUsageMap;
+}
+
+/**
+ * Every use that starts before the recast of an earlier use of the same ability, or of one it
+ * shares its recast with (Upheaval and Orogeny), is over. Placing by hand refuses such a use, but
+ * a plan saved before a recast was made longer opens with it. An ability with charges is left to
+ * usagesWithoutCharge; one that may be used again at any time (AllowOverlapStrategy,
+ * ChargesBasedOverlapStrategy) has nothing to list.
+ */
+export function usagesInsideRecast(holders: Holders): UseInsideRecast[] {
+  const result: UseInsideRecast[] = [];
+  for (const it of holders.abilities.getAll()) {
+    const strategy = it.ability?.overlapStrategy;
+    if (
+      it.isStance ||
+      it.ability.charges ||
+      strategy instanceof AllowOverlapStrategy ||
+      strategy instanceof ChargesBasedOverlapStrategy
+    ) {
+      continue;
+    }
+    const partners =
+      strategy instanceof SharedOverlapStrategy
+        ? strategy
+            .getDependencies()
+            .map((name) => holders.abilities.getByParentAndAbility(it.job.id, name))
+            .filter((p) => !!p && p !== it)
+        : [];
+    const earlier = [it, ...partners].flatMap((m) => usagesOf(holders, m));
+    for (const usage of usagesOf(holders, it)) {
+      const at = usage.startAsNumber;
+      // the latest earlier use whose recast is still on at this use; a use at the same time counts
+      // once, the later one by id
+      const previous = earlier
+        .filter(
+          (p) =>
+            p !== usage &&
+            (p.startAsNumber < at || (p.startAsNumber === at && p.id < usage.id)) &&
+            p.startAsNumber + p.ability.ability.cooldown * 1000 > at
+        )
+        .sort((a, b) => b.startAsNumber - a.startAsNumber)[0];
+      if (previous) {
+        result.push({ usage, previous });
+      }
+    }
+  }
+  return result;
 }
 
 /** A use of a follow-up ability that its parent does not allow, such as Divine Caress after Temperance. */
@@ -292,7 +370,7 @@ export function followUpProblems(holders: Holders): FollowUpProblem[] {
 }
 
 export const processChargesAbility = (holders: Holders) => (it: AbilityMap, usageExceptId?: string) => {
-  const ranges = walkCharges(usagesOf(holders, it, usageExceptId), it.ability.charges).empty;
+  const ranges = walkCharges(poolUsagesOf(holders, it, usageExceptId), it.ability.charges).empty;
 
   const result = ranges.map((value) => {
     // const id = this.idgen.getNextId(M.EntryType.AbilityAvailability);
@@ -683,12 +761,17 @@ export type ShieldLeftover = { jobId: string; key: string; amount: number; left:
 /**
  * What is left of each shield on each player, as the hits so far have drained them.
  * A shield takes the damage that is left after mitigation; the one that runs out first
- * takes it first (ties: the one put on first). A drained shield is gone.
+ * takes it first (ties: the one put on first). A drained shield is gone, unless it renews
+ * (Haima): then a new one as big as the first is there for the next hit, as many times as
+ * its renewals allow. The hit that drained it does not reach the new one: what is left of
+ * that hit goes to the other shields and to HP.
  */
 export class ShieldTracker {
   private readonly left = new Map<string, number>();
   /** Each shield a hit has met, as big as it was put on. */
   private readonly met = new Map<string, ShieldLeftover>();
+  /** How many times a renewing shield was put on again. */
+  private readonly renewed = new Map<string, number>();
 
   /** The player's shields at this hit, each with what is left of it. */
   current(jobId: string, shields: readonly ShieldPart[]): ShieldPart[] {
@@ -709,9 +792,17 @@ export class ShieldTracker {
     let rest = Number.isFinite(damage) ? Math.max(0, damage) : 0;
     const order = [...shields].sort((a, b) => a.end - b.end || a.start - b.start);
     for (const s of order) {
+      const id = this.id(jobId, s);
       const taken = Math.min(s.amount, rest);
       rest -= taken;
-      this.left.set(this.id(jobId, s), s.amount - taken);
+      const renewed = this.renewed.get(id) ?? 0;
+      if (s.amount - taken <= 0 && taken > 0 && renewed < (s.renewals ?? 0)) {
+        // a new shield, as big as the first, for the next hit
+        this.renewed.set(id, renewed + 1);
+        this.left.set(id, this.met.get(id)?.amount ?? s.amount);
+      } else {
+        this.left.set(id, s.amount - taken);
+      }
     }
   }
 
@@ -719,9 +810,16 @@ export class ShieldTracker {
     return jobId + "|" + s.key;
   }
 
-  /** Each shield the hits so far have met: how big it was and what is left of it. */
+  /**
+   * Each shield the hits so far have met: how big it was and what is left of it. A renewing
+   * shield counts each one put on, and what is left of the last.
+   */
   leftovers(): ShieldLeftover[] {
-    return [...this.met.entries()].map(([id, m]) => ({ ...m, left: this.left.get(id) ?? m.amount }));
+    return [...this.met.entries()].map(([id, m]) => ({
+      ...m,
+      amount: m.amount * (1 + (this.renewed.get(id) ?? 0)),
+      left: this.left.get(id) ?? m.amount,
+    }));
   }
 
   /** A copy that the hits it is given do not change this one by, as for a hit tried out. */
@@ -729,6 +827,7 @@ export class ShieldTracker {
     const copy = new ShieldTracker();
     this.left.forEach((v, k) => copy.left.set(k, v));
     this.met.forEach((v, k) => copy.met.set(k, v));
+    this.renewed.forEach((v, k) => copy.renewed.set(k, v));
     return copy;
   }
 }

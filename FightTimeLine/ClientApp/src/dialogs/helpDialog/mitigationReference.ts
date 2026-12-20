@@ -44,6 +44,7 @@ const EFFECT_KEYS = {
   healingIncrease: marker("help.reference.effect.healingIncrease"),
   incomingHealingIncrease: marker("help.reference.effect.incomingHealingIncrease"),
   hpIncrease: marker("help.reference.effect.hpIncrease"),
+  renewed: marker("help.reference.effect.renewed"),
 };
 
 const WHO_KEYS = {
@@ -51,6 +52,14 @@ const WHO_KEYS = {
   target: marker("help.reference.target.target"),
   party: marker("help.reference.target.party"),
 };
+
+/**
+ * Whether the reference lists an ability: learnt by the reference level and not lost by then.
+ * tools/job-guide-check compares the same abilities with the job guides.
+ */
+export function shownAtReferenceLevel(a: IAbility): boolean {
+  return !(a.levelAcquired > REFERENCE_LEVEL) && !(a.levelRemoved <= REFERENCE_LEVEL);
+}
 
 /** The official job guide of a job, in the help's language where the site has one. */
 export function jobGuideUrl(job: IJob, lang: string): string {
@@ -68,7 +77,7 @@ function jobReference(job: IJob, lang: string, t: Translate): string {
   const name = job.fullNameTranslation?.[lang] || job.fullName || job.name;
   const abilities = Object.values(job.abilities)
     // the calculation module is not loaded with the help for this check
-    .filter((a) => !(a.levelAcquired > REFERENCE_LEVEL) && !(a.levelRemoved <= REFERENCE_LEVEL))
+    .filter(shownAtReferenceLevel)
     .sort((a, b) => (a.levelAcquired || 0) - (b.levelAcquired || 0) || a.name.localeCompare(b.name));
   const translated = (a: IAbility | string) => {
     const found = typeof a === "string" ? Object.values(job.abilities).find((x) => x.name === a) : a;
@@ -168,7 +177,9 @@ function effect(d: EffectInfo, s: IAbilityStatus, hasTarget: boolean, t: Transla
     default:
       key = EFFECT_KEYS[d.kind];
   }
-  const text = t(key, { value: d.value, potency: s.potency ? Math.round((s.potency * d.value) / 100) : undefined });
+  const plain = t(key, { value: d.value, potency: s.potency ? Math.round((s.potency * d.value) / 100) : undefined });
+  // a shield put on again when a hit uses it up (Haima)
+  const text = d.renewals ? t(EFFECT_KEYS.renewed, { effect: plain, count: d.renewals }) : plain;
   const who = d.target === "party" ? "party" : d.target === "solo" && hasTarget ? "target" : "self";
   return t(K.who, { effect: text, who: t(WHO_KEYS[who]) });
 }

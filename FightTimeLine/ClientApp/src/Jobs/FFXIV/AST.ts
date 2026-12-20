@@ -284,12 +284,13 @@ const abilities = [
   {
     name: "Sun Sign",
     translation: {
-      de: "Sonnensiegel",
+      de: "Sonnenzeichen",
       ja: "\u30B5\u30F3\u30B5\u30A4\u30F3",
       en: "Sun Sign",
-      fr: "Signe sol",
+      fr: "Signe solaire",
       cn: "太阳印记",
     },
+    formerNames: ["Sonnensiegel", "Signe sol"],
     cooldown: 1,
     xivDbId: 37031,
     abilityType: AbilityType.PartyDefense,

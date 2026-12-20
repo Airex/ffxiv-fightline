@@ -1,12 +1,39 @@
+import { marker } from "@biesbjerg/ngx-translate-extract-marker";
 import {
   AbilityType,
   IAbility,
   IJobTemplate,
+  IMitigator,
+  IMitigatorOverride,
   MapStatuses,
+  MitigationVisitorContext,
   Role,
 } from "../../core/Models";
 import { withCasterSharedAbilities } from "./shared";
 import Effects from "../../core/Defensives/effects";
+
+/**
+ * Tempera Grassa "Removes Tempera Coat to create a barrier around self and all nearby party
+ * members": Tempera Coat's shield counts for no hit from the use of Tempera Grassa in its time
+ * on, as WAR's Shake It Off ends Vengeance (ShakeItOffAbilityConsumedModifier).
+ */
+class TemperaGrassaAbilityConsumedModifier implements IMitigatorOverride {
+  /** Shown in the help's mitigation reference. */
+  static readonly noteKey = marker("help.reference.note.endedByTemperaGrassa");
+  apply(context: MitigationVisitorContext, original: IMitigator) {
+    const orig = context.holders.itemUsages.get(context.sourceAbilityId);
+    const ab = context.holders.abilities.getByParentAndAbility(context.sourceJobId, "Tempera Grassa");
+    const found =
+      ab &&
+      context.holders.itemUsages
+        .getByAbility(ab.id)
+        .filter((abc) => orig.checkCoversDate(abc.start))
+        .sort((a, b) => a.startAsNumber - b.startAsNumber);
+    if (!found || found.length === 0 || found[0].start >= context.attackAt) {
+      original.apply(context);
+    }
+  }
+}
 
 const statuses = MapStatuses({
   starryMuse: {
@@ -14,7 +41,7 @@ const statuses = MapStatuses({
   },
   temperaCoat: {
     duration: 10,
-    effects: [Effects.shield.solo(10)],
+    effects: [Effects.shield.solo(20).withModifier(TemperaGrassaAbilityConsumedModifier)],
   },
   temperaGrassa: {
     duration: 10,
@@ -30,7 +57,7 @@ const abilities = [
       ja: "\u30C6\u30F3\u30DA\u30E9\u30B3\u30FC\u30C8",
       en: "Tempera Coat",
       fr: "Enduit a tempera",
-      cn: "Tempera Coat", // todo: translate
+      cn: "坦培拉涂层",
     },
     cooldown: 120,
     xivDbId: 34685,
@@ -45,7 +72,7 @@ const abilities = [
       ja: "\u30B9\u30DE\u30C3\u30B8",
       en: "Smudge",
       fr: "Barbouillage",
-      cn: "Smudge", // todo: translate
+      cn: "速涂",
     },
     cooldown: 20,
     xivDbId: 34684,
@@ -59,7 +86,7 @@ const abilities = [
       ja: "\u30A4\u30DE\u30B8\u30F3\u30DD\u30F3\u30DD\u30F3",
       en: "Pom Muse",
       fr: "Imagi Pompon",
-      cn: "Pom Muse", // todo: translate
+      cn: "绒球构想",
     },
     cooldown: 40,
     xivDbId: 34670,
@@ -74,7 +101,7 @@ const abilities = [
       ja: "\u30A4\u30DE\u30B8\u30F3\u30A6\u30A3\u30F3\u30B0",
       en: "Winged Muse",
       fr: "Imagi Ailes",
-      cn: "Winged Muse", // todo: translate
+      cn: "翅膀构想",
     },
     cooldown: 40,
     xivDbId: 34671,
@@ -89,7 +116,7 @@ const abilities = [
       ja: "\u30E2\u30FC\u30B0\u30EA\u30B9\u30C8\u30EA\u30FC\u30E0",
       en: "Mog of the Ages",
       fr: "Mognum opus",
-      cn: "Mog of the Ages", // todo: translate
+      cn: "莫古力激流",
     },
     cooldown: 30,
     xivDbId: 34676,
@@ -100,11 +127,12 @@ const abilities = [
     name: "Striking Muse",
     translation: {
       en: "Striking Muse",
-      de: "Striking Muse",
-      ja: "Striking Muse",
-      fr: "Striking Muse",
-      cn: "Striking Muse",
+      de: "Rabiate Muse",
+      ja: "イマジンハンマー",
+      fr: "Imagi Marteau",
+      cn: "重锤构想",
     },
+    formerNames: ["Striking Muse"],
     cooldown: 60,
     xivDbId: 34674,
     levelAcquired: 50,
@@ -118,7 +146,7 @@ const abilities = [
       ja: "\u30B5\u30D6\u30C8\u30E9\u30AF\u30C6\u30A3\u30D6\u30D1\u30EC\u30C3\u30C8",
       en: "Subtractive Palette",
       fr: "Palette soustractive",
-      cn: "Subtractive Palette", //todo: translate
+      cn: "减色混合",
     },
     cooldown: 1,
     xivDbId: 34683,
@@ -132,12 +160,14 @@ const abilities = [
       ja: "\u30C6\u30F3\u30DA\u30E9\u30B0\u30E9\u30C3\u30B5",
       en: "Tempera Grassa",
       fr: "Tempera grassa",
-      cn: "Tempera Grassa",
+      cn: "油性坦培拉涂层",
     },
-    cooldown: 120,
+    // "Can only be executed when under the effect of Tempera Coat"; its recast is the game's 1 s
+    cooldown: 1,
+    followUp: { of: "Tempera Coat", window: 10, once: true },
     xivDbId: 34686,
     abilityType: AbilityType.PartyShield,
-    levelAcquired: 70,
+    levelAcquired: 88,
     statuses: [statuses.temperaGrassa],
   },
   {
@@ -145,10 +175,11 @@ const abilities = [
     translation: {
       en: "Starry Muse",
       de: "Sternenmuse",
-      ja: "星の女神",
-      fr: "Muse stellaire",
+      ja: "イマジンスカイ",
+      fr: "Imagi Ciel",
       cn: "星之女神",
     },
+    formerNames: ["Muse stellaire", "星の女神"],
     cooldown: 120,
     xivDbId: 34675,
     requiresBossTarget: false,
@@ -163,7 +194,7 @@ const abilities = [
       ja: "\u30A4\u30DE\u30B8\u30F3\u30AF\u30ED\u30FC",
       en: "Clawed Muse",
       fr: "Imagi Griffes",
-      cn: "Clawed Muse", // todo: translate
+      cn: "兽爪构想",
     },
     cooldown: 40,
     xivDbId: 34672,
@@ -178,7 +209,7 @@ const abilities = [
       ja: "\u30A4\u30DE\u30B8\u30F3\u30D5\u30A1\u30F3\u30B0",
       en: "Fanged Muse",
       fr: "Imagi Crocs",
-      cn: "Fanged Muse", // todo: translate
+      cn: "尖牙构想",
     },
     cooldown: 40,
     xivDbId: 34673,
@@ -193,7 +224,7 @@ const abilities = [
       ja: "\u30DE\u30C7\u30A3\u30FC\u30F3\u30EC\u30C8\u30EA\u30D3\u30E5\u30FC\u30B7\u30E7\u30F3",
       en: "Retribution of the Madeen",
       fr: "R\u00E9tribution de Marthym",
-      cn: "Retribution of the Madeen", // todo: translate
+      cn: "马蒂恩惩罚",
     },
     cooldown: 30,
     xivDbId: 34677,
