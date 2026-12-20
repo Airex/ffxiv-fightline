@@ -170,7 +170,9 @@ export class PlanAreaComponent
     },
     editable: { remove: true, updateTime: true, add: false },
     horizontalScroll: true,
-    margin: { item: { horizontal: 0, vertical: 5 } },
+    // axis: vis-timeline gives the row next to the time axis (the bottom one) 20px above the axis by
+    // default, so that row grew taller once it had a use. Every other row gets vertical / 2.
+    margin: { item: { horizontal: 0, vertical: 5 }, axis: 2.5 },
     onRemove: (item: any, callback: any) => {
       callback(null);
       this.emitAction(
