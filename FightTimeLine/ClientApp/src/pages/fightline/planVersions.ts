@@ -157,6 +157,10 @@ export class VersionPanel {
       return;
     }
     const result = controller.restorer.restore(data);
+    // compared with the version restored, the plan has no differences left to show
+    if (controller.overlays.comparedVersion?.version.id === version.id) {
+      this.close();
+    }
     host.restored(result.level);
     host.notification.success(host.translate.instant(marker("versions.restore.done"), { name: version.name }));
   }

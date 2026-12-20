@@ -183,6 +183,19 @@ describe("VersionPanel", () => {
       expect(page.holders.itemUsages.getAll()).toHaveLength(2);
     });
 
+    it("closes the comparison with the version it restored: no differences are left to show", async () => {
+      const page = setUp({ dialog: { action: "compare", version } });
+      page.use("03:00");
+      await page.panel.open();
+      expect(page.controller.overlays.comparedVersion).toBeDefined();
+
+      page.dialogService.openVersions.mockImplementation(() => Promise.resolve({ action: "restore", version } as any));
+      await page.panel.open();
+
+      expect(page.controller.overlays.comparedVersion).toBeUndefined();
+      expect(page.holders.versionMarks.count).toBe(0);
+    });
+
     it("restores nothing when the user says no", async () => {
       const page = setUp({ dialog: { action: "restore", version } });
       page.use("03:00");

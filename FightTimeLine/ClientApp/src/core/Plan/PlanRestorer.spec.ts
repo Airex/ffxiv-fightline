@@ -269,6 +269,37 @@ describe("PlanRestorer", () => {
     expect(presenter.filter).toEqual(filter);
   });
 
+  it("puts the others' rows back too when the restore is undone", () => {
+    const v = version();
+    const before = changedPlan(v);
+    const plan = open(before);
+    const other = open(before);
+    const rows = (p: typeof plan) => _.sortBy(save(p).data.jobs, (j) => j.order).map((j) => j.id);
+    const rowsBefore = rows(plan);
+    const sent: ICommandData[] = [];
+    plan.controller.history.commandExecuted.subscribe((op: ILocalOp) => sent.push(op.data));
+
+    restore(plan, v);
+    plan.controller.history.undo();
+
+    expect(rows(plan)).toEqual(rowsBefore);
+    expect(rows(plan)).not.toEqual(["war", "sch", "pld"]);
+    sent.forEach((data) => expect(other.controller.history.applyRemote(JSON.parse(JSON.stringify(data)))).toBe(true));
+    expect(rows(other)).toEqual(rowsBefore);
+  });
+
+  it("an undo of what sets no order leaves the others' rows to them", () => {
+    const plan = open(changedPlan(version()));
+    const sent: ICommandData[] = [];
+    plan.controller.history.commandExecuted.subscribe((op: ILocalOp) => sent.push(op.data));
+
+    plan.controller.party.addJob(null, "WHM");
+    plan.controller.history.undo();
+
+    expect(sent).toHaveLength(2);
+    expect(JSON.stringify(sent)).not.toContain("setJobOrder");
+  });
+
   it("puts the jobs in the version's rows", () => {
     const v = version();
     const plan = open(changedPlan(v));

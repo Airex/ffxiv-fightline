@@ -59,7 +59,7 @@
                 <span class="name" [title]="v.name">{{ v.name }}</span>
               }
               <span class="meta">
-                {{ v.createDate | date: "medium" }}
+                {{ v.createDate | date: "mediumDate" }}, {{ v.createDate | date: "shortTime" }}
                 @if (v.automatic) {
                   · <span class="tag" [title]="'versions.dialog.automaticHint' | translate">{{ "versions.dialog.automatic" | translate }}</span>
                 }

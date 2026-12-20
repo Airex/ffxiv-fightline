@@ -1,5 +1,6 @@
 import { Command, ICommandExecutionContext, ICommandData } from "../UndoRedo";
 import type { Holders } from "../Holders";
+import { jobOrder } from "../Collab/SyncState";
 
 /**
  * Puts the jobs of the plan in the order given, top to bottom: as a version of the plan has them,
@@ -33,14 +34,8 @@ export class SetJobOrderCommand extends Command {
   }
 }
 
-/** The ids of the plan's jobs, top to bottom. */
-export function jobOrder(holders: Holders): string[] {
-  return holders.jobs
-    .getAll()
-    .slice()
-    .sort((a, b) => a.index - b.index)
-    .map((j) => j.id);
-}
+// in Collab/SyncState, which UndoRedo imports: an undo tells the others the order too
+export { jobOrder };
 
 /** Puts the jobs in the order given; see SetJobOrderCommand. */
 function setJobOrder(holders: Holders, ids: readonly string[]): void {

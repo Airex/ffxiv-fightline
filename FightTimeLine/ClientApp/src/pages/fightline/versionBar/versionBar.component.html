@@ -4,7 +4,7 @@
       <span nz-icon nzType="history" class="lead" aria-hidden="true"></span>
       <span class="name" [title]="version.name">
         {{ "versions.bar.title" | translate }}: <b>{{ version.name }}</b>
-        · {{ version.createDate | date: "short" }}
+        · {{ version.createDate | date: "mediumDate" }}, {{ version.createDate | date: "shortTime" }}
       </span>
       <span class="counts">
         <span class="count moved" [class.zero]="!counts.usesMoved" [title]="'versions.bar.movedHint' | translate">

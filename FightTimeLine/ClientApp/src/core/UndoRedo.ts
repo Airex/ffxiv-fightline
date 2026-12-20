@@ -11,7 +11,7 @@ import { Command, ICommandData } from "./Command";
 // in this file whichever loaded first found the other undefined ("Class extends value undefined").
 export { Command };
 export type { ICommandData };
-import { captureSyncState, diffSyncState } from "./Collab/SyncState";
+import { captureSyncState, diffSyncState, jobOrder } from "./Collab/SyncState";
 
 export interface ICommandExecutionContext {
   idGen: IdGenerator;
@@ -61,6 +61,17 @@ export interface ILocalOp {
 interface IStackEntry {
   /** Null when the command had no effect any more as it was applied again. */
   command: Command | null;
+}
+
+/** Whether the command, or one it combines, sets the order of the jobs. */
+function setsJobOrder(data: ICommandData | null | undefined): boolean {
+  if (!data) {
+    return false;
+  }
+  if (data.name === "setJobOrder") {
+    return true;
+  }
+  return data.name === "combined" && Array.isArray(data.params?.commands) && data.params.commands.some(setsJobOrder);
 }
 
 export class UndoRedoController {
@@ -156,6 +167,9 @@ export class UndoRedoController {
     const context = this.getContext();
     const fire = this.fireExecuted;
     const before = fire ? captureSyncState(context.holders, context.boss()) : null;
+    // Each client keeps its own order of the rows; an undo puts the others' rows back only when
+    // what it takes back set the order (a restore of a version), so that they have it as before
+    const orderBefore = fire && setsJobOrder(entry.command?.serialize()) ? jobOrder(context.holders) : null;
 
     let reversed = true;
     try {
@@ -175,8 +189,14 @@ export class UndoRedoController {
     this.fire(() => {
       const after = captureSyncState(context.holders, context.boss());
       const forward = diffSyncState(before, after);
-      if (!forward.length) { return null; }
       const backward = diffSyncState(after, before);
+      // last, once every job is there
+      const orderAfter = orderBefore ? jobOrder(context.holders) : null;
+      if (orderBefore && orderAfter.join() !== orderBefore.join()) {
+        forward.push({ name: "setJobOrder", params: { ids: orderAfter } });
+        backward.push({ name: "setJobOrder", params: { ids: orderBefore } });
+      }
+      if (!forward.length) { return null; }
       return this.createOp(
         { name: "combined", params: { commands: forward } },
         () => this.run({ name: "combined", params: { commands: backward } }),
