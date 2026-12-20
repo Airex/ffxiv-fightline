@@ -44,3 +44,12 @@ export function pullMarkUse(event: { target?: unknown; srcEvent?: { target?: unk
   const mark = typeof target?.closest === "function" ? target.closest("[data-pull-use]") : null;
   return mark?.getAttribute("data-pull-use") || undefined;
 }
+
+/**
+ * Where the party timeline puts its rows (View → Party at the top). The time axis stays at the
+ * bottom; with the option on the rows start right under the boss row and the empty space, when
+ * they do not fill the timeline, goes to the bottom instead of between the boss row and the party.
+ */
+export function partyOrientation(atTop: boolean): { axis: "bottom"; item: "top" | "bottom" } {
+  return { axis: "bottom", item: atTop ? "top" : "bottom" };
+}

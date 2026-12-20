@@ -39,6 +39,17 @@ describe("ViewComponent", () => {
     expect(emitted).toHaveLength(2);
   });
 
+  it("switches Party at the top on and off", () => {
+    const component = create();
+
+    component.toggle("partyAtTop");
+    expect(presenter.view.partyAtTop).toBe(true);
+
+    component.toggle("partyAtTop");
+    expect(presenter.view.partyAtTop).toBe(false);
+    expect(emitted).toHaveLength(2);
+  });
+
   it("chooses what the dot of a boss attack shows, damage type first", () => {
     const component = create();
     expect(component.valueOf("attackColorBy")).toBe("damageType");

@@ -314,6 +314,11 @@ export class FightLineComponent implements OnInit, OnDestroy {
     return !!this.presenterManager.view?.attackChips && !this.planArea?.compact;
   }
 
+  /** View → Party at the top: the party's rows start right under the boss row. */
+  get partyAtTop(): boolean {
+    return !!this.presenterManager?.view?.partyAtTop;
+  }
+
   /** Changes with every change of the plan: the attack chips are listed again. */
   planVersion = 0;
 

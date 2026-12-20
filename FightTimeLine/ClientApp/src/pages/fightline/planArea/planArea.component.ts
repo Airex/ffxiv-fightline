@@ -4,6 +4,7 @@ import {
   OnDestroy,
   NgZone,
   EventEmitter,
+  Input,
   Output,
   ChangeDetectionStrategy,
   ElementRef,
@@ -26,6 +27,7 @@ import {
   compactOptions,
   initialWindowMinutes,
   isCompactScreen,
+  partyOrientation,
   pullMarkUse,
 } from "./planArea.model";
 import { KeyHandlerDirective } from "../../../helpers/keyHandler.directive";
@@ -138,6 +140,31 @@ export class PlanAreaComponent
 
   @Output()
   action = new EventEmitter<Action>();
+
+  /** The party timeline exists: an option changed from now on is given to it straight away. */
+  private timelineReady = false;
+  private atTop = false;
+
+  /**
+   * View → Party at the top: the party's rows start right under the boss row. Only the party
+   * timeline changes; the boss timeline keeps its place.
+   */
+  @Input()
+  set partyAtTop(value: boolean) {
+    if (!!value === this.atTop) {
+      return;
+    }
+    this.atTop = !!value;
+    const orientation = partyOrientation(this.atTop);
+    // a timeline created later starts with it
+    this.options.orientation = orientation;
+    if (this.timelineReady) {
+      this.visTimelineService.setOptions(this.visTimeline, { orientation });
+    }
+  }
+  get partyAtTop(): boolean {
+    return this.atTop;
+  }
 
   options: TimelineOptions = {
     width: "100%",
@@ -413,6 +440,7 @@ export class PlanAreaComponent
 
   timelineInitialized(): void {
     // console.log("timeline initialized");
+    this.timelineReady = true;
     this.visTimelineService.on(this.visTimeline, "click");
     this.visTimelineService.on(this.visTimeline, "doubleClick");
     this.visTimelineService.on(this.visTimeline, "select");
@@ -681,6 +709,7 @@ export class PlanAreaComponent
     this.visTimelineService.off(this.visTimeline, "rangechange");
     this.visTimelineService.off(this.visTimelineBoss, "rangechange");
 
+    this.timelineReady = false;
     this.visTimelineService.destroy(this.visTimeline);
     this.visTimelineService.destroy(this.visTimelineBoss);
   }

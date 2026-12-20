@@ -46,6 +46,7 @@ Chaque option a une petite image de ce qu'elle dessine. L'image est en couleur t
 | Option | Ce qu'elle affiche |
 | --- | --- |
 | **Vue compacte** | Dessine toutes les lignes de capacités plus fines, pour en faire tenir davantage à l'écran. |
+| **Groupe en haut** | Fait commencer les lignes du groupe juste sous la ligne du boss. Sans cette option, quand les lignes ne remplissent pas la frise, elles se placent en bas près de l’échelle de temps et l’espace vide reste entre la ligne du boss et le groupe ; avec elle, l’espace vide passe en bas. Désactivée au départ. |
 | **Attaques du boss verticales** | Écrit les noms des attaques du boss à la verticale, ce qui aide quand beaucoup d'attaques sont proches les unes des autres. |
 | **Couleurs des attaques** | Ce que montre le point devant le nom d’une attaque du boss : **Type de dégâts** (rouge pour physique, bleu pour magique, comme avant), **Cibles** (toute l’équipe, ciblée ou package, voir [Attaques du boss et phases](#boss-attacks)) ou **Aucune**. Les couleurs se règlent dans **Réglages → Couleurs**. Type de dégâts au départ. |
 | **Pastilles d'attaques** | Une bande au-dessus de la ligne du boss avec les attaques du plan en pastilles, une fois chacune. Cliquez sur une pastille, puis double-cliquez sur la ligne du boss pour ajouter cette attaque de nouveau ; faites un clic droit dessus pour sélectionner, modifier ou colorer toutes ses copies. Voir [Attaques du boss et phases](#boss-attacks). Désactivée au départ. |

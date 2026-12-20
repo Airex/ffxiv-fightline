@@ -126,7 +126,7 @@
       </button>
     </span>
   </toolbar>
-  <planArea #planArea (action)="onAction($event)">
+  <planArea #planArea [partyAtTop]="partyAtTop" (action)="onAction($event)">
     <!-- View → Attack Chips: the plan's attacks above the boss row; a chip arms the Stamp tool -->
     @if (chipsShown) {
       <attackStrip

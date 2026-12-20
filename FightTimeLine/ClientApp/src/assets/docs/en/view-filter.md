@@ -46,6 +46,7 @@ Each option has a small picture of what it draws. The picture is in color while 
 | Option | What it shows |
 | --- | --- |
 | **Compact View** | Draws every ability row thinner, to fit more on the screen. |
+| **Party at the top** | Starts the party's rows right under the boss row. Without it, when the rows do not fill the timeline, they sit at the bottom by the time scale and the empty space is between the boss row and the party; with it the empty space goes to the bottom. Off at first. |
 | **Vertical Boss Attacks** | Writes the boss's attack names vertically, which helps when many attacks are close together. |
 | **Attack colors** | What the dot before a boss attack's name shows: **Damage type** (red for physical, blue for magical, as before), **Hits** (raidwide, targeted or stack, see [Boss attacks and phases](#boss-attacks)) or **None**. The colors are set in **Settings → Colors**. Damage type at first. |
 | **Attack Chips** | A strip above the boss row with the plan's attacks as chips, each once. Click a chip, then double-click the boss row to add that attack again; right-click it to select, change or colour all its copies. See [Boss attacks and phases](#boss-attacks). Off at first. |

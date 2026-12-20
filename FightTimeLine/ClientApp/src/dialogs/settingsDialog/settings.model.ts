@@ -115,6 +115,7 @@ export const VIEW_OPTIONS: readonly LabeledKey<keyof IView>[] = [
   { key: "ogcdAsPoints", labelKey: marker("view.ogcdAsPoints") },
   { key: "verticalBossAttacks", labelKey: marker("view.verticalBossAttacks") },
   { key: "compactView", labelKey: marker("view.compactView") },
+  { key: "partyAtTop", labelKey: marker("view.partyAtTop") },
   { key: "highlightLoaded", labelKey: marker("view.highlightLoaded") },
   { key: "showAbilityAvailablity", labelKey: marker("view.abiliesAvailability") },
   { key: "colorfulDurations", labelKey: marker("view.colorfullDurations") },

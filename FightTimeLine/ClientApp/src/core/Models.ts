@@ -589,6 +589,8 @@ export interface IView {
   showDowntimesInPartyArea: boolean;
   verticalBossAttacks: boolean;
   compactView: boolean;
+  /** The party's rows start right under the boss row; the empty space goes to the bottom. */
+  partyAtTop: boolean;
   highlightLoaded: boolean;
   showAbilityAvailablity: boolean;
   colorfulDurations: boolean;
@@ -637,6 +639,7 @@ export const defaultView: () => IView = () => ({
   showDowntimesInPartyArea: false,
   verticalBossAttacks: false,
   compactView: false,
+  partyAtTop: false,
   highlightLoaded: false,
   showAbilityAvailablity: false,
   colorfulDurations: false,

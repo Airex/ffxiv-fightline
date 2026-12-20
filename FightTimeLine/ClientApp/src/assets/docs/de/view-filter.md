@@ -46,6 +46,7 @@ Jede Option hat ein kleines Bild von dem, was sie zeichnet. Das Bild ist farbig,
 | Option | Was sie zeigt |
 | --- | --- |
 | **Kompakte Ansicht** | Zeichnet jede Fähigkeitszeile schmaler, damit mehr auf den Bildschirm passt. |
+| **Gruppe oben** | Lässt die Zeilen der Gruppe direkt unter der Boss-Zeile beginnen. Ohne die Option stehen die Zeilen, wenn sie die Zeitleiste nicht füllen, unten an der Zeitskala, und der freie Platz liegt zwischen der Boss-Zeile und der Gruppe; mit ihr bleibt der freie Platz unten. Anfangs aus. |
 | **Vertikale Boss-Angriffe** | Schreibt die Angriffsnamen des Bosses senkrecht, was hilft, wenn viele Angriffe dicht beieinander liegen. |
 | **Angriffsfarben** | Was der Punkt vor dem Namen eines Boss-Angriffs zeigt: **Schadensart** (rot für physisch, blau für magisch, wie bisher), **Trifft** (ganze Gruppe, gezielt oder sammeln, siehe [Boss-Angriffe und Phasen](#boss-attacks)) oder **Keine**. Die Farben legst du unter **Einstellungen → Farben** fest. Anfangs Schadensart. |
 | **Angriffs-Chips** | Ein Streifen über der Boss-Zeile mit den Angriffen des Plans als Chips, jeder einmal. Klicke einen Chip an und doppelklicke dann auf die Boss-Zeile, um diesen Angriff erneut hinzuzufügen; rechtsklicke ihn, um alle seine Kopien auszuwählen, zu ändern oder zu färben. Siehe [Boss-Angriffe und Phasen](#boss-attacks). Anfangs aus. |
