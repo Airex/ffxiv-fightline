@@ -1,4 +1,6 @@
 import type { PullData } from "./PullComparison";
+import type { PullSummary } from "./ReportStats";
+import type { VersionDiffInput } from "./PlanVersionDiff";
 import { marker } from "@biesbjerg/ngx-translate-extract-marker";
 import { Utils } from "./Utils";
 import {
@@ -10,6 +12,7 @@ import {
   Translate,
   ITableOptionSettings,
   TableOptionSettingType,
+  BooleanOptionsSetting,
 } from "./ExportModels";
 import { PresenterManager } from "./PresentationManager";
 import { Holders } from "./Holders";
@@ -34,6 +37,12 @@ export type ExportTemplateContext = {
   translate?: Translate;
   /** The pull of the table's link, for the Pull comparison table; not part of the plan. */
   pull?: { data: PullData; onTimeMs: number };
+  /** The pulls of the table's link, for the Report statistics table; not part of the plan. */
+  reportStats?: { code: string; pulls: PullSummary[]; onTimeMs: number };
+  /** The two sides of the table's link, for the Version differences table; not part of the plan. */
+  versionDiff?: VersionDiffInput;
+  /** The name of the plan, for the title of a picture of the table. */
+  fightName?: string;
 };
 
 export abstract class TableViewTemplate<RowType = any> {
@@ -72,6 +81,19 @@ export abstract class TableViewTemplate<RowType = any> {
     return marker("tableview.legend.hint");
   }
 
+  /**
+   * The translation key of what the table says while it has no rows; none: what every table says.
+   * A table read from its link says why it is empty: a link that is broken is not "nothing here".
+   */
+  public getEmptyText(context: ExportTemplateContext): string | undefined {
+    return undefined;
+  }
+
+  /** The title a picture of the table starts with; none: the name of the plan. */
+  public imageTitle(context: ExportTemplateContext): string | undefined {
+    return undefined;
+  }
+
   offsetCompareFn(a: string, b: string): number {
     const d = new Date();
     return (
@@ -93,24 +115,11 @@ export abstract class AttackRowExportTemplate extends TableViewTemplate<BossAtta
   }
 
   public loadOptions(holders?: Holders): ITableOptionSettings | null {
-    return [
-      {
-        name: "fflogs",
-        defaultValue: false,
-        displayName: "FFLogs attack source",
-        kind: TableOptionSettingType.Boolean,
-        // it picks attacks imported from FFLogs: a plan without any has nothing to pick
-        visible: !holders || holders.bossAttacks.getAll().some((a) => a.fromFFLogs),
-        options: {
-          true: "Cast",
-          false: "Damage",
-        },
-      },
-    ];
+    return [ffLogsSourceOption(holders)];
   }
 
   buildTable(context: ExportTemplateContext): IExportResultSet {
-    const ffSource = context.options["fflogs"] ? "cast" : "damage";
+    const ffSource = ffLogsSourceOf(context.options);
 
     // the columns under each column are asked for once: for some columns it takes
     // working out when every ability of a job can be used
@@ -142,6 +151,27 @@ export abstract class AttackRowExportTemplate extends TableViewTemplate<BossAtta
       filterByFirstEntry: true,
     } as IExportResultSet;
   }
+}
+
+/** The option of which attacks imported from FFLogs a table lists: their casts or their damage. */
+export function ffLogsSourceOption(holders?: Holders): BooleanOptionsSetting {
+  return {
+    name: "fflogs",
+    defaultValue: false,
+    displayName: "FFLogs attack source",
+    kind: TableOptionSettingType.Boolean,
+    // it picks attacks imported from FFLogs: a plan without any has nothing to pick
+    visible: !holders || holders.bossAttacks.getAll().some((a) => a.fromFFLogs),
+    options: {
+      true: "Cast",
+      false: "Damage",
+    },
+  };
+}
+
+/** The attacks imported from FFLogs the options pick, as BossAttackMap.isForFfLogs takes it. */
+export function ffLogsSourceOf(options: ITableOptions | undefined): "cast" | "damage" {
+  return options?.["fflogs"] ? "cast" : "damage";
 }
 
 /** A column with what is under it, resolved once for a build. */

@@ -46,6 +46,7 @@ Each option has a small picture of what it draws. The picture is in color while 
 | Option | What it shows |
 | --- | --- |
 | **Compact View** | Draws every ability row thinner, to fit more on the screen. |
+| **Party at the top** | Starts the party's rows right under the boss row. Without it, when the rows do not fill the timeline, they sit at the bottom by the time scale and the empty space is between the boss row and the party; with it the empty space goes to the bottom. Off at first. |
 | **Vertical Boss Attacks** | Writes the boss's attack names vertically, which helps when many attacks are close together. |
 | **Attack colors** | What the dot before a boss attack's name shows: **Damage type** (red for physical, blue for magical, as before), **Hits** (raidwide, targeted or stack, see [Boss attacks and phases](#boss-attacks)) or **None**. The colors are set in **Settings → Colors**. Damage type at first. |
 | **Attack Chips** | A strip above the boss row with the plan's attacks as chips, each once. Click a chip, then double-click the boss row to add that attack again; right-click it to select, change or colour all its copies. See [Boss attacks and phases](#boss-attacks). Off at first. |
@@ -61,6 +62,8 @@ Each option has a small picture of what it draws. The picture is in color while 
 | **Close Calls** | Rings in amber the HP bar of a hit that a player survives with little HP left: less than the share set under **Settings → Plan defaults → Warnings** (10% at first). On a phone the dot is amber. The same hits are listed in the warnings. Off at first. |
 | **Lethal Attacks** | Outlines in red, on the timeline and in the tables, each boss attack that kills at least one player, and names who dies in its tooltip. These are the deaths the warnings list shows. On at first. |
 | **Pull Comparison** | While the plan is compared with an FFLogs pull (**Menu → FFLogs → Compare with Pull**), a tick on each ability's row at the time of each use in the pull: green on time, amber late or early, hollow red at the planned time when missed, grey when not in the plan. Opening a comparison turns it on for that tab only. Off at first. |
+| **Report Statistics** | While the plan is summed up against the pulls of a report (**Menu → FFLogs → Report Statistics**), a tick on each ability's row at each planned use a pull reached: green when on time in every pull, amber when not in some, red when not in most; and a dark red tick on the boss row where players died. Opening the statistics turns it on for that tab only. Off at first. |
+| **Version Differences** | While a version is compared with the plan (**Menu → Versions → Compare**), a tick on each ability's row: dashed and hollow where a moved use was in the version, hollow where a removed use was, filled where a use was added; on the boss row the same for attacks, with a filled amber tick on a changed attack. Starting a comparison turns it on for that tab only. Off at first. |
 | **Unavailable defensives** | Lists, in the side panel of an attack, the defensives that cannot cover it, and why. On by default. |
 
 The first three are under **Layout**, the next three under **Behind the rows**, the next seven under **Ability bars** and the last one under **Side panel**.

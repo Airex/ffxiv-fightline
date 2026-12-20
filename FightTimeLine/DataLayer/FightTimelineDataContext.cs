@@ -173,6 +173,38 @@ namespace FightTimeLine.DataLayer
           public DateTimeOffset ModifiedDate { get; set; }
      }
 
+     /// <summary>
+     /// A named version of a saved plan: the whole plan as Save writes it, kept as it was when the
+     /// version was made. Its owner makes, renames and deletes versions; anyone who can open the
+     /// plan reads them. They go with the plan, and with the account of its owner.
+     /// </summary>
+     [Table("PlanVersions")]
+     [Index(nameof(Identifier), IsUnique = true)]
+     [Index(nameof(Fight))]
+     public class PlanVersionEntity
+     {
+          public const int MaxNameLength = 100;
+
+          [Key]
+          public int Id { get; set; }
+          public Guid Identifier { get; set; }
+          /// <summary>The plan: the Identifier of its fight.</summary>
+          public Guid Fight { get; set; }
+          [Required]
+          [MaxLength(MaxNameLength)]
+          public string Name { get; set; }
+          /// <summary>Who made it: the account signed in then, never a name a client sent.</summary>
+          [Required]
+          [MaxLength(UserEntity.MaxNameLength)]
+          public string UserName { get; set; }
+          /// <summary>The plan as JSON, in the format of a saved plan (FightEntity.Data).</summary>
+          [Required]
+          public string Data { get; set; }
+          /// <summary>Made by the site, as the plan before a version was restored over it.</summary>
+          public bool Automatic { get; set; }
+          public DateTimeOffset CreateDate { get; set; }
+     }
+
      public interface IFightTimelineDbContext
      {
           DbSet<BossEntity> Bosses { get; set; }
@@ -181,6 +213,7 @@ namespace FightTimeLine.DataLayer
           DbSet<CommandEntity> Commands { get; set; }
           DbSet<SessionEntity> Sessions { get; set; }
           DbSet<AttackCatalogEntity> AttackCatalogs { get; set; }
+          DbSet<PlanVersionEntity> PlanVersions { get; set; }
      }
 
 
@@ -192,6 +225,7 @@ namespace FightTimeLine.DataLayer
           public DbSet<CommandEntity> Commands { get; set; }
           public DbSet<SessionEntity> Sessions { get; set; }
           public DbSet<AttackCatalogEntity> AttackCatalogs { get; set; }
+          public DbSet<PlanVersionEntity> PlanVersions { get; set; }
 
           /// <summary>
           /// The keys that encrypt the site's cookies (the FFLogs connection), shared by every

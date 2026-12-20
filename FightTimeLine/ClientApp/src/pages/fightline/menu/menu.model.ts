@@ -1,11 +1,12 @@
 import { marker } from "@biesbjerg/ngx-translate-extract-marker";
 
 /** The tables a plan can be opened as in a tab of its own, by the name they have in the link. */
-export type TableTemplate = "defence" | "descriptive" | "mitigations" | "mitWithAbilities" | "damageTaken" | "cooldownUse";
+export type TableTemplate =
+  | "defence" | "descriptive" | "mitigations" | "mitWithAbilities" | "damageTaken" | "cooldownUse" | "cheatSheet";
 
 export type MenuCommandId =
-  | "new" | "load" | "save" | "copyLink" | "export" | "bossTemplates" | "attackCatalogs" | "clearUses"
-  | "tableView" | "openTimeline" | "image" | "fflogsImport" | "fflogsBossAttacks" | "comparePull";
+  | "new" | "load" | "save" | "versions" | "copyLink" | "export" | "bossTemplates" | "attackCatalogs" | "clearUses"
+  | "tableView" | "openTimeline" | "image" | "fflogsImport" | "fflogsBossAttacks" | "comparePull" | "reportStats";
 
 /** What the menu asks the page to do. */
 export type MenuCommand = { id: MenuCommandId } | { id: "openTable"; template: TableTemplate };
@@ -44,6 +45,7 @@ export const TABLE_CHOICES: readonly TableChoice[] = [
   { template: "mitWithAbilities", labelKey: marker("fightline.toolbar.menu.openAsTable.mitigationsWithAbilities") },
   { template: "damageTaken", labelKey: marker("fightline.toolbar.menu.openAsTable.damageTaken") },
   { template: "cooldownUse", labelKey: marker("fightline.toolbar.menu.openAsTable.cooldownUse") },
+  { template: "cheatSheet", labelKey: marker("fightline.toolbar.menu.openAsTable.cheatSheet") },
 ];
 
 /** The commands of the Plan group after New, which is not the same on a table. */
@@ -59,6 +61,11 @@ const PLAN_COMMANDS: readonly MenuItem[] = [
     labelKey: marker("fightline.toolbar.menu.save"),
     hintKey: marker("fightline.toolbar.menu.hint.save"),
     signedOutHintKey: marker("fightline.toolbar.menu.hint.saveSignedOut")
+  },
+  {
+    id: "versions", icon: "history",
+    labelKey: marker("fightline.toolbar.menu.versions"),
+    hintKey: marker("fightline.toolbar.menu.hint.versions")
   },
   {
     id: "copyLink", icon: "link",
@@ -139,6 +146,11 @@ export const MENU_GROUPS: readonly MenuGroup[] = [
         id: "comparePull", icon: "diff",
         labelKey: marker("fightline.toolbar.menu.fflogs.comparePull"),
         hintKey: marker("fightline.toolbar.menu.hint.comparePull")
+      },
+      {
+        id: "reportStats", icon: "bar-chart",
+        labelKey: marker("fightline.toolbar.menu.fflogs.reportStats"),
+        hintKey: marker("fightline.toolbar.menu.hint.reportStats")
       },
     ]
   },

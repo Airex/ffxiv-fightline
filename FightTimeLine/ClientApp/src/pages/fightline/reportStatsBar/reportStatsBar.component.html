@@ -1,0 +1,56 @@
+@if (summary) {
+  <section class="pull-bar" role="region" [attr.aria-label]="'reportStats.bar.title' | translate">
+    <div class="line">
+      <span nz-icon nzType="bar-chart" class="lead" aria-hidden="true"></span>
+      <span class="name" [title]="code">
+        {{ "reportStats.bar.title" | translate }}: <b>{{ code }}</b>
+        · {{ "reportStats.bar.pulls" | translate: { pulls: summary.pulls, kills: summary.kills } }}
+      </span>
+      <span class="counts">
+        <span class="count most" [class.zero]="!summary.mostlyOff" [title]="'reportStats.bar.mostlyOffHint' | translate">
+          <span class="dot" aria-hidden="true"></span>
+          <b>{{ summary.mostlyOff }}</b> {{ "reportStats.bar.mostlyOff" | translate }}
+        </span>
+        <span class="count some" [class.zero]="!summary.sometimesOff" [title]="'reportStats.bar.sometimesOffHint' | translate">
+          <span class="dot" aria-hidden="true"></span>
+          <b>{{ summary.sometimesOff }}</b> {{ "reportStats.bar.sometimesOff" | translate }}
+        </span>
+        <span class="count deaths" [class.zero]="!summary.deathGroups" [title]="'reportStats.bar.deathGroupsHint' | translate">
+          <span class="dot" aria-hidden="true"></span>
+          <b>{{ summary.deathGroups }}</b> {{ "reportStats.bar.deathGroups" | translate }}
+        </span>
+      </span>
+      <label class="window">
+        {{ "pullComparison.bar.window" | translate }}
+        <input
+          type="number"
+          min="0"
+          [max]="max"
+          step="1"
+          [value]="seconds"
+          (change)="setWindow($any($event.target).value)"
+        />
+        {{ "pullComparison.bar.seconds" | translate }}
+      </label>
+      <button
+        type="button"
+        class="act"
+        [disabled]="tableDisabled"
+        [title]="(tableDisabled ? 'pullComparison.bar.tableUnsaved' : 'reportStats.bar.tableHint') | translate"
+        (click)="openTable.emit()"
+      >
+        <span nz-icon nzType="table" aria-hidden="true"></span>
+        {{ "reportStats.bar.table" | translate }}
+      </button>
+      <button
+        type="button"
+        class="act close"
+        [title]="'reportStats.bar.closeHint' | translate"
+        [attr.aria-label]="'pullComparison.bar.close' | translate"
+        (click)="closed.emit()"
+      >
+        <span nz-icon nzType="close" aria-hidden="true"></span>
+      </button>
+    </div>
+  </section>
+}

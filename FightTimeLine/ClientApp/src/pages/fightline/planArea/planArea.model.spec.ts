@@ -5,6 +5,7 @@ import {
   compactOptions,
   initialWindowMinutes,
   isCompactScreen,
+  partyOrientation,
   pullMarkUse,
 } from "./planArea.model";
 
@@ -77,5 +78,15 @@ describe("a click on a pull mark", () => {
   it("is none anywhere else, or on a mark of a use not in the plan", () => {
     expect(pullMarkUse({ target: document.createElement("div") })).toBeUndefined();
     expect(pullMarkUse(undefined)).toBeUndefined();
+  });
+});
+
+describe("where the party's rows sit (View → Party at the top)", () => {
+  it("keeps them by the time axis while the option is off, as vis-timeline does by default", () => {
+    expect(partyOrientation(false)).toEqual({ axis: "bottom", item: "bottom" });
+  });
+
+  it("starts them at the top while it is on, with the axis still at the bottom", () => {
+    expect(partyOrientation(true)).toEqual({ axis: "bottom", item: "top" });
   });
 });

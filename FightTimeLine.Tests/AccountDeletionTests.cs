@@ -41,6 +41,8 @@ namespace FightTimeLine.Tests
                context.Sessions.Add(new SessionEntity { Fight = AlicePlan, UserName = "Bob" });
                context.Sessions.Add(new SessionEntity { Fight = BobPlan, UserName = "Alice" });
                context.Sessions.Add(new SessionEntity { Fight = BobPlan, UserName = "Bob" });
+               context.PlanVersions.Add(Version("alice's version", AlicePlan, "Alice"));
+               context.PlanVersions.Add(Version("bob's version", BobPlan, "Bob"));
                await context.SaveChangesAsync();
                return fixture;
           }
@@ -51,6 +53,15 @@ namespace FightTimeLine.Tests
                {
                     Identifier = Guid.NewGuid(), Name = name, UserName = owner, IsPrivate = isPrivate, Game = "ffxiv",
                     Reference = 93, Data = "[]"
+               };
+          }
+
+          private static PlanVersionEntity Version(string name, Guid plan, string owner)
+          {
+               return new PlanVersionEntity
+               {
+                    Identifier = Guid.NewGuid(), Fight = plan, Name = name, UserName = owner, Data = "{}",
+                    CreateDate = DateTimeOffset.UtcNow
                };
           }
 
@@ -88,6 +99,8 @@ namespace FightTimeLine.Tests
                Assert.DoesNotContain(context.Commands, it => it.Fight == AlicePlan);
                Assert.Equal(new[] { BobPlan }, context.Sessions.Select(it => it.Fight).Distinct().ToArray());
                Assert.DoesNotContain(context.Sessions, it => it.UserName == "Alice");
+               // the versions of her plan go with it
+               Assert.Equal(new[] { "bob's version" }, context.PlanVersions.Select(it => it.Name).ToArray());
           }
 
           [Fact]

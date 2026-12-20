@@ -115,6 +115,7 @@ export const VIEW_OPTIONS: readonly LabeledKey<keyof IView>[] = [
   { key: "ogcdAsPoints", labelKey: marker("view.ogcdAsPoints") },
   { key: "verticalBossAttacks", labelKey: marker("view.verticalBossAttacks") },
   { key: "compactView", labelKey: marker("view.compactView") },
+  { key: "partyAtTop", labelKey: marker("view.partyAtTop") },
   { key: "highlightLoaded", labelKey: marker("view.highlightLoaded") },
   { key: "showAbilityAvailablity", labelKey: marker("view.abiliesAvailability") },
   { key: "colorfulDurations", labelKey: marker("view.colorfullDurations") },
@@ -123,6 +124,8 @@ export const VIEW_OPTIONS: readonly LabeledKey<keyof IView>[] = [
   { key: "closeCalls", labelKey: marker("view.closeCalls") },
   { key: "lethalAttacks", labelKey: marker("view.lethalAttacks") },
   { key: "pullComparison", labelKey: marker("view.pullComparison") },
+  { key: "reportStats", labelKey: marker("view.reportStats") },
+  { key: "versionDiff", labelKey: marker("view.versionDiff") },
   { key: "showUnavailableAbilities", labelKey: marker("view.showUnavailableAbilities") },
   { key: "attackChips", labelKey: marker("view.attackChips") },
 ];

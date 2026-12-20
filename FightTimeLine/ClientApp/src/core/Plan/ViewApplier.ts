@@ -109,6 +109,12 @@ export class ViewApplier {
     if (changed("pullComparison")) {
       this.overlays.drawPullMarks(!!view.pullComparison);
     }
+    if (changed("reportStats")) {
+      this.overlays.drawReportStatsMarks(!!view.reportStats);
+    }
+    if (changed("versionDiff")) {
+      this.overlays.drawVersionMarks(!!view.versionDiff);
+    }
     if (force || showsLethalAttacks(presenter.view) !== showsLethalAttacks(this.viewCopy)) {
       this.overlays.markLethalAttacks(showsLethalAttacks(view));
     }

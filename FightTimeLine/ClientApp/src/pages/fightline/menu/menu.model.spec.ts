@@ -5,9 +5,9 @@ const ids = (groups: { items: readonly { id: string }[] }[]) => groups.flatMap(g
 describe("the menu of a plan", () => {
   it("has every command once", () => {
     expect(ids(menuGroups({ showImport: true, signedIn: true }))).toEqual([
-      "new", "load", "save", "copyLink", "export", "bossTemplates", "attackCatalogs", "clearUses",
+      "new", "load", "save", "versions", "copyLink", "export", "bossTemplates", "attackCatalogs", "clearUses",
       "tableView", "openTable",
-      "fflogsImport", "fflogsBossAttacks", "comparePull",
+      "fflogsImport", "fflogsBossAttacks", "comparePull", "reportStats",
     ]);
   });
 
@@ -44,11 +44,13 @@ describe("the menu of a plan", () => {
     expect(MENU_GROUPS[0].items[1].hintKey).toBe("fightline.toolbar.menu.hint.load");
   });
 
-  it("offers the six tables under Open as Table", () => {
+  it("offers the seven tables under Open as Table", () => {
     const openTable = MENU_GROUPS.flatMap(g => g.items).find(i => i.id === "openTable")!;
 
     expect(openTable.choices).toBe(TABLE_CHOICES);
-    expect(TABLE_CHOICES.map(c => c.template)).toEqual(["defence", "descriptive", "mitigations", "mitWithAbilities", "damageTaken", "cooldownUse"]);
+    expect(TABLE_CHOICES.map(c => c.template)).toEqual([
+      "defence", "descriptive", "mitigations", "mitWithAbilities", "damageTaken", "cooldownUse", "cheatSheet",
+    ]);
   });
 });
 
@@ -58,7 +60,7 @@ describe("the menu of a table", () => {
 
   it("has the commands of the timeline, with Open on timeline, the tables to switch to and Image", () => {
     expect(ids(table())).toEqual([
-      "new", "load", "save", "copyLink", "export", "bossTemplates", "attackCatalogs", "clearUses",
+      "new", "load", "save", "versions", "copyLink", "export", "bossTemplates", "attackCatalogs", "clearUses",
       "openTimeline", "openTable", "image",
       "fflogsImport", "fflogsBossAttacks",
     ]);
@@ -84,8 +86,8 @@ describe("the menu of a table", () => {
   it("offers the other tables, not the one it is on", () => {
     const switchTable = table().flatMap(g => g.items).find(i => i.id === "openTable")!;
 
-    expect(switchTable.choices!.map(c => c.template)).toEqual(["defence", "descriptive", "mitigations", "damageTaken", "cooldownUse"]);
-    expect(TABLE_CHOICES).toHaveLength(6);
+    expect(switchTable.choices!.map(c => c.template)).toEqual(["defence", "descriptive", "mitigations", "damageTaken", "cooldownUse", "cheatSheet"]);
+    expect(TABLE_CHOICES).toHaveLength(7);
   });
 
   it("leaves the FFLogs commands out for a game without reports, and says to sign in", () => {
@@ -119,6 +121,7 @@ describe("the table of a link", () => {
     expect(tableTemplateOf("mitWithAbilities")).toBe("mitWithAbilities");
     expect(tableTemplateOf("mitwithabilities")).toBe("mitWithAbilities");
     expect(tableTemplateOf("DEFENCE")).toBe("defence");
+    expect(tableTemplateOf("cheatsheet")).toBe("cheatSheet");
   });
 
   it("is none for a name that is not a table", () => {

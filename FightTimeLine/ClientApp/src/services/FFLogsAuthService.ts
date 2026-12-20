@@ -21,7 +21,7 @@ export const FFLOGS_API = "/api/fflogs/";
 export const FFLOGS_HEADERS = { "X-FTL-Request": "1" };
 
 /** The FFLogs data kept in this browser by FFLogsService: private reports may be among them. */
-export const FFLOGS_CACHES = ["events_cache", "fights_cache", "zones_cache"];
+export const FFLOGS_CACHES = ["events_cache", "fights_cache", "zones_cache", "pullstats_cache"];
 
 const NOT_CONNECTED: FFLogsStatus = { configured: true, connected: false, name: null };
 const UNAVAILABLE: FFLogsStatus = { configured: false, connected: false, name: null };

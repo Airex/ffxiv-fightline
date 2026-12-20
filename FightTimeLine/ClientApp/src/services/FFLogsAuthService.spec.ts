@@ -57,6 +57,8 @@ describe("FFLogsAuthService", () => {
     expect(post).toHaveBeenCalledWith("/api/fflogs/logout", null, { headers: { "X-FTL-Request": "1" } });
     expect(localStorage.getItem("events_cache")).toBeNull();
     expect(localStorage.getItem("fights_cache")).toBeNull();
+    // the report statistics' summaries of pulls name the players too
+    expect(localStorage.getItem("pullstats_cache")).toBeNull();
     expect(localStorage.getItem("zones_cache")).toBe("[]");
     expect(service.status()).toEqual({ configured: true, connected: false, name: null });
   });

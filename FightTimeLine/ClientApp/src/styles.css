@@ -309,6 +309,13 @@ body:has(home) .bot-logo {
   --pull-off-time: #e08a00;
   --pull-missed: #e5484d;
   --pull-extra: #8a94a6;
+  /* the report statistics' marks of where players died, on the boss row */
+  --stats-death: #8b1e3f;
+  /* marks of a version compared with the plan: where a use or attack was, was added, was changed */
+  --version-moved: #6741d9;
+  --version-removed: #d6336c;
+  --version-added: #0b7a75;
+  --version-changed: #b7791f;
   /* the shields under the party mitigation curve */
   --curve-shield: #d4a017;
 }
@@ -337,6 +344,11 @@ body.dark {
   --pull-off-time: #f5b84a;
   --pull-missed: #ff6b6f;
   --pull-extra: #9aa3b2;
+  --stats-death: #ff8fab;
+  --version-moved: #b197fc;
+  --version-removed: #f783ac;
+  --version-added: #63e6be;
+  --version-changed: #f5c15a;
   --curve-shield: #e6c15a;
 }
 
@@ -605,6 +617,13 @@ planarea .vis-label.boss .vis-inner {
   height: 2px !important;
 }
 
+/* View → Party at the top: the first job's header starts right under the bar between the boss and
+   the party timelines, and the bar's 3px band (planArea.component.css) covers its first 1.5px.
+   The line starts under the band, where the header shows. */
+.party-at-top .vis-item.vis-background.targets {
+  margin-top: 1.5px;
+}
+
 .vis-item.buffMap {
   background-color: var(--tl-buff);
 }
@@ -775,6 +794,114 @@ planarea .vis-label.boss .vis-inner {
 .pullMark.extra .pm {
   background: var(--pull-extra);
   cursor: default;
+}
+
+/*
+ * The report statistics (View → Report statistics): a tick across the ability's row at each
+ * planned use some pull reached, coloured by how often it was not on time (never, sometimes,
+ * in most pulls), and a tick across the boss row where players died. Background items, as the
+ * pull comparison's marks; raised over the uses and attacks for their tooltip.
+ */
+.vis-item.vis-background.statsMark,
+.vis-item.vis-background.deathMark {
+  z-index: 3;
+  min-width: 4px;
+  margin-left: -2px;
+  background: none;
+  border: 0;
+}
+
+.vis-item.vis-background.statsMark .vis-item-overflow,
+.vis-item.vis-background.statsMark .vis-item-content,
+.vis-item.vis-background.deathMark .vis-item-overflow,
+.vis-item.vis-background.deathMark .vis-item-content {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  overflow: visible;
+}
+
+.statsMark .pm {
+  width: 4px;
+  height: 100%;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px var(--tl-bg);
+  cursor: pointer;
+}
+
+.statsMark.none .pm {
+  background: var(--pull-on-time);
+}
+
+.statsMark.some .pm {
+  background: var(--pull-off-time);
+}
+
+.statsMark.most .pm {
+  background: var(--pull-missed);
+}
+
+.deathMark .dm {
+  width: 3px;
+  height: 100%;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px var(--tl-bg);
+  background: var(--stats-death);
+  cursor: help;
+}
+
+/*
+ * A version compared with the plan (View → Version differences): a tick across the ability's row
+ * or the boss row. Hollow where a use or an attack was in the version (moved from there, or
+ * removed), filled where one is now and was not (added) or is changed. Background items, as the
+ * pull comparison's marks; raised over the uses and attacks for their tooltip.
+ */
+.vis-item.vis-background.versionMark {
+  z-index: 3;
+  min-width: 4px;
+  margin-left: -2px;
+  background: none;
+  border: 0;
+}
+
+.vis-item.vis-background.versionMark .vis-item-overflow,
+.vis-item.vis-background.versionMark .vis-item-content {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  overflow: visible;
+}
+
+.versionMark .vm {
+  width: 4px;
+  height: 100%;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px var(--tl-bg);
+  cursor: help;
+}
+
+.versionMark.moved .vm,
+.versionMark.removed .vm {
+  width: 6px;
+  margin-left: -1px;
+  box-sizing: border-box;
+  background: var(--tl-bg);
+}
+
+.versionMark.moved .vm {
+  border: 1.5px dashed var(--version-moved);
+}
+
+.versionMark.removed .vm {
+  border: 1.5px solid var(--version-removed);
+}
+
+.versionMark.added .vm {
+  background: var(--version-added);
+}
+
+.versionMark.changed .vm {
+  background: var(--version-changed);
 }
 
 /*

@@ -32,6 +32,9 @@ namespace FightTimeLine.Controllers
           /// <summary>The longest filter expression: the page lists every ability of the party's jobs.</summary>
           public const int MaxFilterLength = 32 * 1024;
 
+          /// <summary>The most fights one page of events is asked for: the pulls of a long night.</summary>
+          public const int MaxFights = 100;
+
           /// <summary>Report times are milliseconds from the report's start; reports last days at most.</summary>
           private const double MaxReportTime = 1e11;
 
@@ -93,7 +96,8 @@ namespace FightTimeLine.Controllers
                var result = await _api.UserQueryAsync(token, FFLogsQueries.Events, new Dictionary<string, object>
                {
                     ["code"] = code,
-                    ["fight"] = request.Fight,
+                    // one fight is a list of one: the query takes a list
+                    ["fights"] = request.Fights ?? new[] { request.Fight.Value },
                     ["start"] = request.Start,
                     ["end"] = request.End,
                     ["filter"] = request.Filter ?? "",
@@ -221,11 +225,24 @@ namespace FightTimeLine.Controllers
 
           public static bool IsReportCode(string code) => code != null && ReportCode.IsMatch(code);
 
+          private static bool IsFightId(int id) => id >= 1 && id <= 100_000;
+
+          /// <summary>One fight, or a list of 1 to <see cref="MaxFights"/> different ones; never both.</summary>
+          private static bool HasValidFights(FFLogsEventsRequest request)
+          {
+               if (request.Fights == null)
+                    return request.Fight is { } fight && IsFightId(fight);
+               return request.Fight == null
+                    && request.Fights.Length >= 1 && request.Fights.Length <= MaxFights
+                    && request.Fights.All(IsFightId)
+                    && request.Fights.Distinct().Count() == request.Fights.Length;
+          }
+
           public static bool IsValid(FFLogsEventsRequest request, out string hostility)
           {
                hostility = null;
                if (request == null
-                   || request.Fight < 1 || request.Fight > 100_000
+                   || !HasValidFights(request)
                    || !double.IsFinite(request.Start) || !double.IsFinite(request.End)
                    || request.Start < 0 || request.End < request.Start || request.End > MaxReportTime
                    || (request.Filter?.Length ?? 0) > MaxFilterLength

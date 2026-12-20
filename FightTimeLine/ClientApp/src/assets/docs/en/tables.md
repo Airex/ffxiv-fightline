@@ -20,6 +20,26 @@ A table shows the plan as a list of boss attacks with what your party does for e
 | **Damage taken** | One row per attack with its time, name and damage, then one column per player: the damage the player takes after mitigation, before shields, and the HP it leaves with its share of max HP (`90k → 30k 25%`). A hit that kills is red with a ☠ and the overkill. For an attack imported from FFLogs, **This pull** under it is the same from the damage that player took in the pull, and **Logged** is what FFLogs recorded. Point at a cell for the details. These are estimates, the plan at its worst case, as in the attack's side panel. |
 | **Cooldown use** | One row per ability of each job with a cooldown: the job, the ability, its uses in the plan against the uses that fit from the pull to the last boss attack (each as soon as its cooldown or a charge allows), as *4 of 6*, and each use placed so late that a later one no longer fits, as *Drift at 01:15, uses lost: 1*. Click the job, the ability or a drift to open it. Read only. **Hide abilities the plan does not use** leaves out the rows of unused abilities. |
 | **Pull comparison** | Opened from the bar of a pull comparison (**Table**), with the pull in its link: one row per planned use, with the job, the ability, the plan's time, the pull's time and the result (*On time*, *Late 6 s*, *Early 4 s*, *Missed*), then a row for each use of the pull the plan does not have (*Not in the plan*). Click a use to open it. Read only. **Hide uses on time** leaves out the rows on time. |
+| **Report statistics** | Opened from the bar of the report statistics (**Open table**), with the report and its pulls in its link: each planned use over the pulls, or the attacks players died to (see below). Read only. |
+| **Version differences** | Opened from **Menu → Versions** (**Compare the two**) or from the bar of a comparison (**Open list**), with the two versions in its link: one row per difference, the plan's settings, the party and the sequences first, then by time. **What** is the job, the boss or the plan, **Item** the ability, attack, phase, sequence or setting, **Change** says *Added*, *Removed*, *Moved* or *Changed* and what changed, and the last two columns say what it is in each version. Read only. |
+| **Cheat sheet** | One player's uses in time order, each with the boss attacks it is for (see below). Read only. |
+
+## Cheat sheet
+
+The **Cheat sheet** lists the uses of one player in time order, so each player can read only their own part of the plan: the time to press, the ability (with the icon of the player it is put on, when it has a target) and **For**, the boss attacks the use is for. Every ability the player has planned is listed: defensives, heals and the rest, such as *Provoke* or a potion. Abilities the fight level does not have are left out.
+
+- **For** a defensive: the attacks that land while its effect is on and hit the players it protects, everyone for a party defensive, else the player it is put on. For a heal: the attacks from 5 s before to 5 s after it. Other abilities have none.
+- Open it from the side panel of a job (**Cheat sheet**, on the plan or in a table), or as any other table: **Menu → Open as Table**, **Menu → Table View**, or the table icon of a plan on the home page. **Player** under **Options** picks whose uses it lists; it starts with the first job of the party.
+- **Menu → Image** saves it as a PNG. The title starts as the player's name and the name of the plan.
+
+## Report statistics
+
+The **Report statistics** table opens from the bar of the report statistics (see [Importing from FFLogs](#fflogs)). **Show** under **Options** picks what it lists:
+
+- **Uses**: one row per planned use, with the job, the ability, its time in the plan, **Pulls** (the pulls that reached it: they lasted until then and had a player of its job), how often it was **On time**, **Late**, **Early** or **Missed**, and **Avg offset**, the average of the late and early ones (*+4 s*). The uses most often not on time come first, then by time; a use no pull reached comes last. Click a use to open it. **Hide uses always on time** leaves out the uses on time in every pull that reached them.
+- **Deaths**: one row per group of deaths, most deaths first: the time (from the first death of the group to the last), the attack that killed as FFLogs names it, the **Deaths**, the **Pulls** they happened in, the **First deaths** (each the first of its pull; players who died at the same moment all count) and the **Players** with their jobs.
+
+The table reads the pulls again from its link, from what this browser kept of them when the plan's page read them.
 
 ## Editing in a table
 

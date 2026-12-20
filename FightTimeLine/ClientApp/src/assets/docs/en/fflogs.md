@@ -40,6 +40,16 @@ Each player of the pull is matched with a job of the plan by job and name; a job
 
 On the timeline, **View → Pull Comparison** (turned on when a comparison opens, for that tab only) draws a tick on the ability's row at the time of each use in the pull: green on time, amber late or early, hollow red at the planned time when missed, grey when it is not in the plan. Point at a tick for the times; click it to select the planned use. The bar at the bottom counts the uses each way, names the players it could not match, sets the window (**On time within … s**, kept for next time), opens the comparison as the **Pull comparison** table in a new tab (for a saved plan), and **Close** ends it.
 
+## Report statistics
+
+**Menu → FFLogs → Report Statistics** sums up every pull of a boss in a report against the plan: which planned uses are most often late or missed, and which attacks players die to. Pick a pull of the report, or paste a link to one: every pull of its boss is checked, kills and wipes. Uncheck those to leave out, then **Show statistics**. As with a comparison, nothing is added to the plan: the pulls are not saved, not shared with those planning with you, and **Close** or reloading the page drops them. Opening the statistics closes a pull comparison, and the other way round.
+
+Each pull is compared with the plan as above. A planned use counts only in the pulls that **reached** it: the pull lasted until its time and the on-time window after it, and had a player of its job. A wipe at 3:00 says nothing of a use at 6:00. The deaths are grouped by the attack that killed, as FFLogs names it: deaths to the same attack no more than 5 s apart, in any of the pulls, are one group. A death FFLogs names no attack for goes into a group of its own, by time as well.
+
+On the timeline, **View → Report Statistics** (turned on when the statistics open, for that tab only) draws a tick on the ability's row at each planned use a pull reached: green when it was on time in every one, amber when it was not in some, red when it was not in most (more than half). Point at a tick for the counts, as *Late: 7 of 10 pulls (avg +4 s)*; click it to select the use. On the boss row a dark red tick marks each group of deaths: point at it for the attack, how many died in how many pulls, how many of them died first in their pull, and their jobs. The bar at the bottom names the report and its pulls, counts the uses not on time and the attacks that killed, sets the window (the same as the comparison's), opens the **Report statistics** table in a new tab (for a saved plan), and **Close** ends it.
+
+FFLogs is asked once for all the pulls not read before, and only for the party's casts and statuses and the deaths, not for the boss's casts and hits. What is read of each pull is kept in this browser for 10 days, so the table, or the same pulls again, need no new reading.
+
 ## After the import
 
 - Imported attacks can be timed by the boss's casts or by the damage your party took. Switch between them in **Filter → Attack times from FFLogs**. See [Filter and View options](#view-filter).

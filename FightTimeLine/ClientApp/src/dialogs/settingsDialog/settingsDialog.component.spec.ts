@@ -110,6 +110,16 @@ describe("SettingsDialogComponent", () => {
     expect(dialogRef.destroy).toHaveBeenCalled();
   });
 
+  it("saves Party at the top as part of the default view", () => {
+    const dialog = open();
+    expect(dialog.draft.main!.defaultView!.partyAtTop).toBe(false);
+    dialog.draft.main!.defaultView!.partyAtTop = true;
+
+    dialog.save();
+
+    expect(settingsService.load().main!.defaultView!.partyAtTop).toBe(true);
+  });
+
   it("forgets the changes on cancel", () => {
     const dialog = open();
     dialog.draft.teamwork!.displayName = "Me";

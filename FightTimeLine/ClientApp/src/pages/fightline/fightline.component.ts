@@ -83,6 +83,7 @@ import { bindPlanEvents } from "./planEvents";
 import { PlanSync } from "./planSync";
 import { PlanAreaActions } from "./planAreaActions";
 import { PullPanel } from "./planPull";
+import { VersionPanel } from "./planVersions";
 import { PlanLoading, planRoute } from "./planLoading";
 import { TranslateService, TranslatePipe } from "@ngx-translate/core";
 import { marker } from "@biesbjerg/ngx-translate-extract-marker";
@@ -103,6 +104,9 @@ import { NzTooltipDirective } from "ng-zorro-antd/tooltip";
 import { Warnings } from "../../core/Warnings";
 import { planHealth } from "../../core/Survival/PlanHealth";
 import { PullBarComponent } from "./pullBar/pullBar.component";
+import { ReportStatsBarComponent } from "./reportStatsBar/reportStatsBar.component";
+import { VersionBarComponent } from "./versionBar/versionBar.component";
+import { cheatSheetUrl } from "../tableview/tableview.model";
 
 /** How long the plan has to stay as it is before its warnings are worked out again. */
 const WARNINGS_DELAY_MS = 400;
@@ -112,7 +116,7 @@ const WARNINGS_DELAY_MS = 400;
     templateUrl: "./fightline.component.html",
     styleUrls: ["./fightline.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [ToolbarComponent, AddJobComponent, MenuComponent, NzSpaceCompactComponent, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, NzIconDirective, FilterComponent, ViewComponent, CalculationComponent, ToolsComponent, PingComponent, NgStyle, NzTooltipDirective, PlanAreaComponent, PullBarComponent, SidepanelComponent, AttackStripComponent, NgProgressRef, NgProgressbar, TranslatePipe]
+    imports: [ToolbarComponent, AddJobComponent, MenuComponent, NzSpaceCompactComponent, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, NzIconDirective, FilterComponent, ViewComponent, CalculationComponent, ToolsComponent, PingComponent, NgStyle, NzTooltipDirective, PlanAreaComponent, PullBarComponent, ReportStatsBarComponent, VersionBarComponent, SidepanelComponent, AttackStripComponent, NgProgressRef, NgProgressbar, TranslatePipe]
 })
 export class FightLineComponent implements OnInit, OnDestroy {
   fightId: string;
@@ -196,7 +200,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
     refreshPlan: () => this.planArea.refresh(),
     pickFFLogsFight: (code) => this.importFromFFLogs(code),
   });
-  /** The plan compared with a pull, in the bar under the timeline. */
+  /** The plan compared with a pull, or with the pulls of a report, in the bar under the timeline. */
   pullPanel = new PullPanel({
     controller: () => this.fightLineController,
     holders: this.visStorage.holders,
@@ -218,6 +222,50 @@ export class FightLineComponent implements OnInit, OnDestroy {
         this.router.serializeUrl(this.router.createUrlTree(["/table", fightId, "pullComparison"], { queryParams: { pull } })),
         "_blank"
       ),
+    openStatsTable: (fightId, params) =>
+      window.open(
+        this.router.serializeUrl(this.router.createUrlTree(["/table", fightId, "reportStats"], { queryParams: params })),
+        "_blank"
+      ),
+    closeVersionComparison: () => {
+      if (this.fightLineController?.overlays.comparedVersion) {
+        this.versionPanel.close();
+      }
+    },
+  });
+  /** The named versions of the plan, and a version compared with the plan in the bar under the timeline. */
+  versionPanel = new VersionPanel({
+    controller: () => this.fightLineController,
+    presenter: this.visStorage.presenter,
+    fightService: this.fightService,
+    dialogService: this.dialogService,
+    notification: this.notification,
+    translate: this.translate,
+    username: () => (this.authenticationService.authenticated ? this.authenticationService.username : null),
+    fightId: () => this.fightId,
+    drawsMarks: true,
+    openTable: (fightId, params) =>
+      window.open(
+        this.router.serializeUrl(this.router.createUrlTree(["/table", fightId, "versionDiff"], { queryParams: params })),
+        "_blank"
+      ),
+    closeOtherComparisons: () => {
+      if (this.fightLineController?.overlays.comparedPull) {
+        this.pullPanel.close();
+      }
+      if (this.fightLineController?.overlays.statsReport) {
+        this.pullPanel.closeStats();
+      }
+    },
+    restored: (level) => {
+      if (level !== undefined && level !== this.presenterManager.fightLevel) {
+        // as the level control does: the default stats and the formulas are those of the level
+        this.presenterManager.setFightLevel(level);
+        this.updateFilter("level");
+      }
+      this.planArea.refresh();
+      this.sidepanel.refresh();
+    },
   });
   private warningsTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -264,6 +312,11 @@ export class FightLineComponent implements OnInit, OnDestroy {
   /** View → Attack Chips: the strip of the plan's attacks above the boss row. Not on a phone. */
   get chipsShown(): boolean {
     return !!this.presenterManager.view?.attackChips && !this.planArea?.compact;
+  }
+
+  /** View → Party at the top: the party's rows start right under the boss row. */
+  get partyAtTop(): boolean {
+    return !!this.presenterManager?.view?.partyAtTop;
   }
 
   /** Changes with every change of the plan: the attack chips are listed again. */
@@ -345,6 +398,14 @@ export class FightLineComponent implements OnInit, OnDestroy {
       if (this.fightLineController.overlays.comparedPull) {
         this.fightLineController.overlays.comparePull();
       }
+      // ...and the report's pulls are summed up against them again
+      if (this.fightLineController.overlays.statsReport) {
+        this.fightLineController.overlays.computeReportStats();
+      }
+      // ...and the version is compared with the plan as it is now
+      if (this.fightLineController.overlays.comparedVersion) {
+        this.fightLineController.overlays.computeVersionDiff();
+      }
       this.fightLineController.overlays.closeCallShare = closeShare;
       this.fightLineController.overlays.phoneLayout = !!this.planArea?.compact;
       this.fightLineController.overlays.hpBarHint = this.translate.instant(marker("fightline.hpBar.hint"));
@@ -377,6 +438,11 @@ export class FightLineComponent implements OnInit, OnDestroy {
       ),
       "_blank"
     );
+  }
+
+  /** The cheat sheet of a player, from the side panel of the job. */
+  onCheatSheet(jobId: string) {
+    window.open(this.router.serializeUrl(cheatSheetUrl(this.router, this.fightId, jobId)), "_blank");
   }
 
   // private openStanceSelector(data: M.IContextMenuData[]): void {
@@ -497,6 +563,9 @@ export class FightLineComponent implements OnInit, OnDestroy {
         return this.load();
       case "save":
         return this.saveFight();
+      case "versions":
+        this.versionPanel.open();
+        return;
       case "copyLink":
         confirmPrivateShare(this.fightLineController.fromPrivateReport, this.fightId, this.dialogService).then(ok => {
           if (ok) {
@@ -523,6 +592,8 @@ export class FightLineComponent implements OnInit, OnDestroy {
         return this.importBossAttacksFromFFLogs();
       case "comparePull":
         return this.pullPanel.compareFromFFLogs();
+      case "reportStats":
+        return this.pullPanel.reportStatsFromFFLogs();
     }
   }
 
@@ -839,6 +910,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
       updateFilter: () => this.updateFilter(),
       updateView: () => this.updateView(),
       openTable: (template) => this.onTable(template),
+      openCheatSheet: (jobId) => this.onCheatSheet(jobId),
     });
     handleBossTemplates(dispatcher, this.importHost);
   }

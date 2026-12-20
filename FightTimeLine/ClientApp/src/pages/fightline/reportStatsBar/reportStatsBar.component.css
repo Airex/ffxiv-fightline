@@ -1,0 +1,8 @@
+/* the colours of the marks on the timeline (styles.css, .statsMark and .deathMark) */
+.most .dot { background: var(--pull-missed, #e5484d); }
+.some .dot { background: var(--pull-off-time, #e08a00); }
+.deaths .dot { background: var(--stats-death, #8b1e3f); width: 3px; }
+
+.name {
+  max-width: 340px;
+}

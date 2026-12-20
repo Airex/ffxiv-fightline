@@ -15,7 +15,7 @@ partial class FightTimelineDataContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261212120044_AttackCatalogSequences";
+    public override string LastMigrationId => "20261220002607_PlanVersions";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -200,6 +200,49 @@ partial class FightTimelineDataContextModelSnapshot : ModelSnapshot
                 b.HasIndex("Identifier");
 
                 b.ToTable("Fights");
+            });
+
+        modelBuilder.Entity("FightTimeLine.DataLayer.PlanVersionEntity", b =>
+            {
+                b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                b.Property<bool>("Automatic")
+                    .HasColumnType("tinyint(1)");
+
+                b.Property<DateTime>("CreateDate")
+                    .HasPrecision(6)
+                    .HasColumnType("datetime(6)");
+
+                b.Property<string>("Data")
+                    .IsRequired()
+                    .HasColumnType("longtext");
+
+                b.Property<Guid>("Fight")
+                    .HasColumnType("char(36)");
+
+                b.Property<Guid>("Identifier")
+                    .HasColumnType("char(36)");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("varchar(100)");
+
+                b.Property<string>("UserName")
+                    .IsRequired()
+                    .HasMaxLength(255)
+                    .HasColumnType("varchar(255)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Fight");
+
+                b.HasIndex("Identifier")
+                    .IsUnique();
+
+                b.ToTable("PlanVersions");
             });
 
         modelBuilder.Entity("FightTimeLine.DataLayer.SessionEntity", b =>

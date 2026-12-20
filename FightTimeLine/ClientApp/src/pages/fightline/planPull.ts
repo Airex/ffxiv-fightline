@@ -4,6 +4,7 @@ import { FightTimeLineController } from "../../core/FightTimeLineController";
 import { Holders } from "../../core/Holders";
 import { PresenterManager } from "../../core/PresentationManager";
 import { DEFAULT_ON_TIME_SECONDS, onTimeWindowMs, PullData, pullParam, readPull } from "../../core/PullComparison";
+import { PullSummary, reportStatsParams } from "../../core/ReportStats";
 import { IGameService } from "../../services/game.service-interface";
 import { DialogService, ScreenNotificationsService, SettingsService } from "../../services";
 import { PageProgress } from "./planCommands";
@@ -24,12 +25,18 @@ export interface PullPanelHost {
   fightId(): string;
   /** Opens the plan's pull comparison table in a tab of its own, with the pull as `pull` in its link. */
   openTable(fightId: string, pull: string): void;
+  /** Opens the plan's report statistics table in a tab of its own, with the report and pulls in its link. */
+  openStatsTable(fightId: string, params: { report: string; pulls: string }): void;
+  /** Ends a comparison with a version of the plan: its bar is where these are. */
+  closeVersionComparison?(): void;
 }
 
 /**
- * The plan compared with a pull of FFLogs (the bar under the timeline): the pull is read as the
- * import reads it, but kept apart from the plan. Not saved and not shared; another comparison,
- * Close or a reload drops it.
+ * The plan compared with a pull of FFLogs, or with every pull of a boss in a report (the report
+ * statistics), in a bar under the timeline: the pulls are read as the import reads them, but kept
+ * apart from the plan. Not saved and not shared; another comparison, Close or a reload drops
+ * them. One at a time: opening the comparison closes the statistics, and the other way round;
+ * either closes a comparison with a version of the plan.
  */
 export class PullPanel {
   /** The on-time window of the comparison, in seconds: the user's, kept in the settings. */
@@ -69,6 +76,10 @@ export class PullPanel {
 
   /** Compares the plan with the pull; its marks show at once, the view the plan keeps is not changed. */
   open(pull: PullData): void {
+    if (this.host.controller().overlays.statsReport) {
+      this.closeStats();
+    }
+    this.host.closeVersionComparison?.();
     this.seconds = onTimeWindowMs(this.host.settingsService.load().main?.pullOnTimeSeconds) / 1000;
     this.host.presenter.setViewForTab("pullComparison", true);
     this.compare(pull);
@@ -80,7 +91,13 @@ export class PullPanel {
     settings.main = { ...settings.main, pullOnTimeSeconds: seconds };
     this.host.settingsService.save(settings);
     this.seconds = seconds;
-    this.compare(this.host.controller().overlays.comparedPull);
+    const overlays = this.host.controller().overlays;
+    if (overlays.comparedPull) {
+      this.compare(overlays.comparedPull);
+    }
+    if (overlays.statsReport) {
+      this.sumUp(overlays.statsReport.code, overlays.statsReport.pulls);
+    }
   }
 
   close(): void {
@@ -97,11 +114,77 @@ export class PullPanel {
     }
   }
 
+  /** Asks for pulls of a boss in a report and sums them up against the plan. */
+  reportStatsFromFFLogs(code: string = null): void {
+    const { host } = this;
+    host.dialogService.openReportStatsPulls(code || host.fflogsCode()).then((result) => {
+      if (!result?.fightIds?.length) {
+        return;
+      }
+      host.dialogService.executeWithLoading(marker("system.loading"), (ref) => {
+        const stop = () => {
+          host.progress.complete();
+          ref.close();
+        };
+        host.progress.start();
+        host.gameService.dataService
+          .getPullsForStats(result.reportId, result.fightIds, (percentage) => host.progress.set(percentage * 100))
+          .then((pulls) => {
+            if (pulls.length) {
+              this.openStats(result.reportId, pulls);
+            } else {
+              host.notification.showUnableToImport();
+            }
+            stop();
+          })
+          .catch((error) => {
+            console.error(error);
+            host.notification.showUnableToImport();
+            stop();
+          });
+      });
+    });
+  }
+
+  /** Sums the pulls up against the plan; their marks show at once, the view the plan keeps is not changed. */
+  openStats(code: string, pulls: PullSummary[]): void {
+    if (this.host.controller().overlays.comparedPull) {
+      this.close();
+    }
+    this.host.closeVersionComparison?.();
+    this.seconds = onTimeWindowMs(this.host.settingsService.load().main?.pullOnTimeSeconds) / 1000;
+    this.host.presenter.setViewForTab("reportStats", true);
+    this.sumUp(code, pulls);
+  }
+
+  closeStats(): void {
+    this.host.controller().overlays.setReportStats(undefined);
+    this.host.presenter.endViewForTab("reportStats");
+  }
+
+  /** Opens the statistics as a table in a tab of its own, which reads the pulls again from its link (cached). */
+  openStatsTable(): void {
+    const stats = this.host.controller().overlays.statsReport;
+    const fightId = this.host.fightId();
+    if (stats && fightId) {
+      this.host.openStatsTable(fightId, reportStatsParams({ code: stats.code, fights: stats.pulls.map((p) => p.fight) }));
+    }
+  }
+
   /** The names of the plan's jobs the pull has no player for. */
   get unmatchedJobs(): string[] {
     return (this.host.controller()?.overlays.pullResult?.unmatchedJobs ?? []).map((id) => {
       const job = this.host.holders.jobs.get(id);
       return job ? job.actorName || job.translated : id;
+    });
+  }
+
+  private sumUp(code: string, pulls: PullSummary[]): void {
+    this.host.controller().overlays.setReportStats({
+      code,
+      pulls,
+      onTimeMs: this.seconds * 1000,
+      translate: (key, params) => this.host.translate.instant(key, params),
     });
   }
 

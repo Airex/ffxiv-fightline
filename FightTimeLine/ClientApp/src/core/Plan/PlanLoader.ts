@@ -1,5 +1,6 @@
 import _ from "lodash";
 import { ISettings } from "../../services/SettingsService";
+import type { IJobRegistryService } from "../../services/jobregistry.service-interface";
 import { AddBatchAttacksCommand } from "../commands/AddBatchAttacksCommand";
 import { AddBossAttackCommand } from "../commands/AddBossAttackCommand";
 import { AddDowntimeCommand } from "../commands/AddDowntimeCommand";
@@ -232,16 +233,19 @@ export class PlanLoader {
     }
   }
 
-  /**
-   * Fights saved before job names were serialized in English hold the name
-   * translated to the UI language of whoever saved them (e.g. "KRG" for WAR).
-   */
   private resolveSavedJobName(name: string): string {
-    const registry = this.ctx.gameService.jobRegistry;
-    if (!name || registry.getJob(name)) {
-      return name;
-    }
-    const job = registry.getJobs().find((j) => j.translation && Object.values(j.translation).includes(name));
-    return job ? job.name : name;
+    return resolveSavedJobName(this.ctx.gameService.jobRegistry, name);
   }
+}
+
+/**
+ * Fights saved before job names were serialized in English hold the name
+ * translated to the UI language of whoever saved them (e.g. "KRG" for WAR).
+ */
+export function resolveSavedJobName(registry: IJobRegistryService, name: string): string {
+  if (!name || registry.getJob(name)) {
+    return name;
+  }
+  const job = registry.getJobs().find((j) => j.translation && Object.values(j.translation).includes(name));
+  return job ? job.name : name;
 }

@@ -42,6 +42,12 @@ describe("settings sections", () => {
     expect(VIEW_OPTIONS.map(v => v.key).concat("attackColorBy").sort()).toEqual(Object.keys(defaultView()).sort());
   });
 
+  it("offer Party at the top next to Compact View", () => {
+    const keys = VIEW_OPTIONS.map(v => v.key);
+
+    expect(keys.indexOf("partyAtTop")).toBe(keys.indexOf("compactView") + 1);
+  });
+
   // the icons were missing from the source for years: the roles of the import order had broken images
   it("have the icon of every role among the files of the site", () => {
     const missing = ROLES.map(r => r.icon).filter(icon => !fs.existsSync(path.join(__dirname, "../..", icon)));

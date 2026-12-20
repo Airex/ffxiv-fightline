@@ -30,6 +30,15 @@ describe("the options of the View panel", () => {
     expect(new Set(options.map(o => o.hintKey)).size).toBe(options.length);
   });
 
+  // a plan looks as it did until the user turns it on
+  it("offers Party at the top among the layout options, after Compact View, off at first", () => {
+    const layout = VIEW_GROUPS.find(g => g.id === "layout")!.options.map(o => o.key);
+
+    expect(layout.indexOf("partyAtTop")).toBe(layout.indexOf("compactView") + 1);
+    expect(defaultView().partyAtTop).toBe(false);
+    expect(setViewOption({ buffmap: true } as IView, "buffmap", true).partyAtTop).toBe(false);
+  });
+
   it("sets one option and keeps the others", () => {
     const view = { ...defaultView(), buffmap: true };
 

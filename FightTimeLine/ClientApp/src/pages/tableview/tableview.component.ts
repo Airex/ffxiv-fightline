@@ -54,9 +54,16 @@ import { MoveCommand } from "../../core/commands/MoveCommand";
 import { BossAttackAndMitigationAbilities } from "../../core/ExportTemplates/BossAttackAndMitigationAbilities";
 import { DamageTakenTemplate } from "../../core/ExportTemplates/DamageTakenTemplate";
 import { CooldownUseTemplate } from "../../core/ExportTemplates/CooldownUseTemplate";
+import { CheatSheetTemplate } from "../../core/ExportTemplates/CheatSheetTemplate";
 import { PullComparisonTemplate } from "../../core/ExportTemplates/PullComparisonTemplate";
+import { ReportStatsTemplate } from "../../core/ExportTemplates/ReportStatsTemplate";
+import { VersionDiffTemplate } from "../../core/ExportTemplates/VersionDiffTemplate";
+import { VersionDiffInput, VersionDiffSide } from "../../core/PlanVersionDiff";
+import { CURRENT_VERSION, parseVersionDiffParams, versionPlan } from "../../core/PlanVersions";
+import { VersionPanel } from "../fightline/planVersions";
+import { parseReportStatsParams, PullSummary } from "../../core/ReportStats";
 import { onTimeWindowMs, parsePullParam, PullData, readPull } from "../../core/PullComparison";
-import { Subscription } from "rxjs";
+import { firstValueFrom, Subscription } from "rxjs";
 import { TranslateService, TranslatePipe } from "@ngx-translate/core";
 import { marker } from "@biesbjerg/ngx-translate-extract-marker";
 import { BossAttackMap } from "../../core/Maps";
@@ -77,6 +84,7 @@ import {
 import { JobToAdd } from "../../core/Parties";
 import { SettingsSectionId } from "../../dialogs/settingsDialog/settings.model";
 import {
+  acceptsValue,
   actionForKey,
   buildMenu,
   hasActions,
@@ -86,7 +94,9 @@ import {
   mergeJobsFilter,
   MenuGroup,
   REDO_KEYS,
+  cheatSheetUrl,
   fflogsTableLink,
+  parseOptions,
   tableLink,
   UNDO_KEYS,
 } from "./tableview.model";
@@ -246,7 +256,8 @@ export class TableViewComponent implements OnInit, OnDestroy {
   /** the choices of the picture of the table */
   image: TableImageOptions = { title: "", hideUnmitigated: false };
   imageOpen = false;
-  private imageTitled = false;
+  /** the title the picture was last offered, while nothing else was typed; none before the first */
+  private offeredTitle: string | undefined;
   /** a picture is being made */
   imageBusy = false;
   /** while the picture is made the table is drawn whole: these are its rows */
@@ -327,10 +338,24 @@ export class TableViewComponent implements OnInit, OnDestroy {
     damagetaken: DamageTakenTemplate,
     cooldownuse: CooldownUseTemplate,
     pullcomparison: PullComparisonTemplate,
+    reportstats: ReportStatsTemplate,
+    versiondiff: VersionDiffTemplate,
+    cheatsheet: CheatSheetTemplate,
   } as const;
 
   /** The pull of the link, for the Pull comparison table: read from FFLogs, never saved. */
   private pull?: { data: PullData; onTimeMs: number };
+  /** The pulls of the link, for the Report statistics table: read from FFLogs (or its cache), never saved. */
+  private reportStats?: { code: string; pulls: PullSummary[]; onTimeMs: number };
+  /**
+   * The versions of the link, for the Version differences table: read from the server, never
+   * saved. `current` is the plan as it is, read each time the table is built.
+   */
+  private versionSides?: { a: VersionDiffSide; b: VersionDiffSide | typeof CURRENT_VERSION } | { problem: "link" | "notFound" };
+  /** What the table says while it has no rows, when its template says something of its own. */
+  emptyText: string | undefined;
+  /** The named versions of the plan (Plan menu → Versions); comparing one opens the Version differences table. */
+  private versionPanel: VersionPanel;
 
   private idgen = new Generators.IdGenerator();
   private refreshPending = false;
@@ -363,6 +388,29 @@ export class TableViewComponent implements OnInit, OnDestroy {
     private palette: AttackPaletteService
   ) {
     this.recentAfterChange = new RecentAfterChange(recentService);
+    this.versionPanel = new VersionPanel({
+      controller: () => this.fightLineController,
+      presenter: visStorage.presenter,
+      fightService,
+      dialogService,
+      notification,
+      translate,
+      username: () => (authenticationService.authenticated ? authenticationService.username : null),
+      fightId: () => this.fightId,
+      // a table has no timeline to mark: comparing opens the list
+      drawsMarks: false,
+      openTable: (fightId, params) =>
+        window.open(this.router.serializeUrl(this.router.createUrlTree(["/table", fightId, "versionDiff"], { queryParams: params })), "_blank"),
+      closeOtherComparisons: () => undefined,
+      restored: (level) => {
+        // the table's own level, as its option does
+        if (level !== undefined && this.currentOptions && this.currentOptions.l !== undefined && this.currentOptions.l !== level) {
+          this.optionsChanged({ ...this.currentOptions, l: level });
+        } else {
+          this.scheduleRefresh();
+        }
+      },
+    });
     this.planSync = new PlanSync({
       sync,
       settingsService,
@@ -544,6 +592,19 @@ export class TableViewComponent implements OnInit, OnDestroy {
       if (pull && template?.toLowerCase() === "pullcomparison") {
         this.loadPull(pull.code, pull.fight);
       }
+      const query = this.route.snapshot.queryParamMap;
+      const statsPulls = parseReportStatsParams(query.get("report"), query.get("pulls"));
+      if (statsPulls && template?.toLowerCase() === "reportstats") {
+        this.loadReportStats(statsPulls.code, statsPulls.fights);
+      }
+      if (template?.toLowerCase() === "versiondiff") {
+        const sides = parseVersionDiffParams(query.get("a"), query.get("b"));
+        if (sides && id && id.toLowerCase() !== "new") {
+          this.loadVersionDiff(id, sides.a, sides.b);
+        } else {
+          this.versionSides = { problem: "link" };
+        }
+      }
       if (r.code && r.fight && template) {
         this.startFromFFLogs(template, r.code, +r.fight);
         return;
@@ -579,6 +640,65 @@ export class TableViewComponent implements OnInit, OnDestroy {
       });
   }
 
+  /** Reads the versions of the link, and builds the table again with them once the plan is there. */
+  private loadVersionDiff(fightId: string, a: string, b: string): void {
+    const side = (version: string): Promise<VersionDiffSide | undefined> =>
+      firstValueFrom(this.fightService.getVersion(fightId, version)).then((v) => {
+        const data = versionPlan(v?.data);
+        return data ? { name: v.name, createDate: v.createDate, data } : undefined;
+      });
+    Promise.all([side(a), b === CURRENT_VERSION ? Promise.resolve<typeof CURRENT_VERSION>(CURRENT_VERSION) : side(b)])
+      .then(([sideA, sideB]) => {
+        this.versionSides = sideA && sideB ? { a: sideA, b: sideB } : { problem: "notFound" };
+      })
+      .catch((error) => {
+        // a version of another plan, or one deleted since: the server does not have it for this plan
+        console.error(error);
+        this.versionSides = { problem: "notFound" };
+      })
+      .finally(() => {
+        if (this.tpl) {
+          this.loadTable();
+        }
+      });
+  }
+
+  /** The two sides of the Version differences table, the plan as it is read now. */
+  private versionDiffInput(): VersionDiffInput | undefined {
+    const sides = this.versionSides;
+    if (!sides) {
+      return undefined;
+    }
+    if ("problem" in sides) {
+      return { problem: sides.problem };
+    }
+    if (sides.b !== CURRENT_VERSION) {
+      return { a: sides.a, b: sides.b };
+    }
+    if (!this.fightLineController) {
+      return undefined;
+    }
+    const data = JSON.parse(this.fightLineController.createSerializer().serializeFight(undefined).data);
+    return { a: sides.a, b: { name: this.translate.instant(marker("versions.current")), data } };
+  }
+
+  /** Reads the pulls of the link (from the cache when the plan's page read them), and builds the table again with them. */
+  private loadReportStats(code: string, fights: number[]): void {
+    this.gameService.dataService
+      .getPullsForStats(code, fights, () => {})
+      .then((pulls) => {
+        const settings = this.settingsService.load();
+        this.reportStats = { code, pulls, onTimeMs: onTimeWindowMs(settings.main?.pullOnTimeSeconds) };
+        if (this.tpl) {
+          this.loadTable();
+        }
+      })
+      .catch((error) => {
+        console.error(error);
+        this.notification.showUnableToImport();
+      });
+  }
+
   private subscribeToDispatcher(
     dispatcher: S.DispatcherService<DispatcherPayloads>
   ) {
@@ -590,6 +710,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
     });
 
     dispatcher.on("removeJob").subscribe((id) => this.removeJob(id));
+    dispatcher.on("openCheatSheet").subscribe((jobId) => this.openCheatSheet(jobId));
 
     handleBossTemplates(dispatcher, this.importHost);
   }
@@ -682,6 +803,9 @@ export class TableViewComponent implements OnInit, OnDestroy {
         return this.openLoad();
       case "save":
         return this.save();
+      case "versions":
+        this.versionPanel.open();
+        return;
       case "copyLink":
         if (this.fightId) {
           confirmPrivateShare(this.fightLineController.fromPrivateReport, this.fightId, this.dialogService).then(ok => {
@@ -716,6 +840,11 @@ export class TableViewComponent implements OnInit, OnDestroy {
       case "fflogsBossAttacks":
         return this.importBossAttacksFromFFLogs();
     }
+  }
+
+  /** The cheat sheet of a player, from the side panel of the job: in a tab of its own, as on the plan. */
+  private openCheatSheet(jobId: string): void {
+    window.open(this.router.serializeUrl(cheatSheetUrl(this.router, this.fightId, jobId)), "_blank");
   }
 
   // the link the router last went to may be this one: a new plan is made again all the same
@@ -1004,8 +1133,15 @@ export class TableViewComponent implements OnInit, OnDestroy {
     ].filter(Boolean);
   }
 
-  /** Sets what an option starts with, and the ticks of a list of tags to match. */
+  /**
+   * Sets what an option starts with, and the ticks of a list of tags to match. A choice that
+   * is not in its list (a player who left the party) is not taken: the option keeps its default.
+   */
   private setInitialValue(opts: ExportModels.ITableOptionsSetting, value: any) {
+    if (!acceptsValue(opts, value)) {
+      opts.initialValue = undefined;
+      return;
+    }
     opts.initialValue = value;
     if (opts.kind === ExportModels.TableOptionSettingType.Tags) {
       opts.options.items.forEach((opt) => {
@@ -1091,15 +1227,9 @@ export class TableViewComponent implements OnInit, OnDestroy {
       this.lvl = lvl;
     }
 
-    const context = {
-      presenter: this.visStorage.presenter,
-      jobRegistry: this.gameService.jobRegistry,
-      options: this.currentOptions,
-      holders: this.visStorage.holders,
-      translate: (key, params) => this.translate.instant(key, params),
-      pull: this.pull,
-    } as ExportTemplateContext;
+    const context = this.tableContext();
     this.set = this.tpl.buildTable(context);
+    this.emptyText = this.tpl.getEmptyText(context);
     const pinned = this.set.columns.some((c) => c.sticky);
     this.scrollX = pinned ? tableWidth(this.set.columns) : null;
     // ng-zorro takes a width per header cell of the first row, whatever it spans:
@@ -1116,6 +1246,21 @@ export class TableViewComponent implements OnInit, OnDestroy {
     }
 
     this.filterChange(null, null);
+  }
+
+  /** What the template builds the table from: the plan, the options, the pull of the link. */
+  private tableContext(): ExportTemplateContext {
+    return {
+      presenter: this.visStorage.presenter,
+      jobRegistry: this.gameService.jobRegistry,
+      options: this.currentOptions,
+      holders: this.visStorage.holders,
+      translate: (key, params) => this.translate.instant(key, params),
+      pull: this.pull,
+      reportStats: this.reportStats,
+      versionDiff: this.versionDiffInput(),
+      fightName: this.fightLineController?.data.fight?.name,
+    };
   }
 
   private readCellOptions() {
@@ -1354,12 +1499,21 @@ export class TableViewComponent implements OnInit, OnDestroy {
   // ---------------------------------------------------------------------------
   // picture of the table
 
-  /** The title starts as the name of the plan; what is typed is kept for the next picture. */
+  /**
+   * The title starts as the table gives it (the player and the plan, for a cheat sheet), else
+   * as the name of the plan; what is typed is kept for the next picture. Until something is
+   * typed, the title follows the table: another player chosen, another title offered.
+   */
   imageOpenChange(open: boolean): void {
     this.imageOpen = open;
-    if (open && !this.imageTitled) {
-      this.imageTitled = true;
-      this.image = { ...this.image, title: this.fightLineController?.data.fight?.name || "" };
+    if (!open) {
+      return;
+    }
+    const offer =
+      ((this.tpl && this.tpl.imageTitle(this.tableContext())) ?? this.fightLineController?.data.fight?.name) || "";
+    if (this.offeredTitle === undefined || this.image.title === this.offeredTitle) {
+      this.offeredTitle = offer;
+      this.image = { ...this.image, title: offer };
     }
   }
 
@@ -1690,21 +1844,5 @@ export class TableViewComponent implements OnInit, OnDestroy {
 
   langChanged() {
     this.loadTable();
-  }
-}
-
-function parseOptions(
-  type: ExportModels.TableOptionSettingType,
-  p: string
-): any {
-  switch (type) {
-    case ExportModels.TableOptionSettingType.Boolean:
-      return p === "true";
-    case ExportModels.TableOptionSettingType.NumberRange:
-      return +p;
-    case ExportModels.TableOptionSettingType.Tags:
-      return p.split(",");
-    case ExportModels.TableOptionSettingType.LimitedNumberRange:
-      return p.split(",").map((x) => +x);
   }
 }

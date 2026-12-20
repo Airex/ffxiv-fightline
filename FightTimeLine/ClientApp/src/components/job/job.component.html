@@ -8,6 +8,14 @@
   </div>
 </div>
 
+<!-- on the plan and in a table alike: the cheat sheet is read, not edited -->
+<div class="sp-line">
+  <span class="sp-hint">{{ "component.job.cheatSheetHint" | translate }}</span>
+  <button nz-button nzSize="small" (click)="openCheatSheet()">
+    <span nz-icon nzType="profile"></span><span>{{ "component.job.cheatSheet" | translate }}</span>
+  </button>
+</div>
+
 @if (editable) {
   <label class="sp-line">
     <span>

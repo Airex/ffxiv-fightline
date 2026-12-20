@@ -589,6 +589,8 @@ export interface IView {
   showDowntimesInPartyArea: boolean;
   verticalBossAttacks: boolean;
   compactView: boolean;
+  /** The party's rows start right under the boss row; the empty space goes to the bottom. */
+  partyAtTop: boolean;
   highlightLoaded: boolean;
   showAbilityAvailablity: boolean;
   colorfulDurations: boolean;
@@ -607,6 +609,18 @@ export interface IView {
    * comparison; opening one turns it on for that tab only.
    */
   pullComparison: boolean;
+  /**
+   * Marks of the report statistics (every pull of a report against the plan): on the ability rows
+   * how often each planned use was not on time, on the boss row where players die. Draws nothing
+   * without statistics; opening them turns it on for that tab only.
+   */
+  reportStats: boolean;
+  /**
+   * Marks of a version of the plan compared with the plan as it is: on the ability rows where a
+   * use was in the version, was added or removed, on the boss row the same for attacks. Draws
+   * nothing without a comparison; starting one turns it on for that tab only.
+   */
+  versionDiff: boolean;
   /** A row under the boss attacks: the mitigation every player has over time, and each attack as a spike. */
   mitigationCurve: boolean;
   /**
@@ -625,6 +639,7 @@ export const defaultView: () => IView = () => ({
   showDowntimesInPartyArea: false,
   verticalBossAttacks: false,
   compactView: false,
+  partyAtTop: false,
   highlightLoaded: false,
   showAbilityAvailablity: false,
   colorfulDurations: false,
@@ -635,6 +650,8 @@ export const defaultView: () => IView = () => ({
   lethalAttacks: true,
   attackColorBy: "damageType",
   pullComparison: false,
+  reportStats: false,
+  versionDiff: false,
   mitigationCurve: false,
   attackChips: false,
 });

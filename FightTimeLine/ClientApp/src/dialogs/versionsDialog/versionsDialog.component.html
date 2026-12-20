@@ -1,0 +1,105 @@
+<div class="versions">
+  <header class="hero">
+    <span class="hero-icon"><i nz-icon nzType="history" aria-hidden="true"></i></span>
+    <div class="hero-text">
+      <h3 class="hero-title">{{ "versions.dialog.title" | translate }}</h3>
+      <p class="hero-sub">{{ data.planName }}</p>
+    </div>
+  </header>
+
+  <div class="field">
+    <label class="label" for="version-name">{{ "versions.dialog.name" | translate }}</label>
+    <div class="save-row">
+      <input nz-input id="version-name" autocomplete="off" [maxlength]="maxLength" [disabled]="!isOwner || saving"
+        [placeholder]="'versions.dialog.namePlaceholder' | translate"
+        [(ngModel)]="name" (keydown.enter)="onEnter($event) && save()"
+        [nzStatus]="submitted && problem ? 'error' : ''" [attr.aria-invalid]="submitted && !!problem"
+        aria-describedby="version-name-note" />
+      <button nz-button nzType="primary" type="button" [disabled]="!isOwner" [nzLoading]="saving && !renaming" (click)="save()">
+        <i nz-icon nzType="save" aria-hidden="true"></i>
+        <span>{{ "versions.dialog.save" | translate }}</span>
+      </button>
+    </div>
+    <p class="note" id="version-name-note" aria-live="polite">
+      @if (ownerHint) {
+        {{ ownerHint | translate }}
+      } @else if (submitted && problem) {
+        <span class="error">{{ "versions.dialog.error." + problem | translate: { max: maxLength } }}</span>
+      } @else {
+        {{ "versions.dialog.nameHint" | translate }}
+      }
+    </p>
+  </div>
+
+  @if (errorKey) {
+    <nz-alert nzType="error" nzShowIcon role="alert" [nzMessage]="errorKey | translate: { max: maxLength }"></nz-alert>
+  }
+
+  <section class="list" [attr.aria-busy]="loading" [attr.aria-label]="'versions.dialog.list' | translate">
+    @if (loading) {
+      <p class="empty">{{ "system.loading" | translate }}</p>
+    } @else if (loadFailed) {
+      <p class="empty">
+        {{ "versions.dialog.loadFailed" | translate }}
+        <button nz-button nzType="link" type="button" (click)="load()">{{ "versions.dialog.retry" | translate }}</button>
+      </p>
+    } @else if (!versions.length) {
+      <p class="empty">{{ "versions.dialog.empty" | translate }}</p>
+    } @else {
+      <ul>
+        @for (v of versions; track v.id) {
+          <li class="version" [class.automatic]="v.automatic">
+            <label nz-checkbox class="pick" [ngModel]="picked.has(v.id)" (ngModelChange)="togglePick(v, $event)"
+              [nzDisabled]="!picked.has(v.id) && picked.size >= 2" [attr.aria-label]="'versions.dialog.pick' | translate: { name: v.name }"></label>
+            <div class="what">
+              @if (renaming === v.id) {
+                <input nz-input id="version-rename" nzSize="small" autocomplete="off" [maxlength]="maxLength" [disabled]="saving"
+                  [(ngModel)]="newName" (keydown.enter)="onEnter($event) && rename(v)" (keydown.escape)="cancelRename()" />
+              } @else {
+                <span class="name" [title]="v.name">{{ v.name }}</span>
+              }
+              <span class="meta">
+                {{ v.createDate | date: "mediumDate" }}, {{ v.createDate | date: "shortTime" }}
+                @if (v.automatic) {
+                  · <span class="tag" [title]="'versions.dialog.automaticHint' | translate">{{ "versions.dialog.automatic" | translate }}</span>
+                }
+              </span>
+            </div>
+            <div class="acts">
+              @if (renaming === v.id) {
+                <button nz-button nzSize="small" type="button" [nzLoading]="saving" (click)="rename(v)">{{ "dialog.save" | translate }}</button>
+                <button nz-button nzSize="small" type="button" [disabled]="saving" (click)="cancelRename()">{{ "dialog.cancel" | translate }}</button>
+              } @else {
+                <button nz-button nzSize="small" type="button" (click)="compare(v)" [nz-tooltip]="'versions.dialog.compareHint' | translate">
+                  <i nz-icon nzType="diff" aria-hidden="true"></i><span>{{ "versions.dialog.compare" | translate }}</span>
+                </button>
+                @if (isOwner) {
+                  <button nz-button nzSize="small" type="button" [disabled]="saving" (click)="restore(v)" [nz-tooltip]="'versions.dialog.restoreHint' | translate">
+                    <i nz-icon nzType="rollback" aria-hidden="true"></i><span>{{ "versions.dialog.restore" | translate }}</span>
+                  </button>
+                  <button nz-button nzSize="small" nzType="text" type="button" [disabled]="saving" (click)="startRename(v)"
+                    [attr.aria-label]="'versions.dialog.rename' | translate" [nz-tooltip]="'versions.dialog.rename' | translate">
+                    <i nz-icon nzType="edit" aria-hidden="true"></i>
+                  </button>
+                  <button nz-button nzSize="small" nzType="text" nzDanger type="button" [disabled]="saving" (click)="remove(v)"
+                    [attr.aria-label]="'versions.dialog.delete' | translate" [nz-tooltip]="'versions.dialog.delete' | translate">
+                    <i nz-icon nzType="delete" aria-hidden="true"></i>
+                  </button>
+                }
+              }
+            </div>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+
+  <div *nzModalFooter class="footer">
+    <span class="pick-hint">{{ "versions.dialog.pickHint" | translate }}</span>
+    <button nz-button type="button" [disabled]="!canCompareTwo" (click)="compareTwo()">
+      <i nz-icon nzType="table" aria-hidden="true"></i>
+      <span>{{ "versions.dialog.compareTwo" | translate }}</span>
+    </button>
+    <button nz-button type="button" [disabled]="saving" (click)="close()">{{ "versions.dialog.close" | translate }}</button>
+  </div>
+</div>

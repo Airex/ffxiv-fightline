@@ -18,6 +18,15 @@ You can see this in the browser's address bar, which changes to the plan's link 
 
 To sign in or create an account, click **Sign in** at the top right. Once you create an account you are signed in with it.
 
+## Named versions
+
+**Menu → Versions** keeps the plan as it is under a name, so that you can see later what changed or go back to it. Versions are kept for a saved plan. Only its owner, signed in, makes, renames, deletes and restores them; anyone who can open the plan sees them and can compare them.
+
+- Type a name and click **Save version**. A plan keeps up to 50 named versions.
+- **Compare** shows a version against the plan as it is now. A bar under the timeline says how many uses were moved, added and removed, and how many attack changes and other changes there are, and **View → Version Differences** marks them on the timeline. **Open list** opens every difference as a table. To compare two versions with each other, tick both and click **Compare the two**.
+- **Restore** puts the version in place of the plan, for everyone who has it open. The plan as it was is kept first as an *automatic* version named *Before restoring …* (the last 10 are kept), and **Undo** brings it back. View, Filter and folded rows stay as they are.
+- A plan's versions are deleted with the plan, and with your account.
+
 ## Sharing a plan
 
 **Menu → Copy link** puts the plan's link on the clipboard: send it to your group. In a table it copies the link of that table. You can also copy the link from the address bar.

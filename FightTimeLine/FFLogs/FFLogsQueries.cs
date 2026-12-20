@@ -44,11 +44,11 @@ namespace FightTimeLine.FFLogs
 
           /// <summary>One page of a fight's events; the page asks for the next from nextPageTimestamp.</summary>
           public const string Events = """
-               query ($code: String!, $fight: Int!, $start: Float, $end: Float, $filter: String,
+               query ($code: String!, $fights: [Int]!, $start: Float, $end: Float, $filter: String,
                       $translate: Boolean, $hostility: HostilityType, $resources: Boolean) {
                  reportData {
                    report(code: $code) {
-                     events(fightIDs: [$fight], startTime: $start, endTime: $end, filterExpression: $filter,
+                     events(fightIDs: $fights, startTime: $start, endTime: $end, filterExpression: $filter,
                             translate: $translate, hostilityType: $hostility,
                             includeResources: $resources, limit: 10000) {
                        data nextPageTimestamp

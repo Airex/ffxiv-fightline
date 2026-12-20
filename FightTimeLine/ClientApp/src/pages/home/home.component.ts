@@ -78,6 +78,7 @@ export class HomeComponent implements OnInit, OnDestroy {
     { name: "mitWithAbilities", label: "tables.mitWithAbilities" },
     { name: "damageTaken", label: "tables.damageTaken" },
     { name: "cooldownUse", label: "tables.cooldownUse" },
+    { name: "cheatSheet", label: "tables.cheatSheet" },
   ];
   readonly ActivitySource = ActivitySource;
 

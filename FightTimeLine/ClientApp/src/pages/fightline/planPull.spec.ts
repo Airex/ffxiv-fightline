@@ -1,6 +1,7 @@
 import { createController, createHolders } from "../../tests/testFunctions";
 import { PresenterManager } from "../../core/PresentationManager";
 import { PullData } from "../../core/PullComparison";
+import { PullSummary } from "../../core/ReportStats";
 import { LocalStorageService } from "../../services";
 import { PullPanel, PullPanelHost } from "./planPull";
 
@@ -25,6 +26,7 @@ function setUp(saved: { pullOnTimeSeconds?: number } = {}) {
     fflogsCode: () => null,
     fightId: () => "f1",
     openTable: jest.fn(),
+    openStatsTable: jest.fn(),
   } satisfies PullPanelHost;
   // the comparison itself is worked out in core (PullComparison.spec): here only what the panel asks for
   let compared: PullData | undefined;
@@ -79,5 +81,94 @@ describe("PullPanel", () => {
     plan.controller.overlays.pullResult = { unmatchedJobs: ["pld", "whm", "gone"] } as any;
 
     expect(plan.panel.unmatchedJobs).toEqual(["Tanky", plan.holders.jobs.get("whm").translated, "gone"]);
+  });
+
+  describe("the report statistics", () => {
+    const pulls = [
+      { code: "abc", fight: 3, name: "Boss", players: [], casts: [], kill: false, durationMs: 60000, deaths: [] },
+      { code: "abc", fight: 5, name: "Boss", players: [], casts: [], kill: true, durationMs: 90000, deaths: [] },
+    ] as PullSummary[];
+
+    it("sums up the pulls with the user's window and shows the marks without changing the plan's view", () => {
+      const plan = setUp({ pullOnTimeSeconds: 4 });
+      const keptView = plan.presenter.view.reportStats;
+
+      plan.panel.openStats("abc", pulls);
+
+      expect(plan.controller.overlays.statsReport).toEqual(expect.objectContaining({ code: "abc", pulls, onTimeMs: 4000 }));
+      expect(plan.controller.overlays.reportStatsResult).toEqual(expect.objectContaining({ pulls: 2, kills: 1 }));
+      expect(plan.presenter.view.reportStats).toBe(true);
+      plan.panel.closeStats();
+      expect(plan.controller.overlays.statsReport).toBeUndefined();
+      expect(plan.presenter.view.reportStats).toBe(keptView);
+    });
+
+    it("closes the pull comparison when the statistics open, and the other way round", () => {
+      const plan = setUp();
+      plan.panel.open(pull);
+
+      plan.panel.openStats("abc", pulls);
+      expect(plan.setComparison).toHaveBeenLastCalledWith(undefined);
+      expect(plan.presenter.view.pullComparison).toBe(false);
+      expect(plan.presenter.view.reportStats).toBe(true);
+
+      plan.panel.open(pull);
+      expect(plan.controller.overlays.statsReport).toBeUndefined();
+      expect(plan.presenter.view.reportStats).toBe(false);
+      expect(plan.presenter.view.pullComparison).toBe(true);
+    });
+
+    it("closes a comparison with a version when the pull comparison or the statistics open", () => {
+      const plan = setUp();
+      const closeVersionComparison = jest.fn();
+      const panel = new PullPanel({ ...plan.host, closeVersionComparison });
+
+      panel.open(pull);
+      expect(closeVersionComparison).toHaveBeenCalledTimes(1);
+      panel.openStats("abc", pulls);
+      expect(closeVersionComparison).toHaveBeenCalledTimes(2);
+    });
+
+    it("sums up again with a new window", () => {
+      const plan = setUp();
+      plan.panel.openStats("abc", pulls);
+
+      plan.panel.setWindow(9);
+
+      expect(plan.settings().main.pullOnTimeSeconds).toBe(9);
+      expect(plan.controller.overlays.statsReport.onTimeMs).toBe(9000);
+      expect(plan.setComparison).not.toHaveBeenCalled();
+    });
+
+    it("opens the table of the statistics with the report and its pulls in the link", () => {
+      const plan = setUp();
+      plan.panel.openStatsTable();
+      expect(plan.host.openStatsTable).not.toHaveBeenCalled();
+
+      plan.panel.openStats("abc", pulls);
+      plan.panel.openStatsTable();
+      expect(plan.host.openStatsTable).toHaveBeenCalledWith("f1", { report: "abc", pulls: "3,5" });
+    });
+
+    it("asks for the pulls, reads them and opens the statistics", async () => {
+      const plan = setUp();
+      const getPullsForStats = jest.fn(async (_code: string, _ids: number[], progress: (p: number) => void) => {
+        progress(0.5);
+        return pulls;
+      });
+      Object.assign(plan.host.dialogService, {
+        openReportStatsPulls: jest.fn(async () => ({ reportId: "abc", fightIds: [3, 5] })),
+        executeWithLoading: (_: string, run: (ref: { close: () => void }) => void) => run({ close: jest.fn() }),
+      });
+      Object.assign(plan.host.gameService, { dataService: { getPullsForStats } });
+
+      plan.panel.reportStatsFromFFLogs();
+      await new Promise((resolve) => setTimeout(resolve));
+
+      expect(getPullsForStats).toHaveBeenCalledWith("abc", [3, 5], expect.any(Function));
+      expect(plan.host.progress.set).toHaveBeenCalledWith(50);
+      expect(plan.controller.overlays.statsReport?.pulls).toBe(pulls);
+      expect(plan.host.progress.complete).toHaveBeenCalled();
+    });
   });
 });

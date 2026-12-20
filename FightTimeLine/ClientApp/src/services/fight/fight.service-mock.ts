@@ -12,9 +12,12 @@ import {
 import { ISyncPage, ISyncReceipt } from "../../core/Collab/FightSyncSession";
 import { IAttackCatalog, IAttackCatalogSummary } from "../../core/AttackCatalogs";
 import { IFightService } from "./fight.service-interface";
+import { IPlanVersion, IPlanVersionData } from "../../core/PlanVersions";
 
 /** Where the mock keeps the catalogs made on this device. */
 const CATALOGS_KEY = "catalogs_mock";
+/** Where the mock keeps the versions of plans made on this device. */
+const VERSIONS_KEY = "versions_mock";
 /** The user of the mock sign-in. */
 const MOCK_USER = "Dummy";
 
@@ -430,5 +433,77 @@ export class FightsMockService implements IFightService {
 
   removeFights(_: any[]): Observable<any> {
     return of(null);
+  }
+
+  private storedVersions(): (IPlanVersionData & { fight: string })[] {
+    try {
+      const stored = JSON.parse(localStorage.getItem(VERSIONS_KEY) || "[]");
+      return Array.isArray(stored) ? stored : [];
+    } catch {
+      return [];
+    }
+  }
+
+  private keepVersions(versions: (IPlanVersionData & { fight: string })[]): void {
+    localStorage.setItem(VERSIONS_KEY, JSON.stringify(versions));
+  }
+
+  private static summary(v: IPlanVersionData): IPlanVersion {
+    return { id: v.id, name: v.name, automatic: v.automatic, createDate: v.createDate, userName: v.userName };
+  }
+
+  getVersions(fight: string): Observable<IPlanVersion[]> {
+    const listed = this.storedVersions()
+      .filter((v) => v.fight === fight)
+      .sort((a, b) => b.createDate.localeCompare(a.createDate))
+      .map(FightsMockService.summary);
+    return of(listed).pipe(delay(150));
+  }
+
+  getVersion(fight: string, version: string): Observable<IPlanVersionData> {
+    const found = this.storedVersions().find((v) => v.fight === fight && v.id === version);
+    return found ? of(found).pipe(delay(150)) : throwError(() => ({ status: 404 }));
+  }
+
+  createVersion(fight: string, name: string, data: string, automatic: boolean): Observable<IPlanVersion> {
+    // like the server: the oldest automatic ones go, so that there are 10 with the new one
+    let all = this.storedVersions();
+    if (automatic) {
+      const old = all.filter((v) => v.fight === fight && v.automatic).sort((a, b) => a.createDate.localeCompare(b.createDate));
+      const over = old.length - 9;
+      if (over > 0) {
+        const gone = new Set(old.slice(0, over).map((v) => v.id));
+        all = all.filter((v) => !gone.has(v.id));
+      }
+    } else if (all.filter((v) => v.fight === fight && !v.automatic).length >= 50) {
+      return throwError(() => ({ status: 409, error: { problem: "tooManyVersions" } }));
+    }
+    const made = {
+      fight,
+      id: "v" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      name: name.trim(),
+      automatic,
+      createDate: new Date().toISOString(),
+      userName: MOCK_USER,
+      data,
+    };
+    this.keepVersions([...all, made]);
+    return of(FightsMockService.summary(made)).pipe(delay(150));
+  }
+
+  renameVersion(fight: string, version: string, name: string): Observable<IPlanVersion> {
+    const all = this.storedVersions();
+    const found = all.find((v) => v.fight === fight && v.id === version);
+    if (!found) {
+      return throwError(() => ({ status: 404 }));
+    }
+    found.name = name.trim();
+    this.keepVersions(all);
+    return of(FightsMockService.summary(found)).pipe(delay(150));
+  }
+
+  removeVersion(fight: string, version: string): Observable<void> {
+    this.keepVersions(this.storedVersions().filter((v) => !(v.fight === fight && v.id === version)));
+    return of(undefined).pipe(delay(150));
   }
 }

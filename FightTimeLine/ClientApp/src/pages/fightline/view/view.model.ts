@@ -40,6 +40,11 @@ export const VIEW_GROUPS: readonly ViewGroup[] = [
         hintKey: marker("fightline.toolbar.view.hint.compactView")
       },
       {
+        key: "partyAtTop",
+        labelKey: marker("view.partyAtTop"),
+        hintKey: marker("fightline.toolbar.view.hint.partyAtTop")
+      },
+      {
         key: "verticalBossAttacks",
         labelKey: marker("view.verticalBossAttacks"),
         hintKey: marker("fightline.toolbar.view.hint.verticalBossAttacks")
@@ -126,6 +131,16 @@ export const VIEW_GROUPS: readonly ViewGroup[] = [
         key: "pullComparison",
         labelKey: marker("view.pullComparison"),
         hintKey: marker("fightline.toolbar.view.hint.pullComparison")
+      },
+      {
+        key: "reportStats",
+        labelKey: marker("view.reportStats"),
+        hintKey: marker("fightline.toolbar.view.hint.reportStats")
+      },
+      {
+        key: "versionDiff",
+        labelKey: marker("view.versionDiff"),
+        hintKey: marker("fightline.toolbar.view.hint.versionDiff")
       },
     ]
   },

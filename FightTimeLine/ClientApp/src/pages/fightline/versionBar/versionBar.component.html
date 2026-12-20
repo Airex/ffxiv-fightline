@@ -1,0 +1,50 @@
+@if (version && counts) {
+  <section class="pull-bar" role="region" [attr.aria-label]="'versions.bar.title' | translate">
+    <div class="line">
+      <span nz-icon nzType="history" class="lead" aria-hidden="true"></span>
+      <span class="name" [title]="version.name">
+        {{ "versions.bar.title" | translate }}: <b>{{ version.name }}</b>
+        · {{ version.createDate | date: "mediumDate" }}, {{ version.createDate | date: "shortTime" }}
+      </span>
+      <span class="counts">
+        <span class="count moved" [class.zero]="!counts.usesMoved" [title]="'versions.bar.movedHint' | translate">
+          <span class="dot" aria-hidden="true"></span>
+          {{ "versions.bar.moved" | translate }}: <b>{{ counts.usesMoved }}</b>
+        </span>
+        <span class="count added" [class.zero]="!counts.usesAdded" [title]="'versions.bar.addedHint' | translate">
+          <span class="dot" aria-hidden="true"></span>
+          {{ "versions.bar.added" | translate }}: <b>{{ counts.usesAdded }}</b>
+        </span>
+        <span class="count removed" [class.zero]="!counts.usesRemoved" [title]="'versions.bar.removedHint' | translate">
+          <span class="dot" aria-hidden="true"></span>
+          {{ "versions.bar.removed" | translate }}: <b>{{ counts.usesRemoved }}</b>
+        </span>
+        <span class="count attacks" [class.zero]="!counts.attacks" [title]="'versions.bar.attacksHint' | translate">
+          {{ "versions.bar.attacks" | translate }}: <b>{{ counts.attacks }}</b>
+        </span>
+        <span class="count other" [class.zero]="!counts.other" [title]="'versions.bar.otherHint' | translate">
+          {{ "versions.bar.other" | translate }}: <b>{{ counts.other }}</b>
+        </span>
+      </span>
+      <button
+        type="button"
+        class="act"
+        [disabled]="tableDisabled"
+        [title]="(tableDisabled ? 'pullComparison.bar.tableUnsaved' : 'versions.bar.listHint') | translate"
+        (click)="openTable.emit()"
+      >
+        <span nz-icon nzType="table" aria-hidden="true"></span>
+        {{ "versions.bar.list" | translate }}
+      </button>
+      <button
+        type="button"
+        class="act close"
+        [title]="'versions.bar.closeHint' | translate"
+        [attr.aria-label]="'pullComparison.bar.close' | translate"
+        (click)="closed.emit()"
+      >
+        <span nz-icon nzType="close" aria-hidden="true"></span>
+      </button>
+    </div>
+  </section>
+}

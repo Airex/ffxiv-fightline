@@ -5,7 +5,7 @@ import { IFightSaveDialogData, fightForSave } from "../dialogs/fightSaveDialog/f
 import type { IHelpDialogData } from "../dialogs/helpDialog/helpDialog.component";
 import type { LoginDialogResult } from "../dialogs/loginDialog/loginDialog.component";
 import type { RegisterDialogResult } from "../dialogs/registerDialog/register.model";
-import type { FFLogsImportData, FFLogsImportResult } from "../dialogs/ffLogsImportDialog/ffLogsImportDialog.component";
+import type { FFLogsImportData, FFLogsImportResult, FFLogsPullsResult } from "../dialogs/ffLogsImportDialog/ffLogsImportDialog.component";
 import type { RotationImportResult } from "../dialogs/rotationImportDialog/rotationImportDialog.component";
 import type { RotationImageData } from "../dialogs/rotationImageDialog/rotationImageDialog.component";
 import type { BossTemplatesData } from "../dialogs/bossTemplatesDialog/bossTemplatesDialog.component";
@@ -19,6 +19,7 @@ import type { AutoPlanDialogData } from "../dialogs/autoPlanDialog/autoPlan.mode
 import type { AttackCatalogsData } from "../dialogs/attackCatalogsDialog/attackCatalogs.model";
 import type { RepeatAttacksData, RepeatAttacksResult } from "../dialogs/repeatAttacksDialog/repeatAttacks.model";
 import type { AttackSequenceData, AttackSequenceResult, SequenceDefinition } from "../dialogs/attackSequenceDialog/attackSequence.model";
+import type { VersionsDialogData, VersionsDialogResult } from "../dialogs/versionsDialog/versions.model";
 import type { IChangeNote } from "./changeNotes.service";
 import type { TableTemplate } from "../pages/fightline/menu/menu.model";
 import type { IGoogleRegisterDialogData } from "../dialogs/googleRegisterDialog/googleRegisterDialog.component";
@@ -63,6 +64,7 @@ const dialogs = {
   rotationImport: () => import("../dialogs/rotationImportDialog/rotationImportDialog.component").then((m) => m.RotationImportDialogComponent),
   settings: () => import("../dialogs/settingsDialog/settingsDialog.component").then((m) => m.SettingsDialogComponent),
   tableView: () => import("../dialogs/tableViewDialog/tableViewDialog.component").then((m) => m.TableViewDialogComponent),
+  versions: () => import("../dialogs/versionsDialog/versionsDialog.component").then((m) => m.VersionsDialogComponent),
   whatsNew: () => import("../dialogs/whatsNewDialog/whatsNewDialog.component").then((m) => m.WhatsNewDialogComponent),
 };
 
@@ -339,6 +341,18 @@ export class DialogService {
   }
 
   /**
+   * Several pulls of one boss of a report, for the report statistics: the import dialog, where a
+   * pull picked checks every pull of its boss. Resolves to the pulls checked, or undefined.
+   */
+  openReportStatsPulls(code: string = null): Promise<FFLogsPullsResult | undefined> {
+    return this.result<FFLogsImportData, FFLogsPullsResult>(dialogs.ffLogsImport, {
+      nzTitle: this.translate.instant(marker("dialog.fflogsImport.statsTitle")),
+      nzWidth: "min(720px, 94vw)",
+      nzData: { code, multiple: true },
+    });
+  }
+
+  /**
    * Imports a rotation from a player's casts in an FFLogs pull. Resolves to the rotation made of
    * them, or undefined when the dialog was closed.
    */
@@ -524,6 +538,17 @@ export class DialogService {
       nzTitle: null,
       nzWidth: 480,
       // the dialog selects the name itself
+      nzAutofocus: null,
+      nzData: data,
+    });
+  }
+
+  /** The named versions of the plan; resolves to what the page is to do with one, or nothing. */
+  openVersions(data: VersionsDialogData): Promise<VersionsDialogResult | undefined> {
+    return this.result<VersionsDialogData, VersionsDialogResult>(dialogs.versions, {
+      nzTitle: null,
+      nzWidth: 640,
+      // the dialog focuses the name itself, for the owner only
       nzAutofocus: null,
       nzData: data,
     });

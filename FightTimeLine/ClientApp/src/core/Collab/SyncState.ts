@@ -77,6 +77,18 @@ export function bossInfo(boss: IBoss | null | undefined): IBoss | null {
   } as IBoss;
 }
 
+/**
+ * The ids of the plan's jobs, top to bottom. Not part of the state: each client keeps its own
+ * order, and only a command that sets it (setJobOrder, as a restore and its undo) changes theirs.
+ */
+export function jobOrder(holders: Holders): string[] {
+  return holders.jobs
+    .getAll()
+    .slice()
+    .sort((a, b) => a.index - b.index)
+    .map((j) => j.id);
+}
+
 export function captureSyncState(holders: Holders, boss?: IBoss | null): ISyncState {
   const state: ISyncState = {
     jobs: new Map(),

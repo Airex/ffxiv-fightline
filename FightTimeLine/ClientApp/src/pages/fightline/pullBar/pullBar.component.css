@@ -27,7 +27,9 @@
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14);
   color: var(--pb-ink);
   font-size: 13px;
-  padding: 6px 8px 6px 12px;
+  /* room on the right for the close button, which stays in the corner when the line wraps */
+  padding: 6px 40px 6px 12px;
+  position: relative;
 }
 
 .line {
@@ -128,6 +130,9 @@
 .act.close {
   border-color: transparent;
   padding: 2px 6px;
+  position: absolute;
+  right: 6px;
+  top: 6px;
 }
 
 .act:focus-visible,
