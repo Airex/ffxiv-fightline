@@ -19,4 +19,4 @@ Changes to the calculation that draw nothing new (shields used up across hits, f
 
 ## Ability data
 
-Check every number against the official job guides (https://na.finalfantasyxiv.com/jobguide/) for the current patch before changing it, and give the source in the ability's `source` or `note` field where it helps.
+Check every number against the official job guides (https://na.finalfantasyxiv.com/jobguide/) for the current patch before changing it, and give the source in the ability's `source` or `note` field where it helps. After a patch, `npm run jobs:check` (`tools/job-guide-check`) lists where our data differs from the guides; it changes nothing, and each finding is still checked by hand.

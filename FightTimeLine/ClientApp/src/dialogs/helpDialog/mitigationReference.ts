@@ -52,6 +52,14 @@ const WHO_KEYS = {
   party: marker("help.reference.target.party"),
 };
 
+/**
+ * Whether the reference lists an ability: learnt by the reference level and not lost by then.
+ * tools/job-guide-check compares the same abilities with the job guides.
+ */
+export function shownAtReferenceLevel(a: IAbility): boolean {
+  return !(a.levelAcquired > REFERENCE_LEVEL) && !(a.levelRemoved <= REFERENCE_LEVEL);
+}
+
 /** The official job guide of a job, in the help's language where the site has one. */
 export function jobGuideUrl(job: IJob, lang: string): string {
   const site = { de: "de", fr: "fr", ja: "jp" }[lang] || "na";
@@ -68,7 +76,7 @@ function jobReference(job: IJob, lang: string, t: Translate): string {
   const name = job.fullNameTranslation?.[lang] || job.fullName || job.name;
   const abilities = Object.values(job.abilities)
     // the calculation module is not loaded with the help for this check
-    .filter((a) => !(a.levelAcquired > REFERENCE_LEVEL) && !(a.levelRemoved <= REFERENCE_LEVEL))
+    .filter(shownAtReferenceLevel)
     .sort((a, b) => (a.levelAcquired || 0) - (b.levelAcquired || 0) || a.name.localeCompare(b.name));
   const translated = (a: IAbility | string) => {
     const found = typeof a === "string" ? Object.values(job.abilities).find((x) => x.name === a) : a;

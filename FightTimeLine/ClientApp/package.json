@@ -11,6 +11,7 @@
     "lint": "ng lint",
     "e2e": "ng e2e",
     "fflogs:seed": "node --use-system-ca tools/fflogs-seed/run.mjs",
+    "jobs:check": "node --use-system-ca tools/job-guide-check/run.mjs",
     "rotation:data": "node --use-system-ca tools/rotation-data/run.mjs",
     "rotation:lookup": "node --use-system-ca tools/rotation-data/lookup.mjs",
     "rotation:live": "node --use-system-ca tools/rotation-live/run.mjs",
