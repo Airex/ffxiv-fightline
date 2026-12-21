@@ -15,7 +15,7 @@ import { formatPlanLength, isPlaceholderName } from "../../core/PlanSummary";
 import { localeFor } from "../../helpers/locale";
 import {
   FFLogsReference, PlanTitle, RecencyGroup, activityBoss, activitySearchText, activityTitle, groupByRecency,
-  matchesQuery, parseFFLogsInput, planTitle, relativeTime, timeOf,
+  isWinterHoliday, matchesQuery, parseFFLogsInput, planTitle, relativeTime, timeOf,
 } from "./home.utils";
 import { ToolbarComponent } from "../../components/toolbar/toolbar.component";
 import { CustomScrollDirective } from "../../helpers/customScroll.directive";
@@ -64,6 +64,8 @@ export class HomeComponent implements OnInit, OnDestroy {
 
   @ViewChild("search", { static: true }) searchInput: ElementRef<HTMLInputElement>;
   @HostBinding("class.dragging") dragging = false;
+  /** Swaps the home pictures for the winter ones; see isWinterHoliday. */
+  @HostBinding("class.winter") readonly winter = isWinterHoliday(new Date());
 
   readonly lanes = HERO_LANES;
   readonly casts = HERO_CASTS;

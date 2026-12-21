@@ -1,7 +1,7 @@
 import { ActivitySource, IRecentActivity } from "../../services/RecentActivitiesService";
 import {
   activityBoss, activitySearchText, activityTitle, groupByRecency, matchesQuery, parseFFLogsInput, recencyOf, relativeTime,
-  startOfDay,
+  isWinterHoliday, startOfDay,
 } from "./home.utils";
 
 describe("parseFFLogsInput", () => {
@@ -196,5 +196,17 @@ describe("activitySearchText", () => {
     expect(matchesQuery(text, "sch")).toBe(true);
     expect(matchesQuery(text, "boss")).toBe(true);
     expect(matchesQuery(text, "prog")).toBe(true);
+  });
+});
+
+describe("isWinterHoliday", () => {
+  it("is on from 15 December to 10 January and off around it", () => {
+    expect(isWinterHoliday(new Date(2026, 11, 14, 23, 59))).toBe(false);
+    expect(isWinterHoliday(new Date(2026, 11, 15, 0, 0))).toBe(true);
+    expect(isWinterHoliday(new Date(2026, 11, 31))).toBe(true);
+    expect(isWinterHoliday(new Date(2027, 0, 1))).toBe(true);
+    expect(isWinterHoliday(new Date(2027, 0, 10, 23, 59))).toBe(true);
+    expect(isWinterHoliday(new Date(2027, 0, 11))).toBe(false);
+    expect(isWinterHoliday(new Date(2027, 6, 1))).toBe(false);
   });
 });
