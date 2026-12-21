@@ -63,7 +63,9 @@
 }
 
 :host {
-  --home-bg: url("/assets/images/home/home-bg-light.webp");
+  --home-bg-day: url("/assets/images/home/home-bg-light.webp");
+  --home-bg-night: url("/assets/images/home/home-bg-dark.webp");
+  --home-bg: var(--home-bg-day);
   /* heavier on the left, where the headline and the plan list sit; the tower on the right stays clear */
   --home-veil:
     linear-gradient(
@@ -75,8 +77,14 @@
     linear-gradient(to bottom, transparent 40%, color-mix(in srgb, var(--surface-sunk) 55%, transparent));
 }
 
+/* 15 December to 10 January: see isWinterHoliday */
+:host(.winter) {
+  --home-bg-day: url("/assets/images/home/home-bg-light-winter.webp");
+  --home-bg-night: url("/assets/images/home/home-bg-dark-winter.webp");
+}
+
 :host-context(body.dark) {
-  --home-bg: url("/assets/images/home/home-bg-dark.webp");
+  --home-bg: var(--home-bg-night);
   --home-veil: linear-gradient(transparent, transparent);
 }
 

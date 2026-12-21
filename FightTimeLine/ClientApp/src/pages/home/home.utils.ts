@@ -152,3 +152,13 @@ export function relativeTime(timestamp: Date | string | undefined, now: Date, la
   }
   return "";
 }
+
+/**
+ * The home page wears its winter pictures from 15 December to 10 January, by the visitor's clock,
+ * and its usual ones the rest of the year.
+ */
+export function isWinterHoliday(date: Date): boolean {
+  const month = date.getMonth();
+  const day = date.getDate();
+  return (month === 11 && day >= 15) || (month === 0 && day <= 10);
+}
