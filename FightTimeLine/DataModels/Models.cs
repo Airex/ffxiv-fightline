@@ -429,4 +429,38 @@ namespace FightTimeLine.DataModels
           [JsonProperty("error")]
           public string Error { get; set; }
      }
+
+     /// <summary>A message of Send feedback, for the site's Discord channel.</summary>
+     public class FeedbackRequest
+     {
+          /// <summary>What the user wrote.</summary>
+          [JsonProperty("text")]
+          public string Text { get; set; }
+          /// <summary>How to reply, as the user typed it: a Discord name. Optional.</summary>
+          [JsonProperty("contact")]
+          public string Contact { get; set; }
+          /// <summary>The address of the page the message was sent from.</summary>
+          [JsonProperty("page")]
+          public string Page { get; set; }
+          /// <summary>The language of the site the user has on.</summary>
+          [JsonProperty("language")]
+          public string Language { get; set; }
+     }
+
+     /// <summary>Why a message of Send feedback was not sent, for the page to say.</summary>
+     public class FeedbackError
+     {
+          public const string InvalidRequest = "invalidRequest";
+          /// <summary>A call without the X-FTL-Request header: maybe made by another site.</summary>
+          public const string MissingRequestHeader = "missingRequestHeader";
+          /// <summary>The site has no Discord webhook: feedback is off.</summary>
+          public const string NotConfigured = "notConfigured";
+          /// <summary>Too many messages: the site's limit, or Discord's. See Retry-After.</summary>
+          public const string RateLimited = "rateLimited";
+          /// <summary>Discord could not be reached, or refused the message.</summary>
+          public const string Unavailable = "unavailable";
+
+          [JsonProperty("error")]
+          public string Error { get; set; }
+     }
 }

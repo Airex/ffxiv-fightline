@@ -49,9 +49,11 @@
           </span>
         </li>
         <li nz-menu-divider></li>
-        <li nz-menu-item (click)="gotoGithub()">
-          <i nz-icon nzType="github"></i>{{ "component.toolbar.feedback" | translate }}
-        </li>
+        @if (feedbackAvailable) {
+          <li nz-menu-item class="feedback-item" (click)="sendFeedback()">
+            <i nz-icon nzType="message"></i>{{ "component.toolbar.sendFeedback" | translate }}
+          </li>
+        }
         <li nz-menu-item (click)="openPrivacy()">
           <i nz-icon nzType="file-protect"></i>{{ "component.toolbar.privacy" | translate }}
         </li>
@@ -113,9 +115,11 @@
         <li nz-menu-item (click)="showWhatsNewInt()">
           <i nz-icon nzType="gift"></i>{{ "component.toolbar.whatsNew" | translate }}
         </li>
-        <li nz-menu-item (click)="gotoGithub()">
-          <i nz-icon nzType="github"></i>{{ "component.toolbar.feedback" | translate }}
-        </li>
+        @if (feedbackAvailable) {
+          <li nz-menu-item class="feedback-item" (click)="sendFeedback()">
+            <i nz-icon nzType="message"></i>{{ "component.toolbar.sendFeedback" | translate }}
+          </li>
+        }
         <li nz-menu-item (click)="openPrivacy()">
           <i nz-icon nzType="file-protect"></i>{{ "component.toolbar.privacy" | translate }}
         </li>

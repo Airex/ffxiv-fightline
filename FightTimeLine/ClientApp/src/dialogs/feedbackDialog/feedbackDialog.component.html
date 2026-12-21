@@ -1,0 +1,36 @@
+<div class="feedback">
+  <form (ngSubmit)="onSend()">
+    <label class="feedback-label" for="feedback-text">{{ "dialog.feedback.text" | translate }}</label>
+    <textarea #textInput nz-input id="feedback-text" name="text" rows="6" required
+      [maxlength]="limits.text" [(ngModel)]="text" [disabled]="sending"
+      [placeholder]="'dialog.feedback.placeholder' | translate"></textarea>
+    <div class="feedback-count" aria-live="polite">{{ text.length }} / {{ limits.text }}</div>
+
+    <label class="feedback-label" for="feedback-contact">{{ "dialog.feedback.contact" | translate }}</label>
+    <input nz-input id="feedback-contact" name="contact" type="text" autocomplete="off"
+      [maxlength]="limits.contact" [(ngModel)]="contact" [disabled]="sending" />
+
+    <label class="feedback-label" for="feedback-page">{{ "dialog.feedback.page" | translate }}</label>
+    <input nz-input id="feedback-page" name="page" type="text" readonly [value]="page" />
+  </form>
+
+  <p class="feedback-note">
+    {{ "dialog.feedback.note" | translate }}
+    <a href="/privacy" target="_blank" rel="noopener">{{ "dialog.feedback.privacy" | translate }}</a>
+  </p>
+
+  @if (failure) {
+    <nz-alert nzType="error" nzShowIcon role="alert" class="feedback-error"
+      [nzMessage]="(failure === 'rateLimited' ? 'dialog.feedback.rateLimited' : 'dialog.feedback.failed') | translate"></nz-alert>
+  }
+
+  <div *nzModalFooter>
+    <button nz-button type="button" (click)="onCancel()" [disabled]="sending">
+      {{ "dialog.cancel" | translate }}
+    </button>
+    <button nz-button nzType="primary" type="button" class="feedback-send" (click)="onSend()"
+      [disabled]="!canSend" [nzLoading]="sending">
+      {{ "dialog.feedback.send" | translate }}
+    </button>
+  </div>
+</div>

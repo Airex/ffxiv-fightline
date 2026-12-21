@@ -33,7 +33,7 @@ Die Werte sind Schätzungen. Vergleiche sie mit einem echten Pull aus FFLogs.
 
 - Prüfe, ob sich der Link auf FFLogs öffnen lässt und du den Kampf dort sehen kannst, angemeldet mit dem verbundenen FFLogs-Konto (**Einstellungen → FFLogs**).
 - Lösche die gespeicherten FFLogs-Daten mit **Einstellungen → FFLogs-Import → Caches löschen** und versuche es erneut.
-- Manche sehr neuen Kämpfe werden eventuell noch nicht vollständig unterstützt. Melde sie auf GitHub (siehe unten).
+- Manche sehr neuen Kämpfe werden eventuell noch nicht vollständig unterstützt. Sag uns Bescheid mit **? → Feedback senden** (siehe unten).
 
 ### Die Zeitleiste sieht nach einer Änderung verschoben aus.
 
@@ -45,7 +45,7 @@ Klicke oben rechts auf die Schaltfläche Aktualisieren (⟳).
 
 ### Ich habe einen Fehler gefunden oder habe eine Idee.
 
-Öffne oben rechts **? → Problem oder Idee auf GitHub melden**. Ein Link zum Plan und die Schritte zum Reproduzieren helfen sehr. Poste dort keine persönlichen Daten.
+Öffne oben rechts **? → Feedback senden** und schreib, was passiert ist, oder deine Idee. Der Text geht zusammen mit dem Link der Seite, auf der du bist, in den Discord-Kanal von Fight Time Line, der Plan kommt also mit. Die Schritte zum Reproduzieren helfen sehr, und mit einem Discord-Namen unter *Wie können wir antworten?* können wir dir antworten. Gib keine persönlichen Daten ein.
 
 ### Wie lösche ich mein Konto oder meine Daten?
 

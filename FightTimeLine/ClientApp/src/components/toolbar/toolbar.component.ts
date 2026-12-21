@@ -10,6 +10,7 @@ import * as Gameserviceprovider from "../../services/game.service-provider";
 import * as Gameserviceinterface from "../../services/game.service-interface";
 import { LanguageService } from "../../services/LanguageService";
 import { ConsentService } from "../../services/ConsentService";
+import { FeedbackService } from "../../services/FeedbackService";
 import { TranslateService, TranslatePipe } from "@ngx-translate/core";
 import changeNotes from "../../changeNotes";
 import { localeFor } from "../../helpers/locale";
@@ -35,6 +36,9 @@ export class ToolbarComponent implements OnInit, OnDestroy {
   /** True when the site offers Google sign-in: the account menu offers to link a Google account. */
   googleAvailable = false;
 
+  /** True when the site takes feedback (the server has a Discord webhook): Send feedback is offered. */
+  feedbackAvailable = false;
+
   /** True on pages other than home: the brand becomes a compact home link. */
   @Input() showHome: boolean;
   @Input() showRefresh: boolean;
@@ -57,12 +61,14 @@ export class ToolbarComponent implements OnInit, OnDestroy {
     private translate: TranslateService,
     private google: GoogleIdentityService,
     private userStorage: UserStorageService,
-    private consent: ConsentService
+    private consent: ConsentService,
+    private feedback: FeedbackService
   ) {
   }
 
   ngOnInit(): void {
     this.google.available().then((available) => this.googleAvailable = available);
+    this.feedback.enabled().then((enabled) => this.feedbackAvailable = enabled);
     this.expiredSubscription = this.userStorage.expired.subscribe(() => {
       this.notification.warn(this.translate.instant("component.toolbar.signInExpired"));
     });
@@ -119,12 +125,8 @@ export class ToolbarComponent implements OnInit, OnDestroy {
       });
   }
 
-  gotoDiscord() {
-    window.open("https://discord.gg/xRppKj4", "_blank", "noopener");
-  }
-
-  gotoGithub() {
-    window.open("https://github.com/Airex/ffxiv-fightline/issues", "_blank", "noopener");
+  sendFeedback() {
+    this.dialogService.openFeedback();
   }
 
   /** The privacy policy, terms and notices are pages of the server, outside the app. */

@@ -16,4 +16,4 @@ Ouvrez les réglages avec le bouton ⚙ en haut à droite et choisissez une sect
 
 - ☀ / ☾ bascule entre le thème clair et le thème sombre.
 - Le bouton de langue fait passer l'application en anglais, en allemand, en français, en japonais ou en chinois. Les noms des capacités suivent aussi la langue.
-- **?** ouvre cette aide, **Quoi de neuf ?** liste les dernières modifications, et **Signaler un problème ou une idée sur GitHub** ouvre la page des tickets (issues) du projet.
+- **?** ouvre cette aide, **Quoi de neuf ?** liste les dernières modifications, et **Envoyer un commentaire** envoie un message, avec le lien de la page où vous êtes, sur le salon Discord du site.
