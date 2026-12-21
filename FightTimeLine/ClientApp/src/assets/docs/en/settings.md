@@ -16,4 +16,4 @@ Open the settings with the ⚙ button at the top right and pick a section on the
 
 - ☀ / ☾ switches between the light and the dark theme.
 - The language button switches the app between English, German, French, Japanese and Chinese. Ability names follow the language too.
-- **?** opens this help, **What's new?** lists the latest changes, and **Report a problem or idea on GitHub** opens the project's issue page.
+- **?** opens this help, **What's new?** lists the latest changes, and **Send feedback** sends a message, with the link of the page you are on, to the site's Discord channel.

@@ -16,4 +16,4 @@
 
 - ☀ / ☾ wechselt zwischen hellem und dunklem Design.
 - Die Sprachschaltfläche schaltet die App zwischen Englisch, Deutsch, Französisch, Japanisch und Chinesisch um. Die Fähigkeitsnamen folgen ebenfalls der Sprache.
-- **?** öffnet diese Hilfe, **Was gibt's Neues?** listet die neuesten Änderungen, und **Problem oder Idee auf GitHub melden** öffnet die Issue-Seite des Projekts.
+- **?** öffnet diese Hilfe, **Was gibt's Neues?** listet die neuesten Änderungen, und **Feedback senden** schickt eine Nachricht mit dem Link der Seite, auf der du bist, in den Discord-Kanal von Fight Time Line.

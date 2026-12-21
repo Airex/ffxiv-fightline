@@ -1237,10 +1237,4 @@ describe("RotationComponent", () => {
     });
   });
 
-  it("opens its help", async () => {
-    const { page, dialogs } = await opened();
-    page.showHelp();
-    expect(dialogs.openHelp).toHaveBeenCalledWith("rotation");
-    page.ngOnDestroy();
-  });
 });

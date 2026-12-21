@@ -920,10 +920,6 @@ export class RotationComponent implements OnInit, OnDestroy {
     }
   }
 
-  showHelp(): void {
-    this.dialogs.openHelp("rotation");
-  }
-
   // ---------------------------------------------------------------- optimize
 
   /** Tries small changes for a few seconds, a little at a time so the page stays alive. */

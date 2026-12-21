@@ -4,6 +4,7 @@ using System.Linq;
 using FightTimeLine.Auth;
 using FightTimeLine.Contracts;
 using FightTimeLine.DataLayer;
+using FightTimeLine.Feedback;
 using FightTimeLine.FFLogs;
 using FightTimeLine.Hubs;
 using FightTimeLine.XivGear;
@@ -77,6 +78,9 @@ namespace FightTimeLine
 
                // the gear sets of xivgear.app: asked for by the server, never by the browser
                services.AddXivGear();
+
+               // Send feedback: messages posted to the site's Discord channel, when its webhook is set
+               services.AddFeedback(Configuration);
 
                // the keys that encrypt the cookies, in the database: shared by every instance and
                // kept across restarts, so a deploy does not disconnect everyone from FFLogs
@@ -161,6 +165,7 @@ namespace FightTimeLine
           public void Configure(IApplicationBuilder app, IWebHostEnvironment env)
           {
                app.SeedData();
+               app.LogFeedbackSettings();
 
                if (env.IsDevelopment())
                {

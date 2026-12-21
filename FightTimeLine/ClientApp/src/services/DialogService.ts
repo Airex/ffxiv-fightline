@@ -52,6 +52,7 @@ const dialogs = {
   fightLoad: () => import("../dialogs/fightLoadDialog/fightLoadDialog.component").then((m) => m.FightLoadDialogComponent),
   fightSave: () => import("../dialogs/fightSaveDialog/fightSaveDialog.component").then((m) => m.FightSaveDialogComponent),
   deleteAccount: () => import("../dialogs/deleteAccountDialog/deleteAccountDialog.component").then((m) => m.DeleteAccountDialogComponent),
+  feedback: () => import("../dialogs/feedbackDialog/feedbackDialog.component").then((m) => m.FeedbackDialogComponent),
   googleLink: () => import("../dialogs/googleLinkDialog/googleLinkDialog.component").then((m) => m.GoogleLinkDialogComponent),
   googleRegister: () => import("../dialogs/googleRegisterDialog/googleRegisterDialog.component").then((m) => m.GoogleRegisterDialogComponent),
   help: () => import("../dialogs/helpDialog/helpDialog.component").then((m) => m.HelpDialogComponent),
@@ -225,6 +226,16 @@ export class DialogService {
       nzTitle: this.translate.instant(marker("dialog.deleteAccount.title")),
       nzWidth: 420,
       // the dialog puts the cursor in the name itself
+      nzAutofocus: null,
+    });
+  }
+
+  /** Send feedback: a message to the site's Discord channel. True when it was sent. */
+  openFeedback(): Promise<boolean | undefined> {
+    return this.result<unknown, boolean>(dialogs.feedback, {
+      nzTitle: this.translate.instant(marker("dialog.feedback.title")),
+      nzWidth: 480,
+      // the dialog puts the cursor in the message itself
       nzAutofocus: null,
     });
   }

@@ -33,7 +33,7 @@ The numbers are estimates. Compare them with a real pull from FFLogs.
 
 - Check that the link opens on FFLogs and that you can see the fight there, signed in with the FFLogs account you connected (**Settings → FFLogs**).
 - Clear the stored FFLogs data with **Settings → FFLogs import → Clear Caches** and try again.
-- Some very new fights may not be fully supported yet. Report them on GitHub (see below).
+- Some very new fights may not be fully supported yet. Tell us with **? → Send feedback** (see below).
 
 ### The timeline looks out of place after a change.
 
@@ -45,7 +45,7 @@ Change the language with the language button at the top right. For imported logs
 
 ### I found a bug or have an idea.
 
-Open **? → Report a problem or idea on GitHub** at the top right. A link to the plan and the steps to reproduce help a lot. Do not post personal data there.
+Open **? → Send feedback** at the top right and write what happened, or your idea. The text goes to the site's Discord channel together with the link of the page you are on, so the plan comes with it. The steps to reproduce help a lot, and a Discord name under *How can we reply?* lets us answer you. Do not put personal data in it.
 
 ### How do I delete my account or my data?
 

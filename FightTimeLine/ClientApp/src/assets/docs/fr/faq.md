@@ -33,7 +33,7 @@ Les valeurs sont des estimations. Comparez-les avec un vrai pull sur FFLogs.
 
 - Vérifiez que le lien s'ouvre sur FFLogs et que vous pouvez y voir le combat, connecté avec le compte FFLogs relié à Fightline (**Réglages → FFLogs**).
 - Effacez les données FFLogs conservées avec **Réglages → Import FFLogs → Vider les caches** et réessayez.
-- Certains combats très récents ne sont peut-être pas encore entièrement pris en charge. Signalez-les sur GitHub (voir ci-dessous).
+- Certains combats très récents ne sont peut-être pas encore entièrement pris en charge. Dites-le-nous avec **? → Envoyer un commentaire** (voir ci-dessous).
 
 ### La frise s'affiche mal après une modification.
 
@@ -45,7 +45,7 @@ Changez la langue avec le bouton de langue en haut à droite. Pour les logs impo
 
 ### J'ai trouvé un bug ou j'ai une idée.
 
-Ouvrez **? → Signaler un problème ou une idée sur GitHub** en haut à droite. Un lien vers le plan et les étapes pour reproduire le problème aident beaucoup. N'y publiez pas de données personnelles.
+Ouvrez **? → Envoyer un commentaire** en haut à droite et décrivez ce qui s'est passé, ou votre idée. Le texte est envoyé sur le salon Discord du site avec le lien de la page où vous êtes, le plan l'accompagne donc. Les étapes pour reproduire le problème aident beaucoup, et un pseudo Discord sous *Comment vous répondre ?* nous permet de vous répondre. N'y mettez pas de données personnelles.
 
 ### Comment supprimer mon compte ou mes données ?
 
