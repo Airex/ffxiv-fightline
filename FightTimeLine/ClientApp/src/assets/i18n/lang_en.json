@@ -1424,7 +1424,6 @@
 	"rotation.example": "Start from the usual opener",
 	"rotation.zoomIn": "Zoom in",
 	"rotation.zoomOut": "Zoom out",
-	"rotation.help": "Help on the rotation planner",
 	"rotation.saved._": "Rotations",
 	"rotation.saved.new": "New",
 	"rotation.saved.duplicate": "Duplicate",

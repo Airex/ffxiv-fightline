@@ -1,4 +1,4 @@
-<toolbar [showHome]="true">
+<toolbar [showHome]="true" helpSection="rotation">
   <!-- the planner's own mark and name: a tool of its own, apart from plans -->
   <span class="rp-brand">
     <rotation-mark></rotation-mark>
@@ -88,12 +88,6 @@
       </button>
     </span>
 
-    <span class="rp-item">
-      <button nz-button type="button" (click)="showHelp()" [attr.aria-label]="'rotation.help' | translate"
-        nz-tooltip [nzTooltipTitle]="'rotation.help' | translate" nzTooltipPlacement="bottom">
-        <i nz-icon nzType="question-circle" aria-hidden="true"></i>
-      </button>
-    </span>
   }
 </toolbar>
 

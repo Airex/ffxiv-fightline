@@ -38,6 +38,8 @@ export class ToolbarComponent implements OnInit, OnDestroy {
   /** True on pages other than home: the brand becomes a compact home link. */
   @Input() showHome: boolean;
   @Input() showRefresh: boolean;
+  /** The section of the help that Help opens at: the page's own, when it has one. */
+  @Input() helpSection?: string;
   @Output() refresh: EventEmitter<void> = new EventEmitter<void>();
   @Output() langChanged: EventEmitter<void> = new EventEmitter<void>();
 
@@ -136,7 +138,7 @@ export class ToolbarComponent implements OnInit, OnDestroy {
   }
 
   showHelp(): Promise<void> {
-    return this.dialogService.openHelp();
+    return this.dialogService.openHelp(this.helpSection);
   }
 
   login() {
