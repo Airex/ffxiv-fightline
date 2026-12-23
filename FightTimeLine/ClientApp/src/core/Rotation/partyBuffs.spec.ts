@@ -1,8 +1,15 @@
+// the project has no @types/node: what this spec uses of Node, declared in this module only
+declare const __dirname: string;
+declare function require(id: string): any;
+const { readdirSync } = require("fs");
+const { join } = require("path");
 import {
   buffsAt, buffsOfJob, buildBuffTimeline, cleanCustomBuff, defOf, isCustom, moveBuffUse, newCustomBuff, nextBuffStart, ownBuffs, PARTY_BUFFS,
   partyBuff, partyBuffsFor, withBuff, withoutBuff, withoutOwnBuffs,
 } from "./partyBuffs";
-import { RawJob } from "./model";
+import { RawJob, RawStatus } from "./model";
+import partyStatuses from "./data/partyStatuses.json";
+import { partyStatusIcon } from "./statusIcons";
 
 describe("party buffs", () => {
   it("has a key for each buff once", () => {
@@ -23,6 +30,22 @@ describe("party buffs", () => {
     }
     // a buff of the user's own is given by no action of a log
     expect(defOf({ buff: "custom:1", first: 0, custom: { name: "X", duration: 15, every: 0, damage: 0.05, critical: 0, directHit: 0 } }).actions).toEqual([]);
+  });
+
+  it("has the status each buff puts on the player, with its icon file", () => {
+    const files: string[] = readdirSync(join(__dirname, "../../assets/images/statuses"));
+    const statuses = partyStatuses as RawStatus[];
+    for (const buff of PARTY_BUFFS) {
+      expect(statuses.some((s) => s.id === buff.status), `${buff.key} ${buff.status}`).toBe(true);
+      const icon = partyStatusIcon(buff.status);
+      expect(icon, buff.key).toMatch(/^\/assets\/images\/statuses\/\d{6}\.webp$/);
+      expect(files, buff.key).toContain(icon.split("/").pop());
+    }
+    // no two buffs share one, and none is there for nothing
+    expect(new Set(PARTY_BUFFS.map((b) => b.status)).size).toBe(PARTY_BUFFS.length);
+    expect(statuses.length).toBe(PARTY_BUFFS.length);
+    // a buff of the user's own has no status, and no icon
+    expect(partyStatusIcon(defOf({ buff: "custom:1", first: 0, custom: { name: "X", duration: 15, every: 0, damage: 0.05, critical: 0, directHit: 0 } }).status)).toBeUndefined();
   });
 
   it("leaves out the buff a job gives itself: it is one of the job's own statuses", () => {

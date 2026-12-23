@@ -68,6 +68,8 @@ export const DRG: JobDef = {
     { id: "starcrossReady", raw: 3846, duration: 20 },
     { id: "draconianFire", raw: 1863, duration: 30, endsOnGcd: true },
     { id: "enhancedPiercingTalon", raw: 1870, duration: 15 },
+    // on the target, only drawn: the damage over time of Chaotic Spring
+    { id: "chaoticSpring", raw: 2719, duration: 24 },
     { id: "medicated", raw: 49, duration: 30, potion: true },
   ],
   actions: [
@@ -80,7 +82,7 @@ export const DRG: JobDef = {
     ws({ id: 36955, potency: 140, combo: { potency: 300, grant: [{ status: "powerSurge" }] } }), // Spiral Blow
     ws({
       id: 25772, potency: 140, comboFrom: 36955, combo: { potency: 300 }, positional: { side: "rear", potency: 180, combo: 340 },
-      dot: { potency: 45, duration: 24, combo: true },
+      dot: { potency: 45, duration: 24, combo: true, shows: "chaoticSpring" },
     }), // Chaotic Spring
     ws({ id: 3556, potency: 140, comboFrom: 25772, comboAs: 3554, combo: { potency: 300 }, positional: { side: "rear", potency: 180, combo: 340 } }), // Wheeling Thrust
     ws({ id: 36952, potency: 460, mustCombo: true, combo: { potency: 460, grant: [{ status: "draconianFire" }] } }), // Drakesbane

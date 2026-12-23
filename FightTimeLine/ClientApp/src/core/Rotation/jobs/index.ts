@@ -20,6 +20,7 @@ import {
   RotationStatus,
 } from "../model";
 import potionData from "../data/potions.json";
+import { statusIcon } from "../statusIcons";
 
 
 const POTION_NAME: Translation = { en: "Potion", de: "Arznei", fr: "Médicament", ja: "薬品", cn: "药品" };
@@ -120,13 +121,21 @@ export function compileJob(def: JobDef, raw: RawJob, allPotions: RawPotion[]): R
     };
   };
   const gains = (list: Gain[] | undefined) => (list || []).map(gain);
+  const gameStatus = (id: number) => raw.statuses.find((r) => r.id === id);
   const statuses: RotationStatus[] = def.statuses.map((s, index) => ({
     ...s,
     index,
     // a status the game has no row for carries the name of an action
     name: s.nameOf
       ? raw.actions.find((a) => a.id === s.nameOf)?.name ?? fail(`no action ${s.nameOf} to name status "${s.id}" after`)
-      : raw.statuses.find((r) => r.id === s.raw)?.name ?? fail(`no status ${s.raw} in the game data`),
+      : gameStatus(s.raw)?.name ?? fail(`no status ${s.raw} in the game data`),
+    // (one named after an action gets that action's icon once the actions are there)
+    ...(!s.nameOf && gameStatus(s.raw)?.icon
+      ? {
+          icon: statusIcon(gameStatus(s.raw), s.stacks ?? gameStatus(s.raw).maxStacks),
+          gameIcon: { icon: gameStatus(s.raw).icon, maxStacks: gameStatus(s.raw).maxStacks },
+        }
+      : {}),
     onGcdGain: gains(s.onGcd),
     fullIndex: s.full ? statusIndex(s.full) : -1,
     emptiedIndex: s.emptied ? statusIndex(s.emptied) : -1,
@@ -307,6 +316,7 @@ export function compileJob(def: JobDef, raw: RawJob, allPotions: RawPotion[]): R
       ...(spec.cutsPet ? { cutsPet: { of: spec.cutsPet.of, status: spec.cutsPet.status ? statusIndex(spec.cutsPet.status) : -1 } } : {}),
       detonates: spec.detonates ? statusIndex(spec.detonates) : -1,
       dotStatus: spec.dot?.status ? statusIndex(spec.dot.status) : -1,
+      dotShows: spec.dot?.shows ? statusIndex(spec.dot.shows) : -1,
       refresh: spec.refresh || [],
       ticks: (spec.ticks || []).map(statusIndex),
       ...(spec.potencyBy
@@ -346,6 +356,10 @@ export function compileJob(def: JobDef, raw: RawJob, allPotions: RawPotion[]): R
     if (action.dot?.kept && action.dotStatus < 0) {
       fail(`${action.id}: damage over time that is kept up needs its status`);
     }
+    // one status shows it: the one granted, or the one only drawn
+    if (action.dotStatus >= 0 && action.dotShows >= 0) {
+      fail(`${action.id}: damage over time has a status or shows one, not both`);
+    }
     // the damage over time it takes the place of must be the model's
     for (const id of action.dot?.instead || []) {
       if (!actions.some((a) => a.id === id && a.dot)) {
@@ -354,6 +368,10 @@ export function compileJob(def: JobDef, raw: RawJob, allPotions: RawPotion[]): R
     }
   }
   for (const status of statuses) {
+    // the game has no row for it, and so no icon: that of the action it is named after
+    if (status.nameOf) {
+      status.icon = actions.find((a) => a.id === status.nameOf)?.icon ?? iconOf(def.icons, "pve", status.name.en);
+    }
     // the spells a status makes instant must be the model's
     for (const id of Array.isArray(status.swift) ? status.swift : []) {
       if (!actions.some((a) => a.id === id)) {
@@ -475,6 +493,7 @@ export function compileJob(def: JobDef, raw: RawJob, allPotions: RawPotion[]): R
       inCombat: false,
       detonates: -1,
       dotStatus: -1,
+      dotShows: -1,
       refresh: [],
       ticks: [],
       spec: { id: POTION },

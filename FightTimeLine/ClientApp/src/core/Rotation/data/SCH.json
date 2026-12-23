@@ -1288,7 +1288,8 @@
         "ja": "強化薬",
         "cn": "强化药"
       },
-      "maxStacks": 0
+      "maxStacks": 0,
+      "icon": 216203
     },
     {
       "id": 167,
@@ -1299,7 +1300,8 @@
         "ja": "迅速魔",
         "cn": "即刻咏唱"
       },
-      "maxStacks": 0
+      "maxStacks": 0,
+      "icon": 210454
     },
     {
       "id": 1204,
@@ -1310,7 +1312,8 @@
         "ja": "ルーシッドドリーム",
         "cn": "醒梦"
       },
-      "maxStacks": 0
+      "maxStacks": 0,
+      "icon": 213909
     },
     {
       "id": 1221,
@@ -1321,7 +1324,8 @@
         "ja": "連環計",
         "cn": "连环计"
       },
-      "maxStacks": 0
+      "maxStacks": 0,
+      "icon": 212809
     },
     {
       "id": 3882,
@@ -1332,7 +1336,8 @@
         "ja": "埋伏の毒実行可",
         "cn": "埋伏之毒预备"
       },
-      "maxStacks": 0
+      "maxStacks": 0,
+      "icon": 212818
     },
     {
       "id": 1895,
@@ -1343,7 +1348,8 @@
         "ja": "蠱毒法",
         "cn": "蛊毒法"
       },
-      "maxStacks": 0
+      "maxStacks": 0,
+      "icon": 212812
     },
     {
       "id": 791,
@@ -1354,7 +1360,8 @@
         "ja": "転化",
         "cn": "转化"
       },
-      "maxStacks": 0
+      "maxStacks": 0,
+      "icon": 212805
     },
     {
       "id": 1896,
@@ -1365,7 +1372,8 @@
         "ja": "秘策",
         "cn": "秘策"
       },
-      "maxStacks": 0
+      "maxStacks": 0,
+      "icon": 212813
     },
     {
       "id": 3884,
@@ -1376,7 +1384,20 @@
         "ja": "セラフィズム",
         "cn": "炽天附体"
       },
-      "maxStacks": 0
+      "maxStacks": 0,
+      "icon": 212820
+    },
+    {
+      "id": 3883,
+      "name": {
+        "en": "Baneful Impaction",
+        "de": "Gift und Galle",
+        "fr": "Impaction venimeuse",
+        "ja": "埋伏の毒",
+        "cn": "埋伏之毒"
+      },
+      "maxStacks": 0,
+      "icon": 212819
     }
   ]
 }

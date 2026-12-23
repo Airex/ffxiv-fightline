@@ -20,6 +20,7 @@ import { emptyRotation, LATE_WEAVE, Opener, PartyBuffSetting, POTION, RotationAc
 import { Change, fill, improve, ImproveResult } from "../../core/Rotation/optimize";
 import { defOf, moveBuffUse, partyBuff, partyBuffsFor, withBuff, withoutBuff } from "../../core/Rotation/partyBuffs";
 import { PlacedStep, simulate, SimResult } from "../../core/Rotation/simulate";
+import { partyStatusIcon } from "../../core/Rotation/statusIcons";
 import {
   cleanRotation, loadLibrary, MAX_NAME, newId, packedJob, packRotation, RotationLibrary, saveLibrary, SavedRotation, unpackRotation,
   withoutSaved, withSaved,
@@ -369,19 +370,22 @@ export class RotationComponent implements OnInit, OnDestroy {
     return !!this.doc && !this.doc.steps.length && !this.doc.prepull.length;
   }
 
-  /** Names and icons of the party's buffs: from the app's job data, or the buff's own. */
+  /**
+   * Names and icons of the party's buffs. The name is from the app's job data, or the buff's own;
+   * the icon is the game's for the status it puts on the player, and the ability's where there is none.
+   */
   readonly buffName = (key: string): { name: Translation; icon?: string } => {
     // a buff of the user's own has the name they gave it
     const own = this.doc?.settings.party.find((b) => b.buff === key);
     const def = partyBuff(key) ?? (own ? defOf(own) : undefined);
     if (def?.name) {
-      return { name: def.name, icon: def.icon };
+      return { name: def.name, icon: partyStatusIcon(def.status) ?? def.icon };
     }
     const ability = def ? this.gameService.jobRegistry.getAbilityForJob(def.job, def.ability) : undefined;
     const fallback = def?.ability ?? key;
     return {
       name: ability?.translation ?? { en: fallback, de: fallback, fr: fallback, ja: fallback, cn: fallback },
-      icon: ability?.icon,
+      icon: (def && partyStatusIcon(def.status)) ?? ability?.icon,
     };
   };
 

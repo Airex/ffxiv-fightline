@@ -1533,6 +1533,8 @@
 	"rotation.view.statusesHint": "职业的每个状态一行，显示其生效时间",
 	"rotation.view.party": "小队增伤",
 	"rotation.view.partyHint": "小队的每个增益一行",
+	"rotation.view.statusIcons": "状态图标",
+	"rotation.view.statusIconsHint": "在每个状态处显示游戏中的图标及其层数",
 	"rotation.view.bursts": "增益阴影",
 	"rotation.view.burstsHint": "小队增伤生效时，在循环背后添加阴影",
 	"rotation.view.gauges": "量谱",

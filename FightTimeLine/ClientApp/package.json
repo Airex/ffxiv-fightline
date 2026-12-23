@@ -13,6 +13,7 @@
     "fflogs:seed": "node --use-system-ca tools/fflogs-seed/run.mjs",
     "jobs:check": "node --use-system-ca tools/job-guide-check/run.mjs",
     "rotation:data": "node --use-system-ca tools/rotation-data/run.mjs",
+    "rotation:icons": "node --use-system-ca tools/rotation-data/icons.mjs",
     "rotation:lookup": "node --use-system-ca tools/rotation-data/lookup.mjs",
     "rotation:live": "node --use-system-ca tools/rotation-live/run.mjs",
     "i18n:init": "ngx-translate-extract --input ./src --output ./src/assets/i18n/template.json --key-as-default-value --replace --format json --marker TRANSLATE",

@@ -4,6 +4,7 @@ import { releaseHolds } from "../../core/Rotation/edit";
 import { simulate } from "../../core/Rotation/simulate";
 import { DRK as A, exampleOf, rotationOf } from "../../core/Rotation/testing";
 import { defOf, partyBuff } from "../../core/Rotation/partyBuffs";
+import { partyStatusIcon } from "../../core/Rotation/statusIcons";
 import {
   burstBands, clock, clockTenths, damageBars, DEFAULT_VIEW, downtimeBands, dropIndex, effectParts, errorText, gapDrop, gaugeCharts, makeScale, partyLanes, readView, seconds,
   shownEnd, statusLanes, StepBox, stepBoxes, ticks, toTime, toX, valueAt, warningsOf, wastedToTell,
@@ -18,6 +19,12 @@ describe("rotation page view model", () => {
   it("reads the stored view, whatever is stored", () => {
     expect(readView(null)).toEqual(DEFAULT_VIEW);
     expect(readView({ names: false, damage: "no", extra: 1 })).toEqual({ ...DEFAULT_VIEW, names: false });
+  });
+
+  it("has the status icons on for a view stored before there were any, and off once they are switched off", () => {
+    expect(DEFAULT_VIEW.statusIcons).toBe(true);
+    expect(readView({ names: true, statuses: true, party: true, gauges: true, damage: true, repeats: true, bursts: true, holds: false }).statusIcons).toBe(true);
+    expect(readView({ statusIcons: false }).statusIcons).toBe(false);
   });
 
   it("writes the time of a hold as a clock with tenths", () => {
@@ -308,6 +315,107 @@ describe("rotation page view model", () => {
     const keys = statusLanes(result, marked, scale).map((l) => l.key);
     expect(keys).not.toContain("darkside");
     expect(keys).toEqual(statusLanes(result, job, scale).map((l) => l.key).filter((k) => k !== "darkside"));
+  });
+
+  describe("the status icons", () => {
+    const icon = (id: number) => `/assets/images/statuses/${id}.webp`;
+    let sam: RotationJob;
+    beforeAll(async () => {
+      sam = await loadRotationJob("SAM");
+    });
+    /** The first bar of Meikyo Shisui (icons 219641 to 219643) for a span made by hand, at 20 pixels a second. */
+    const meikyoBar = (from: number, to: number, stacks: [number, number][], end = 60) => {
+      const status = sam.statuses.find((s) => s.id === "meikyo").index;
+      const result = { ...simulate(sam, exampleOf(sam)), spans: [{ status, from, to, stacks }] };
+      return statusLanes(result, sam, makeScale(20, 0, 60, 0.65), end, true)[0].bars[0];
+    };
+
+    it("are not there when they are off: the lanes are what they were", () => {
+      const result = simulate(sam, exampleOf(sam));
+      const scale = makeScale(44, -15, result.end, 0.65);
+      const off = statusLanes(result, sam, scale, result.end, false);
+      expect(off).toEqual(statusLanes(result, sam, scale));
+      for (const lane of off) {
+        expect(Object.keys(lane)).toEqual(["key", "name", "bars"]);
+        lane.bars.forEach((b) => expect(Object.keys(b)).toEqual(["from", "to", "x", "width"]));
+      }
+      // on, only the icons come in: the bars are where they were
+      const on = statusLanes(result, sam, scale, result.end, true);
+      expect(on.map((l) => ({ key: l.key, name: l.name, bars: l.bars.map(({ marks, ...b }) => b) }))).toEqual(off);
+    });
+
+    it("stand at the name and on the bar, the number following the stacks: Meikyo Shisui 3, 2, 1", () => {
+      const result = simulate(sam, exampleOf(sam));
+      const scale = makeScale(44, -15, result.end, 0.65);
+      const lane = statusLanes(result, sam, scale, result.end, true).find((l) => l.key === "meikyo");
+      const span = result.spans.find((s) => sam.statuses[s.status].id === "meikyo");
+      expect(lane.icon).toBe(icon(219643));
+      expect(lane.bars[0].marks.map((m) => m.icon)).toEqual([icon(219643), icon(219642), icon(219641)]);
+      expect(lane.bars[0].marks[0].x).toBe(0);
+      // each where the count changed
+      lane.bars[0].marks.forEach((m, i) => expect(m.x).toBeCloseTo((span.stacks[i][0] - span.from) * 44, 6));
+    });
+
+    it("of a status without a count stand once, at the start of each bar", () => {
+      const result = simulate(sam, exampleOf(sam));
+      const lanes = statusLanes(result, sam, makeScale(44, -15, result.end, 0.65), result.end, true);
+      const higanbana = lanes.find((l) => l.key === "higanbana");
+      expect(higanbana.bars[0].marks).toEqual([{ x: 0, icon: higanbana.icon }]);
+      expect(higanbana.icon).toBe(sam.statuses.find((s) => s.id === "higanbana").icon);
+    });
+
+    it("of one that counts, where the game draws no numbers, stand once too: Wildfire", async () => {
+      const mch = await loadRotationJob("MCH");
+      const result = simulate(mch, exampleOf(mch));
+      const wildfire = mch.statuses.find((s) => s.id === "wildfire");
+      expect(result.spans.find((s) => s.status === wildfire.index).stacks.length).toBeGreaterThan(3);
+      // far out too, where the first weaponskill comes within an icon's width of the start
+      for (const pps of [44, 14]) {
+        const bar = statusLanes(result, mch, makeScale(pps, -5, result.end, 0.65), result.end, true).find((l) => l.key === "wildfire").bars[0];
+        expect(bar.marks).toEqual([{ x: 0, icon: wildfire.icon }]);
+      }
+    });
+
+    it("stay at the highest number the game draws while the count is above it", () => {
+      expect(meikyoBar(0, 20, [[0, 5], [0.2, 4], [0.4, 3], [6, 2]]).marks).toEqual([{ x: 0, icon: icon(219643) }, { x: 120, icon: icon(219642) }]);
+    });
+
+    it("are left out where the next one leaves no room for them", () => {
+      // 3 stacks for 10 pixels, 2 for 90, 1 for 10
+      expect(meikyoBar(0, 5.5, [[0, 3], [0.5, 2], [5, 1]]).marks).toEqual([{ x: 10, icon: icon(219642) }]);
+      // room for one but for none of them: the first
+      expect(meikyoBar(0, 1, [[0, 3], [0.5, 2]]).marks).toEqual([{ x: 0, icon: icon(219643) }]);
+      // no room at all
+      expect(meikyoBar(0, 0.6, [[0, 3]]).marks).toEqual([]);
+      expect(meikyoBar(0, 0.6, [[0, 3], [0.3, 2]]).marks).toEqual([]);
+    });
+
+    it("tell only what the track shows of the bar", () => {
+      // the track ends at 4 s: what changes after it is not there
+      expect(meikyoBar(0, 10, [[0, 3], [2, 2], [6, 1]], 4).marks.map((m) => m.icon)).toEqual([icon(219643), icon(219642)]);
+      // it begins 5 s before the pull: the bar starts with the count it has then
+      expect(meikyoBar(-20, 5, [[-20, 3], [-10, 2], [0, 1]]).marks).toEqual([{ x: 0, icon: icon(219642) }, { x: 100, icon: icon(219641) }]);
+    });
+
+    it("of a party buff are at its name always, and on its bars only when they are on; a buff of one's own has none", () => {
+      const doc = exampleOf(job);
+      doc.settings.party = [
+        { buff: "SCH.chain", first: 7 },
+        { buff: "custom:1", first: 2, custom: { name: "Mine", duration: 10, every: 0, damage: 0.1, critical: 0, directHit: 0 } },
+      ];
+      const result = simulate(job, doc);
+      const scale = makeScale(44, -3, result.end, 0.65);
+      const names = (key: string) => {
+        const buff = defOf(doc.settings.party.find((b) => b.buff === key));
+        return { name: { en: key, de: key, fr: key, ja: key, cn: key }, icon: partyStatusIcon(buff.status) };
+      };
+      const lanes = (icons: boolean) => partyLanes(result.cfg.buffs.windows, ["SCH.chain", "custom:1"], scale, result.end, names, icons);
+      const chain = partyStatusIcon(partyBuff("SCH.chain").status);
+      expect(lanes(false).map((l) => l.icon)).toEqual([chain, undefined]);
+      expect(lanes(false).flatMap((l) => l.bars).some((b) => "marks" in b)).toBe(false);
+      expect(lanes(true).map((l) => l.icon)).toEqual([chain, undefined]);
+      expect(lanes(true).map((l) => l.bars.map((b) => b.marks))).toEqual([[[{ x: 0, icon: chain }]], [[]]]);
+    });
   });
 
   it("draws the downtime up to where it is told", () => {

@@ -203,6 +203,7 @@
   border-radius: 4px;
   flex: none;
   height: 24px;
+  object-fit: contain;
   width: 24px;
 }
 

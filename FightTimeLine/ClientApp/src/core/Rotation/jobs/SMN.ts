@@ -188,6 +188,8 @@ export const SMN: JobDef = {
     { id: "rubysGlimmer", raw: 3873, duration: 30 },
     { id: "refulgentLux", raw: 3874, duration: 30 },
     { id: "searingLight", raw: 2703, duration: 20, damage: 1.05, party: "SMN.searing" },
+    // only drawn: the patch of Slipstream
+    { id: "slipstream", raw: 2706, duration: 15 },
   ],
   actions: [
     // ---- the summons, one button: Solar, Bahamut, Solar, Phoenix
@@ -242,7 +244,7 @@ export const SMN: JobDef = {
     { id: 25885, potency: 560, targets: 60, requires: [{ status: "crimsonStrikeReady" }], consume: ["crimsonStrikeReady"] }, // Crimson Strike
     {
       id: 25837, potency: 520, targets: 60, requires: [{ status: "garudasFavor" }], consume: ["garudasFavor"],
-      dot: { potency: 30, duration: 15, ground: true },
+      dot: { potency: 30, duration: 15, ground: true, shows: "slipstream" },
     }, // Slipstream
 
     // ---- abilities that deal damage or feed it

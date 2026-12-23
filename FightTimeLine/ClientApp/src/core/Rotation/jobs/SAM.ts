@@ -85,6 +85,8 @@ export const SAM: JobDef = {
     { id: "ogiReady", raw: 2959, duration: 30 },
     { id: "zanshinReady", raw: 3855, duration: 30 },
     { id: "enhancedEnpi", raw: 1236, duration: 15 },
+    // on the target, only drawn: the damage over time of Higanbana
+    { id: "higanbana", raw: 1228, duration: 60 },
     { id: "medicated", raw: 49, duration: 30, potion: true },
   ],
   actions: [
@@ -108,7 +110,7 @@ export const SAM: JobDef = {
     { id: 7486, potency: 100, utility: true, gain: [kenki(10)], when: [{ status: "enhancedEnpi", potency: 270 }] }, // Enpi
 
     // ---- Iaijutsu, and Tsubame-gaeshi that repeats it
-    iaijutsu({ id: 7489, potency: 200, dot: { potency: 50, duration: 60 }, spend: sen(1) }), // Higanbana
+    iaijutsu({ id: 7489, potency: 200, dot: { potency: 50, duration: 60, shows: "higanbana" }, spend: sen(1) }), // Higanbana
     iaijutsu({ id: 7487, potency: 680, critical: true, spend: sen(3), requires: [{ status: "tendo", not: true }], grant: [{ status: "tsubameReady" }] }), // Midare Setsugekka
     { id: 16486, potency: 680, critical: true, comboFrom: 7487, consume: ["tsubameReady"] }, // Kaeshi: Setsugekka
     iaijutsu({ id: 36966, potency: 1100, critical: true, spend: sen(3), requires: [{ status: "tendo" }], consume: ["tendo"], grant: [{ status: "tsubameReady" }] }), // Tendo Setsugekka

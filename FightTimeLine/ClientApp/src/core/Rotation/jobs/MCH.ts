@@ -127,6 +127,8 @@ export const MCH: JobDef = {
     // the Queen is out, until her last hit: the game has no status for it
     // the opener image draws her time out, from her call to her last hit, as The Balance's chart does
     { id: "queen", raw: 0, nameOf: QUEEN, duration: 16.1, image: true },
+    // on the target, only drawn: the damage over time of Bioblaster
+    { id: "bioblaster", raw: 1866, duration: 15 },
     { id: "medicated", raw: 49, duration: 30, potion: true },
   ],
   actions: [
@@ -154,7 +156,7 @@ export const MCH: JobDef = {
     // ---- for several enemies
     ws({ id: 25786, potency: 130, targets: "all", gain: [{ resource: HEAT, amount: 10 }] }), // Scattergun
     ws({ id: 16497, potency: 180, targets: "all", fixed: { global: 1.5 }, requires: [{ status: "overheated" }], consume: ["overheated"] }), // Auto Crossbow
-    ws({ id: 16499, potency: 50, targets: "all", dot: { potency: 50, duration: 15 } }), // Bioblaster
+    ws({ id: 16499, potency: 50, targets: "all", dot: { potency: 50, duration: 15, shows: "bioblaster" } }), // Bioblaster
 
     // ---- abilities that deal damage or feed it
     { id: 2876, grant: [{ status: "reassembled" }] }, // Reassemble

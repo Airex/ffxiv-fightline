@@ -1533,6 +1533,8 @@
 	"rotation.view.statusesHint": "Une ligne pour chaque statut de votre job, tant qu'il est actif",
 	"rotation.view.party": "Buffs de groupe",
 	"rotation.view.partyHint": "Une ligne pour chaque buff du groupe",
+	"rotation.view.statusIcons": "Icônes des statuts",
+	"rotation.view.statusIconsHint": "L'icône du jeu à chaque statut, avec ses cumuls",
 	"rotation.view.bursts": "Ombre des buffs",
 	"rotation.view.burstsHint": "Une ombre derrière la rotation tant qu'un buff de groupe est actif",
 	"rotation.view.gauges": "Jauges",

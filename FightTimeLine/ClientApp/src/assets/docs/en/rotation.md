@@ -8,7 +8,7 @@ Open it from its place on the home page: **Open the planner** (key `R`), a job u
 
 - **Top bar.** The job (click its icon to start a new rotation for another job), the name of the rotation, **Rotations** (the ones you saved), *Undo*/*Redo*, **Optimize**, **Fight and stats**, **View**, zoom, **Share** and this help.
 - **Numbers.** The estimated DPS, the potency a second, the same for the opener and the loop, your GCD, and the count of warnings.
-- **Track.** The rotation over time. Weaponskills and spells sit on the rail, abilities are raised over it between them. Under it are lanes for your statuses, the party's buffs, your gauges and the damage.
+- **Track.** The rotation over time. Weaponskills and spells sit on the rail, abilities are raised over it between them. Under it are lanes for your statuses, the party's buffs, your gauges and the damage. Damage over time you put on the enemy, such as Higanbana or Circle of Scorn, has a lane among the statuses.
 - **Ability bar.** The job's abilities, in three groups: weaponskills and spells (GCD), abilities (oGCD), and defensives and others.
 - **Side panel.** The selected ability, or the list of warnings when nothing is selected.
 
@@ -78,7 +78,7 @@ Both search, they do not prove: the result is a good rotation, not always the be
 
 ## View
 
-**View** switches parts of the track on and off: the names of the abilities, the lanes of statuses, party buffs, gauges and damage, the shade behind the rotation while a party buff is up, the repeats of the loop, and a pin on each held ability (off at first, see **Import from FFLogs**). The choice is kept in this browser.
+**View** switches parts of the track on and off: the names of the abilities, the lanes of statuses, party buffs, gauges and damage, the status icons (the game's icon at the name of each status and on its bars, with the number of its stacks as it changes), the shade behind the rotation while a party buff is up, the repeats of the loop, and a pin on each held ability (off at first, see **Import from FFLogs**). The choice is kept in this browser.
 
 ## Saving and sharing
 

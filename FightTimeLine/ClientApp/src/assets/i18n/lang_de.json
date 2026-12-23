@@ -1533,6 +1533,8 @@
 	"rotation.view.statusesHint": "Eine Zeile für jeden Status deines Jobs, solange er aktiv ist",
 	"rotation.view.party": "Gruppen-Buffs",
 	"rotation.view.partyHint": "Eine Zeile für jeden Buff der Gruppe",
+	"rotation.view.statusIcons": "Status-Symbole",
+	"rotation.view.statusIconsHint": "Das Symbol des Spiels an jedem Status, mit seinen Stapeln",
 	"rotation.view.bursts": "Buff-Schattierung",
 	"rotation.view.burstsHint": "Eine Schattierung hinter der Rotation, solange ein Gruppen-Buff aktiv ist",
 	"rotation.view.gauges": "Balken",

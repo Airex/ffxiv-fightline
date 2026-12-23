@@ -51,7 +51,7 @@ describe("the opener image", () => {
   describe("the statuses it can draw", () => {
     it("are every status of the job, in its order; those that raise damage or speed on at first, Wildfire and the Queen among them", () => {
       expect(listed(mch)).toEqual([
-        "reassembled (off)", "overheated", "hypercharged (off)", "fullMetalMachinist (off)", "excavatorReady (off)", "wildfire", "queen", "medicated (off)",
+        "reassembled (off)", "overheated", "hypercharged (off)", "fullMetalMachinist (off)", "excavatorReady (off)", "wildfire", "queen", "bioblaster (off)", "medicated (off)",
       ]);
       expect([...onByDefault(mch)]).toEqual(["overheated", "wildfire", "queen"]);
     });
@@ -90,6 +90,18 @@ describe("the opener image", () => {
       expect(listed(drk)).toContain("medicated (off)");
       expect(onByDefault(drk).size).toBe(0);
     });
+  });
+
+  it("draws damage over time once it is switched on, with the icon of its ability", async () => {
+    const sam = await loadRotationJob("SAM");
+    expect(listed(sam)).toContain("higanbana (off)");
+    const doc = exampleOf(sam);
+    const result = simulate(sam, doc);
+    const bar = chartOf(sam, doc, { buffs: new Set(["higanbana"]) }).chart.bars[0];
+    const higanbana = sam.actions.find((a) => a.name.en === "Higanbana");
+    expect(result.placed.some((p) => p.action === higanbana)).toBe(true);
+    expect(bar.statusId).toBe("higanbana");
+    expect(bar.icon).toBe(higanbana.icon);
   });
 
   it("draws the Machinist's Standard Opener as its chart does", () => {

@@ -104,6 +104,8 @@ export const NIN: JobDef = {
     { id: "raijuReady", raw: 2690, duration: 30, stacks: 3, endsOnGcd: "combo" },
     { id: "kunaisBane", raw: 3906, duration: 15, damage: 1.1 },
     { id: "dokumori", raw: 3849, duration: 20, damage: 1.05, party: "NIN.dokumori" },
+    // only drawn: the patch of Doton, the one of Ten Chi Jin too
+    { id: "doton", raw: 501, duration: 18 },
     { id: "medicated", raw: 49, duration: 30, potion: true },
   ],
   actions: [
@@ -132,7 +134,7 @@ export const NIN: JobDef = {
     ninjutsu(2, { id: 2266, potency: 350, targets: "all" }), // Katon
     ninjutsu(2, { id: 16491, potency: 850, targets: "all", requires: [{ status: "kassatsu" }] }), // Goka Mekkyaku
     ninjutsu(3, { id: 2269, potency: 240, targets: "all", grant: [{ status: "shadowWalker" }] }), // Huton
-    ninjutsu(3, { id: 2270, targets: "all", dot: { potency: 80, duration: 18, ground: true } }), // Doton
+    ninjutsu(3, { id: 2270, targets: "all", dot: { potency: 80, duration: 18, ground: true, shows: "doton" } }), // Doton
 
     // ---- the ninjutsu of Ten Chi Jin
     tcj(3, { id: 18873, potency: 500 }), // Fuma Shuriken
@@ -140,7 +142,7 @@ export const NIN: JobDef = {
     tcj(2, { id: 18876, potency: 350, targets: "all" }), // Katon
     tcj(1, { id: 18881, potency: 580, grant: [{ status: "shadowWalker" }] }), // Suiton
     tcj(1, { id: 18879, potency: 240, targets: "all", grant: [{ status: "shadowWalker" }] }), // Huton
-    tcj(1, { id: 18880, targets: "all", dot: { potency: 80, duration: 18, ground: true } }), // Doton
+    tcj(1, { id: 18880, targets: "all", dot: { potency: 80, duration: 18, ground: true, shows: "doton" } }), // Doton
 
     // ---- for several enemies
     { id: 2254, potency: 100, targets: "all", gain: [ninki(5)] }, // Death Blossom

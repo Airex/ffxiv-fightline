@@ -1,5 +1,6 @@
 // Writes the game data the rotation planner reads: for each job its actions (names, recast,
-// cast time, combo, charges, tooltip) and statuses, and the potions, into src/core/Rotation/data.
+// cast time, combo, charges, tooltip) and statuses, the statuses of the party's buffs, and the
+// potions, into src/core/Rotation/data. Then it syncs the statuses' icons (icons.mjs).
 // The numbers are the game's own, read from XIVAPI v2; Chinese names come from the data of the
 // Chinese client (it is a patch or more behind: a name it does not have stays English).
 //
@@ -9,7 +10,8 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { JOBS, POTION_STATS } from "./jobs.mjs";
+import { syncIcons } from "./icons.mjs";
+import { JOBS, PARTY_STATUSES, POTION_STATS } from "./jobs.mjs";
 
 const API = "https://v2.xivapi.com/api";
 const CN = "https://raw.githubusercontent.com/thewakingsands/ffxiv-datamining-cn/master";
@@ -138,12 +140,17 @@ async function readJob(job, cnActions, cnStatuses) {
     }))
     .sort((a, b) => a.id - b.id);
 
+  return { job, version, actions, statuses: await readStatuses(config.statuses, cnStatuses) };
+}
+
+/** Rows of the Status sheet. `icon`: the game's icon id, the first of its stacks for one that stacks (see icons.mjs). */
+async function readStatuses(ids, cnStatuses) {
   const statuses = [];
-  for (const id of config.statuses) {
-    const row = await getJson(`${API}/sheet/Status/${id}`, { fields: `${nameFields},MaxStacks` });
-    statuses.push({ id, name: names(row.fields, cnStatuses.get(id)), maxStacks: row.fields.MaxStacks });
+  for (const id of ids) {
+    const row = await getJson(`${API}/sheet/Status/${id}`, { fields: `${nameFields},MaxStacks,Icon` });
+    statuses.push({ id, name: names(row.fields, cnStatuses.get(id)), maxStacks: row.fields.MaxStacks, icon: row.fields.Icon.id });
   }
-  return { job, version, actions, statuses };
+  return statuses;
 }
 
 async function readPotions() {
@@ -201,4 +208,9 @@ for (const job of wanted.length ? wanted : Object.keys(JOBS)) {
   const data = await readJob(job, cnActions, cnStatuses);
   await save(`${job}.json`, data);
 }
+await save("partyStatuses.json", await readStatuses(PARTY_STATUSES, cnStatuses));
 await save("potions.json", await readPotions());
+// of every job on disk, not only the ones read now: the clean-up would delete the others' icons
+if (!(await syncIcons())) {
+  process.exitCode = 1;
+}

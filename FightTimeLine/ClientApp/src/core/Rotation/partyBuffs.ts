@@ -14,7 +14,7 @@ export interface PartyBuffDef {
   /** The job that gives it, and its ability in the app's job data (for its name and icon). */
   job: string;
   ability: string;
-  /** Name and icon for an action the job data does not have. */
+  /** Name for an action the job data does not have, and an icon for where its status has none. */
   name?: Translation;
   icon?: string;
   duration: number;
@@ -25,6 +25,11 @@ export interface PartyBuffDef {
   /** Added to the critical hit rate and the direct hit rate. */
   critical?: number;
   directHit?: number;
+  /**
+   * The status it puts on the player, or on the target, in the game data (./data/partyStatuses.json):
+   * its icon is the buff's. 0 for a buff of the user's own.
+   */
+  status: number;
   /** Given to one player, not the party: off until the user says they get it. */
   single?: boolean;
   /**
@@ -35,28 +40,28 @@ export interface PartyBuffDef {
 }
 
 export const PARTY_BUFFS: PartyBuffDef[] = [
-  { key: "AST.divination", job: "AST", ability: "Divination", duration: 20, every: 120, first: 7, damage: 0.06, actions: [16552] },
-  { key: "SCH.chain", job: "SCH", ability: "Chain Stratagem", duration: 20, every: 120, first: 7, critical: 0.1, actions: [7436] },
-  { key: "DRG.litany", job: "DRG", ability: "Battle Litany", duration: 20, every: 120, first: 5.6, critical: 0.1, actions: [3557] },
-  { key: "MNK.brotherhood", job: "MNK", ability: "Brotherhood", duration: 20, every: 120, first: 7.5, damage: 0.05, actions: [7396] },
-  { key: "NIN.dokumori", job: "NIN", ability: "Dokumori", duration: 20, every: 120, first: 5.5, damage: 0.05, actions: [36957] },
-  { key: "RPR.circle", job: "RPR", ability: "Arcane Circle", duration: 20, every: 120, first: 4.6, damage: 0.03, actions: [24405] },
-  { key: "BRD.voice", job: "BRD", ability: "Battle Voice", duration: 20, every: 120, first: 6.4, directHit: 0.2, actions: [118] },
-  { key: "BRD.finale", job: "BRD", ability: "Radiant Finale", duration: 20, every: 120, first: 5.7, damage: 0.06, actions: [25785] },
+  { key: "AST.divination", job: "AST", ability: "Divination", duration: 20, every: 120, first: 7, damage: 0.06, status: 1878, actions: [16552] },
+  { key: "SCH.chain", job: "SCH", ability: "Chain Stratagem", duration: 20, every: 120, first: 7, critical: 0.1, status: 1221, actions: [7436] },
+  { key: "DRG.litany", job: "DRG", ability: "Battle Litany", duration: 20, every: 120, first: 5.6, critical: 0.1, status: 786, actions: [3557] },
+  { key: "MNK.brotherhood", job: "MNK", ability: "Brotherhood", duration: 20, every: 120, first: 7.5, damage: 0.05, status: 1185, actions: [7396] },
+  { key: "NIN.dokumori", job: "NIN", ability: "Dokumori", duration: 20, every: 120, first: 5.5, damage: 0.05, status: 3849, actions: [36957] },
+  { key: "RPR.circle", job: "RPR", ability: "Arcane Circle", duration: 20, every: 120, first: 4.6, damage: 0.03, status: 2599, actions: [24405] },
+  { key: "BRD.voice", job: "BRD", ability: "Battle Voice", duration: 20, every: 120, first: 6.4, directHit: 0.2, status: 141, actions: [118] },
+  { key: "BRD.finale", job: "BRD", ability: "Radiant Finale", duration: 20, every: 120, first: 5.7, damage: 0.06, status: 2964, actions: [25785] },
   // Technical Finish after four steps; the buff comes with the finish, whatever its steps (all of its ids in the game data)
   {
     key: "DNC.technical", job: "DNC", ability: "Technical Step", duration: 20, every: 120, first: 7, damage: 0.05,
-    actions: [16004, 16193, 16194, 16195, 16196, 33215, 33216, 33217, 33218],
+    status: 1822, actions: [16004, 16193, 16194, 16195, 16196, 33215, 33216, 33217, 33218],
   },
-  { key: "RDM.embolden", job: "RDM", ability: "Embolden", duration: 20, every: 120, first: 6.5, damage: 0.05, actions: [7520] },
-  { key: "SMN.searing", job: "SMN", ability: "Searing Light", duration: 20, every: 120, first: 4.7, damage: 0.05, actions: [25801] },
-  { key: "PCT.muse", job: "PCT", ability: "Starry Muse", duration: 20, every: 120, first: 5, damage: 0.05, actions: [34675] },
+  { key: "RDM.embolden", job: "RDM", ability: "Embolden", duration: 20, every: 120, first: 6.5, damage: 0.05, status: 1297, actions: [7520] },
+  { key: "SMN.searing", job: "SMN", ability: "Searing Light", duration: 20, every: 120, first: 4.7, damage: 0.05, status: 2703, actions: [25801] },
+  { key: "PCT.muse", job: "PCT", ability: "Starry Muse", duration: 20, every: 120, first: 5, damage: 0.05, status: 3685, actions: [34675] },
   // for the dancer's partner: Standard Finish is danced again before it runs out (Finishing Move grants it too)
   {
     key: "DNC.standard", job: "DNC", ability: "Standard Step", duration: 60, every: 30, first: 0, damage: 0.05, single: true,
-    actions: [16003, 16191, 16192, 36984],
+    status: 2105, actions: [16003, 16191, 16192, 36984],
   },
-  { key: "DNC.devilment", job: "DNC", ability: "Devilment", duration: 20, every: 120, first: 7.2, critical: 0.2, directHit: 0.2, single: true, actions: [16011] },
+  { key: "DNC.devilment", job: "DNC", ability: "Devilment", duration: 20, every: 120, first: 7.2, critical: 0.2, directHit: 0.2, single: true, status: 1825, actions: [16011] },
   // an astrologian draws every 55 s, the Balance and the Spear in turn
   {
     key: "AST.balance",
@@ -69,6 +74,7 @@ export const PARTY_BUFFS: PartyBuffDef[] = [
     first: 4,
     damage: { melee: 0.06, ranged: 0.03 },
     single: true,
+    status: 3887,
     actions: [37023],
   },
   {
@@ -82,6 +88,7 @@ export const PARTY_BUFFS: PartyBuffDef[] = [
     first: 59,
     damage: { melee: 0.03, ranged: 0.06 },
     single: true,
+    status: 3889,
     actions: [37026],
   },
 ];
@@ -122,6 +129,7 @@ export function defOf(setting: PartyBuffSetting): PartyBuffDef | undefined {
     damage: custom.damage,
     critical: custom.critical,
     directHit: custom.directHit,
+    status: 0,
     actions: [],
   };
 }

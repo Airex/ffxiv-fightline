@@ -108,11 +108,12 @@
   z-index: 6;
 }
 
+/* a status's icon: the game's are three wide to four high, and never pressed into a square */
 .rt-label img {
-  border-radius: 3px;
   flex: none;
-  height: 14px;
-  width: 14px;
+  height: 18px;
+  object-fit: contain;
+  width: 13.5px;
 }
 
 /* ---- Axis ---- */
@@ -557,6 +558,16 @@
   top: 5px;
 }
 
+/* a status's icon on its bar (View option "Status icons"): centred on it, and less tall than the lane */
+.rt-status {
+  height: 18px;
+  object-fit: contain;
+  pointer-events: none;
+  position: absolute;
+  top: -4px;
+  width: 13.5px;
+}
+
 .rt-lane.party .rt-span {
   background: var(--lane-party);
 }
@@ -679,6 +690,7 @@
 .rt-panel-head img {
   border-radius: 4px;
   height: 24px;
+  object-fit: contain;
   width: 24px;
 }
 
@@ -743,6 +755,7 @@
   border-radius: 4px;
   flex: none;
   height: 24px;
+  object-fit: contain;
   width: 24px;
 }
 
@@ -964,6 +977,7 @@
 .rt-card-title img {
   border-radius: 4px;
   height: 20px;
+  object-fit: contain;
   width: 20px;
 }
 

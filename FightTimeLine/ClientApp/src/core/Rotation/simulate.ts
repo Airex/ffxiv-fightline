@@ -419,6 +419,11 @@ export interface StatusSpan {
   status: number;
   from: number;
   to: number;
+  /**
+   * For a status that has a count: when it was granted, and each time its count changed after that,
+   * each with the stacks it has from then on, as [time, stacks].
+   */
+  stacks?: [number, number][];
 }
 
 interface SimLog {
@@ -469,7 +474,7 @@ export function newSim(cfg: SimConfig, log = false): Sim {
   };
   // what is up when the fight starts is drawn from the pull
   const spans: StatusSpan[] = [];
-  const open = job.statuses.map((s, index) => (s.start ? spans.push({ status: index, from: 0, to: state.until[index] }) - 1 : -1));
+  const open = job.statuses.map((s, index) => (s.start ? spans.push({ status: index, from: 0, to: state.until[index], ...(log && s.stacks ? { stacks: [[0, s.stacks]] } : {}) }) - 1 : -1));
   return {
     cfg,
     state,
@@ -714,6 +719,42 @@ function grantStatus(sim: Sim, index: number, at: number, grant?: CompiledGrant,
     } else {
       log.open[index] = log.spans.push({ status: index, from: at, to: s.until[index] }) - 1;
     }
+    logStacks(sim, index, at);
+  }
+}
+
+/** Writes the count a status has now to its span, when it changed (`StatusSpan.stacks`): only where there is a log. */
+function logStacks(sim: Sim, index: number, at: number) {
+  const span = sim.log?.spans[sim.log.open[index]];
+  const count = sim.state.stacks[index];
+  // (one that counts weaponskills starts at none)
+  if (!span || !(count || span.stacks || sim.cfg.job.statuses[index].detonate)) {
+    return;
+  }
+  const points = (span.stacks ??= []);
+  // the last of several changes at one moment is what there is from then on
+  if (points.length && at - points[points.length - 1][0] < EPS) {
+    points.pop();
+  }
+  if (!points.length || points[points.length - 1][1] !== count) {
+    points.push([at, count]);
+  }
+}
+
+/**
+ * Draws a status that is not in the state (`DotDef.shows`), from `from` to `to`: only where there
+ * is a log. One still up is drawn longer, as a status granted again.
+ */
+function drawStatus(sim: Sim, index: number, from: number, to: number) {
+  const log = sim.log;
+  if (!log) {
+    return;
+  }
+  const last = log.spans[log.open[index]];
+  if (last && last.to > from) {
+    last.to = to;
+  } else {
+    log.open[index] = log.spans.push({ status: index, from, to }) - 1;
   }
 }
 
@@ -775,6 +816,7 @@ function spendStack(sim: Sim, index: number, at: number) {
   // (stacks that are a count, not uses, go all at once)
   if (sim.state.stacks[index] > 1 && !def.strength) {
     sim.state.stacks[index]--;
+    logStacks(sim, index, at);
   } else {
     // its last stack spent grants what it leaves then (Hyperphantasia: Rainbow Bright); not when it was not up
     const emptied = def.emptiedIndex >= 0 && def.stacks > 0 && sim.state.stacks[index] === 1 && sim.state.until[index] > at;
@@ -1572,6 +1614,7 @@ function useAs(
       // (one that lands as it ends counts: it goes off just after)
       if (status.detonate && s.until[status.index] > start - EPS) {
         s.stacks[status.index] = Math.min(status.detonate.max, s.stacks[status.index] + 1);
+        logStacks(sim, status.index, start);
       }
     }
   }
@@ -1681,6 +1724,9 @@ function applyDot(sim: Sim, action: RotationAction, start: number, src: number) 
     addPending(sim, { at: from, grant: action.dotStatus, kind: "action", potency: 0, potion: 0, factor: 0, sure: 0, own: false, src: -1, dotOf: 0 });
   } else if (action.dotStatus >= 0) {
     grantStatus(sim, action.dotStatus, from, undefined, src);
+  }
+  if (action.dotShows >= 0) {
+    drawStatus(sim, action.dotShows, from, from + dot.duration);
   }
 }
 
@@ -1862,7 +1908,12 @@ export function simulate(job: RotationJob, doc: RotationDoc, cfg = buildConfig(j
     : undefined;
 
   const events = log.events.filter((e) => e.at < end - EPS);
-  const spans = log.spans.map((span) => ({ ...span, to: Math.min(span.to, end) })).filter((span) => span.to > span.from);
+  const spans = log.spans
+    .map((span) => {
+      const to = Math.min(span.to, end);
+      return { ...span, to, ...(span.stacks ? { stacks: span.stacks.filter(([at]) => at < to) } : {}) };
+    })
+    .filter((span) => span.to > span.from);
   const down = job.statuses
     .filter((status) => status.upkeep)
     .map((status) => {

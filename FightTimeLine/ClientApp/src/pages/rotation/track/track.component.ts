@@ -178,8 +178,8 @@ export class RotationTrackComponent implements OnChanges {
       }
     }
     const windows: BuffWindow[] = result.cfg.buffs.windows;
-    this.statuses = view.statuses ? statusLanes(result, job, scale, end) : [];
-    this.party = view.party && this.buffName ? partyLanes(windows, (this.buffs || []).map((b) => b.buff), scale, end, this.buffName) : [];
+    this.statuses = view.statuses ? statusLanes(result, job, scale, end, view.statusIcons) : [];
+    this.party = view.party && this.buffName ? partyLanes(windows, (this.buffs || []).map((b) => b.buff), scale, end, this.buffName, view.statusIcons) : [];
     if (this.panel?.key && !this.buffOf(this.panel.key)) {
       this.panel = null;
     }

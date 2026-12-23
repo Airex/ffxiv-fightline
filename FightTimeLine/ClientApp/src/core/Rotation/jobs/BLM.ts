@@ -221,6 +221,8 @@ export const BLM: JobDef = {
     { id: "leyLines", raw: 738, duration: 20, haste: 15 },
     // it gives nothing a Black Mage plans with (see the header)
     { id: "lucidDreaming", raw: 1204, duration: 21 },
+    // on the target, only drawn: the damage over time of High Thunder II, whose status the game names High Thunder too
+    { id: "highThunder2", raw: 3872, duration: 24 },
     { id: "medicated", raw: 49, duration: 30, potion: true },
   ],
   actions: [
@@ -250,7 +252,7 @@ export const BLM: JobDef = {
     {
       id: A.highThunder, potency: 150, requires: [{ status: "thunderhead" }], consume: ["thunderhead"], dot: { potency: 60, duration: 30, status: "highThunder" },
     }, // High Thunder
-    { id: A.highThunder2, potency: 100, targets: "all", requires: [{ status: "thunderhead" }], consume: ["thunderhead"], dot: { potency: 40, duration: 24 } }, // High Thunder II
+    { id: A.highThunder2, potency: 100, targets: "all", requires: [{ status: "thunderhead" }], consume: ["thunderhead"], dot: { potency: 40, duration: 24, shows: "highThunder2" } }, // High Thunder II
     { id: A.xenoglossy, potency: 890, cost: [{ resource: POLYGLOT, amount: 1 }] }, // Xenoglossy
     // instant by the trait Enhanced Foul
     { id: A.foul, potency: 600, targets: 25, cast: 0, cost: [{ resource: POLYGLOT, amount: 1 }] }, // Foul

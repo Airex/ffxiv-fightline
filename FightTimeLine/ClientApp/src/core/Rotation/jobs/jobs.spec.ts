@@ -8,6 +8,7 @@ import { ROTATION_JOB_NAMES } from "../jobNames";
 import { emptyRotation, JobDef, POTION, RawJob, RotationJob } from "../model";
 import { gcdTime, speedForGcd } from "../formulas";
 import { simulate } from "../simulate";
+import { statusIcon } from "../statusIcons";
 
 /**
  * The potency a second an opener must pass: a burst, well over what the job averages. 400 for the
@@ -46,6 +47,42 @@ describe("rotation jobs", () => {
           expect(existsSync(file), `${action.name.en}: ${action.icon}`).toBe(true);
           // letter for letter: the site's server tells capitals apart, this machine may not
           expect(readdirSync(dirname(file)), `${action.name.en}: ${action.icon}`).toContain(basename(file));
+        }
+      });
+
+      it("has an icon file for each status it draws, and for each count of one that stacks", () => {
+        const raw: RawJob = require(`../data/${name}.json`);
+        for (const status of job.statuses.filter((s) => !s.hidden)) {
+          const row = raw.statuses.find((r) => r.id === status.raw);
+          expect(status.icon, status.name.en).toBeTruthy();
+          const icons = [status.icon];
+          for (let count = 1; row && count <= row.maxStacks; count++) {
+            icons.push(statusIcon(row, count));
+          }
+          for (const icon of icons) {
+            const file = join(__dirname, "../../../", decodeURIComponent(icon));
+            expect(existsSync(file), `${status.name.en}: ${icon}`).toBe(true);
+            // letter for letter: the site's server tells capitals apart, this machine may not
+            expect(readdirSync(dirname(file)), `${status.name.en}: ${icon}`).toContain(basename(file));
+          }
+        }
+      });
+
+      it("shows all its damage over time on the track, each by one status that lasts as long", () => {
+        for (const action of job.actions.filter((a) => a.dot)) {
+          // granted with the dot, only drawn for it, or granted by the action at the same moment (Salted Earth)
+          const same = action.grant.find((g) => g.delay === (action.dot.delay ?? 0) && job.statuses[g.status].duration === action.dot.duration);
+          const index = action.dotStatus >= 0 ? action.dotStatus : action.dotShows >= 0 ? action.dotShows : same?.status ?? -1;
+          expect(index, `${action.name.en} names the status that shows its damage over time (dot.status or dot.shows)`).toBeGreaterThanOrEqual(0);
+          expect(job.statuses[index].duration, action.name.en).toBe(action.dot.duration);
+          expect(!!job.statuses[index].hidden, action.name.en).toBe(false);
+          if (action.dotShows >= 0) {
+            // only drawn: nothing grants it, needs it or spends it
+            const named = job.actions.flatMap((a) => [
+              ...[...a.grant, ...a.comboGrant].map((g) => g.status), ...a.requires.flatMap((r) => r.statuses), ...a.consume, ...a.when.map((w) => w.status), a.dotStatus,
+            ]);
+            expect(named, action.name.en).not.toContain(action.dotShows);
+          }
         }
       });
 

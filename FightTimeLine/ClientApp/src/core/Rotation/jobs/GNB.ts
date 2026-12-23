@@ -60,6 +60,9 @@ export const GNB: JobDef = {
     { id: "readyToRaze", raw: 3839, duration: 10, endsOnGcd: true },
     { id: "readyToReign", raw: 3840, duration: 30 },
     { id: "bloodfest", raw: 5051, duration: 30 },
+    // on the target, only drawn: the damage over time of Sonic Break and of Bow Shock
+    { id: "sonicBreak", raw: 1837, duration: 15 },
+    { id: "bowShock", raw: 1838, duration: 15 },
     { id: "medicated", raw: 49, duration: 30, potion: true },
   ],
   actions: [
@@ -72,7 +75,7 @@ export const GNB: JobDef = {
     { id: 16147, potency: 500, grant: [{ status: "readyToTear" }] }, // Savage Claw
     { id: 16150, potency: 560, grant: [{ status: "readyToGouge" }] }, // Wicked Talon
     { id: 25760, potency: 1000, targets: 15, cost: [{ resource: CARTRIDGE, amount: 2 }] }, // Double Down
-    { id: 16153, potency: 340, dot: { potency: 120, duration: 15 }, requires: [{ status: "readyToBreak" }], consume: ["readyToBreak"] }, // Sonic Break
+    { id: 16153, potency: 340, dot: { potency: 120, duration: 15, shows: "sonicBreak" }, requires: [{ status: "readyToBreak" }], consume: ["readyToBreak"] }, // Sonic Break
     { id: 36937, potency: 800, targets: 60, requires: [{ status: "readyToReign" }], consume: ["readyToReign"] }, // Reign of Beasts
     { id: 36938, potency: 900, targets: 60 }, // Noble Blood
     { id: 36939, potency: 1000, targets: 60 }, // Lion Heart
@@ -87,7 +90,7 @@ export const GNB: JobDef = {
     { id: 16138, grant: [{ status: "noMercy" }, { status: "readyToBreak" }] }, // No Mercy
     { id: 16164, gain: [{ resource: CARTRIDGE, amount: 3 }], grant: [{ status: "bloodfest" }, { status: "readyToReign" }] }, // Bloodfest
     { id: 16165, potency: 800 }, // Blasting Zone
-    { id: 16159, potency: 150, targets: "all", dot: { potency: 60, duration: 15 } }, // Bow Shock
+    { id: 16159, potency: 150, targets: "all", dot: { potency: 60, duration: 15, shows: "bowShock" } }, // Bow Shock
     { id: 16156, potency: 220, requires: [{ status: "readyToRip" }], consume: ["readyToRip"] }, // Jugular Rip
     { id: 16157, potency: 260, requires: [{ status: "readyToTear" }], consume: ["readyToTear"] }, // Abdomen Tear
     { id: 16158, potency: 300, requires: [{ status: "readyToGouge" }], consume: ["readyToGouge"] }, // Eye Gouge
