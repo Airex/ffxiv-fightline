@@ -142,7 +142,11 @@
             @for (b of lane.bars; track b.index) {
               <span class="rt-span movable" [class.moving]="dragOffset(lane.key, b) !== 0" [style.left.px]="b.x + dragOffset(lane.key, b)"
                 [style.width.px]="b.width" (pointerdown)="buffDown($event, lane.key, b)"
-                (pointerenter)="overBar($event, lane, b)" (pointerleave)="leave()"></span>
+                (pointerenter)="overBar($event, lane, b)" (pointerleave)="leave()">
+                @for (mark of b.marks; track mark.x) {
+                  <img class="rt-status" [src]="mark.icon" alt="" draggable="false" [style.left.px]="mark.x" />
+                }
+              </span>
             }
           </div>
         </div>
@@ -290,7 +294,11 @@
     <div class="rt-plot">
       @for (b of lane.bars; track b.from) {
         <span class="rt-span" [style.left.px]="b.x" [style.width.px]="b.width"
-          (pointerenter)="overBar($event, lane, b)" (pointerleave)="leave()"></span>
+          (pointerenter)="overBar($event, lane, b)" (pointerleave)="leave()">
+          @for (mark of b.marks; track mark.x) {
+            <img class="rt-status" [src]="mark.icon" alt="" draggable="false" [style.left.px]="mark.x" />
+          }
+        </span>
       }
     </div>
   </div>

@@ -1516,6 +1516,8 @@
 	"rotation.view.statusesHint": "A lane for each status of your job, while it is up",
 	"rotation.view.party": "Party buffs",
 	"rotation.view.partyHint": "A lane for each buff of the party",
+	"rotation.view.statusIcons": "Status icons",
+	"rotation.view.statusIconsHint": "The game's icon at each status, with its stacks",
 	"rotation.view.bursts": "Buff shade",
 	"rotation.view.burstsHint": "A shade behind the rotation while a party buff is up",
 	"rotation.view.gauges": "Gauges",

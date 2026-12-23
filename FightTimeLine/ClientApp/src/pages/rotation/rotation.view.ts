@@ -1,8 +1,9 @@
 import type { Translation } from "../../core/Models";
 import type { StepPick } from "../../core/Rotation/edit";
-import { RotationAction, RotationDoc, RotationJob } from "../../core/Rotation/model";
+import { RotationAction, RotationDoc, RotationJob, RotationStatus } from "../../core/Rotation/model";
 import { BuffWindow, PartyBuffDef } from "../../core/Rotation/partyBuffs";
-import { DamageEvent, PlacedStep, SimResult, StepError } from "../../core/Rotation/simulate";
+import { DamageEvent, PlacedStep, SimResult, StatusSpan, StepError } from "../../core/Rotation/simulate";
+import { statusIcon } from "../../core/Rotation/statusIcons";
 
 /*
   What the rotation page draws, worked out from a simulation: nothing here touches the page.
@@ -16,6 +17,8 @@ export interface RotationView {
   names: boolean;
   statuses: boolean;
   party: boolean;
+  /** The game's icon at each status: by the names of the job's own, and on the bars with its stacks. On unless the user turns it off. */
+  statusIcons: boolean;
   gauges: boolean;
   damage: boolean;
   /** The passes of the loop after the first. */
@@ -28,12 +31,13 @@ export interface RotationView {
 
 export const VIEW_KEY = "rotationView";
 
-export const DEFAULT_VIEW: RotationView = { names: true, statuses: true, party: true, gauges: true, damage: true, repeats: true, bursts: true, holds: false };
+export const DEFAULT_VIEW: RotationView = { names: true, statuses: true, party: true, statusIcons: true, gauges: true, damage: true, repeats: true, bursts: true, holds: false };
 
 export const VIEW_OPTIONS: { key: keyof RotationView; label: string; hint: string }[] = [
   { key: "names", label: "rotation.view.names", hint: "rotation.view.namesHint" },
   { key: "statuses", label: "rotation.view.statuses", hint: "rotation.view.statusesHint" },
   { key: "party", label: "rotation.view.party", hint: "rotation.view.partyHint" },
+  { key: "statusIcons", label: "rotation.view.statusIcons", hint: "rotation.view.statusIconsHint" },
   { key: "bursts", label: "rotation.view.bursts", hint: "rotation.view.burstsHint" },
   { key: "gauges", label: "rotation.view.gauges", hint: "rotation.view.gaugesHint" },
   { key: "damage", label: "rotation.view.damage", hint: "rotation.view.damageHint" },
@@ -308,6 +312,13 @@ export function gapDrop(
 
 // ---------------------------------------------------------------- lanes
 
+/** A status's icon drawn on its bar. */
+export interface BarMark {
+  /** Pixels from the bar's start. */
+  x: number;
+  icon: string;
+}
+
 export interface LaneBar {
   from: number;
   to: number;
@@ -315,6 +326,8 @@ export interface LaneBar {
   width: number;
   /** For a party buff: which of its uses this is, from 0. */
   index?: number;
+  /** The status's icon, at the start and wherever its picture changes: with the View option "Status icons" on. */
+  marks?: BarMark[];
 }
 
 export interface Lane {
@@ -326,19 +339,60 @@ export interface Lane {
 
 const bar = (scale: Scale, from: number, to: number): LaneBar => ({ from, to, x: toX(scale, from), width: Math.max(2, (to - from) * scale.pps) });
 
+/** The room a status's icon takes on a bar, in pixels (.rt-status in the track's styles is a little narrower). */
+export const MARK_WIDTH = 14;
+
+/**
+ * The icons that are drawn of `wanted` on a bar `width` wide: each stands until the next one, and
+ * is left out where that is too narrow for it, so none covers another or stands where its number is
+ * no longer true. A bar that has room for one but would have none gets its first.
+ */
+function marksThatFit(wanted: BarMark[], width: number): BarMark[] {
+  const fitting = wanted.filter((mark, i) => (wanted[i + 1]?.x ?? width) - mark.x >= MARK_WIDTH);
+  return fitting.length || width < MARK_WIDTH ? fitting : wanted.slice(0, 1);
+}
+
+/** The icons on the bar of one time a status is up: the first, and one wherever the count changes the picture. */
+function marksOf(status: RotationStatus, span: StatusSpan, laneBar: LaneBar, scale: Scale): BarMark[] {
+  const wanted: BarMark[] = [];
+  // a status without a count has its one icon
+  const points = span.stacks?.length ? span.stacks : [[span.from, null] as [number, number | null]];
+  for (const [at, count] of points) {
+    const icon = count !== null && status.gameIcon ? statusIcon(status.gameIcon, count) : status.icon;
+    if (!icon || at >= laneBar.to) {
+      continue;
+    }
+    // what changed before the track begins is seen at the bar's start
+    const x = Math.max(0, (at - laneBar.from) * scale.pps);
+    if (wanted.length && wanted[wanted.length - 1].x === x) {
+      wanted.pop();
+    }
+    // the same picture as before (a count the game draws no numbers for: Wildfire) is not drawn again
+    if (!wanted.length || wanted[wanted.length - 1].icon !== icon) {
+      wanted.push({ x, icon });
+    }
+  }
+  return marksThatFit(wanted, laneBar.width);
+}
+
 /**
  * One lane for each status of the job that was up before `end`, in the job's order; a status up at
- * `end` ends there. Not for a mark the model keeps (`hidden`).
+ * `end` ends there. Not for a mark the model keeps (`hidden`). With `icons` each has the status's
+ * icon at its name and on its bars.
  */
-export function statusLanes(result: SimResult, job: RotationJob, scale: Scale, end = result.end): Lane[] {
+export function statusLanes(result: SimResult, job: RotationJob, scale: Scale, end = result.end, icons = false): Lane[] {
   return job.statuses
     .filter((status) => !status.hidden)
     .map((status) => ({
       key: status.id,
       name: status.name,
+      ...(icons ? { icon: status.icon } : {}),
       bars: result.spans
         .filter((s) => s.status === status.index && s.from < end)
-        .map((s) => bar(scale, Math.max(s.from, -scale.before), Math.min(s.to, end))),
+        .map((s) => {
+          const drawn = bar(scale, Math.max(s.from, -scale.before), Math.min(s.to, end));
+          return icons ? { ...drawn, marks: marksOf(status, s, drawn, scale) } : drawn;
+        }),
     }))
     .filter((lane) => lane.bars.length);
 }
@@ -353,13 +407,24 @@ export function downtimeBands(downtime: [number, number][], scale: Scale, end: n
     });
 }
 
-/** One lane for each party buff of `keys`, in that order; a buff that is off has no bars. */
-export function partyLanes(windows: BuffWindow[], keys: string[], scale: Scale, end: number, names: (key: string) => { name: Translation; icon?: string }): Lane[] {
-  return keys.map((key) => ({
-    key,
-    ...names(key),
-    bars: windows.filter((w) => w.key === key && w.from < end).map((w) => ({ ...bar(scale, w.from, Math.min(w.to, end)), index: w.index })),
-  }));
+/**
+ * One lane for each party buff of `keys`, in that order; a buff that is off has no bars. Its icon is
+ * at its name always, and with `icons` on its bars too.
+ */
+export function partyLanes(
+  windows: BuffWindow[], keys: string[], scale: Scale, end: number, names: (key: string) => { name: Translation; icon?: string }, icons = false,
+): Lane[] {
+  return keys.map((key) => {
+    const named = names(key);
+    return {
+      key,
+      ...named,
+      bars: windows.filter((w) => w.key === key && w.from < end).map((w) => {
+        const drawn = { ...bar(scale, w.from, Math.min(w.to, end)), index: w.index };
+        return icons ? { ...drawn, marks: marksThatFit(named.icon ? [{ x: 0, icon: named.icon }] : [], drawn.width) } : drawn;
+      }),
+    };
+  });
 }
 
 /** The stretches of time a party buff is up, merged: the shade behind the track. */

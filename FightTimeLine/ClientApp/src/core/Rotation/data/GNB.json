@@ -1003,7 +1003,8 @@
         "ja": "ノー・マーシー",
         "cn": "无情"
       },
-      "maxStacks": 0
+      "maxStacks": 0,
+      "icon": 213601
     },
     {
       "id": 3886,
@@ -1014,7 +1015,8 @@
         "ja": "ソニックブレイク実行可",
         "cn": "音速破预备"
       },
-      "maxStacks": 0
+      "maxStacks": 0,
+      "icon": 213622
     },
     {
       "id": 1842,
@@ -1025,7 +1027,8 @@
         "ja": "ジャギュラーリップ実行可",
         "cn": "撕喉预备"
       },
-      "maxStacks": 0
+      "maxStacks": 0,
+      "icon": 213611
     },
     {
       "id": 1843,
@@ -1036,7 +1039,8 @@
         "ja": "アブドメンテアー実行可",
         "cn": "裂膛预备"
       },
-      "maxStacks": 0
+      "maxStacks": 0,
+      "icon": 213612
     },
     {
       "id": 1844,
@@ -1047,7 +1051,8 @@
         "ja": "アイガウジ実行可",
         "cn": "穿目预备"
       },
-      "maxStacks": 0
+      "maxStacks": 0,
+      "icon": 213613
     },
     {
       "id": 2686,
@@ -1058,7 +1063,8 @@
         "ja": "ハイパーヴェロシティ実行可",
         "cn": "超高速"
       },
-      "maxStacks": 0
+      "maxStacks": 0,
+      "icon": 213618
     },
     {
       "id": 3839,
@@ -1069,7 +1075,8 @@
         "ja": "フェイテッドブランド実行可",
         "cn": "命运之印预备"
       },
-      "maxStacks": 0
+      "maxStacks": 0,
+      "icon": 213620
     },
     {
       "id": 3840,
@@ -1080,7 +1087,8 @@
         "ja": "ハートコンボ実行可",
         "cn": "心有灵狮"
       },
-      "maxStacks": 0
+      "maxStacks": 0,
+      "icon": 213621
     },
     {
       "id": 5051,
@@ -1091,7 +1099,32 @@
         "ja": "ブラッドソイル",
         "cn": "血壤"
       },
-      "maxStacks": 0
+      "maxStacks": 0,
+      "icon": 213623
+    },
+    {
+      "id": 1837,
+      "name": {
+        "en": "Sonic Break",
+        "de": "Schallbrecher",
+        "fr": "Rupture sonique",
+        "ja": "ソニックブレイク",
+        "cn": "音速破"
+      },
+      "maxStacks": 0,
+      "icon": 213607
+    },
+    {
+      "id": 1838,
+      "name": {
+        "en": "Bow Shock",
+        "de": "Schockpatrone",
+        "fr": "Arc de choc",
+        "ja": "バウショック",
+        "cn": "弓形冲波"
+      },
+      "maxStacks": 0,
+      "icon": 213608
     },
     {
       "id": 49,
@@ -1102,7 +1135,8 @@
         "ja": "強化薬",
         "cn": "强化药"
       },
-      "maxStacks": 0
+      "maxStacks": 0,
+      "icon": 216203
     }
   ]
 }

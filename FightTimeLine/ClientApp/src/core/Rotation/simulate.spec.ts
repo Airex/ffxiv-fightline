@@ -1759,3 +1759,142 @@ describe("rotation simulation of steps from a log", () => {
     }
   });
 });
+
+/** What the log tells of statuses for the track, on a small job of their own: their counts, and the damage over time that is only drawn. */
+describe("rotation simulation of what is drawn of statuses", () => {
+  const STRIKE = 1, THREE = 2, SPEND = 3, BUILD = 4, MARK = 5, BURN = 6, PATCH = 7, STEP = 8, WOUND = 9, RENEW = 10, PLAIN = 11;
+  const raw = (id: number, kind: string, group: number, recast: number, comboFrom = 0): RawAction => ({
+    id, name: { en: `A${id}`, de: `A${id}`, fr: `A${id}`, ja: `A${id}`, cn: `A${id}` }, level: 1, kind, recast, cast: 0, comboFrom,
+    group, group2: 0, charges: 0, player: true, preservesCombo: false, role: false, description: "",
+  });
+  const data: RawJob = {
+    job: "V",
+    version: "",
+    actions: [
+      raw(STRIKE, "Weaponskill", 58, 2.5), raw(THREE, "Ability", 10, 5), raw(SPEND, "Weaponskill", 58, 2.5), raw(BUILD, "Ability", 11, 1),
+      raw(MARK, "Ability", 12, 60), raw(BURN, "Weaponskill", 58, 2.5), raw(PATCH, "Ability", 13, 5), raw(STEP, "Weaponskill", 58, 2.5),
+      raw(WOUND, "Weaponskill", 58, 2.5, STEP), raw(RENEW, "Weaponskill", 58, 2.5), raw(PLAIN, "Ability", 14, 1),
+    ],
+    statuses: [930, 931, 932, 933, 934, 935, 936, 937].map((id) => ({ id, name: { en: `S${id}`, de: "s", fr: "s", ja: "s", cn: "s" }, maxStacks: 0 })),
+  };
+  const def: JobDef = {
+    job: "V", mainStat: "Dexterity", role: "other", melee: false, jobMod: 100, trait: 1, autoAttack: { potency: 0, delay: 3 }, speed: "sks",
+    defaultStats: { weaponDamage: 150, mainStat: 5000, determination: 2000, criticalHit: 2000, directHit: 1000, speed: 420, tenacity: 420 },
+    icons: "V", roleIcons: "V", resources: [],
+    statuses: [
+      { id: "three", raw: 930, duration: 20, stacks: 3 },
+      { id: "built", raw: 931, duration: 20, stacks: 3 },
+      { id: "mark", raw: 932, duration: 10, detonate: { potency: 100, max: 3 } },
+      { id: "burn", raw: 933, duration: 6 },
+      { id: "patch", raw: 934, duration: 6 },
+      { id: "wound", raw: 935, duration: 6 },
+      { id: "plain", raw: 936, duration: 10 },
+      { id: "ready", raw: 937, duration: 0, stacks: 2, start: true },
+    ],
+    actions: [
+      { id: STRIKE, potency: 200 },
+      { id: THREE, grant: [{ status: "three" }] },
+      { id: SPEND, potency: 200, consume: ["three"] },
+      { id: BUILD, grant: [{ status: "built", addStack: true }] },
+      { id: MARK, grant: [{ status: "mark" }] },
+      { id: BURN, potency: 100, dot: { potency: 10, duration: 6, shows: "burn" } },
+      { id: PATCH, dot: { potency: 10, duration: 6, ground: true, delay: 0.75, shows: "patch" } },
+      { id: STEP, potency: 100 },
+      { id: WOUND, potency: 100, combo: { potency: 200 }, dot: { potency: 10, duration: 6, combo: true, shows: "wound" } },
+      // it spends a stack and grants them all again at the same moment
+      { id: RENEW, potency: 100, consume: ["three"], grant: [{ status: "three" }] },
+      { id: PLAIN, grant: [{ status: "plain" }] },
+    ],
+  };
+  const job = compileJob(def, data, []);
+  const index = (id: string) => job.statuses.findIndex((s) => s.id === id);
+  const play = (steps: number[], prepull: RotationDoc["prepull"] = []): SimResult => simulate(job, { ...rotationOf(job, steps), prepull });
+  const at = (result: SimResult, id: number, n = 0) => result.placed.filter((p) => p.action.id === id)[n].at;
+  const spans = (result: SimResult, id: string) => result.spans.filter((s) => s.status === index(id));
+
+  describe("the count of a status", () => {
+    it("is told from when it is granted, each time it is spent", () => {
+      const result = play([STRIKE, THREE, SPEND, SPEND, STRIKE, SPEND, STRIKE]);
+      const [span] = spans(result, "three");
+      expect(span.stacks).toEqual([[at(result, THREE), 3], [at(result, SPEND, 0), 2], [at(result, SPEND, 1), 1]]);
+      // its last stack spent ends it
+      expect(span.to).toBe(at(result, SPEND, 2));
+    });
+
+    it("starts over in the same span when the status is granted again", () => {
+      const result = play([STRIKE, THREE, SPEND, SPEND, THREE, SPEND, STRIKE]);
+      expect(spans(result, "three").length).toBe(1);
+      expect(spans(result, "three")[0].stacks).toEqual([
+        [at(result, THREE), 3], [at(result, SPEND, 0), 2], [at(result, SPEND, 1), 1], [at(result, THREE, 1), 3], [at(result, SPEND, 2), 2],
+      ]);
+      // granted again with the count it has, nothing changes; nor when it is spent and granted at once
+      const same = play([STRIKE, THREE, RENEW, STRIKE, THREE, STRIKE]);
+      expect(spans(same, "three")[0].stacks).toEqual([[at(same, THREE), 3]]);
+    });
+
+    it("goes up a stack at a time", () => {
+      const result = play([STRIKE, BUILD, STRIKE, BUILD, STRIKE]);
+      expect(spans(result, "built")[0].stacks).toEqual([[at(result, BUILD, 0), 1], [at(result, BUILD, 1), 2]]);
+    });
+
+    it("of one that counts weaponskills goes up from none, to its most", () => {
+      const result = play([STRIKE, MARK, STRIKE, STRIKE, STRIKE, STRIKE, STRIKE]);
+      expect(spans(result, "mark")[0].stacks).toEqual([
+        [at(result, MARK), 0], [at(result, STRIKE, 1), 1], [at(result, STRIKE, 2), 2], [at(result, STRIKE, 3), 3],
+      ]);
+    });
+
+    it("is there for a status up at the start, not for one without a count, and ends with the span", () => {
+      const result = play([STRIKE, PLAIN, THREE, SPEND]);
+      expect(spans(result, "ready")[0].stacks).toEqual([[0, 2]]);
+      expect("stacks" in spans(result, "plain")[0]).toBe(false);
+      for (const span of result.spans) {
+        expect((span.stacks || []).every(([time]) => time >= span.from && time < span.to)).toBe(true);
+      }
+    });
+  });
+
+  describe("damage over time that is only drawn", () => {
+    it("has a span for as long as it lasts, longer when it is used again", () => {
+      const once = play([BURN, STRIKE, STRIKE, STRIKE, STRIKE]);
+      expect(spans(once, "burn").map((s) => [s.from, s.to])).toEqual([[0, 6]]);
+      const again = play([BURN, STRIKE, BURN, STRIKE, STRIKE, STRIKE, STRIKE]);
+      expect(spans(again, "burn").map((s) => [s.from, s.to])).toEqual([[0, 11]]);
+      // once it is over, a new one
+      const late = play([BURN, STRIKE, STRIKE, STRIKE, BURN, STRIKE, STRIKE, STRIKE]);
+      expect(spans(late, "burn").map((s) => [s.from, s.to])).toEqual([[0, 6], [10, 16]]);
+      expect("stacks" in spans(once, "burn")[0]).toBe(false);
+    });
+
+    it("starts when it is there, and at the pull when it was used before it", () => {
+      const result = play([STRIKE, PATCH, STRIKE, STRIKE, STRIKE, STRIKE]);
+      const from = at(result, PATCH) + 0.75;
+      expect(spans(result, "patch").map((s) => [s.from, s.to])).toEqual([[from, from + 6]]);
+      const before = play([STRIKE, STRIKE, STRIKE, STRIKE], [{ a: PATCH, at: -2 }]);
+      expect(spans(before, "patch").map((s) => [s.from, s.to])).toEqual([[0.75, 6.75]]);
+    });
+
+    it("of a combo is there only when the combo is continued", () => {
+      const comboed = play([STEP, WOUND, STRIKE, STRIKE, STRIKE]);
+      expect(spans(comboed, "wound").map((s) => [s.from, s.to])).toEqual([[2.5, 8.5]]);
+      expect(spans(play([WOUND, STRIKE, STRIKE, STRIKE]), "wound")).toEqual([]);
+    });
+
+    it("is in the log only: the state never has it, with a log or without", () => {
+      const doc = rotationOf(job, [BURN, PATCH, STEP, WOUND, BURN]);
+      const drawn = ["burn", "patch", "wound"].map(index);
+      for (const log of [true, false]) {
+        const sim = newSim(buildConfig(job, doc.settings), log);
+        run(sim, doc);
+        expect(drawn.map((i) => sim.state.until[i])).toEqual([-Infinity, -Infinity, -Infinity]);
+        expect(drawn.map((i) => sim.state.stacks[i])).toEqual([0, 0, 0]);
+      }
+      expect(evaluate(doc, buildConfig(job, doc.settings)).damage).toBeCloseTo(simulate(job, doc).total.damage, 6);
+    });
+
+    it("is refused beside a status of the dot's own", () => {
+      const both = { ...def, actions: def.actions.map((a) => (a.id === BURN ? { ...a, dot: { ...a.dot, status: "plain" } } : a)) };
+      expect(() => compileJob(both, data, [])).toThrow("not both");
+    });
+  });
+});

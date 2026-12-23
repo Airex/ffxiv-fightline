@@ -2,6 +2,8 @@ import { TestBed } from "@angular/core/testing";
 import { provideTranslateService } from "@ngx-translate/core";
 import type { GearSet, GearSource } from "../../../core/GearSet";
 import { loadRotationJob } from "../../../core/Rotation/jobs";
+import { partyBuff } from "../../../core/Rotation/partyBuffs";
+import { partyStatusIcon } from "../../../core/Rotation/statusIcons";
 import { defaultSettings, RotationJob, RotationSettings } from "../../../core/Rotation/model";
 import { XivGearService } from "../../../services/XivGearService";
 import { RotationSettingsComponent, switched } from "./settings.component";
@@ -51,6 +53,20 @@ describe("RotationSettingsComponent", () => {
     expect(component.gcd).toBe("2.45");
     component.setStat("criticalHit", input(-5));
     expect(component.settings.stats.criticalHit).toBe(0);
+  });
+
+  it("shows the icon of a party buff's status", () => {
+    TestBed.configureTestingModule({ imports: [RotationSettingsComponent], providers: [provideTranslateService(), { provide: XivGearService, useValue: {} }] });
+    const fixture = TestBed.createComponent(RotationSettingsComponent);
+    const icon = partyStatusIcon(partyBuff("SCH.chain").status);
+    const inputs = {
+      job, settings: { ...defaultSettings(job), party: [{ buff: "SCH.chain", first: 7 }] }, lang: "en", partyJobs: [],
+      // as the page names them
+      buffName: (key: string) => ({ name: undefined, icon: partyStatusIcon(partyBuff(key).status) }),
+    };
+    Object.entries(inputs).forEach(([key, value]) => fixture.componentRef.setInput(key, value));
+    fixture.detectChanges();
+    expect([...fixture.nativeElement.querySelectorAll(".rs-buff img")].map((img: Element) => img.getAttribute("src"))).toEqual([icon]);
   });
 
   describe("gear sets", () => {

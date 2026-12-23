@@ -7,8 +7,8 @@ export const JOBS = {
   PLD: {
     categories: ["PLD", "GLA PLD"],
     // Fight or Flight, Requiescat, Confiteor Ready, Goring Blade Ready, Atonement Ready, Supplication Ready,
-    // Sepulchre Ready, Divine Might, Blade of Honor Ready, Medicated
-    statuses: [76, 1368, 3019, 3847, 1902, 3827, 3828, 2673, 3831, 49],
+    // Sepulchre Ready, Divine Might, Blade of Honor Ready, Circle of Scorn (on the target), Medicated
+    statuses: [76, 1368, 3019, 3847, 1902, 3827, 3828, 2673, 3831, 248, 49],
   },
   WAR: {
     categories: ["WAR", "MRD WAR"],
@@ -26,15 +26,15 @@ export const JOBS = {
 JOBS.GNB = {
   categories: ["GNB"],
   // No Mercy, Ready to Break, Ready to Rip, Ready to Tear, Ready to Gouge, Ready to Blast, Ready to Raze,
-  // Ready to Reign, Bloodfest, Medicated
-  statuses: [1831, 3886, 1842, 1843, 1844, 2686, 3839, 3840, 5051, 49],
+  // Ready to Reign, Bloodfest, Sonic Break and Bow Shock (on the target), Medicated
+  statuses: [1831, 3886, 1842, 1843, 1844, 2686, 3839, 3840, 5051, 1837, 1838, 49],
 };
 
 JOBS.DRG = {
   categories: ["DRG", "LNC DRG"],
   // Power Surge, Lance Charge, Battle Litany, Life of the Dragon, Life Surge, Dive Ready, Dragon's Flight,
-  // Nastrond Ready, Starcross Ready, Draconian Fire, Enhanced Piercing Talon, Medicated
-  statuses: [2720, 1864, 786, 3177, 116, 1243, 3845, 3844, 3846, 1863, 1870, 49],
+  // Nastrond Ready, Starcross Ready, Draconian Fire, Enhanced Piercing Talon, Chaotic Spring (on the target), Medicated
+  statuses: [2720, 1864, 786, 3177, 116, 1243, 3845, 3844, 3846, 1863, 1870, 2719, 49],
 };
 // the other melee DPS: their statuses are filled in as each job's model is written
 JOBS.MNK = {
@@ -46,13 +46,14 @@ JOBS.MNK = {
 JOBS.NIN = {
   categories: ["NIN", "ROG NIN"],
   // Shadow Walker, Kassatsu, Ten Chi Jin, Tenri Jindo Ready, Higi, Meisui, Bunshin, Phantom Kamaitachi Ready,
-  // Raiju Ready, Kunai's Bane, Dokumori, Medicated
-  statuses: [3848, 497, 1186, 3851, 3850, 2689, 1954, 2723, 2690, 3906, 3849, 49],
+  // Raiju Ready, Kunai's Bane, Dokumori, Doton, Medicated
+  statuses: [3848, 497, 1186, 3851, 3850, 2689, 1954, 2723, 2690, 3906, 3849, 501, 49],
 };
 JOBS.SAM = {
   categories: ["SAM"],
-  // Fugetsu, Fuka, Meikyo Shisui, Tendo, Tsubame-gaeshi Ready, Ogi Namikiri Ready, Zanshin Ready, Enhanced Enpi, Medicated
-  statuses: [1298, 1299, 1233, 3856, 3852, 2959, 3855, 1236, 49],
+  // Fugetsu, Fuka, Meikyo Shisui, Tendo, Tsubame-gaeshi Ready, Ogi Namikiri Ready, Zanshin Ready, Enhanced Enpi,
+  // Higanbana (on the target), Medicated
+  statuses: [1298, 1299, 1233, 3856, 3852, 2959, 3855, 1236, 1228, 49],
 };
 JOBS.RPR = {
   categories: ["RPR"],
@@ -76,7 +77,11 @@ JOBS.BRD = {
   // Barrage, Resonant Arrow Ready, Hawk's Eye, Blast Arrow Ready, Army's Muse, Army's Ethos, Caustic Bite, Stormbite, Medicated
   statuses: [2216, 2217, 2218, 125, 141, 2964, 3863, 128, 3862, 3861, 2692, 1932, 1933, 1200, 1201, 49],
 };
-JOBS.MCH = { categories: ["MCH"], statuses: [851, 2688, 3864, 3866, 3865, 861, 49] };
+JOBS.MCH = {
+  categories: ["MCH"],
+  // Reassembled, Overheated, Hypercharged, Full Metal Machinist, Excavator Ready, Wildfire, Bioblaster (on the target), Medicated
+  statuses: [851, 2688, 3864, 3866, 3865, 861, 1866, 49],
+};
 JOBS.DNC = {
   categories: ["DNC"],
   // Silken Symmetry, Silken Flow, Flourishing Symmetry, Flourishing Flow, Threefold Fan Dance, Fourfold Fan Dance,
@@ -89,14 +94,15 @@ JOBS.DNC = {
 JOBS.BLM = {
   categories: ["BLM", "THM BLM"],
   // Astral Fire, Umbral Ice, Enochian, Thunderhead, Firestarter, High Thunder (on the target), Swiftcast, Triplecast,
-  // Circle of Power (Ley Lines), Lucid Dreaming, Medicated. The Paradox marker has no row of its own (3223 is the PvP one).
-  statuses: [173, 176, 868, 3870, 165, 3871, 167, 1211, 738, 1204, 49],
+  // Circle of Power (Ley Lines), Lucid Dreaming, High Thunder II's (on the target; the game names it High Thunder too), Medicated.
+  // The Paradox marker has no row of its own (3223 is the PvP one).
+  statuses: [173, 176, 868, 3870, 165, 3871, 167, 1211, 738, 1204, 3872, 49],
 };
 JOBS.SMN = {
   categories: ["SMN", "ACN SMN", "ACN SMN SCH"],
   // Swiftcast, Lucid Dreaming, Ifrit's Favor, Titan's Favor, Garuda's Favor, Crimson Strike Ready, Further Ruin,
-  // Ruby's Glimmer, Refulgent Lux, Searing Light, Medicated
-  statuses: [167, 1204, 2724, 2853, 2725, 4403, 2701, 3873, 3874, 2703, 49],
+  // Ruby's Glimmer, Refulgent Lux, Searing Light, Slipstream, Medicated
+  statuses: [167, 1204, 2724, 2853, 2725, 4403, 2701, 3873, 3874, 2703, 2706, 49],
 };
 JOBS.RDM = {
   categories: ["RDM"],
@@ -120,8 +126,8 @@ JOBS.WHM = {
 JOBS.SCH = {
   categories: ["SCH", "ACN SMN SCH"],
   // Medicated, Swiftcast, Lucid Dreaming, Chain Stratagem (on the target), Impact Imminent, Biolysis (on the target),
-  // Dissipation, Recitation, Seraphism
-  statuses: [49, 167, 1204, 1221, 3882, 1895, 791, 1896, 3884],
+  // Dissipation, Recitation, Seraphism, Baneful Impaction (on the target)
+  statuses: [49, 167, 1204, 1221, 3882, 1895, 791, 1896, 3884, 3883],
 };
 JOBS.AST = {
   categories: ["AST"],
@@ -134,6 +140,12 @@ JOBS.SGE = {
   // Medicated, Swiftcast, Lucid Dreaming, Eukrasia, Eukrasian Dosis III (on the target), Eukrasian Dyskrasia (on the target)
   statuses: [49, 167, 1204, 2606, 2616, 3897],
 };
+
+// The status each buff of PARTY_BUFFS (src/core/Rotation/partyBuffs.ts) puts on the player, or on the target:
+// Divination, Chain Stratagem, Battle Litany, Brotherhood, Dokumori, Arcane Circle, Battle Voice, Radiant Finale,
+// Technical Finish, Embolden (the party's copy: 1239 is the Red Mage's own), Searing Light, Starry Muse,
+// Standard Finish (the partner's copy: 1821 is the dancer's own), Devilment, The Balance, The Spear
+export const PARTY_STATUSES = [1878, 1221, 786, 1185, 3849, 2599, 141, 2964, 1822, 1297, 2703, 3685, 2105, 1825, 3887, 3889];
 
 /** The main stats potions are read for. */
 export const POTION_STATS = ["Strength", "Dexterity", "Intelligence", "Mind"];

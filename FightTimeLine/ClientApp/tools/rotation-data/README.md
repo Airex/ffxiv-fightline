@@ -3,8 +3,10 @@
 Writes the game data the **rotation planner** reads, into `src/core/Rotation/data`:
 
 - `<JOB>.json`: the job's actions (name in five languages, level, kind, recast, cast time,
-  combo, recast group, charges, tooltip) and the statuses its model names. An action that costs
-  MP has `mp`, the game data's cost in MP points (tooltips do not say it).
+  combo, recast group, charges, tooltip) and the statuses its model names, each with its icon id.
+  An action that costs MP has `mp`, the game data's cost in MP points (tooltips do not say it).
+- `partyStatuses.json`: the statuses the party's buffs put on the player (`PARTY_STATUSES` in
+  [`jobs.mjs`](jobs.mjs)).
 - `potions.json`: the potions of each main stat, newest first, with their bonus and recast as
   high quality.
 
@@ -13,6 +15,11 @@ come from the data of the Chinese client
 ([ffxiv-datamining-cn](https://github.com/thewakingsands/ffxiv-datamining-cn)), which is a
 patch or more behind: a name it does not have stays English.
 
+It also keeps the game's **status icons** in `src/assets/images/statuses`, one WebP file for each
+icon id a status of those files needs (`icons.mjs`). A status that stacks has an icon for each count,
+the number drawn in it, one id after the other. The site serves its own copies: a visitor's browser
+never asks XIVAPI for them.
+
 ## Running it
 
 Node 22 or later (the project's Node 24 is fine), from `FightTimeLine/ClientApp`:
@@ -20,10 +27,17 @@ Node 22 or later (the project's Node 24 is fine), from `FightTimeLine/ClientApp`
 ```sh
 npm run rotation:data          # every job of jobs.mjs
 npm run rotation:data -- DRK   # one job
+npm run rotation:icons         # only the status icons, from the JSON files as they are
 ```
 
+`rotation:data` syncs the icons too, always for all the JSON files, so one command after a patch is
+enough. The sync downloads every icon and writes a file only when it is new or its picture changed,
+deletes the files no status needs any more, and lists what it did. When a download fails it says
+which, deletes nothing and ends with an error: run `rotation:icons` again.
+
 Run it after a game patch, look at the diff of the JSON files, and run the specs: they compare
-the hand-made models with the tooltips and fail where a potency, a cost or a duration changed.
+the hand-made models with the tooltips and fail where a potency, a cost or a duration changed, or
+where a status has no icon file.
 
 ## Looking things up
 
@@ -99,8 +113,12 @@ A job needs three things:
    (the home page lists the jobs from it), and a spec like `DRK.spec.ts` for
    what `jobs.spec.ts` does not check for every job (statuses, costs, requirements).
 
+Damage over time names the status that shows it: `dot.status` when the model asks for it (a spell the
+job keeps up, or starts over), else `dot.shows`, which is only drawn on the track. A spec fails for
+one that has neither, and no lane from a grant.
+
 Party buffs are in `src/core/Rotation/partyBuffs.ts`, with the percent, duration and recast of
-their tooltips.
+their tooltips and the status each puts on the player; that id goes into `PARTY_STATUSES` too.
 
 ## What is not here
 

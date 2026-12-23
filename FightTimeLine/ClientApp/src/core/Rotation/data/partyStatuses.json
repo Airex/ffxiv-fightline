@@ -1,0 +1,194 @@
+[
+  {
+    "id": 1878,
+    "name": {
+      "en": "Divination",
+      "de": "Weissagung",
+      "fr": "Divination",
+      "ja": "ディヴィネーション",
+      "cn": "占卜"
+    },
+    "maxStacks": 0,
+    "icon": 213245
+  },
+  {
+    "id": 1221,
+    "name": {
+      "en": "Chain Stratagem",
+      "de": "Kritische Strategie",
+      "fr": "Stratagèmes entrelacés",
+      "ja": "連環計",
+      "cn": "连环计"
+    },
+    "maxStacks": 0,
+    "icon": 212809
+  },
+  {
+    "id": 786,
+    "name": {
+      "en": "Battle Litany",
+      "de": "Litanei der Schlacht",
+      "fr": "Litanie combattante",
+      "ja": "バトルリタニー",
+      "cn": "战斗连祷"
+    },
+    "maxStacks": 0,
+    "icon": 212578
+  },
+  {
+    "id": 1185,
+    "name": {
+      "en": "Brotherhood",
+      "de": "Bruderschaft",
+      "fr": "Fraternité combattante",
+      "ja": "桃園結義：攻撃",
+      "cn": "义结金兰：攻击"
+    },
+    "maxStacks": 0,
+    "icon": 212532
+  },
+  {
+    "id": 3849,
+    "name": {
+      "en": "Dokumori",
+      "de": "Dokumori",
+      "fr": "Dokumori",
+      "ja": "毒盛の術",
+      "cn": "介毒之术"
+    },
+    "maxStacks": 0,
+    "icon": 212920
+  },
+  {
+    "id": 2599,
+    "name": {
+      "en": "Arcane Circle",
+      "de": "Arkaner Kreis",
+      "fr": "Cercle arcanique",
+      "ja": "アルケインサークル",
+      "cn": "神秘环"
+    },
+    "maxStacks": 0,
+    "icon": 212936
+  },
+  {
+    "id": 141,
+    "name": {
+      "en": "Battle Voice",
+      "de": "Ode an die Seele",
+      "fr": "Voix de combat",
+      "ja": "バトルボイス",
+      "cn": "战斗之声"
+    },
+    "maxStacks": 0,
+    "icon": 212601
+  },
+  {
+    "id": 2964,
+    "name": {
+      "en": "Radiant Finale",
+      "de": "Luminöses Finale",
+      "fr": "Final radieux",
+      "ja": "光神のフィナーレ",
+      "cn": "光明神的最终乐章"
+    },
+    "maxStacks": 0,
+    "icon": 212624
+  },
+  {
+    "id": 1822,
+    "name": {
+      "en": "Technical Finish",
+      "de": "Komplexes Finale",
+      "fr": "Final technique",
+      "ja": "テクニカルフィニッシュ",
+      "cn": "技巧舞步结束"
+    },
+    "maxStacks": 0,
+    "icon": 213709
+  },
+  {
+    "id": 1297,
+    "name": {
+      "en": "Embolden",
+      "de": "Ermutigen",
+      "fr": "Enhardissement",
+      "ja": "エンボルデン",
+      "cn": "鼓励"
+    },
+    "maxStacks": 0,
+    "icon": 213410
+  },
+  {
+    "id": 2703,
+    "name": {
+      "en": "Searing Light",
+      "de": "Gleißender Schein",
+      "fr": "Éclat ardent",
+      "ja": "シアリングライト",
+      "cn": "灼热之光"
+    },
+    "maxStacks": 0,
+    "icon": 212699
+  },
+  {
+    "id": 3685,
+    "name": {
+      "en": "Starry Muse",
+      "de": "Sternenmuse",
+      "fr": "Imagi Ciel",
+      "ja": "イマジンスカイ",
+      "cn": "星空构想"
+    },
+    "maxStacks": 0,
+    "icon": 213808
+  },
+  {
+    "id": 2105,
+    "name": {
+      "en": "Standard Finish",
+      "de": "Einfaches Finale",
+      "fr": "Final classique",
+      "ja": "スタンダードフィニッシュ",
+      "cn": "标准舞步结束"
+    },
+    "maxStacks": 0,
+    "icon": 213708
+  },
+  {
+    "id": 1825,
+    "name": {
+      "en": "Devilment",
+      "de": "Todestango",
+      "fr": "Tango endiablé",
+      "ja": "攻めのタンゴ",
+      "cn": "进攻之探戈"
+    },
+    "maxStacks": 0,
+    "icon": 213714
+  },
+  {
+    "id": 3887,
+    "name": {
+      "en": "The Balance",
+      "de": "Waage",
+      "fr": "La Balance",
+      "ja": "アーゼマの均衡",
+      "cn": "太阳神之衡"
+    },
+    "maxStacks": 0,
+    "icon": 213204
+  },
+  {
+    "id": 3889,
+    "name": {
+      "en": "The Spear",
+      "de": "Speer",
+      "fr": "L'Épieu",
+      "ja": "ハルオーネの槍",
+      "cn": "战争神之枪"
+    },
+    "maxStacks": 0,
+    "icon": 213207
+  }
+]

@@ -871,7 +871,8 @@
         "ja": "竜槍",
         "cn": "龙枪"
       },
-      "maxStacks": 0
+      "maxStacks": 0,
+      "icon": 210303
     },
     {
       "id": 1864,
@@ -882,7 +883,8 @@
         "ja": "ランスチャージ",
         "cn": "猛枪"
       },
-      "maxStacks": 0
+      "maxStacks": 0,
+      "icon": 210304
     },
     {
       "id": 786,
@@ -893,7 +895,8 @@
         "ja": "バトルリタニー",
         "cn": "战斗连祷"
       },
-      "maxStacks": 0
+      "maxStacks": 0,
+      "icon": 212578
     },
     {
       "id": 3177,
@@ -904,7 +907,8 @@
         "ja": "紅の竜血",
         "cn": "红莲龙血"
       },
-      "maxStacks": 0
+      "maxStacks": 0,
+      "icon": 214935
     },
     {
       "id": 116,
@@ -915,7 +919,8 @@
         "ja": "ライフサージ",
         "cn": "龙剑"
       },
-      "maxStacks": 0
+      "maxStacks": 0,
+      "icon": 210302
     },
     {
       "id": 1243,
@@ -926,7 +931,8 @@
         "ja": "ミラージュダイブ実行可",
         "cn": "幻象冲预备"
       },
-      "maxStacks": 0
+      "maxStacks": 0,
+      "icon": 212583
     },
     {
       "id": 3845,
@@ -937,7 +943,8 @@
         "ja": "ドラゴンライズ実行可",
         "cn": "龙炎升预备"
       },
-      "maxStacks": 0
+      "maxStacks": 0,
+      "icon": 212587
     },
     {
       "id": 3844,
@@ -948,7 +955,8 @@
         "ja": "ナーストレンド実行可",
         "cn": "死者之岸预备"
       },
-      "maxStacks": 0
+      "maxStacks": 0,
+      "icon": 212589
     },
     {
       "id": 3846,
@@ -959,7 +967,8 @@
         "ja": "スタークロッサー実行可",
         "cn": "渡星冲预备"
       },
-      "maxStacks": 0
+      "maxStacks": 0,
+      "icon": 212588
     },
     {
       "id": 1863,
@@ -970,7 +979,8 @@
         "ja": "竜眼",
         "cn": "龙眼"
       },
-      "maxStacks": 0
+      "maxStacks": 0,
+      "icon": 212585
     },
     {
       "id": 1870,
@@ -981,7 +991,20 @@
         "ja": "ピアシングタロン効果アップ",
         "cn": "贯穿尖效果提高"
       },
-      "maxStacks": 0
+      "maxStacks": 0,
+      "icon": 212590
+    },
+    {
+      "id": 2719,
+      "name": {
+        "en": "Chaotic Spring",
+        "de": "Chaotischer Sturm",
+        "fr": "Floraison chaotique",
+        "ja": "桜華繚乱",
+        "cn": "樱花缭乱"
+      },
+      "maxStacks": 0,
+      "icon": 212586
     },
     {
       "id": 49,
@@ -992,7 +1015,8 @@
         "ja": "強化薬",
         "cn": "强化药"
       },
-      "maxStacks": 0
+      "maxStacks": 0,
+      "icon": 216203
     }
   ]
 }

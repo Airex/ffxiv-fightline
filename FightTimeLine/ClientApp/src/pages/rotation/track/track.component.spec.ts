@@ -1,7 +1,11 @@
 import { SimpleChange } from "@angular/core";
+import { TestBed } from "@angular/core/testing";
+import { provideTranslateService } from "@ngx-translate/core";
 import { loadRotationJob } from "../../../core/Rotation/jobs";
 import { LATE_WEAVE, POTION, RotationDoc, RotationJob } from "../../../core/Rotation/model";
 import { simulate } from "../../../core/Rotation/simulate";
+import { partyBuff } from "../../../core/Rotation/partyBuffs";
+import { partyStatusIcon } from "../../../core/Rotation/statusIcons";
 import { DRK as A, exampleOf, rotationOf } from "../../../core/Rotation/testing";
 import { clock, DEFAULT_VIEW, makeScale, RotationView, toX } from "../rotation.view";
 import { RotationTrackComponent } from "./track.component";
@@ -90,7 +94,7 @@ describe("RotationTrackComponent", () => {
   });
 
   it("draws nothing that is switched off", () => {
-    const off: RotationView = { names: false, statuses: false, party: false, gauges: false, damage: false, repeats: false, bursts: false, holds: false };
+    const off: RotationView = { names: false, statuses: false, party: false, statusIcons: false, gauges: false, damage: false, repeats: false, bursts: false, holds: false };
     const doc = rotationOf(job, [A.hardSlash, A.syphon, A.souleater], 0);
     doc.settings.fight = 30;
     doc.settings.party = [{ buff: "SCH.chain", first: 7 }];
@@ -104,6 +108,82 @@ describe("RotationTrackComponent", () => {
     expect(shown.boxes.length).toBe(12);
     expect(shown.passes.map((p) => p.n)).toEqual([2, 3, 4]);
     expect(shown.loopX).toBe(toX(shown.scale, 0));
+  });
+
+  describe("the status icons", () => {
+    afterEach(() => TestBed.resetTestingModule());
+
+    /** The track in the page, with a party buff, one of the user's own and the View as given. */
+    function render(view: RotationView) {
+      const doc = exampleOf(job);
+      doc.settings.party = [
+        { buff: "SCH.chain", first: 7 },
+        { buff: "custom:1", first: 2, custom: { name: "Mine", duration: 10, every: 0, damage: 0.1, critical: 0, directHit: 0 } },
+      ];
+      const result = simulate(job, doc);
+      TestBed.configureTestingModule({ imports: [RotationTrackComponent], providers: [provideTranslateService()] });
+      const fixture = TestBed.createComponent(RotationTrackComponent);
+      const inputs = {
+        job, result, view, scale: makeScale(44, -3, result.end, 0.65), buffs: doc.settings.party,
+        // as the page names them
+        buffName: (key: string) => ({ name: { en: key, de: key, fr: key, ja: key, cn: key }, icon: partyStatusIcon(partyBuff(key)?.status) }),
+      };
+      Object.entries(inputs).forEach(([key, value]) => fixture.componentRef.setInput(key, value));
+      fixture.detectChanges();
+      const root: HTMLElement = fixture.nativeElement;
+      const sources = (selector: string) => [...root.querySelectorAll<HTMLImageElement>(selector)].map((img) => img.getAttribute("src"));
+      return { fixture, root, sources };
+    }
+    const chain = () => partyStatusIcon(partyBuff("SCH.chain").status);
+    const own = ".rt-lane:not(.party) .rt-label img";
+
+    it("are at the names of the statuses and on their bars, taking no part in dragging", () => {
+      const { root, sources } = render(DEFAULT_VIEW);
+      const lanes = root.querySelectorAll(".rt-lane:not(.party):not(.rt-party-head)").length;
+      expect(lanes).toBeGreaterThan(5);
+      expect(sources(own).length).toBe(lanes);
+      // Delirium counts 3, 2, 1 down with its weaponskills
+      const row = [...root.querySelectorAll(".rt-lane")].find((r) => r.querySelector(".rt-label").textContent.trim() === "Delirium");
+      const marks = [...row.querySelector(".rt-span").querySelectorAll<HTMLImageElement>("img.rt-status")];
+      expect(marks.map((m) => m.getAttribute("src"))).toEqual([217149, 217148, 217147].map((id) => `/assets/images/statuses/${id}.webp`));
+      expect(marks.every((m) => m.getAttribute("draggable") === "false" && m.getAttribute("alt") === "")).toBe(true);
+      expect(parseFloat(marks[1].style.left)).toBeGreaterThan(0);
+      // a party buff's on its bar; none for the user's own
+      expect(sources(".rt-lane.party .rt-span img")).toEqual([chain()]);
+      expect(sources(".rt-lane.party .rt-label img")).toEqual([chain()]);
+    });
+
+    it("are gone when the option is off, but for the one at a party buff's name", () => {
+      const { root, sources } = render({ ...DEFAULT_VIEW, statusIcons: false });
+      expect(sources(own)).toEqual([]);
+      expect(root.querySelectorAll(".rt-status").length).toBe(0);
+      expect(sources(".rt-lane.party .rt-label img")).toEqual([chain()]);
+    });
+
+    it("are in the Add list and in the panel of a party buff, whatever the option", () => {
+      for (const statusIcons of [true, false]) {
+        const { fixture, root, sources } = render({ ...DEFAULT_VIEW, statusIcons });
+        root.querySelector<HTMLElement>(".rt-add").click();
+        fixture.detectChanges();
+        const listed = sources(".rt-pick-row img");
+        expect(listed.length).toBe(root.querySelectorAll(".rt-pick-row").length);
+        expect(listed).toEqual(fixture.componentInstance.options.map((o) => partyStatusIcon(partyBuff(o.setting.buff).status)));
+        root.querySelector<HTMLElement>(".rt-buff-label").click();
+        fixture.detectChanges();
+        expect(sources(".rt-panel-head img")).toEqual([chain()]);
+        TestBed.resetTestingModule();
+      }
+    });
+
+    it("are on the card under the pointer", () => {
+      const { track } = draw(exampleOf(job));
+      const at = { clientX: 300, clientY: 150 } as PointerEvent;
+      track.overBar(at, track.statuses[0], track.statuses[0].bars[0]);
+      expect(track.hover.icon).toBe(job.statuses.find((s) => s.id === "darkside").icon);
+      const off = draw(exampleOf(job), { ...DEFAULT_VIEW, statusIcons: false }).track;
+      off.overBar(at, off.statuses[0], off.statuses[0].bars[0]);
+      expect(off.hover.icon).toBeUndefined();
+    });
   });
 
   describe("with the repeats of the loop hidden", () => {

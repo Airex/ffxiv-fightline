@@ -8,7 +8,7 @@ Ouvrez-le depuis sa place sur la page d'accueil : **Ouvrir le planificateur** (
 
 - **Barre du haut.** Le job (un clic sur son icône commence une nouvelle rotation pour un autre job), le nom de la rotation, **Rotations** (celles que vous avez enregistrées), *Annuler*/*Rétablir*, **Optimiser**, **Combat et statistiques**, **Affichage**, le zoom, **Partager** et cette aide.
 - **Chiffres.** Le DPS estimé, la puissance par seconde, les mêmes pour l'ouverture et la boucle, votre GCD et le nombre d'avertissements.
-- **Piste.** La rotation dans le temps. Les techniques d'arme et les sorts sont sur le rail, les capacités sont placées au-dessus, entre eux. En dessous, des lignes montrent vos statuts, les buffs du groupe, vos jauges et les dégâts.
+- **Piste.** La rotation dans le temps. Les techniques d'arme et les sorts sont sur le rail, les capacités sont placées au-dessus, entre eux. En dessous, des lignes montrent vos statuts, les buffs du groupe, vos jauges et les dégâts. Les dégâts sur la durée que vous posez sur l'ennemi, comme Higanbana ou Cercle du destin, ont une ligne parmi les statuts.
 - **Barre de capacités.** Les capacités du job en trois groupes : techniques d'arme et sorts (GCD), capacités (oGCD), défenses et autres.
 - **Panneau latéral.** La capacité sélectionnée, ou la liste des avertissements quand rien n'est sélectionné.
 
@@ -78,7 +78,7 @@ Les deux cherchent, ils ne prouvent rien : le résultat est une bonne rotation,
 
 ## Affichage
 
-**Affichage** active ou désactive des parties de la piste : les noms des capacités, les lignes des statuts, des buffs de groupe, des jauges et des dégâts, l'ombre derrière la rotation quand un buff de groupe est actif, les répétitions de la boucle, et une épingle sur chaque capacité maintenue (désactivée au départ, voir **Importer depuis FFLogs**). Le choix est gardé dans ce navigateur.
+**Affichage** active ou désactive des parties de la piste : les noms des capacités, les lignes des statuts, des buffs de groupe, des jauges et des dégâts, les icônes des statuts (l'icône du jeu au nom de chaque statut et sur ses barres, avec le nombre de ses cumuls au fil du temps), l'ombre derrière la rotation quand un buff de groupe est actif, les répétitions de la boucle, et une épingle sur chaque capacité maintenue (désactivée au départ, voir **Importer depuis FFLogs**). Le choix est gardé dans ce navigateur.
 
 ## Enregistrer et partager
 

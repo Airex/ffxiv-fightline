@@ -8,7 +8,7 @@ Der Rotationsplaner ist eine eigene Seite, getrennt von den Plänen. Du baust di
 
 - **Obere Leiste.** Der Job (ein Klick auf sein Symbol beginnt eine neue Rotation für einen anderen Job), der Name der Rotation, **Rotationen** (die gespeicherten), *Rückgängig*/*Wiederherstellen*, **Optimieren**, **Kampf und Werte**, **Ansicht**, Zoom, **Teilen** und diese Hilfe.
 - **Zahlen.** Die geschätzten DPS, der Attacke-Wert pro Sekunde, dasselbe für Opener und Schleife, dein GCD und die Zahl der Warnungen.
-- **Spur.** Die Rotation im Zeitverlauf. Waffenfertigkeiten und Zauber liegen auf der Schiene, Fähigkeiten stehen erhöht dazwischen. Darunter liegen Zeilen für deine Status, die Buffs der Gruppe, deine Balken und den Schaden.
+- **Spur.** Die Rotation im Zeitverlauf. Waffenfertigkeiten und Zauber liegen auf der Schiene, Fähigkeiten stehen erhöht dazwischen. Darunter liegen Zeilen für deine Status, die Buffs der Gruppe, deine Balken und den Schaden. Schaden über Zeit, den du auf den Gegner wirkst, etwa Higanbana oder Kreis der Verachtung, hat eine Zeile unter den Status.
 - **Fähigkeitenleiste.** Die Fähigkeiten des Jobs in drei Gruppen: Waffenfertigkeiten und Zauber (GCD), Fähigkeiten (oGCD), Defensiv-Cooldowns und anderes.
 - **Seitenleiste.** Die ausgewählte Fähigkeit, oder die Liste der Warnungen, wenn nichts ausgewählt ist.
 
@@ -78,7 +78,7 @@ Beide suchen, sie beweisen nichts: Das Ergebnis ist eine gute Rotation, nicht im
 
 ## Ansicht
 
-**Ansicht** schaltet Teile der Spur ein und aus: die Namen der Fähigkeiten, die Zeilen für Status, Gruppen-Buffs, Balken und Schaden, die Schattierung hinter der Rotation, solange ein Gruppen-Buff aktiv ist, die Wiederholungen der Schleife und eine Nadel an jeder Fähigkeit mit Haltezeit (zuerst aus, siehe **Aus FFLogs importieren**). Die Auswahl bleibt in diesem Browser.
+**Ansicht** schaltet Teile der Spur ein und aus: die Namen der Fähigkeiten, die Zeilen für Status, Gruppen-Buffs, Balken und Schaden, die Status-Symbole (das Symbol des Spiels am Namen jedes Status und auf seinen Balken, mit der Zahl seiner Stapel, wie sie sich ändert), die Schattierung hinter der Rotation, solange ein Gruppen-Buff aktiv ist, die Wiederholungen der Schleife und eine Nadel an jeder Fähigkeit mit Haltezeit (zuerst aus, siehe **Aus FFLogs importieren**). Die Auswahl bleibt in diesem Browser.
 
 ## Speichern und Teilen
 

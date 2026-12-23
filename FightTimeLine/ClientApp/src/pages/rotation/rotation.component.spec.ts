@@ -2,6 +2,8 @@ import { Subject } from "rxjs";
 import { speedForGcd } from "../../core/Rotation/formulas";
 import { loadRotationJob } from "../../core/Rotation/jobs";
 import { POTION, RotationDoc, RotationJob } from "../../core/Rotation/model";
+import { partyBuff, PARTY_BUFFS } from "../../core/Rotation/partyBuffs";
+import { partyStatusIcon } from "../../core/Rotation/statusIcons";
 import * as simulation from "../../core/Rotation/simulate";
 import { simulate } from "../../core/Rotation/simulate";
 import { packRotation, ROTATIONS_KEY } from "../../core/Rotation/storage";
@@ -763,7 +765,9 @@ describe("RotationComponent", () => {
     const before = page.result.total.dps;
     page.onSettings({ party: [{ buff: "SCH.chain", first: 7 }] });
     expect(page.result.total.dps).toBeGreaterThan(before);
-    expect(page.buffName("SCH.chain")).toEqual({ name: { en: "Chain Stratagem", de: "Kettenstrategem" }, icon: "chain.png" });
+    expect(page.buffName("SCH.chain")).toEqual({ name: { en: "Chain Stratagem", de: "Kettenstrategem" }, icon: partyStatusIcon(partyBuff("SCH.chain").status) });
+    // every buff of the catalogue has the icon of its status, not its ability's
+    PARTY_BUFFS.forEach((b) => expect(page.buffName(b.key).icon, b.key).toMatch(/^\/assets\/images\/statuses\//));
     expect(page.buffName("AST.balance").name.en).toBe("The Balance");
     expect(page.buffName("DRG.litany").name.en).toBe("Battle Litany");
     page.undo();
@@ -857,6 +861,20 @@ describe("RotationComponent", () => {
     Object.assign(next.data, data);
     await next.page.ngOnInit();
     expect(next.page.view.gauges).toBe(false);
+    page.ngOnDestroy();
+    next.page.ngOnDestroy();
+  });
+
+  it("lists the status icons after the party buffs, on at first, and switches them off for good", async () => {
+    const { page, data } = await opened();
+    const keys = page.viewOptions.map((o) => o.key);
+    expect(keys[keys.indexOf("party") + 1]).toBe("statusIcons");
+    expect(page.view.statusIcons).toBe(true);
+    page.toggleView("statusIcons");
+    const next = build();
+    Object.assign(next.data, data);
+    await next.page.ngOnInit();
+    expect(next.page.view.statusIcons).toBe(false);
     page.ngOnDestroy();
     next.page.ngOnDestroy();
   });

@@ -887,7 +887,8 @@
         "ja": "アストラルファイア",
         "cn": "星极火"
       },
-      "maxStacks": 0
+      "maxStacks": 0,
+      "icon": 210463
     },
     {
       "id": 176,
@@ -898,7 +899,8 @@
         "ja": "アンブラルブリザード",
         "cn": "灵极冰"
       },
-      "maxStacks": 0
+      "maxStacks": 0,
+      "icon": 210466
     },
     {
       "id": 868,
@@ -909,7 +911,8 @@
         "ja": "エノキアン",
         "cn": "天语"
       },
-      "maxStacks": 0
+      "maxStacks": 0,
+      "icon": 212656
     },
     {
       "id": 3870,
@@ -920,7 +923,8 @@
         "ja": "サンダー系魔法実行可",
         "cn": "云砧"
       },
-      "maxStacks": 0
+      "maxStacks": 0,
+      "icon": 212660
     },
     {
       "id": 165,
@@ -931,7 +935,8 @@
         "ja": "ファイガ効果アップ",
         "cn": "火苗"
       },
-      "maxStacks": 0
+      "maxStacks": 0,
+      "icon": 210460
     },
     {
       "id": 3871,
@@ -942,7 +947,8 @@
         "ja": "ハイサンダー",
         "cn": "高闪雷"
       },
-      "maxStacks": 0
+      "maxStacks": 0,
+      "icon": 212661
     },
     {
       "id": 167,
@@ -953,7 +959,8 @@
         "ja": "迅速魔",
         "cn": "即刻咏唱"
       },
-      "maxStacks": 0
+      "maxStacks": 0,
+      "icon": 210454
     },
     {
       "id": 1211,
@@ -964,7 +971,8 @@
         "ja": "三連魔",
         "cn": "三连咏唱"
       },
-      "maxStacks": 3
+      "maxStacks": 3,
+      "icon": 219621
     },
     {
       "id": 738,
@@ -975,7 +983,8 @@
         "ja": "黒魔紋：効果",
         "cn": "魔纹环"
       },
-      "maxStacks": 0
+      "maxStacks": 0,
+      "icon": 212654
     },
     {
       "id": 1204,
@@ -986,7 +995,20 @@
         "ja": "ルーシッドドリーム",
         "cn": "醒梦"
       },
-      "maxStacks": 0
+      "maxStacks": 0,
+      "icon": 213909
+    },
+    {
+      "id": 3872,
+      "name": {
+        "en": "High Thunder",
+        "de": "Hohes Blitzra",
+        "fr": "Extra Foudre majeure",
+        "ja": "ハイサンダラ",
+        "cn": "高震雷"
+      },
+      "maxStacks": 0,
+      "icon": 212662
     },
     {
       "id": 49,
@@ -997,7 +1019,8 @@
         "ja": "強化薬",
         "cn": "强化药"
       },
-      "maxStacks": 0
+      "maxStacks": 0,
+      "icon": 216203
     }
   ]
 }

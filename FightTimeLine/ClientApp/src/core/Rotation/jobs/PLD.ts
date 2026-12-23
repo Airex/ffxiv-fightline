@@ -47,6 +47,8 @@ export const PLD: JobDef = {
     { id: "sepulchreReady", raw: 3828, duration: 30 },
     { id: "divineMight", raw: 2673, duration: 30 },
     { id: "bladeOfHonorReady", raw: 3831, duration: 30 },
+    // on the target, only drawn: the damage over time of Circle of Scorn
+    { id: "circleOfScorn", raw: 248, duration: 15 },
     { id: "medicated", raw: 49, duration: 30, potion: true },
   ],
   actions: [
@@ -86,7 +88,7 @@ export const PLD: JobDef = {
     { id: 36921, potency: 580, targets: 60, grant: [{ status: "requiescat" }, { status: "confiteorReady" }] }, // Imperator
     { id: 36922, potency: 1000, targets: 60, requires: [{ status: "bladeOfHonorReady" }], consume: ["bladeOfHonorReady"] }, // Blade of Honor
     { id: 25747, potency: 450, targets: 60 }, // Expiacion
-    { id: 23, potency: 140, targets: "all", dot: { potency: 30, duration: 15 } }, // Circle of Scorn
+    { id: 23, potency: 140, targets: "all", dot: { potency: 30, duration: 15, shows: "circleOfScorn" } }, // Circle of Scorn
     { id: 16461, potency: 150 }, // Intervene
 
     // ---- the rest takes a weave slot (Clemency a GCD) and its own recast, nothing else

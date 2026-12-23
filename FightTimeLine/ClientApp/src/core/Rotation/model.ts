@@ -47,6 +47,11 @@ export interface RawStatus {
   id: number;
   name: Translation;
   maxStacks: number;
+  /**
+   * The game's icon id, a file under assets/images/statuses. For one that stacks (`maxStacks` above
+   * 1) it is the icon of one stack, and each further count has the next id. Absent in data made by hand.
+   */
+  icon?: number;
 }
 
 export interface RawJob {
@@ -476,6 +481,13 @@ export interface DotDef {
    */
   status?: string;
   /**
+   * The status that shows it on the track, when nothing in the model asks for it: Higanbana. It is
+   * only drawn, from when the damage over time is there for as long as it lasts: it is written to
+   * the simulation's log and never to its state, so nothing can require it, spend it or be decided
+   * by it, a search least of all. A dot that has `status` is drawn by that, and has no `shows`.
+   */
+  shows?: string;
+  /**
    * The job keeps it on the target all fight by casting the same action again: a White Mage's Dia.
    * It needs `status`. A search casts it only when it would otherwise lapse (when it would be over
    * before a cast of it one global cooldown later could land, Fill tries that action alone), never
@@ -824,6 +836,8 @@ export interface RotationAction {
   detonates: number;
   /** The status on the target that shows its damage over time, -1 for none. */
   dotStatus: number;
+  /** The status that is only drawn for its damage over time (`DotDef.shows`), -1 for none. */
+  dotShows: number;
   /** The actions whose damage over time it starts over (`ActionSpec.refresh`). */
   refresh: number[];
   /** The statuses whose tick effect it brings about (`ActionSpec.ticks`). */
@@ -915,6 +929,13 @@ export interface CompiledGrant {
 export interface RotationStatus extends StatusDef {
   index: number;
   name: Translation;
+  /**
+   * The path of its icon, that of its full stacks for one that stacks. One the game has no row for
+   * (`nameOf`) has the icon of the action it is named after.
+   */
+  icon?: string;
+  /** The game's icon and how many counts it has pictures for: what gives the icon of a count (`statusIcon`). */
+  gameIcon?: Pick<RawStatus, "icon" | "maxStacks">;
   onGcdGain: CompiledGain[];
   /** The status it turns into with all its stacks, -1 for none. */
   fullIndex: number;

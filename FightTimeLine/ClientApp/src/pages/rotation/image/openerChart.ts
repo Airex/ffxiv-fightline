@@ -222,9 +222,12 @@ function textWidth(text: string, size: number): number {
   return width;
 }
 
-/** Whether an action grants a status: what a status's line shows the icon of. */
+/** Whether an action grants a status, or puts on the damage over time it shows: what a status's line shows the icon of. */
 function grants(action: RotationAction, status: number): boolean {
-  return action.grant.some((g) => g.status === status) || action.comboGrant.some((g) => g.status === status) || action.dotStatus === status;
+  return (
+    action.grant.some((g) => g.status === status) || action.comboGrant.some((g) => g.status === status) ||
+    action.dotStatus === status || action.dotShows === status
+  );
 }
 
 /** The width of `count` abilities woven side by side. */

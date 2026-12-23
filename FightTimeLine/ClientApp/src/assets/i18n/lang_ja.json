@@ -1533,6 +1533,8 @@
 	"rotation.view.statusesHint": "ジョブのステータスごとに、有効な間のレーンを表示",
 	"rotation.view.party": "パーティーのバフ",
 	"rotation.view.partyHint": "パーティーのバフごとにレーンを表示",
+	"rotation.view.statusIcons": "ステータスのアイコン",
+	"rotation.view.statusIconsHint": "ステータスごとに、ゲームのアイコンをスタック数とともに表示",
 	"rotation.view.bursts": "バフの網掛け",
 	"rotation.view.burstsHint": "パーティーのバフが有効な間、スキル回しの背景に網掛け",
 	"rotation.view.gauges": "ゲージ",

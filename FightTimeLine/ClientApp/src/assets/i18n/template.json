@@ -1516,6 +1516,8 @@
 	"rotation.view.statusesHint": "rotation.view.statusesHint",
 	"rotation.view.party": "rotation.view.party",
 	"rotation.view.partyHint": "rotation.view.partyHint",
+	"rotation.view.statusIcons": "rotation.view.statusIcons",
+	"rotation.view.statusIconsHint": "rotation.view.statusIconsHint",
 	"rotation.view.bursts": "rotation.view.bursts",
 	"rotation.view.burstsHint": "rotation.view.burstsHint",
 	"rotation.view.gauges": "rotation.view.gauges",

@@ -1003,7 +1003,8 @@
         "ja": "風月",
         "cn": "风月"
       },
-      "maxStacks": 0
+      "maxStacks": 0,
+      "icon": 213311
     },
     {
       "id": 1299,
@@ -1014,7 +1015,8 @@
         "ja": "風花",
         "cn": "风花"
       },
-      "maxStacks": 0
+      "maxStacks": 0,
+      "icon": 213312
     },
     {
       "id": 1233,
@@ -1025,7 +1027,8 @@
         "ja": "明鏡止水",
         "cn": "明镜止水"
       },
-      "maxStacks": 3
+      "maxStacks": 3,
+      "icon": 219641
     },
     {
       "id": 3856,
@@ -1036,7 +1039,8 @@
         "ja": "天道",
         "cn": "天道"
       },
-      "maxStacks": 0
+      "maxStacks": 0,
+      "icon": 213319
     },
     {
       "id": 3852,
@@ -1047,7 +1051,8 @@
         "ja": "燕返し実行可",
         "cn": "燕回返预备"
       },
-      "maxStacks": 0
+      "maxStacks": 0,
+      "icon": 213315
     },
     {
       "id": 2959,
@@ -1058,7 +1063,8 @@
         "ja": "奥義波切実行可",
         "cn": "奥义斩浪预备"
       },
-      "maxStacks": 0
+      "maxStacks": 0,
+      "icon": 213313
     },
     {
       "id": 3855,
@@ -1069,7 +1075,8 @@
         "ja": "残心実行可",
         "cn": "残心预备"
       },
-      "maxStacks": 0
+      "maxStacks": 0,
+      "icon": 213318
     },
     {
       "id": 1236,
@@ -1080,7 +1087,20 @@
         "ja": "燕飛効果アップ",
         "cn": "燕飞效果提高"
       },
-      "maxStacks": 0
+      "maxStacks": 0,
+      "icon": 213310
+    },
+    {
+      "id": 1228,
+      "name": {
+        "en": "Higanbana",
+        "de": "Higanbana",
+        "fr": "Higanbana",
+        "ja": "彼岸花",
+        "cn": "彼岸花"
+      },
+      "maxStacks": 0,
+      "icon": 213304
     },
     {
       "id": 49,
@@ -1091,7 +1111,8 @@
         "ja": "強化薬",
         "cn": "强化药"
       },
-      "maxStacks": 0
+      "maxStacks": 0,
+      "icon": 216203
     }
   ]
 }

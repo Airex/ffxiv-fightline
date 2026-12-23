@@ -142,6 +142,8 @@ export const SCH: JobDef = {
     { id: "seraphism", raw: 3884, duration: 20 },
     // Seraph being out: the game shows no status for it
     { id: "seraph", raw: 0, nameOf: 16545, duration: 22 },
+    // on the target, only drawn: the damage over time of Baneful Impaction
+    { id: "banefulImpaction", raw: 3883, duration: 15 },
   ],
   actions: [
     // ---- spells that deal damage
@@ -161,7 +163,7 @@ export const SCH: JobDef = {
     { id: CHAIN_STRATAGEM, grant: [{ status: "chainStratagem" }, { status: "impactImminent" }] }, // Chain Stratagem
     {
       id: BANEFUL_IMPACTION, requires: [{ status: "impactImminent" }], consume: ["impactImminent"],
-      dot: { potency: 140, duration: 15 }, targets: "all",
+      dot: { potency: 140, duration: 15, shows: "banefulImpaction" }, targets: "all",
     }, // Baneful Impaction
 
     // ---- the rest: no damage
