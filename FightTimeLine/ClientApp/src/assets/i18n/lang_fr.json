@@ -1874,5 +1874,11 @@
 	"tableview.versionDiff.plan": "Plan",
 	"tableview.versionDiff.boss": "Boss",
 	"tableview.versionDiff.phase": "Phase",
-	"tableview.versionDiff.sequence": "Séquence"
+	"tableview.versionDiff.sequence": "Séquence",
+	"fightline.toolbar.addjob.slotHint": "Emplacement de rôle : tient lieu de n'importe quel job de son type. « Changer de job » lui donne un vrai job plus tard, avec ses utilisations reprises.",
+	"dialog.character.slot": "Un emplacement de rôle n'a pas de set d'équipement : ses statistiques sont celles par défaut du rôle au niveau du combat, ou celles que vous saisissez.",
+	"pullComparison.bar.slots": "Les emplacements de rôle ne sont pas comparés : {{names}}. « Changer de job » donne à un emplacement le job du joueur.",
+	"component.ability.standIn.standsFor": "Tient lieu de",
+	"component.ability.standIn.countedAs": "Compte comme {{ability}} ({{job}}), la plus faible de son type au niveau {{level}}, avec le temps de recharge le plus long et la durée la plus courte de son type.",
+	"component.ability.standIn.none": "Aucun job n'a de capacité de ce type au niveau {{level}}."
 }

@@ -59,5 +59,8 @@
     @if (align && summary.aligned !== undefined) {
       <div class="alignment">{{ "reportStats.bar.aligned" | translate: { aligned: summary.aligned, pulls: summary.pulls } }}</div>
     }
+    @if (slots.length) {
+      <div class="slots">{{ "pullComparison.bar.slots" | translate: { names: slots.join(", ") } }}</div>
+    }
   </section>
 }

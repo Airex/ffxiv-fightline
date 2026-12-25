@@ -133,6 +133,8 @@ export interface ReportStats {
   kills: number;
   /** How many of the pulls were aligned to the boss's timeline of the plan; undefined with aligning off. */
   aligned?: number;
+  /** The plan's role slots, by job id, whose uses are left out; undefined without one. */
+  slots?: string[];
 }
 
 /**
@@ -142,6 +144,7 @@ export interface ReportStats {
 export function reportStats(holders: Holders, pulls: readonly PullSummary[], onTimeMs: number, align = true): ReportStats {
   const byUse = new Map<string, UseStats & { lateSum: number; earlySum: number }>();
   const alignments: (PullAlignment | undefined)[] = [];
+  const slots = holders.jobs.getAll().filter((j) => !!j.job.slot).map((j) => j.id);
   for (const pull of pulls) {
     // each pull matches the plan's jobs with its own players
     const { planned, alignment } = comparePull(holders, pull, onTimeMs, align);
@@ -190,6 +193,7 @@ export function reportStats(holders: Holders, pulls: readonly PullSummary[], onT
     pulls: pulls.length,
     kills: pulls.filter((p) => p.kill).length,
     ...(align ? { aligned: alignments.filter((a) => a?.aligned).length } : {}),
+    ...(slots.length ? { slots } : {}),
   };
 }
 

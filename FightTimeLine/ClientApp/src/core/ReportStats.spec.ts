@@ -1,4 +1,4 @@
-import { aoe, boss, damage, job, jobs, play } from "../tests/testFunctions";
+import { aoe, boss, damage, job, jobs, play, slots } from "../tests/testFunctions";
 import { startOffsetConst } from "./Utils";
 import { DamageType, IBossAbility } from "./Models";
 import { packBossCasts } from "./PullAlignment";
@@ -75,6 +75,14 @@ describe("a pull reaching a planned use", () => {
 
 describe("the statistics of the planned uses", () => {
   const nameOf = (p: ReturnType<typeof plan>, abilityId: string) => p.holders.abilities.get(abilityId).ability.name;
+
+  it("leaves out the uses of a role slot, and says which slots there are", () => {
+    const p = play(job("WAR"), job("Tank"), jobs.WAR("1:00", "Reprisal"), slots.Tank("2:00", "Reprisal"), slots.Tank("3:00", "Major cooldown"));
+    const stats = reportStats(p.holders, [pull(1, 300, [cast("Tank", "Reprisal", 60)])], 3000);
+    expect(stats.uses.map((u) => u.jobId)).toEqual(["WAR"]);
+    expect(stats.slots).toEqual(["Tank"]);
+    expect("slots" in reportStats(plan().holders, [pull(1, 300, [])], 3000)).toBe(false);
+  });
 
   it("counts a use only in the pulls that reached it: a wipe before it says nothing of it", () => {
     const p = plan();

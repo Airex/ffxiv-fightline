@@ -1,7 +1,7 @@
 import { IJob, IJobStats, Role } from "../Models";
 
 /** A job of the plan as these functions read it: a JobMap, or only its job. */
-export type JobLike = { job: Pick<IJob, "name" | "role"> };
+export type JobLike = { job: Pick<IJob, "name" | "role" | "slot"> };
 
 export function isCaster(job: JobLike) {
   return job.job.role === Role.Caster || job.job.role === Role.Healer;
@@ -21,8 +21,14 @@ export function traitModifiers(job: JobLike, level: number) {
   return 1;
 }
 
-export function attackModifier(job: JobLike) {
-  switch (job.job.name) {
+/** The job's attack modifier; a role slot has the lowest of the jobs it stands for. */
+export function attackModifier(job: JobLike): number {
+  const slot = job.job.slot;
+  return slot ? Math.min(...slot.jobs.map(modifierOf)) : modifierOf(job.job.name);
+}
+
+function modifierOf(jobName: string): number {
+  switch (jobName) {
     case "GLA":
       return 95;
     case "PGL":

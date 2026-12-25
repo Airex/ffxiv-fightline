@@ -1,5 +1,5 @@
 import { FFXIVJobRegistryService } from "../services/jobregistry-ffxiv.service";
-import { jobs, play } from "../tests/testFunctions";
+import { jobs, play, slots } from "../tests/testFunctions";
 import { canChangeTo, CarriedUses, carryUses, CounterpartChoices, counterpartsOf } from "./JobChange";
 import { AbilityType, IAbility, IJob, TimeOffset } from "./Models";
 import { Utils } from "./Utils";
@@ -106,6 +106,108 @@ describe("counterparts by their named groups", () => {
   it("makes the party mitigation of the ranged jobs each other's", () => {
     const party = { BRD: "Troubadour", MCH: "Tactician", DNC: "Shield Samba" };
     ordered(Object.keys(party)).forEach(([from, to]) => expect(pairs(from, to)[party[from]]).toBe(party[to]));
+  });
+});
+
+describe("counterparts of a role slot", () => {
+  const TANK = {
+    "Major cooldown": { WAR: "Damnation", PLD: "Guardian", DRK: "Shadowed Vigil", GNB: "Great Nebula" },
+    "Short cooldown": { WAR: "Bloodwhetting", PLD: "Holy Sheltron", DRK: "The Blackest Night", GNB: "Heart of Corundum" },
+    "Second cooldown": { WAR: "Thrill of Battle", PLD: "Bulwark", DRK: "Dark Mind", GNB: "Camouflage" },
+    Invulnerability: { WAR: "Holmgang", PLD: "Hallowed Ground", DRK: "Living Dead", GNB: "Superbolide" },
+    "Party mitigation": { WAR: "Shake It Off", PLD: "Divine Veil", DRK: "Dark Missionary", GNB: "Heart of Light" },
+    "Ally mitigation": { WAR: "Nascent Flash", PLD: "Intervention", DRK: "Oblation", GNB: "Heart of Corundum" },
+  };
+  const TANK_80 = {
+    ...TANK,
+    "Major cooldown": { WAR: "Vengeance", PLD: "Sentinel", DRK: "Shadow Wall", GNB: "Nebula" },
+    "Short cooldown": { WAR: "Raw Intuition", PLD: "Sheltron", DRK: "The Blackest Night", GNB: "Heart of Stone" },
+    "Ally mitigation": undefined,
+  };
+  const HEALERS = {
+    "Pure healer": {
+      "Major party mitigation": { WHM: "Temperance", AST: "Neutral Sect" }, "Party mitigation": { WHM: "Plenary Indulgence", AST: "Collective Unconscious" },
+      "Ally mitigation": { WHM: "Aquaveil", AST: "Exaltation" }, "Ally shield": { WHM: "Divine Benison", AST: "Celestial Intersection" },
+      "Major healing cooldown": { WHM: "Liturgy of the Bell", AST: "Macrocosmos" },
+    },
+    "Barrier healer": {
+      "Major party mitigation": { SCH: "Expedient", SGE: "Holos" }, "Party mitigation": { SCH: "Sacred Soil", SGE: "Kerachole" },
+      "Ally mitigation": { SCH: "Protraction", SGE: "Taurochole" }, "Party shield": { SCH: "Concitation", SGE: "Eukrasian Prognosis II" },
+      "Ally shield": { SCH: "Adloquium", SGE: "Eukrasian Diagnosis" }, "Major healing cooldown": { SCH: "Seraphism", SGE: "Philosophia" },
+    },
+  };
+  type Line = Record<string, string>;
+  /** From the slot to the job each stand-in goes to the job's ability, and from the job back to the first stand-in it is of. */
+  const bothWays = (slot: string, table: Record<string, Line | undefined>, level = 100) => {
+    const names = new Set(Object.values(table).filter((l) => !!l).flatMap((line) => Object.keys(line)));
+    for (const name of names) {
+      const [to, back] = [pairs(slot, name, level), pairs(name, slot, level)];
+      Object.entries(table).forEach(([standIn, line]) => expect([name, standIn, to[standIn]]).toEqual([name, standIn, line?.[name]]));
+      Object.entries(table).filter(([, line]) => !!line).forEach(([, line]) => {
+        const first = Object.entries(table).find(([, l]) => l?.[name] === line[name])[0];
+        expect([name, line[name], back[line[name]]]).toEqual([name, line[name], first]);
+      });
+    }
+  };
+  const roleActions = { Rampart: "Rampart", Reprisal: "Reprisal", Provoke: "Provoke", Shirk: "Shirk", Medicine: "Medicine" };
+
+  it("are the tank's own abilities of each kind, and back", () => {
+    bothWays("Tank", TANK);
+    bothWays("Tank", TANK_80, 80);
+    for (const level of [80, 100]) {
+      for (const tank of ["WAR", "PLD", "DRK", "GNB"]) {
+        expect(pairs("Tank", tank, level)).toMatchObject(roleActions);
+        expect(pairs(tank, "Tank", level)).toMatchObject(roleActions);
+      }
+    }
+    // one ability for two stand-ins; back it is the short one
+    const toGnb = pairs("Tank", "GNB");
+    expect([toGnb["Short cooldown"], toGnb["Ally mitigation"]]).toEqual(["Heart of Corundum", "Heart of Corundum"]);
+    expect(pairs("GNB", "Tank")["Heart of Corundum"]).toBe("Short cooldown");
+  });
+
+  it("are none for what a slot has nothing of", () => {
+    for (const level of [70, 80, 90, 100]) {
+      expect(pairs("WAR", "Tank", level)["Equilibrium"]).toBeNull();
+      expect(pairs("GNB", "Tank", level)["Aurora"]).toBeNull();
+      const pld = pairs("PLD", "Tank", level);
+      expect([pld["Passage of Arms"], pld["Cover"], pld["Fight or Flight"]]).toEqual([null, null, null]);
+      expect(Object.values(pairs("Tank", "PLD", level)).filter((n) => n === "Passage of Arms" || n === "Cover")).toEqual([]);
+    }
+  });
+
+  it("are the healer's own abilities of each kind, and back", () => {
+    bothWays("Pure healer", HEALERS["Pure healer"]);
+    bothWays("Barrier healer", HEALERS["Barrier healer"]);
+    // to the healers of the other kind too, as far as those have the kind
+    expect(pairs("Pure healer", "SCH")).toMatchObject({ "Major party mitigation": "Expedient", Swiftcast: "Swiftcast" });
+    // the Scholar has none of the kind: counted as Celestial Intersection, which also heals, it is paired by the numbers
+    expect(pairs("Pure healer", "SCH")["Ally shield"]).toBe("Excogitation");
+    expect(pairs("Pure healer", "SGE")["Ally shield"]).toBe("Haima");
+    expect(pairs("Barrier healer", "WHM")).toMatchObject({ "Party mitigation": "Plenary Indulgence", "Party shield": null, "Ally shield": null });
+  });
+
+  it("are the stand-ins of the same kind from one healer slot to the other", () => {
+    const shared = ["Major party mitigation", "Party mitigation", "Ally mitigation", "Major healing cooldown"];
+    const same = Object.fromEntries(shared.map((n) => [n, n]));
+    // the two "Ally shield"s go by their name, though one is a GCD
+    expect(pairs("Pure healer", "Barrier healer")).toMatchObject({ ...same, "Ally shield": "Ally shield" });
+    expect(pairs("Barrier healer", "Pure healer")).toMatchObject({ ...same, "Ally shield": "Ally shield", "Party shield": null });
+  });
+
+  it("keep the party mitigation of a DPS, whichever slot or job it is", () => {
+    const party = { BRD: "Troubadour", MCH: "Tactician", DNC: "Shield Samba" };
+    for (const level of [70, 80, 90, 100]) {
+      for (const [name, own] of Object.entries(party)) {
+        expect([pairs("Ranged", name, level)["Party mitigation"], pairs(name, "Ranged", level)[own]]).toEqual([own, "Party mitigation"]);
+        expect([pairs("Melee", name, level)["Feint"], pairs("Caster", name, level)["Addle"]]).toEqual([own, own]);
+        expect([pairs(name, "Melee", level)[own], pairs(name, "Caster", level)[own]]).toEqual(["Feint", "Addle"]);
+      }
+      expect([pairs("Ranged", "Melee", level)["Party mitigation"], pairs("Ranged", "SAM", level)["Party mitigation"]]).toEqual(["Feint", "Feint"]);
+      expect([pairs("Ranged", "Caster", level)["Party mitigation"], pairs("Ranged", "PCT", level)["Party mitigation"]]).toEqual(["Addle", "Addle"]);
+      expect([pairs("Melee", "Ranged", level)["Feint"], pairs("BLM", "Ranged", level)["Addle"]]).toEqual(["Party mitigation", "Party mitigation"]);
+      expect(pairs("Melee", "Caster", level)["Feint"]).toBe("Addle");
+    }
   });
 });
 
@@ -322,6 +424,16 @@ describe("carryUses", () => {
     ]);
     expect(kept(carry("PLD", "WAR", [jobs.PLD("0:10", "Divine Veil", settings(["activation", 5]))]))).toEqual([null]);
     expect(kept(carry("PLD", "WAR", [jobs.PLD("0:10", "Rampart")]))).toEqual([null]);
+  });
+
+  it("carries a slot's stand-ins by the recasts of the job, and the job's by those of the slot", () => {
+    const r = carry("Tank", "GNB", [slots.Tank("0:10", "Short cooldown"), slots.Tank("0:20", "Ally mitigation"), slots.Tank("0:45", "Short cooldown")]);
+    // both go to Heart of Corundum, which comes back every 25 s
+    expect(carried(r)).toEqual(["00:10 Heart of Corundum", "00:45 Heart of Corundum"]);
+    expect(left(r)).toEqual(["00:20 Ally mitigation doesNotFit"]);
+    // Bloodwhetting every 25 s; the slot's stand-in as the slowest of its kind, 30 s
+    const back = carry("WAR", "Tank", [jobs.WAR("0:10", "Bloodwhetting"), jobs.WAR("0:36", "Bloodwhetting"), jobs.WAR("1:05", "Bloodwhetting")]);
+    expect(carried(back)).toEqual(["00:10 Short cooldown", "01:05 Short cooldown"]);
   });
 
   it("does not touch the uses it is given", () => {

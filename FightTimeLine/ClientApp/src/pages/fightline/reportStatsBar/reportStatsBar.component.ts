@@ -54,6 +54,8 @@ export class ReportStatsBarComponent {
   @Input() set stats(value: ReportStats | undefined) {
     this.summary = statsSummary(value);
   }
+  /** The names of the plan's role slots, which are not compared. */
+  @Input() slots: string[] = [];
   @Input() seconds = DEFAULT_ON_TIME_SECONDS;
   /** Follow the boss's timeline: each pull is aligned to the plan. */
   @Input() align = true;

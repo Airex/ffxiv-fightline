@@ -126,8 +126,8 @@ export function changeJobData(plan: ChangeJobPlan, id: string): ChangeJobDialogD
       title: map.actorName || map.fullName,
       subtitle: map.actorName ? map.fullName : undefined,
     },
-    jobs: registry
-      .getJobs()
+    // the role slots after the jobs: a player whose job is open again
+    jobs: [...registry.getJobs(), ...registry.getSlots()]
       .filter((j) => canChangeTo(map.job, j))
       .map((j) => ({ name: j.name, label: jobTile(j, language).fullName, icon: j.icon, inPlan: inPlan.has(j.name) })),
     used: holders.abilities

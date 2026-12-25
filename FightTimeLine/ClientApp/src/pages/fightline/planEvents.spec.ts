@@ -238,6 +238,23 @@ describe("bindPlanEvents", () => {
     );
   });
 
+  it("opens the stats of a role slot without gear sets or members of saved parties", async () => {
+    const plan = setUp();
+    bindPlanEvents(plan.dispatcher, plan.host);
+    const member = { id: "m", name: "Ann", mainJob: "WAR", jobs: {} };
+    plan.host.storage = { getObject: () => ({ version: 1, parties: [{ id: "p", name: "Static", members: [member] }] }) };
+    const openCharacterDialog = jest.fn().mockResolvedValue(undefined);
+    plan.host.dialogService = { openCharacterDialog };
+
+    for (const [name, slot] of [["Tank", true], ["WAR", false]] as const) {
+      plan.dispatcher.dispatch("editJobStats", plan.controller.party.addJob(null, name, "Ann"));
+      await Promise.resolve();
+      const data = openCharacterDialog.mock.calls.pop()[0];
+      expect([data.job.name, data.job.slot, !!data.party]).toEqual([name, slot, !slot]);
+      expect(data.defaults).toEqual(defaultStats(plan.holders.jobs.getByName("WAR")?.job ?? plan.holders.jobs.getByName("Tank").job, 100));
+    }
+  });
+
   it("passes the page's own events on to it", () => {
     const plan = setUp();
     bindPlanEvents(plan.dispatcher, plan.host);

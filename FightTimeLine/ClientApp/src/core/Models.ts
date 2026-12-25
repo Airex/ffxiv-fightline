@@ -37,6 +37,8 @@ export interface IJob {
   defaultPet?: string;
   stances?: IStance[];
   traits?: ITrait[];
+  /** Set on a role slot, a row that stands for any job of a role: the names of those jobs. */
+  slot?: { jobs: readonly string[] };
 }
 
 export interface IJobTemplate {
@@ -272,6 +274,8 @@ export interface IAbility {
    * (core/JobChange.ts).
    */
   counterpart?: string | readonly string[];
+  /** Set on a stand-in, an ability of a role slot that stands for each job's ability of one group. */
+  standIn?: IStandIn;
   /** A better source for its values than the job's official guide, linked in the help's reference. */
   source?: string;
   /** The translation key of a note on how FTL approximates it, shown in the help's reference. */
@@ -295,6 +299,16 @@ export interface IAbility {
   translation?: Translation;
   potency?: number;
   cantUseOnSelf?: boolean;
+}
+
+/** What a stand-in of a role slot stands for (Jobs/FFXIV/slots.ts). */
+export interface IStandIn {
+  /** The counterpart group, such as "tank.major". */
+  group: string;
+  /** The ability of the group each job of the slot has at the fight level. */
+  for: readonly { job: string; ability: string }[];
+  /** The weakest of them, whose numbers it has; null when no job has one at the level. */
+  countedAs: { job: string; ability: string } | null;
 }
 
 export interface IAbilityStatus {

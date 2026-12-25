@@ -1874,5 +1874,11 @@
 	"tableview.versionDiff.plan": "Plan",
 	"tableview.versionDiff.boss": "Boss",
 	"tableview.versionDiff.phase": "Phase",
-	"tableview.versionDiff.sequence": "Sequence"
+	"tableview.versionDiff.sequence": "Sequence",
+	"fightline.toolbar.addjob.slotHint": "Role slot: stands for any job of its kind. Change job gives it a real job later, with its uses carried.",
+	"dialog.character.slot": "A role slot has no gear sets: its stats are the role's defaults for the fight level, or what you type.",
+	"pullComparison.bar.slots": "Role slots are not compared: {{names}}. Change job gives a slot the player's job.",
+	"component.ability.standIn.standsFor": "Stands for",
+	"component.ability.standIn.countedAs": "Counted as {{ability}} ({{job}}), the weakest of its kind at level {{level}}, with the longest recast and the shortest duration of its kind.",
+	"component.ability.standIn.none": "No job has an ability of this kind at level {{level}}."
 }

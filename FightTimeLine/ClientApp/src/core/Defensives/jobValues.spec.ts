@@ -21,6 +21,13 @@ describe("baseHeal", () => {
     expect(baseHeal(job("WHM", Role.Healer), stats, 100)).toBe(2382);
   });
 
+  it("gives a role slot the lowest attack modifier of the jobs it stands for", () => {
+    const slot = (name: string, role: Role, ...jobs: string[]) => ({ job: { name, role, slot: { jobs } } });
+    // Warrior's and Dark Knight's is 105, Paladin's and Gunbreaker's 100
+    expect(baseHeal(slot("Tank", Role.Tank, "WAR", "PLD", "DRK", "GNB"), PLD, 100)).toBe(1744);
+    expect(baseHeal(slot("Pure healer", Role.Healer, "WHM", "AST"), WHM, 100)).toBe(2382);
+  });
+
   it("uses level 100 for a level it does not know", () => {
     expect(baseHeal(job("PLD", Role.Tank), PLD, 1000)).toBe(baseHeal(job("PLD", Role.Tank), PLD, 100));
   });

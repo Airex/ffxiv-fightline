@@ -200,6 +200,8 @@ const abilities = [
     xivDbId: "16556",
     counterpart: "healer.singleShield",
     abilityType: AbilityType.Healing | AbilityType.SelfShield,
+    // "Restores own or target party member's HP", and the barrier goes with it
+    settings: [settings.target],
     levelAcquired: 74,
     charges: {
       count: 2,

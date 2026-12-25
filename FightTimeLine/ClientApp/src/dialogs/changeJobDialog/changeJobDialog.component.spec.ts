@@ -91,8 +91,8 @@ describe("ChangeJobDialogComponent", () => {
     fixture.detectChanges();
     const page = fixture.nativeElement as HTMLElement;
     const offered = [...page.querySelectorAll<HTMLButtonElement>("[role=radio]")];
-    expect(offered.map((b) => b.querySelector(".job-name").textContent)).toEqual(["Paladin", "Dark Knight", "Gunbreaker"]);
-    expect(offered.map((b) => !!b.querySelector(".tag"))).toEqual([true, false, false]);
+    expect(offered.map((b) => b.querySelector(".job-name").textContent)).toEqual(["Paladin", "Dark Knight", "Gunbreaker", "Any tank"]);
+    expect(offered.map((b) => !!b.querySelector(".tag"))).toEqual([true, false, false, false]);
     expect(page.querySelector(".list")).toBeNull();
 
     offered[0].click();

@@ -1874,5 +1874,11 @@
 	"tableview.versionDiff.plan": "tableview.versionDiff.plan",
 	"tableview.versionDiff.boss": "tableview.versionDiff.boss",
 	"tableview.versionDiff.phase": "tableview.versionDiff.phase",
-	"tableview.versionDiff.sequence": "tableview.versionDiff.sequence"
+	"tableview.versionDiff.sequence": "tableview.versionDiff.sequence",
+	"fightline.toolbar.addjob.slotHint": "fightline.toolbar.addjob.slotHint",
+	"dialog.character.slot": "dialog.character.slot",
+	"pullComparison.bar.slots": "pullComparison.bar.slots",
+	"component.ability.standIn.standsFor": "component.ability.standIn.standsFor",
+	"component.ability.standIn.countedAs": "component.ability.standIn.countedAs",
+	"component.ability.standIn.none": "component.ability.standIn.none"
 }

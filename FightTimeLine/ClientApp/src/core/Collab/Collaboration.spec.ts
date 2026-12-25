@@ -173,6 +173,28 @@ describe("Clients that follow one fight", () => {
     expect(loaded(server)).toBe(a.state());
   });
 
+  it("get a role slot and the uses of its stand-ins", async () => {
+    const server = new FakeServer();
+    const a = new FightClient(server, "A").follow().load();
+    const b = new FightClient(server, "B").follow().load();
+
+    const tank = a.addJob("Tank");
+    const second = a.addJob("Tank");
+    await together(a, b);
+    const major = b.use(tank, "Major cooldown", "0:10");
+    a.use(second, "Party mitigation", "0:20");
+    await together(a, b);
+    b.move(major, "0:30");
+    await together(a, b);
+
+    expect(b.holders.jobs.getAll().map((j) => j.job.name)).toEqual(["Tank", "Tank"]);
+    expect(a.usage(major).offset).toBe("00:30");
+    expect(a.usage(major).ability.ability.standIn.group).toBe("tank.major");
+    expect(a.state()).toBe(b.state());
+    expect(loaded(server)).toBe(a.state());
+    expect(errors).not.toHaveBeenCalled();
+  });
+
   it("end up with the same fight when two of them move the same usage", async () => {
     const server = new FakeServer();
     const a = new FightClient(server, "A").follow().load();

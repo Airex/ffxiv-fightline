@@ -62,6 +62,23 @@ Klicke links auf den Namen eines Jobs, um Folgendes zu sehen:
 
 Ziehe den Namen eines Jobs nach oben oder unten, um die Reihenfolge der Jobs zu ändern. Doppelklicke darauf, um den Job zusammenzuklappen.
 
+## Rollenplätze
+
+Du planst, bevor feststeht, wer was spielt? Füge statt eines Jobs einen **Rollenplatz** hinzu: **Tank**, **Reiner Heiler**, **Barriere-Heiler**, **Nahkampf**, **Fernkampf** oder **Magie**. Die Plätze stehen in **Job hinzufügen** mit gestricheltem Rand oben in den Spalten. Ein Platz kann mehrmals hinzugefügt werden, etwa für zwei Tanks.
+
+Ein Rollenplatz ist eine Zeile, die für jeden Job seiner Art steht. Er hat:
+
+- **die Rollenfähigkeiten**, die alle seine Jobs haben, etwa *Schutzwall* und *Reflexion* für einen Tank oder *Zermürben* für einen Nahkämpfer;
+- **einen Stellvertreter** für jede Art von Fähigkeit, die alle seine Jobs haben. *Starke Abwehr* steht für *Verdammnis*, *Heilige Wacht*, *Schattenwacht* und *Große Nebula*; die *Gruppen-Mitigation* eines Fernkämpfers steht für *Troubadour*, *Taktiker* und *Schildsamba*.
+
+Ein Stellvertreter **zählt als** die schwächste Fähigkeit seiner Art auf der Kampfstufe, mit der längsten Wiederverwendung und der kürzesten Dauer seiner Art. Seine Seitenleiste listet auf, wofür er steht, und nennt die Fähigkeit, als die er zählt. Ein Plan, der mit Rollenplätzen überlebt wird, liegt also auf der sicheren Seite, welcher Job auch kommt. Die „schwächste“ richtet sich nach der Schadensart, gegen die eine Fähigkeit am wenigsten schützt: Gegen die andere kann die Fähigkeit eines anderen Jobs schwächer sein. Zwei Plätze, deren Stellvertreter als dieselbe Fähigkeit zählen, zählen bei einem Treffer nur einmal, mit der üblichen Warnung vor doppelter Mitigation, wie zwei Spieler desselben Jobs.
+
+Steht der Job fest, nutze **Job wechseln** auf dem Platz: Die Einsätze jedes Stellvertreters werden auf die eigene Fähigkeit des Jobs übernommen. Das geht auch umgekehrt, von einem Job zu einem Rollenplatz.
+
+- Rollenplätze werden nicht mit einem [Pull](#fflogs) verglichen und fehlen in der Berichtsstatistik: Gib dem Platz zuerst den Job des Spielers.
+- Ein Rollenplatz hat keine Ausrüstungssets. Seine Werte sind die Standardwerte der Rolle für die Kampfstufe, und du kannst andere eingeben.
+- Gespeicherte Partys lassen Rollenplätze weg.
+
 ## Partys
 
 Speichere die Spieler, mit denen du raidest, als Party, um sie mit einem Klick samt Namen und Werten zu einem neuen Plan hinzuzufügen.

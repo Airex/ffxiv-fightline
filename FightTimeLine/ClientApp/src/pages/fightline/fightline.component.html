@@ -158,6 +158,7 @@
       [result]="fightLineController.overlays.pullResult"
       [unmatchedJobs]="pullPanel.unmatchedJobs"
       [unmatchedPlayers]="fightLineController.overlays.pullResult?.unmatchedPlayers ?? []"
+      [slots]="pullPanel.slotNames"
       [seconds]="pullPanel.seconds"
       [align]="pullPanel.align"
       [tableDisabled]="!fightId"
@@ -171,6 +172,7 @@
     <reportStatsBar
       [code]="stats.code"
       [stats]="fightLineController.overlays.reportStatsResult"
+      [slots]="pullPanel.slotNames"
       [seconds]="pullPanel.seconds"
       [align]="pullPanel.align"
       [tableDisabled]="!fightId"

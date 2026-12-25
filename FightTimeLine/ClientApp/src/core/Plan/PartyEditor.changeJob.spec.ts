@@ -258,6 +258,53 @@ describe("PartyEditor.changeJob", () => {
     }
   });
 
+  describe("a role slot", () => {
+    const slotPlan = () => {
+      const plan = newPlan();
+      plan.controller.party.addJob("t", "Tank", "Bob");
+      plan.controller.party.addJob("whm", "WHM", "Ann");
+      plan.use("t", "Rampart", "0:10");
+      plan.use("t", "Major cooldown", "0:30", [{ name: "note", value: "buster" }]);
+      plan.use("t", "Ally mitigation", "1:00", [{ name: "target", value: "whm" }]);
+      return plan;
+    };
+
+    it("becomes a job with each stand-in's uses on the job's ability, as one step to undo", () => {
+      const plan = slotPlan();
+      const before = plan.state();
+      expect(before.target).toBe("t");
+
+      expect(plan.change("t", "DRK")).toEqual({ carried: 3, leftOut: 0 });
+      expect(plan.holders.jobs.get("t").job.name).toBe("DRK");
+      expect(plan.uses("t")).toEqual(["00:10 Rampart", "00:30 Shadowed Vigil", "01:00 Oblation"]);
+      const uses = plan.holders.itemUsages.filter((u) => u.ability.job.id === "t");
+      expect(uses.find((u) => u.ability.ability.name === "Shadowed Vigil").getSettingData("note").value).toBe("buster");
+      expect(uses.find((u) => u.ability.ability.name === "Oblation").target).toBe("whm");
+      expect(plan.holders.bossTargets.initialBossTarget).toBe("t");
+
+      plan.controller.history.undo();
+      expect(plan.state()).toEqual(before);
+      expect(plan.uses("t")).toEqual(["00:10 Rampart", "00:30 Major cooldown", "01:00 Ally mitigation"]);
+    });
+
+    it("can take the place of a job, which a page that follows the plan gets too", () => {
+      const plan = warriorPlan();
+      const other = newPlan();
+      const follow = () => plan.sent.splice(0).forEach((c) => other.controller.history.applyRemote(c));
+      follow();
+
+      expect(plan.change("war", "Tank")).toEqual({ carried: 3, leftOut: 2 });
+      expect(plan.uses("war")).toEqual(["00:10 Rampart", "00:30 Invulnerability", "01:00 Ally mitigation"]);
+      follow();
+      expect(other.state()).toEqual(plan.state());
+      expect(other.holders.jobs.get("war").job.slot).toBeDefined();
+
+      plan.controller.history.undo();
+      follow();
+      expect(other.state()).toEqual(plan.state());
+    });
+  });
+
   it("saves the player under the id they had", () => {
     const plan = warriorPlan();
     plan.change("war", "PLD");

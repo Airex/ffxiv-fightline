@@ -1874,5 +1874,11 @@
 	"tableview.versionDiff.plan": "プラン",
 	"tableview.versionDiff.boss": "ボス",
 	"tableview.versionDiff.phase": "フェーズ",
-	"tableview.versionDiff.sequence": "シーケンス"
+	"tableview.versionDiff.sequence": "シーケンス",
+	"fightline.toolbar.addjob.slotHint": "ロール枠：その種類のどのジョブの代わりにもなります。あとで「ジョブを変更」で実際のジョブにすると、使用が引き継がれます。",
+	"dialog.character.slot": "ロール枠に装備セットはありません。ステータスは、戦闘レベルでのロールの初期値か、入力した値です。",
+	"pullComparison.bar.slots": "ロール枠は比較されません：{{names}}。「ジョブを変更」で枠をプレイヤーのジョブにできます。",
+	"component.ability.standIn.standsFor": "代わりになるアビリティ",
+	"component.ability.standIn.countedAs": "レベル {{level}} で同種のうち最も弱い {{ability}}（{{job}}）として計算します。リキャストは同種のうち最も長く、効果時間は最も短いものになります。",
+	"component.ability.standIn.none": "レベル {{level}} では、この種類のアビリティを持つジョブがありません。"
 }

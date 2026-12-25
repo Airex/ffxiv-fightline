@@ -2,7 +2,9 @@ import { IJob, Role, SupportedLanguages } from "../../../core/Models";
 import { FFXIVJobRegistryService } from "../../../services/jobregistry-ffxiv.service";
 import { findJob, jobColumns, jobCounts, jobTile, moveFocus, positionOf, ROLE_GROUPS } from "./addJob.model";
 
-const jobs = new FFXIVJobRegistryService().getJobs();
+const registry = new FFXIVJobRegistryService();
+const jobs = registry.getJobs();
+const slots = registry.getSlots();
 const en = SupportedLanguages.en;
 const names = (list: { name: string }[]) => list.map(j => j.name);
 
@@ -58,6 +60,51 @@ describe("the jobs of the Add Job panel", () => {
       .map(t => t.name + ": " + t.fullName);
 
     expect(bad).toEqual([]);
+  });
+});
+
+describe("the role slots of the Add Job panel", () => {
+  const columns = jobColumns(jobs, en, slots);
+
+  it("head the column of their role, before its jobs", () => {
+    expect(columns.map(c => names(c.jobs).slice(0, 3))).toEqual([
+      ["Tank", "WAR", "PLD"], ["Pure healer", "Barrier healer", "AST"], ["Melee", "DRG", "MNK"], ["Ranged", "BRD", "DNC"], ["Caster", "BLM", "RDM"],
+    ]);
+    expect(columns.flatMap(c => c.jobs).filter(j => j.slot).map(j => j.name)).toEqual(names(slots));
+  });
+
+  it("have names in every language", () => {
+    for (const language of Object.values(SupportedLanguages)) {
+      expect(slots.map(s => jobTile(s, language)).filter(t => !t.abbr || !t.fullName || t.fullName[0] !== t.fullName[0].toLocaleUpperCase())).toEqual([]);
+    }
+  });
+
+  it("are found by typing only where no job is", () => {
+    const found = (typed: string) => findJob(columns, typed)?.name;
+    expect(found("ba")).toBe("BRD");
+    expect(found("bar")).toBe("BRD");
+    expect(found("barr")).toBe("Barrier healer");
+    expect(found("tank")).toBe("Tank");
+    expect(found("pure")).toBe("Pure healer");
+    expect(found("m")).toBe("MNK");
+    // what found a job without the slots finds the same one with them
+    const without = jobColumns(jobs, en);
+    for (const a of "abcdefghijklmnopqrstuvwxyz") {
+      for (const b of ["", ..."abcdefghijklmnopqrstuvwxyz"]) {
+        const job = findJob(without, a + b);
+        if (job) {
+          expect([a + b, found(a + b)]).toEqual([a + b, job.name]);
+        }
+      }
+    }
+  });
+
+  it("are the first lines of their column for the arrow keys", () => {
+    expect(positionOf(columns, "Barrier healer")).toEqual({ column: 1, row: 1 });
+    expect(positionOf(columns, "WAR")).toEqual({ column: 0, row: 1 });
+    expect(moveFocus(columns, { column: 0, row: 0 }, "ArrowDown")).toEqual({ column: 0, row: 1 });
+    expect(moveFocus(columns, { column: 0, row: 0 }, "ArrowRight")).toEqual({ column: 1, row: 0 });
+    expect(moveFocus(columns, { column: 0, row: 0 }, "ArrowUp")).toBeNull();
   });
 });
 

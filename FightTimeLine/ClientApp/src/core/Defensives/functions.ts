@@ -560,7 +560,10 @@ export function visitDefensives(
       (a.ability.abilityType &
         (AbilityType.PartyDefense | AbilityType.PartyShield)) !==
       0;
-    const usedKey = a.ability.name + (isPartyWide ? "" : target);
+    // A stand-in of a role slot goes by the ability it is counted as: a Tank's and a Ranged's
+    // "Party mitigation" are two abilities of the same name.
+    const name = a.ability.standIn?.countedAs?.ability ?? a.ability.name;
+    const usedKey = name + (isPartyWide ? "" : target);
 
     a.ability.statuses?.forEach((status) => {
       const end = new Date(a.start.valueOf() + status.duration * 1000);
@@ -1063,22 +1066,4 @@ export function abilityLevelValid(
   return true;
 }
 
-export function isLevelInRange(
-  abilityLevel: [number?, number?],
-  level: number
-): boolean {
-  if (!abilityLevel) {
-    return true;
-  }
-
-  // [levelAcquired, levelRemoved]: both bounds have to hold,
-  // and the ability is gone once the level reaches levelRemoved
-  const [from, to] = abilityLevel;
-  if (from !== undefined && from !== null && from > level) {
-    return false;
-  }
-  if (to !== undefined && to !== null && to <= level) {
-    return false;
-  }
-  return true;
-}
+export { isLevelInRange } from "./levels";

@@ -75,6 +75,12 @@
   gap: 6px;
 }
 
+.slot-hint {
+  font-size: 12px;
+  margin: 0;
+  opacity: 0.65;
+}
+
 /* A stat that is not the role's default. */
 .changed {
   background: #1890ff;

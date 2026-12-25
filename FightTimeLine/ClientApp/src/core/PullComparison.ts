@@ -87,8 +87,10 @@ export interface ExtraUse extends AlignedTime {
 export interface PullComparison {
   planned: PlannedUseResult[];
   extra: ExtraUse[];
-  /** The plan's jobs no player of the pull matches. */
+  /** The plan's jobs no player of the pull matches; not its role slots, which no player can. */
   unmatchedJobs: string[];
+  /** The plan's role slots, by job id: they are not compared. */
+  slots: string[];
   /** The players of the pull no job of the plan matches, by name. */
   unmatchedPlayers: string[];
   /** How the pull runs against the plan, or why that was not found; undefined with aligning off. */
@@ -241,7 +243,8 @@ export function reachedUse(pull: { durationMs: number }, planned: number, onTime
  * Each planned use of the players the pull has, against the pull. With `align`, the pull's times
  * are moved onto the plan's timeline first, by the boss's casts they have in common. A planned use
  * the pull has a use for is on time, late or early wherever it is planned; one without is missed,
- * or not reached when the pull skipped its time or ended before it.
+ * or not reached when the pull skipped its time or ended before it. A role slot stands for no
+ * player yet, so its uses are not compared.
  */
 export function comparePull(holders: Holders, pull: PullData, onTimeMs: number, align = true): PullComparison {
   const alignment = align ? alignmentOf(planAnchors(holders), pull.bossCasts) : undefined;
@@ -249,7 +252,8 @@ export function comparePull(holders: Holders, pull: PullData, onTimeMs: number, 
   const notReached = (planned: number) =>
     isSkipped(alignment, planned) ||
     (pull.durationMs !== undefined && !reachedUse({ durationMs: pull.durationMs }, planned, onTimeMs, endShift));
-  const jobs = holders.jobs.getAll();
+  const all = holders.jobs.getAll();
+  const jobs = all.filter((j) => !j.job.slot);
   const matched = matchPlayers(
     jobs.map((j) => ({ id: j.id, job: j.job.name, name: j.actorName })),
     pull.players
@@ -318,6 +322,7 @@ export function comparePull(holders: Holders, pull: PullData, onTimeMs: number, 
     planned,
     extra,
     unmatchedJobs: jobs.filter((j) => !matched.has(j.id)).map((j) => j.id),
+    slots: all.filter((j) => !!j.job.slot).map((j) => j.id),
     unmatchedPlayers: pull.players.filter((p) => !matchedPlayers.has(p.name)).map((p) => p.name),
     ...(alignment ? { alignment } : {}),
   };

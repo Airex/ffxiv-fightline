@@ -255,6 +255,28 @@ describe("CharacterDialogComponent", () => {
     });
   });
 
+  it.each([[true, false], [false, true]])("with a role slot %s offers gear sets %s, and the numbers either way", (slot, picker) => {
+    TestBed.configureTestingModule({
+      imports: [CharacterDialogComponent],
+      providers: [
+        provideTranslateService(),
+        provideNzIcons([HeartOutline, UndoOutline, WarningOutline]),
+        { provide: NzModalRef, useValue: { ...dialogRef, updateConfig: jest.fn() } },
+        { provide: XivGearService, useValue: {} },
+        {
+          provide: NZ_MODAL_DATA,
+          useValue: { stats: { ...defaults }, defaults, job: { title: "Any tank", name: "Tank", role: Role.Tank, slot }, level: 100, estimate: () => 1 } as CharacterDialogData,
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(CharacterDialogComponent);
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    expect(!!root.querySelector("gear-picker")).toBe(picker);
+    expect(root.querySelector(".slot-hint")?.textContent).toBe(slot ? "dialog.character.slot" : undefined);
+    expect(root.querySelector("#stat-hp")).not.toBeNull();
+  });
+
   it("cancels without stats", () => {
     open({ ...defaults }).cancel();
     expect(dialogRef.destroy).toHaveBeenCalled();

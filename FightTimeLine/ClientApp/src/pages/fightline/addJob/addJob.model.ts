@@ -32,6 +32,8 @@ export interface JobTile {
   role: Role;
   /** Everything the job can be found by when its name is typed, in lower case. */
   terms: string[];
+  /** A role slot: it stands for any job of its kind. */
+  slot?: boolean;
 }
 
 export interface JobColumn extends RoleGroup {
@@ -46,13 +48,21 @@ export function jobTile(job: IJob, language: SupportedLanguages | undefined): Jo
   const fullName = (language && job.fullNameTranslation?.[language]) || job.fullName || job.name;
   // players of every language also use the English abbreviations and names
   const terms = [abbr, fullName, job.name, job.fullName].map(lower).filter((t, i, all) => !!t && all.indexOf(t) === i);
-  return { name: job.name, abbr, fullName, icon: job.icon, role: job.role, terms };
+  return { name: job.name, abbr, fullName, icon: job.icon, role: job.role, terms, ...(job.slot ? { slot: true } : {}) };
 }
 
-/** The jobs by role, each role in the order of the job list. A role without jobs is left out. */
-export function jobColumns(jobs: readonly IJob[] | undefined, language: SupportedLanguages | undefined): JobColumn[] {
+/**
+ * The jobs by role: the role's slots first, then its jobs in the order of the job list. A role
+ * without either is left out.
+ */
+export function jobColumns(
+  jobs: readonly IJob[] | undefined,
+  language: SupportedLanguages | undefined,
+  slots: readonly IJob[] = []
+): JobColumn[] {
+  const all = [...slots, ...(jobs || [])];
   return ROLE_GROUPS
-    .map(group => ({ ...group, jobs: (jobs || []).filter(j => j.role === group.role).map(j => jobTile(j, language)) }))
+    .map(group => ({ ...group, jobs: all.filter(j => j.role === group.role).map(j => jobTile(j, language)) }))
     .filter(column => column.jobs.length > 0);
 }
 
@@ -67,7 +77,8 @@ export function jobCounts(party: readonly string[]): Record<string, number> {
 /**
  * The job that typed text means: one whose abbreviation or name starts with it, else one with a
  * word of its name that starts with it ("knight" finds Dark Knight). Abbreviations go first, so
- * "sa" finds SAM before Sage.
+ * "sa" finds SAM before Sage. A role slot is found only by text no job has: "ba" is Bard, not
+ * Barrier healer.
  */
 export function findJob(columns: readonly JobColumn[], typed: string): JobTile | undefined {
   const query = lower(typed);
@@ -75,9 +86,11 @@ export function findJob(columns: readonly JobColumn[], typed: string): JobTile |
     return undefined;
   }
   const tiles = columns.flatMap(c => c.jobs);
-  return tiles.find(t => lower(t.abbr).startsWith(query) || lower(t.name).startsWith(query))
-    || tiles.find(t => t.terms.some(term => term.startsWith(query)))
-    || tiles.find(t => t.terms.some(term => term.split(/[\s-]+/).some(word => word.startsWith(query))));
+  const find = (list: JobTile[]) =>
+    list.find(t => lower(t.abbr).startsWith(query) || lower(t.name).startsWith(query))
+    || list.find(t => t.terms.some(term => term.startsWith(query)))
+    || list.find(t => t.terms.some(term => term.split(/[\s-]+/).some(word => word.startsWith(query))));
+  return find(tiles.filter(t => !t.slot)) || find(tiles.filter(t => t.slot));
 }
 
 export interface TilePosition {

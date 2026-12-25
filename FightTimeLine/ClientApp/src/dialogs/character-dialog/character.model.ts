@@ -23,6 +23,8 @@ export interface CharacterDialogData {
     /** The job's name under a player's name. */
     subtitle?: string;
     role: Role;
+    /** A role slot: it has no gear sets. */
+    slot?: boolean;
   };
   /** The level of the fight, which the estimates use. */
   level: number;

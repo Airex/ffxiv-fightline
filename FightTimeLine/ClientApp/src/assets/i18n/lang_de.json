@@ -1874,5 +1874,11 @@
 	"tableview.versionDiff.plan": "Plan",
 	"tableview.versionDiff.boss": "Boss",
 	"tableview.versionDiff.phase": "Phase",
-	"tableview.versionDiff.sequence": "Sequenz"
+	"tableview.versionDiff.sequence": "Sequenz",
+	"fightline.toolbar.addjob.slotHint": "Rollenplatz: steht für jeden Job seiner Art. „Job wechseln“ gibt ihm später einen echten Job und übernimmt seine Einsätze.",
+	"dialog.character.slot": "Ein Rollenplatz hat keine Ausrüstungssets: Seine Werte sind die Standardwerte der Rolle für die Kampfstufe oder das, was du eingibst.",
+	"pullComparison.bar.slots": "Rollenplätze werden nicht verglichen: {{names}}. „Job wechseln“ gibt einem Platz den Job des Spielers.",
+	"component.ability.standIn.standsFor": "Steht für",
+	"component.ability.standIn.countedAs": "Zählt als {{ability}} ({{job}}), die schwächste ihrer Art auf Stufe {{level}}, mit der längsten Wiederverwendung und der kürzesten Dauer ihrer Art.",
+	"component.ability.standIn.none": "Kein Job hat auf Stufe {{level}} eine Fähigkeit dieser Art."
 }

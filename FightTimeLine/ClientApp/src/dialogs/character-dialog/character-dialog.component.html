@@ -54,8 +54,12 @@
     </div>
   }
 
-  <gear-picker [job]="data.job.name" [level]="data.level" [party]="true" [source]="source" [line]="gearLine"
-    (picked)="fillFromGear($event)"></gear-picker>
+  @if (data.job.slot) {
+    <p class="slot-hint">{{ "dialog.character.slot" | translate }}</p>
+  } @else {
+    <gear-picker [job]="data.job.name" [level]="data.level" [party]="true" [source]="source" [line]="gearLine"
+      (picked)="fillFromGear($event)"></gear-picker>
+  }
 
   @for (g of groups; track g.id) {
     <fieldset class="group">

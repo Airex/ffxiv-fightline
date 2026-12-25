@@ -1874,5 +1874,11 @@
 	"tableview.versionDiff.plan": "方案",
 	"tableview.versionDiff.boss": "BOSS",
 	"tableview.versionDiff.phase": "阶段",
-	"tableview.versionDiff.sequence": "序列"
+	"tableview.versionDiff.sequence": "序列",
+	"fightline.toolbar.addjob.slotHint": "职能位：代表同类的任意职业。之后可用“更换职业”换成实际职业，其使用会一并沿用。",
+	"dialog.character.slot": "职能位没有配装：其属性为该职能在当前战斗等级的默认值，或你输入的数值。",
+	"pullComparison.bar.slots": "职能位不参与对比：{{names}}。用“更换职业”可将职能位换成该玩家的职业。",
+	"component.ability.standIn.standsFor": "代表的技能",
+	"component.ability.standIn.countedAs": "按{{level}}级同类中最弱的 {{ability}}（{{job}}）计算，复唱时间取同类中最长的，持续时间取同类中最短的。",
+	"component.ability.standIn.none": "{{level}}级时没有职业拥有此类技能。"
 }

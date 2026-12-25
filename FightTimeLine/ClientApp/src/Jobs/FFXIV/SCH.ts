@@ -29,8 +29,9 @@ class DeploymentTacticsModifier implements IMitigator {
       "Deployment Tactics"
     );
 
+    // a role slot's stand-in counted as Adloquium: nothing spreads it, its target has the shield
     if (!dtAbilityMap) {
-      return;
+      return context.addAbsorbFromAbilityForTarget(this.value);
     }
 
     const dtUsages = context.holders.itemUsages.getByAbility(dtAbilityMap.id);

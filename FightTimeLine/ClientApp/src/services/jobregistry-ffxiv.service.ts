@@ -23,12 +23,15 @@ import {
 } from "../Jobs/FFXIV/index";
 import * as Models from "../core/Models";
 import * as Shared from "../Jobs/FFXIV/shared";
+import { buildSlots } from "../Jobs/FFXIV/slots";
 import { BaseOverlapStrategy } from "../core/Overlap";
 import { DetectStrategies } from "../core/AbilityDetectors";
 import { IJobRegistryService } from "./jobregistry.service-interface";
 
 export class FFXIVJobRegistryService implements IJobRegistryService {
   private jobs: { [name: string]: Models.IJob };
+  /** The role slots, by name: apart from the jobs, which logs, the help and the rotation planner list. */
+  private slots: { [name: string]: Models.IJob };
   private level: number;
 
   constructor() {
@@ -64,11 +67,16 @@ export class FFXIVJobRegistryService implements IJobRegistryService {
         (acc, j) => ({ ...acc, [j.translation.en]: this.build(j, level) }),
         {}
       );
+      this.slots = Object.fromEntries(buildSlots(this.jobs, level).map((s) => [s.name, s]));
     }
   }
 
   public getJobs(): Models.IJob[] {
     return Object.values(this.jobs);
+  }
+
+  public getSlots(): Models.IJob[] {
+    return Object.values(this.slots);
   }
 
   private build(job: Models.IJobTemplate, level: number): Models.IJob {
@@ -142,8 +150,9 @@ export class FFXIVJobRegistryService implements IJobRegistryService {
 
   getJob(jobName: string): Models.IJob {
     // only a job's own name: "constructor" or "toString" from a saved plan is no job
-    const job = Object.prototype.hasOwnProperty.call(this.jobs, jobName) ? this.jobs[jobName] : undefined;
-    return job;
+    const own = (jobs: { [name: string]: Models.IJob }) =>
+      Object.prototype.hasOwnProperty.call(jobs, jobName) ? jobs[jobName] : undefined;
+    return own(this.jobs) || own(this.slots);
   }
 
   getAbilityForJob(jobName: string, abilityName: string): Models.IAbility {

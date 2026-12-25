@@ -177,10 +177,12 @@ function editJobStats(host: PlanEventsHost, id: string): void {
         title: job.actorName || job.fullName,
         subtitle: job.actorName ? job.fullName : undefined,
         role: job.job.role,
+        slot: !!job.job.slot,
       },
       level,
       estimate: (stats) => baseHeal(job, stats, level),
-      party: partyChoices(loadParties(host.storage), job.job.name, job.actorName),
+      // saved parties have no role slots: there are no stats to take from a member or save to one
+      party: job.job.slot ? undefined : partyChoices(loadParties(host.storage), job.job.name, job.actorName),
     })
     .then((result) => {
       if (!result) {

@@ -22,12 +22,32 @@ describe("the Change job dialog's model", () => {
     localStorage.clear();
   });
 
-  it("offers the jobs to change to, and marks those the plan has", () => {
+  it("offers the jobs to change to, then the role slot, and marks those the plan has", () => {
     const data = open("WAR", [job("WAR"), job("PLD"), job("WHM")]);
     expect(data.jobs.map((j) => [j.name, j.label, j.inPlan])).toEqual([
-      ["PLD", "Paladin", true], ["DRK", "Dark Knight", false], ["GNB", "Gunbreaker", false],
+      ["PLD", "Paladin", true], ["DRK", "Dark Knight", false], ["GNB", "Gunbreaker", false], ["Tank", "Any tank", false],
     ]);
     expect(data.player).toMatchObject({ title: "Warrior", subtitle: undefined });
+  });
+
+  it("offers a role slot the jobs and slots of its role, after the jobs", () => {
+    const offered = (name: string) => open(name, [job(name)]).jobs.map((j) => j.name);
+    expect(offered("Tank")).toEqual(["WAR", "PLD", "DRK", "GNB"]);
+    expect(offered("Pure healer")).toEqual(["AST", "SCH", "SGE", "WHM", "Barrier healer"]);
+    expect(offered("BRD").slice(-3)).toEqual(["Melee", "Ranged", "Caster"]);
+    expect(offered("Ranged").slice(-2)).toEqual(["Melee", "Caster"]);
+  });
+
+  it("previews what a slot's stand-ins become", () => {
+    const use = (time: string, ability: string) => (data: any) => ({
+      ...data, Tank: { abilities: [...(data.Tank?.abilities || []), { ability, time }] },
+    });
+    const data = open("Tank", [use("0:10", "Major cooldown"), use("0:20", "Rampart")]);
+    expect(data.player).toMatchObject({ title: "Any tank", icon: "/assets/images/slots/tank.svg" });
+    const preview = previewOf(data, "PLD", data.counterparts("PLD"));
+    expect(preview.rows.map((r) => [r.ability.name, r.choice])).toEqual([["Major cooldown", "Guardian"]]);
+    expect(preview.same.map((a) => a.name)).toEqual(["Rampart"]);
+    expect(data.abilities("PLD").map((a) => a.name)).toContain("Guardian");
   });
 
   it("has nothing for a player the plan does not have", () => {

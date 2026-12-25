@@ -75,6 +75,13 @@ describe("the report statistics bar", () => {
     expect(render({ stats, align: false }).text(".alignment")).toBeUndefined();
   });
 
+  it("says which role slots are not compared, and nothing without one", () => {
+    expect(render({ stats, slots: ["Melee"] }).text(".slots")).toBe(
+      "Role slots are not compared: Melee. Change job gives a slot the player's job."
+    );
+    expect(render({ stats }).text(".slots")).toBeUndefined();
+  });
+
   it("has a checkbox for following the boss's timeline that asks for the change", () => {
     const { bar, element, text } = render({ stats, align: false });
     const changes: boolean[] = [];

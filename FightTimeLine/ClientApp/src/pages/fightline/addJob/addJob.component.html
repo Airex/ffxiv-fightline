@@ -6,7 +6,7 @@
 </button>
 
 <ng-template #panelTemplate>
-  @if ({ members: party, counts: counts }; as plan) {
+  @if ({ members: party, counts: counts, toSave: partyJobs.length }; as plan) {
     <div #panel class="tp-panel addjob noselect" role="dialog" tabindex="-1"
       [attr.aria-label]="'fightline.toolbar.addjob' | translate" (keydown)="onKey($event)"
       >
@@ -48,12 +48,12 @@
           <span class="spacer"></span>
           <div class="tp-links">
             @if (currentParty) {
-              <button type="button" class="tp-link" [disabled]="plan.members.length === 0"
+              <button type="button" class="tp-link" [disabled]="plan.toSave === 0"
                 [attr.title]="'fightline.toolbar.addjob.party.updateHint' | translate" (click)="updateParty()">
                 {{ "fightline.toolbar.addjob.party.update" | translate: { name: currentParty.name } }}
               </button>
             }
-            <button type="button" class="tp-link" [disabled]="plan.members.length === 0" (click)="startSaveParty()">
+            <button type="button" class="tp-link" [disabled]="plan.toSave === 0" (click)="startSaveParty()">
               {{ "fightline.toolbar.addjob.party.saveNew" | translate }}
             </button>
             <button type="button" class="tp-link" (click)="manage()">
@@ -70,7 +70,7 @@
             <button nz-button nzType="primary" nzSize="small" type="button" [disabled]="!newPartyName.trim()"
               (click)="saveParty()">{{ "dialog.save" | translate }}</button>
             <button nz-button nzSize="small" type="button" (click)="cancelSaveParty()">{{ "dialog.cancel" | translate }}</button>
-            <span class="tp-hint">{{ "fightline.toolbar.addjob.party.saveHint" | translate: { count: plan.members.length } }}</span>
+            <span class="tp-hint">{{ "fightline.toolbar.addjob.party.saveHint" | translate: { count: plan.toSave } }}</span>
           </div>
         }
 
@@ -124,7 +124,8 @@
             [attr.aria-labelledby]="'addjob-' + c.id">
             <h3 class="tp-title role-title" [id]="'addjob-' + c.id">{{ c.labelKey | translate }}</h3>
             @for (j of c.jobs; track trackJob($index, j)) {
-              <button type="button" class="job" [attr.data-job]="j.name"
+              <button type="button" class="job" [class.slot]="j.slot" [attr.data-job]="j.name"
+          [attr.title]="j.slot ? ('fightline.toolbar.addjob.slotHint' | translate) : null"
           [attr.aria-label]="('fightline.toolbar.addjob.add' | translate: { job: j.fullName })
             + (plan.counts[j.name] ? ', ' + ('fightline.toolbar.addjob.count' | translate: { count: plan.counts[j.name] }) : '')"
                 (click)="add(j)">
@@ -137,7 +138,9 @@
                 </span>
                 <span class="job-text">
                   <span class="job-abbr">{{ j.abbr }}</span>
-                  <span class="job-name">{{ j.fullName }}</span>
+                  @if (j.fullName !== j.abbr) {
+                    <span class="job-name">{{ j.fullName }}</span>
+                  }
                 </span>
               </button>
             }

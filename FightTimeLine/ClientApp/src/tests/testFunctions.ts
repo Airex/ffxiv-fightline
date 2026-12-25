@@ -399,3 +399,12 @@ export namespace jobs {
   export const WAR = jobAbilities("WAR");
   export const WHM = jobAbilities("WHM");
 }
+
+/** Uses of the role slots, as `jobs` has those of the jobs. */
+export namespace slots {
+  export const Tank = jobAbilities("Tank");
+  export const PureHealer = jobAbilities("Pure healer");
+  export const BarrierHealer = jobAbilities("Barrier healer");
+  export const Melee = jobAbilities("Melee");
+  export const Ranged = jobAbilities("Ranged");
+}

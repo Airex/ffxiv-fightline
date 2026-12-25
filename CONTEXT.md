@@ -38,6 +38,9 @@ translations say the same thing. When you write UI text, help or a translation, 
 | Giving a player of the plan another job: the player and what refers to them stay | **Change job** | `PartyEditor.changeJob`, `core/JobChange.ts`, `ChangeJobDialogComponent` | swap (a tank swap is Provoke), convert, migrate, replace (Replace party) |
 | The ability of the other job that stands for one when a job is changed | its **counterpart** | `counterpart` (`IAbility`, its named groups), `counterpartsOf` (`core/JobChange.ts`) | equivalent, mapping, match |
 | What becomes of a use when a job is changed: it goes to the counterpart at the same time, or it cannot be placed there and goes | the use is **carried**; it **does not fit** and is **left out** | `carryUses`, `CarriedUses` (`core/JobChange.ts`) | mapped, moved (a moved use has another time), converted, lost |
+| A row of the party that stands for any job of a role or a kind of healer, for a plan written before the party is known | **role slot** (or **slot** where it is clear) | `slot` (`IJob`), `SLOTS`, `buildSlots` (`Jobs/FFXIV/slots.ts`), `getSlots` | placeholder, generic job, dummy, wildcard |
+| An ability of a role slot that stands for each job's ability of one counterpart group | **stand-in** | `standIn` (`IAbility`), `STAND_INS` | generic ability, placeholder ability |
+| The real ability whose numbers a stand-in has: the weakest of its kind at the fight level | a stand-in is **counted as** it | `standIn.countedAs`, `weakestFirst` | simulated as, assumed |
 | A problem the plan finds, listed behind the red ⚠ button | **warning**; a player who doesn't survive a hit is a **death** | `Warning`, `Warnings` | error, alert |
 | The level the party plays at | **fight level** | `fightLevel` | sync level, ilvl |
 | Defensives FTL adds until every hit leaves each player above the HP set, from Tools in the toolbar or a table's top bar | **auto-plan**; what it adds are **auto-planned** uses | `autoPlan` (`Survival/AutoPlan.ts`), `AUTO_PLAN_SETTING` | auto-mit, optimizer, solver |
@@ -96,6 +99,7 @@ The translations of the main words as the UI uses them. Use these in help pages 
 | repeat | Wiederholen | Répéter | 繰り返す | 重复 |
 | Change job / counterpart | Job wechseln / Entsprechung | Changer de job / équivalent | ジョブを変更 / 対応アビリティ | 更换职业 / 对应技能 |
 | carried / does not fit / left out | übernommen / passt nicht / weggelassen | reprise / ne tient pas / laissée de côté | 引き継ぐ / 入らない / 外す | 沿用 / 放不下 / 舍弃 |
+| role slot / stand-in / counted as | Rollenplatz / Stellvertreter / zählt als | emplacement de rôle / capacité de substitution / compte comme | ロール枠 / 代替アビリティ / 〜として計算 | 职能位 / 代表技能 / 按…计算 |
 | warning | Warnung | Avertissement | 警告 | 警告 |
 | fight level | Kampfstufe | Niveau du combat | 戦闘レベル | 战斗等级 |
 | auto-plan | Auto-Plan | Plan auto | 自動プラン | 自动规划 |

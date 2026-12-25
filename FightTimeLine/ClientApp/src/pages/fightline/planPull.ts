@@ -181,6 +181,13 @@ export class PullPanel {
     });
   }
 
+  /** The names of the plan's role slots, which neither the comparison nor the statistics compare. */
+  get slotNames(): string[] {
+    const overlays = this.host.controller()?.overlays;
+    const ids = overlays?.pullResult?.slots ?? overlays?.reportStatsResult?.slots ?? [];
+    return [...new Set(ids.map((id) => this.host.holders.jobs.get(id)?.translated).filter((name) => !!name))];
+  }
+
   /** What the bar sets, as the user left it. */
   private readSettings(): void {
     const main = this.host.settingsService.load().main;

@@ -62,6 +62,23 @@ Click the name of a job on the left to see:
 
 Drag a job's name up or down to change the order of the jobs. Double-click it to collapse the job.
 
+## Role slots
+
+Planning before you know who plays what? Add a **role slot** instead of a job: **Tank**, **Pure healer**, **Barrier healer**, **Melee**, **Ranged** or **Caster**. The slots head the columns of **Add Job**, with a dashed border. A slot can be added more than once, such as two tanks.
+
+A slot is a row that stands for any job of its kind. It has:
+
+- **the role actions** all its jobs have, such as *Rampart* and *Reprisal* for a tank or *Feint* for a melee;
+- **a stand-in** for each kind of ability all its jobs have. *Major cooldown* stands for *Damnation*, *Guardian*, *Shadowed Vigil* and *Great Nebula*; the *Party mitigation* of a ranged stands for *Troubadour*, *Tactician* and *Shield Samba*.
+
+A stand-in is **counted as** the weakest ability of its kind at the fight level, with the longest recast and the shortest duration of its kind. Its side panel lists what it stands for and names the one it is counted as. So a plan that survives with slots is on the safe side whichever job comes. "Weakest" is judged by the damage type an ability protects least against: against the other type another job's ability can be weaker. Two slots whose stand-ins are counted as the same ability count once on a hit, with the usual duplicate warning, as two players of one job would.
+
+When you know the job, use **Change job** on the slot: each stand-in's uses are carried to the job's own ability. It works the other way too, from a job to a slot.
+
+- Slots are not compared with a [pull](#fflogs) or in the report statistics: give the slot the player's job first.
+- A slot has no gear sets. Its stats are the role's defaults for the fight level, and you can type others.
+- Saved parties leave slots out.
+
 ## Parties
 
 Save the players you raid with as a party, to add them to a new plan in one click with their names and stats.

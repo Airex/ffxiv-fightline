@@ -62,6 +62,23 @@ Cliquez sur le nom d'un job à gauche pour voir :
 
 Faites glisser le nom d'un job vers le haut ou vers le bas pour changer l'ordre des jobs. Double-cliquez dessus pour réduire le job.
 
+## Les emplacements de rôle
+
+Vous planifiez avant de savoir qui joue quoi ? Ajoutez un **emplacement de rôle** au lieu d'un job : **Tank**, **Soigneur pur**, **Soigneur barrière**, **Mêlée**, **Distance** ou **Magie**. Les emplacements sont en tête des colonnes d'**Ajouter un job**, avec une bordure en pointillés. Un emplacement peut être ajouté plusieurs fois, pour deux tanks par exemple.
+
+Un emplacement est une ligne qui tient lieu de n'importe quel job de son type. Il a :
+
+- **les actions de rôle** communes à tous ses jobs, comme *Rempart* et *Rétorsion* pour un tank ou *Restreinte* pour un DPS de mêlée ;
+- **une capacité de substitution** pour chaque type de capacité que tous ses jobs ont. *Défense majeure* tient lieu de *Damnation*, *Garde extrême*, *Vigile ténébreux* et *Grande nébuleuse* ; l'*Atténuation de groupe* d'un DPS à distance tient lieu de *Troubadour*, *Tacticien* et *Samba protectrice*.
+
+Une capacité de substitution **compte comme** la plus faible de son type au niveau du combat, avec le temps de recharge le plus long et la durée la plus courte de son type. Son panneau latéral liste ce dont elle tient lieu et nomme celle comme laquelle elle compte. Un plan qui survit avec des emplacements est donc du côté sûr, quel que soit le job qui vient. « La plus faible » se juge sur le type de dégâts contre lequel une capacité protège le moins : contre l'autre, la capacité d'un autre job peut être plus faible. Deux emplacements dont les capacités de substitution comptent comme la même capacité ne comptent qu'une fois sur un coup, avec l'avertissement de doublon habituel, comme deux joueurs d'un même job.
+
+Quand vous connaissez le job, utilisez **Changer de job** sur l'emplacement : les utilisations de chaque capacité de substitution sont reprises sur la capacité du job. Cela marche aussi dans l'autre sens, d'un job à un emplacement.
+
+- Les emplacements ne sont pas comparés à un [pull](#fflogs) et sont absents des statistiques du rapport : donnez d'abord à l'emplacement le job du joueur.
+- Un emplacement n'a pas de set d'équipement. Ses statistiques sont les valeurs par défaut du rôle au niveau du combat, et vous pouvez en saisir d'autres.
+- Les groupes enregistrés laissent les emplacements de côté.
+
 ## Groupes
 
 Enregistrez les joueurs avec qui vous raidez comme groupe, pour les ajouter à un nouveau plan en un clic, avec leurs noms et statistiques.
