@@ -14,6 +14,7 @@ import {
 import { Holders } from "./Holders";
 import { AbilityUsageMap, BossAttackMap } from "./Maps";
 import { IAbility, IBossAbility, TimeOffset } from "./Models";
+import { checkpointsOf, partStart, resetsOf } from "./Checkpoints";
 import { Utils, startOffsetConst } from "./Utils";
 
 /**
@@ -87,6 +88,14 @@ export abstract class BaseColumnTemplate {
     return wholeSecond(wholeSecond(start) + duration * 1000);
   }
 
+  /** The last moment the effect of the usage is on, on whole seconds: before a checkpoint that ends it. */
+  protected effectEndMs(usage: AbilityUsageMap): number {
+    return Math.min(
+      this.endOfMs(usage.startAsNumber, usage.calculatedDuration),
+      (usage.resetAt ?? Infinity) - 1
+    );
+  }
+
   protected isOffsetNear(
     offset: TimeOffset,
     start: TimeOffset,
@@ -100,11 +109,10 @@ export abstract class BaseColumnTemplate {
 
   /** Whether the effect of the usage is on at the attack. */
   protected covered(attack: BossAttackMap, usage: AbilityUsageMap) {
-    const start = wholeSecond(usage.startAsNumber);
     return this.inRangeMs(
       wholeSecond(attack.startAsNumber),
-      start,
-      this.endOfMs(start, usage.calculatedDuration)
+      wholeSecond(usage.startAsNumber),
+      this.effectEndMs(usage)
     );
   }
 
@@ -113,11 +121,13 @@ export abstract class BaseColumnTemplate {
     return this.inRangeMs(
       wholeSecond(attack.startAsNumber),
       wholeSecond(usage.startAsNumber),
-      wholeSecond(usage.endAsNumber)
+      // at a checkpoint the recast is back
+      Math.min(wholeSecond(usage.endAsNumber), (usage.resetAt ?? Infinity) - 1)
     );
   }
 
   protected safeToUse(
+    data: Holders,
     avails: AvailabilityForAbilityResult,
     attack: BossAttackMap,
     ability: IAbility
@@ -127,9 +137,13 @@ export abstract class BaseColumnTemplate {
     }
     const duration = calculateDuration(ability);
     const point = wholeSecond(attack.startAsNumber);
+    // a use from before the last checkpoint does nothing for the attack
+    const part = partStart(resetsOf(checkpointsOf(data), ability), point);
+    const reset = part === startOffsetConst ? -Infinity : part;
     return avails.some(
       (it) =>
         it.data.available &&
+        it.data.end.valueOf() >= reset &&
         this.inRangeMs(
           point,
           wholeSecond(it.data.start),

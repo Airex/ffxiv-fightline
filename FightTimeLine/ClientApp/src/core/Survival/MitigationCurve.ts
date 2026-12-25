@@ -2,6 +2,7 @@ import { DataItem } from "vis-timeline";
 import type { Holders } from "../Holders";
 import { DamageType } from "../Models";
 import { Utils, startOffsetConst } from "../Utils";
+import { PlanClock, runningClock } from "../Checkpoints";
 import { Translate } from "../ExportModels";
 import { attacksInOrder, defsAt, visitDefensives } from "../Defensives/functions";
 import { MitigationVisitor } from "../Defensives/visitors";
@@ -75,7 +76,7 @@ function breakpoints(holders: Holders): number[] {
     .forEach((it) =>
       it.ability.ability.statuses?.forEach((st) => {
         times.add(it.startAsNumber);
-        times.add(it.startAsNumber + st.duration * 1000);
+        times.add(Math.min(it.startAsNumber + st.duration * 1000, it.resetAt ?? Infinity));
       })
     );
   return Array.from(times)
@@ -210,20 +211,20 @@ const TYPE_CLASS: Partial<Record<DamageType, string>> = {
   [DamageType.Magical]: "mag",
 };
 
-function stepTitle(s: CurveStep, t: Translate): string {
+function stepTitle(s: CurveStep, t: Translate, clock: PlanClock): string {
   return t("mitigationCurve.step", {
-    from: Utils.formatTime(new Date(s.start)),
-    to: Utils.formatTime(new Date(s.end)),
+    from: clock.at(s.start),
+    to: clock.end(s.end),
     physical: percent(s.physical),
     magical: percent(s.magical),
     shield: percent(s.shield),
   });
 }
 
-function spikeTitle(s: CurveSpike, t: Translate): string {
+function spikeTitle(s: CurveSpike, t: Translate, clock: PlanClock): string {
   return t("mitigationCurve.spike", {
     name: s.name,
-    time: Utils.formatTime(new Date(s.at)),
+    time: clock.at(s.at),
     raw: Math.round(s.raw),
     mitigation: percent(s.mitigation),
     damage: Math.round(s.damage),
@@ -234,7 +235,7 @@ function spikeTitle(s: CurveSpike, t: Translate): string {
  * The curve as one background item over the whole fight. Its SVG is drawn in time units
  * and stretched to the item, so a zoom draws it again without working it out again.
  */
-export function mitigationCurveItem(curve: MitigationCurve, t: Translate): DataItem | undefined {
+export function mitigationCurveItem(curve: MitigationCurve, t: Translate, clock: PlanClock = runningClock): DataItem | undefined {
   const { steps, spikes } = curve;
   if (!steps.length) {
     return undefined;
@@ -255,7 +256,7 @@ export function mitigationCurveItem(curve: MitigationCurve, t: Translate): DataI
     .map(
       (s) =>
         `<rect class="mc-hover" x="${x(s.start)}" y="0" width="${((s.end - s.start) / X_UNIT_MS).toFixed(1)}" height="${HEIGHT}">` +
-        `<title>${Utils.escapeHtml(stepTitle(s, t))}</title></rect>`
+        `<title>${Utils.escapeHtml(stepTitle(s, t, clock))}</title></rect>`
     )
     .join("");
 
@@ -266,7 +267,7 @@ export function mitigationCurveItem(curve: MitigationCurve, t: Translate): DataI
       const rawTop = (HEIGHT - (s.raw / topRaw) * (HEIGHT - 4)).toFixed(1);
       const top = (HEIGHT - (s.damage / topRaw) * (HEIGHT - 4)).toFixed(1);
       return (
-        `<g class="mc-spike ${cls}"><title>${Utils.escapeHtml(spikeTitle(s, t))}</title>` +
+        `<g class="mc-spike ${cls}"><title>${Utils.escapeHtml(spikeTitle(s, t, clock))}</title>` +
         `<line class="raw" x1="${at}" x2="${at}" y1="${HEIGHT}" y2="${rawTop}"/>` +
         `<line class="hit" x1="${at}" x2="${at}" y1="${HEIGHT}" y2="${top}"/>` +
         `<line class="grip" x1="${at}" x2="${at}" y1="${HEIGHT}" y2="${rawTop}"/></g>`

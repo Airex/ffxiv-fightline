@@ -1,7 +1,8 @@
-import { aoe, boss, damage, job, jobs, play, slots } from "../tests/testFunctions";
+import { addCheckpoint, aoe, boss, damage, job, jobs, placeUse, play, slots } from "../tests/testFunctions";
 import { startOffsetConst, Utils } from "./Utils";
 import { DamageType, IBossAbility } from "./Models";
 import { packBossCasts } from "./PullAlignment";
+import { reportStats } from "./ReportStats";
 import fixture from "./PullAlignment.fixture.json";
 import { BossAttackEvents } from "./BossAttackImport";
 import { Parser } from "./Parser";
@@ -565,5 +566,82 @@ describe("View → Pull comparison on the timeline", () => {
     const { marks, setView } = setup();
     setView(true);
     expect(marks()).toBe(0);
+  });
+});
+
+describe("comparing a pull with a plan that has a checkpoint", () => {
+  // the boss casts every 20 s from 0:20 to 4:00; the checkpoint is at 2:10
+  const checkpointPlan = (...uses: Parameters<typeof play>) => {
+    const p = alignedPlan(...uses);
+    addCheckpoint(p, "1:30", "2:10");
+    return p;
+  };
+  const of = (p: ReturnType<typeof play>, r: ReturnType<typeof comparePull>) =>
+    r.planned.map((u) => [p.holders.abilities.get(u.abilityId).ability.name, (u.planned - startOffsetConst) / 1000, u.status, u.delta / 1000]);
+  /** The pull begins at the checkpoint: only the casts after it, from its own 0:00. */
+  const restarted = (s: number) => (s < 130 ? undefined : s - 130);
+
+  it("has the part before it not reached for a pull that begins there, and the rest as by its clock", () => {
+    const p = checkpointPlan(jobs.WAR("1:00", "Reprisal"), jobs.WAR("2:05", "Rampart"));
+    placeUse(p, "WAR", "Rampart", "2:30");
+    placeUse(p, "WAR", "Reprisal", "3:00");
+    const pull = alignedPull([["Rampart", 21], ["Reprisal", 58]], restarted, 120);
+
+    const result = comparePull(p.holders, pull, 3000);
+    expect(of(p, result)).toEqual([
+      ["Reprisal", 60, "notReached", 0],
+      ["Rampart", 125, "notReached", 0],
+      ["Rampart", 150, "onTime", 1],
+      ["Reprisal", 180, "late", 8],
+    ]);
+    expect(result.extra).toEqual([]);
+    // it runs with the plan from there on: no shift to tell
+    expect(result.planned[2]).toMatchObject({ pullAt: at(21), alignedAt: at(151), shift: 0 });
+    expect(pullMarkItems(p.holders, result, t).map((i) => (new Date(i.start).valueOf() - startOffsetConst) / 1000)).toEqual([60, 125, 151, 188]);
+  });
+
+  it("pairs a use pressed right after the pull's start with the plan after the checkpoint, though it is aligned to before it", () => {
+    const p = checkpointPlan(jobs.WAR("2:08", "Rampart"));
+    placeUse(p, "WAR", "Rampart", "2:12");
+    // the pull is 4 s behind: its 0:01 is 2:07 of the plan
+    const pull = alignedPull([["Rampart", 1]], (s) => (s < 130 ? undefined : s - 126), 120);
+    expect(of(p, comparePull(p.holders, pull, 3000))).toEqual([
+      ["Rampart", 128, "notReached", 0],
+      ["Rampart", 132, "early", -5],
+    ]);
+  });
+
+  it("never pairs a use with one on the other side of it, though they are close", () => {
+    const whole = alignedPull([["Rampart", 133]], (s) => s);
+    const without = alignedPlan(jobs.WAR("2:08", "Rampart"));
+    expect(of(without, comparePull(without.holders, whole, 3000))).toEqual([["Rampart", 128, "late", 5]]);
+
+    const p = checkpointPlan(jobs.WAR("2:08", "Rampart"));
+    const result = comparePull(p.holders, whole, 3000);
+    expect(of(p, result)).toEqual([["Rampart", 128, "missed", 0]]);
+    expect(result.extra.map((e) => e.at)).toEqual([at(133)]);
+    // by the clock too, without following the boss
+    expect(of(p, comparePull(p.holders, whole, 3000, false))).toEqual([["Rampart", 128, "missed", 0]]);
+  });
+
+  it("counts a use just before it for a pull that ended at it: its window ends there", () => {
+    const uses = [jobs.WAR("2:08", "Rampart")] as const;
+    const ended = alignedPull([], (s) => (s <= 130 ? s : undefined), 130);
+    expect(of(alignedPlan(...uses), comparePull(alignedPlan(...uses).holders, ended, 3000)).map((u) => u[2])).toEqual(["notReached"]);
+    const p = checkpointPlan(...uses);
+    expect(of(p, comparePull(p.holders, ended, 3000))).toEqual([["Rampart", 128, "missed", 0]]);
+  });
+
+  it("does not count such a pull for the uses before it in the report statistics", () => {
+    const p = checkpointPlan(jobs.WAR("1:00", "Reprisal"));
+    placeUse(p, "WAR", "Rampart", "2:30");
+    const summary = (cast: number, move: (s: number) => number | undefined, duration: number) => ({
+      ...alignedPull([["Rampart", cast]], move, duration), durationMs: duration * 1000, kill: false,
+      deaths: [{ player: "Tank", job: "WAR", ability: "Flare", at: at(cast + 10) }],
+    });
+    const stats = reportStats(p.holders, [summary(150, (s) => s, 300), summary(20, restarted, 120)], 3000);
+    expect(stats.uses.map((u) => [u.reached, u.onTime, u.missed])).toEqual([[1, 0, 1], [2, 2, 0]]);
+    // both died at 2:40 of the plan
+    expect(stats.deaths.map((d) => [d.at, d.deaths, d.pulls])).toEqual([[at(160), 2, 2]]);
   });
 });

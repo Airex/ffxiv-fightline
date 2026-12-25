@@ -121,6 +121,11 @@ export type DispatcherPayloads = {
   };
   abilitiesRemove: string[];
   attacksRemove: string[];
+  /** "Checkpoint when this phase ends" of a phase was switched. */
+  downtimeCheckpoint: {
+    id: string;
+    checkpoint: boolean;
+  };
   downtimeRemove: string;
   selectDowntimes: string;
 };

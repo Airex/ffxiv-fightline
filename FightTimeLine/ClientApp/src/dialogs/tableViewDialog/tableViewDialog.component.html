@@ -60,6 +60,11 @@
       </thead>
       <tbody>
         @for (row of filtered; track $index) {
+          @if (row.checkpoint) {
+          <tr class="tv-checkpoint">
+            <td [colSpan]="set.columns.length"><i nz-icon nzType="flag" aria-hidden="true"></i> {{ row.checkpoint }}</td>
+          </tr>
+          } @else {
           <tr class="tv-row">
             @for (cell of row.cells; track $index; let i = $index) {
               <td class="tv-cell" [nzAlign]="cell.align || 'left'" [ngClass]="cell.cellClass"
@@ -70,6 +75,7 @@
               </td>
             }
           </tr>
+          }
         }
       </tbody>
     </nz-table>

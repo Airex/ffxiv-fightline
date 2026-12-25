@@ -12,6 +12,9 @@ import { of } from "rxjs";
 import { ViewOnlyTagComponent } from "../../components/viewOnlyTag/viewOnlyTag.component";
 import { Parser } from "../../core/Parser";
 import { ReportFightsResponse } from "../../core/FFLogs";
+import { defaultView } from "../../core/Models";
+import { attackTimeEditor } from "../../core/TableActions";
+import { startOffsetConst } from "../../core/Utils";
 import { TableViewComponent } from "./tableview.component";
 
 // the page is not made here: it needs every service, and this is what it does with who can change the plan
@@ -211,5 +214,74 @@ describe("the View only tag of the table page", () => {
 
   it("is not there for a plan the user can change", () => {
     expect(tag(false)).toBeNull();
+  });
+});
+
+describe("the table page and a checkpoint", () => {
+  const checkpoint = { id: "checkpoint_1", row: { cells: [] as unknown[], checkpoint: "Checkpoint" }, checkpoint: "Checkpoint", cells: [] as unknown[] };
+  const attack = (id: string, visible = true) => ({ id, row: { cells: [{ items: [] as unknown[] }], filterData: { visible } }, attack: { id }, cells: [] as unknown[] });
+  const page = (rows: unknown[] = [], phases: object[] = []) =>
+    Object.assign(Object.create(TableViewComponent.prototype), {
+      rows,
+      filterData: { time: ["x"] },
+      set: { columns: [{ name: "time", filterFn: (_: unknown, row: { filterData: { visible: boolean } }) => row.filterData.visible }] },
+      visStorage: {
+        holders: { bossDownTime: { getAll: () => phases } },
+        presenter: { view: defaultView(), checkpoints: () => [startOffsetConst + 360_000], fflogsSource: false },
+      },
+      tpl: { loadOptions: (): unknown[] => [] },
+    });
+
+  it("keeps its row while a row after it passes the filters", () => {
+    const shown = page([attack("a"), checkpoint, attack("b")]);
+    shown.filterChange(null, null);
+    expect(shown.filtered.map((r: { id: string }) => r.id)).toEqual(["a", "checkpoint_1", "b"]);
+
+    const last = page([attack("a"), checkpoint, attack("b", false)]);
+    last.filterChange(null, null);
+    expect(last.filtered.map((r: { id: string }) => r.id)).toEqual(["a"]);
+
+    const none = page([checkpoint, attack("b", false)]);
+    none.filterChange(null, null);
+    expect(none.filtered).toEqual([]);
+  });
+
+  it("has a switch of its own for the clock, on at first, only with a checkpoint in the plan", () => {
+    const phase = { start: new Date(startOffsetConst), end: new Date(startOffsetConst + 360_000), checkpoint: true };
+    const clock = (p: any) => p.createOptions().find((o: { name: string }) => o.name === "clk");
+    expect(clock(page([], [phase]))).toMatchObject({ defaultValue: true, visible: true });
+    expect(clock(page()).visible).toBe(false);
+
+    // opened from a plan that shows the running clock, it goes on so
+    const off = page([], [phase]);
+    off.visStorage.presenter.view.checkpointClock = false;
+    expect(clock(off).initialValue).toBe(false);
+  });
+
+  it("says the time since the checkpoint while a time after it is edited", () => {
+    const p = page();
+    const editing = (text: string, editor: object = attackTimeEditor) => Object.assign(p, { editing: { editor, text } }).editSince;
+    expect([editing("6:20"), editing("380"), editing("5:00"), editing("x")]).toEqual(["00:20", "00:20", undefined, undefined]);
+    expect(editing("6:20", {})).toBeUndefined();
+    p.visStorage.presenter.view.checkpointClock = false;
+    expect(editing("6:20")).toBeUndefined();
+  });
+
+  it("draws the row over every column", () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [TableViewTemplateComponent],
+      providers: [
+        provideTranslateService(),
+        provideNoopAnimations(),
+        { provide: NzIconService, useValue: { getRenderedContent: () => of(document.createElementNS("http://www.w3.org/2000/svg", "svg")), changeAssetsSource: () => undefined } },
+      ],
+    });
+    const fixture = TestBed.createComponent(TableViewTemplateComponent);
+    Object.assign(fixture.componentInstance, { set: { headers: [], columns: [{}, {}, {}] }, filtered: [checkpoint] });
+    fixture.detectChanges();
+    const cell = (fixture.nativeElement as HTMLElement).querySelector<HTMLTableCellElement>("tr.tv-checkpoint > td");
+    expect(cell.textContent.trim()).toBe("Checkpoint");
+    expect(cell.colSpan).toBe(3);
   });
 });

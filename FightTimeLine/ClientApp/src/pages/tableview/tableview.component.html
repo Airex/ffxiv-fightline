@@ -242,6 +242,12 @@
             </thead>
             <tbody cdkDropListGroup>
               @for (row of captureRows || filtered; track trackByRow($index, row)) {
+                @if (row.checkpoint) {
+                  <!-- the fight restarts here: its rows go on after it -->
+                  <tr class="tv-checkpoint">
+                    <td [colSpan]="set.columns.length"><span class="tv-checkpoint-label"><i nz-icon nzType="flag" aria-hidden="true"></i>{{ row.checkpoint }}</span></td>
+                  </tr>
+                } @else {
                 <tr
                   class="tv-row"
                   [class.tv-row-selected]="isRowSelected(row)"
@@ -295,6 +301,8 @@
                           <div class="tv-edit-error">
                             {{ editing.error | translate }}
                           </div>
+                        } @else if (editSince; as since) {
+                          <div class="tv-edit-since">{{ "checkpoint.since" | translate: { time: since } }}</div>
                         }
                       } @else {
                         <cell
@@ -324,6 +332,7 @@
                     </td>
                   }
                 </tr>
+                }
               }
             </tbody>
           </nz-table>

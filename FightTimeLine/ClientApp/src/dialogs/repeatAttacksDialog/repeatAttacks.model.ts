@@ -10,6 +10,7 @@ import {
   suggestRepeat,
 } from "../../core/AttackRepeat";
 import { offsetOf, secondsOf } from "../../core/AttackSequences";
+import type { PlanClock } from "../../core/Checkpoints";
 import { IBossAbility } from "../../core/Models";
 
 /** What the dialog that repeats boss attacks is opened with. */
@@ -18,6 +19,8 @@ export interface RepeatAttacksData {
   attacks: IBossAbility[];
   /** The plan's other attacks: the time between runs is suggested from them. */
   others: IBossAbility[];
+  /** The time since the checkpoint before the typed one, shown beside it; undefined without one. */
+  sinceCheckpoint?: PlanClock["since"];
 }
 
 /** What it closes with: how to repeat them. Nothing when it was dismissed. */
@@ -57,6 +60,12 @@ export function ruleOf(form: RepeatForm): RepeatRule | null {
   }
   const interval = parseSeconds(form.interval);
   return interval === null ? null : { kind: "every", interval, count: Math.round(+form.count) || 0 };
+}
+
+/** Beside a typed time of the one run that is after a checkpoint: the time since it. */
+export function sinceOf(form: RepeatForm, data: RepeatAttacksData): string | undefined {
+  const time = parseSeconds(form.time);
+  return time === null ? undefined : data.sinceCheckpoint?.(offsetOf(time));
 }
 
 /** What stops the repeat as it is typed; null when it can be done. */

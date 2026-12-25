@@ -115,3 +115,17 @@ Phases mark parts of the fight, such as downtime, intermissions or adds. They sh
 3. Click **Done** in the top bar, or press **Esc**, to finish.
 
 Click a phase to give it a **comment** (its name: press **Enter** or click **Save**) and a **colour**, or to **Remove** it. **+** after the colours picks any other colour. If phases overlap, clicking there lists all of them: choose one. Turn on **View → Phases in party area** to see the bands behind your party's rows too.
+
+### Checkpoints
+
+Some fights restart in the middle: in *Dragonsong's Reprise*, once the door boss is dead, the fight goes on from a **checkpoint**, and most pulls then start there. Click the phase that ends there and turn on **Checkpoint when this phase ends**. The checkpoint is the moment the phase ends, drawn as a line through every row; moving the end of the phase moves it. It is saved with the plan and with a boss template.
+
+At a checkpoint:
+
+- **Recasts are back**, and abilities with charges have all of them. A use just before the checkpoint does not stand in the way of one after it, and the bar of a use ends there. **Medicine keeps its recast.**
+- **Statuses end**, on the party and on the boss: a defensive from before the checkpoint does not count for a hit after it, and a follow-up needs its ability after it too.
+- **Everyone is at full HP**, without shields from before, also when the first hit is marked as not healed before it.
+
+The warnings, **Auto-plan**, **Cooldown use** and the tables all count with this.
+
+The game's own timer starts again at 0:00 there, and so do the times of the plan: 0:20 after a checkpoint is shown as 0:20. **View → Clock restarts at a checkpoint** switches that off, and times are then counted from the pull throughout. **A time you type is always the time since the pull**; beside the field you see the time since the checkpoint.

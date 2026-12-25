@@ -191,7 +191,8 @@ export class SerializeController {
           start: Utils.formatTime(it.start),
           end: Utils.formatTime(it.end),
           color: it.color,
-          comment: it.comment
+          comment: it.comment,
+          checkpoint: it.checkpoint || undefined
         }))
       })
     } as IBoss;
@@ -350,6 +351,8 @@ export interface IDowntimeSerializeData {
   end: string;
   color: string;
   comment: string;
+  /** The fight restarts when the phase ends; missing for a phase without it, and in older plans. */
+  checkpoint?: boolean;
 }
 
 export interface IJobSerializeData {

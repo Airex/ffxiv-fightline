@@ -818,6 +818,11 @@ describe("Undo with others in the fight, for every kind of change", () => {
     const id = a.holders.bossDownTime.getAll()[0].id;
     await undone(a, b, server, () => a.controller.downtimes.setDownTimeComment(id, "transition"));
     await undone(a, b, server, () => a.controller.downtimes.setDownTimeColor(id, "#00ff00"));
+    await undone(a, b, server, () => a.controller.downtimes.setDownTimeCheckpoint(id, true));
+    a.controller.downtimes.setDownTimeCheckpoint(id, true);
+    await together(a, b);
+    expect(b.holders.bossDownTime.get(id).checkpoint).toBe(true);
+    // removed and put back by the undo: with its checkpoint
     await undone(a, b, server, () => a.controller.downtimes.removeDownTime(id));
   });
 

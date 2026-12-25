@@ -19,6 +19,7 @@ import { contentsOf, suggestName } from "../../dialogs/bossSaveDialog/bossSave.m
 import { exportFileName } from "./menu/menu.model";
 import { tableLink } from "../tableview/tableview.model";
 import type { SettingsService } from "../../services/SettingsService";
+import { planClock } from "../../core/Checkpoints";
 import { Holders } from "../../core/Holders";
 import { autoPlan } from "../../core/Survival/AutoPlan";
 import { normalizeUserPresets } from "../../core/Survival/AutoPlanSettings";
@@ -413,6 +414,8 @@ export function handleBossTemplates(
 export interface AutoPlanHost {
   controller: FightTimeLineController;
   holders: Holders;
+  /** how the plan is shown, for the clock its times are told by */
+  presenter: M.IPresenterData;
   dialogService: DialogService;
   settingsService: SettingsService;
   /** the boss attacks selected on the page, for "Selected attacks" */
@@ -432,6 +435,7 @@ export function openAutoPlan(host: AutoPlanHost): void {
     jobs: autoPlanJobs(holders),
     selectedAttackIds: host.selectedAttackIds.filter((id) => !!holders.bossAttacks.get(id)),
     lastSecond: lastAttackSecond(holders),
+    sinceCheckpoint: (offset) => planClock(host.presenter).since(offset),
     planData: holders.autoPlan,
     userPresets: normalizeUserPresets(settingsService.load().main?.autoPlanPresets),
     savePresets: (presets) => {

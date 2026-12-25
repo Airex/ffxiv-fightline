@@ -94,6 +94,14 @@
 }
 
 /* View → Lethal attacks: the name of an attack that kills, outlined in red */
+/* the row that says the fight restarts there */
+.tv-checkpoint > td {
+  border-top: 2px solid var(--accent) !important;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 8px !important;
+}
+
 .tv-cell.lethal {
   box-shadow: inset 0 0 0 2px #e5484d;
 }

@@ -9,6 +9,7 @@ import {
   MAX_ON_TIME_SECONDS,
   PullComparison,
   PullData,
+  toldShift,
   UseStatus,
 } from "../../../core/PullComparison";
 import { PullAlignment } from "../../../core/PullAlignment";
@@ -68,6 +69,7 @@ export function alignmentLine(alignment: PullAlignment | undefined): AlignmentLi
     };
   }
   const stretches = alignment.stretches
+    .map((s) => ({ ...s, shift: toldShift(alignment, s.shift) }))
     .filter((s) => isToldShift(s.shift))
     .map((s) => ({
       from: stretchTime(s.begins),

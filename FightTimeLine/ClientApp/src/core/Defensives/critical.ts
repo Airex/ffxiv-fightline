@@ -41,7 +41,8 @@ export function guaranteedCriticalBy(
       return false;
     }
     const from = g.startAsNumber;
-    const to = from + g.calculatedDuration * 1000;
+    // a checkpoint ends it
+    const to = Math.min(from + g.calculatedDuration * 1000, g.resetAt ?? Infinity);
     if (at < from || at >= to) {
       return false;
     }

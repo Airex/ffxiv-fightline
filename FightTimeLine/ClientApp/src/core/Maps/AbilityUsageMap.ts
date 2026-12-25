@@ -5,6 +5,7 @@ import { Utils } from "../Utils";
 import * as Models from "../Models";
 import { AbilityMap } from "./AbilityMap";
 import { calculateDuration } from "../Durations/functions";
+import { nextCheckpoint, planClock, resetsOf } from "../Checkpoints";
 
 export interface IAbilityUsageMapData {
   start?: Date;
@@ -75,6 +76,20 @@ export class AbilityUsageMap
   ability: AbilityMap;
   calculatedDuration: number;
   settings: Models.ISettingData[];
+  /** How long the use is without a checkpoint, in ms: the longer of recast and duration. */
+  private fullLength: number;
+
+  /**
+   * The checkpoint that ends the use: its recast is back there, and its statuses are gone.
+   * Undefined without one after it, and for Medicine, which runs on.
+   */
+  get resetAt(): number | undefined {
+    return this.resetAfter(this.start);
+  }
+
+  private resetAfter(start: Date): number | undefined {
+    return nextCheckpoint(resetsOf(this.presenter?.checkpoints?.() ?? [], this.ability.ability), start);
+  }
 
   onDataUpdate(data: IAbilityUsageMapData): void {
     this.setItem(this.createAbilityUsage(this.id, this.ability, data));
@@ -100,8 +115,15 @@ export class AbilityUsageMap
       this.start <= date &&
       new Date(
         this.startAsNumber + (offset ?? calculateDuration(this.ability.ability) * 1000)
-      ) >= date
+      ) >= date &&
+      !this.endedBy(date)
     );
+  }
+
+  /** Whether a checkpoint after the use has come by then: at the checkpoint itself the use is over. */
+  private endedBy(date: Date): boolean {
+    const reset = this.resetAt;
+    return reset !== undefined && date.valueOf() >= reset;
   }
 
   createAbilityUsage(
@@ -112,15 +134,16 @@ export class AbilityUsageMap
     const start = data.start;
     const cd = data.cooldown || ability.ability.cooldown;
     const duration = calculateDuration(ability.ability);
+    this.fullLength = Math.max(cd, duration) * 1000;
+    // a checkpoint gives the recast back and ends the statuses: the bar ends there
     const end = new Date(
-      (start.valueOf() as number) + Math.max(cd, duration) * 1000
+      Math.min((start.valueOf() as number) + this.fullLength, this.resetAfter(start) ?? Infinity)
     );
+    const clock = planClock(this.presenter);
 
     let title = `<div><img class='tooltipAbilityIcon' src='${
       ability.ability.icon
-    }'/><span>${Utils.formatTime(start)} - ${Utils.formatTime(
-      end
-    )}</span><span></span></div>`;
+    }'/><span>${clock.at(start)} - ${clock.end(end)}</span><span></span></div>`;
     const note = this.getSettingData("note");
     if (note && note.value) {
       // the note is user text and the tooltip is rendered as HTML
@@ -171,6 +194,8 @@ export class AbilityUsageMap
     const windowStartCheck = overlapData.start >= diff;
     const overlapCheck = this.ability.ability.overlapStrategy.check({
       ...overlapData,
+      // the item can be cut short by a checkpoint it is moved away from
+      end: new Date(overlapData.start.valueOf() + this.fullLength),
       ability: this.ability.ability,
     });
 
@@ -185,7 +210,7 @@ export class AbilityUsageMap
     const covers = (st: Models.IAbilityStatus) => {
       const start = this.startAsNumber + (st.delay || 0) * 1000;
       const end = start + (st.duration || 0) * 1000;
-      return start <= time.getTime() && end >= time.getTime();
+      return start <= time.getTime() && end >= time.getTime() && !this.endedBy(time);
     };
     const activeStatuses = statuses?.filter(
       (st) => (!predicate || predicate(this.ability, st)) && covers(st)

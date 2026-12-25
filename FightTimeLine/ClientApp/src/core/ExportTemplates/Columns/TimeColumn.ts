@@ -3,6 +3,7 @@ import { Holders } from "../../Holders";
 import { BossAttackMap } from "../../Maps";
 import { BaseColumnTemplate, IColumnTemplate } from "../../TableModels";
 import { Utils } from "../../Utils";
+import { planClock } from "../../Checkpoints";
 
 export class TimeColumn extends BaseColumnTemplate implements IColumnTemplate<BossAttackMap> {
   /** @param plain the time as text, in a column that stays at the left; else as a tag */
@@ -46,7 +47,7 @@ export class TimeColumn extends BaseColumnTemplate implements IColumnTemplate<Bo
     const downtimeId = downtime && downtime.id;
 
     return this.text({
-      text: attack.offset,
+      text: planClock(attack.presenter).offset(attack.offset),
       align: this.plain ? "left" : "center",
       ignoreShowText: true,
       refId: (downtime || { id: null }).id,

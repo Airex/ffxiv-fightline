@@ -32,6 +32,7 @@ import {
   runFor,
   savePreset,
 } from "../../core/Survival/AutoPlanSettings";
+import { offsetOf } from "../../core/AttackSequences";
 import {
   allowedCount,
   allPresets,
@@ -141,6 +142,15 @@ export class AutoPlanDialogComponent {
     const from = parseTime(this.rangeFrom);
     const to = parseTime(this.rangeTo);
     return from === null || to === null || to < from ? null : { from, to };
+  }
+
+  /** The ends of the range that are after a checkpoint, each with the time since it. */
+  get rangeSince(): { typed: string; time: string }[] {
+    return [this.rangeFrom, this.rangeTo].flatMap((typed) => {
+      const seconds = parseTime(typed);
+      const time = seconds === null ? undefined : this.data.sinceCheckpoint?.(offsetOf(seconds));
+      return time ? [{ typed, time }] : [];
+    });
   }
 
   get rangeInvalid(): boolean {

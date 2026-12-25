@@ -88,7 +88,8 @@ export class PlanLoader {
             endId: (index++).toString(),
           },
           d.color,
-          d.comment
+          d.comment,
+          d.checkpoint === true
         )
       );
     }

@@ -40,6 +40,10 @@ export class Holders {
   versionMarks: PullMarksHolder;
   /** The marks of a version compared with the plan, on the boss row. */
   versionAttackMarks: PullMarksHolder;
+  /** The line of each checkpoint across the party's rows. */
+  checkpointMarks: PullMarksHolder;
+  /** The line of each checkpoint across the boss's rows, with its label. */
+  checkpointBossMarks: PullMarksHolder;
   warnings: Warning[] = [];
   /** The summary at the top of the warnings panel, worked out with the warnings. */
   health?: PlanHealth;
@@ -89,6 +93,8 @@ export class Holders {
     this.deathMarks = new PullMarksHolder(bossTimeLine.items);
     this.versionMarks = new PullMarksHolder(mainTimeLine.items);
     this.versionAttackMarks = new PullMarksHolder(bossTimeLine.items);
+    this.checkpointMarks = new PullMarksHolder(mainTimeLine.items);
+    this.checkpointBossMarks = new PullMarksHolder(bossTimeLine.items);
     this.mitigationCurve = new MitigationCurveHolder(bossTimeLine.items, bossTimeLine.groups);
   }
 
@@ -108,6 +114,8 @@ export class Holders {
     this.deathMarks.clear();
     this.versionMarks.clear();
     this.versionAttackMarks.clear();
+    this.checkpointMarks.clear();
+    this.checkpointBossMarks.clear();
     this.mitigationCurve.clear();
     // the holders outlive a fight: do not carry its boss target and level into the next one
     this.bossTargets.resetInitialBossTarget();

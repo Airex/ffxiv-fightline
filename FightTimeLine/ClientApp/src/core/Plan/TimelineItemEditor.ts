@@ -5,6 +5,7 @@ import { MoveStanceCommand } from "../commands/MoveStanceCommand";
 import { RemoveAbilityCommand } from "../commands/RemoveAbilityCommand";
 import { RemoveBossAttackCommand } from "../commands/RemoveBossAttackCommand";
 import { RemoveStanceCommand } from "../commands/RemoveStanceCommand";
+import { planClock } from "../Checkpoints";
 import { IMoveable } from "../Holders/BaseHolder";
 import { AbilityMap } from "../Maps";
 import { IOverlapCheckData } from "../Maps/BaseMap";
@@ -181,13 +182,14 @@ export class TimelineItemEditor {
   /** The time shown while an item is dragged: a stance's start and end, a use's or an attack's start. */
   tooltipOnItemUpdateTime(item: DataItem): string {
     const idgen = this.ctx.idgen;
+    const clock = planClock(this.ctx.presenter);
     if (idgen.isStanceUsage(item.id)) {
-      return Utils.formatTime(item.start as Date) + " - " + Utils.formatTime(item.end as Date);
+      return clock.at(item.start as Date) + " - " + clock.end(item.end as Date);
     }
     if (!idgen.isAbilityUsage(item.id) && !idgen.isBossAttack(item.id)) {
       return undefined;
     }
-    return Utils.formatTime(item.start as Date);
+    return clock.at(item.start as Date);
   }
 
   isJobGroup(group: string): boolean {

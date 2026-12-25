@@ -57,6 +57,7 @@ interface IDowntimeState {
   end: string;
   color: string;
   comment: string;
+  checkpoint: boolean;
 }
 
 /**
@@ -151,6 +152,7 @@ export function captureSyncState(holders: Holders, boss?: IBoss | null): ISyncSt
       end: Utils.formatTime(downtime.end),
       color: downtime.color || "",
       comment: downtime.comment || "",
+      checkpoint: !!downtime.checkpoint,
     });
   }
 
@@ -267,6 +269,7 @@ export function diffSyncState(from: ISyncState, to: ISyncState): ICommandData[] 
         end: downtime.end,
         color: downtime.color,
         comment: downtime.comment,
+        ...(downtime.checkpoint ? { checkpoint: true } : {}),
       });
       return;
     }
@@ -278,6 +281,9 @@ export function diffSyncState(from: ISyncState, to: ISyncState): ICommandData[] 
     }
     if (was.comment !== downtime.comment) {
       command("changeDowntimeComment", { id, newComment: downtime.comment });
+    }
+    if (was.checkpoint !== downtime.checkpoint) {
+      command("changeDowntimeCheckpoint", { id, checkpoint: downtime.checkpoint });
     }
   });
 

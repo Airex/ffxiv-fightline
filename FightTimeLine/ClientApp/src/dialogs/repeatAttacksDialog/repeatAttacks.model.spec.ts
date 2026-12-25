@@ -1,5 +1,7 @@
+import { clockWith } from "../../core/Checkpoints";
 import { DamageType, IBossAbility } from "../../core/Models";
-import { formProblem, previewOf, PREVIEW_STARTS, RepeatAttacksData, RepeatForm, ruleOf, startForm, subjectOf } from "./repeatAttacks.model";
+import { startOffsetConst } from "../../core/Utils";
+import { formProblem, previewOf, PREVIEW_STARTS, RepeatAttacksData, RepeatForm, ruleOf, sinceOf, startForm, subjectOf } from "./repeatAttacks.model";
 
 const attack = (name: string, offset: string, more: Partial<IBossAbility> = {}): IBossAbility =>
   ({ name, offset, type: DamageType.Magical, ...more }) as IBossAbility;
@@ -28,6 +30,12 @@ describe("repeatAttacks.model", () => {
       // 10 seconds long, then 10 seconds between the runs; the one run would start where the next begins
       expect(start).toEqual({ form: { kind: "every", interval: "0:20", count: 1, time: "02:20" }, fromPlan: false });
     });
+  });
+
+  it("says the time since the checkpoint beside a typed time after one", () => {
+    const plan = { ...data([attack("Gigaflare", "01:10")]), sinceCheckpoint: clockWith([startOffsetConst + 240_000]).since };
+    expect(["5:00", "270", "3:59", "x"].map((time) => sinceOf(form({ kind: "at", time }), plan))).toEqual(["01:00", "00:30", undefined, undefined]);
+    expect(sinceOf(form(), data([attack("Gigaflare", "01:10")]))).toBeUndefined();
   });
 
   describe("ruleOf", () => {

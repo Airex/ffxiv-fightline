@@ -2,7 +2,7 @@
   <div class="sp-hero-text">
     <h2 class="sp-title">{{ it.attack.name }}</h2>
     <div class="sp-sub">
-      <span class="sp-time"><span nz-icon nzType="clock-circle"></span>{{ it.offset }}</span>
+      <span class="sp-time"><span nz-icon nzType="clock-circle"></span>{{ clock.offset(it.offset) }}</span>
       <span class="sp-chip" [ngClass]="typeClass">{{ typeKey | translate }}</span>
       @if (it.attack.source) {
         <span class="sp-chip sp-chip-source">{{ it.attack.source }}</span>
@@ -391,7 +391,7 @@
     <div class="times">
       @for (s of similar; track trackById($index, s)) {
         <button type="button" class="sp-pill time" (click)="similarClick(s)">
-          {{ s.offset }}
+          {{ clock.offset(s.offset) }}
         </button>
       }
     </div>

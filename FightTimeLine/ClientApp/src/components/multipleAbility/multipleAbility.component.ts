@@ -1,5 +1,6 @@
 import { Component, Inject, OnDestroy, ChangeDetectionStrategy } from "@angular/core";
 import { Subscription } from "rxjs";
+import { PlanClock, planClock } from "../../core/Checkpoints";
 import { AbilityUsageMap } from "../../core/Maps/AbilityUsageMap";
 import { DispatcherPayloads, DispatcherService } from "../../services/dispatcher.service";
 import { ISidePanelComponent, SIDEPANEL_DATA, SidepanelParams } from "../sidepanel/ISidePanelComponent";
@@ -32,6 +33,11 @@ export class MultipleAbilityComponent implements OnDestroy, ISidePanelComponent 
     this.items = this.data.items as AbilityUsageMap[];
     this.sub = this.data.refresh.subscribe(() => this.refresh());
     this.refresh();
+  }
+
+  /** The clock the plan's times are shown by. */
+  get clock(): PlanClock {
+    return planClock(this.items[0]?.presenter);
   }
 
   get editable(): boolean {

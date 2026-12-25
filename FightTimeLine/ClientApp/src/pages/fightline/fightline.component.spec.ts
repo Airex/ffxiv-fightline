@@ -212,3 +212,27 @@ describe("the timeline page on a published copy", () => {
     open.mockRestore();
   });
 });
+
+describe("a switched View option on the timeline page", () => {
+  const change = (phases: object[]) => {
+    const page = {
+      fightId: "f",
+      visStorage: { holders: { bossDownTime: { getAll: () => phases } } },
+      presenterManager: { save: jest.fn() },
+      fightLineController: { view: { applyView: jest.fn() } },
+      sidepanel: { refresh: jest.fn() },
+      planArea: { refresh: jest.fn() },
+      disarmWithoutPalette: jest.fn(),
+      scheduleWarnings: jest.fn(),
+    };
+    FightLineComponent.prototype.updateView.call(page);
+    return page;
+  };
+
+  // the messages of the warnings tell times, by the clock that may have been switched
+  it("works the warnings out again only in a plan with a checkpoint", () => {
+    const phase = { start: new Date(2000, 1, 1, 0, 5), end: new Date(2000, 1, 1, 0, 6), checkpoint: true };
+    expect(change([phase]).scheduleWarnings).toHaveBeenCalledTimes(1);
+    expect(change([{ ...phase, checkpoint: false }]).scheduleWarnings).not.toHaveBeenCalled();
+  });
+});

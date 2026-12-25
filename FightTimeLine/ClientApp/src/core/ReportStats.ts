@@ -9,6 +9,7 @@ import { ISettings } from "../services/SettingsService";
 import { Translate } from "./ExportModels";
 import { Utils } from "./Utils";
 import { bossGroup } from "./Plan/PlanContext";
+import { PlanClock, runningClock } from "./Checkpoints";
 
 /*
  * Report statistics: the plan against every pull of a boss in an FFLogs report. Which planned
@@ -334,21 +335,24 @@ export function deathJobsText(group: Pick<DeathGroup, "jobs">): string {
   return group.jobs.map((j) => (j.count > 1 ? `${j.job} \u00d7${j.count}` : j.job)).join(", ");
 }
 
-const time = (at: number) => Utils.formatTime(new Date(at));
-
 /**
  * The marks of the statistics: on each ability row, a mark at the time of each planned use some
  * pull reached, coloured by how often it was not on time; on the boss row, a mark at the time
  * of each death group. Background items, as the pull comparison's, so no row is made taller.
  */
-export function reportStatsMarkItems(holders: Holders, stats: ReportStats, t: Translate): { uses: DataItem[]; deaths: DataItem[] } {
+export function reportStatsMarkItems(
+  holders: Holders,
+  stats: ReportStats,
+  t: Translate,
+  clock: PlanClock = runningClock
+): { uses: DataItem[]; deaths: DataItem[] } {
   const uses = stats.uses
     .filter((s) => s.reached > 0 && holders.abilities.get(s.abilityId))
     .map((s) => {
       const ability = holders.abilities.get(s.abilityId);
       const lines = [
         ability.translated || ability.ability.name,
-        t(marker("pullComparison.planned"), { time: time(s.planned) }),
+        t(marker("pullComparison.planned"), { time: clock.at(s.planned) }),
         useStatsText(s, t),
       ];
       return {
@@ -365,7 +369,7 @@ export function reportStatsMarkItems(holders: Holders, stats: ReportStats, t: Tr
     });
   const deaths = stats.deaths.map((g, i) => {
     const lines = [
-      `${deathAttackName(g, t)} · ${time(g.at)}`,
+      `${deathAttackName(g, t)} · ${clock.at(g.at)}`,
       t(marker("reportStats.mark.deaths"), { deaths: g.deaths, pulls: g.pulls, first: g.firstDeaths }),
       deathJobsText(g),
     ];

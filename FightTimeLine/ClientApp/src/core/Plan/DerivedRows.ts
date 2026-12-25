@@ -115,7 +115,12 @@ export class DerivedRows {
           const a = it.ability;
           if (a && !a.hidden && !a.filtered && a.isDamage) {
             const start = addSeconds(it.start, calculateOffset(it.ability.ability));
-            const end = addSeconds(start, this.calcDuration(it.start, a));
+            const lasts = addSeconds(start, this.calcDuration(it.start, a));
+            const reset = it.resetAt;
+            if (reset !== undefined && start.valueOf() >= reset) {
+              return null;
+            }
+            const end = reset !== undefined && lasts.valueOf() > reset ? new Date(reset) : lasts;
             const id = idgen.getNextId(M.EntryType.BuffMap) + "_" + it.id;
             const group = a.isPartyDamage ? null : a.job.id;
             return new HeatmapMap(presenter, id, group, { start, end });

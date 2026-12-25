@@ -18,6 +18,16 @@ import { playersHit } from "../HitPattern";
 import { Utils, addSeconds, startOffsetConst } from "../Utils";
 import { Warnings } from "../../core/Warnings";
 import {
+  checkpointsOf,
+  lastCheckpoint,
+  nextCheckpoint,
+  partsBetween,
+  partStart,
+  planClock,
+  resetsOf,
+  samePart,
+} from "../Checkpoints";
+import {
   DefsCalcResult,
   DefsCalcResultAbility,
   MitigationsResult,
@@ -63,6 +73,7 @@ export const getAvailableRangesForAbility =
       return ranges;
     }
 
+    const checkpoints = resetsOf(checkpointsOf(holders), it.ability);
     // the uses of every ability that draws on the same charges
     const times = poolUsagesOf(holders, it, usageExceptId).map((u) => u.startAsNumber);
     if (times.length === 0) {
@@ -74,7 +85,18 @@ export const getAvailableRangesForAbility =
       ? startOffsetConst
       : startOffsetConst - 30 * 1000;
     const to = startOffsetConst + 30 * 60 * 1000;
-    const available = getInsertableRanges(it.ability.charges, times, from, to);
+    // each part of the fight has its charges for itself, and after a checkpoint all of them
+    const available = joinRanges(
+      partsBetween(checkpoints, from, to).map((part) => {
+        const start = partStart(checkpoints, part.from);
+        return getInsertableRanges(
+          start === startOffsetConst ? it.ability.charges : { ...it.ability.charges, initialCount: undefined },
+          times.filter((t) => partStart(checkpoints, t) === start),
+          part.from,
+          part.to
+        );
+      })
+    );
     if (
       available.length === 1 &&
       available[0].start.valueOf() === from &&
@@ -92,6 +114,21 @@ export const getAvailableRangesForAbility =
       } as IAbilityAvailabilityMapData,
     }));
   };
+
+/**
+ * The ranges of the parts of the fight one after another. One that is free up to a checkpoint and
+ * from it on is one range.
+ */
+function joinRanges(parts: Range[][]): Range[] {
+  return parts.reduce((joined, ranges) => {
+    const last = joined[joined.length - 1];
+    const [first, ...rest] = ranges;
+    if (last && first && first.start.valueOf() - last.end.valueOf() <= 1) {
+      return [...joined.slice(0, -1), { start: last.start, end: first.end }, ...rest];
+    }
+    return [...joined, ...ranges];
+  }, [] as Range[]);
+}
 
 /**
  * Ranges within [from, to] in which one more use keeps every use with a charge,
@@ -189,12 +226,13 @@ function getInsertableRanges(
 /**
  * Walks the uses of an ability with charges in time order. A use that finds no charge
  * left is put aside and takes none; the others take one each, and charges come back one
- * at a time, `cooldown` seconds apart.
+ * at a time, `cooldown` seconds apart; at a checkpoint they are all back.
  * @returns the ranges in which no charge is left, and the uses that found none
  */
 export function walkCharges<T extends { start: Date }>(
   uses: readonly T[],
-  charges: IAbilityCharges
+  charges: IAbilityCharges,
+  checkpoints: readonly number[] = []
 ): { empty: Range[]; withoutCharge: T[] } {
   const maxCharges = charges.count;
   let chargesCount = charges.initialCount || maxCharges;
@@ -204,8 +242,16 @@ export function walkCharges<T extends { start: Date }>(
 
   const empty: Range[] = [];
   const withoutCharge: T[] = [];
+  let part = startOffsetConst;
 
   uses.forEach((u) => {
+    const start = partStart(checkpoints, u.start);
+    if (start !== part) {
+      part = start;
+      chargesCount = maxCharges;
+      nextIncreaseDate = null;
+    }
+
     if (chargesCount === 0 && u.start < nextIncreaseDate) {
       withoutCharge.push(u);
       return;
@@ -227,7 +273,11 @@ export function walkCharges<T extends { start: Date }>(
     }
 
     if (chargesCount === 0) {
-      empty.push({ start: u.start, end: nextIncreaseDate });
+      const reset = nextCheckpoint(checkpoints, u.start);
+      empty.push({
+        start: u.start,
+        end: reset !== undefined && nextIncreaseDate.valueOf() > reset ? new Date(reset) : nextIncreaseDate,
+      });
     }
   });
 
@@ -265,11 +315,12 @@ const poolUsagesOf = (holders: Holders, it: AbilityMap, usageExceptId?: string) 
  * abilities that share their charges takes one from both.
  */
 export function usagesWithoutCharge(holders: Holders): AbilityUsageMap[] {
+  const checkpoints = checkpointsOf(holders);
   return holders.abilities
     .getAll()
     .filter((it) => !it.isStance && it.ability.charges)
     .flatMap((it) =>
-      walkCharges(poolUsagesOf(holders, it), it.ability.charges)
+      walkCharges(poolUsagesOf(holders, it), it.ability.charges, resetsOf(checkpoints, it.ability))
         // each ability lists its own: the pool is walked once for each of its abilities
         .withoutCharge.filter((u) => u.ability === it)
     );
@@ -287,10 +338,11 @@ export interface UseInsideRecast {
  * shares its recast with (Upheaval and Orogeny), is over. Placing by hand refuses such a use, but
  * a plan saved before a recast was made longer opens with it. An ability with charges is left to
  * usagesWithoutCharge; one that may be used again at any time (AllowOverlapStrategy,
- * ChargesBasedOverlapStrategy) has nothing to list.
+ * ChargesBasedOverlapStrategy) has nothing to list. A checkpoint between the two gives the recast back.
  */
 export function usagesInsideRecast(holders: Holders): UseInsideRecast[] {
   const result: UseInsideRecast[] = [];
+  const checkpoints = checkpointsOf(holders);
   for (const it of holders.abilities.getAll()) {
     const strategy = it.ability?.overlapStrategy;
     if (
@@ -309,6 +361,7 @@ export function usagesInsideRecast(holders: Holders): UseInsideRecast[] {
             .filter((p) => !!p && p !== it)
         : [];
     const earlier = [it, ...partners].flatMap((m) => usagesOf(holders, m));
+    const resets = resetsOf(checkpoints, it.ability);
     for (const usage of usagesOf(holders, it)) {
       const at = usage.startAsNumber;
       // the latest earlier use whose recast is still on at this use; a use at the same time counts
@@ -318,7 +371,8 @@ export function usagesInsideRecast(holders: Holders): UseInsideRecast[] {
           (p) =>
             p !== usage &&
             (p.startAsNumber < at || (p.startAsNumber === at && p.id < usage.id)) &&
-            p.startAsNumber + p.ability.ability.cooldown * 1000 > at
+            p.startAsNumber + p.ability.ability.cooldown * 1000 > at &&
+            samePart(resets, p.startAsNumber, at)
         )
         .sort((a, b) => b.startAsNumber - a.startAsNumber)[0];
       if (previous) {
@@ -342,10 +396,12 @@ export interface FollowUpProblem {
 /**
  * Every use of a follow-up ability (Divine Caress, Sun Sign, Consolation) with no use of its
  * parent in the window before it, and, for a follow-up usable once a window, every use after
- * the first in the same window.
+ * the first in the same window. A window does not reach across a checkpoint: after one, the
+ * follow-up needs its parent after it too.
  */
 export function followUpProblems(holders: Holders): FollowUpProblem[] {
   const problems: FollowUpProblem[] = [];
+  const checkpoints = checkpointsOf(holders);
   for (const it of holders.abilities.getAll()) {
     const followUp = it.ability?.followUp;
     if (!followUp || it.isStance) continue;
@@ -356,7 +412,9 @@ export function followUpProblems(holders: Holders): FollowUpProblem[] {
     for (const usage of usagesOf(holders, it)) {
       const t = usage.startAsNumber;
       // the latest use of the parent whose window holds this use
-      const opened = parentStarts.filter((p) => p <= t && t < p + window).pop();
+      const opened = parentStarts
+        .filter((p) => p <= t && t < p + window && samePart(checkpoints, p, t))
+        .pop();
       if (opened === undefined) {
         problems.push({ usage, parent: followUp.of, window: followUp.window, kind: "outside" });
       } else if (followUp.once && spent.has(opened)) {
@@ -370,7 +428,11 @@ export function followUpProblems(holders: Holders): FollowUpProblem[] {
 }
 
 export const processChargesAbility = (holders: Holders) => (it: AbilityMap, usageExceptId?: string) => {
-  const ranges = walkCharges(poolUsagesOf(holders, it, usageExceptId), it.ability.charges).empty;
+  const ranges = walkCharges(
+    poolUsagesOf(holders, it, usageExceptId),
+    it.ability.charges,
+    resetsOf(checkpointsOf(holders), it.ability)
+  ).empty;
 
   const result = ranges.map((value) => {
     // const id = this.idgen.getNextId(M.EntryType.AbilityAvailability);
@@ -428,32 +490,37 @@ export const processStandardAbility =
 
     const minus30 = new Date(startOffsetConst - 30 * 1000);
 
+    const resets = resetsOf(checkpointsOf(holders), it.ability);
+    // the free ranges of each part of the fight: a checkpoint gives the recast back
+    const parts: Range[][] = [[]];
     let prev: AbilityUsageMap = null;
-    const maps = usages
-      .map((c) => {
-        const start =
-          prev && prev.end
-            ? prev.end
-            : it.ability.requiresBossTarget
-            ? startOffsetConst
-            : minus30;
-        const diff = (c.startAsNumber - start.valueOf()) / 1000;
-        const av = diff > it.ability.cooldown;
-        prev = c;
-        if (av) {
-          return {
-            it,
-            data: {
-              start,
-              end: new Date(c.startAsNumber - it.ability.cooldown * 1000),
-              available: true,
-            } as IAbilityAvailabilityMapData,
-          };
+    for (const c of usages) {
+      let start: Date =
+        prev && prev.end
+          ? prev.end
+          : it.ability.requiresBossTarget
+          ? new Date(startOffsetConst)
+          : minus30;
+      let reset = nextCheckpoint(resets, prev ? prev.startAsNumber : start);
+      while (reset !== undefined && reset <= c.startAsNumber) {
+        if (start.valueOf() < reset) {
+          // up to the checkpoint: no later use of this part keeps it from being used
+          parts[parts.length - 1].push({ start, end: new Date(reset - 1) });
         }
-        return null;
-      })
-      .filter((i) => !!i);
-    return maps;
+        parts.push([]);
+        start = new Date(reset);
+        reset = nextCheckpoint(resets, reset);
+      }
+      const diff = (c.startAsNumber - start.valueOf()) / 1000;
+      if (diff > it.ability.cooldown) {
+        parts[parts.length - 1].push({ start, end: new Date(c.startAsNumber - it.ability.cooldown * 1000) });
+      }
+      prev = c;
+    }
+    return joinRanges(parts).map((r) => ({
+      it,
+      data: { start: r.start, end: r.end, available: true } as IAbilityAvailabilityMapData,
+    }));
   };
 
 export function calculateDefsForAttack(
@@ -474,13 +541,14 @@ export function calculateDefsForAttack(
 
 /**
  * The defensives with an effect on at `at`, by player, the tanks first: in this order the
- * first of two same effects is the one that counts.
+ * first of two same effects is the one that counts. A checkpoint after a use ends its effects.
  */
 export function defsAt(holders: Holders, at: Date): DefsCalcResult["defs"] {
   const defAbilities = holders.itemUsages.filter((it) => it.ability.isDef);
+  const checkpoints = checkpointsOf(holders);
 
   const intersected = defAbilities.filter((it) => {
-    return it.ability.ability.statuses?.some((st) => {
+    return samePart(resetsOf(checkpoints, it.ability.ability), it.start, at) && it.ability.ability.statuses?.some((st) => {
       const end = new Date(it.startAsNumber + st.duration * 1000);
       return it.start <= at && end >= at;
     });
@@ -526,7 +594,12 @@ export function visitDefensives(
   skipped: (reason: SkippedDef, a: DefsCalcResultAbility) => void = () => {}
 ): void {
   const used = new Set();
+  const checkpoints = checkpointsOf(holders);
   abs.forEach((a) => {
+    // a checkpoint since ended it
+    if (!samePart(resetsOf(checkpoints, a.ability), a.start, hit.at)) {
+      return;
+    }
     const targetSetting = holders.itemUsages
       .get(a.id)
       .getSettingData(SettingsEnum.Target)?.value;
@@ -589,6 +662,15 @@ export function visitDefensives(
   });
 }
 
+/** The earliest a use can be for its effect to be on at the attack: a checkpoint in between would end it. */
+function earliestUseFor(holders: Holders, ability: AbilityMap, attack: BossAttackMap, duration: number): number {
+  const at = attack.startAsNumber;
+  return Math.max(
+    at - duration * 1000,
+    lastCheckpoint(resetsOf(checkpointsOf(holders), ability.ability), at) ?? -Infinity
+  );
+}
+
 /**
  * Whether the ability can be used so that its effect is on at the attack: it is off
  * recast at some time between the attack less the effect's duration and the attack.
@@ -608,7 +690,7 @@ export function isAbilityAvailableForAttack(
 
   const duration = calculateDuration(ability.ability);
   const targetRange = {
-    start: new Date(attack.startAsNumber - duration * 1000),
+    start: new Date(earliestUseFor(holders, ability, attack, duration)),
     end: new Date(attack.startAsNumber),
   } as Range;
 
@@ -637,7 +719,7 @@ export function unavailableReason(
     return null;
   }
   const ranges = getAvailableRangesForAbility(holders, usageExceptId)(ability) || [];
-  const from = attack.startAsNumber - calculateDuration(ability.ability) * 1000;
+  const from = earliestUseFor(holders, ability, attack, calculateDuration(ability.ability));
   const readyAt = ranges
     .map((r) => (r.data as Range).start)
     .filter((start) => start.valueOf() > from)
@@ -725,10 +807,13 @@ export function getTimeGoodAbilityToUse(
     attack.start
   )?.startAsNumber;
   const maxAttack = new Date(attack.startAsNumber);
+  // a use from before the last checkpoint does nothing for the attack
+  const afterReset =
+    lastCheckpoint(resetsOf(checkpointsOf(holders), abilityMap.ability), attack.startAsNumber) ?? 0;
 
   const calculate = (f: boolean) => (d: number) => {
     const minAttack = new Date(
-      Math.max(prevAttackAt + 1 || 0, attack.startAsNumber - d * 1000 + 2000)
+      Math.max(prevAttackAt + 1 || 0, attack.startAsNumber - d * 1000 + 2000, afterReset)
     );
 
     const targetRange = { start: minAttack, end: maxAttack };
@@ -838,10 +923,20 @@ export class ShieldTracker {
 /**
  * The HP each player has after the hits so far, for a hit the player is not healed before
  * (the attack's notHealed). Hits of the same second count as one, as the HP bars show them:
- * what the next hit starts from is what the whole second left.
+ * what the next hit starts from is what the whole second left. At a checkpoint everyone is at
+ * full HP: a chain of hits does not go on across it.
  */
 export class HealthTracker {
   private readonly after = new Map<string, { second: number; hp: number }>();
+  private part?: number;
+
+  /** The part of the fight the next hits are in, by its start: the hits before a checkpoint count for nothing after it. */
+  enterPart(start: number): void {
+    if (this.part !== undefined && this.part !== start) {
+      this.after.clear();
+    }
+    this.part = start;
+  }
 
   /**
    * The HP the player has before a hit. Full (maxHp) unless `notHealed` and the player was
@@ -864,6 +959,7 @@ export class HealthTracker {
   clone(): HealthTracker {
     const copy = new HealthTracker();
     this.after.forEach((v, k) => copy.after.set(k, { ...v }));
+    copy.part = this.part;
     return copy;
   }
 }
@@ -946,6 +1042,9 @@ export function calculateMitigationForAttack(
     };
   }
 
+  health?.enterPart(partStart(checkpointsOf(holders), attack.start));
+  const clock = planClock(attack.presenter);
+
   if (!attack.damageValue) {
     warnings.push(Warnings.attackDamageNotSet(attack));
   }
@@ -960,9 +1059,9 @@ export function calculateMitigationForAttack(
       if (reason === "untargetable") {
         warnings.push(Warnings.bossUntargetable(a, attack));
       } else if (reason === "self") {
-        warnings.push(Warnings.cantUseOnSelfWarning(a));
+        warnings.push(Warnings.cantUseOnSelfWarning(a, clock));
       } else {
-        warnings.push(Warnings.duplicateMitigationWarning(a));
+        warnings.push(Warnings.duplicateMitigationWarning(a, clock));
       }
     }
   );

@@ -2,7 +2,8 @@ import { DataItem } from "vis-timeline";
 import { BaseMap } from "./BaseMap";
 import { IMoveable } from "../Holders/BaseHolder";
 import { AbilityMap } from "./index";
-import { Utils, addSeconds } from "../Utils";
+import { addSeconds } from "../Utils";
+import { planClock } from "../Checkpoints";
 import * as Models from "../Models";
 
 export interface IJobStanceMapData {
@@ -62,7 +63,8 @@ export class JobStanceMap extends BaseMap<string, DataItem, IJobStanceMapData> i
     loaded: boolean,
     showLoaded: boolean): DataItem {
 
-    const title = `<img class='tooltipAbilityIcon' src='${ability.icon}'/>${ability.name}  ${Utils.formatTime(start)} - ${Utils.formatTime(end)}`;
+    const clock = planClock(this.presenter);
+    const title = `<img class='tooltipAbilityIcon' src='${ability.icon}'/>${ability.name}  ${clock.at(start)} - ${clock.end(end)}`;
     return {
       id,
       start,

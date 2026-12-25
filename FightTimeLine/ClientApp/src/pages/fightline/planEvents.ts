@@ -150,6 +150,7 @@ export function bindPlanEvents(dispatcher: DispatcherService<DispatcherPayloads>
   // phases
   dispatcher.on("downTimeColor").subscribe((v) => plan().downtimes.setDownTimeColor(v.id, v.color));
   dispatcher.on("downtimeComment").subscribe((v) => plan().downtimes.setDownTimeComment(v.id, v.comment));
+  dispatcher.on("downtimeCheckpoint").subscribe((v) => plan().downtimes.setDownTimeCheckpoint(v.id, v.checkpoint));
   dispatcher.on("downtimeRemove").subscribe((id) => {
     plan().downtimes.removeDownTime(id);
     host.setSidePanel(null);

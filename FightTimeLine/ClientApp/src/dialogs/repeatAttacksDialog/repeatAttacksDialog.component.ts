@@ -18,6 +18,7 @@ import {
   RepeatForm,
   RepeatPreview,
   ruleOf,
+  sinceOf,
   startForm,
   subjectOf,
 } from "./repeatAttacks.model";
@@ -69,6 +70,10 @@ export class RepeatAttacksDialogComponent implements AfterViewInit {
 
   get problem(): RepeatProblem | null {
     return formProblem(this.form, this.data);
+  }
+
+  get sinceCheckpoint(): string | undefined {
+    return sinceOf(this.form, this.data);
   }
 
   get preview(): RepeatPreview | null {

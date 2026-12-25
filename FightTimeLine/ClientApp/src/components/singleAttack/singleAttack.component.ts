@@ -3,7 +3,7 @@ import { Subscription } from "rxjs";
 import * as M from "../../core/Models";
 import { Holders } from "../../core/Holders";
 import { BossAttackMap } from "../../core/Maps/BossAttackMap";
-import { Utils } from "../../core/Utils";
+import { PlanClock, planClock, runningClock } from "../../core/Checkpoints";
 import {
   calculateAvailDefsForAttack,
   calculateDefsForAttack,
@@ -57,11 +57,11 @@ type UnavailableDefensive = {
 };
 
 /** The text that says why an ability cannot cover an attack. */
-export function reasonText(reason: UnavailableReason): { key: string; params: Record<string, string> } {
+export function reasonText(reason: UnavailableReason, clock: PlanClock = runningClock): { key: string; params: Record<string, string> } {
   if (!reason.readyAt) {
     return { key: "component.singleAttack.unavailable.never", params: {} };
   }
-  const ready = Utils.formatTime(reason.readyAt);
+  const ready = clock.end(reason.readyAt);
   switch (reason.kind) {
     case "charges":
       return { key: "component.singleAttack.unavailable.charges", params: { ready } };
@@ -128,6 +128,11 @@ export class SingleAttackComponent implements OnDestroy, ISidePanelComponent {
 
   get it(): BossAttackMap {
     return this.items[0];
+  }
+
+  /** The clock the plan's times are shown by. */
+  get clock(): PlanClock {
+    return planClock(this.visStorage.presenter);
   }
 
   get editable(): boolean {
@@ -230,7 +235,7 @@ export class SingleAttackComponent implements OnDestroy, ISidePanelComponent {
 
     this.used = this.groups(defs, ab => ({
       ...ab,
-      time: ab.start ? Utils.formatTime(ab.start) : "",
+      time: ab.start ? this.clock.at(ab.start) : "",
       targetIcon: this.targetIcon(ab),
     }));
     // what the jobs cannot have at the level of the fight is left out
@@ -307,7 +312,7 @@ export class SingleAttackComponent implements OnDestroy, ISidePanelComponent {
           icon: job?.job.icon || "",
           amount: p.amount,
           seconds: Math.round(p.seconds * 10) / 10,
-          after: after ? `${after.attack.name} (${Utils.formatTime(after.start)})` : "",
+          after: after ? `${after.attack.name} (${this.clock.at(after.start)})` : "",
           dies: p.dies,
         };
       }),
@@ -344,7 +349,7 @@ export class SingleAttackComponent implements OnDestroy, ISidePanelComponent {
           .map(a => ({ a, reason: unavailableReason(this.holders, a, this.it) }))
           .filter(({ reason }) => !!reason)
           .map(({ a, reason }) => {
-            const text = reasonText(reason);
+            const text = reasonText(reason, this.clock);
             return {
               id: a.id,
               jobId: job.id,

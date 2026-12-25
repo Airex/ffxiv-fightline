@@ -7,6 +7,7 @@ import { SetJobPetCommand } from "./commands/SetJobPetCommand";
 import { SetJobActorCommand } from "./commands/SetJobActorCommand";
 import { RemoveDownTimeCommand } from "./commands/RemoveDownTimeCommand";
 import { ChangeDowntimeCommentCommand } from "./commands/ChangeDowntimeCommentCommand";
+import { ChangeDowntimeCheckpointCommand } from "./commands/ChangeDowntimeCheckpointCommand";
 import { ChangeDowntimeColorCommand } from "./commands/ChangeDowntimeColorCommand";
 import { ChangeDowntimeCommand } from "./commands/ChangeDowntimeCommand";
 import { AddDowntimeCommand } from "./commands/AddDowntimeCommand";
@@ -134,7 +135,8 @@ export class CommandFactory {
             endId: null
           },
           data.params.color,
-          data.params.comment
+          data.params.comment,
+          data.params.checkpoint === true
         );
       case "removeDowntime":
         return new RemoveDownTimeCommand(
@@ -153,6 +155,10 @@ export class CommandFactory {
         return new ChangeDowntimeCommentCommand(
           data.params.id,
           data.params.newComment);
+      case "changeDowntimeCheckpoint":
+        return new ChangeDowntimeCheckpointCommand(
+          data.params.id,
+          data.params.checkpoint === true);
       case "setJobActor":
         return new SetJobActorCommand(data.params.id, data.params.actorName || undefined);
       case "setJobPet":

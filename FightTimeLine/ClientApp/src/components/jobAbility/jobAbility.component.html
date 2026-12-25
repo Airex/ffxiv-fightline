@@ -47,7 +47,7 @@
   <sidepanel-area name="row.uses" [header]="'component.jobAbility.uses' | translate" [count]="uses.length">
     <div class="times">
       @for (u of uses; track trackById($index, u)) {
-        <button type="button" class="sp-pill time" (click)="select(u)">{{ u.offset }}</button>
+        <button type="button" class="sp-pill time" (click)="select(u)">{{ clock.offset(u.offset) }}</button>
       }
     </div>
   </sidepanel-area>

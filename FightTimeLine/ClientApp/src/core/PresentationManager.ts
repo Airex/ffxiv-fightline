@@ -16,6 +16,8 @@ export class PresenterManager implements Models.IPresenterData {
   selectedPreset: string = undefined;
   presets: Record<string, IPresetTemplate> = {};
   fflogsSource = false;
+  /** Set by the plan's controller: the checkpoints of the plan as it is now. */
+  checkpoints?: () => readonly number[];
   /**
    * View options set for this tab only (opening a pull comparison turns its marks on), each
    * with the value kept in its place when the view is saved.

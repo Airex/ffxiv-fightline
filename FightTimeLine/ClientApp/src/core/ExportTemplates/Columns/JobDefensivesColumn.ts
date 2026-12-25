@@ -125,7 +125,7 @@ export class JobDefensivesColumn
           isDefence: this.isDefence(type),
           isHealing: this.isHealing(type),
           start,
-          end: this.endOfMs(start, usage.calculatedDuration),
+          end: this.effectEndMs(usage),
           levelValid: isLevelInRange(
             [
               usage.ability.ability.levelAcquired,

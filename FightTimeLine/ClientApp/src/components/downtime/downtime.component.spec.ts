@@ -1,6 +1,12 @@
+import { NO_ERRORS_SCHEMA } from "@angular/core";
+import { TestBed } from "@angular/core/testing";
+import { FormsModule } from "@angular/forms";
+import { provideTranslateService, TranslatePipe, TranslateService } from "@ngx-translate/core";
+import { NzSwitchComponent } from "ng-zorro-antd/switch";
 import { Subject } from "rxjs";
+import en from "../../assets/i18n/lang_en.json";
 import { DownTimeComponent } from "./downtime.component";
-import { SidepanelParams } from "../sidepanel/ISidePanelComponent";
+import { SIDEPANEL_DATA, SidepanelParams } from "../sidepanel/ISidePanelComponent";
 
 describe("DownTimeComponent", () => {
   let dispatch: jest.Mock;
@@ -22,6 +28,28 @@ describe("DownTimeComponent", () => {
   it("says when and for how long", () => {
     const component = create();
     expect([component.from, component.to, component.length]).toEqual(["01:00", "01:35", "00:35"]);
+  });
+
+  it("switches the checkpoint of the phase, and follows the plan", () => {
+    const component = create();
+    expect([component.checkpoint, component.restartsAt]).toEqual([false, "01:35"]);
+
+    component.setCheckpoint(true);
+    expect(dispatch).toHaveBeenCalledWith("downtimeCheckpoint", { id: "p", checkpoint: true });
+
+    Object.assign(phase, { checkpoint: true });
+    refresh.next();
+    expect(component.checkpoint).toBe(true);
+  });
+
+  it("tells its end in its own part, and its times after an earlier checkpoint by the clock that restarted", () => {
+    const t0 = new Date(2000, 1, 1, 0, 0, 0).valueOf();
+    const presenter = { view: {}, checkpoints: () => [t0 + 95_000] };
+    Object.assign(phase, { presenter, checkpoint: true });
+    expect([create().from, create().to, create().restartsAt]).toEqual(["01:00", "01:35", "01:35"]);
+
+    Object.assign(phase, { start: new Date(t0 + 100_000), end: new Date(t0 + 160_000), checkpoint: false });
+    expect([create().from, create().to]).toEqual(["00:05", "01:05"]);
   });
 
   it("keeps a comment being typed when the plan changes", () => {
@@ -77,5 +105,42 @@ describe("DownTimeComponent", () => {
 
     expect(dispatch).not.toHaveBeenCalled();
     expect(component.shown).toBe("rgba(0,128,0,.4)");
+  });
+});
+
+describe("the switch in the panel of a phase", () => {
+  const draw = (mode: string) => {
+    TestBed.resetTestingModule();
+    TestBed.overrideComponent(DownTimeComponent, { set: { imports: [TranslatePipe, FormsModule, NzSwitchComponent], schemas: [NO_ERRORS_SCHEMA] } });
+    const t0 = new Date(2000, 1, 1, 0, 0, 0).valueOf();
+    const phase = { id: "p", comment: "Adds", color: "", start: new Date(t0 + 60_000), end: new Date(t0 + 95_000), checkpoint: true };
+    TestBed.configureTestingModule({
+      imports: [DownTimeComponent],
+      providers: [
+        provideTranslateService(),
+        { provide: "DispatcherPayloads", useValue: { dispatch: jest.fn() } },
+        { provide: SIDEPANEL_DATA, useValue: { items: [phase], mode, refresh: new Subject<void>() } },
+      ],
+    });
+    const translate = TestBed.inject(TranslateService);
+    translate.setTranslation("en", en);
+    translate.use("en");
+    const fixture = TestBed.createComponent(DownTimeComponent);
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  };
+
+  it("says when the fight restarts and what that resets", () => {
+    const panel = draw("default");
+    expect(panel.querySelector("label[for=sp-phase-checkpoint]").textContent).toBe("Checkpoint when this phase ends");
+    expect(panel.querySelector("#sp-phase-checkpoint-hint").textContent).toBe(
+      "The fight restarts at 01:35: recasts are reset, statuses end and everyone is at full HP. Medicine keeps its recast."
+    );
+  });
+
+  it("is not offered on a view-only plan, which still says there is a checkpoint", () => {
+    const panel = draw("view");
+    expect(panel.querySelector("nz-switch")).toBeNull();
+    expect(panel.querySelector(".sp-sub").textContent).toContain("Checkpoint");
   });
 });

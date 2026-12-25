@@ -9,16 +9,19 @@ import {
 import { DefsCalcResultAbility, MitigationsResult, Warning } from "./Defensives/types";
 import { Holders } from "./Holders";
 import { AbilityUsageMap, BossAttackMap } from "./Maps";
-import { Utils } from "./Utils";
+import { PlanClock, planClock, runningClock } from "./Checkpoints";
 import { hpLeftPercent, isCloseCall } from "./Survival/CloseCalls";
 import { deathFixes } from "./Survival/FixSuggestions";
 import { WastedUse, wastedUses } from "./Survival/Wasted";
 
 export namespace Warnings {
-  export function cantUseOnSelfWarning(a: DefsCalcResultAbility) {
+  // the times in the messages are shown by the plan's clock, which can restart at a checkpoint
+  const timeOf = (it: AbilityUsageMap | BossAttackMap): string => planClock(it.presenter).offset(it.offset);
+
+  export function cantUseOnSelfWarning(a: DefsCalcResultAbility, clock: PlanClock = runningClock) {
     return {
       id: `cant_use_on_self_${a.id}_${a.start}`,
-      message: `Cant use on self @ ${Utils.formatTime(a.start)}`,
+      message: `Cant use on self @ ${clock.at(a.start)}`,
       category: "Mitigation",
       type: "warning",
       icon: a.ability.icon,
@@ -26,10 +29,10 @@ export namespace Warnings {
     } as Warning;
   }
 
-  export function duplicateMitigationWarning(a: DefsCalcResultAbility) {
+  export function duplicateMitigationWarning(a: DefsCalcResultAbility, clock: PlanClock = runningClock) {
     return {
       id: `duplicate_${a.id}_${a.start}`,
-      message: `Duplicate mitigation @ ${Utils.formatTime(a.start)}`,
+      message: `Duplicate mitigation @ ${clock.at(a.start)}`,
       category: "Mitigation",
       type: "warning",
       icon: a.ability.icon,
@@ -90,7 +93,7 @@ export namespace Warnings {
 
   /** A use that looks wasted (see wastedUses): a hint, as it may be there for a reason. */
   export function wasted(use: AbilityUsageMap, w: WastedUse): Warning {
-    const at = use.offset;
+    const at = timeOf(use);
     return {
       id: `wasted_${use.id}`,
       message:
@@ -110,7 +113,7 @@ export namespace Warnings {
   export function bossUntargetable(a: DefsCalcResultAbility, attack: BossAttackMap): Warning {
     return {
       id: `untargetable_${a.id}_${attack.id}`,
-      message: `No effect: the boss cannot be targeted @ ${attack.offset}`,
+      message: `No effect: the boss cannot be targeted @ ${timeOf(attack)}`,
       category: "Mitigation",
       type: "warning",
       icon: a.ability.icon,
@@ -121,7 +124,7 @@ export namespace Warnings {
   export function noChargeLeft(u: AbilityUsageMap): Warning {
     return {
       id: `no_charge_${u.id}`,
-      message: `No charge left @ ${u.offset}`,
+      message: `No charge left @ ${timeOf(u)}`,
       category: "Mitigation",
       type: "warning",
       icon: u.ability.ability.icon,
@@ -136,7 +139,7 @@ export namespace Warnings {
   export function insideRecast(p: UseInsideRecast): Warning {
     return {
       id: `inside_recast_${p.usage.id}`,
-      message: `Before the recast of ${p.previous.ability.ability.name} is over @ ${p.usage.offset}`,
+      message: `Before the recast of ${p.previous.ability.ability.name} is over @ ${timeOf(p.usage)}`,
       category: "Mitigation",
       type: "warning",
       icon: p.usage.ability.ability.icon,
@@ -150,8 +153,8 @@ export namespace Warnings {
       id: `follow_up_${p.usage.id}`,
       message:
         p.kind === "again"
-          ? `Already used after ${p.parent} @ ${p.usage.offset}`
-          : `Only within ${p.window} s after ${p.parent} @ ${p.usage.offset}`,
+          ? `Already used after ${p.parent} @ ${timeOf(p.usage)}`
+          : `Only within ${p.window} s after ${p.parent} @ ${timeOf(p.usage)}`,
       category: "Mitigation",
       type: "warning",
       icon: p.usage.ability.ability.icon,
@@ -179,8 +182,8 @@ export namespace Warnings {
     return {
       id: `nobody_hit_${attack.id}`,
       message: noBossTarget
-        ? `Hits nobody: the boss has no target @ ${attack.offset}`
-        : `Hits nobody: pick who it hits @ ${attack.offset}`,
+        ? `Hits nobody: the boss has no target @ ${timeOf(attack)}`
+        : `Hits nobody: pick who it hits @ ${timeOf(attack)}`,
       category: "Mitigation",
       type: "warning",
       icon: "/assets/images/enemy.png",

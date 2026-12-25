@@ -140,7 +140,7 @@ export class PartyEditor {
     if (!map || !job || !canChangeTo(map.job, job)) {
       return undefined;
     }
-    return carryUses(holders.itemUsages.filter((u) => u.ability.job.id === id), job, counterparts);
+    return carryUses(holders.itemUsages.filter((u) => u.ability.job.id === id), job, counterparts, holders.bossDownTime);
   }
 
   /**

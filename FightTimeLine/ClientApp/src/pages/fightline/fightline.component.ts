@@ -63,6 +63,7 @@ import { ViewOnlyTagComponent } from "src/components/viewOnlyTag/viewOnlyTag.com
 import { PublishedPlan } from "src/core/Gallery";
 import { FightSyncService } from "src/services/FightSyncService";
 import { calculateMitigationForAllAttacks } from "src/core/Defensives/functions";
+import { checkpointsOf, planClock } from "src/core/Checkpoints";
 import { closeCallShare } from "src/core/Survival/CloseCalls";
 import { SettingsSectionId } from "src/dialogs/settingsDialog/settings.model";
 import { MenuCommand, MenuCommandId, unavailableCommands } from "./menu/menu.model";
@@ -520,6 +521,10 @@ export class FightLineComponent implements OnInit, OnDestroy {
   updateView($data?: M.IView): void {
     this.disarmWithoutPalette();
     this.fightLineController.view.applyView($data);
+    if (checkpointsOf(this.visStorage.holders).length) {
+      // the warnings tell times, by a clock that may have been switched
+      this.scheduleWarnings();
+    }
     this.presenterManager.save(this.fightId);
     this.sidepanel.refresh();
     setTimeout(() => this.planArea.refresh());
@@ -565,6 +570,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
     openAutoPlanDialog({
       controller: this.fightLineController,
       holders: this.visStorage.holders,
+      presenter: this.visStorage.presenter,
       dialogService: this.dialogService,
       settingsService: this.settingsService,
       selectedAttackIds: this.planArea.selectedOnBoss(),
@@ -905,7 +911,9 @@ export class FightLineComponent implements OnInit, OnDestroy {
           this.dialogService.newBossAttack(offset, this.attackDialogPlan, point).then((added) => callBack(added?.attack, added?.sequence)),
         editBossAttacks: (attack, copies, callBack) =>
           this.dialogService.openBossAttackAddDialog(attack, this.attackDialogPlan, (result) => callBack(result?.data), { copies }),
-        repeatAttacks: (attacks, others, callBack) => this.dialogService.openRepeatAttacks({ attacks, others }).then(callBack),
+        repeatAttacks: (attacks, others, callBack) => this.dialogService
+            .openRepeatAttacks({ attacks, others, sinceCheckpoint: (offset) => planClock(this.visStorage.presenter).since(offset) })
+            .then(callBack),
         editSequence: (sequence, options, callBack) =>
           this.dialogService.openPlanSequence(sequence, options, this.attackDialogPlan).then(callBack),
       },
@@ -918,6 +926,8 @@ export class FightLineComponent implements OnInit, OnDestroy {
     this.router.onSameUrlNavigation = "reload";
     this.fightLineController.downtimeChanged.subscribe(() => {
       this.toolsManager.refresh();
+      // a checkpoint can have come, moved or gone: the time axis is labelled again
+      this.planArea.refresh();
     });
     this.fightLineController.history.commandExecuted.subscribe((op: ILocalOp) => {
       this.onCommand(op);

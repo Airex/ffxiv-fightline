@@ -1,6 +1,7 @@
 import { Component, Inject, OnDestroy, ChangeDetectionStrategy } from "@angular/core";
 import { Subscription } from "rxjs";
 import * as M from "../../core/Models";
+import { PlanClock, planClock } from "../../core/Checkpoints";
 import { BossAttackMap } from "../../core/Maps/BossAttackMap";
 import { DispatcherPayloads, DispatcherService } from "../../services/dispatcher.service";
 import { ISidePanelComponent, SIDEPANEL_DATA, SidepanelParams } from "../sidepanel/ISidePanelComponent";
@@ -40,6 +41,11 @@ export class MultipleAttackComponent implements OnDestroy, ISidePanelComponent {
     this.items = this.data.items as BossAttackMap[];
     this.sub = this.data.refresh.subscribe(() => this.refresh());
     this.refresh();
+  }
+
+  /** The clock the plan's times are shown by. */
+  get clock(): PlanClock {
+    return planClock(this.items[0]?.presenter);
   }
 
   get editable(): boolean {

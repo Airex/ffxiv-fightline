@@ -214,6 +214,9 @@ describe("bindPlanEvents", () => {
     plan.dispatcher.dispatch("selectDowntimes", phase.id);
     expect(plan.host.setSidePanel).toHaveBeenLastCalledWith({ items: [phase.id] });
 
+    plan.dispatcher.dispatch("downtimeCheckpoint", { id: phase.id, checkpoint: true });
+    expect(phase.checkpoint).toBe(true);
+
     plan.dispatcher.dispatch("downtimeRemove", phase.id);
     expect(plan.holders.bossDownTime.getAll()).toHaveLength(0);
     expect(plan.host.setSidePanel).toHaveBeenLastCalledWith(null);

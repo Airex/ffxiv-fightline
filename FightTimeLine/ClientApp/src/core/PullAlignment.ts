@@ -53,6 +53,8 @@ export interface PullAlignment {
   planAnchors: number;
   /** The times of the plan, without their ends, that the pull has no counterpart for. */
   skipped: { from: number; to: number }[];
+  /** The checkpoint of the plan the pull begins at: the first of `skipped` is then the plan before it. */
+  startsAt?: number;
 }
 
 /** Offsets this close are one stretch. */
@@ -99,9 +101,14 @@ function jumpCost(change: number): number {
  * Pairs the anchors as the best chain of casts of one name that goes forward in the plan and in
  * the pull: each pair counts 1, and a change of the offset has to be paid for. So a jump is taken
  * only where enough casts hold it, and the last casts of a wipe do not leap far ahead in the plan
- * for one more match. Of chains as good, the one found first.
+ * for one more match. Of chains as good, the one found first. A pull may begin at the plan's 0:00
+ * or at one of its checkpoints for nothing.
  */
-function pairAnchors(plan: readonly BossAnchor[], pull: readonly BossAnchor[]): { pullAt: number; offset: number }[] {
+function pairAnchors(
+  plan: readonly BossAnchor[],
+  pull: readonly BossAnchor[],
+  checkpoints: readonly number[]
+): { pullAt: number; offset: number }[] {
   const byName = new Map<string, number[]>();
   plan.forEach((cast, i) => {
     const same = byName.get(cast.name);
@@ -126,7 +133,8 @@ function pairAnchors(plan: readonly BossAnchor[], pull: readonly BossAnchor[]): 
   for (let k = 0; k < candidates.length; k++) {
     const own = offset[k];
     const fromZero = own < 0 ? -own : own;
-    let top = 1 - (fromZero > FREE_START_MS ? jumpCost(fromZero) : 0);
+    const free = fromZero <= FREE_START_MS || startCheckpoint(checkpoints, own) !== undefined;
+    let top = 1 - (free ? 0 : jumpCost(fromZero));
     for (let q = 0; q < k; q++) {
       const total = score[q] + 1;
       // no chain gains more by this candidate than the 1 it counts
@@ -150,6 +158,12 @@ function pairAnchors(plan: readonly BossAnchor[], pull: readonly BossAnchor[]): 
     pairs.push({ pullAt: pull[inPull[k]].at, offset: offset[k] });
   }
   return pairs.reverse();
+}
+
+/** The checkpoint a pull with this shift begins at; undefined when its 0:00 is near none of them. */
+function startCheckpoint(checkpoints: readonly number[], shift: number): number | undefined {
+  const begins = startOffsetConst - shift;
+  return checkpoints.find((c) => Math.abs(begins - c) <= FREE_START_MS);
 }
 
 /** The middle value; of an even number, the upper one of the two in the middle. */
@@ -190,9 +204,16 @@ function findRuns(pairs: readonly { pullAt: number; offset: number }[]): Run[] {
   return merged;
 }
 
-/** Finds how the pull runs against the plan, from the boss's casts of each, both by time. */
-export function alignPull(plan: readonly BossAnchor[], pull: readonly BossAnchor[]): PullAlignment {
-  const pairs = pairAnchors(plan, pull);
+/**
+ * Finds how the pull runs against the plan, from the boss's casts of each, both by time.
+ * @param checkpoints the plan's checkpoints: the pull may begin at one, and has then skipped the plan before it
+ */
+export function alignPull(
+  plan: readonly BossAnchor[],
+  pull: readonly BossAnchor[],
+  checkpoints: readonly number[] = []
+): PullAlignment {
+  const pairs = pairAnchors(plan, pull, checkpoints);
   const found = findRuns(pairs);
   const held = found.reduce((sum, run) => sum + run.offsets.length, 0);
   const runs = held >= MIN_HELD_SHARE * Math.min(plan.length, pull.length) ? found : [];
@@ -207,6 +228,13 @@ export function alignPull(plan: readonly BossAnchor[], pull: readonly BossAnchor
     .map((s, i) => ({ from: s.cut - stretches[i].shift, to: s.cut - s.shift }))
     // the pull got further ahead there; where it fell behind, nothing is left out
     .filter((gap) => gap.to > gap.from);
+  // a pull within the free start of the plan's own 0:00 begins there, however early the checkpoint is
+  const first = stretches[0]?.shift;
+  const startsAt =
+    first === undefined || Math.abs(first) <= FREE_START_MS ? undefined : startCheckpoint(checkpoints, first);
+  if (startsAt !== undefined) {
+    skipped.unshift({ from: Number.NEGATIVE_INFINITY, to: startsAt });
+  }
   const reason: NotAlignedReason | undefined = stretches.length
     ? undefined
     : !plan.length
@@ -221,6 +249,7 @@ export function alignPull(plan: readonly BossAnchor[], pull: readonly BossAnchor
     matched: pairs.length,
     planAnchors: plan.length,
     skipped,
+    ...(startsAt !== undefined ? { startsAt } : {}),
   };
 }
 
@@ -228,20 +257,27 @@ export function alignPull(plan: readonly BossAnchor[], pull: readonly BossAnchor
  * The alignment of each pull as last worked out, with the plan's anchors it is for. Kept by the
  * pull's own casts object, weakly: it goes with the pull when its comparison closes.
  */
-const lastAlignments = new WeakMap<BossCasts, { plan: readonly BossAnchor[]; alignment: PullAlignment }>();
+const lastAlignments = new WeakMap<
+  BossCasts,
+  { plan: readonly BossAnchor[]; checkpoints: readonly number[]; alignment: PullAlignment }
+>();
 
 /**
  * How a pull with these casts runs against the plan. Worked out again only when the plan's anchors
- * changed: a comparison is made again after every change of the plan, for every pull of a report.
+ * or checkpoints changed: a comparison is made again after every change of the plan, for every pull of a report.
  */
-export function alignmentOf(plan: readonly BossAnchor[], casts: BossCasts | undefined): PullAlignment {
+export function alignmentOf(
+  plan: readonly BossAnchor[],
+  casts: BossCasts | undefined,
+  checkpoints: readonly number[] = []
+): PullAlignment {
   const last = casts && lastAlignments.get(casts);
-  if (last && sameAnchors(last.plan, plan)) {
+  if (last && sameAnchors(last.plan, plan) && last.checkpoints.join() === checkpoints.join()) {
     return last.alignment;
   }
-  const alignment = alignPull(plan, pullAnchors(casts));
+  const alignment = alignPull(plan, pullAnchors(casts), checkpoints);
   if (casts) {
-    lastAlignments.set(casts, { plan, alignment });
+    lastAlignments.set(casts, { plan, checkpoints, alignment });
   }
   return alignment;
 }
@@ -274,12 +310,16 @@ export function isSkipped(alignment: PullAlignment | undefined, planAt: number):
 /**
  * A time of the plan with the skipped times before it closed up: in the pull, everything planned
  * in one stands at the moment the pull jumped over it. How far a use of the pull is from a planned
- * one is told by these times, so that a use next to a skipped time is not judged by its length.
+ * one is told by these times, so that a use next to a skipped time is not judged by its length. The
+ * plan before a checkpoint the pull begins at has no length to close up: nothing is told across it.
  */
 export function closeSkipped(alignment: PullAlignment | undefined, planAt: number): number {
   let closed = planAt;
   let end = Number.NEGATIVE_INFINITY;
   for (const gap of alignment?.skipped ?? []) {
+    if (gap.from === Number.NEGATIVE_INFINITY) {
+      continue;
+    }
     // two may overlap by the tolerance of a stretch: no time is taken off twice
     closed -= Math.max(0, Math.min(planAt, gap.to) - Math.max(gap.from, end));
     end = Math.max(end, gap.to);

@@ -66,6 +66,16 @@ describe("applyFilters", () => {
     expect(applyFilters(rows, columns, { attack: ["Burst"] })).toEqual([rows[1]]);
   });
 
+  it("keeps a Checkpoint row while a row after it is shown", () => {
+    const checkpoint = { cells: [] as never[], checkpoint: "Checkpoint" };
+    const only = (name: string) => [{ ...columns[0], name: "boss", filterFn: (_: unknown, r: { cells: { items: { text?: string }[] }[] }) => r.cells[0].items[0].text === name }];
+    const text = (name: string) => ({ cells: [{ items: [{ type: "common", text: name, visible: true }] }] }) as never;
+    const rows = [text("Before"), checkpoint, text("After")];
+
+    expect(applyFilters(rows, only("After") as never, { boss: ["x"] })).toEqual([checkpoint, rows[2]]);
+    expect(applyFilters(rows, only("Before") as never, { boss: ["x"] })).toEqual([rows[0]]);
+  });
+
   it("hides the items the filter of their column leaves out", () => {
     const pld = item("p", (data) => data.includes("PLD"));
     const war = item("w", (data) => data.includes("WAR"));

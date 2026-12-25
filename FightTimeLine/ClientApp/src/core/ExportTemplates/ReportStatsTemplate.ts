@@ -14,7 +14,7 @@ import {
 import { Holders } from "../Holders";
 import { AbilityMap, JobMap } from "../Maps";
 import { DeathGroup, deathAttackName, notOnTimeShare, reportStats, signedSeconds, UseStats } from "../ReportStats";
-import { Utils } from "../Utils";
+import { PlanClock, planClock, runningClock } from "../Checkpoints";
 import { BaseColumnTemplate, IColumnTemplate } from "../TableModels";
 import { roleClass } from "./Columns/CheckBoxColumn";
 
@@ -87,7 +87,7 @@ export class ReportStatsTemplate extends TableViewTemplate<ReportStatsUseRow | R
     const t = context.translate || noTranslation;
     if (this.show(context) === "deaths") {
       return [
-        new DeathTimeColumn(),
+        new DeathTimeColumn(planClock(context.presenter)),
         new DeathAttackColumn(t),
         new CountColumn<ReportStatsDeathRow>("deaths", "Deaths", (r) => r.deaths),
         new CountColumn<ReportStatsDeathRow>("pulls", "Pulls", (r) => r.pulls),
@@ -154,8 +154,6 @@ export function deathRows(groups: readonly DeathGroup[]): ReportStatsDeathRow[] 
   return groups.map((g, i) => ({ ...g, id: "death" + i }));
 }
 
-const time = (at: number) => Utils.formatTime(new Date(at));
-
 /** A column of the table: none under it. */
 abstract class StatsColumn extends BaseColumnTemplate {
   override getColumns(): [] {
@@ -206,7 +204,7 @@ class PlanTimeColumn extends StatsColumn implements IColumnTemplate<ReportStatsU
   }
 
   buildCell(_: Holders, row: ReportStatsUseRow): IExportCell {
-    return this.items([{ type: "common", text: time(row.planned), refId: row.id, ignoreShowText: true }], {
+    return this.items([{ type: "common", text: planClock(row.job.presenter).at(row.planned), refId: row.id, ignoreShowText: true }], {
       noTag: true,
       disableUnique: true,
       align: "right",
@@ -256,12 +254,17 @@ class AvgOffsetColumn extends StatsColumn implements IColumnTemplate<ReportStats
 
 /** When the group's deaths happened: the earliest, to the latest when they are apart. */
 class DeathTimeColumn extends StatsColumn implements IColumnTemplate<ReportStatsDeathRow> {
+  constructor(private clock: PlanClock = runningClock) {
+    super();
+  }
+
   buildHeader(): IExportColumn {
     return { text: "Time", name: "time", width: "110px", align: "right" };
   }
 
   buildCell(_: Holders, row: ReportStatsDeathRow): IExportCell {
-    const text = row.spreadMs >= 1000 ? `${time(row.at)}–${time(row.at + row.spreadMs)}` : time(row.at);
+    const from = this.clock.at(row.at);
+    const text = row.spreadMs >= 1000 ? `${from}–${this.clock.at(row.at + row.spreadMs)}` : from;
     return this.items([{ type: "common", text, refId: row.id, ignoreShowText: true }], {
       noTag: true,
       disableUnique: true,

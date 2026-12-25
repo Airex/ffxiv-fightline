@@ -32,6 +32,10 @@ The **Cheat sheet** lists the uses of one player in time order, so each player c
 - Open it from the side panel of a job (**Cheat sheet**, on the plan or in a table), or as any other table: **Menu → Open as Table**, **Menu → Table View**, or the table icon of a plan on the home page. **Player** under **Options** picks whose uses it lists; it starts with the first job of the party.
 - **Menu → Image** saves it as a PNG. The title starts as the player's name and the name of the plan.
 
+## Checkpoints
+
+In a plan with a [checkpoint](#boss-attacks), a table in time order, the cheat sheet included, has a row **Checkpoint** where the fight restarts, also in its picture. The times after it start again at 0:00; **Clock restarts at a checkpoint** under **Options** switches that off. A time you edit in its cell is the time since the pull.
+
 ## Report statistics
 
 The **Report statistics** table opens from the bar of the report statistics (see [Importing from FFLogs](#fflogs)). **Show** under **Options** picks what it lists:

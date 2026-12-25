@@ -4,6 +4,7 @@ import { Subscription } from "rxjs";
 import * as M from "../../core/Models";
 import { AbilityMap } from "../../core/Maps/AbilityMap";
 import { AbilityUsageMap } from "../../core/Maps/AbilityUsageMap";
+import { PlanClock, planClock } from "../../core/Checkpoints";
 import { Utils } from "../../core/Utils";
 import { FFXIVApiService } from "../../services/FFxivApiService";
 import { VisStorageService } from "../../services/VisStorageService";
@@ -61,6 +62,11 @@ export class JobAbilityComponent implements OnDestroy, ISidePanelComponent {
   /** The fight level and the language of the site, for what a stand-in says. */
   get presenter(): Pick<M.IPresenterData, "fightLevel" | "language"> {
     return this.visStorage.presenter;
+  }
+
+  /** The clock the plan's times are shown by. */
+  get clock(): PlanClock {
+    return planClock(this.visStorage.presenter);
   }
 
   get editable(): boolean {

@@ -14,7 +14,8 @@ import {
   defaultAutoPlanSettings,
   sameSettings,
 } from "../../core/Survival/AutoPlanSettings";
-import { startOffsetConst, Utils } from "../../core/Utils";
+import { PlanClock, planClock } from "../../core/Checkpoints";
+import { startOffsetConst } from "../../core/Utils";
 
 /** A player of the plan, for the "Players" list. */
 export interface AutoPlanPlayer {
@@ -64,6 +65,8 @@ export interface AutoPlanDialogData {
   selectedAttackIds: string[];
   /** Seconds from the pull to the last attack: the end of the time range to start with. */
   lastSecond: number;
+  /** The time since the checkpoint before a time typed in the range, shown under it; undefined without one. */
+  sinceCheckpoint?: PlanClock["since"];
   /** What the plan was last auto-planned with; null when it never was. */
   planData: AutoPlanPlanData | null;
   /** The user's own presets. */
@@ -209,7 +212,7 @@ export function outcomeOf(holders: Holders, result: AutoPlanResult, added: numbe
       const attack = holders.bossAttacks.get(u.attackId);
       return {
         attackId: u.attackId,
-        time: attack ? Utils.formatTime(attack.start) : "",
+        time: attack ? planClock(attack.presenter).at(attack.start) : "",
         name: attack?.attack.name || "",
         reason: u.reason,
         lowestPercent: u.lowestPercent,

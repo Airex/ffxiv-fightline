@@ -257,7 +257,7 @@ export class PlanRestorer {
         continue;
       }
       const id = typeof d.id === "string" && d.id ? d.id : idgen.getNextId(M.EntryType.BossDownTime);
-      state.downtimes.set(id, { start, end, color: text(d.color), comment: text(d.comment) });
+      state.downtimes.set(id, { start, end, color: text(d.color), comment: text(d.comment), checkpoint: d.checkpoint === true });
     }
 
     // ---- the plan's settings

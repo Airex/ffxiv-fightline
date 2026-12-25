@@ -1,3 +1,4 @@
+import { checkpointsOf } from "../Checkpoints";
 import * as M from "../Models";
 import { showsLethalAttacks } from "../Survival/Lethal";
 import { DerivedRows } from "./DerivedRows";
@@ -12,6 +13,10 @@ import { SurvivalOverlays } from "./SurvivalOverlays";
 export class ViewApplier {
   /** The view as it was last drawn, to redraw only what changed since. */
   private viewCopy: M.IView;
+  /** The checkpoints the plan was last drawn with. */
+  private drawnCheckpoints: readonly number[] = [];
+  /** The plan being loaded had a checkpoint at some point: its uses may be drawn with one it no longer has. */
+  private checkpointsStale = false;
 
   constructor(
     private readonly ctx: PlanContext,
@@ -115,11 +120,52 @@ export class ViewApplier {
     if (changed("versionDiff")) {
       this.overlays.drawVersionMarks(!!view.versionDiff);
     }
+    // with `force` too only for a plan that has a checkpoint: the clock changes nothing in any other
+    if (!(force && this.redrawCheckpoints()) && changed("checkpointClock") && this.drawnCheckpoints.length) {
+      this.redrawTimes();
+    }
     if (force || showsLethalAttacks(presenter.view) !== showsLethalAttacks(this.viewCopy)) {
       this.overlays.markLethalAttacks(showsLethalAttacks(view));
     }
 
     this.viewCopy = Object.assign({}, presenter.view);
+  }
+
+  /**
+   * Draws again what the checkpoints decide, when they are not those the plan was drawn with: how
+   * far each use reaches, when abilities are available, the damage buffs, and every time shown.
+   * @returns whether they had changed
+   */
+  redrawCheckpoints(): boolean {
+    const { presenter, holders } = this.ctx;
+    const now = checkpointsOf(holders);
+    if (!this.checkpointsStale && now.join() === this.drawnCheckpoints.join()) {
+      return false;
+    }
+    this.checkpointsStale = false;
+    this.drawnCheckpoints = now;
+    this.overlays.drawCheckpoints();
+    this.redrawTimes();
+    this.derived.showAvailability(!!presenter.view?.showAbilityAvailablity);
+    this.derived.updateBuffHeatmap(!!presenter.view?.buffmap, null);
+    return true;
+  }
+
+  /** A phase changed while the plan is loaded: it is drawn once at the end. */
+  noteCheckpoints(): void {
+    this.checkpointsStale ||= checkpointsOf(this.ctx.holders).length > 0;
+  }
+
+  /** Writes the times the items have in their tooltips again, by the clock as it is now. */
+  private redrawTimes(): void {
+    const { presenter, holders } = this.ctx;
+    holders.itemUsages.refresh();
+    holders.stances.refresh();
+    holders.bossAttacks.redraw();
+    this.overlays.drawPullMarks(!!presenter.view?.pullComparison);
+    this.overlays.drawReportStatsMarks(!!presenter.view?.reportStats);
+    this.overlays.drawVersionMarks(!!presenter.view?.versionDiff);
+    this.overlays.drawMitigationCurve(!!presenter.view?.mitigationCurve);
   }
 
   refreshCompactView(): void {

@@ -1,6 +1,7 @@
 import { CatalogSource, withCatalogs } from "../../core/AttackCatalogs";
 import { KnownAttack, knownAttacks, placeKnown, suggestAttacks } from "../../core/AttackLibrary";
 import { AttackSequence, KnownSequence, suggestSequences } from "../../core/AttackSequences";
+import type { PlanClock } from "../../core/Checkpoints";
 import { AttackHit, tagsForHit } from "../../core/HitPattern";
 import { DamageType, IBossAbility } from "../../core/Models";
 import { HitPlayerOption, parseTime } from "../bossAttackDialog/bossAttack.model";
@@ -21,6 +22,8 @@ export interface QuickAttackData {
   catalogs?: Promise<readonly CatalogSource[]>;
   /** The plan's sequences of attacks: the box offers them after the attacks. */
   sequences?: readonly AttackSequence[];
+  /** The time since the checkpoint before the typed one, shown beside it; undefined without one. */
+  sinceCheckpoint?: PlanClock["since"];
 }
 
 /**

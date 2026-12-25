@@ -14,6 +14,10 @@
       [nzStatus]="submitted && problem === 'nameRequired' ? 'error' : ''" />
   </div>
 
+  @if (sinceCheckpoint; as since) {
+    <p class="qa-hint">{{ "checkpoint.since" | translate: { time: since } }}</p>
+  }
+
   @if (submitted && problem) {
     <p class="qa-error" role="alert">{{ "dialog.bossAttack.error." + problem | translate }}</p>
   }

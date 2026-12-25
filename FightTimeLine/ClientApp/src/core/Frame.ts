@@ -20,7 +20,8 @@ const forShieldCheckFilter =
 function shieldBreakOnFirstAbilityAt(
   holders: Holders,
   usageMap: AbilityUsageMap,
-  frames: StatusPart[]
+  frames: StatusPart[],
+  resetAt: number | undefined
 ): number | undefined {
   const shieldParts = frames.filter(isShield);
 
@@ -31,6 +32,7 @@ function shieldBreakOnFirstAbilityAt(
     .map((it) => {
       return holders.bossAttacks
         .filter(forShieldCheckFilter(usageMap, it))
+        .filter((ba) => resetAt === undefined || ba.startAsNumber < resetAt)
         .sort((a, b) => a.startAsNumber - b.startAsNumber)[0];
     })
     .sort((a, b) => a.startAsNumber - b.startAsNumber)[0];
@@ -62,17 +64,24 @@ export function visibleFrameTemplate(
   const usageMap = holders.itemUsages.get(item.id as string);
   const ability = usageMap.ability.ability;
 
-  const offset = calculateOffset(ability) || 0;
-  const offsetPercentage = (offset / ability.cooldown) * 100;
+  // a checkpoint cuts the bar: what is drawn in it is as long as before, up to there
+  const resetAt = usageMap.resetAt;
+  const left = resetAt === undefined ? Infinity : (resetAt - usageMap.startAsNumber) / 1000;
+  const total = Math.min(ability.cooldown, left);
+
+  const offset = Math.min(calculateOffset(ability) || 0, left);
+  const offsetPercentage = (offset / total) * 100;
 
   const hasNote = usageMap.hasNote;
 
-  let frames = buildEffects(holders, usageMap, offset);
+  let frames = buildEffects(holders, usageMap, offset).map((f) =>
+    f.start + f.length > left ? { ...f, length: left - f.start } : f
+  );
 
-  let shieldBreakAt = shieldBreakOnFirstAbilityAt(holders, usageMap, frames);
+  let shieldBreakAt = shieldBreakOnFirstAbilityAt(holders, usageMap, frames, resetAt);
 
   let framesData = splitIntoPartAndColorize(
-    ability.cooldown,
+    total,
     frames,
     shieldBreakAt,
     colorSettings,

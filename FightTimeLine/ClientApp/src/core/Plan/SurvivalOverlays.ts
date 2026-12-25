@@ -1,6 +1,9 @@
+import { marker } from "@biesbjerg/ngx-translate-extract-marker";
+import { checkpointsOf, clockCheckpoints, clockWith, planClock } from "../Checkpoints";
 import { MitigationsResult } from "../Defensives/types";
 import { noTranslation, Translate } from "../ExportModels";
-import { diffPlans, VersionDiff, versionMarkItems } from "../PlanVersionDiff";
+import { checkpointItems } from "./checkpointItems";
+import { diffPlans, planCheckpoints, VersionDiff, versionMarkItems } from "../PlanVersionDiff";
 import { IPlanVersion } from "../PlanVersions";
 import { comparePull, PullComparison, PullData, pullMarkItems } from "../PullComparison";
 import { PullSummary, ReportStats, reportStats, reportStatsMarkItems } from "../ReportStats";
@@ -91,13 +94,22 @@ export class SurvivalOverlays {
     this.drawPullMarks(!!this.ctx.presenter.view?.pullComparison);
   }
 
+  /** A line through every row at each checkpoint, and its label on the boss's rows. */
+  drawCheckpoints(): void {
+    const { holders } = this.ctx;
+    const checkpoints = checkpointsOf(holders);
+    const label = this.translateText(marker("checkpoint.label"));
+    holders.checkpointMarks.set(checkpointItems(checkpoints));
+    holders.checkpointBossMarks.set(checkpointItems(checkpoints, label));
+  }
+
   drawPullMarks(on: boolean): void {
     const c = this.pullComparison;
     if (!on || !c || !this.pullResult) {
       this.ctx.holders.pullMarks.clear();
       return;
     }
-    this.ctx.holders.pullMarks.set(pullMarkItems(this.ctx.holders, this.pullResult, c.translate));
+    this.ctx.holders.pullMarks.set(pullMarkItems(this.ctx.holders, this.pullResult, c.translate, planClock(this.ctx.presenter)));
   }
 
   /** The pulls of the report statistics, or none; draws their marks with View → Report statistics. */
@@ -125,7 +137,7 @@ export class SurvivalOverlays {
       this.ctx.holders.deathMarks.clear();
       return;
     }
-    const marks = reportStatsMarkItems(this.ctx.holders, this.reportStatsResult, s.translate);
+    const marks = reportStatsMarkItems(this.ctx.holders, this.reportStatsResult, s.translate, planClock(this.ctx.presenter));
     this.ctx.holders.reportStatsMarks.set(marks.uses);
     this.ctx.holders.deathMarks.set(marks.deaths);
   }
@@ -156,7 +168,9 @@ export class SurvivalOverlays {
       holders.versionAttackMarks.clear();
       return;
     }
-    const marks = versionMarkItems(holders, this.versionDiffResult, v.version.name, v.translate);
+    // a time of the version is told by the version's own checkpoints
+    const clock = clockWith(clockCheckpoints(this.ctx.presenter, planCheckpoints(v.data)));
+    const marks = versionMarkItems(holders, this.versionDiffResult, v.version.name, v.translate, clock);
     holders.versionMarks.set(marks.uses);
     holders.versionAttackMarks.set(marks.attacks);
   }
@@ -193,7 +207,7 @@ export class SurvivalOverlays {
       return;
     }
     const curve = mitigationCurve(holders);
-    const item = mitigationCurveItem(curve, this.translateText);
+    const item = mitigationCurveItem(curve, this.translateText, planClock(this.ctx.presenter));
     holders.mitigationCurve.set(item, mitigationCurveLabel(curveScale(curve.steps), this.translateText));
   }
 

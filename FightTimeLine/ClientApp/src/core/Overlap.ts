@@ -1,5 +1,13 @@
+import { checkpointsOf, resetsOf, samePart } from "./Checkpoints";
 import { AbilityUsageMap } from "./Maps";
 import { IOverlapCheckContext, IOverlapStrategy } from "./Models";
+
+/** Whether the use blocks the time checked: it does not when a checkpoint between the two gives the recast back. */
+const overlaps = (context: IOverlapCheckContext) => {
+    const resets = resetsOf(checkpointsOf(context.holders), context.ability);
+    return (x: AbilityUsageMap): boolean =>
+        x.start < context.end && x.end > context.start && samePart(resets, x.start, context.start);
+};
 
 export class BaseOverlapStrategy implements IOverlapStrategy {
     getDependencies(): string[] {
@@ -14,10 +22,7 @@ export class BaseOverlapStrategy implements IOverlapStrategy {
         const result = context.holders.itemUsages
             .getByAbility(context.jobAbilityId)
             .filter(x => !context.selectionRegistry || context.selectionRegistry.indexOf(x.id) === -1)
-            .some((x: AbilityUsageMap) => {
-                const timeCheck = x.start < context.end && x.end > context.start;
-                return timeCheck;
-            });
+            .some(overlaps(context));
         return result;
     }
 }
@@ -42,11 +47,7 @@ export class SharedOverlapStrategy implements IOverlapStrategy {
 
         const checkResult = [...items, ...sharedItems]
             .filter(x => !context.selectionRegistry || context.selectionRegistry.indexOf(x.id) === -1)
-            .some(x => {
-                const timeCheck = x.start < context.end && x.end > context.start;
-                const result = timeCheck;
-                return result;
-            });
+            .some(overlaps(context));
         return checkResult;
     }
 }

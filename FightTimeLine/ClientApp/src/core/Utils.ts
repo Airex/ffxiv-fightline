@@ -18,17 +18,21 @@ const descriptionFilter = new FilterXSS({
  * The text under a tick of the time axis, from the time since the pull in milliseconds.
  * A whole minute reads "1:00" and the seconds between read "10", "20"…, so the minutes
  * need no second row of labels. Undefined for a scale the plan never zooms to.
+ *
+ * After a checkpoint the ticks need not be at whole minutes of the clock that restarted there:
+ * with the `step` between two ticks, the first one of each minute reads "1:07".
  */
-export function axisLabel(diff: number, scale: string): string | undefined {
+export function axisLabel(diff: number, scale: string, step = 1): string | undefined {
   const sign = diff < 0 ? "-" : "";
   const total = Math.round(Math.abs(diff) / 1000);
   const minutes = Math.floor(total / 60);
   const seconds = total % 60;
+  const whole = `${sign}${minutes}:${String(seconds).padStart(2, "0")}`;
   switch (scale) {
     case "second":
-      return seconds === 0 ? `${sign}${minutes}:00` : `${sign}${seconds}`;
+      return seconds < step ? whole : `${sign}${seconds}`;
     case "minute":
-      return `${sign}${minutes}:00`;
+      return whole;
     default:
       return undefined;
   }
@@ -143,10 +147,15 @@ export class Utils {
     return group;
   }
 
-  static format() {
+  /** The labels of the time axis. `partStart` gives where the clock started that a time is told by: the pull, or a checkpoint. */
+  static format(partStart: (at: number) => number = () => startOffsetConst) {
     return {
-      minorLabels: (date: Date, scale: string, step: number) =>
-        axisLabel((date.valueOf() as number) - startOffsetConst, scale) ?? String(date),
+      minorLabels: (date: Date, scale: string, step: number) => {
+        const at = date.valueOf() as number;
+        const start = partStart(at);
+        // from the pull on the ticks are at whole minutes: only those are written with their minute
+        return axisLabel(at - start, scale, start === startOffsetConst ? 1 : step) ?? String(date);
+      },
       majorLabels: (date: Date, scale: string, step: number) => {
         const diff =
           (date.valueOf() as number) - (startOffsetConst);

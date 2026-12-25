@@ -1,5 +1,6 @@
 import { Component, Inject, OnDestroy, ChangeDetectionStrategy } from "@angular/core";
 import { Subscription } from "rxjs";
+import { PlanClock, planClock } from "../../core/Checkpoints";
 import { Holders } from "../../core/Holders";
 import { Warning } from "../../core/Defensives/types";
 import { VisStorageService } from "../../services/VisStorageService";
@@ -61,7 +62,7 @@ export class WarningsComponent implements OnDestroy, ISidePanelComponent {
   private sub: Subscription;
 
   constructor(
-    visStorage: VisStorageService,
+    private visStorage: VisStorageService,
     @Inject("DispatcherPayloads")
     private dispatcher: DispatcherService<DispatcherPayloads>,
     @Inject(SIDEPANEL_DATA) public data: SidepanelParams,
@@ -155,6 +156,11 @@ export class WarningsComponent implements OnDestroy, ISidePanelComponent {
     this.warnings = this.all.filter(w => matchesFilter(w, this.filter));
   }
 
+  /** The clock the plan's times are shown by. */
+  private get clock(): PlanClock {
+    return planClock(this.visStorage.presenter);
+  }
+
   private hardestRow(): Hardest | undefined {
     const h = this.health?.hardest;
     const attack = h ? this.holders.bossAttacks.get(h.attackId) : undefined;
@@ -165,7 +171,7 @@ export class WarningsComponent implements OnDestroy, ISidePanelComponent {
     return {
       attackId: h.attackId,
       attack: attack.attack.name,
-      time: attack.offset,
+      time: this.clock.offset(attack.offset),
       player: h.name,
       icon: h.icon,
       percent: death ? Math.round(-h.share * 100).toFixed(0) : hpLeftPercent(h.share, 1),
@@ -176,11 +182,11 @@ export class WarningsComponent implements OnDestroy, ISidePanelComponent {
   private row(w: Warning): Row {
     const attack = w.source ? this.holders.bossAttacks.get(w.source) : undefined;
     if (attack) {
-      return { ...w, what: "attack", at: attack.startAsNumber, time: attack.offset, name: attack.attack.name };
+      return { ...w, what: "attack", at: attack.startAsNumber, time: this.clock.offset(attack.offset), name: attack.attack.name };
     }
     const use = w.source ? this.holders.itemUsages.get(w.source) : undefined;
     if (use) {
-      return { ...w, what: "ability", at: use.startAsNumber, time: use.offset, name: use.ability.translated };
+      return { ...w, what: "ability", at: use.startAsNumber, time: this.clock.offset(use.offset), name: use.ability.translated };
     }
     return { ...w, what: undefined, at: Number.MAX_SAFE_INTEGER };
   }

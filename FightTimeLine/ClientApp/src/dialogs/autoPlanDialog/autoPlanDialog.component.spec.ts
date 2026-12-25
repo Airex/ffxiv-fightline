@@ -1,5 +1,7 @@
 import { ChangeDetectorRef } from "@angular/core";
 import { NzModalRef } from "ng-zorro-antd/modal";
+import { clockWith } from "../../core/Checkpoints";
+import { startOffsetConst } from "../../core/Utils";
 import { AutoPlanRun, defaultAutoPlanSettings } from "../../core/Survival/AutoPlanSettings";
 import { AutoPlanDialogData, AutoPlanOutcome } from "./autoPlan.model";
 import { AutoPlanDialogComponent } from "./autoPlanDialog.component";
@@ -44,6 +46,16 @@ describe("AutoPlanDialogComponent", () => {
     undo = jest.fn();
     savePresets = jest.fn();
     jest.spyOn(console, "error").mockImplementation(() => undefined);
+  });
+
+  it("says the time since the checkpoint for the ends of the range after one", () => {
+    const dialog = open({ sinceCheckpoint: clockWith([startOffsetConst + 360_000]).since });
+    dialog.rangeFrom = "6:20";
+    expect(dialog.rangeSince).toEqual([{ typed: "6:20", time: "00:20" }, { typed: "10:00", time: "04:00" }]);
+    dialog.rangeFrom = "1:00";
+    dialog.rangeTo = "x";
+    expect(dialog.rangeSince).toEqual([]);
+    expect(open().rangeSince).toEqual([]);
   });
 
   it("opens on Average for a plan never auto-planned, the whole fight, and plans with it", async () => {

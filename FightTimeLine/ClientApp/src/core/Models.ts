@@ -302,6 +302,8 @@ export interface IAbility {
   translation?: Translation;
   potency?: number;
   cantUseOnSelf?: boolean;
+  /** Its recast and status run on across a checkpoint, where everything else is reset: Medicine only. */
+  keepsRecastAtCheckpoint?: boolean;
 }
 
 /** What a stand-in of a role slot stands for (Jobs/FFXIV/slots.ts). */
@@ -683,6 +685,11 @@ export interface IView {
    * table has a switch of its own for its strip.
    */
   attackChips: boolean;
+  /**
+   * After a checkpoint times are shown as the time since it, as the game's own clock runs. Draws
+   * nothing else in a plan without one. A table has a switch of its own for its times.
+   */
+  checkpointClock: boolean;
 }
 
 /** What the dot before a boss attack's name shows: its damage type, its hit pattern, or nothing. */
@@ -709,6 +716,7 @@ export const defaultView: () => IView = () => ({
   versionDiff: false,
   mitigationCurve: false,
   attackChips: false,
+  checkpointClock: true,
 });
 
 export interface ITools {
@@ -743,6 +751,8 @@ export interface IPresenterData {
   filter: IFilter;
   fightLevel: number;
   view: IView;
+  /** The checkpoints of the plan as it is now (core/Checkpoints), for what is drawn and shown of it. */
+  checkpoints?(): readonly number[];
   jobFilter(jobId: string): JobPreset;
 
   addPreset(id: string, preset: IPresetTemplate);
