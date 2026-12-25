@@ -1,0 +1,28 @@
+<form class="reason" (ngSubmit)="send()">
+  <header>
+    <h3 class="title">{{ data.titleKey | translate }}</h3>
+    <p class="subject">{{ data.subject }}</p>
+  </header>
+
+  <div class="field">
+    <label class="label" for="reason-text">{{ data.labelKey | translate }}</label>
+    <textarea #reasonInput nz-input id="reason-text" name="reason" rows="5" required [maxlength]="data.maxLength"
+      [(ngModel)]="reason" [disabled]="sending" aria-describedby="reason-note"></textarea>
+    <p class="note line">
+      <span id="reason-note">{{ data.noteKey | translate }}</span>
+      <span class="count">{{ reason.length }} / {{ data.maxLength }}</span>
+    </p>
+  </div>
+
+  @if (failure) {
+    <nz-alert nzType="error" nzShowIcon role="alert" [nzMessage]="failure | translate"></nz-alert>
+  }
+
+  <div *nzModalFooter>
+    <button nz-button type="button" [disabled]="sending" (click)="cancel()">{{ "dialog.cancel" | translate }}</button>
+    <button nz-button nzType="primary" type="button" class="reason-send" [nzDanger]="!!data.danger" [disabled]="!canSend"
+      [nzLoading]="sending" (click)="send()">
+      {{ data.okKey | translate }}
+    </button>
+  </div>
+</form>

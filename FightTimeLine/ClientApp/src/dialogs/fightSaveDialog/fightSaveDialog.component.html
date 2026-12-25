@@ -9,7 +9,7 @@
             {{ "dialog.fightSave.savedAs" | translate: { name: data.fight.name } }}
           }
           @case ("other") {
-            {{ "dialog.fightSave.ownedBy" | translate: { user: data.fight.userName } }}
+            {{ (data.published ? "dialog.fightSave.publishedBy" : "dialog.fightSave.ownedBy") | translate: { user: data.fight.userName } }}
           }
           @default {
             {{ "dialog.fightSave.notSaved" | translate }}
@@ -52,7 +52,7 @@
   } @else if (mode === "other") {
     <p class="note-line">
       <i nz-icon nzType="copy" aria-hidden="true"></i>
-      <span>{{ "dialog.fightSave.copyNote" | translate }}</span>
+      <span>{{ (data.published ? "dialog.fightSave.publishedNote" : "dialog.fightSave.copyNote") | translate }}</span>
     </p>
   }
 

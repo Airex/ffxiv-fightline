@@ -12,6 +12,8 @@ export interface IFightSaveDialogData {
   current: () => Promise<IFight | null>;
   /** The user signed in: a fight of another user can only be saved as a copy. */
   user?: string;
+  /** The fight is a published copy: it can only be saved as a plan of its own, by its owner too. */
+  published?: boolean;
 }
 
 /**

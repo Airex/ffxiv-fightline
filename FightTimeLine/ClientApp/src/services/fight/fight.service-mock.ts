@@ -15,6 +15,8 @@ import { IFightService } from "./fight.service-interface";
 import { v4 } from "uuid";
 import { IPlanVersion, IPlanVersionData } from "../../core/PlanVersions";
 import { INewPlanInvite, IPlanAccess, IPlanEditor, IPlanInvite } from "../../core/PlanAccess";
+import type { GalleryFight, GalleryPage, GalleryQuery, PublishedPlan, PublishRequest } from "../../core/Gallery";
+import { GalleryMock } from "./fight.gallery-mock";
 
 /** Where the mock keeps the catalogs made on this device. */
 const CATALOGS_KEY = "catalogs_mock";
@@ -38,6 +40,8 @@ export class FightsMockService implements IFightService {
   private lastCommandId = 1000;
   // who can change each plan: kept until the page is loaded again
   private readonly accesses = new Map<string, MockAccess>();
+  // the published plans: some of others, and those published on this page
+  private readonly gallery = new GalleryMock(MOCK_USER);
 
   newFight(fraction: string = ""): Observable<IFight> {
     return of({
@@ -332,6 +336,10 @@ export class FightsMockService implements IFightService {
   }
 
   getFight(id: string): Observable<IFight> {
+    const published = id ? this.gallery.fight(id) : null;
+    if (published) {
+      return of(published);
+    }
     // a plan opened by an id is a saved one of the mock user; "dummy" plans come without an id
     return of({
       id,
@@ -617,5 +625,47 @@ export class FightsMockService implements IFightService {
     return this.liveInvites(fight).some((i) => i.token === token)
       ? this.getAccess(fight)
       : FightsMockService.refuse(404, "inviteInvalid");
+  }
+
+  // ---- published plans
+
+  getPublishedPlans(query: GalleryQuery, page: number): Observable<GalleryPage> {
+    return this.gallery.list(query, page);
+  }
+
+  getPublishedFights(): Observable<GalleryFight[]> {
+    return this.gallery.fights();
+  }
+
+  getPublishedPlan(id: string): Observable<PublishedPlan> {
+    return this.gallery.plan(id);
+  }
+
+  getPublishedFrom(fight: string): Observable<PublishedPlan | null> {
+    return this.gallery.from(fight);
+  }
+
+  publishPlan(request: PublishRequest): Observable<PublishedPlan> {
+    return this.gallery.publish(request);
+  }
+
+  unpublishPlan(id: string, reason?: string): Observable<void> {
+    return this.gallery.unpublish(id, reason);
+  }
+
+  likePlan(id: string, on: boolean): Observable<{ likes: number; liked: boolean }> {
+    return this.gallery.like(id, on);
+  }
+
+  bookmarkPlan(id: string, on: boolean): Observable<{ bookmarked: boolean }> {
+    return this.gallery.bookmark(id, on);
+  }
+
+  seenPlan(id: string): Observable<void> {
+    return this.gallery.seen(id);
+  }
+
+  sendComplaint(id: string, _reason: string): Observable<void> {
+    return this.gallery.complain(id);
   }
 }

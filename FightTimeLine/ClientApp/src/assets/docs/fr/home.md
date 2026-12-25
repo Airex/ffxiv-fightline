@@ -11,6 +11,7 @@ La page d'accueil vous permet de commencer un plan ou d'en reprendre un. Cliquez
 | **Importer depuis FFLogs** | Ouvre la fenêtre d'import, où vous choisissez un rapport et un combat. Voir [Importer depuis FFLogs](#fflogs). |
 | **Modèles de boss** | Démarre un plan à partir d'une frise de boss préparée. Voir [Modèles de boss](#templates). |
 | **Ouvrir un plan enregistré** | Liste les plans enregistrés sur votre compte, et ceux d'autres personnes dont vous êtes éditeur. Vous devez être connecté. |
+| **Plans publiés** | Ouvre les plans publiés par d'autres joueurs, par combat et par jobs. Voir [Enregistrer, partager et coopérer](#save-share). |
 
 ## Planificateur de rotation
 
@@ -47,4 +48,5 @@ Vous pouvez aussi coller un lien FFLogs **n'importe où sur la page**, ou le fai
 | `R` | Planificateur de rotation |
 | `T` | Modèles de boss |
 | `O` | Ouvrir un plan enregistré |
+| `P` | Plans publiés |
 | `?` | Cette aide |

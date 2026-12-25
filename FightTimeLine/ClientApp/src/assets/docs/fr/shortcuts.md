@@ -62,5 +62,6 @@ Dans le menu et dans **Outils**, **↑** et **↓** passent d'une commande à l'
 | `I` | Importer depuis FFLogs |
 | `T` | Modèles de boss |
 | `O` | Ouvrir un plan enregistré |
+| `P` | Plans publiés |
 | `?` | Aide |
 | **Ctrl+V** | Coller un lien FFLogs pour l'importer |

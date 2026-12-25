@@ -51,6 +51,16 @@ describe("MenuComponent", () => {
     expect(item(component, "copyLink").hintKey).toBe("fightline.toolbar.menu.hint.copyLinkEditorsOnly");
   });
 
+  it("offers nothing to publish on a published copy", () => {
+    const component = create();
+    component.onOpenChange(true);
+    expect(item(component, "publish")).toBeDefined();
+
+    component.published = true;
+    component.onOpenChange(true);
+    expect(item(component, "publish")).toBeUndefined();
+  });
+
   it("does not ask the page for a command that cannot be used now", () => {
     const component = create();
     component.table = "defence";

@@ -76,6 +76,7 @@ describe("Ctrl+Z and Ctrl+Y on the timeline page", () => {
   const setUp = () => {
     const visStorage = new VisStorageService(new LocalStorageService());
     const notification = { info: jest.fn() };
+    const notices = { warning: jest.fn(() => ({ messageId: "n1" })), remove: jest.fn() };
     const page = new FightLineComponent(
       {} as any, // recent
       {} as any, // fightService
@@ -93,7 +94,8 @@ describe("Ctrl+Z and Ctrl+Y on the timeline page", () => {
       {} as any, // fightHubService
       {} as any, // sync
       { instant: (key: string) => key } as any,
-      {} as any // palette
+      {} as any, // palette
+      notices as any
     );
     const refresh = { planArea: jest.fn(), sidepanel: jest.fn() };
     page.planArea = { refresh: refresh.planArea } as any;
@@ -103,7 +105,7 @@ describe("Ctrl+Z and Ctrl+Y on the timeline page", () => {
     page.fightLineController.party.addJob("pld", "PLD");
     page.fightLineController.party.addJob("war", "WAR");
     const jobs = () => visStorage.holders.jobs.getAll().map((job) => job.id).sort();
-    return { page, notification, refresh, jobs };
+    return { page, notification, notices, refresh, jobs };
   };
 
   beforeEach(() => localStorage.setItem("lang", "en"));
@@ -122,6 +124,24 @@ describe("Ctrl+Z and Ctrl+Y on the timeline page", () => {
     expect([refresh.planArea.mock.calls.length, refresh.sidepanel.mock.calls.length]).toEqual([2, 2]);
   });
 
+  // what is done on a page without a plan is kept nowhere
+  it("do nothing on a link without a plan, which says so until the notice is closed or the page is saved as a plan", () => {
+    const { page, notices, jobs } = setUp();
+    page["showNotFound"]();
+
+    expect(notices.warning.mock.calls).toEqual([["fightline.notFound", "", { nzDuration: 0 }]]);
+    expect([page.planAccess.viewOnly, page.canChange]).toEqual([true, false]);
+    page.onAction({ name: "undo", source: "user" });
+    page.addJob("WHM");
+    expect(jobs()).toEqual(["pld", "war"]);
+    expect(notices.remove).not.toHaveBeenCalled();
+
+    jest.spyOn(page.planAccess, "read").mockResolvedValue(undefined);
+    page.planAccess.saved({ id: "f1", name: "Plan", userName: "Alice", isDraft: false } as IFight);
+    expect(notices.remove).toHaveBeenCalledWith("n1");
+    expect(page.canChange).toBe(true);
+  });
+
   it("do nothing on a view-only plan, and no notice is shown for them", () => {
     const { page, notification, refresh, jobs } = setUp();
     // one step to undo and one to redo, so that either key would change something
@@ -136,5 +156,59 @@ describe("Ctrl+Z and Ctrl+Y on the timeline page", () => {
     expect(jobs()).toEqual(["pld"]);
     expect(refresh.planArea).not.toHaveBeenCalled();
     expect(notification.info).not.toHaveBeenCalled();
+  });
+});
+
+describe("the timeline page on a published copy", () => {
+  /** The page's own getters and methods over what they read. */
+  const page = (published: boolean) => {
+    const confirm = jest.fn(() => Promise.resolve(true));
+    return Object.assign(Object.create(FightLineComponent.prototype), {
+      fightId: "p1",
+      fightLineController: {
+        data: { fight: { id: "p1", userName: "Alice", ...(published ? { published: { id: "p1" } } : {}) } },
+        fromPrivateReport: true,
+      },
+      planAccess: { published, editorsOnly: true, viewOnly: published },
+      authenticationService: { authenticated: true, username: "Alice" },
+      sync: { session: null },
+      dialogService: { openSaveFight: jest.fn(() => new Promise(() => undefined)), openPublish: jest.fn(), confirm },
+      notification: { info: jest.fn(), warn: jest.fn() },
+      translate: { instant: (key: string) => key },
+      fightService: {},
+    });
+  };
+
+  afterEach(() => localStorage.clear());
+
+  it("has the copy for the bar, which a plan has not", () => {
+    expect(page(true).published).toEqual({ id: "p1" });
+    expect(page(false).published).toBeUndefined();
+  });
+
+  // a save over it would go to the server as a change of the copy
+  it("saves it only as a copy, for its owner too", () => {
+    for (const published of [true, false]) {
+      const p = page(published);
+      p.onMenu({ id: "save" });
+      expect(p.dialogService.openSaveFight).toHaveBeenCalledWith(expect.any(Function), expect.any(Function), "Alice", published);
+    }
+  });
+
+  it("copies its link without asking: everyone can open it already", () => {
+    const copy = page(true);
+    copy.onMenu({ id: "copyLink" });
+    expect(copy.dialogService.confirm).not.toHaveBeenCalled();
+
+    const plan = page(false);
+    plan.onMenu({ id: "copyLink" });
+    expect(plan.dialogService.confirm).toHaveBeenCalled();
+  });
+
+  it("opens Published plans in a tab of its own", () => {
+    const open = jest.spyOn(window, "open").mockReturnValue(null);
+    page(false).onMenu({ id: "gallery" });
+    expect(open).toHaveBeenCalledWith("/gallery", "_blank");
+    open.mockRestore();
   });
 });

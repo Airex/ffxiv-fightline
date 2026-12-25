@@ -6,6 +6,7 @@ import { IAttackCatalog, IAttackCatalogSummary } from "../../core/AttackCatalogs
 import { ISyncPage, ISyncReceipt } from "../../core/Collab/FightSyncSession";
 import { IPlanVersion, IPlanVersionData } from "../../core/PlanVersions";
 import { INewPlanInvite, IPlanAccess, IPlanEditor, IPlanInvite } from "../../core/PlanAccess";
+import { GalleryFight, GalleryPage, GalleryQuery, PublishedPlan, PublishRequest } from "../../core/Gallery";
 import { IFightService } from "./fight.service-interface";
 import * as Gameserviceprovider from "../game.service-provider";
 import * as Gameserviceinterface from "../game.service-interface";
@@ -259,6 +260,96 @@ export class FightsService implements IFightService {
       {
         headers: this.headers
       });
+  }
+
+  getPublishedPlans(query: GalleryQuery, page: number): Observable<GalleryPage> {
+    return this.httpClient.get<GalleryPage>(
+      this.basePath + `api/gallery/list/${encodeURIComponent(this.gameService.name)}`,
+      {
+        headers: this.headers,
+        params: {
+          list: query.list,
+          ...(query.fight ? { fight: String(query.fight) } : {}),
+          ...(query.with.length ? { with: query.with.join(",") } : {}),
+          ...(query.without.length ? { without: query.without.join(",") } : {}),
+          ...(query.q ? { q: query.q } : {}),
+          sort: query.sort,
+          page: String(page)
+        }
+      });
+  }
+
+  getPublishedFights(): Observable<GalleryFight[]> {
+    return this.httpClient.get<GalleryFight[]>(
+      this.basePath + `api/gallery/fights/${encodeURIComponent(this.gameService.name)}`,
+      {
+        headers: this.headers
+      });
+  }
+
+  getPublishedPlan(id: string): Observable<PublishedPlan> {
+    return this.httpClient.get<PublishedPlan>(this.publishedPath(id),
+      {
+        headers: this.headers
+      });
+  }
+
+  getPublishedFrom(fight: string): Observable<PublishedPlan | null> {
+    return this.httpClient.get<PublishedPlan | null>(this.basePath + `api/gallery/source/${encodeURIComponent(fight)}`,
+      {
+        headers: this.headers
+      });
+  }
+
+  publishPlan(request: PublishRequest): Observable<PublishedPlan> {
+    return this.httpClient.post<PublishedPlan>(this.basePath + "api/gallery/publish", request,
+      {
+        headers: this.headers
+      });
+  }
+
+  unpublishPlan(id: string, reason?: string): Observable<void> {
+    return this.httpClient.post<void>(this.publishedPath(id) + "/unpublish",
+      reason ? { reason } : {},
+      {
+        headers: this.headers
+      });
+  }
+
+  likePlan(id: string, on: boolean): Observable<{ likes: number; liked: boolean }> {
+    return this.httpClient.post<{ likes: number; liked: boolean }>(this.publishedPath(id) + "/like",
+      { on },
+      {
+        headers: this.headers
+      });
+  }
+
+  bookmarkPlan(id: string, on: boolean): Observable<{ bookmarked: boolean }> {
+    return this.httpClient.post<{ bookmarked: boolean }>(this.publishedPath(id) + "/bookmark",
+      { on },
+      {
+        headers: this.headers
+      });
+  }
+
+  seenPlan(id: string): Observable<void> {
+    return this.httpClient.post<void>(this.publishedPath(id) + "/seen",
+      null,
+      {
+        headers: this.headers
+      });
+  }
+
+  sendComplaint(id: string, reason: string): Observable<void> {
+    return this.httpClient.post<void>(this.publishedPath(id) + "/report",
+      { reason },
+      {
+        headers: this.headers
+      });
+  }
+
+  private publishedPath(id: string): string {
+    return this.basePath + `api/gallery/plan/${encodeURIComponent(id)}`;
   }
 
   private accessPath(fight: string): string {

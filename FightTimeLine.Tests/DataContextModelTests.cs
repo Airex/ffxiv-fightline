@@ -26,8 +26,9 @@ namespace FightTimeLine.Tests
                     .ToArray();
 
                // Bosses, Fights and AttackCatalogs: CreateDate, ModifiedDate; Commands: DateCreated; Sessions: LastTouched;
-               // PlanVersions: CreateDate; PlanEditors: AddedDate; PlanInvites: CreateDate, ExpireDate
-               Assert.Equal(12, times.Length);
+               // PlanVersions: CreateDate; PlanEditors: AddedDate; PlanInvites: CreateDate, ExpireDate;
+               // PublishedPlans: CreateDate, ModifiedDate, RemovedDate; PlanLikes: CreateDate; PlanBookmarks: CreateDate, SeenDate
+               Assert.Equal(18, times.Length);
                Assert.All(times, property =>
                {
                     Assert.Equal("datetime(6)", property.GetColumnType());
@@ -137,6 +138,51 @@ namespace FightTimeLine.Tests
                Assert.Contains("FROM `PlanEditors`", sql);
                Assert.Contains("JOIN", sql);
                Assert.Contains("`Fights`", sql);
+               Assert.DoesNotContain("`Data`", sql);
+          }
+
+          // The lists of published plans never read the plans.
+          [Theory]
+          [InlineData("all", "top")]
+          [InlineData("all", "new")]
+          [InlineData("bookmarked", "top")]
+          [InlineData("mine", "new")]
+          public void The_lists_of_published_plans_translate_to_MySql(string list, string sort)
+          {
+               var options = new DbContextOptionsBuilder<FightTimelineDataContext>()
+                    .UseMySQL("server=localhost;database=ftl")
+                    .Options;
+               using var context = new FightTimelineDataContext(options);
+
+               var query = Controllers.GalleryController.ListQuery(context, new Controllers.GalleryController.ListFilter
+               {
+                    Game = "ffxiv", List = list, Name = "Alice", Fight = 101, With = new[] { "WAR", "Pure healer" },
+                    Without = new[] { "DRK" }, Text = "100%", Sort = sort
+               });
+               var sql = query.Skip(24).Take(24).ToQueryString();
+
+               Assert.Contains("FROM `PublishedPlans`", sql);
+               Assert.Contains("ORDER BY", sql);
+               Assert.Contains("LIMIT", sql);
+               // the jobs with and without, the title and the owner
+               Assert.Equal(5, sql.Split(" LIKE ").Length - 1);
+               Assert.Equal(5, sql.Split("ESCAPE '!'").Length - 1);
+               Assert.Equal(list == "bookmarked", sql.Contains("`PlanBookmarks`"));
+               Assert.DoesNotContain("`Data`", sql);
+          }
+
+          [Fact]
+          public void The_fights_of_published_plans_translate_to_MySql()
+          {
+               var options = new DbContextOptionsBuilder<FightTimelineDataContext>()
+                    .UseMySQL("server=localhost;database=ftl")
+                    .Options;
+               using var context = new FightTimelineDataContext(options);
+
+               var sql = Controllers.GalleryController.FightsQuery(context, "ffxiv").ToQueryString();
+
+               Assert.Contains("FROM `PublishedPlans`", sql);
+               Assert.Contains("GROUP BY", sql);
                Assert.DoesNotContain("`Data`", sql);
           }
 

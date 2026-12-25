@@ -38,6 +38,8 @@ namespace FightTimeLine.Auth
      /// The one place that works out who may change a plan. Anyone with the link can, until its owner
      /// sets it to Only editors: then the owner and the editors can, and it is view-only for everyone
      /// else, admins too. Reading a plan never asks here: its link is the key to that.
+     /// A published plan is under an id of its own, and nobody changes it there: not its owner
+     /// either, who publishes the plan it was made from again.
      /// </summary>
      public sealed class PlanAccess
      {
@@ -60,9 +62,9 @@ namespace FightTimeLine.Auth
                     return new PlanRole();
 
                var role = PlanRole.NoRole;
-               if (plan.IsOwner(userName))
+               if (!plan.Published && plan.IsOwner(userName))
                     role = PlanRole.OwnerRole;
-               else if (await IsEditorAsync(fight, userName, cancellationToken).ConfigureAwait(false))
+               else if (!plan.Published && await IsEditorAsync(fight, userName, cancellationToken).ConfigureAwait(false))
                     role = PlanRole.EditorRole;
 
                return new PlanRole
@@ -85,6 +87,9 @@ namespace FightTimeLine.Auth
                if (plan == null)
                     return null;
 
+               if (plan.Published)
+                    return false;
+
                return !plan.EditorsOnly || plan.IsOwner(userName)
                     || await IsEditorAsync(fight, userName, cancellationToken).ConfigureAwait(false);
           }
@@ -96,7 +101,7 @@ namespace FightTimeLine.Auth
                     .Select(entity => new { entity.UserName, entity.IsDraft, entity.EditorsOnly })
                     .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
                if (row == null)
-                    return null;
+                    return await ReadPublishedAsync(fight, cancellationToken).ConfigureAwait(false);
 
                var owner = row.UserName?.Trim();
                if (string.IsNullOrEmpty(owner) || string.Equals(owner, Anonymous, StringComparison.OrdinalIgnoreCase))
@@ -106,6 +111,16 @@ namespace FightTimeLine.Auth
                return new Plan(owner, saved, saved && owner != null && row.EditorsOnly == true);
           }
 
+          // One a moderator removed too: it is still stored under its id.
+          private async Task<Plan> ReadPublishedAsync(Guid id, CancellationToken cancellationToken)
+          {
+               var owner = await _dataContext.PublishedPlans.AsNoTracking()
+                    .Where(entity => entity.Identifier == id)
+                    .Select(entity => entity.UserName)
+                    .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+               return owner == null ? null : new Plan(owner, true, true, Published: true);
+          }
+
           private async Task<bool> IsEditorAsync(Guid fight, string userName, CancellationToken cancellationToken)
           {
                return userName != null && await _dataContext.PlanEditors.AsNoTracking()
@@ -113,7 +128,7 @@ namespace FightTimeLine.Auth
                     .ConfigureAwait(false);
           }
 
-          private sealed record Plan(string Owner, bool Saved, bool EditorsOnly)
+          private sealed record Plan(string Owner, bool Saved, bool EditorsOnly, bool Published = false)
           {
                // as the names are written, not as the database compares them
                public bool IsOwner(string userName) => userName != null && Owner == userName;

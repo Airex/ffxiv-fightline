@@ -273,7 +273,12 @@ namespace FightTimeLine.Feedback
                var when = at.UtcDateTime.ToString("yyyy-MM-dd HH:mm 'UTC'", CultureInfo.InvariantCulture);
                meta += "\n" + (string.IsNullOrEmpty(language) ? when : Quiet(language) + " · " + when);
 
-               var body = Quiet(text);
+               return Fit(Quiet(text), meta);
+          }
+
+          /// <summary>The body with the lines under it, the body cut to what the message has room for.</summary>
+          internal static string Fit(string body, string meta)
+          {
                var room = MaxContent - meta.Length - 1;
                if (body.Length > room)
                {
@@ -294,5 +299,35 @@ namespace FightTimeLine.Feedback
                Mention.Replace(value, "@" + ZeroWidthSpace);
 
           private static readonly Regex Mention = new Regex(@"@(?=(everyone|here)\b)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+     }
+
+     /// <summary>
+     /// A complaint about a published plan, as it is posted in the channel of the feedback. The page
+     /// calls it a report; a report in this code is one of FFLogs.
+     /// </summary>
+     public static class ComplaintMessage
+     {
+          /// <summary>
+          /// Which plan and why, then its owner, its link, who sent it and when. A long reason is
+          /// cut, as the text of a feedback; the lines around it never are.
+          /// </summary>
+          /// <param name="title">The title of the plan.</param>
+          /// <param name="owner">The account that published it.</param>
+          /// <param name="link">Where it opens.</param>
+          /// <param name="reason">What the sender wrote.</param>
+          /// <param name="sender">The account signed in, null for a visitor.</param>
+          /// <param name="at">When it was sent.</param>
+          public static string Compose(string title, string owner, string link, string reason, string sender, DateTimeOffset at)
+          {
+               var meta = "\nOwner: " + Line(owner)
+                    + "\nPlan: " + link
+                    + "\nSent by: " + (sender == null ? "a visitor" : "the account " + Line(sender))
+                    + "\n" + at.UtcDateTime.ToString("yyyy-MM-dd HH:mm 'UTC'", CultureInfo.InvariantCulture);
+               return FeedbackMessage.Fit("Report of a published plan: " + Line(title) + "\n\n" + FeedbackMessage.Quiet(reason), meta);
+          }
+
+          /// <summary>On one line, so that a title cannot pass for a line of the message.</summary>
+          private static string Line(string value) =>
+               FeedbackMessage.Quiet(string.Join(" ", value.Split((char[])null, StringSplitOptions.RemoveEmptyEntries)));
      }
 }

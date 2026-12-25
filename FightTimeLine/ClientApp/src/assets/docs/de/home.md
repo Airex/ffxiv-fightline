@@ -11,6 +11,7 @@ Auf der Startseite beginnst du einen Plan oder kehrst zu einem zurück. Klicke a
 | **Aus FFLogs importieren** | Öffnet den Import-Dialog, in dem du einen Bericht und einen Kampf auswählst. Siehe [Import aus FFLogs](#fflogs). |
 | **Boss-Vorlagen** | Beginnt einen Plan mit einer vorbereiteten Boss-Zeitleiste. Siehe [Boss-Vorlagen](#templates). |
 | **Gespeicherten Plan öffnen** | Listet die Pläne, die in deinem Konto gespeichert sind, und die Pläne anderer, deren Bearbeiter du bist. Dafür musst du angemeldet sein. |
+| **Veröffentlichte Pläne** | Öffnet die Pläne, die andere Spieler veröffentlicht haben, nach Kampf und Jobs. Siehe [Speichern, Teilen und Koop](#save-share). |
 
 ## Rotationsplaner
 
@@ -47,4 +48,5 @@ Du kannst einen FFLogs-Link auch **irgendwo auf der Seite** einfügen oder ihn a
 | `R` | Rotationsplaner |
 | `T` | Boss-Vorlagen |
 | `O` | Gespeicherten Plan öffnen |
+| `P` | Veröffentlichte Pläne |
 | `?` | Diese Hilfe |

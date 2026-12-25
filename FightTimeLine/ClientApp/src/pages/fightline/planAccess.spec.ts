@@ -85,6 +85,58 @@ describe("PlanAccess", () => {
     });
   });
 
+  describe("on a published copy", () => {
+    const copy = { ...viewOnlyFight, published: { id: "f1" } } as IFight;
+
+    it("is view-only for its owner too, says that nobody can change it, and asks the server nothing", async () => {
+      const { access, host, load, signIn } = setUp("Alice");
+      load(copy);
+
+      expect([access.viewOnly, access.published]).toEqual([true, true]);
+      expect(access.hint).toBe("fightline.viewOnly.publishedHint");
+      signIn("Carol");
+      await settle();
+      expect(host.fightService.getAccess).not.toHaveBeenCalled();
+      expect(access.viewOnly).toBe(true);
+    });
+
+    it("becomes a plan like any other once a copy of it is saved", async () => {
+      const { access, host, controller, load } = setUp("Bob");
+      load(copy);
+      const saved = { ...openFight, id: "f2", userName: "Bob" };
+      controller.data.fight = saved;
+      access.saved(saved);
+      await settle();
+
+      expect([access.viewOnly, access.published]).toEqual([false, false]);
+      expect(host.fightService.getAccess).toHaveBeenCalled();
+    });
+  });
+
+  describe("on a link without a plan", () => {
+    it("is view-only, says why, and asks the server nothing when somebody signs in", async () => {
+      const { access, host, controller, said, signIn } = setUp(null);
+      access.notFound();
+
+      expect([access.viewOnly, controller.history.viewOnly, access.hint]).toEqual([true, true, "fightline.notFound"]);
+      signIn("Bob");
+      await settle();
+      expect(host.fightService.getAccess).not.toHaveBeenCalled();
+      expect([access.viewOnly, said()]).toEqual([true, []]);
+    });
+
+    it("can be changed once it is saved as a plan", () => {
+      const { access, host, controller } = setUp();
+      access.notFound();
+      controller.data.fight = openFight;
+      access.saved(openFight);
+
+      expect(access.viewOnly).toBe(false);
+      expect(access.hint).not.toBe("fightline.notFound");
+      expect(host.switched.mock.calls).toEqual([[true], [false]]);
+    });
+  });
+
   describe("asking the server again", () => {
     it("follows a change of the switch or the editors, and says it once", async () => {
       const { access, host, controller, load, said } = setUp();

@@ -19,11 +19,12 @@ describe("FightSaveDialogComponent", () => {
   const fight = { id: "f1", name: "Plan", userName: "me", data } as IFight;
 
   /** The fight is taken for saving when the test says so. */
-  const open = (opened: Partial<IFight> = {}, user = "me") => {
+  const open = (opened: Partial<IFight> = {}, user = "me", published = false) => {
     const input: IFightSaveDialogData = {
       fight: { ...fight, ...opened },
       current: () => new Promise<IFight | null>((resolve) => (current = { resolve })),
       user,
+      ...(published ? { published } : {}),
     };
     return new FightSaveDialogComponent(
       dialogRef as unknown as NzModalRef<FightSaveDialogComponent, IFight>,
@@ -57,6 +58,19 @@ describe("FightSaveDialogComponent", () => {
     expect(dialog.mode).toBe("own");
     expect(dialog.name).toBe("Plan");
     expect(dialog.contents).toEqual({ boss: "Ifrit", jobs: 1, attacks: 2, abilities: 3 });
+  });
+
+  // a save over it would go to the server as a change of the copy
+  it("saves a published copy only as a plan of its own, for its owner too", async () => {
+    const dialog = open({}, "me", true);
+    expect(dialog.mode).toBe("other");
+
+    dialog.save();
+    current.resolve(fight);
+    await settle();
+
+    expect(saved[0].id).toBe("");
+    expect(open().mode).toBe("own");
   });
 
   it("names a plan never saved after its boss", () => {

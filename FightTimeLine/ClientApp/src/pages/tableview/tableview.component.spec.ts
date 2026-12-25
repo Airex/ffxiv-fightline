@@ -128,6 +128,56 @@ class TableViewTemplateComponent {
   trackByRow = (index: number) => index;
 }
 
+describe("the table page on a published copy", () => {
+  const load = (fight: object) => {
+    const session = { prepareReplay: jest.fn((): unknown[] => ["replayed"]), start: jest.fn() };
+    const page = Object.assign(Object.create(TableViewComponent.prototype), {
+      template: "defence",
+      dialogService: { executeWithLoading: (_: string, run: (ref: { close(): void }) => void) => run({ close: jest.fn() }) },
+      fightService: {
+        getFight: () => of(fight),
+        getCommandsAfter: jest.fn(() => of({ items: [], lastId: 3 })),
+        getCommandsSince: jest.fn(() => of({ items: [], lastId: 3 })),
+      },
+      planSync: { follow: jest.fn(() => session), describe: jest.fn() },
+      planAccess: { fromFight: jest.fn(), viewOnly: true },
+      fightLineController: { data: { fight }, loader: { loadFight: jest.fn() } },
+      notification: { showUnknownJobs: jest.fn() },
+      visStorage: { holders: { unreadJobs: { jobs: [] } } },
+      gameService: { jobRegistry: { setLevel: jest.fn() } },
+      contextMenu: { close: jest.fn() },
+      templates: { defence: class { getLegend = (): unknown[] => []; getLegendHint = (): undefined => undefined; onExecuted = of(); } },
+      loadTable: jest.fn(),
+    });
+    page.load("p1");
+    return { page, session };
+  };
+
+  it("neither follows it nor asks for its commands, as it does for a plan", () => {
+    const { page } = load({ id: "p1", data: "{}", published: { id: "p1" } });
+    expect(page.planSync.follow).not.toHaveBeenCalled();
+    expect(page.fightService.getCommandsAfter).not.toHaveBeenCalled();
+    expect(page.fightService.getCommandsSince).not.toHaveBeenCalled();
+    expect(page.fightLineController.loader.loadFight).toHaveBeenCalledWith(expect.anything(), {}, []);
+    expect(page.planAccess.fromFight).toHaveBeenCalled();
+    expect(page.loadTable).toHaveBeenCalled();
+
+    const plan = load({ id: "f1", data: '{"seq":3}' });
+    expect(plan.page.planSync.follow).toHaveBeenCalled();
+    expect(plan.page.fightService.getCommandsAfter).toHaveBeenCalled();
+    expect(plan.session.start).toHaveBeenCalledWith(3);
+  });
+
+  it("leaves room for the bar over the table", () => {
+    const height = (published?: { offsetHeight: number }) => {
+      const page = Object.assign(Object.create(TableViewComponent.prototype), { legend: [], publishedBarElement: published });
+      page.resizeHandler();
+      return parseInt(page.tableHeight, 10);
+    };
+    expect(height() - height({ offsetHeight: 38 })).toBe(38);
+  });
+});
+
 describe("the View only tag of the table page", () => {
   const tag = (viewOnly: boolean, compact = false) => {
     TestBed.resetTestingModule();

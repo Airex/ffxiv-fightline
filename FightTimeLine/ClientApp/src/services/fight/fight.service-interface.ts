@@ -3,6 +3,7 @@ import { IAttackCatalog, IAttackCatalogSummary } from "../../core/AttackCatalogs
 import { ISyncPage, ISyncReceipt } from "../../core/Collab/FightSyncSession";
 import { IPlanVersion, IPlanVersionData } from "../../core/PlanVersions";
 import { INewPlanInvite, IPlanAccess, IPlanEditor, IPlanInvite } from "../../core/PlanAccess";
+import { GalleryFight, GalleryPage, GalleryQuery, PublishedPlan, PublishRequest } from "../../core/Gallery";
 import { Observable } from "rxjs";
 
 export interface IFightService {
@@ -83,4 +84,36 @@ export interface IFightService {
    * 401 for nobody signed in, 404 and `{ problem: "inviteInvalid" }`, 409 and "tooManyEditors".
    */
   acceptInvite(fight: string, token: string): Observable<IPlanAccess>;
+  /**
+   * A page of the published plans the query asks for, from page 0. Anyone lists all of them; the
+   * bookmarked ones and the user's own fail with 401 for nobody signed in.
+   */
+  getPublishedPlans(query: GalleryQuery, page: number): Observable<GalleryPage>;
+  /** The fights that have published plans, those with the most plans first. */
+  getPublishedFights(): Observable<GalleryFight[]>;
+  /** A published plan without its data (getFight has it). 404 when it is gone, or removed and not the user's. */
+  getPublishedPlan(id: string): Observable<PublishedPlan>;
+  /** What the owner published of the plan, or null. Fails with 403 for anyone else, 404 for no such plan. */
+  getPublishedFrom(fight: string): Observable<PublishedPlan | null>;
+  /**
+   * The owner publishes a saved plan, or updates the copy published from it before, which keeps
+   * its link, likes and bookmarks. Why it failed: `publishFailureOf` in core/Gallery.
+   */
+  publishPlan(request: PublishRequest): Observable<PublishedPlan>;
+  /**
+   * The owner deletes the published copy. An administrator marks another's as removed, with the
+   * reason, which its owner sees.
+   */
+  unpublishPlan(id: string, reason?: string): Observable<void>;
+  /** The user signed in likes the published plan, or no longer does; not their own. */
+  likePlan(id: string, on: boolean): Observable<{ likes: number; liked: boolean }>;
+  /** The user signed in bookmarks the published plan, or no longer does. */
+  bookmarkPlan(id: string, on: boolean): Observable<{ bookmarked: boolean }>;
+  /** The user signed in opened a plan they bookmarked: it is no longer updated since. */
+  seenPlan(id: string): Observable<void>;
+  /**
+   * Reports the published plan to the moderators ("complaint" in the code: a report is FFLogs').
+   * Anyone may. Fails with 429 for too many, 503 when the site takes no feedback.
+   */
+  sendComplaint(id: string, reason: string): Observable<void>;
 }

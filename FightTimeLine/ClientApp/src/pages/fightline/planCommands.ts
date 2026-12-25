@@ -126,6 +126,7 @@ const COPY_LINK_MESSAGE_MS = 6000;
 /**
  * Menu → Copy link: puts the plan's link on the clipboard and says what whoever opens it can do:
  * join the plan live and change it, or, with the plan set to Only editors, follow it view-only.
+ * The link of a published copy opens the copy.
  * When the browser does not allow it, the message says to copy
  * the link from the address bar, which shows the same link.
  */
@@ -134,7 +135,8 @@ export async function copyPlanLink(
   clipboard: Pick<Clipboard, "writeText"> | undefined,
   notification: Pick<ScreenNotificationsService, "info" | "warn">,
   translate: Pick<TranslateService, "instant">,
-  editorsOnly = false
+  editorsOnly = false,
+  published = false
 ): Promise<boolean> {
   try {
     if (!clipboard) {
@@ -145,7 +147,9 @@ export async function copyPlanLink(
     notification.warn(translate.instant(marker("fightline.copyLink.failed")), COPY_LINK_MESSAGE_MS);
     return false;
   }
-  const done = editorsOnly ? marker("fightline.copyLink.doneEditorsOnly") : marker("fightline.copyLink.done");
+  const done = published
+    ? marker("fightline.copyLink.donePublished")
+    : editorsOnly ? marker("fightline.copyLink.doneEditorsOnly") : marker("fightline.copyLink.done");
   notification.info(translate.instant(done), COPY_LINK_MESSAGE_MS);
   return true;
 }

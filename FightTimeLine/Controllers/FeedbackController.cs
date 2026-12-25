@@ -89,7 +89,7 @@ namespace FightTimeLine.Controllers
           /// Whether another site's page made the call. The site's CORS policy lets any site call, with
           /// the header above too. The browser itself writes Sec-Fetch-Site; a call without it is not a page's.
           /// </summary>
-          private static bool FromAnotherSite(HttpRequest request) =>
+          public static bool FromAnotherSite(HttpRequest request) =>
                request.Headers.TryGetValue("Sec-Fetch-Site", out var site) && site == "cross-site";
 
           private IActionResult RateLimited(TimeSpan? wait)

@@ -1,0 +1,212 @@
+<toolbar [showHome]="true" helpSection="save-share">
+  <span class="brand">
+    <i nz-icon nzType="global" aria-hidden="true"></i>
+    <h1 class="brand-name">{{ "gallery.title" | translate }}</h1>
+  </span>
+</toolbar>
+
+<div class="scroll" customScroll>
+  <main class="page">
+    <div class="head">
+      <div class="tabs" role="tablist" [attr.aria-label]="'gallery.title' | translate">
+        @for (list of lists; track list.id) {
+          <button type="button" role="tab" class="tab" [class.active]="query.list === list.id"
+            [attr.aria-selected]="query.list === list.id" (click)="selectList(list.id)">
+            {{ list.labelKey | translate }}
+          </button>
+        }
+      </div>
+      <!-- on a phone the filters are folded away under this -->
+      <button type="button" class="fold" [attr.aria-expanded]="filtersOpen" aria-controls="gallery-filters" (click)="filtersOpen = !filtersOpen">
+        <i nz-icon nzType="filter" aria-hidden="true"></i>
+        {{ "gallery.filters" | translate }}
+        @if (filterCount) {
+          ({{ filterCount }})
+        }
+      </button>
+    </div>
+
+    <div class="body">
+      <section class="filters" id="gallery-filters" [class.open]="filtersOpen" [attr.aria-label]="'gallery.filters' | translate">
+        <div class="field">
+          <label class="label" for="gallery-search">{{ "gallery.search" | translate }}</label>
+          <input nz-input id="gallery-search" type="search" autocomplete="off" spellcheck="false" [maxlength]="maxSearch"
+            [placeholder]="'gallery.searchPlaceholder' | translate" [ngModel]="search" (ngModelChange)="onSearch($event)"
+            (keydown.enter)="takeSearch()" />
+        </div>
+
+        <div class="field">
+          <span class="label">{{ "gallery.fight" | translate }}</span>
+          <nz-select class="fight-select" nzShowSearch [ngModel]="query.fight" (ngModelChange)="selectFight($event)"
+            [attr.aria-label]="'gallery.fight' | translate">
+            <nz-option [nzValue]="0" [nzLabel]="'gallery.allFights' | translate"></nz-option>
+            @if (unlistedFight) {
+              <nz-option [nzValue]="unlistedFight" [nzLabel]="'gallery.unknownFight' | translate: { id: unlistedFight }"></nz-option>
+            }
+            @for (f of fights; track f.reference) {
+              <nz-option [nzValue]="f.reference" [nzLabel]="f.name + ' (' + f.count + ')'"></nz-option>
+            }
+          </nz-select>
+        </div>
+
+        <div class="field">
+          <span class="label" id="gallery-sort">{{ "gallery.sort._" | translate }}</span>
+          <div class="seg" role="radiogroup" aria-labelledby="gallery-sort">
+            @for (s of sorts; track s.id) {
+              <button type="button" class="seg-item" role="radio" [class.on]="query.sort === s.id" [attr.aria-checked]="query.sort === s.id"
+                (click)="selectSort(s.id)">{{ s.labelKey | translate }}</button>
+            }
+          </div>
+        </div>
+
+        <div class="field" role="group" aria-labelledby="gallery-jobs" aria-describedby="gallery-jobs-hint">
+          <span class="label" id="gallery-jobs">{{ "gallery.jobs" | translate }}</span>
+          <p class="hint" id="gallery-jobs-hint">{{ "gallery.jobsHint" | translate }}</p>
+          @for (c of columns; track c.id) {
+            <div class="role" [class]="c.color">
+              <span class="role-name">{{ c.labelKey | translate }}</span>
+              <span class="chips">
+                @for (j of c.jobs; track j.name) {
+                  <!-- with: ticked; without: struck through. The label says it to screen readers -->
+                  <button type="button" class="chip" [class.slot]="j.slot" [class.with]="jobState(j.name) === 'with'"
+                    [class.without]="jobState(j.name) === 'without'" [attr.data-job]="j.name" [title]="j.fullName"
+                    [attr.aria-label]="'gallery.jobState.' + jobState(j.name) | translate: { job: j.fullName }" (click)="cycleJob(j.name)">
+                    @if (j.icon) {
+                      <img class="chip-icon" [src]="j.icon" width="24" height="24" alt="" />
+                    }
+                    <span class="chip-name" aria-hidden="true">{{ j.abbr }}</span>
+                    @if (jobState(j.name) === "with") {
+                      <i nz-icon nzType="check" class="chip-mark" aria-hidden="true"></i>
+                    } @else if (jobState(j.name) === "without") {
+                      <i nz-icon nzType="close" class="chip-mark" aria-hidden="true"></i>
+                    }
+                  </button>
+                }
+              </span>
+            </div>
+          }
+        </div>
+
+        @if (hasFilters) {
+          <button nz-button type="button" class="clear" (click)="clearFilters()">{{ "gallery.clearFilters" | translate }}</button>
+        }
+      </section>
+
+      <section class="results" [attr.aria-label]="'gallery.title' | translate" [attr.aria-busy]="state === 'loading'">
+        <p class="total" role="status">
+          @if (state === "loaded" && total) {
+            {{ "gallery.total" | translate: { count: total } }}
+          }
+        </p>
+
+        @switch (state) {
+          @case ("loading") {
+            <div class="empty"><nz-spin nzSimple></nz-spin></div>
+          }
+          @case ("failed") {
+            <div class="empty">
+              <p class="empty-text">{{ "gallery.loadFailed" | translate }}</p>
+              <button nz-button type="button" class="retry" (click)="load()">{{ "gallery.retry" | translate }}</button>
+            </div>
+          }
+          @case ("signIn") {
+            <div class="empty">
+              <p class="empty-text">
+                {{ (query.list === "mine" ? "gallery.signIn.mine" : "gallery.signIn.bookmarked") | translate }}
+              </p>
+              <button nz-button nzType="primary" type="button" class="sign-in" (click)="signIn()">{{ "home.signIn" | translate }}</button>
+            </div>
+          }
+          @default {
+            @if (!items.length) {
+              <div class="empty"><p class="empty-text">{{ emptyKey | translate }}</p></div>
+            }
+            <ul class="cards">
+              @for (p of items; track p.id) {
+                <li class="card" [class.gone]="p.removed">
+                  <div class="card-top">
+                    <img class="boss" width="40" height="40" loading="lazy" alt="" [src]="bossIcon(p.reference)" (error)="hideImage($event)" />
+                    <div class="card-head">
+                      <!-- the link covers the card (see the styles), its buttons lie over it -->
+                      <h2 class="card-title"><a class="card-link" [routerLink]="'/' + p.id">{{ p.title }}</a></h2>
+                      <p class="card-sub">
+                        <span class="card-fight">{{ p.fightName }}</span>
+                        <span>{{ "gallery.by" | translate: { owner: p.owner } }}</span>
+                      </p>
+                    </div>
+                    @if (p.mine) {
+                      <button type="button" class="icon-btn more" nz-dropdown nzTrigger="click" nzPlacement="bottomRight" [nzDropdownMenu]="mineMenu"
+                        [attr.aria-label]="'gallery.more' | translate: { title: p.title }">
+                        <i nz-icon nzType="more" aria-hidden="true"></i>
+                      </button>
+                      <nz-dropdown-menu #mineMenu="nzDropdownMenu">
+                        <ul nz-menu>
+                          <li nz-menu-item nzDanger class="unpublish-item" (click)="unpublish(p)">{{ "gallery.unpublish" | translate }}</li>
+                        </ul>
+                      </nz-dropdown-menu>
+                    }
+                  </div>
+
+                  @if (p.removed; as removed) {
+                    <p class="removed">{{ "gallery.removed" | translate: { reason: removed.reason } }}</p>
+                  }
+                  @if (query.list === "bookmarked" && p.updatedSince) {
+                    <p class="updated"><span class="tag">{{ "gallery.updatedSince" | translate }}</span></p>
+                  }
+                  @if (p.description) {
+                    <p class="description">{{ p.description }}</p>
+                  }
+
+                  <p class="party" [attr.aria-label]="'home.summary.party' | translate">
+                    @for (job of jobs(p); track $index) {
+                      @if (job.icon) {
+                        <img class="job-icon" width="22" height="22" loading="lazy" [src]="job.icon" [alt]="job.fullName" [title]="job.fullName" />
+                      } @else {
+                        <span class="job-name">{{ job.fullName }}</span>
+                      }
+                    }
+                    @if (moreJobs(p); as more) {
+                      <span class="job-name">+{{ more }}</span>
+                    }
+                  </p>
+
+                  <div class="card-foot">
+                    <span class="facts">
+                      <span [title]="'home.summary.length' | translate"><i nz-icon nzType="clock-circle" aria-hidden="true"></i>{{ length(p.length) }}</span>
+                      <span [title]="'home.summary.attacks' | translate"><i nz-icon nzType="thunderbolt" aria-hidden="true"></i>{{ p.attacks }}</span>
+                      <span>{{ "gallery.updated" | translate: { date: date(p.modified) } }}</span>
+                    </span>
+                    <span class="card-acts">
+                      @if (p.mine) {
+                        <span class="likes" [title]="'gallery.likes' | translate: { count: p.likes }"><i nz-icon nzType="like" aria-hidden="true"></i>{{ p.likes }}</span>
+                      } @else {
+                        <button type="button" class="act like" [class.on]="p.liked" [attr.aria-pressed]="p.liked" [disabled]="busyId === p.id"
+                          [title]="(p.liked ? 'gallery.liked' : 'gallery.like') | translate"
+                          [attr.aria-label]="('gallery.like' | translate) + ', ' + ('gallery.likes' | translate: { count: p.likes })" (click)="like(p)">
+                          <i nz-icon nzType="like" [nzTheme]="p.liked ? 'fill' : 'outline'" aria-hidden="true"></i>{{ p.likes }}
+                        </button>
+                      }
+                      @if (!p.removed) {
+                        <button type="button" class="act bookmark" [class.on]="p.bookmarked" [attr.aria-pressed]="p.bookmarked" [disabled]="busyId === p.id"
+                          [title]="(p.bookmarked ? 'gallery.bookmarked' : 'gallery.bookmark') | translate"
+                          [attr.aria-label]="'gallery.bookmark' | translate" (click)="bookmark(p)">
+                          <i nz-icon nzType="star" [nzTheme]="p.bookmarked ? 'fill' : 'outline'" aria-hidden="true"></i>
+                        </button>
+                      }
+                    </span>
+                  </div>
+                </li>
+              }
+            </ul>
+            @if (moreFailed) {
+              <p class="empty-text" role="alert">{{ "gallery.loadFailed" | translate }}</p>
+            }
+            @if (hasMore) {
+              <button nz-button type="button" class="load-more" [nzLoading]="loadingMore" (click)="loadMore()">{{ "gallery.loadMore" | translate }}</button>
+            }
+          }
+        }
+      </section>
+    </div>
+  </main>
+</div>

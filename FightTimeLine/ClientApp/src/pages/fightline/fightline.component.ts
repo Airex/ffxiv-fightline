@@ -60,6 +60,7 @@ import { AttackPaletteService } from "src/services/AttackPaletteService";
 import { KnownSequence, Stampable } from "src/core/AttackSequences";
 import { AttackStripComponent } from "src/components/attackPalette/attackStrip.component";
 import { ViewOnlyTagComponent } from "src/components/viewOnlyTag/viewOnlyTag.component";
+import { PublishedPlan } from "src/core/Gallery";
 import { FightSyncService } from "src/services/FightSyncService";
 import { calculateMitigationForAllAttacks } from "src/core/Defensives/functions";
 import { closeCallShare } from "src/core/Survival/CloseCalls";
@@ -84,6 +85,8 @@ import { changeJob } from "./planChangeJob";
 import { bindPlanEvents } from "./planEvents";
 import { PlanSync } from "./planSync";
 import { PlanAccess } from "./planAccess";
+import { openGallery, openPublish } from "./planPublish";
+import { PublishedBarComponent } from "./publishedBar/publishedBar.component";
 import { PlanAreaActions, takenOnViewOnly } from "./planAreaActions";
 import { PullPanel } from "./planPull";
 import { VersionPanel } from "./planVersions";
@@ -104,6 +107,7 @@ import { ViewComponent } from "./view/view.component";
 import { CalculationComponent } from "./calculation/calculation.component";
 import { ToolsComponent } from "./tools/tools.component";
 import { NzTooltipDirective } from "ng-zorro-antd/tooltip";
+import { NzNotificationService } from "ng-zorro-antd/notification";
 import { Warnings } from "../../core/Warnings";
 import { planHealth } from "../../core/Survival/PlanHealth";
 import { PullBarComponent } from "./pullBar/pullBar.component";
@@ -119,7 +123,7 @@ const WARNINGS_DELAY_MS = 400;
     templateUrl: "./fightline.component.html",
     styleUrls: ["./fightline.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [ToolbarComponent, AddJobComponent, MenuComponent, NzSpaceCompactComponent, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, NzIconDirective, FilterComponent, ViewComponent, CalculationComponent, ToolsComponent, PingComponent, NgStyle, NzTooltipDirective, PlanAreaComponent, PullBarComponent, ReportStatsBarComponent, VersionBarComponent, SidepanelComponent, AttackStripComponent, ViewOnlyTagComponent, NgProgressRef, NgProgressbar, TranslatePipe]
+    imports: [ToolbarComponent, AddJobComponent, MenuComponent, NzSpaceCompactComponent, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, NzIconDirective, FilterComponent, ViewComponent, CalculationComponent, ToolsComponent, PingComponent, NgStyle, NzTooltipDirective, PlanAreaComponent, PullBarComponent, ReportStatsBarComponent, VersionBarComponent, SidepanelComponent, AttackStripComponent, ViewOnlyTagComponent, PublishedBarComponent, NgProgressRef, NgProgressbar, TranslatePipe]
 })
 export class FightLineComponent implements OnInit, OnDestroy {
   fightId: string;
@@ -172,6 +176,9 @@ export class FightLineComponent implements OnInit, OnDestroy {
       if (viewOnly) {
         // no tool stays on, and no attack armed, for a plan that is not changed any more
         this.toolsManager.setActive(null);
+      } else {
+        // the empty page of a link without a plan was saved as a plan
+        this.closeNotFound();
       }
     },
     link: () => (this.linkReady ? planLink(window.location.origin, this.fightId) : ""),
@@ -219,6 +226,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
     setFightId: (id) => (this.fightId = id),
     replaceUrl: (path) => this.location.replaceState(path),
     loaded: (fight) => this.planAccess.fromFight(fight),
+    notFound: () => this.showNotFound(),
     showPlan: (end) => {
       this.planArea.setInitialWindow(end, 2);
       this.planArea.refresh();
@@ -315,7 +323,8 @@ export class FightLineComponent implements OnInit, OnDestroy {
     public fightHubService: FightHubService,
     public sync: FightSyncService,
     private translate: TranslateService,
-    private palette: AttackPaletteService
+    private palette: AttackPaletteService,
+    private notices: NzNotificationService
   ) {
     this.presenterManager = visStorage.presenter;
     this.palette.boss = () => bossRefOf(this.fightLineController?.data.boss);
@@ -601,12 +610,46 @@ export class FightLineComponent implements OnInit, OnDestroy {
     return !!(this.fightId && this.fightLineController?.data.fight?.id);
   }
 
+  /** The notice that there is no plan at the link, while it is shown. */
+  private notFoundNotice: string | undefined;
+
+  /** There is no plan at the link: the page says so until the notice is closed, and changes nothing. */
+  private showNotFound(): void {
+    this.planAccess.notFound();
+    this.notFoundNotice = this.notices.warning(this.translate.instant(marker("fightline.notFound")), "", { nzDuration: 0 }).messageId;
+  }
+
+  private closeNotFound(): void {
+    if (this.notFoundNotice) {
+      this.notices.remove(this.notFoundNotice);
+      this.notFoundNotice = undefined;
+    }
+  }
+
+  /** The page shows this published copy, not a plan. */
+  get published(): PublishedPlan | undefined {
+    return this.fightLineController?.data.fight?.published;
+  }
+
   /** Menu and Share → Copy link. */
   private copyLink(): void {
-    confirmPrivateShare(this.fightLineController.fromPrivateReport, this.fightId, this.dialogService).then(ok => {
+    // everyone can open a published copy already: there is nothing to ask before its link is sent
+    const { published, editorsOnly } = this.planAccess;
+    confirmPrivateShare(!published && this.fightLineController.fromPrivateReport, this.fightId, this.dialogService).then(ok => {
       if (ok) {
-        copyPlanLink(planLink(location.origin, this.fightId), navigator.clipboard, this.notification, this.translate, this.planAccess.editorsOnly);
+        copyPlanLink(planLink(location.origin, this.fightId), navigator.clipboard, this.notification, this.translate, editorsOnly, published);
       }
+    });
+  }
+
+  /** Menu → Publish. */
+  private publish(): void {
+    openPublish({
+      controller: () => this.fightLineController,
+      fightId: () => this.fightId,
+      fightService: this.fightService,
+      dialogService: this.dialogService,
+      username: () => (this.authenticationService.authenticated ? this.authenticationService.username : null),
     });
   }
 
@@ -626,6 +669,10 @@ export class FightLineComponent implements OnInit, OnDestroy {
       case "share":
         this.planAccess.share();
         return;
+      case "publish":
+        return this.publish();
+      case "gallery":
+        return openGallery();
       case "export":
         return this.exportData();
       case "bossTemplates":
@@ -723,7 +770,8 @@ export class FightLineComponent implements OnInit, OnDestroy {
         // needs its place among those of the others, which the server gives. The page
         // stays as it is taken for saving until the dialog is closed.
         () => prepareSave(session),
-        this.authenticationService.username
+        this.authenticationService.username,
+        !!this.published
       )
       .then((result) => {
         if (result !== null && result !== undefined) {
@@ -926,6 +974,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.subs.forEach((s) => s.unsubscribe());
     clearTimeout(this.warningsTimer);
+    this.closeNotFound();
     this.planAccess.stop();
     // the plan's entry gets what others changed meanwhile too
     this.planSync.leave();

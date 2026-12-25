@@ -224,7 +224,10 @@ namespace FightTimeLine.Controllers
 
          var data = await _dataContext.Fights.FirstOrDefaultAsync(entity => entity.Identifier == guid)
             .ConfigureAwait(false);
-         if (data == null) return Json(null);
+         // not a plan: a published copy of one, or nothing
+         if (data == null)
+            return Json(await GalleryController.OpenAsync(_dataContext, guid, CurrentUserName, HttpContext.RequestAborted)
+               .ConfigureAwait(false));
 
          var access = await _planAccess.ForAsync(guid, CurrentUserName, HttpContext.RequestAborted)
             .ConfigureAwait(false);
@@ -307,6 +310,10 @@ namespace FightTimeLine.Controllers
          }
          else
          {
+            // the id of a published plan, which nobody changes: a new plan is not what was asked for
+            if (await _planAccess.CanEditAsync(guid, nameClaim, HttpContext.RequestAborted).ConfigureAwait(false) == false)
+               return Forbid();
+
             fight = new FightEntity()
             {
                Identifier = Guid.NewGuid(),

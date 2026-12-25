@@ -1,6 +1,7 @@
 import type { GearSource } from "./GearSet";
 import type { HitPattern } from "./HitPattern";
 import type { PlanRole } from "./PlanAccess";
+import type { PublishedPlan } from "./Gallery";
 import * as FFLogs from "./FFLogs";
 import * as FFLogsCollectors from "./FflogsCollectors/FFLogsCollectors";
 import { Holders } from "./Holders";
@@ -144,6 +145,8 @@ export interface IFight {
   role?: PlanRole;
   /** In the list of saved plans, for a plan the user is an editor of: whose it is. */
   owner?: string | null;
+  /** Set when this is not a plan but its published copy: nobody changes it (see core/Gallery). */
+  published?: PublishedPlan;
 }
 
 export interface ICommandEntry {

@@ -62,5 +62,6 @@ In the menu and in **Tools**, **↑** and **↓** move between the commands, **H
 | `I` | Import from FFLogs |
 | `T` | Boss templates |
 | `O` | Open a saved plan |
+| `P` | Published plans |
 | `?` | Help |
 | **Ctrl+V** | Paste an FFLogs link to import it |

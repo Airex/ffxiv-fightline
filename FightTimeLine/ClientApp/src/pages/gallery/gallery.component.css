@@ -1,0 +1,559 @@
+/* The page of published plans. Tokens as on the home page. */
+:host {
+  --ink: #1b2233;
+  --ink-soft: #5b6578;
+  --surface: #ffffff;
+  --surface-sunk: #f2f4f8;
+  --line: #dde2ea;
+  --primary: #1f6fd1;
+  --tank: #3b63c9;
+  --healer: #36905a;
+  --dps: #c4464a;
+  --bad: #cf1322;
+  --display: "Bahnschrift", "DIN Alternate", "DIN Next", "Roboto Condensed", "Arial Narrow", sans-serif;
+
+  color: var(--ink);
+  display: block;
+  height: 100%;
+}
+
+:host-context(body.dark) {
+  --ink: #ececec;
+  --ink-soft: #a3a3a3;
+  --surface: #2d2d2d;
+  --surface-sunk: #1f1f1f;
+  --line: #3d3d3d;
+  --primary: #4a90e8;
+  --tank: #6f8fe6;
+  --healer: #5cbb7a;
+  --dps: #e06a6d;
+  --bad: #ff7875;
+}
+
+.brand {
+  align-items: center;
+  display: inline-flex;
+  gap: 8px;
+}
+
+.brand-name {
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 16px;
+  font-stretch: 87.5%;
+  font-weight: 600;
+  margin: 0;
+  white-space: nowrap;
+}
+
+.scroll {
+  background: var(--surface-sunk);
+  /* the shared toolbar is 44px tall */
+  height: calc(100% - 44px);
+  overflow: auto;
+}
+
+.page {
+  margin: 0 auto;
+  max-width: 1320px;
+  /* at the bottom, room for the credit in the corner of every page */
+  padding: 20px 24px 64px;
+}
+
+/* ---- Tabs ---- */
+
+.head {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+}
+
+.tab {
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  color: var(--ink-soft);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 500;
+  padding: 6px 14px;
+}
+
+.tab:hover {
+  color: var(--ink);
+}
+
+.tab.active {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--ink);
+}
+
+.fold {
+  display: none;
+}
+
+/* ---- Filters ---- */
+
+.body {
+  align-items: start;
+  display: grid;
+  gap: 24px;
+  grid-template-columns: 280px minmax(0, 1fr);
+}
+
+.filters {
+  display: grid;
+  gap: 16px;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+}
+
+.label {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.hint {
+  color: var(--ink-soft);
+  font-size: 12px;
+  line-height: 1.4;
+  margin: 0;
+}
+
+.fight-select {
+  width: 100%;
+}
+
+.seg {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  display: flex;
+  padding: 2px;
+}
+
+.seg-item {
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  color: var(--ink-soft);
+  cursor: pointer;
+  flex: 1;
+  font: inherit;
+  padding: 3px 8px;
+}
+
+.seg-item.on {
+  background: color-mix(in srgb, var(--primary) 14%, transparent);
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.role {
+  --role: var(--dps);
+  display: grid;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.role.tank {
+  --role: var(--tank);
+}
+
+.role.healer {
+  --role: var(--healer);
+}
+
+.role-name {
+  align-items: center;
+  color: var(--ink-soft);
+  display: flex;
+  font-size: 12px;
+  gap: 6px;
+}
+
+.role-name::before {
+  background: var(--role);
+  border-radius: 2px;
+  content: "";
+  height: 4px;
+  width: 14px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.chip {
+  align-items: center;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: var(--ink);
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  font-size: 12px;
+  gap: 5px;
+  min-height: 32px;
+  padding: 2px 7px 2px 3px;
+}
+
+/* a role slot: a job still to be found, as in Add Job */
+.chip.slot {
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--role) 55%, transparent);
+}
+
+.chip:hover {
+  border-color: var(--role);
+}
+
+.chip.with {
+  background: color-mix(in srgb, var(--healer) 14%, var(--surface));
+  border-color: var(--healer);
+  border-style: solid;
+  font-weight: 600;
+}
+
+.chip.without {
+  background: color-mix(in srgb, var(--bad) 8%, var(--surface));
+  border-color: var(--bad);
+  border-style: solid;
+}
+
+.chip.without .chip-name {
+  text-decoration: line-through;
+}
+
+.chip.without .chip-icon {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
+.chip.with .chip-mark {
+  color: var(--healer);
+}
+
+.chip.without .chip-mark {
+  color: var(--bad);
+}
+
+/* ---- The list ---- */
+
+.total {
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  margin: 0 0 10px;
+  min-height: 18px;
+}
+
+.cards {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px;
+  position: relative;
+}
+
+.card:hover {
+  border-color: color-mix(in srgb, var(--primary) 55%, var(--line));
+}
+
+.card-top {
+  display: flex;
+  gap: 12px;
+}
+
+.boss {
+  background: var(--surface-sunk);
+  border-radius: 9px;
+  flex: none;
+  object-fit: cover;
+}
+
+.card-head {
+  flex: 1;
+  min-width: 0;
+}
+
+.card-title {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.card-link {
+  color: var(--ink);
+}
+
+/* the whole card is the link; what else can be clicked lies over it */
+.card-link::after {
+  border-radius: 12px;
+  content: "";
+  inset: 0;
+  position: absolute;
+}
+
+.card-link:focus-visible {
+  outline: 0;
+}
+
+.card-link:focus-visible::after {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+.icon-btn,
+.act {
+  position: relative;
+  z-index: 1;
+}
+
+.card-sub {
+  color: var(--ink-soft);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  gap: 0 8px;
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.card-fight {
+  color: var(--ink);
+}
+
+.description {
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  color: var(--ink-soft);
+  display: -webkit-box;
+  font-size: 13px;
+  line-height: 1.45;
+  margin: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.removed {
+  color: var(--bad);
+  font-size: 13px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.card.gone .boss,
+.card.gone .party {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
+.updated {
+  margin: 0;
+}
+
+.tag {
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+  border-radius: 10px;
+  color: var(--primary);
+  display: inline-block;
+  font-size: 12px;
+  line-height: 20px;
+  padding: 0 8px;
+}
+
+.party {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin: 0;
+}
+
+.job-icon {
+  border-radius: 4px;
+}
+
+.job-name {
+  font-size: 11.5px;
+}
+
+.card-foot {
+  align-items: center;
+  color: var(--ink-soft);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  gap: 6px 12px;
+  justify-content: space-between;
+  /* at the bottom, whatever the card beside it holds */
+  margin-top: auto;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+}
+
+.facts .anticon,
+.likes .anticon {
+  margin-right: 4px;
+}
+
+.card-acts {
+  align-items: center;
+  display: flex;
+  gap: 4px;
+}
+
+.act,
+.icon-btn {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: 7px;
+  color: var(--ink-soft);
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  gap: 5px;
+  justify-content: center;
+  min-height: 32px;
+  min-width: 32px;
+  padding: 0 7px;
+}
+
+.icon-btn {
+  flex: none;
+  height: 32px;
+  margin: -4px -6px 0 0;
+}
+
+.act:hover:not(:disabled),
+.icon-btn:hover {
+  background: var(--surface-sunk);
+  color: var(--ink);
+}
+
+.act.on {
+  color: var(--primary);
+}
+
+.act:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.empty {
+  border: 1.5px dashed var(--line);
+  border-radius: 14px;
+  padding: 36px 24px;
+  text-align: center;
+}
+
+.empty-text {
+  color: var(--ink-soft);
+  line-height: 1.5;
+  margin: 0 auto;
+  max-width: 48ch;
+}
+
+.empty-text + button {
+  margin-top: 14px;
+}
+
+.load-more {
+  display: block;
+  margin: 18px auto 0;
+}
+
+.tab:focus-visible,
+.fold:focus-visible,
+.seg-item:focus-visible,
+.chip:focus-visible,
+.act:focus-visible,
+.icon-btn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+/* ---- A narrow window: the filters fold away over one column of cards ---- */
+
+@media (max-width: 860px) {
+  .page {
+    padding: 12px 12px 72px;
+  }
+
+  .head {
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+
+  .tab {
+    padding: 6px 10px;
+  }
+
+  .fold {
+    align-items: center;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    color: var(--ink);
+    cursor: pointer;
+    display: inline-flex;
+    font: inherit;
+    gap: 6px;
+    padding: 5px 12px;
+  }
+
+  .body {
+    gap: 12px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .filters:not(.open) {
+    display: none;
+  }
+
+  .filters.open {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 14px;
+  }
+
+  .cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

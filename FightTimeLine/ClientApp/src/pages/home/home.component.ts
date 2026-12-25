@@ -52,6 +52,8 @@ const HERO_MINUTES = 10;
 const NEW_TABLE_TEMPLATE = "mitWithAbilities";
 /** Job icons a row shows before it counts the rest. */
 const ROW_JOBS = 8;
+/** The page of published plans: GALLERY_PATH of core/Gallery, which home does not load. */
+const GALLERY_PATH = "/gallery";
 
 @Component({
     selector: "home",
@@ -449,6 +451,7 @@ export class HomeComponent implements OnInit, OnDestroy {
       "n": () => this.new(),
       "t": () => this.bossTemplates(),
       "o": () => this.load(),
+      "p": () => this.publishedPlans(),
       "?": () => this.showHelp(),
     };
     if (this.gameService.showImport) {
@@ -495,6 +498,11 @@ export class HomeComponent implements OnInit, OnDestroy {
   /** Opens the rotation planner: a page of its own, with no plan behind it. */
   rotation(): void {
     this.router.navigateByUrl("/rotation");
+  }
+
+  /** Opens the page of published plans. */
+  publishedPlans(): void {
+    this.router.navigateByUrl(GALLERY_PATH);
   }
 
   bossTemplates(): void {

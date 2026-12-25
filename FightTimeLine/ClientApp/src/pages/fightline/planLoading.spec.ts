@@ -39,6 +39,19 @@ describe("savedFightData and storedCommands", () => {
     expect(storedCommands(old as any, "f", fight, {} as any).seq).toBeUndefined();
     expect(old.getCommandsSince).toHaveBeenCalledWith("f", Date.UTC(2026, 11, 1));
   });
+
+  it("asks for no commands of a published copy, which has none", () => {
+    const service = fightService();
+    const pages: unknown[] = [];
+
+    const { seq, stored } = storedCommands(service as any, "p", { id: "P", published: { id: "p" } } as M.IFight, { seq: 9 } as any);
+    stored.subscribe((page) => pages.push(page));
+
+    expect(seq).toBeUndefined();
+    expect(pages).toEqual([{ items: [], lastId: 0 }]);
+    expect(service.getCommandsAfter).not.toHaveBeenCalled();
+    expect(service.getCommandsSince).not.toHaveBeenCalled();
+  });
 });
 
 function setUp() {
@@ -85,6 +98,7 @@ function setUp() {
     setFightId: jest.fn((id: string) => (fightId = id)),
     replaceUrl: jest.fn(),
     loaded: jest.fn(),
+    notFound: jest.fn(),
     showPlan: jest.fn(),
     refreshPlan: jest.fn(),
     pickFFLogsFight: jest.fn(),
@@ -120,6 +134,75 @@ describe("PlanLoading", () => {
     expect(plan.host.recent.register).toHaveBeenCalledWith(expect.objectContaining({ id: "F1", url: "/f1" }));
     expect(plan.host.showPlan).toHaveBeenCalledWith(new Date(5));
     expect(plan.ref.close).toHaveBeenCalled();
+  });
+
+  it("shows a published copy without following it: no commands, no session, no live connection", () => {
+    const plan = setUp();
+    const fight = { id: "P1", name: "Clean", canEdit: false, data: JSON.stringify({ level: 90 }), published: { id: "p1" } } as unknown as M.IFight;
+    plan.host.fightService.getFight.mockReturnValue(of(fight));
+
+    plan.loading.loadFight("P1");
+
+    expect(plan.host.planSync.follow).not.toHaveBeenCalled();
+    expect(plan.host.sync.startLoaded).not.toHaveBeenCalled();
+    expect(plan.host.fightService.getCommandsAfter).not.toHaveBeenCalled();
+    expect(plan.host.fightService.getCommandsSince).not.toHaveBeenCalled();
+    expect(plan.controller.loader.loadFight).toHaveBeenCalledWith(fight, { level: 90 }, []);
+    expect(plan.host.loaded).toHaveBeenCalledWith(fight);
+    expect(plan.host.showPlan).toHaveBeenCalled();
+    expect(plan.host.recent.register).toHaveBeenCalledWith(expect.objectContaining({ id: "P1", name: "Clean" }));
+    expect(plan.ref.close).toHaveBeenCalled();
+  });
+
+  it("says when a published copy cannot be loaded", () => {
+    jest.spyOn(console, "error").mockImplementation(() => undefined);
+    const plan = setUp();
+    plan.host.fightService.getFight.mockReturnValue(of({ id: "P1", data: "{}", published: { id: "p1" } }));
+    plan.controller.loader.loadFight.mockImplementation(() => {
+      throw new Error("broken");
+    });
+
+    plan.loading.loadFight("P1");
+
+    expect(plan.host.notification.error).toHaveBeenCalled();
+    expect(plan.host.loaded).not.toHaveBeenCalled();
+    expect(plan.ref.close).toHaveBeenCalled();
+  });
+
+  // unpublished, or removed by a moderator and not the user's: the server answers null, as for any id it does not have
+  it("loads and follows nothing for a copy that is gone", () => {
+    const plan = setUp();
+    plan.host.fightService.getFight.mockReturnValue(of(null));
+
+    plan.loading.loadFight("p1");
+
+    expect(plan.ref.close).toHaveBeenCalled();
+    expect(plan.controller.loader.loadFight).not.toHaveBeenCalled();
+    expect(plan.host.planSync.follow).not.toHaveBeenCalled();
+    expect(plan.host.recent.register).not.toHaveBeenCalled();
+    expect(plan.host.notFound).toHaveBeenCalledTimes(1);
+  });
+
+  it("says that there is no plan only for an id that was asked for and not found", async () => {
+    // /dummy, a page without a plan
+    const dummy = setUp();
+    dummy.host.fightService.getFight.mockReturnValue(of(null));
+    dummy.loading.start(planRoute({ fightId: "dummy" }));
+    expect(dummy.host.notFound).not.toHaveBeenCalled();
+
+    const made = setUp();
+    made.loading.start({ kind: "new" });
+    await Promise.resolve();
+    expect(made.host.notFound).not.toHaveBeenCalled();
+
+    for (const fight of [{ id: "F1", data: "" }, { id: "F1", data: '{"seq":1}' }, { id: "P1", data: "{}", published: { id: "p1" } }]) {
+      const plan = setUp();
+      plan.host.fightService.getFight.mockReturnValue(of(fight));
+      plan.host.fightService.getCommandsSince.mockReturnValue(of({ items: [], lastId: 0 }));
+      plan.loading.start({ kind: "fight", id: fight.id });
+      expect(plan.host.loaded).toHaveBeenCalled();
+      expect(plan.host.notFound).not.toHaveBeenCalled();
+    }
   });
 
   it("changes nothing of the others' fight when it cannot be followed", () => {
