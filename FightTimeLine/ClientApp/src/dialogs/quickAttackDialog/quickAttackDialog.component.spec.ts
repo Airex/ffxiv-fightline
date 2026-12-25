@@ -1,6 +1,8 @@
 import { ChangeDetectorRef } from "@angular/core";
 import { NzModalRef } from "ng-zorro-antd/modal";
+import { clockWith } from "../../core/Checkpoints";
 import { DamageType, IBossAbility } from "../../core/Models";
+import { startOffsetConst } from "../../core/Utils";
 import { QuickAttackData } from "./quickAttack.model";
 import { QuickAttackDialogComponent } from "./quickAttackDialog.component";
 
@@ -40,6 +42,22 @@ describe("QuickAttackDialogComponent", () => {
   });
 
   afterEach(() => jest.useRealTimers());
+
+  it("says the time since the checkpoint beside a time after one, and keeps the time typed", () => {
+    const box = open({ sinceCheckpoint: clockWith([startOffsetConst + 150_000]).since });
+    expect(box.sinceCheckpoint).toBe("00:40");
+    box.time = "2:00";
+    expect(box.sinceCheckpoint).toBeUndefined();
+    box.time = "3:0";
+    expect(box.sinceCheckpoint).toBe("00:30");
+    box.time = "soon";
+    expect(box.sinceCheckpoint).toBeUndefined();
+    expect(open().sinceCheckpoint).toBeUndefined();
+
+    box.time = "3:10";
+    box.add();
+    expect(dialogRef.close).toHaveBeenCalledWith(expect.objectContaining({ attack: expect.objectContaining({ offset: "03:10" }) }));
+  });
 
   it("lists the plan's attacks, first what came after the attack before the time", () => {
     const box = open();

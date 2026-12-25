@@ -142,11 +142,15 @@ import { NzMenuDirective, NzMenuGroupComponent, NzMenuItemComponent, NzSubMenuCo
 import { NzPopoverDirective } from "ng-zorro-antd/popover";
 import { NzCheckboxComponent } from "ng-zorro-antd/checkbox";
 import { calculateMitigationForAllAttacks } from "../../core/Defensives/functions";
+import { checkpointsOf, planClock } from "../../core/Checkpoints";
+import { trimCheckpointRows } from "../../core/ExportModels";
 import { isKnownSequence, Stampable } from "../../core/AttackSequences";
 import { timeAfter, timeForNewAttack } from "../../core/TableActions";
 import { AttackStripComponent } from "../../components/attackPalette/attackStrip.component";
+import { NotesButtonComponent } from "../../components/planNotes/notesButton.component";
 import { ViewOnlyTagComponent } from "../../components/viewOnlyTag/viewOnlyTag.component";
 import { AttackPaletteService } from "../../services/AttackPaletteService";
+import { PlanNotesService } from "../../services/PlanNotesService";
 import {
   canCopyImage,
   copyImage,
@@ -198,6 +202,8 @@ export type CellView = {
 export type RowView = {
   id: string;
   row: ExportModels.IExportRow;
+  /** the text of a row that only says the fight restarts there */
+  checkpoint?: string;
   /** the attack of the row, when the row is one */
   attack?: BossAttackMap;
   cells: CellView[];
@@ -217,7 +223,7 @@ type Editing = {
     templateUrl: "./tableview.component.html",
     styleUrls: ["./tableview.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [ToolbarComponent, MenuComponent, TableViewOptionsComponent, AddJobComponent, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, NzIconDirective, NzSpaceCompactComponent, PingComponent, NgStyle, NgClass, NzTableComponent, NzTheadComponent, NzTrDirective, NzTableCellDirective, NzThMeasureDirective, NzCellAlignDirective, NzThAddOnComponent, NzCellFixedDirective, NzTbodyComponent, CdkDropListGroup, CdkDropList, NzInputDirective, FormsModule, CellComponent, NzDropdownMenuComponent, NzMenuDirective, NzMenuGroupComponent, NzMenuItemComponent, NzSubMenuComponent, NzMenuDividerDirective, NzPopoverDirective, NzCheckboxComponent, SidepanelComponent, AttackStripComponent, ViewOnlyTagComponent, PublishedBarComponent, NgProgressRef, NgProgressbar, TranslatePipe]
+    imports: [ToolbarComponent, MenuComponent, TableViewOptionsComponent, AddJobComponent, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, NzIconDirective, NzSpaceCompactComponent, PingComponent, NgStyle, NgClass, NzTableComponent, NzTheadComponent, NzTrDirective, NzTableCellDirective, NzThMeasureDirective, NzCellAlignDirective, NzThAddOnComponent, NzCellFixedDirective, NzTbodyComponent, CdkDropListGroup, CdkDropList, NzInputDirective, FormsModule, CellComponent, NzDropdownMenuComponent, NzMenuDirective, NzMenuGroupComponent, NzMenuItemComponent, NzSubMenuComponent, NzMenuDividerDirective, NzPopoverDirective, NzCheckboxComponent, SidepanelComponent, AttackStripComponent, NotesButtonComponent, ViewOnlyTagComponent, PublishedBarComponent, NgProgressRef, NgProgressbar, TranslatePipe]
 })
 export class TableViewComponent implements OnInit, OnDestroy {
   fightId: string;
@@ -422,7 +428,8 @@ export class TableViewComponent implements OnInit, OnDestroy {
     private recentService: RecentActivityService,
     private changeDetector: ChangeDetectorRef,
     private palette: AttackPaletteService,
-    private storage: S.LocalStorageService
+    private storage: S.LocalStorageService,
+    private notes: PlanNotesService
   ) {
     this.recentAfterChange = new RecentAfterChange(recentService);
     this.versionPanel = new VersionPanel({
@@ -522,6 +529,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
         openAutoPlan({
           controller: this.fightLineController,
           holders: this.visStorage.holders,
+          presenter: this.visStorage.presenter,
           dialogService: this.dialogService,
           settingsService: this.settingsService,
           selectedAttackIds: ids,
@@ -534,6 +542,11 @@ export class TableViewComponent implements OnInit, OnDestroy {
   }
 
 
+  /** The Notes button of the top bar. They never open by themselves here: a table is opened for the table. */
+  showNotes(): void {
+    this.sidepanel.setSidePanel("notes");
+  }
+
   home() {
     this.router.navigateByUrl("/");
   }
@@ -544,7 +557,10 @@ export class TableViewComponent implements OnInit, OnDestroy {
     }
     const cellFilter = this.createCellFilter();
     const columns = this.set.columns;
-    this.filtered = this.rows.filter(({ row }) => {
+    const filtered = this.rows.filter(({ row }) => {
+      if (row.checkpoint) {
+        return true;
+      }
       const visible = columns.every((c) => {
         const v =
           !c.filterFn ||
@@ -561,6 +577,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
 
       return visible;
     });
+    this.filtered = trimCheckpointRows(filtered, (r) => !!r.checkpoint);
     this.imageReady = this.filtered.length > 0;
   }
 
@@ -602,6 +619,8 @@ export class TableViewComponent implements OnInit, OnDestroy {
     this.gameService.jobRegistry.setLevel(100);
     // the palette offers the catalogs picked for the boss of this plan
     this.palette.boss = () => bossRefOf(this.fightLineController?.data.boss);
+    this.notes.planId = () => this.fightId || "";
+    this.notes.canChange = () => this.editable;
     this.fightLineController =
       new FightTimeLineController.FightTimeLineController(
         this.idgen,
@@ -618,7 +637,9 @@ export class TableViewComponent implements OnInit, OnDestroy {
             this.dialogService.newBossAttack(offset, this.attackDialogPlan, point).then((added) => callBack(added?.attack, added?.sequence)),
           editBossAttacks: (attack, copies, callBack) =>
             this.dialogService.openBossAttackAddDialog(attack, this.attackDialogPlan, (result) => callBack(result?.data), { copies }),
-          repeatAttacks: (attacks, others, callBack) => this.dialogService.openRepeatAttacks({ attacks, others }).then(callBack),
+          repeatAttacks: (attacks, others, callBack) => this.dialogService
+            .openRepeatAttacks({ attacks, others, sinceCheckpoint: (offset) => planClock(this.visStorage.presenter).since(offset) })
+            .then(callBack),
           editSequence: (sequence, options, callBack) =>
             this.dialogService.openPlanSequence(sequence, options, this.attackDialogPlan).then(callBack),
         },
@@ -772,6 +793,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
 
     dispatcher.on("removeJob").subscribe((id) => this.removeJob(id));
     dispatcher.on("changeJob").subscribe((id) => this.changeJob(id));
+    dispatcher.on("planNote").subscribe((text) => this.fightLineController.setPlanNote(text));
     dispatcher.on("openCheatSheet").subscribe((jobId) => this.openCheatSheet(jobId));
 
     handleBossTemplates(dispatcher, this.importHost);
@@ -978,6 +1000,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
         this.recentAfterChange.cancel();
         this.recentService.register({ name: result.name, url, source: ActivitySource.Table, id });
         this.fightLineController.updateFight(result);
+        this.notes.carry(this.fightId || "", result.id);
         this.notification.showFightSaved();
         if (id !== (this.fightId || "").toLowerCase()) {
           this.go(url);
@@ -1253,8 +1276,24 @@ export class TableViewComponent implements OnInit, OnDestroy {
       },
     };
 
+    const { presenter, holders } = this.visStorage;
+    // the View option of the timeline, as a switch of the table: a tab of its own does not know the page's
+    const clock: ExportModels.BooleanOptionsSetting = {
+      name: "clk",
+      defaultValue: true,
+      initialValue: presenter.view?.checkpointClock === false ? false : undefined,
+      displayName: marker("view.checkpointClock"),
+      // it changes nothing in a plan without a checkpoint, which can come and go
+      get visible() {
+        return checkpointsOf(holders).length > 0;
+      },
+      kind: ExportModels.TableOptionSettingType.Boolean,
+      description: marker("fightline.toolbar.view.hint.checkpointClock"),
+    };
+
     return [
       level,
+      clock,
       fflogs,
       ...(this.tpl.loadOptions(this.visStorage.holders) || []),
       cellOptions,
@@ -1348,6 +1387,14 @@ export class TableViewComponent implements OnInit, OnDestroy {
       this.ff = ff;
     }
 
+    const checkpointClock = this.currentOptions.clk !== false;
+    const presenter = this.visStorage.presenter;
+    if ((presenter.view?.checkpointClock !== false) !== checkpointClock) {
+      presenter.view = { ...presenter.view, checkpointClock };
+      // the side panel tells its times by the same clock
+      this.sidepanel?.refresh();
+    }
+
     const lvl = this.currentOptions.l;
     if (lvl !== this.lvl) {
       this.visStorage.presenter.fightLevel = lvl;
@@ -1409,6 +1456,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
     return {
       id,
       row,
+      ...(row.checkpoint ? { checkpoint: row.checkpoint } : {}),
       attack,
       cells: row.cells.map((cell, i) => {
         const column = this.set.columns[i];
@@ -1681,8 +1729,9 @@ export class TableViewComponent implements OnInit, OnDestroy {
       const mitigation = this.image.hideUnmitigated
         ? calculateMitigationForAllAttacks(this.visStorage.holders)
         : undefined;
-      this.captureRows = rowsForImage(this.filtered, this.image.hideUnmitigated, (id) =>
-        mitigation?.get(id)
+      this.captureRows = trimCheckpointRows(
+        rowsForImage(this.filtered, this.image.hideUnmitigated, (id) => mitigation?.get(id)),
+        (r) => !!r.checkpoint
       );
       this.selectedId = null;
       this.selectedTarget = {};
@@ -1763,6 +1812,12 @@ export class TableViewComponent implements OnInit, OnDestroy {
       editor: cell.editor,
       text: cell.editor.read(target),
     };
+  }
+
+  /** Beside a typed time that is after a checkpoint: the time since it. The text itself is the time since the pull. */
+  get editSince(): string | undefined {
+    const time = this.editing?.editor.time?.(this.editing.text);
+    return time ? planClock(this.visStorage.presenter).since(time) : undefined;
   }
 
   isEditing(row: RowView, cell: CellView): boolean {
@@ -1934,6 +1989,14 @@ export class TableViewComponent implements OnInit, OnDestroy {
     }
   }
 
+  @HostListener("window:beforeunload", ["$event"])
+  beforeUnloadHandler(event: BeforeUnloadEvent): void {
+    if (this.notes.unsaved) {
+      // the browser asks, in its own words
+      event.preventDefault();
+    }
+  }
+
   @HostListener("window:unload", ["$event"])
   unloadHandler(event: any) {
     this.planSync.close();
@@ -1971,6 +2034,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
     this.planSync.leave();
     this.dispatcher.destroy();
     this.palette.boss = () => 0;
+    this.notes.closed();
   }
 
   langChanged() {

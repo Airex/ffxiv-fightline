@@ -10,6 +10,7 @@ import {
   TableOptionSettingType,
   Translate,
 } from "../ExportModels";
+import { planClock } from "../Checkpoints";
 import { Holders } from "../Holders";
 import { AbilityMap, JobMap } from "../Maps";
 import { CooldownUse, cooldownUsesOfJob } from "../Survival/CooldownUse";
@@ -175,7 +176,7 @@ export class CooldownDriftColumn extends CooldownColumn implements IColumnTempla
         const use = data.itemUsages.get(d.usageId);
         return {
           type: "common",
-          text: this.t(marker("tableview.cooldown.drift"), { time: use?.offset ?? "", count: d.lost }),
+          text: this.t(marker("tableview.cooldown.drift"), { time: use ? planClock(use.presenter).offset(use.offset) : "", count: d.lost }),
           tone: "drift",
           refId: d.usageId,
           ignoreShowText: true,

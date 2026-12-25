@@ -20,6 +20,7 @@ import {
   addSeconds,
   startOffsetConst,
 } from "../../../core/Utils";
+import { clockCheckpoints, partStart } from "../../../core/Checkpoints";
 import {} from "xss";
 import moment from "moment";
 import {
@@ -230,7 +231,8 @@ export class PlanAreaComponent
     type: "range",
     multiselect: true,
     multiselectPerGroup: true,
-    format: Utils.format(),
+    // the labels start again at a checkpoint, unless View → Clock restarts at a checkpoint is off
+    format: Utils.format((at) => partStart(clockCheckpoints(this.visStorage.presenter), at)),
     // whole minutes are written on the axis itself ("1:00"): no second row of labels
     showMajorLabels: false,
     stack: true,

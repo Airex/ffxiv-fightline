@@ -114,6 +114,20 @@ export interface IExportColumn {
 export interface IExportRow {
   cells: IExportCell[];
   filterData?: any;
+  /** Set on a row that only says the fight restarts there: its text, over every column. It has no cells. */
+  checkpoint?: string;
+}
+
+/**
+ * The rows without the Checkpoint rows that no other row comes after any more, as after a filter
+ * left rows out: such a row says where the rows after it are.
+ */
+export function trimCheckpointRows<R>(rows: R[], isCheckpoint: (row: R) => boolean): R[] {
+  let end = rows.length;
+  while (end > 0 && isCheckpoint(rows[end - 1])) {
+    end--;
+  }
+  return end === rows.length ? rows : rows.slice(0, end);
 }
 
 export interface IExportCell {

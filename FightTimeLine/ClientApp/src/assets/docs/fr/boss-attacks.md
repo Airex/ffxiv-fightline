@@ -115,3 +115,17 @@ Les phases marquent des parties du combat, comme les temps morts, les intermissi
 3. Cliquez sur **Terminé** dans la barre du haut, ou appuyez sur **Esc**, pour terminer.
 
 Cliquez sur une phase pour lui donner un **Commentaire** (son nom : appuyez sur **Enter** ou cliquez sur **Enregistrer**) et une **couleur**, ou pour la **Supprimer**. **+** après les couleurs permet de choisir n'importe quelle autre couleur. Si des phases se chevauchent, un clic à cet endroit les liste toutes : choisissez-en une. Activez **Affichage → Phases dans la zone du groupe** pour voir aussi les bandes derrière les lignes de votre groupe.
+
+### Checkpoints
+
+Certains combats reprennent au milieu : dans *Dragonsong's Reprise*, une fois le premier boss (le « door boss ») vaincu, le combat repart d'un **checkpoint**, et la plupart des pulls commencent ensuite là. Cliquez sur la phase qui se termine à cet endroit et activez **Checkpoint à la fin de cette phase**. Le checkpoint est le moment où la phase se termine, tracé comme une ligne à travers toutes les lignes ; déplacer la fin de la phase le déplace. Il est enregistré avec le plan et avec un modèle de boss.
+
+À un checkpoint :
+
+- **Les temps de recharge sont réinitialisés**, et les capacités à charges les ont toutes. Une utilisation juste avant le checkpoint n'en empêche pas une après, et la barre d'une utilisation s'arrête là. **Le médicament garde son temps de recharge.**
+- **Les statuts prennent fin**, sur le groupe comme sur le boss : une défensive d'avant le checkpoint ne compte pas pour un coup d'après, et une capacité de suite a besoin que sa capacité d'origine soit utilisée après lui aussi.
+- **Tout le monde a tous ses PV**, sans bouclier d'avant, même si le premier coup est marqué comme non soigné avant.
+
+Les avertissements, le **Plan auto**, **Utilisation des temps de recharge** et les tableaux en tiennent compte.
+
+Le minuteur du jeu y repart de 0:00, et les temps du plan aussi : 0:20 après un checkpoint s'affiche 0:20. **Affichage → L’horloge repart au checkpoint** le désactive, et tous les temps sont alors comptés depuis le pull. **Un temps que vous tapez est toujours le temps depuis le pull** ; à côté du champ s'affiche le temps depuis le checkpoint.

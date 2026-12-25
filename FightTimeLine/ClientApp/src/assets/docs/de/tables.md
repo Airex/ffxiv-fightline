@@ -32,6 +32,10 @@ Der **Spickzettel** listet die Einsätze eines Spielers in zeitlicher Reihenfolg
 - Öffne ihn aus der Seitenleiste eines Jobs (**Spickzettel**, auf dem Plan oder in einer Tabelle) oder wie jede andere Tabelle: **Menü → Als Tabelle öffnen**, **Menü → Tabellenansicht** oder das Tabellen-Symbol eines Plans auf der Startseite. **Spieler** unter **Optionen** wählt, wessen Einsätze er listet; zuerst ist es der erste Job der Party.
 - **Menü → Bild** speichert ihn als PNG. Der Titel ist zuerst der Name des Spielers und der Name des Plans.
 
+## Checkpoints
+
+In einem Plan mit einem [Checkpoint](#boss-attacks) hat eine Tabelle in zeitlicher Reihenfolge, auch der Spickzettel, eine Zeile **Checkpoint**, wo der Kampf neu beginnt, auch in ihrem Bild. Die Zeiten danach beginnen wieder bei 0:00; **Uhr beginnt am Checkpoint neu** unter **Optionen** schaltet das aus. Eine Zeit, die du in ihrer Zelle bearbeitest, ist die Zeit seit dem Pull.
+
 ## Berichtsstatistik
 
 Die Tabelle **Berichtsstatistik** öffnet sich aus der Leiste der Berichtsstatistik (siehe [Import aus FFLogs](#fflogs)). **Anzeigen** unter **Optionen** wählt, was sie listet:

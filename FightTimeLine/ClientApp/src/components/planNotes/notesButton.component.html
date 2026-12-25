@@ -1,0 +1,8 @@
+@if (shown) {
+  <button nz-button type="button" [attr.title]="'notes.hint' | translate" (click)="opened.emit()">
+    <i nz-icon nzType="file-text" aria-hidden="true"></i><span class="notes-label">{{ "notes._" | translate }}</span>
+    @if (hasNotes) {
+      <span class="notes-dot" [class.changed]="changed" role="img" [attr.aria-label]="(changed ? 'notes.dotChanged' : 'notes.dot') | translate"></span>
+    }
+  </button>
+}

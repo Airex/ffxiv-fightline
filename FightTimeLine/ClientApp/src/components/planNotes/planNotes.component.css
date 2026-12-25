@@ -1,0 +1,71 @@
+/* The tokens are those of the side panel (sidepanel.component.css). */
+
+.notes {
+  padding: 14px 16px;
+}
+
+.notes-edit-line {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 8px;
+}
+
+.notes-write {
+  margin-top: 12px;
+}
+
+.notes-field {
+  font-family: Consolas, Menlo, monospace;
+  font-size: 13px;
+  height: 46vh;
+  min-height: 160px;
+  resize: vertical;
+}
+
+.notes-preview {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  min-height: 160px;
+  padding: 10px 12px;
+}
+
+.notes-under {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  margin: 8px 0;
+}
+
+.notes-switch {
+  align-items: center;
+  display: inline-flex;
+  gap: 6px;
+}
+
+.notes-count {
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.notes-count.full {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.notes .sp-hint {
+  margin: 0;
+}
+
+.notes .sp-savebar .sp-hint {
+  margin-right: auto;
+}
+
+.notes-changed {
+  background: var(--warn-soft);
+  border-radius: 6px;
+  color: var(--warn);
+  margin: 10px 0 0;
+  padding: 8px 10px;
+}

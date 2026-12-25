@@ -6,6 +6,7 @@ export class RemoveDownTimeCommand extends Command {
   private data: { start: Date; startId: string; end: Date; endId: string; };
   private prevColor: string;
   private prevComment: string;
+  private prevCheckpoint: boolean;
   constructor(private id: string) {
     super();
   }
@@ -25,7 +26,8 @@ export class RemoveDownTimeCommand extends Command {
         start: this.data.start,
         end: this.data.end,
         color: this.prevColor,
-        comment: this.prevComment
+        comment: this.prevComment,
+        checkpoint: this.prevCheckpoint
       }));
 
     context.update({ updateDowntimeMarkers: true });
@@ -36,6 +38,7 @@ export class RemoveDownTimeCommand extends Command {
     this.data = { start: item.start, startId: item.startId, end: item.end, endId: item.endId };
     this.prevColor = item.color;
     this.prevComment = item.comment;
+    this.prevCheckpoint = item.checkpoint;
     context.holders.bossDownTime.remove([this.id]);
 
     context.update({ updateDowntimeMarkers: true });

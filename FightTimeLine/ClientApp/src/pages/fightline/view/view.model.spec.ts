@@ -39,6 +39,14 @@ describe("the options of the View panel", () => {
     expect(setViewOption({ buffmap: true } as IView, "buffmap", true).partyAtTop).toBe(false);
   });
 
+  it("offers Clock restarts at a checkpoint among the layout options, on at first, for older views too", () => {
+    const layout = VIEW_GROUPS.find(g => g.id === "layout")!.options.map(o => o.key);
+
+    expect(layout).toContain("checkpointClock");
+    expect(defaultView().checkpointClock).toBe(true);
+    expect(setViewOption({ buffmap: true } as IView, "buffmap", true).checkpointClock).toBe(true);
+  });
+
   it("sets one option and keeps the others", () => {
     const view = { ...defaultView(), buffmap: true };
 

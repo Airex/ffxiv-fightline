@@ -1,3 +1,4 @@
+import { checkpointsOf, samePart } from "../Checkpoints";
 import type { Holders } from "../Holders";
 import { attacksInOrder } from "../Defensives/functions";
 import { MitigationsResult } from "../Defensives/types";
@@ -29,7 +30,7 @@ export interface HealingNeeded {
  * not marked "not healed" starts from full HP. After a chain of hits marked so, that is the HP
  * the chain took, which must come back in the time before the next hit. Hits in the same second
  * go on from each other, as the HP bars count them. Only the players the hit reaches with HP set
- * count; a hit with none to heal has no entry.
+ * count; a hit with none to heal has no entry. A checkpoint heals everyone: a chain ends there.
  */
 export function healingNeeded(
   holders: Holders,
@@ -38,13 +39,15 @@ export function healingNeeded(
   /** Each player's last hit: its time, its max HP, the HP missing after it, and whether it is in a chain. */
   const last = new Map<string, { attackId: string; at: number; maxHp: number; missing: number; dies: boolean; chain: boolean }>();
   const needed = new Map<string, HealingNeeded>();
+  const checkpoints = checkpointsOf(holders);
 
   for (const attack of attacksInOrder(holders)) {
     const at = attack.startAsNumber;
     const hits = (results.get(attack.id)?.mitigations || []).filter((m) => m.hpLeft !== undefined && m.maxHp > 0);
     const players: HealNeed[] = [];
     for (const m of hits) {
-      const prev = last.get(m.id);
+      const before = last.get(m.id);
+      const prev = before && samePart(checkpoints, before.at, at) ? before : undefined;
       const sameSecond = !!prev && Math.floor(prev.at / 1000) === Math.floor(at / 1000);
       const seconds = prev ? (at - prev.at) / 1000 : 0;
       if (prev && prev.chain && !m.notHealed && !sameSecond && seconds > 0 && prev.missing > 0) {

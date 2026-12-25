@@ -76,6 +76,18 @@ Ein Konto kann bis zu 50 veröffentlichte Pläne haben.
 
 Ein Moderator kann einen veröffentlichten Plan entfernen. Der Besitzer sieht den Grund dann unter **Meine** und in **Menü → Veröffentlichen**; nachdem er ihn aus seiner Liste entfernt hat, kann er den Plan wieder veröffentlichen.
 
+## Notizen
+
+Ein Plan hat eine Seite für freien Text, seine **Notizen**: die Strategie, wovon der Plan ausgeht, ein Link zu einem Raidplan, Makros. Klicke in der oberen Leiste des Plans oder einer Tabelle auf **Notizen**, um sie in der Seitenleiste zu öffnen. Ein Punkt auf der Schaltfläche sagt, dass der Plan Notizen hat; er ist blau, solange sie für dieses Gerät neu sind oder sich geändert haben, seit du sie darauf zuletzt gelesen hast.
+
+- **Alle, die den Plan öffnen, können sie lesen.** Wer den Plan ändern kann, kann auch sie ändern: Klicke auf **Bearbeiten**, oder auf **Notizen schreiben** in einem Plan ohne Notizen. **Vorschau** zeigt den Text, wie er aussehen wird, und **Speichern** gibt ihn sofort an alle weiter, die den Plan geöffnet haben. Ein leerer Text entfernt die Notizen. Sie haben höchstens 10.000 Zeichen.
+- Öffnest du einen Plan mit Notizen zum ersten Mal, öffnen sie sich von selbst, einmal pro Plan und Gerät. Auf einem Handy und in einer Tabelle nicht: Dort erscheint nur der Punkt.
+- Der Text ist **Markdown**: `# Überschrift`, `- Liste`, `**fett**`, `[Text](Adresse)` für einen Link und drei Backticks in der Zeile vor und nach einem Makro. Bilder und HTML funktionieren nicht: Aus einem Bild wird ein Link darauf, und HTML wird als Text gezeigt. Links müssen mit `http://` oder `https://` beginnen.
+- Ein Makro zwischen Backticks hat eine Schaltfläche **Kopieren**, die es so kopiert, wie es eingegeben wurde.
+- Speichert jemand anderes die Notizen, während du schreibst, bleibt dein Text, und eine Zeile sagt es dir.
+
+Die Notizen werden mit dem Plan, mit seinen Versionen und mit einer Kopie von ihm gespeichert. Auch eine **veröffentlichte Kopie enthält sie**: Prüfe sie, bevor du veröffentlichst. Bilder von Tabellen zeigen sie nicht, und Boss-Vorlagen enthalten sie nicht.
+
 ## Live zusammenarbeiten
 
 Wenn mehrere Personen denselben Plan geöffnet haben, sehen alle die Änderungen der anderen sofort.

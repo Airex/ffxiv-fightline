@@ -109,6 +109,12 @@ describe("the pull comparison bar", () => {
       expect(alignmentLine(aligned([6, -2000])).stretches).toEqual([{ from: "0:06", seconds: 2, shiftKey: "pullComparison.shift.ahead" }]);
     });
 
+    it("says how far a pull that begins at a checkpoint is ahead or behind there, not that it left out the plan before", () => {
+      const startsAt = startOffsetConst + 373_000;
+      expect(line({ ...aligned([6, -373000]), startsAt })).toBe("The pull runs with the plan's boss timeline.");
+      expect(line({ ...aligned([6, -373000], [100, -380000]), startsAt })).toBe("from 1:40 7 s ahead");
+    });
+
     it("says why the pull is not aligned, and nothing with the switch off", () => {
       const unmatched = "Not aligned: the pull's boss casts could not be matched with the plan's.";
       expect(line(not("noPlanCasts"))).toBe("Not aligned: the plan has no boss attacks timed by casts from FFLogs.");

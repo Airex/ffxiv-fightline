@@ -3,18 +3,16 @@ import { ExportTemplateContext, TableViewTemplate } from "../BaseExportTemplate"
 import { IExportCell, IExportColumn, IExportResultSet, ITableOptionSettings, noTranslation, Translate } from "../ExportModels";
 import { Holders } from "../Holders";
 import { IJob } from "../Models";
-import { diffPlans, VersionChange } from "../PlanVersionDiff";
+import { clockCheckpoints, clockWith, PlanClock, runningClock } from "../Checkpoints";
+import { diffPlans, planCheckpoints, VersionChange } from "../PlanVersionDiff";
 import { BaseColumnTemplate, IColumnTemplate } from "../TableModels";
-import { Utils } from "../Utils";
 import { IJobRegistryService } from "../../services/jobregistry.service-interface";
 import { roleClass } from "./Columns/CheckBoxColumn";
 
 /** A row: a change, with what the table says of it. */
 export type VersionDiffRow = VersionChange & { rowId: string };
 
-const time = (at: number | undefined) => (at === undefined ? "" : Utils.formatTime(new Date(at)));
-
-/** The words of a setting of the plan, as the table says them. */
+/** The words of a setting of the plan, and of its notes, as the table says them. */
 const SETTING_KEYS: Record<string, string> = {
   boss: marker("versions.setting.boss"),
   initialTarget: marker("versions.setting.initialTarget"),
@@ -22,6 +20,7 @@ const SETTING_KEYS: Record<string, string> = {
   shieldsCarryOver: marker("versions.setting.shieldsCarryOver"),
   fromPrivateReport: marker("versions.setting.fromPrivateReport"),
   autoPlan: marker("versions.setting.autoPlan"),
+  notes: marker("versions.setting.notes"),
 };
 
 const ON_OFF_KEYS: Record<string, string> = {
@@ -51,6 +50,7 @@ const FIELD_KEYS: Record<string, string> = {
   time: marker("versions.field.time"),
   color: marker("versions.field.color"),
   comment: marker("versions.field.comment"),
+  checkpoint: marker("versions.field.checkpoint"),
   other: marker("versions.field.other"),
 };
 
@@ -97,13 +97,27 @@ export class VersionDiffTemplate extends TableViewTemplate<VersionDiffRow> {
     const t = context.translate || noTranslation;
     const input = context.versionDiff;
     const sides = input && !("problem" in input) ? input : undefined;
+    const clocks = this.clocks(context);
     return [
       new WhatColumn(t, context.jobRegistry, language(context)),
       new ItemColumn(t, context.jobRegistry, language(context)),
       new ChangeColumn(t),
-      new SideColumn("a", sides?.a.name || "A", t),
-      new SideColumn("b", sides?.b.name || "B", t),
+      new SideColumn("a", sides?.a.name || "A", t, clocks.a),
+      new SideColumn("b", sides?.b.name || "B", t, clocks.b),
     ];
+  }
+
+  /** The clock of each side: it restarts at the checkpoints that side has. */
+  private clocks(context: ExportTemplateContext): { a: PlanClock; b: PlanClock } {
+    const input = context.versionDiff;
+    if (!input || "problem" in input) {
+      return { a: runningClock, b: runningClock };
+    }
+    const clock = (side: "a" | "b") => {
+      const checkpoints = clockCheckpoints(context.presenter, planCheckpoints(input[side].data));
+      return checkpoints.length ? clockWith(checkpoints) : runningClock;
+    };
+    return { a: clock("a"), b: clock("b") };
   }
 
   buildTable(context: ExportTemplateContext): IExportResultSet {
@@ -112,16 +126,24 @@ export class VersionDiffTemplate extends TableViewTemplate<VersionDiffRow> {
     const input = context.versionDiff;
     const rows: VersionDiffRow[] =
       input && !("problem" in input)
-        ? diffPlans(input.a.data, input.b.data).changes.map((c, i) => ({ ...c, rowId: `${c.subject}_${c.kind}_${c.id}_${i}` }))
+        ? diffPlans(input.a.data, input.b.data, this.clocks(context)).changes.map((c, i) => ({ ...c, rowId: `${c.subject}_${c.kind}_${c.id}_${i}` }))
         : [];
     const headers = columns.map((c) => ({ ...c.buildHeader(holders), rowSpan: 1, colSpan: 1 }));
     return {
       headers: [headers],
       columns: headers,
-      rows: rows.map((row) => ({
-        cells: columns.map((c) => c.buildCell(holders, row)),
-        filterData: row,
-      })),
+      rows: this.withCheckpointRows(
+        rows.map((row) => ({
+          cells: columns.map((c) => c.buildCell(holders, row)),
+          filterData: row,
+        })),
+        context,
+        ({ filterData }) => {
+          const { atA, atB } = filterData as VersionDiffRow;
+          return atA === undefined ? atB : atB === undefined ? atA : Math.min(atA, atB);
+        },
+        input && !("problem" in input) ? planCheckpoints(input.b.data) : []
+      ),
       title: this.name,
       filterByFirstEntry: false,
     };
@@ -228,7 +250,7 @@ class ChangeColumn extends DiffColumn implements IColumnTemplate<VersionDiffRow>
 
 /** What it is on one side: its time and what it was, as far as it can be said; empty where it is not. */
 class SideColumn extends DiffColumn implements IColumnTemplate<VersionDiffRow> {
-  constructor(private side: "a" | "b", private header: string, private t: Translate) {
+  constructor(private side: "a" | "b", private header: string, private t: Translate, private clock: PlanClock = runningClock) {
     super();
   }
 
@@ -244,10 +266,13 @@ class SideColumn extends DiffColumn implements IColumnTemplate<VersionDiffRow> {
     if (there) {
       // a moved use or attack says its time as its value
       if (at !== undefined && row.kind !== "moved") {
-        parts.push(time(at));
+        parts.push(this.clock.at(at));
       }
       if (value) {
         parts.push(row.subject === "setting" && ON_OFF_KEYS[value] ? this.t(ON_OFF_KEYS[value]) : value);
+      }
+      if (this.side === "a" ? row.checkpointA : row.checkpointB) {
+        parts.push(this.t(marker("checkpoint.label")));
       }
     }
     return this.items(parts.length ? [{ type: "common", text: parts.join(" · "), ignoreShowText: true }] : [], {

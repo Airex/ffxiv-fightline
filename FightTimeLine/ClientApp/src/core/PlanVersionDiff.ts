@@ -2,6 +2,7 @@ import { marker } from "@biesbjerg/ngx-translate-extract-marker";
 import type { DataItem } from "vis-timeline";
 import type { Translate } from "./ExportModels";
 import type { Holders } from "./Holders";
+import { checkpointTimes, PlanClock, runningClock } from "./Checkpoints";
 import type {
   IAbilityUsageData,
   IBossAbilityUsageData,
@@ -10,6 +11,7 @@ import type {
   IJobSerializeData,
   IStanceUsageData,
 } from "./SerializeController";
+import { readPlanNote } from "./PlanNotes";
 import { Utils } from "./Utils";
 import { bossGroup } from "./Plan/PlanContext";
 
@@ -22,17 +24,18 @@ import { bossGroup } from "./Plan/PlanContext";
 
 export type VersionChangeKind = "added" | "removed" | "moved" | "changed";
 
-/** What a change is of: a job of the party, a use, a stance, a boss attack, a phase, a sequence, a plan setting. */
+/** What a change is of: a job of the party, a use, a stance, a boss attack, a phase, a sequence, a plan setting or the plan's notes. */
 export type VersionChangeSubject = "job" | "use" | "stance" | "attack" | "phase" | "sequence" | "setting";
 
-/** The settings of the plan a change can be of. */
+/** The settings of the plan a change can be of, and its notes. */
 export type VersionSetting =
   | "boss"
   | "initialTarget"
   | "level"
   | "shieldsCarryOver"
   | "fromPrivateReport"
-  | "autoPlan";
+  | "autoPlan"
+  | "notes";
 
 /** What of an attack, a job, a use or a phase changed, by the words the table uses. */
 export type VersionChangeField =
@@ -50,6 +53,7 @@ export type VersionChangeField =
   | "time"
   | "color"
   | "comment"
+  | "checkpoint"
   | "other";
 
 /** One difference: side A is the older one, or the version; side B the newer one, or the plan now. */
@@ -76,6 +80,9 @@ export interface VersionChange {
   /** What it is on each side, as a short text where it can be said: a name, a time, a value. */
   valueA?: string;
   valueB?: string;
+  /** For a phase: whether it had "Checkpoint when this phase ends" on side A and on side B. */
+  checkpointA?: boolean;
+  checkpointB?: boolean;
 }
 
 /** How many changes of each kind the bar says. */
@@ -123,7 +130,7 @@ function timeOf(offset: unknown): number | undefined {
   return Number.isFinite(at) ? at : undefined;
 }
 
-const formatTime = (at: number | undefined): string => (at === undefined ? "" : Utils.formatTime(new Date(at)));
+const formatTime = (at: number | undefined, clock: PlanClock = runningClock): string => (at === undefined ? "" : clock.at(at));
 
 /** JSON with the keys in order and without what is undefined: two objects that hold the same give the same text. */
 export function canonical(value: unknown): string {
@@ -168,6 +175,19 @@ export function bossPartsOf(plan: IFightSerializeData | undefined): {
   };
 }
 
+/** The checkpoints of a plan as Save writes it, on the timeline's scale. */
+export function planCheckpoints(plan: IFightSerializeData | undefined): readonly number[] {
+  return checkpointTimes(
+    bossPartsOf(plan).downTimes.flatMap((d) => {
+      const start = timeOf(d.start);
+      const end = timeOf(d.end);
+      return start === undefined || end === undefined
+        ? []
+        : [{ start: new Date(start), end: new Date(end), checkpoint: d.checkpoint === true }];
+    })
+  );
+}
+
 /** The keys of an attack, by the word the table says them with. */
 const ATTACK_FIELDS: Record<string, VersionChangeField> = {
   name: "name",
@@ -182,7 +202,7 @@ const ATTACK_FIELDS: Record<string, VersionChangeField> = {
 
 const FIELD_ORDER: VersionChangeField[] = [
   "name", "damage", "damageType", "tags", "hits", "description", "player", "stats", "pet", "job",
-  "settings", "time", "color", "comment", "other",
+  "settings", "time", "color", "comment", "checkpoint", "other",
 ];
 
 const orderFields = (fields: Set<VersionChangeField>): VersionChangeField[] =>
@@ -231,8 +251,14 @@ const statsOf = (job: IJobSerializeData): string => canonical(job.stats && typeo
 /**
  * What differs from plan `a` to plan `b`. Either can be anybody's plan as it was read: what is
  * not a list, or an entry without an id, is left out.
+ * @param clocks the clocks the texts of side A and side B tell their times by; the times
+ *   themselves, and what is a change, go by the time since the pull
  */
-export function diffPlans(a: IFightSerializeData | undefined, b: IFightSerializeData | undefined): VersionDiff {
+export function diffPlans(
+  a: IFightSerializeData | undefined,
+  b: IFightSerializeData | undefined,
+  { a: clockA, b: clockB }: { a: PlanClock; b: PlanClock } = { a: runningClock, b: runningClock }
+): VersionDiff {
   const changes: VersionChange[] = [];
 
   // ---- the party
@@ -299,7 +325,7 @@ export function diffPlans(a: IFightSerializeData | undefined, b: IFightSerialize
     if (atA !== atB) {
       changes.push({
         subject: "use", kind: "moved", id, ...jobFields(text(use.job)), name: text(use.name), atA, atB,
-        valueA: formatTime(atA), valueB: formatTime(atB),
+        valueA: formatTime(atA, clockA), valueB: formatTime(atB, clockB),
       });
     }
     const settingsA = useSettings(was.settings);
@@ -315,24 +341,29 @@ export function diffPlans(a: IFightSerializeData | undefined, b: IFightSerialize
   // ---- stances
   const stancesA = byId(list<IStanceUsageData>(a?.stances));
   const stancesB = byId(list<IStanceUsageData>(b?.stances));
-  const span = (s: IStanceUsageData) => `${text(s.start)}–${text(s.end)}`;
+  const span = (s: { start: string; end: string }, clock: PlanClock = runningClock) => {
+    const end = timeOf(s.end);
+    // an end at a checkpoint is told in the part it ends; where the clock did not restart it is as it was saved
+    const shownEnd = end === undefined || clock === runningClock || clock.end(end) === formatTime(end) ? text(s.end) : clock.end(end);
+    return `${clock.offset(text(s.start))}–${shownEnd}`;
+  };
   const sameStance = (x: IStanceUsageData, y: IStanceUsageData) => text(x.job) === text(y.job) && text(x.ability) === text(y.ability);
   stancesA.forEach((stance, id) => {
     const now = stancesB.get(id);
     if (!now || !sameStance(stance, now)) {
-      changes.push({ subject: "stance", kind: "removed", id, ...jobFields(text(stance.job)), name: text(stance.ability), atA: timeOf(stance.start), valueA: span(stance) });
+      changes.push({ subject: "stance", kind: "removed", id, ...jobFields(text(stance.job)), name: text(stance.ability), atA: timeOf(stance.start), valueA: span(stance, clockA) });
     }
   });
   stancesB.forEach((stance, id) => {
     const was = stancesA.get(id);
     if (!was || !sameStance(was, stance)) {
-      changes.push({ subject: "stance", kind: "added", id, ...jobFields(text(stance.job)), name: text(stance.ability), atB: timeOf(stance.start), valueB: span(stance) });
+      changes.push({ subject: "stance", kind: "added", id, ...jobFields(text(stance.job)), name: text(stance.ability), atB: timeOf(stance.start), valueB: span(stance, clockB) });
       return;
     }
     if (span(was) !== span(stance)) {
       changes.push({
         subject: "stance", kind: "moved", id, ...jobFields(text(stance.job)), name: text(stance.ability),
-        atA: timeOf(was.start), atB: timeOf(stance.start), valueA: span(was), valueB: span(stance),
+        atA: timeOf(was.start), atB: timeOf(stance.start), valueA: span(was, clockA), valueB: span(stance, clockB),
       });
     }
   });
@@ -361,7 +392,7 @@ export function diffPlans(a: IFightSerializeData | undefined, b: IFightSerialize
     if (atA !== atB) {
       changes.push({
         subject: "attack", kind: "moved", id, name: text(ability.name), atA, atB,
-        valueA: formatTime(atA), valueB: formatTime(atB),
+        valueA: formatTime(atA, clockA), valueB: formatTime(atB, clockB),
       });
     }
     const fields = attackFields(before, ability);
@@ -375,16 +406,18 @@ export function diffPlans(a: IFightSerializeData | undefined, b: IFightSerialize
 
   const phasesA = byId(bossA.downTimes);
   const phasesB = byId(bossB.downTimes);
-  const phaseText = (d: IDowntimeSerializeData) => [`${text(d.start)}–${text(d.end)}`, text(d.comment)].filter(Boolean).join(" · ");
+  const phaseText = (d: IDowntimeSerializeData, clock: PlanClock) => [span(d, clock), text(d.comment)].filter(Boolean).join(" · ");
   phasesA.forEach((phase, id) => {
     if (!phasesB.has(id)) {
-      changes.push({ subject: "phase", kind: "removed", id, name: text(phase.comment), atA: timeOf(phase.start), valueA: phaseText(phase) });
+      changes.push({ subject: "phase", kind: "removed", id, name: text(phase.comment), atA: timeOf(phase.start), valueA: phaseText(phase, clockA),
+        ...(phase.checkpoint === true ? { checkpointA: true } : {}) });
     }
   });
   phasesB.forEach((phase, id) => {
     const was = phasesA.get(id);
     if (!was) {
-      changes.push({ subject: "phase", kind: "added", id, name: text(phase.comment), atB: timeOf(phase.start), valueB: phaseText(phase) });
+      changes.push({ subject: "phase", kind: "added", id, name: text(phase.comment), atB: timeOf(phase.start), valueB: phaseText(phase, clockB),
+        ...(phase.checkpoint === true ? { checkpointB: true } : {}) });
       return;
     }
     const fields = new Set<VersionChangeField>();
@@ -397,10 +430,15 @@ export function diffPlans(a: IFightSerializeData | undefined, b: IFightSerialize
     if (text(was.comment) !== text(phase.comment)) {
       fields.add("comment");
     }
+    if ((was.checkpoint === true) !== (phase.checkpoint === true)) {
+      fields.add("checkpoint");
+    }
     if (fields.size) {
       changes.push({
         subject: "phase", kind: "changed", id, name: text(phase.comment), atA: timeOf(was.start), atB: timeOf(phase.start),
-        fields: orderFields(fields), valueA: phaseText(was), valueB: phaseText(phase),
+        fields: orderFields(fields), valueA: phaseText(was, clockA), valueB: phaseText(phase, clockB),
+        ...(was.checkpoint === true ? { checkpointA: true } : {}),
+        ...(phase.checkpoint === true ? { checkpointB: true } : {}),
       });
     }
   });
@@ -446,6 +484,13 @@ export function diffPlans(a: IFightSerializeData | undefined, b: IFightSerialize
   setting("shieldsCarryOver", onOff(a?.shieldsCarryOver), onOff(b?.shieldsCarryOver), !!a?.shieldsCarryOver !== !!b?.shieldsCarryOver);
   setting("fromPrivateReport", onOff(a?.fromPrivateReport), onOff(b?.fromPrivateReport), !!a?.fromPrivateReport !== !!b?.fromPrivateReport);
   setting("autoPlan", undefined, undefined, canonical(a?.autoPlan ?? null) !== canonical(b?.autoPlan ?? null));
+
+  // ---- the plan's notes: that they differ, not what of the text does
+  const notesA = readPlanNote(a?.note);
+  const notesB = readPlanNote(b?.note);
+  if (notesA !== notesB) {
+    changes.push({ subject: "setting", kind: !notesA ? "added" : !notesB ? "removed" : "changed", id: "notes", name: "notes" });
+  }
 
   return { changes: sortChanges(changes), counts: countChanges(changes) };
 }
@@ -496,12 +541,14 @@ export const VERSION_MARK_PREFIX = "versionMark_";
  * same for boss attacks, and a changed attack at its time now. What has no row in the plan now (a
  * use of a job that is gone) is not marked: the list has it.
  * @param versionName the version's name, for the tooltips
+ * @param clock the clock the version's times are told by
  */
 export function versionMarkItems(
   holders: Holders,
   diff: VersionDiff,
   versionName: string,
-  t: Translate
+  t: Translate,
+  clock: PlanClock = runningClock
 ): { uses: DataItem[]; attacks: DataItem[] } {
   const item = (change: VersionChange, group: string, at: number, lines: string[]): DataItem =>
     ({
@@ -519,9 +566,9 @@ export function versionMarkItems(
   const line = (change: VersionChange): string => {
     switch (change.kind) {
       case "moved":
-        return t(marker("versions.mark.moved"), { name: versionName, time: formatTime(change.atA) });
+        return t(marker("versions.mark.moved"), { name: versionName, time: formatTime(change.atA, clock) });
       case "removed":
-        return t(marker("versions.mark.removed"), { name: versionName, time: formatTime(change.atA) });
+        return t(marker("versions.mark.removed"), { name: versionName, time: formatTime(change.atA, clock) });
       case "added":
         return t(marker("versions.mark.added"), { name: versionName });
       default:

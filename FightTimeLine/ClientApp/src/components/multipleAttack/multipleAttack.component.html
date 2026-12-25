@@ -2,7 +2,7 @@
   <div class="sp-hero-text">
     <h2 class="sp-title">{{ "component.multipleAttack.header" | translate: { count: items.length } }}</h2>
     <div class="sp-sub">
-      <span class="sp-time"><span nz-icon nzType="clock-circle"></span>{{ sorted[0]?.offset }} – {{ sorted[sorted.length - 1]?.offset }}</span>
+      <span class="sp-time"><span nz-icon nzType="clock-circle"></span>{{ clock.offset(sorted[0]?.offset) }} – {{ clock.offset(sorted[sorted.length - 1]?.offset) }}</span>
       <span class="sp-chip" nz-tooltip [nzTooltipTitle]="'component.multipleAttack.distanceHint' | translate">
         <span nz-icon nzType="column-width"></span>{{ "component.multipleAttack.distance" | translate }} {{ span }}
       </span>
@@ -61,7 +61,7 @@
     @for (ab of sorted; track trackById($index, ab)) {
       <li>
         <button type="button" class="sp-row-btn" (click)="select(ab)">
-          <span class="sp-row-time">{{ ab.offset }}</span>
+          <span class="sp-row-time">{{ clock.offset(ab.offset) }}</span>
           <span class="dot" [ngClass]="typeClass(ab)" aria-hidden="true"></span>
           <span class="sp-row-name">{{ ab.attack.name }}</span>
         </button>

@@ -40,6 +40,10 @@ export class Holders {
   versionMarks: PullMarksHolder;
   /** The marks of a version compared with the plan, on the boss row. */
   versionAttackMarks: PullMarksHolder;
+  /** The line of each checkpoint across the party's rows. */
+  checkpointMarks: PullMarksHolder;
+  /** The line of each checkpoint across the boss's rows, with its label. */
+  checkpointBossMarks: PullMarksHolder;
   warnings: Warning[] = [];
   /** The summary at the top of the warnings panel, worked out with the warnings. */
   health?: PlanHealth;
@@ -58,6 +62,8 @@ export class Holders {
    * the plan; never changed in place, a command puts a new list here.
    */
   sequences: AttackSequence[] = [];
+  /** The plan's notes, as Markdown (see PlanNotes.ts); empty for none. */
+  note = "";
   /**
    * The jobs of the saved plan this version does not know, with their uses, as they were read.
    * They are not shown; Save writes them back so that they stay in the plan.
@@ -89,6 +95,8 @@ export class Holders {
     this.deathMarks = new PullMarksHolder(bossTimeLine.items);
     this.versionMarks = new PullMarksHolder(mainTimeLine.items);
     this.versionAttackMarks = new PullMarksHolder(bossTimeLine.items);
+    this.checkpointMarks = new PullMarksHolder(mainTimeLine.items);
+    this.checkpointBossMarks = new PullMarksHolder(bossTimeLine.items);
     this.mitigationCurve = new MitigationCurveHolder(bossTimeLine.items, bossTimeLine.groups);
   }
 
@@ -108,6 +116,8 @@ export class Holders {
     this.deathMarks.clear();
     this.versionMarks.clear();
     this.versionAttackMarks.clear();
+    this.checkpointMarks.clear();
+    this.checkpointBossMarks.clear();
     this.mitigationCurve.clear();
     // the holders outlive a fight: do not carry its boss target and level into the next one
     this.bossTargets.resetInitialBossTarget();
@@ -116,6 +126,7 @@ export class Holders {
     this.fromPrivateReport = false;
     this.autoPlan = null;
     this.sequences = [];
+    this.note = "";
     this.unreadJobs = noUnreadJobs();
   }
 

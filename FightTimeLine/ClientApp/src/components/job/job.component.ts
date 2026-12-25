@@ -1,6 +1,7 @@
 import { Component, Inject, OnDestroy, ChangeDetectionStrategy } from "@angular/core";
 import { Subscription } from "rxjs";
 import * as M from "../../core/Models";
+import { planClock } from "../../core/Checkpoints";
 import { Holders } from "../../core/Holders";
 import { AbilityMap } from "../../core/Maps/AbilityMap";
 import { JobMap } from "../../core/Maps/JobMap";
@@ -158,6 +159,7 @@ export class JobComponent implements OnDestroy, ISidePanelComponent {
     this.compactView = this.it.isCompact;
     this.overrides = jobFilterOverrides(this.it.filter, this.keys);
     this.hiddenAbilities = this.holders.abilities.getByParentId(this.it.id).filter(t => t.hidden);
+    const clock = planClock(this.it.presenter);
     this.cooldowns = cooldownUsesOfJob(this.holders, this.it.id).map(u => {
       const ability = this.holders.abilities.get(u.abilityId);
       return {
@@ -166,7 +168,7 @@ export class JobComponent implements OnDestroy, ISidePanelComponent {
         icon: ability.ability.icon,
         used: u.used,
         possible: u.possible,
-        drifted: u.drifted.map(d => ({ ...d, time: this.holders.itemUsages.get(d.usageId)?.offset ?? "" })),
+        drifted: u.drifted.map(d => ({ ...d, time: clock.offset(this.holders.itemUsages.get(d.usageId)?.offset ?? "") })),
       };
     });
   }

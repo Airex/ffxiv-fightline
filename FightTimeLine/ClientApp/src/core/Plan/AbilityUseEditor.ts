@@ -4,6 +4,7 @@ import { ChangeAbilitySettingsCommand } from "../commands/ChangeAbilitySettingsC
 import { CombinedCommand } from "../commands/CombinedCommand";
 import { RemoveAbilityCommand } from "../commands/RemoveAbilityCommand";
 import { SetAutoPlanCommand } from "../commands/SetAutoPlanCommand";
+import { checkpointsOf, nextCheckpoint, samePart } from "../Checkpoints";
 import { isLevelInRange } from "../Defensives/functions";
 import { AbilityMap, AbilityUsageMap } from "../Maps";
 import * as M from "../Models";
@@ -142,6 +143,7 @@ export class AbilityUseEditor {
       return [];
     }
     const holders = this.ctx.holders;
+    const checkpoints = checkpointsOf(holders);
     const gone = new Set(removed);
     const result = new Set<string>();
     for (const usage of holders.itemUsages.getByIds(removed)) {
@@ -152,7 +154,7 @@ export class AbilityUseEditor {
         .map((u) => u.startAsNumber);
       for (const it of this.followUpsOf(parent)) {
         const window = it.ability.followUp.window * 1000;
-        const covered = (t: number, starts: number[]) => starts.some((p) => p <= t && t < p + window);
+        const covered = (t: number, starts: number[]) => starts.some((p) => p <= t && t < p + window && samePart(checkpoints, p, t));
         holders.itemUsages
           .getByAbility(it.id)
           .filter((u) => !gone.has(u.id))
@@ -202,12 +204,14 @@ export class AbilityUseEditor {
       return [];
     }
     const start = time.valueOf();
+    // a checkpoint ends the window
+    const reset = nextCheckpoint(checkpointsOf(this.ctx.holders), start) ?? Infinity;
     return this.followUpsOf(parent).flatMap((it) => {
-      const window = it.ability.followUp.window * 1000;
+      const window = Math.min(it.ability.followUp.window * 1000, reset - start);
       const inWindow = this.ctx.holders.itemUsages
         .getByAbility(it.id)
         .some((u) => u.startAsNumber >= start && u.startAsNumber < start + window);
-      const at = new Date(start + Math.floor(it.ability.followUp.window / 2) * 1000);
+      const at = new Date(start + Math.floor(window / 2000) * 1000);
       if (inWindow || this.overlaps(it, undefined, at)) {
         return [];
       }

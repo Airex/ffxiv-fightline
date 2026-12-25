@@ -59,6 +59,9 @@
             aria-describedby="repeat-note" />
         </div>
       </div>
+      @if (sinceCheckpoint; as since) {
+        <p class="mode-hint">{{ "checkpoint.since" | translate: { time: since } }}</p>
+      }
     </div>
   </div>
 

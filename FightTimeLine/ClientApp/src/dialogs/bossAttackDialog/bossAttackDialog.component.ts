@@ -199,6 +199,11 @@ export class BossAttackDialogComponent implements AfterViewInit {
     this.filled = null;
   }
 
+  /** Beside a typed time after a checkpoint: the time since it. */
+  get sinceCheckpoint(): string | undefined {
+    return this.data.sinceCheckpoint?.(parseTime(this.form.time));
+  }
+
   /** Writes the time as mm:ss once the field is left, when it is one. */
   tidyTime(): void {
     this.form.time = parseTime(this.form.time) || this.form.time;

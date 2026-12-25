@@ -9,6 +9,8 @@ export interface IBossDownTimeMapData {
   end?: Date;
   color?: string;
   comment?: string;
+  /** The fight restarts when the phase ends (core/Checkpoints). */
+  checkpoint?: boolean;
 }
 
 export class BossDownTimeMap extends BaseMap<string, DataItem, IBossDownTimeMapData> implements BaseHolder.IForSidePanel {
@@ -46,6 +48,10 @@ export class BossDownTimeMap extends BaseMap<string, DataItem, IBossDownTimeMapD
 
   get comment() {
     return this.data.comment;
+  }
+
+  get checkpoint(): boolean {
+    return !!this.data.checkpoint;
   }
   sidePanelComponentName = "downtime";
 

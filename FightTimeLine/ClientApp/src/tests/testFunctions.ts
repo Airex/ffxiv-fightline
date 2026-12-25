@@ -186,6 +186,28 @@ function playRaw(data: PlayData) {
   };
 }
 
+/** A plan as `play` gives it, for the helpers that change it afterwards. */
+type PlayedPlan = Pick<ReturnType<typeof playRaw>, "controller" | "holders">;
+
+/** Adds a phase that ends with a checkpoint, as the Phases tool and the switch of its side panel do; returns its id. */
+export function addCheckpoint({ controller, holders }: PlayedPlan, from: TimeOffset, to: TimeOffset): string {
+  const before = new Set(holders.bossDownTime.getIds());
+  controller.downtimes.addDownTime(
+    { start: Utils.getDateFromOffset(from), startId: "start" + from, end: Utils.getDateFromOffset(to), endId: "end" + to },
+    null
+  );
+  const id = holders.bossDownTime.getIds().find((it) => !before.has(it));
+  controller.downtimes.setDownTimeCheckpoint(id, true);
+  return id;
+}
+
+/** Places a use as a double click does: refused where the recast does not allow it. Returns it, or undefined. */
+export function placeUse({ controller, holders }: PlayedPlan, job: string, ability: string, time: TimeOffset) {
+  const before = new Set(holders.itemUsages.getIds());
+  controller.uses.addClassAbility("", holders.abilities.getByParentAndAbility(job, ability), time, false);
+  return holders.itemUsages.getAll().find((it) => !before.has(it.id));
+}
+
 /** The plan setting "Shields carry over between hits" is on. */
 export function shieldsCarryOver(data: PlayData) {
   (data as Record<string, unknown>).plan = { shieldsCarryOver: true } as PlanPlayData;

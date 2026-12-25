@@ -7,6 +7,7 @@ import { SetJobPetCommand } from "./commands/SetJobPetCommand";
 import { SetJobActorCommand } from "./commands/SetJobActorCommand";
 import { RemoveDownTimeCommand } from "./commands/RemoveDownTimeCommand";
 import { ChangeDowntimeCommentCommand } from "./commands/ChangeDowntimeCommentCommand";
+import { ChangeDowntimeCheckpointCommand } from "./commands/ChangeDowntimeCheckpointCommand";
 import { ChangeDowntimeColorCommand } from "./commands/ChangeDowntimeColorCommand";
 import { ChangeDowntimeCommand } from "./commands/ChangeDowntimeCommand";
 import { AddDowntimeCommand } from "./commands/AddDowntimeCommand";
@@ -27,10 +28,12 @@ import { CombinedCommand } from "./commands/CombinedCommand";
 import { SetBossCommand } from "./commands/SetBossCommand";
 import { SetPlanSettingCommand } from "./commands/SetPlanSettingCommand";
 import { SetAutoPlanCommand } from "./commands/SetAutoPlanCommand";
+import { SetPlanNoteCommand } from "./commands/SetPlanNoteCommand";
 import { SetSequenceCommand } from "./commands/SetSequenceCommand";
 import { SetJobOrderCommand } from "./commands/SetJobOrderCommand";
 import { readUnreadJobs, SetUnreadJobsCommand } from "./commands/SetUnreadJobsCommand";
 import { normalizeSequence } from "./AttackSequences";
+import { readPlanNote } from "./PlanNotes";
 import { IView, IBossAbility } from "./Models";
 import { Utils, startOffsetConst } from "./Utils";
 
@@ -118,6 +121,9 @@ export class CommandFactory {
           !!data.params.value);
       case "setAutoPlan":
         return new SetAutoPlanCommand(data.params.prev ?? null, data.params.value ?? null);
+      case "setPlanNote":
+        // read with care: the command comes from another client
+        return new SetPlanNoteCommand(readPlanNote(data.params.prev), readPlanNote(data.params.value));
       case "setSequence":
         // read with care: the command comes from another client
         return new SetSequenceCommand(
@@ -134,7 +140,8 @@ export class CommandFactory {
             endId: null
           },
           data.params.color,
-          data.params.comment
+          data.params.comment,
+          data.params.checkpoint === true
         );
       case "removeDowntime":
         return new RemoveDownTimeCommand(
@@ -153,6 +160,10 @@ export class CommandFactory {
         return new ChangeDowntimeCommentCommand(
           data.params.id,
           data.params.newComment);
+      case "changeDowntimeCheckpoint":
+        return new ChangeDowntimeCheckpointCommand(
+          data.params.id,
+          data.params.checkpoint === true);
       case "setJobActor":
         return new SetJobActorCommand(data.params.id, data.params.actorName || undefined);
       case "setJobPet":

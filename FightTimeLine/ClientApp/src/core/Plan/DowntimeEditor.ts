@@ -1,4 +1,5 @@
 import { AddDowntimeCommand } from "../commands/AddDowntimeCommand";
+import { ChangeDowntimeCheckpointCommand } from "../commands/ChangeDowntimeCheckpointCommand";
 import { ChangeDowntimeColorCommand } from "../commands/ChangeDowntimeColorCommand";
 import { ChangeDowntimeCommand } from "../commands/ChangeDowntimeCommand";
 import { ChangeDowntimeCommentCommand } from "../commands/ChangeDowntimeCommentCommand";
@@ -31,6 +32,11 @@ export class DowntimeEditor {
 
   setDownTimeComment(id: string, comment: string): void {
     this.ctx.history.execute(new ChangeDowntimeCommentCommand(id, comment));
+  }
+
+  /** Turns "Checkpoint when this phase ends" on or off. */
+  setDownTimeCheckpoint(id: string, checkpoint: boolean): void {
+    this.ctx.history.execute(new ChangeDowntimeCheckpointCommand(id, checkpoint));
   }
 
   /** A marker of a downtime was dragged: `id` is the id of its start or its end marker. */

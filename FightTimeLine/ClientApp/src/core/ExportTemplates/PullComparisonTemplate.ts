@@ -13,7 +13,7 @@ import {
 import { Holders } from "../Holders";
 import { AbilityMap, JobMap } from "../Maps";
 import { comparePull, isToldShift, shiftText, statusText, UseStatus } from "../PullComparison";
-import { Utils } from "../Utils";
+import { planClock, runningClock } from "../Checkpoints";
 import { BaseColumnTemplate, IColumnTemplate } from "../TableModels";
 import { roleClass } from "./Columns/CheckBoxColumn";
 
@@ -101,7 +101,7 @@ export class PullComparisonTemplate extends TableViewTemplate<PullComparisonRow>
     return {
       headers: [headers],
       columns: headers,
-      rows,
+      rows: this.withCheckpointRows(rows, context, (row) => rowTime(row.filterData as PullComparisonRow)),
       title: this.name,
       filterByFirstEntry: false,
     };
@@ -190,7 +190,7 @@ export class PullAbilityColumn extends PullColumn implements IColumnTemplate<Pul
   }
 }
 
-/** A time of the row: the plan's, or the pull's; empty when there is none. */
+/** A time of the row: the plan's, by the clock of the plan, or the pull's, as the log has it; empty when there is none. */
 export class PullTimeColumn extends PullColumn implements IColumnTemplate<PullComparisonRow> {
   constructor(private field: "planned" | "pullAt", private header: string) {
     super();
@@ -202,10 +202,11 @@ export class PullTimeColumn extends PullColumn implements IColumnTemplate<PullCo
 
   buildCell(_: Holders, row: PullComparisonRow): IExportCell {
     const at = row[this.field];
+    const clock = this.field === "planned" ? planClock(row.job.presenter) : runningClock;
     return this.items(
       at === undefined
         ? []
-        : [{ type: "common", text: Utils.formatTime(new Date(at)), refId: row.id, ignoreShowText: true }],
+        : [{ type: "common", text: clock.at(at), refId: row.id, ignoreShowText: true }],
       { noTag: true, disableUnique: true, align: "right" }
     );
   }

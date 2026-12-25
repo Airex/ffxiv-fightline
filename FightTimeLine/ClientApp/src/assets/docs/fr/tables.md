@@ -32,6 +32,10 @@ L'**Aide-mémoire** liste les utilisations d'un joueur dans l'ordre du combat, p
 - Ouvrez-le depuis le panneau latéral d'un job (**Aide-mémoire**, sur le plan ou dans un tableau), ou comme tout autre tableau : **Menu → Ouvrir en tableau**, **Menu → Vue tableau**, ou l'icône de tableau d'un plan sur la page d'accueil. **Joueur** dans **Options** choisit de qui il liste les utilisations ; il commence par le premier job du groupe.
 - **Menu → Image** l'enregistre en PNG. Le titre reprend d'abord le nom du joueur et le nom du plan.
 
+## Checkpoints
+
+Dans un plan avec un [checkpoint](#boss-attacks), un tableau dans l'ordre du combat, l'aide-mémoire compris, a une ligne **Checkpoint** là où le combat reprend, aussi dans son image. Les temps suivants repartent de 0:00 ; **L’horloge repart au checkpoint** dans **Options** le désactive. Un temps que vous modifiez dans sa cellule est le temps depuis le pull.
+
 ## Statistiques du rapport
 
 Le tableau **Statistiques du rapport** s'ouvre depuis la barre des statistiques du rapport (voir [Importer depuis FFLogs](#fflogs)). **Afficher** dans **Options** choisit ce qu'il liste :

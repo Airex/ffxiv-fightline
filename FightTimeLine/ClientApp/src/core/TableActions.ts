@@ -99,6 +99,8 @@ export interface TableCellEditor {
   /** translation key of the hint of the text box */
   hint: string;
   appliesTo(target: TableActionTarget): boolean;
+  /** for a time: the time typed, as the plan writes it; null for a text that is not one */
+  time?(text: string): TimeOffset | null;
   /** what the text box starts with */
   read(target: TableActionTarget): string;
   /** the value to save, or the translation key of what is wrong with the text */
@@ -344,6 +346,7 @@ export const attackTimeEditor: TableCellEditor = {
   column: "time",
   hint: "tableview.edit.timeHint",
   appliesTo: hasAttack,
+  time: parseOffset,
   read: (t) => t.attack.offset,
   parse: (text) => {
     const offset = parseOffset(text);

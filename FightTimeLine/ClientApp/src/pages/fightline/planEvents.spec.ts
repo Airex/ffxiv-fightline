@@ -214,9 +214,21 @@ describe("bindPlanEvents", () => {
     plan.dispatcher.dispatch("selectDowntimes", phase.id);
     expect(plan.host.setSidePanel).toHaveBeenLastCalledWith({ items: [phase.id] });
 
+    plan.dispatcher.dispatch("downtimeCheckpoint", { id: phase.id, checkpoint: true });
+    expect(phase.checkpoint).toBe(true);
+
     plan.dispatcher.dispatch("downtimeRemove", phase.id);
     expect(plan.holders.bossDownTime.getAll()).toHaveLength(0);
     expect(plan.host.setSidePanel).toHaveBeenLastCalledWith(null);
+  });
+
+  it("puts the text of the side panel in place of the plan's notes, as one step to undo", () => {
+    const plan = setUp();
+    bindPlanEvents(plan.dispatcher, plan.host);
+    plan.dispatcher.dispatch("planNote", "# Strategy");
+    expect(plan.holders.note).toBe("# Strategy");
+    plan.controller.history.undo();
+    expect(plan.holders.note).toBe("");
   });
 
   it("opens the stats of a job as they are at the fight level, with the defaults of that level", async () => {

@@ -7,6 +7,7 @@ import { jobOrder, SetJobOrderCommand } from "../commands/SetJobOrderCommand";
 import { SetUnreadJobsCommand } from "../commands/SetUnreadJobsCommand";
 import * as M from "../Models";
 import { readStats } from "../Parties";
+import { readPlanNote } from "../PlanNotes";
 import { bossPartsOf, canonical } from "../PlanVersionDiff";
 import {
   IAbilityUsageData,
@@ -175,6 +176,7 @@ export class PlanRestorer {
       fromPrivateReport: version?.fromPrivateReport === true,
       autoPlan: "",
       sequences: new Map(),
+      note: readPlanNote(version?.note),
     };
     const unread: UnreadJobs = { jobs: [], abilities: [], savedOrder: [] };
 
@@ -257,7 +259,7 @@ export class PlanRestorer {
         continue;
       }
       const id = typeof d.id === "string" && d.id ? d.id : idgen.getNextId(M.EntryType.BossDownTime);
-      state.downtimes.set(id, { start, end, color: text(d.color), comment: text(d.comment) });
+      state.downtimes.set(id, { start, end, color: text(d.color), comment: text(d.comment), checkpoint: d.checkpoint === true });
     }
 
     // ---- the plan's settings

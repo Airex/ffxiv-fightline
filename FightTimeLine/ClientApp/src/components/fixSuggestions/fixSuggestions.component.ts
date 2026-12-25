@@ -3,7 +3,7 @@ import { NzIconDirective } from "ng-zorro-antd/icon";
 import { TranslatePipe } from "@ngx-translate/core";
 import { FixSuggestion } from "../../core/Survival/FixSuggestions";
 import { hpLeftPercent } from "../../core/Survival/CloseCalls";
-import { Utils } from "../../core/Utils";
+import { planClock } from "../../core/Checkpoints";
 import { VisStorageService } from "../../services/VisStorageService";
 import { DispatcherPayloads, DispatcherService } from "../../services/dispatcher.service";
 
@@ -46,6 +46,7 @@ export class FixSuggestionsComponent {
 
   @Input({ required: true }) set fixes(fixes: FixSuggestion[] | undefined) {
     const holders = this.visStorage.holders;
+    const clock = planClock(this.visStorage.presenter);
     this.rows = (fixes || [])
       .map((fix) => {
         const ability = holders.abilities.get(fix.abilityId);
@@ -59,7 +60,7 @@ export class FixSuggestionsComponent {
           key: fix.abilityId + "|" + (fix.target || ""),
           name: ability.translated || ability.ability.name,
           icon: ability.ability.icon,
-          time: Utils.formatTime(fix.at),
+          time: clock.at(fix.at),
           percent,
           leftKey: percent === "<1" ? "component.fixSuggestions.leftUnder1" : "component.fixSuggestions.left",
           targetName: target ? target.actorName || target.translated || target.job.name : undefined,

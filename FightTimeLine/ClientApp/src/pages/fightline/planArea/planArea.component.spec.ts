@@ -1,6 +1,8 @@
 import { NgZone } from "@angular/core";
 import { VisTimelineService } from "ngx-vis";
 import { DataSet } from "vis-data";
+import { defaultView } from "../../../core/Models";
+import { startOffsetConst } from "../../../core/Utils";
 import { VisStorageService } from "../../../services/VisStorageService";
 import { Action, PlanAreaComponent } from "./planArea.component";
 
@@ -176,5 +178,27 @@ describe("PlanAreaComponent and the commands of the keys", () => {
       { name: "delete", source: "user", payload: ["u1", "b1"] },
       { name: "keyMove", source: "user", payload: { delta: -10, selection: ["u1", "b1"] } },
     ]);
+  });
+});
+
+describe("the time axis of a plan with a checkpoint", () => {
+  const at = (seconds: number) => new Date(startOffsetConst + seconds * 1000);
+  const label = (area: PlanAreaComponent, options: "options" | "optionsBoss", seconds: number) =>
+    (area[options].format as { minorLabels: (date: Date, scale: string, step: number) => string } | undefined)?.minorLabels(at(seconds), "second", 10);
+
+  it("starts again at the checkpoint, as the plan and the View option are at that moment", () => {
+    const presenter = { view: defaultView(), checkpoints: (): readonly number[] => [] };
+    const area = new PlanAreaComponent(
+      { setOptions: jest.fn(), on: jest.fn() } as unknown as VisTimelineService,
+      { playerContainer: {}, bossContainer: {}, presenter } as unknown as VisStorageService,
+      {} as NgZone
+    );
+    expect(label(area, "options", 420)).toBe("7:00");
+
+    presenter.checkpoints = () => [at(360).valueOf()];
+    expect([350, 360, 370, 420].map((s) => label(area, "options", s))).toEqual(["50", "0:00", "10", "1:00"]);
+
+    presenter.view = { ...defaultView(), checkpointClock: false };
+    expect(label(area, "options", 420)).toBe("7:00");
   });
 });

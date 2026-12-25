@@ -5,6 +5,9 @@
     <div class="sp-sub">
       <span class="sp-time"><span nz-icon nzType="clock-circle"></span>{{ from }} – {{ to }}</span>
       <span class="sp-chip"><span nz-icon nzType="column-width"></span>{{ length }}</span>
+      @if (checkpoint) {
+        <span class="sp-chip"><span nz-icon nzType="flag"></span>{{ "checkpoint.label" | translate }}</span>
+      }
     </div>
   </div>
 </div>
@@ -68,6 +71,19 @@
         </button>
       </ng-template>
     </div>
+  </div>
+  <div class="block checkpoint">
+    <div class="checkpoint-line">
+      <label class="label" for="sp-phase-checkpoint">{{ "component.downtime.checkpoint" | translate }}</label>
+      <nz-switch
+        nzId="sp-phase-checkpoint"
+        nzSize="small"
+        [ngModel]="checkpoint"
+        (ngModelChange)="setCheckpoint($event)"
+        aria-describedby="sp-phase-checkpoint-hint"
+      ></nz-switch>
+    </div>
+    <span class="sp-hint" id="sp-phase-checkpoint-hint">{{ "component.downtime.checkpointHint" | translate: { time: restartsAt } }}</span>
   </div>
   <div class="sp-line">
     <span class="sp-hint">{{ "component.downtime.removeHint" | translate }}</span>

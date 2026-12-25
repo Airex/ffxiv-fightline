@@ -208,6 +208,41 @@ mat-footer-row, mat-row {
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
 }
 
+/* a time typed after a checkpoint, as the time since it */
+.tv-edit-since {
+  position: absolute;
+  left: 0;
+  top: 100%;
+  z-index: 2;
+  padding: 2px 8px;
+  border: 1px solid var(--tl-line);
+  border-radius: 4px;
+  background: var(--tl-bg);
+  color: var(--tl-muted);
+  font-size: 12px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+/* the row that says the fight restarts there */
+.tv-checkpoint > td {
+  padding: 2px 8px !important;
+  border-top: 2px solid var(--tl-accent) !important;
+  background: color-mix(in srgb, var(--tl-accent) 10%, var(--tl-bg));
+  color: var(--tl-text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* it stays in sight while the table is scrolled sideways */
+.tv-checkpoint-label {
+  position: sticky;
+  left: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 :host-context(body.dark) .tv-edit-error {
   border-color: #5c2223;
   background: #2a1215;

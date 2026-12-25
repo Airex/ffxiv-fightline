@@ -4,6 +4,7 @@ import { Utils } from "../Utils";
 import * as Models from "../Models";
 import { IForSidePanel, IMoveable } from "../Holders/BaseHolder";
 import * as _ from "lodash";
+import { planClock } from "../Checkpoints";
 import { AttackHit, HIT_PATTERNS, hitOf } from "../HitPattern";
 
 export interface IBossAttackMapData {
@@ -137,7 +138,7 @@ export class BossAttackMap extends BaseMap<string, DataItem, IBossAttackMapData>
       className: this.buildClass(cls),
       selectable: true,
       // comes from saved data and is rendered as HTML
-      title: Utils.escapeHtml(attack.offset) +
+      title: Utils.escapeHtml(planClock(this.presenter).offset(attack.offset)) +
         (lethal?.length ? "<br>☠ " + lethal.map((n) => Utils.escapeHtml(n)).join(", ") : "")
     } as DataItem;
   }

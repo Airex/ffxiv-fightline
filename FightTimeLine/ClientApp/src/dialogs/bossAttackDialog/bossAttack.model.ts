@@ -2,6 +2,7 @@ import { DamageType, IBossAbility, ISyncData, ISyncSetting, ISyncSettingGroup, i
 import { AttackHit, HitPattern, hitOf, isHitTag, sameHit, tagsForHit } from "../../core/HitPattern";
 import { definitionOf } from "../../core/AttackLibrary";
 import { CatalogSource } from "../../core/AttackCatalogs";
+import type { PlanClock } from "../../core/Checkpoints";
 
 /** What the boss attack dialog is opened with. */
 export interface BossAttackDialogData {
@@ -37,6 +38,8 @@ export interface BossAttackDialogData {
   sameName: number;
   /** Whether the FFLogs sync and phase tabs are shown. */
   sync: boolean;
+  /** The time since the checkpoint before the typed one, shown beside it; undefined without one. */
+  sinceCheckpoint?: PlanClock["since"];
 }
 
 /** What the dialog closes with: undefined when cancelled or when nothing changed. */

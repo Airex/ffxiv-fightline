@@ -197,12 +197,13 @@ class TrialJob {
   private readonly holders: Holders;
   private count = 0;
 
-  constructor(job: IJob) {
+  /** @param phases the plan's phases, whose checkpoints give recasts back */
+  constructor(job: IJob, phases?: Holders["bossDownTime"]) {
     const abilities = new AbilitiesMapHolder(NOT_DRAWN);
     Object.values(job.abilities).forEach((ability) =>
       abilities.add({ id: ability.name, job: { id: "job" }, ability, isStance: false } as unknown as AbilityMap)
     );
-    this.holders = { abilities, itemUsages: new AbilityUsageHolder(NOT_DRAWN) } as Holders;
+    this.holders = { abilities, itemUsages: new AbilityUsageHolder(NOT_DRAWN), bossDownTime: phases } as Holders;
   }
 
   /**
@@ -238,9 +239,15 @@ class TrialJob {
  * The uses of a player as the new job has them: in time order, each on the counterpart of its
  * ability where it fits after those carried before it. The dialog counts with this and the change
  * places with it, so the two never differ.
+ * @param phases the plan's phases, whose checkpoints give recasts back
  */
-export function carryUses(uses: readonly AbilityUsageMap[], to: IJob, choices: CounterpartChoices): CarriedUses {
-  const trial = new TrialJob(to);
+export function carryUses(
+  uses: readonly AbilityUsageMap[],
+  to: IJob,
+  choices: CounterpartChoices,
+  phases?: Holders["bossDownTime"]
+): CarriedUses {
+  const trial = new TrialJob(to, phases);
   const result: CarriedUses = { carried: [], leftOut: [] };
   const wanted = uses.map((use) => ({ use, ability: to.abilities[choices[use.ability.ability.name] ?? ""] }));
   // of two at the same time the parent goes first: its follow-up can be used from then on

@@ -1,7 +1,7 @@
 import { Component, Inject, OnDestroy, ChangeDetectionStrategy } from "@angular/core";
 import { Subscription } from "rxjs";
 import { BossDownTimeMap } from "../../core/Maps/BossDownTimeMap";
-import { Utils } from "../../core/Utils";
+import { planClock } from "../../core/Checkpoints";
 import { DispatcherPayloads, DispatcherService } from "../../services/dispatcher.service";
 import { ISidePanelComponent, SIDEPANEL_DATA, SidepanelParams } from "../sidepanel/ISidePanelComponent";
 import { TranslatePipe } from "@ngx-translate/core";
@@ -35,8 +35,8 @@ export class MultipleDownTimeComponent implements OnDestroy, ISidePanelComponent
         id: d.id,
         comment: d.comment,
         color: d.color,
-        from: Utils.formatTime(d.start),
-        to: Utils.formatTime(d.end),
+        from: planClock(d.presenter).at(d.start),
+        to: planClock(d.presenter).end(d.end),
       }));
   }
 

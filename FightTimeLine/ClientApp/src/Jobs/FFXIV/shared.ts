@@ -342,6 +342,7 @@ const medicineTemplate = {
   levelAcquired: 1,
   cooldown: 270,
   abilityType: AbilityType.SelfDamageBuff,
+  keepsRecastAtCheckpoint: true,
   xivDbType: "item",
   detectStrategy: DetectStrategies.byBuffRemove(1000049, "Medicine", 30),
 };

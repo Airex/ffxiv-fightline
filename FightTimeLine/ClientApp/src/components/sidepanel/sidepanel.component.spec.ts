@@ -5,6 +5,7 @@ import { SingleAttackComponent } from "../singleAttack/singleAttack.component";
 import { MultipleAttackComponent } from "../multipleAttack/multipleAttack.component";
 import { WarningsComponent } from "../warnings/warnings.component";
 import { AttackPaletteComponent } from "../attackPalette/attackPalette.component";
+import { PlanNotesComponent } from "../planNotes/planNotes.component";
 import { SIDEPANEL_DATA, SidepanelParams } from "./ISidePanelComponent";
 
 type Item = { id: string; sidePanelComponentName?: string; version?: number };
@@ -153,6 +154,81 @@ describe("SidepanelComponent", () => {
       component.onKeydown(escape as never);
       expect(component.sideNavOpened).toBe(false);
       expect(escape.preventDefault).toHaveBeenCalled();
+    });
+  });
+
+  describe("the plan's notes", () => {
+    /** The view of the notes, with something typed: `answer` is what the user says when asked. */
+    const typed = (answer: boolean) => {
+      component.setSidePanel("notes");
+      const text = { unsaved: true, leave: jest.fn(async () => answer) };
+      params().keeps(text);
+      return text;
+    };
+    const answered = async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    };
+
+    it("are shown by name, and closed as the others", () => {
+      component.setSidePanel("notes");
+      expect([shown(), component.kind, component.sideNavOpened]).toEqual([PlanNotesComponent, "component.sidepanel.kind.notes", true]);
+      const next = jest.fn();
+      params().refresh.subscribe(next);
+      component.refresh();
+      expect(next).toHaveBeenCalledTimes(1);
+      expect(component.sideNavOpened).toBe(true);
+
+      component.dismiss();
+      expect(component.sideNavOpened).toBe(false);
+    });
+
+    it("stay when something typed is not saved and the user does not let it go", async () => {
+      const text = typed(false);
+      const closed = jest.fn();
+      component.closed.subscribe(closed);
+      component.dismiss();
+      component.setSidePanel({ items: ["a"] });
+      component.setSidePanel(null);
+      component.setSidePanel("warnings");
+      expect(component.setItems([plan.a] as never)).toBe(false);
+      await answered();
+
+      expect(text.leave).toHaveBeenCalledTimes(5);
+      expect([shown(), component.sideNavOpened]).toEqual([PlanNotesComponent, true]);
+      expect(closed).not.toHaveBeenCalled();
+    });
+
+    it("go once the user lets the text go", async () => {
+      typed(true);
+      component.setSidePanel({ items: ["a"] });
+      expect(shown()).toBe(PlanNotesComponent);
+      await answered();
+      expect(shown()).toBe(SingleAttackComponent);
+
+      const closed = jest.fn();
+      component.closed.subscribe(closed);
+      typed(true);
+      component.dismiss();
+      await answered();
+      expect(component.sideNavOpened).toBe(false);
+      expect(closed).toHaveBeenCalledTimes(1);
+    });
+
+    it("are not asked about by their own button, nor after they are gone", async () => {
+      const text = typed(false);
+      const portal = component.selectedPortal;
+      component.setSidePanel("notes");
+      expect(component.selectedPortal).toBe(portal);
+      expect(text.leave).not.toHaveBeenCalled();
+
+      text.unsaved = false;
+      component.setSidePanel({ items: ["a"] });
+      expect(shown()).toBe(SingleAttackComponent);
+      text.unsaved = true;
+      component.setSidePanel(null);
+      expect(component.sideNavOpened).toBe(false);
+      expect(text.leave).not.toHaveBeenCalled();
     });
   });
 

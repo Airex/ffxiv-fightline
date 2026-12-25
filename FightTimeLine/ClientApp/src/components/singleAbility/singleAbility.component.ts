@@ -5,6 +5,7 @@ import { TranslateService, TranslatePipe } from "@ngx-translate/core";
 import { Subscription } from "rxjs";
 import * as M from "../../core/Models";
 import { Utils } from "../../core/Utils";
+import { PlanClock, planClock } from "../../core/Checkpoints";
 import { guaranteedCriticalBy } from "../../core/Defensives/critical";
 import { AbilityUsageMap } from "../../core/Maps/AbilityUsageMap";
 import { BossAttackMap } from "../../core/Maps/BossAttackMap";
@@ -90,6 +91,11 @@ export class SingleAbilityComponent implements OnDestroy, ISidePanelComponent {
     return this.visStorage.presenter;
   }
 
+  /** The clock the plan's times are shown by. */
+  get clock(): PlanClock {
+    return planClock(this.visStorage.presenter);
+  }
+
   get editable(): boolean {
     return this.data.mode === "default";
   }
@@ -155,7 +161,7 @@ export class SingleAbilityComponent implements OnDestroy, ISidePanelComponent {
             const jobMap = (s?.value && this.visStorage.holders.jobs.get(s.value)) || use.ability.job;
             return {
               id: use.id,
-              offset: use.offset,
+              offset: this.clock.offset(use.offset),
               icon: jobMap?.job?.icon,
               target: jobMap?.actorName || jobMap?.translated || "",
               current: use.id === this.it.id,
@@ -166,9 +172,11 @@ export class SingleAbilityComponent implements OnDestroy, ISidePanelComponent {
     if (ab.isDef || ab.isHeal) {
       const from = this.it.startAsNumber;
       const to = from + this.it.calculatedDuration * 1000;
+      // a checkpoint ends the use
+      const reset = this.it.resetAt ?? Infinity;
       const source = this.visStorage.presenter.filter?.attacks?.fflogsSource;
       this.covered = this.visStorage.holders.bossAttacks
-        .filter(a => a.isForFfLogs(source) && a.startAsNumber >= from && a.startAsNumber <= to)
+        .filter(a => a.isForFfLogs(source) && a.startAsNumber >= from && a.startAsNumber <= to && a.startAsNumber < reset)
         .sort((a, b) => a.startAsNumber - b.startAsNumber);
     } else {
       this.covered = [];
@@ -205,7 +213,7 @@ export class SingleAbilityComponent implements OnDestroy, ISidePanelComponent {
     }
     const by = guaranteedCriticalBy(this.visStorage.holders, this.it);
     this.criticalBy = by
-      ? { ability: by.ability.translated || by.ability.ability.name, time: by.offset }
+      ? { ability: by.ability.translated || by.ability.ability.name, time: this.clock.offset(by.offset) }
       : undefined;
     if (by && control.enabled) {
       control.disable({ emitEvent: false });

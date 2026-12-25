@@ -32,6 +32,7 @@ import { IBoss, IBossAbility, IFight, IJobStats, TimeOffset } from "../core/Mode
 import { PresenterManager } from "../core/PresentationManager";
 import { Holders } from "../core/Holders";
 import { Utils } from "../core/Utils";
+import { planClock } from "../core/Checkpoints";
 import { TranslateService } from "@ngx-translate/core";
 import { marker } from "@biesbjerg/ngx-translate-extract-marker";
 import { loadPageStyles } from "../helpers/pageStyles";
@@ -135,6 +136,7 @@ const bossAttackDialogData = (
     sameName: attack.name && !isNew && !copies ? names.filter((n) => n === attack.name).length : 0,
     // a sync rule and phases are one attack's own
     sync: plan.sync && !copies,
+    sinceCheckpoint: (offset) => planClock(plan.presenter).since(offset),
   };
 };
 
@@ -313,6 +315,7 @@ export class DialogService {
         // the box opens at once and lists them when they are read
         catalogs: plan.bossRef ? this.catalogs.sources(plan.bossRef) : undefined,
         sequences: plan.holders.sequences,
+        sinceCheckpoint: (offset) => planClock(plan.presenter).since(offset),
       },
     });
     if (!quick) {

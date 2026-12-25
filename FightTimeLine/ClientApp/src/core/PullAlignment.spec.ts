@@ -294,3 +294,62 @@ describe("the boss's casts as they are kept", () => {
     expect(pullAnchors(undefined)).toEqual([]);
   });
 });
+
+describe("a pull that begins at a checkpoint", () => {
+  // the plan has casts from 0:10 to 11:40, and a checkpoint at 6:13
+  const plan = casts(10, 700);
+  const checkpoint = at(373);
+  /** The pull's casts from the checkpoint on, `late` seconds later than the plan's. */
+  const from = (late = 0) => casts(380, 700, late - 373);
+
+  it("aligns without a jump, and has skipped the plan before it", () => {
+    const a = alignPull(plan, from(), [checkpoint]);
+    expect(found(a)).toEqual([[7, -373, 33]]);
+    expect(a.startsAt).toBe(checkpoint);
+    expect(a.skipped).toEqual([{ from: Number.NEGATIVE_INFINITY, to: checkpoint }]);
+    expect([isSkipped(a, at(-5)), isSkipped(a, at(372)), isSkipped(a, checkpoint), isSkipped(a, at(500))]).toEqual([true, true, false, false]);
+    expect(toPlanTime(a, at(20))).toBe(at(393));
+    // nothing to close up: no use is compared across the checkpoint
+    expect(closeSkipped(a, at(393))).toBe(at(393));
+  });
+
+  it("is found with a handful of casts, which are too few for a jump of that length", () => {
+    const names = ["Akh Morn", "Flare", "Holy", "Heavensblaze", "Conviction"];
+    // the first three come at the start of the fight as well
+    const repeating = anchors(
+      ...names.slice(0, 3).map((n, i): [string, number] => [n, 10 + i * 10]),
+      ...names.map((n, i): [string, number] => [n, 380 + i * 10])
+    );
+    const pull = anchors(...names.map((n, i): [string, number] => [n, 7 + i * 10]));
+
+    expect(found(alignPull(repeating, pull))).toEqual([[7, -3, 3]]);
+    const a = alignPull(repeating, pull, [checkpoint]);
+    expect(found(a)).toEqual([[7, -373, 5]]);
+    expect(a.startsAt).toBe(checkpoint);
+  });
+
+  it("may begin up to 15 s from it, as from the plan's own 0:00", () => {
+    expect(alignPull(plan, from(12), [checkpoint]).startsAt).toBe(checkpoint);
+    expect(alignPull(plan, from(-6), [checkpoint]).startsAt).toBe(checkpoint);
+    expect(alignPull(plan, from(20), [checkpoint])).toMatchObject({ aligned: true, skipped: [] });
+  });
+
+  it("is told from one that begins at the start of the fight, and from one at the next checkpoint", () => {
+    expect(alignPull(plan, casts(10, 700), [checkpoint])).toMatchObject({ skipped: [] });
+    expect(alignPull(plan, casts(10, 700), [checkpoint]).startsAt).toBeUndefined();
+    expect(alignPull(plan, casts(560, 700, -550), [checkpoint, at(550)]).startsAt).toBe(at(550));
+  });
+
+  it("changes nothing for the real kills when the plan has none near", () => {
+    expect(alignPull(kill(0), kill(1), [])).toEqual(alignPull(kill(0), kill(1)));
+    // they begin at the start of the fight, whatever checkpoints the plan has
+    expect(alignPull(kill(0), kill(1), [at(400)])).toEqual(alignPull(kill(0), kill(1)));
+  });
+
+  it("is worked out again when only the checkpoints change", () => {
+    const packed = packBossCasts(from().map((c) => ({ name: c.name, ms: c.at - startOffsetConst })));
+    const first = alignmentOf(plan, packed, [checkpoint]);
+    expect(alignmentOf(plan, packed, [checkpoint])).toBe(first);
+    expect(alignmentOf(plan, packed, []).startsAt).toBeUndefined();
+  });
+});

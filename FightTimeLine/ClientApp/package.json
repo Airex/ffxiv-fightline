@@ -24,7 +24,8 @@
     "preset": "jest-preset-angular",
     "maxWorkers": 4,
     "moduleNameMapper": {
-      "^src/(.*)$": "<rootDir>/src/$1"
+      "^src/(.*)$": "<rootDir>/src/$1",
+      "^marked$": "<rootDir>/node_modules/marked/lib/marked.umd.js"
     },
     "setupFilesAfterEnv": [
       "<rootDir>/src/test-setup.ts",

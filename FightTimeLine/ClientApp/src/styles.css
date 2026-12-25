@@ -1238,6 +1238,39 @@ planarea .vis-item.vis-dot.bossAttack {
   visibility: hidden !important;
 }
 
+/*
+ * A checkpoint (a phase's "Checkpoint when this phase ends"): a line through every row where the
+ * fight restarts, with its label on the boss's rows. A background item without a row; it lies
+ * under the uses and takes no clicks from them.
+ */
+.vis-item.vis-background.checkpointMark {
+  min-width: 2px;
+  margin-left: -1px;
+  background: var(--tl-accent);
+  border: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.vis-item.vis-background.checkpointMark .vis-item-overflow,
+.vis-item.vis-background.checkpointMark .vis-item-content {
+  padding: 0;
+  overflow: visible;
+}
+
+.checkpointMark .cp-label {
+  position: absolute;
+  top: 0;
+  left: 2px;
+  padding: 0 5px;
+  border-radius: 0 0 4px 0;
+  background: var(--tl-accent);
+  color: #fff;
+  font-size: 10px;
+  line-height: 14px;
+  white-space: nowrap;
+}
+
 /* phases (downtimes) */
 
 .downtime .vis-item-content {

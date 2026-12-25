@@ -124,6 +124,9 @@
             } @else {
               <p class="hint" id="boss-attack-time-hint">{{ "dialog.bossAttack.timeHint" | translate }}</p>
             }
+            @if (sinceCheckpoint; as since) {
+              <p class="hint since">{{ "checkpoint.since" | translate: { time: since } }}</p>
+            }
           </div>
         }
       </div>

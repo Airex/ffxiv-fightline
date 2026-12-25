@@ -3,7 +3,7 @@
   <div class="sp-hero-text">
     <h2 class="sp-title">{{ it.ability.translated }}</h2>
     <div class="sp-sub">
-      <span class="sp-time"><span nz-icon nzType="clock-circle"></span>{{ it.offset }}</span>
+      <span class="sp-time"><span nz-icon nzType="clock-circle"></span>{{ clock.offset(it.offset) }}</span>
       @if (duration) {
         <span class="sp-chip" nz-tooltip [nzTooltipTitle]="'component.singleAbility.duration' | translate">
           <span nz-icon nzType="hourglass"></span>{{ "component.singleAbility.seconds" | translate: { value: duration } }}
@@ -111,7 +111,7 @@
       @for (a of covered; track trackById($index, a)) {
         <li>
           <button type="button" class="sp-row-btn" (click)="selectAttack(a.id)">
-            <span class="sp-row-time">{{ a.offset }}</span>
+            <span class="sp-row-time">{{ clock.offset(a.offset) }}</span>
             <span class="sp-row-name">{{ a.attack.name }}</span>
           </button>
         </li>
@@ -129,7 +129,7 @@
           @for (ab of j.abilities; track trackById($index, ab)) {
             <li>
               <button type="button" class="sp-row-btn" (click)="select(ab.id)">
-                <span class="sp-row-time">{{ ab.offset }}</span>
+                <span class="sp-row-time">{{ clock.offset(ab.offset) }}</span>
                 <img class="sp-row-icon" [src]="ab.ability.ability.icon" alt="" />
                 <span class="sp-row-name">{{ ab.ability.translated }}</span>
               </button>

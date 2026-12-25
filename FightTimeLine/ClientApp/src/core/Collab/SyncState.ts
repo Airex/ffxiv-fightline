@@ -25,6 +25,8 @@ export interface ISyncState {
   autoPlan: string;
   /** Each sequence of boss attacks of the plan, as JSON. */
   sequences: Map<string, string>;
+  /** The plan's notes; empty for none. */
+  note: string;
 }
 
 interface IJobState {
@@ -57,6 +59,7 @@ interface IDowntimeState {
   end: string;
   color: string;
   comment: string;
+  checkpoint: boolean;
 }
 
 /**
@@ -102,6 +105,7 @@ export function captureSyncState(holders: Holders, boss?: IBoss | null): ISyncSt
     fromPrivateReport: !!holders.fromPrivateReport,
     autoPlan: holders.autoPlan ? JSON.stringify(holders.autoPlan) : "",
     sequences: new Map((holders.sequences || []).map((s) => [s.id, JSON.stringify(s)] as const)),
+    note: holders.note || "",
   };
 
   for (const job of holders.jobs.getAll()) {
@@ -151,6 +155,7 @@ export function captureSyncState(holders: Holders, boss?: IBoss | null): ISyncSt
       end: Utils.formatTime(downtime.end),
       color: downtime.color || "",
       comment: downtime.comment || "",
+      checkpoint: !!downtime.checkpoint,
     });
   }
 
@@ -267,6 +272,7 @@ export function diffSyncState(from: ISyncState, to: ISyncState): ICommandData[] 
         end: downtime.end,
         color: downtime.color,
         comment: downtime.comment,
+        ...(downtime.checkpoint ? { checkpoint: true } : {}),
       });
       return;
     }
@@ -278,6 +284,9 @@ export function diffSyncState(from: ISyncState, to: ISyncState): ICommandData[] 
     }
     if (was.comment !== downtime.comment) {
       command("changeDowntimeComment", { id, newComment: downtime.comment });
+    }
+    if (was.checkpoint !== downtime.checkpoint) {
+      command("changeDowntimeCheckpoint", { id, checkpoint: downtime.checkpoint });
     }
   });
 
@@ -358,6 +367,10 @@ export function diffSyncState(from: ISyncState, to: ISyncState): ICommandData[] 
       command("setSequence", { id, prev: was ? JSON.parse(was) : null, value: JSON.parse(sequence) });
     }
   });
+
+  if (from.note !== to.note) {
+    command("setPlanNote", { prev: from.note, value: to.note });
+  }
 
   // adding or removing a tank changes the target by itself, differently on each side
   if (from.target !== to.target || addedJobs.length || removedJobs.length) {

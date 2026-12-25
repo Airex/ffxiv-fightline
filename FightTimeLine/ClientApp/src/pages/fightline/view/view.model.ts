@@ -45,6 +45,11 @@ export const VIEW_GROUPS: readonly ViewGroup[] = [
         hintKey: marker("fightline.toolbar.view.hint.partyAtTop")
       },
       {
+        key: "checkpointClock",
+        labelKey: marker("view.checkpointClock"),
+        hintKey: marker("fightline.toolbar.view.hint.checkpointClock")
+      },
+      {
         key: "verticalBossAttacks",
         labelKey: marker("view.verticalBossAttacks"),
         hintKey: marker("fightline.toolbar.view.hint.verticalBossAttacks")

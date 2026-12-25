@@ -3,10 +3,13 @@ import type { PullSummary } from "./ReportStats";
 import type { VersionDiffInput } from "./PlanVersionDiff";
 import { marker } from "@biesbjerg/ngx-translate-extract-marker";
 import { Utils } from "./Utils";
+import { checkpointsOf } from "./Checkpoints";
 import {
   IExportCell,
   IExportColumn,
   IExportResultSet,
+  IExportRow,
+  noTranslation,
   ITableLegendEntry,
   ITableOptions,
   Translate,
@@ -94,6 +97,35 @@ export abstract class TableViewTemplate<RowType = any> {
     return undefined;
   }
 
+  /**
+   * The rows of a table in time order with a row "Checkpoint" before the first one at or after
+   * each checkpoint of the plan.
+   * @param timeOf the time of a row; undefined for one without a time, which comes before all others
+   * @param checkpoints other checkpoints than the plan's, for a table of another plan
+   */
+  protected withCheckpointRows(
+    rows: IExportRow[],
+    context: ExportTemplateContext,
+    timeOf: (row: IExportRow) => number | undefined,
+    checkpoints: readonly number[] = checkpointsOf(context.holders)
+  ): IExportRow[] {
+    if (!checkpoints.length) {
+      return rows;
+    }
+    const text = (context.translate || noTranslation)(marker("checkpoint.label"));
+    const result: IExportRow[] = [];
+    let next = 0;
+    for (const row of rows) {
+      const at = timeOf(row);
+      while (at !== undefined && next < checkpoints.length && checkpoints[next] <= at) {
+        result.push({ cells: [], checkpoint: text, filterData: { id: "checkpoint_" + checkpoints[next] } });
+        next++;
+      }
+      result.push(row);
+    }
+    return result;
+  }
+
   offsetCompareFn(a: string, b: string): number {
     const d = new Date();
     return (
@@ -146,7 +178,7 @@ export abstract class AttackRowExportTemplate extends TableViewTemplate<BossAtta
     return {
       headers: headerRows(tree),
       columns: leaves.map((node) => ({ ...node.header })),
-      rows,
+      rows: this.withCheckpointRows(rows, context, (row) => (row.filterData as BossAttackMap).startAsNumber),
       title: this.name,
       filterByFirstEntry: true,
     } as IExportResultSet;

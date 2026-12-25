@@ -127,6 +127,11 @@ export class QuickAttackDialogComponent implements AfterViewInit {
     return !!parseTime(this.time);
   }
 
+  /** Beside a typed time after a checkpoint: the time since it. */
+  get sinceCheckpoint(): string | undefined {
+    return this.data.sinceCheckpoint?.(parseTime(this.time));
+  }
+
   /** What stops Add, once it was tried. */
   get problem(): "nameRequired" | "timeRequired" | "timeFormat" | null {
     if (!this.time.trim()) {

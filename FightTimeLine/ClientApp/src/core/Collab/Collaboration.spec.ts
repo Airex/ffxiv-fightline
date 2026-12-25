@@ -110,6 +110,7 @@ function canonical(state: ISyncState): string {
       fromPrivateReport: state.fromPrivateReport,
       autoPlan: state.autoPlan,
       sequences: entries(state.sequences, (json) => sortKeys(JSON.parse(json))),
+      note: state.note,
     },
     null,
     1
@@ -818,6 +819,11 @@ describe("Undo with others in the fight, for every kind of change", () => {
     const id = a.holders.bossDownTime.getAll()[0].id;
     await undone(a, b, server, () => a.controller.downtimes.setDownTimeComment(id, "transition"));
     await undone(a, b, server, () => a.controller.downtimes.setDownTimeColor(id, "#00ff00"));
+    await undone(a, b, server, () => a.controller.downtimes.setDownTimeCheckpoint(id, true));
+    a.controller.downtimes.setDownTimeCheckpoint(id, true);
+    await together(a, b);
+    expect(b.holders.bossDownTime.get(id).checkpoint).toBe(true);
+    // removed and put back by the undo: with its checkpoint
     await undone(a, b, server, () => a.controller.downtimes.removeDownTime(id));
   });
 
@@ -842,6 +848,15 @@ describe("Undo with others in the fight, for every kind of change", () => {
     const { server, a, b } = await pair();
     await undone(a, b, server, () => a.controller.setPlanSetting("shieldsCarryOver", true));
     expect(b.holders.shieldsCarryOver).toBe(true);
+  });
+
+  it("the plan's notes", async () => {
+    const { server, a, b } = await pair();
+    a.controller.setPlanNote("LB3 at **8:00**");
+    await undone(a, b, server, () => a.controller.setPlanNote("LB3 at **9:00**"));
+    expect(b.holders.note).toBe("LB3 at **9:00**");
+    await undone(a, b, server, () => a.controller.setPlanNote(""));
+    expect(b.holders.note).toBe("");
   });
 
   it("the mark of a plan made from a private report", async () => {

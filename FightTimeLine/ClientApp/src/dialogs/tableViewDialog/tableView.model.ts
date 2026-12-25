@@ -1,6 +1,6 @@
 import { marker } from "@biesbjerg/ngx-translate-extract-marker";
 import {
-  IExportCell, IExportColumn, IExportRow, ITableOptions, NumberRangeOptionsSetting, TableOptionSettingType, TagsOptionsSetting,
+  IExportCell, IExportColumn, IExportRow, ITableOptions, NumberRangeOptionsSetting, TableOptionSettingType, TagsOptionsSetting, trimCheckpointRows,
 } from "../../core/ExportModels";
 import { TABLE_CHOICES, TableChoice, TableTemplate } from "../../pages/fightline/menu/menu.model";
 
@@ -102,11 +102,15 @@ export const applyFilters = (
     });
   };
 
-  return rows.filter((row) => {
+  const filtered = rows.filter((row) => {
+    if (row.checkpoint) {
+      return true;
+    }
     const visible = columns.every((c) => !c.filterFn || !filterData[c.name] || c.filterFn(filterData[c.name], row, c));
     if (visible) {
       row.cells.forEach((cell, index) => markItems(cell, filterData[columns[index]?.name]));
     }
     return visible;
   });
+  return trimCheckpointRows(filtered, (row) => !!row.checkpoint);
 };

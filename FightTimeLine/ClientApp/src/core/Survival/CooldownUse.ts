@@ -1,6 +1,7 @@
 import { Holders } from "../Holders";
-import { AbilityMap } from "../Maps";
+import { AbilityMap, AbilityUsageMap } from "../Maps";
 import { abilityLevelValid, chargePool } from "../Defensives/functions";
+import { checkpointsOf, partsBetween, resetsOf } from "../Checkpoints";
 import { startOffsetConst } from "../Utils";
 
 /** An ability with a cooldown shorter than this is a spell of the global cooldown: not counted. */
@@ -23,7 +24,8 @@ export interface CooldownUse {
   /**
    * The uses that fit in the fight: from the pull (or its first use, when that is before the
    * pull) to the last boss attack (or its last use, when that is later), each as soon as the
-   * cooldown, or a charge, allows.
+   * cooldown, or a charge, allows. A checkpoint gives all of them back: what fits is counted for
+   * each part of the fight, and summed.
    */
   possible: number;
   /** The uses placed so late that a later one no longer fits, and how many each pushes out. */
@@ -64,6 +66,9 @@ export function cooldownUsesOfJob(holders: Holders, jobId: string): CooldownUse[
  *
  * Abilities that share their charges (Afflatus Solace and Afflatus Rapture) are counted as one:
  * `used` and `possible` are those of all of them, and each marks only its own uses.
+ *
+ * Each part of the fight is counted for itself: at a checkpoint every charge is there again, so
+ * a use has not drifted because of one in the part before.
  */
 export function cooldownUse(holders: Holders, ability: AbilityMap): CooldownUse | undefined {
   const attacks = holders.bossAttacks.getAll();
@@ -83,6 +88,29 @@ export function cooldownUse(holders: Holders, ability: AbilityMap): CooldownUse 
   const lastAttack = Math.max(...attacks.map((x) => x.startAsNumber));
   const from = Math.min(startOffsetConst, ...uses.map((u) => u.startAsNumber));
   const to = Math.max(lastAttack, ...uses.map((u) => u.startAsNumber));
+  const parts = partsBetween(resetsOf(checkpointsOf(holders), a), from, to).map((part, i) =>
+    countPart(
+      uses.filter((u) => u.startAsNumber >= part.from && u.startAsNumber <= part.to),
+      part,
+      { cooldown, count, initial: i === 0 ? initial : count }
+    )
+  );
+
+  return {
+    abilityId: ability.id,
+    jobId: ability.job.id,
+    used: uses.length,
+    possible: parts.reduce((sum, p) => sum + p.possible, 0),
+    drifted: parts.flatMap((p) => p.drifted).filter((d) => own.has(d.usageId)),
+  };
+}
+
+/** The uses that fit in one part of the fight, and those of the uses made there that push a later one out of it. */
+function countPart(
+  uses: readonly AbilityUsageMap[],
+  { from, to }: { from: number; to: number },
+  { cooldown, count, initial }: { cooldown: number; count: number; initial: number }
+): { possible: number; drifted: DriftedUse[] } {
   const span = to - from;
   const fits = (lostTime: number) => (cooldown > 0 ? Math.floor(Math.max(0, span - lostTime) / cooldown) : 0);
 
@@ -112,7 +140,7 @@ export function cooldownUse(holders: Holders, ability: AbilityMap): CooldownUse 
       const before = fits(lostTime);
       lostTime += Math.max(0, Math.min(at, to) - fullSince);
       const lost = before - fits(lostTime);
-      if (lost > 0 && own.has(u.id)) {
+      if (lost > 0) {
         drifted.push({ usageId: u.id, lost });
       }
       fullSince = null;
@@ -123,11 +151,5 @@ export function cooldownUse(holders: Holders, ability: AbilityMap): CooldownUse 
     }
   }
 
-  return {
-    abilityId: ability.id,
-    jobId: ability.job.id,
-    used: uses.length,
-    possible: initial + fits(0),
-    drifted,
-  };
+  return { possible: initial + fits(0), drifted };
 }

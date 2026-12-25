@@ -15,12 +15,13 @@ export class AddDowntimeCommand extends Command {
         start: Utils.formatTime(this.data.start),
         end: Utils.formatTime(this.data.end),
         color: this.color,
-        comment: this.comment
+        comment: this.comment,
+        ...(this.checkpoint ? { checkpoint: true } : {})
       }
     };
   }
 
-  constructor(private id: string, private data: DowntimeData, private color: string, private comment: string) {
+  constructor(private id: string, private data: DowntimeData, private color: string, private comment: string, private checkpoint = false) {
     super();
   }
 
@@ -39,7 +40,8 @@ export class AddDowntimeCommand extends Command {
         start: this.data.start,
         end: this.data.end,
         color: this.color || "",
-        comment: this.comment || ""
+        comment: this.comment || "",
+        checkpoint: this.checkpoint
       }));
 
     context.update({ updateDowntimeMarkers: true });

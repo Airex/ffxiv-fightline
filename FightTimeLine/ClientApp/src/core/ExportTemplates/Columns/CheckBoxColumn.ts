@@ -21,7 +21,7 @@ import { AbilityMap, AbilityUsageMap, BossAttackMap, JobMap } from "../../Maps";
 import { IAbility, Role } from "../../Models";
 import { BaseColumnTemplate, IColumnTemplate } from "../../TableModels";
 import { Command } from "../../UndoRedo";
-import { Utils } from "../../Utils";
+import { PlanClock, planClock, runningClock } from "../../Checkpoints";
 
 /** The class of the columns of a job, by its role: the page colours them. */
 export function roleClass(role: Role): string {
@@ -33,8 +33,8 @@ export function roleClass(role: Role): string {
 }
 
 /** A time as a cell has room for it: "00:30" is "0:30". */
-export const shortTime = (date: Date | number): string =>
-  Utils.formatTime(new Date(date.valueOf())).replace(/^(-?)0(\d:)/, "$1$2");
+export const shortTime = (date: Date | number, tell: PlanClock["at"] = runningClock.at): string =>
+  tell(date).replace(/^(-?)0(\d:)/, "$1$2");
 
 export type CheckBoxColumnSettings = {
   /** the first column of its job: the page draws a line before it */
@@ -80,6 +80,11 @@ export class CheckBoxColumn
     return this.abilityMap;
   }
 
+  /** The clock the plan's times are shown by. */
+  private get clock(): PlanClock {
+    return planClock(this.job.presenter);
+  }
+
   private classes(): string {
     return roleClass(this.job.job.role) + (this.settings.first ? " tv-job-start" : "");
   }
@@ -122,7 +127,7 @@ export class CheckBoxColumn
       return { state: "cooldown", usage: cooling };
     }
     return {
-      state: this.safeToUse(this.avails, attack, this.ability) ? "available" : "blocked",
+      state: this.safeToUse(data, this.avails, attack, this.ability) ? "available" : "blocked",
     };
   }
 
@@ -141,10 +146,11 @@ export class CheckBoxColumn
   }
 
   private tooltip(state: UseState, usage: AbilityUsageMap | undefined, reason?: UnavailableReason | null): string {
+    const clock = this.clock;
     const params = {
       ability: this.abilityMap?.translated || this.ability.name,
-      time: usage ? shortTime(usage.startAsNumber) : "",
-      ready: usage ? shortTime(usage.endAsNumber) : reason?.readyAt ? shortTime(reason.readyAt) : "",
+      time: usage ? shortTime(usage.startAsNumber, clock.at) : "",
+      ready: usage ? shortTime(usage.endAsNumber, clock.end) : reason?.readyAt ? shortTime(reason.readyAt, clock.end) : "",
       with: reason?.kind === "shared" ? reason.with.map((a) => a.translated).join(", ") : "",
     };
     if (state === "blocked" && reason?.readyAt && reason.kind === "charges") {
@@ -178,7 +184,7 @@ export class CheckBoxColumn
     return this.checkbox({
       checked,
       state,
-      label: state === "covered" ? shortTime(usage.startAsNumber) : undefined,
+      label: state === "covered" ? shortTime(usage.startAsNumber, this.clock.at) : undefined,
       tooltip: this.tooltip(state, usage, state === "blocked" ? unavailableReason(data, ability, attackMap) : null),
       id: `${attackMap.id}/${ability.id}`,
       disabled: !(checked || state === "available"),

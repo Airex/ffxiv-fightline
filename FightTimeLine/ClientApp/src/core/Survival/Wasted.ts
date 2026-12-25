@@ -106,6 +106,10 @@ export function wastedUses(holders: Holders, closeCallShare: number): WastedUse[
 
 /** Whether the use is on when the attack lands, as the calculation counts it. */
 function covers(use: AbilityUsageMap, attack: BossAttackMap): boolean {
+  const reset = use.resetAt;
+  if (reset !== undefined && attack.startAsNumber >= reset) {
+    return false;
+  }
   return !!use.ability.ability.statuses?.some((st) => {
     const end = use.startAsNumber + st.duration * 1000;
     return use.startAsNumber <= attack.startAsNumber && end >= attack.startAsNumber;

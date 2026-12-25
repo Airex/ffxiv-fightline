@@ -5,6 +5,7 @@ import {
   ffLogsSourceOption,
   TableViewTemplate,
 } from "../BaseExportTemplate";
+import { planClock } from "../Checkpoints";
 import { isLevelInRange } from "../Defensives/functions";
 import {
   ChoiceOptionsSetting,
@@ -121,7 +122,7 @@ export class CheatSheetTemplate extends TableViewTemplate<CheatSheetRow> {
     return {
       headers: [headers],
       columns: headers,
-      rows,
+      rows: this.withCheckpointRows(rows, context, (row) => (row.filterData as CheatSheetRow).use.startAsNumber),
       title: this.name,
       filterByFirstEntry: false,
     };
@@ -143,7 +144,7 @@ export class CheatSheetTimeColumn extends CheatSheetColumn implements IColumnTem
 
   buildCell(_: Holders, row: CheatSheetRow): IExportCell {
     return this.text({
-      text: row.use.offset,
+      text: planClock(row.use.presenter).offset(row.use.offset),
       align: "left",
       ignoreShowText: true,
       refId: row.use.id,
@@ -201,7 +202,7 @@ export class CheatSheetForColumn extends CheatSheetColumn implements IColumnTemp
     return this.items(
       this.attacksFor(data, row.use).map((attack) => ({
         type: "common",
-        text: `${attack.attack.name} ${attack.offset}`,
+        text: `${attack.attack.name} ${planClock(attack.presenter).offset(attack.offset)}`,
         refId: attack.id,
         ignoreShowText: true,
       })),
@@ -216,7 +217,7 @@ export class CheatSheetForColumn extends CheatSheetColumn implements IColumnTemp
     const start = wholeSecond(use.startAsNumber);
 
     if (isDefenceType(type) && use.calculatedDuration > 0) {
-      const end = this.endOfMs(start, use.calculatedDuration);
+      const end = this.effectEndMs(use);
       const party = hasType(type, AbilityType.PartyDefense) || hasType(type, AbilityType.PartyShield);
       // the player it lands on, as the survival code takes it: its Target, else its user
       const protects = use.target;

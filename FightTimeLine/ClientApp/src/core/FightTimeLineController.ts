@@ -2,10 +2,13 @@ import { EventEmitter } from "@angular/core";
 import * as Gameserviceinterface from "../services/game.service-interface";
 import { IColorsSettings, SettingsService } from "../services/SettingsService";
 import { AttachPresetCommand } from "./commands/AttachPresetCommand";
+import { SetPlanNoteCommand } from "./commands/SetPlanNoteCommand";
 import { PlanSetting, SetPlanSettingCommand } from "./commands/SetPlanSettingCommand";
+import { checkpointsOf } from "./Checkpoints";
 import { IdGenerator } from "./Generators";
 import { Holders } from "./Holders";
 import * as M from "./Models";
+import { readPlanNote } from "./PlanNotes";
 import { IPlanSummary, summarizePlan } from "./PlanSummary";
 import * as PresentationManager from "./PresentationManager";
 import * as SerializeController from "./SerializeController";
@@ -64,6 +67,8 @@ export class FightTimeLineController {
     settingsService: SettingsService,
     private presenterManager: PresentationManager.PresenterManager
   ) {
+    // what is drawn and shown of the plan goes by its checkpoints as they are at that moment
+    presenterManager.checkpoints = () => checkpointsOf(holders);
     this.history = new PlanHistory({
       idgen,
       holders,
@@ -103,12 +108,19 @@ export class FightTimeLineController {
   /** What a command asks to redraw, unless a fight is being built: that is drawn once at the end. */
   private afterCommand(options: IUpdateOptions): void {
     if (this.ctx.loading) {
+      if (options.updateDowntimeMarkers) {
+        this.view.noteCheckpoints();
+      }
       return;
     }
     if (options.updateDowntimeMarkers) {
       this.downtimeChanged.emit();
     }
     this.derived.afterCommand(options);
+    if (options.updateDowntimeMarkers) {
+      // a phase was added, changed or removed: its checkpoint with it
+      this.view.redrawCheckpoints();
+    }
     if (options.updateFilters) {
       this.view.applyFilter();
     }
@@ -135,6 +147,15 @@ export class FightTimeLineController {
     const prev = !!this.holders[setting];
     if (prev !== value) {
       this.history.execute(new SetPlanSettingCommand(setting, prev, value));
+    }
+  }
+
+  /** Puts this text in place of the plan's notes, for everyone who follows the plan; an empty one removes them. */
+  setPlanNote(text: string): void {
+    const { note } = this.holders;
+    const value = readPlanNote(text);
+    if (note !== value) {
+      this.history.execute(new SetPlanNoteCommand(note, value));
     }
   }
 

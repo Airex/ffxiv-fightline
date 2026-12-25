@@ -116,6 +116,11 @@
         {{ "dialog.autoPlan.scopes.selected" | translate: { count: data.selectedAttackIds.length } }}
       </label>
     </nz-radio-group>
+    @if (scopeKind === "range") {
+      @for (r of rangeSince; track $index) {
+        <p class="note">{{ "checkpoint.typedSince" | translate: { typed: r.typed, time: r.time } }}</p>
+      }
+    }
     @if (rangeInvalid) {
       <p class="note error" role="alert">{{ "dialog.autoPlan.rangeInvalid" | translate }}</p>
     }

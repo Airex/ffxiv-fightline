@@ -115,3 +115,17 @@ Phasen markieren Teile des Kampfes, etwa Downtime, Zwischenphasen oder Adds. Sie
 3. Klicke in der oberen Leiste auf **Fertig** oder drücke **Esc**, um abzuschließen.
 
 Klicke auf eine Phase, um ihr einen **Kommentar** (ihren Namen: drücke **Enter** oder klicke auf **Speichern**) und eine **Farbe** zu geben oder sie mit **Entfernen** zu löschen. **+** nach den Farben wählt eine beliebige andere Farbe. Wenn sich Phasen überlappen, listet ein Klick an dieser Stelle alle auf: Wähle eine davon. Schalte **Ansicht → Phasen im Partybereich** ein, um die Bänder auch hinter den Zeilen deiner Party zu sehen.
+
+### Checkpoints
+
+Manche Kämpfe beginnen mittendrin neu: In *Dragonsong's Reprise* geht der Kampf nach dem ersten Boss (dem „Door Boss“) von einem **Checkpoint** aus weiter, und die meisten Pulls beginnen dann dort. Klicke auf die Phase, die dort endet, und schalte **Checkpoint, wenn diese Phase endet** ein. Der Checkpoint ist der Moment, in dem die Phase endet, gezeichnet als Linie durch alle Zeilen; verschiebst du das Ende der Phase, verschiebt er sich mit. Er wird mit dem Plan und mit einer Boss-Vorlage gespeichert.
+
+An einem Checkpoint:
+
+- **Die Wiederverwendung ist zurückgesetzt**, und Fähigkeiten mit Aufladungen haben wieder alle. Ein Einsatz kurz vor dem Checkpoint steht einem danach nicht im Weg, und der Balken eines Einsatzes endet dort. **Arznei behält ihre Wiederverwendung.**
+- **Status enden**, bei der Party und beim Boss: Eine defensive Fähigkeit von vor dem Checkpoint zählt nicht für einen Treffer danach, und eine Folgefähigkeit braucht auch ihre auslösende Fähigkeit danach.
+- **Alle haben volle HP**, ohne Schilde von davor, auch wenn der erste Treffer als nicht vorher geheilt markiert ist.
+
+Die Warnungen, der **Auto-Plan**, **Abklingzeit-Nutzung** und die Tabellen rechnen damit.
+
+Die Uhr im Spiel beginnt dort wieder bei 0:00, und so auch die Zeiten des Plans: 0:20 nach einem Checkpoint wird als 0:20 angezeigt. **Ansicht → Uhr beginnt am Checkpoint neu** schaltet das aus, dann zählen alle Zeiten ab dem Pull. **Eine Zeit, die du eintippst, ist immer die Zeit seit dem Pull**; neben dem Feld steht die Zeit seit dem Checkpoint.

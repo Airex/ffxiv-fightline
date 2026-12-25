@@ -5,6 +5,7 @@ import { BossCastsCollector, ICollectorContext, PullCast, PullUsesCollector } fr
 import { ISettings } from "../services/SettingsService";
 import { IdGenerator } from "./Generators";
 import { startOffsetConst, Utils } from "./Utils";
+import { checkpointsOf, nextCheckpoint, partStart, PlanClock, runningClock } from "./Checkpoints";
 import {
   alignmentOf,
   BossCasts,
@@ -56,7 +57,10 @@ export type UseStatus = "onTime" | "early" | "late" | "missed" | "notReached";
 export interface AlignedTime {
   /** The time of the pull, moved onto the plan's timeline. */
   alignedAt?: number;
-  /** The shift it was moved by, in ms: below 0 the pull is ahead of the plan there, above 0 behind. */
+  /**
+   * The shift it was moved by, in ms: below 0 the pull is ahead of the plan there, above 0 behind.
+   * For a pull that begins at a checkpoint, against the plan from that checkpoint on.
+   */
   shift?: number;
 }
 
@@ -233,10 +237,17 @@ function planAnchors(holders: Holders): { name: string; at: number }[] {
 /**
  * Whether the pull got far enough for a use planned at `planned` to count: it lasted at least
  * until then and the on-time window after. A wipe at 3:00 says nothing of a use at 6:00. For an
- * aligned pull, `endShift` is the shift of its last stretch: its end is moved as its uses are.
+ * aligned pull, `endShift` is the shift of its last stretch: its end is moved as its uses are. A
+ * use is judged in its part of the fight: the window after it ends at `partEnd`, the next checkpoint.
  */
-export function reachedUse(pull: { durationMs: number }, planned: number, onTimeMs: number, endShift = 0): boolean {
-  return planned + onTimeMs <= startOffsetConst + pull.durationMs - endShift;
+export function reachedUse(
+  pull: { durationMs: number },
+  planned: number,
+  onTimeMs: number,
+  endShift = 0,
+  partEnd = Infinity
+): boolean {
+  return Math.min(planned + onTimeMs, partEnd) <= startOffsetConst + pull.durationMs - endShift;
 }
 
 /**
@@ -245,13 +256,19 @@ export function reachedUse(pull: { durationMs: number }, planned: number, onTime
  * the pull has a use for is on time, late or early wherever it is planned; one without is missed,
  * or not reached when the pull skipped its time or ended before it. A role slot stands for no
  * player yet, so its uses are not compared.
+ *
+ * A checkpoint cuts the plan and the pull into parts: a planned use is only ever the same as a use
+ * of the pull in its part. A pull can begin at a checkpoint; the plan before it is then not reached.
  */
 export function comparePull(holders: Holders, pull: PullData, onTimeMs: number, align = true): PullComparison {
-  const alignment = align ? alignmentOf(planAnchors(holders), pull.bossCasts) : undefined;
+  const checkpoints = checkpointsOf(holders);
+  const alignment = align ? alignmentOf(planAnchors(holders), pull.bossCasts, checkpoints) : undefined;
+  /** The part of the plan a use of the pull is in: never one before the pull began. */
+  const pullPart = (planAt: number) => Math.max(partStart(checkpoints, planAt), alignment?.startsAt ?? -Infinity);
   const endShift = alignment?.stretches.length ? alignment.stretches[alignment.stretches.length - 1].shift : 0;
   const notReached = (planned: number) =>
     isSkipped(alignment, planned) ||
-    (pull.durationMs !== undefined && !reachedUse({ durationMs: pull.durationMs }, planned, onTimeMs, endShift));
+    (pull.durationMs !== undefined && !reachedUse({ durationMs: pull.durationMs }, planned, onTimeMs, endShift, nextCheckpoint(checkpoints, planned)));
   const all = holders.jobs.getAll();
   const jobs = all.filter((j) => !j.job.slot);
   const matched = matchPlayers(
@@ -281,9 +298,9 @@ export function comparePull(holders: Holders, pull: PullData, onTimeMs: number, 
         continue;
       }
       const cooldown = a.charges?.cooldown ?? a.cooldown ?? 0;
-      const { pairs, missed, extra: more } = pairUses(
-        uses.map((u) => u.closed),
-        pullUses.map((c) => c.closed),
+      const { pairs, missed, extra: more } = pairByPart(
+        uses.map((u) => ({ at: u.closed, part: partStart(checkpoints, u.at) })),
+        pullUses.map((c) => ({ at: c.closed, part: pullPart(c.aligned.alignedAt ?? c.at) })),
         maxGapMs(cooldown, onTimeMs)
       );
       for (const [p, q] of pairs) {
@@ -328,6 +345,26 @@ export function comparePull(holders: Holders, pull: PullData, onTimeMs: number, 
   };
 }
 
+/** Pairs the uses as pairUses does, in each part of the fight for itself: none is paired across a checkpoint. */
+function pairByPart(
+  planned: readonly { at: number; part: number }[],
+  pull: readonly { at: number; part: number }[],
+  maxGap: number
+): ReturnType<typeof pairUses> {
+  const result: ReturnType<typeof pairUses> = { pairs: [], missed: [], extra: [] };
+  const parts = Array.from(new Set([...planned, ...pull].map((u) => u.part))).sort((a, b) => a - b);
+  for (const part of parts) {
+    // the places of this part's uses in the lists given
+    const ps = planned.map((_, i) => i).filter((i) => planned[i].part === part);
+    const qs = pull.map((_, i) => i).filter((i) => pull[i].part === part);
+    const { pairs, missed, extra } = pairUses(ps.map((i) => planned[i].at), qs.map((i) => pull[i].at), maxGap);
+    result.pairs.push(...pairs.map(([p, q]): [number, number] => [ps[p], qs[q]]));
+    result.missed.push(...missed.map((p) => ps[p]));
+    result.extra.push(...extra.map((q) => qs[q]));
+  }
+  return result;
+}
+
 /** A use of the pull: its time in the log, the one it is compared by, and what an aligned pull adds to it. */
 function alignedUse(alignment: PullAlignment | undefined, at: number): { at: number; closed: number; aligned: AlignedTime } {
   const shift = shiftAt(alignment, at);
@@ -335,7 +372,15 @@ function alignedUse(alignment: PullAlignment | undefined, at: number): { at: num
     return { at, closed: at, aligned: {} };
   }
   const alignedAt = at - shift;
-  return { at, closed: closeSkipped(alignment, alignedAt), aligned: { alignedAt, shift } };
+  return { at, closed: closeSkipped(alignment, alignedAt), aligned: { alignedAt, shift: toldShift(alignment, shift) } };
+}
+
+/**
+ * A shift as the user is told it: of a pull that begins at a checkpoint, how far it is ahead or
+ * behind there, not that it left out the plan before.
+ */
+export function toldShift(alignment: PullAlignment | undefined, shift: number): number {
+  return alignment?.startsAt === undefined ? shift : shift + alignment.startsAt - startOffsetConst;
 }
 
 /** How many planned uses went each way, and the uses not in the plan. */
@@ -389,16 +434,20 @@ function shiftLines(shift: number | undefined, t: Translate): string[] {
   ];
 }
 
-const time = (at: number) => Utils.formatTime(new Date(at));
-
 /**
  * The marks on the ability rows: each planned use as far from its planned time as the pull was late
  * or early (at its planned time when missed or not reached), and each use of the pull the plan does
  * not have, on the plan's timeline when the pull is aligned. The tooltip gives the log's time.
  * Background items, so
  * that a row is not made taller; the mark carries its tooltip and the planned use it is for.
+ * @param clock the clock the planned times are told by; the pull's are the log's own
  */
-export function pullMarkItems(holders: Holders, result: PullComparison, t: Translate): DataItem[] {
+export function pullMarkItems(
+  holders: Holders,
+  result: PullComparison,
+  t: Translate,
+  clock: PlanClock = runningClock
+): DataItem[] {
   const name = (abilityId: string) => holders.abilities.get(abilityId)?.translated ?? "";
   const item = (id: string, abilityId: string, at: number, cls: string, lines: string[], usageId?: string): DataItem => {
     const title = Utils.escapeHtml(lines.join("\n"));
@@ -425,8 +474,8 @@ export function pullMarkItems(holders: Holders, result: PullComparison, t: Trans
         p.status,
         [
           name(p.abilityId),
-          t(marker("pullComparison.planned"), { time: time(p.planned) }) +
-            (p.pullAt !== undefined ? " · " + t(marker("pullComparison.pull"), { time: time(p.pullAt) }) : ""),
+          t(marker("pullComparison.planned"), { time: clock.at(p.planned) }) +
+            (p.pullAt !== undefined ? " · " + t(marker("pullComparison.pull"), { time: runningClock.at(p.pullAt) }) : ""),
           statusText(p.status, p.delta, t),
           ...shiftLines(p.shift, t),
         ],
@@ -438,7 +487,7 @@ export function pullMarkItems(holders: Holders, result: PullComparison, t: Trans
     .map((e, i) =>
       item(`x${i}_${e.abilityId}`, e.abilityId, e.alignedAt ?? e.at, "extra", [
         name(e.abilityId),
-        t(marker("pullComparison.pull"), { time: time(e.at) }),
+        t(marker("pullComparison.pull"), { time: runningClock.at(e.at) }),
         statusText("extra", 0, t),
         ...shiftLines(e.shift, t),
       ])
