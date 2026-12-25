@@ -73,8 +73,9 @@ function partyFilterParts(
 
 /**
  * FFLogs' filter for the report statistics, over several pulls at once: the party clause and
- * the buffs clause of `Parser.createFilter`, for the players of every pull, without the enemies'
- * casts and hits (no use of the party is found by them, see PullUsesCollector), and the deaths.
+ * the buffs clause of `Parser.createFilter`, for the players of every pull, the casts of the
+ * enemies of those pulls, which each pull is aligned to the plan by (core/PullAlignment), and the
+ * deaths. Not the enemies' hits: nothing of the statistics is found by them, and they are many.
  * The deaths are asked for whoever died: those of the pull's players are picked out after (see
  * ReportStats.readPullSummary). A death is kept even when a boss's auto-attack killed.
  */
@@ -88,6 +89,14 @@ export function reportStatsFilter(
     .flatMap((fight) => new Parser(fight, report).players)
     .filter((p) => !seen.has(p.id) && !!seen.add(p.id));
   const { abilityIds, buffs, partyIds } = partyFilterParts(jobRegistry, players);
+  const enemyIds = _.uniq(
+    report.enemies.filter((e) => e.fights?.some((f) => fightIds.includes(f.id))).map((e) => e.guid)
+  ).filter((id) => Number.isInteger(id));
+  const enemyCasts = enemyIds.length
+    ? `or(
+          type in ('cast') and source.id in (${enemyIds.join()})
+        )`
+    : "";
   return `
     (
       (
@@ -95,7 +104,7 @@ export function reportStatsFilter(
           type in ('cast', 'damage') and ability.id in (${abilityIds}) and source.id in (${partyIds})
         )or(
           type in ('applybuff','removebuff') and ability.id in (${buffs})
-        )
+        )${enemyCasts}
       ) and ability.id not in (${BOSS_AUTO_ATTACKS})
     )or(
       type in ('death')

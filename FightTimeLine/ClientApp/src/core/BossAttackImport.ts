@@ -1,6 +1,6 @@
 import * as FF from "./FFLogs";
 import { BossAttackFFlogs, DamageType, DefaultTags, IBossAbility } from "./Models";
-import { Utils } from "./Utils";
+import { startOffsetConst, Utils } from "./Utils";
 
 /**
  * The boss attacks of a pull, from its FFLogs events: what the import puts in a plan. Kept free
@@ -100,6 +100,20 @@ export class BossAttackEvents {
     const group = this.groupOf(data);
     this.groups[group] = this.groups[group] || [];
     this.groups[group].push(data);
+  }
+
+  /**
+   * The attacks timed by casts, each at its first event in ms from the pull: what a pull is aligned
+   * to the plan by (core/PullAlignment). Cut to whole seconds as the plan's attacks and the party's
+   * casts are: a finer time on one side would move every shift by half a second.
+   */
+  casts(fightStart: number): { name: string; ms: number }[] {
+    return Object.values(this.groups)
+      .filter(([first]) => first?.type === "cast")
+      .map(([first]) => ({
+        name: first.ability.name,
+        ms: (Utils.getDateFromOffset((first.timestamp - fightStart) / 1000).valueOf() as number) - startOffsetConst,
+      }));
   }
 
   /**

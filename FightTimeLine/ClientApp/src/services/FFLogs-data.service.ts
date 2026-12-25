@@ -24,12 +24,14 @@ export class FFLogsNotConnectedError extends Error {
 const MAX_EVENT_PAGES = 200;
 
 /**
- * Where the report statistics keep what they read of each pull: a summary per pull (its casts,
- * length and deaths), never the events. Apart from the events cache, whose few large entries
+ * Where the report statistics keep what they read of each pull: a summary per pull (its casts and
+ * the boss's, length and deaths), never the events. Apart from the events cache, whose few large entries
  * would push them out; a smaller share of local storage, which the events cache shares too.
  */
 // one of FFLOGS_CACHES: forgotten with the others on disconnect and Settings → Clear caches
 const PULL_STATS_CACHE = "pullstats_cache";
+// raised when a summary changes: "stats1:" had no casts of the boss, so such a pull could not be aligned
+const PULL_STATS_KEY = "stats2:";
 const PULL_STATS_MAX_ITEMS = 100;
 const PULL_STATS_DAYS = 10;
 const PULL_STATS_MAX_SIZE = 1000 * 1000;
@@ -103,10 +105,12 @@ export class FFLogsService implements IDataService {
   /**
    * Several items of a cache at once, read and written once: those not cached (or too old) are
    * loaded together by `load`. As getCached, an item read or loaded moves to the end, and one
-   * `keep` refuses is not stored.
+   * `keep` refuses is not stored. The entries whose key does not start with `keyPrefix` are of an
+   * older version, and are dropped.
    */
   private async getCachedMany<T>(
     cacheKey: string,
+    keyPrefix: string,
     itemKeys: readonly string[],
     maxItems: number,
     cacheDays: number,
@@ -115,7 +119,9 @@ export class FFLogsService implements IDataService {
     keep: (itemKey: string, data: T) => boolean
   ): Promise<Map<string, T>> {
     const maxAge = 1000 * 60 * 60 * 24 * cacheDays;
-    const fresh = (this.storage.getObject<ICacheItem<T>[]>(cacheKey) || []).filter((it) => cacheItemAge(it) < maxAge);
+    const fresh = (this.storage.getObject<ICacheItem<T>[]>(cacheKey) || []).filter(
+      (it) => it.key.startsWith(keyPrefix) && cacheItemAge(it) < maxAge
+    );
     const wanted = new Set(itemKeys);
     const found = new Map(fresh.filter((it) => wanted.has(it.key)).map((it) => [it.key, it]));
     const missing = itemKeys.filter((key) => !found.has(key));
@@ -255,7 +261,7 @@ export class FFLogsService implements IDataService {
    * What the report statistics read of these pulls of a report: a summary of each (casts as the
    * pull comparison reads them, how long it lasted, who died to what), in the order asked, one
    * per pull the report has. The summaries are cached, one per pull; the pulls not cached are
-   * read together in one query of their events, which leaves out the enemies' casts and hits
+   * read together in one query of their events, which has the enemies' casts but not their hits
    * (Parser's reportStatsFilter). A pull still being logged is not cached.
    */
   async getPullsForStats(code: string, fightIds: readonly number[], callBack: (percentage: number) => void): Promise<PullSummary[]> {
@@ -263,11 +269,12 @@ export class FFLogsService implements IDataService {
     const fights = fightIds
       .map((id) => (report?.fights || []).find((f) => f.id === id))
       .filter(Boolean);
-    const keyOf = (fight: number) => `stats1:${code}:${fight}`;
+    const keyOf = (fight: number) => `${PULL_STATS_KEY}${code}:${fight}`;
     const byKey = new Map(fights.map((f) => [keyOf(f.id), f]));
 
     const summaries = await this.getCachedMany<PullSummary>(
       PULL_STATS_CACHE,
+      PULL_STATS_KEY,
       fights.map((f) => keyOf(f.id)),
       PULL_STATS_MAX_ITEMS,
       PULL_STATS_DAYS,

@@ -115,8 +115,8 @@ export class ReportStatsTemplate extends TableViewTemplate<ReportStatsUseRow | R
     const rows: (ReportStatsUseRow | ReportStatsDeathRow)[] = !stats
       ? []
       : this.show(context) === "deaths"
-        ? deathRows(reportStats(holders, stats.pulls, stats.onTimeMs).deaths)
-        : useRows(holders, reportStats(holders, stats.pulls, stats.onTimeMs).uses, !!context.options?.[ReportStatsOptions.HideOnTime]);
+        ? deathRows(reportStats(holders, stats.pulls, stats.onTimeMs, stats.align).deaths)
+        : useRows(holders, reportStats(holders, stats.pulls, stats.onTimeMs, stats.align).uses, !!context.options?.[ReportStatsOptions.HideOnTime]);
     const headers = columns.map((c) => ({ ...c.buildHeader(holders), rowSpan: 1, colSpan: 1 }));
     return {
       headers: [headers],

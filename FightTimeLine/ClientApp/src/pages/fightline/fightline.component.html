@@ -159,8 +159,10 @@
       [unmatchedJobs]="pullPanel.unmatchedJobs"
       [unmatchedPlayers]="fightLineController.overlays.pullResult?.unmatchedPlayers ?? []"
       [seconds]="pullPanel.seconds"
+      [align]="pullPanel.align"
       [tableDisabled]="!fightId"
       (windowChange)="pullPanel.setWindow($event)"
+      (alignChange)="pullPanel.setAlign($event)"
       (openTable)="pullPanel.openTable()"
       (closed)="pullPanel.close()"
     ></pullBar>
@@ -170,8 +172,10 @@
       [code]="stats.code"
       [stats]="fightLineController.overlays.reportStatsResult"
       [seconds]="pullPanel.seconds"
+      [align]="pullPanel.align"
       [tableDisabled]="!fightId"
       (windowChange)="pullPanel.setWindow($event)"
+      (alignChange)="pullPanel.setAlign($event)"
       (openTable)="pullPanel.openStatsTable()"
       (closed)="pullPanel.closeStats()"
     ></reportStatsBar>

@@ -25,6 +25,10 @@
         />
         {{ "pullComparison.bar.seconds" | translate }}
       </label>
+      <label class="align" [title]="'pullComparison.bar.alignHint' | translate">
+        <input type="checkbox" [checked]="align" (change)="alignChange.emit($any($event.target).checked)" />
+        {{ "pullComparison.bar.align" | translate }}
+      </label>
       <button
         type="button"
         class="act"
@@ -45,6 +49,20 @@
         <span nz-icon nzType="close" aria-hidden="true"></span>
       </button>
     </div>
+    @if (alignment; as a) {
+      <div class="alignment">
+        @if (a.messageKey) {
+          {{ a.messageKey | translate }}
+        } @else {
+          @for (s of a.stretches; track s.from; let first = $first) {
+            @if (!first) {
+              <span aria-hidden="true">&ngsp;·&ngsp;</span>
+            }
+            <span>{{ "pullComparison.bar.stretch" | translate: { time: s.from, shift: (s.shiftKey | translate: { seconds: s.seconds }) } }}</span>
+          }
+        }
+      </div>
+    }
     @if (unmatchedJobs.length || unmatchedPlayers.length) {
       <div class="unmatched">
         {{ "pullComparison.bar.unmatched" | translate }}

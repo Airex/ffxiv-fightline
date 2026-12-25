@@ -1,6 +1,8 @@
 import { aoe, boss, damage, job, jobs, play } from "../../tests/testFunctions";
 import { LocalStorageService } from "../../services/LocalStorageService";
 import { IExportItemCommon, IExportResultSet, ITableOptions } from "../ExportModels";
+import { DamageType, IBossAbility } from "../Models";
+import { packBossCasts } from "../PullAlignment";
 import { PresenterManager } from "../PresentationManager";
 import { PullSummary } from "../ReportStats";
 import { startOffsetConst } from "../Utils";
@@ -40,14 +42,14 @@ describe("ReportStatsTemplate", () => {
     ]),
     pull(2, 300, [["Reprisal", 61], ["Rampart", 121]], [{ player: "Tank", job: "WAR", at: at(253), ability: "Flare" }]),
   ];
-  const build = (p: ReturnType<typeof play>, options: ITableOptions = {}, withPulls = true): IExportResultSet =>
+  const build = (p: ReturnType<typeof play>, options: ITableOptions = {}, withPulls = true, read = pulls, align?: boolean): IExportResultSet =>
     new ReportStatsTemplate().buildTable({
       holders: p.holders,
       options,
       presenter: new PresenterManager(new LocalStorageService()),
       jobRegistry: null,
       translate,
-      reportStats: withPulls ? { code: "abc", pulls, onTimeMs: 3000 } : undefined,
+      reportStats: withPulls ? { code: "abc", pulls: read, onTimeMs: 3000, align } : undefined,
     });
   const column = (set: IExportResultSet, name: string) =>
     set.rows.map((r) => (r.cells[set.columns.findIndex((c) => c.name === name)].items[0] as IExportItemCommon)?.text);
@@ -95,6 +97,35 @@ describe("ReportStatsTemplate", () => {
     expect(show.name).toBe(ReportStatsOptions.Show);
     expect(show.defaultValue).toBe("uses");
     expect(show.options.items.map((i: { id: string }) => i.id)).toEqual(["uses", "deaths"]);
+  });
+
+  /** The plan with casts of the boss from FFLogs every 20 s to 4:00. */
+  const castPlan = () => {
+    const p = plan();
+    for (let s = 20; s <= 240; s += 20) {
+      const offset = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+      p.controller.attacks.addBossAttack("", { name: "Cast " + s, offset, type: DamageType.Magical, fflogsAttackSource: "cast" } as IBossAbility);
+    }
+    return p;
+  };
+  /** The boss's casts of a pull that runs `ahead` seconds ahead from 1:40 of the plan on. */
+  const bossCasts = (ahead: number) =>
+    packBossCasts(Array.from({ length: 12 }, (_, i) => 20 + i * 20).map((s) => ({ name: "Cast " + s, ms: (s < 100 ? s : s - ahead) * 1000 })));
+
+  it("counts a use pressed with the boss as on time where the pull runs ahead, and not with that off", () => {
+    // Rampart, planned at 2:00, pressed at 1:49 of a pull that is 11 s ahead there; its death at 4:10 is 4:21 of the plan
+    const ahead = [
+      { ...pull(1, 300, [["Rampart", 109]], [{ player: "Tank", job: "WAR", at: at(250), ability: "Flare" }]), bossCasts: bossCasts(11) },
+    ];
+    const rampart = (align: boolean) => {
+      const set = build(castPlan(), {}, true, ahead, align);
+      const row = abilities(set).indexOf("Rampart");
+      return ["reached", "onTime", "early"].map((name) => column(set, name)[row]);
+    };
+    expect(rampart(true)).toEqual(["1", "1", "0"]);
+    expect(rampart(false)).toEqual(["1", "0", "1"]);
+    const deaths = (align: boolean) => column(build(castPlan(), { [ReportStatsOptions.Show]: "deaths" }, true, ahead, align), "time");
+    expect([deaths(true), deaths(false)]).toEqual([["04:21"], ["04:10"]]);
   });
 
   it("is empty without pulls, and read only", () => {

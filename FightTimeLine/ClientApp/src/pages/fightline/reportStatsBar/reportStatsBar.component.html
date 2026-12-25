@@ -32,6 +32,10 @@
         />
         {{ "pullComparison.bar.seconds" | translate }}
       </label>
+      <label class="align" [title]="'reportStats.bar.alignHint' | translate">
+        <input type="checkbox" [checked]="align" (change)="alignChange.emit($any($event.target).checked)" />
+        {{ "pullComparison.bar.align" | translate }}
+      </label>
       <button
         type="button"
         class="act"
@@ -52,5 +56,8 @@
         <span nz-icon nzType="close" aria-hidden="true"></span>
       </button>
     </div>
+    @if (align && summary.aligned !== undefined) {
+      <div class="alignment">{{ "reportStats.bar.aligned" | translate: { aligned: summary.aligned, pulls: summary.pulls } }}</div>
+    }
   </section>
 }

@@ -140,6 +140,11 @@ export interface IMainSettings {
    * (set in the comparison bar). 3 when missing.
    */
   pullOnTimeSeconds?: number;
+  /**
+   * A pull compared with the plan, and each pull of the report statistics, follows the boss's
+   * timeline of the plan (core/PullAlignment; set in their bars). On when missing.
+   */
+  pullAlign?: boolean;
   /** The user's own auto-plan presets (the built-in ones are not stored). None when missing. */
   autoPlanPresets?: AutoPlanPreset[];
 }

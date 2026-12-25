@@ -15,6 +15,8 @@ export interface ReportStatsSummary {
   /** The planned uses not on time in some of them. */
   sometimesOff: number;
   deathGroups: number;
+  /** How many of the pulls follow the boss's timeline of the plan; undefined with that switched off. */
+  aligned?: number;
 }
 
 export function statsSummary(stats: ReportStats | undefined): ReportStatsSummary | undefined {
@@ -28,12 +30,14 @@ export function statsSummary(stats: ReportStats | undefined): ReportStatsSummary
     mostlyOff: levels.filter((l) => l === "most").length,
     sometimesOff: levels.filter((l) => l === "some").length,
     deathGroups: stats.deaths.length,
+    ...(stats.aligned !== undefined ? { aligned: stats.aligned } : {}),
   };
 }
 
 /**
  * The bar over the timeline while the plan is summed up against the pulls of a report: which
- * report and how many pulls, what the marks found, the on-time window, the table and Close. The
+ * report and how many pulls, what the marks found, the on-time window, whether the pulls follow
+ * the boss's timeline and how many of them could be aligned, the table and Close. The
  * statistics are the page's: the bar only shows them and asks for changes. It looks as the pull
  * comparison's bar, whose styles it takes.
  */
@@ -51,10 +55,13 @@ export class ReportStatsBarComponent {
     this.summary = statsSummary(value);
   }
   @Input() seconds = DEFAULT_ON_TIME_SECONDS;
+  /** Follow the boss's timeline: each pull is aligned to the plan. */
+  @Input() align = true;
   /** The page has no saved plan, so a table cannot open it. */
   @Input() tableDisabled = false;
 
   @Output() windowChange = new EventEmitter<number>();
+  @Output() alignChange = new EventEmitter<boolean>();
   @Output() openTable = new EventEmitter<void>();
   @Output() closed = new EventEmitter<void>();
 

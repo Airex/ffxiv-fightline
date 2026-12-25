@@ -3,16 +3,18 @@ import { DataItem } from "vis-timeline";
 import { Holders } from "./Holders";
 import { Parser } from "./Parser";
 import { comparePull, PullData, readPull } from "./PullComparison";
+import { PullAlignment, toPlanTime } from "./PullAlignment";
 import { IJobRegistryService } from "../services/jobregistry.service-interface";
 import { ISettings } from "../services/SettingsService";
 import { Translate } from "./ExportModels";
-import { startOffsetConst, Utils } from "./Utils";
+import { Utils } from "./Utils";
 import { bossGroup } from "./Plan/PlanContext";
 
 /*
  * Report statistics: the plan against every pull of a boss in an FFLogs report. Which planned
  * uses are most often late or missed, and which attacks the players die to most. Like the pull
  * comparison, the pulls are kept apart from the plan: not saved, not shared, Close drops them.
+ * Each pull is aligned to the boss's timeline of the plan as the comparison aligns one.
  */
 
 /** A player's death in a pull. */
@@ -21,13 +23,13 @@ export interface PullDeath {
   player: string;
   /** The job, as "WHM". */
   job: string;
-  /** When, as a time of the plan (as PullCast.at). */
+  /** When in the log, as a time of the plan (as PullCast.at). */
   at: number;
   /** The name of the ability that killed, as the report gives it; none when FFLogs does not say. */
   ability?: string;
 }
 
-/** What the statistics keep of a pull: its casts, as the comparison reads them, its length and its deaths. */
+/** What the statistics keep of a pull: its casts and the boss's, as the comparison reads them, its length and its deaths. */
 export interface PullSummary extends PullData {
   kill: boolean;
   /** How long the pull lasted. */
@@ -79,13 +81,8 @@ export function readPullSummary(
   };
 }
 
-/**
- * Whether the pull got far enough for a use planned at `planned` to count: it lasted at least
- * until then and the on-time window after. A wipe at 3:00 says nothing of a use at 6:00.
- */
-export function reachedUse(pull: Pick<PullSummary, "durationMs">, planned: number, onTimeMs: number): boolean {
-  return planned + onTimeMs <= startOffsetConst + pull.durationMs;
-}
+// the comparison finds by it which planned uses without one in the pull were not reached: those do not count for the pull
+export { reachedUse } from "./PullComparison";
 
 /** How a planned use went over the pulls that reached it. */
 export interface UseStats {
@@ -94,7 +91,7 @@ export interface UseStats {
   /** The ability's row (its AbilityMap id). */
   abilityId: string;
   planned: number;
-  /** The pulls that reached the use and had a player of its job. */
+  /** The pulls that made the use, or got to it and did not: all with a player of its job. */
   reached: number;
   onTime: number;
   early: number;
@@ -112,7 +109,7 @@ export interface UseStats {
 export interface DeathGroup {
   /** The attack that killed; undefined when FFLogs did not say. */
   ability?: string;
-  /** The earliest death of the group. */
+  /** The earliest death of the group, on the plan's timeline when its pull is aligned. */
   at: number;
   /** From the earliest death of the group to the latest, in ms. */
   spreadMs: number;
@@ -134,14 +131,22 @@ export interface ReportStats {
   deaths: DeathGroup[];
   pulls: number;
   kills: number;
+  /** How many of the pulls were aligned to the boss's timeline of the plan; undefined with aligning off. */
+  aligned?: number;
 }
 
-/** The planned uses over the pulls, and the deaths grouped by the attack that killed. */
-export function reportStats(holders: Holders, pulls: readonly PullSummary[], onTimeMs: number): ReportStats {
+/**
+ * The planned uses over the pulls, and the deaths grouped by the attack that killed. With
+ * `align`, each pull is moved onto the plan's timeline first, its deaths too.
+ */
+export function reportStats(holders: Holders, pulls: readonly PullSummary[], onTimeMs: number, align = true): ReportStats {
   const byUse = new Map<string, UseStats & { lateSum: number; earlySum: number }>();
+  const alignments: (PullAlignment | undefined)[] = [];
   for (const pull of pulls) {
     // each pull matches the plan's jobs with its own players
-    for (const p of comparePull(holders, pull, onTimeMs).planned) {
+    const { planned, alignment } = comparePull(holders, pull, onTimeMs, align);
+    alignments.push(alignment);
+    for (const p of planned) {
       let s = byUse.get(p.usageId);
       if (!s) {
         s = {
@@ -159,7 +164,7 @@ export function reportStats(holders: Holders, pulls: readonly PullSummary[], onT
         };
         byUse.set(p.usageId, s);
       }
-      if (!reachedUse(pull, p.planned, onTimeMs)) {
+      if (p.status === "notReached") {
         continue;
       }
       s.reached++;
@@ -181,9 +186,10 @@ export function reportStats(holders: Holders, pulls: readonly PullSummary[], onT
     .sort((a, b) => a.planned - b.planned || a.usageId.localeCompare(b.usageId));
   return {
     uses,
-    deaths: deathGroups(pulls),
+    deaths: deathGroups(pulls, alignments),
     pulls: pulls.length,
     kills: pulls.filter((p) => p.kill).length,
+    ...(align ? { aligned: alignments.filter((a) => a?.aligned).length } : {}),
   };
 }
 
@@ -203,12 +209,16 @@ export function useStatsLevel(s: Pick<UseStats, "reached" | "late" | "early" | "
 /**
  * The deaths of the pulls grouped by the attack that killed: the same attack (or none named),
  * each death no more than DEATH_GROUP_GAP_MS after the one before it, whichever pull it is of.
- * The deaths at the earliest time of their pull are its first deaths.
+ * The deaths at the earliest time of their pull are its first deaths. The deaths of an aligned
+ * pull are grouped by their time on the plan's timeline, so that shifted pulls meet.
  */
-export function deathGroups(pulls: readonly Pick<PullSummary, "deaths">[]): DeathGroup[] {
+export function deathGroups(
+  pulls: readonly Pick<PullSummary, "deaths">[],
+  alignments: readonly (PullAlignment | undefined)[] = []
+): DeathGroup[] {
   const all = pulls.flatMap((pull, index) => {
     const first = Math.min(...pull.deaths.map((d) => d.at));
-    return pull.deaths.map((d) => ({ ...d, pull: index, first: d.at === first }));
+    return pull.deaths.map((d) => ({ ...d, at: toPlanTime(alignments[index], d.at), pull: index, first: d.at === first }));
   });
   const byAbility = new Map<string, typeof all>();
   for (const d of all) {

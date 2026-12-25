@@ -10,6 +10,8 @@ import { NzDropdownMenuComponent } from "ng-zorro-antd/dropdown";
 import { NzIconService } from "ng-zorro-antd/icon";
 import { of } from "rxjs";
 import { ViewOnlyTagComponent } from "../../components/viewOnlyTag/viewOnlyTag.component";
+import { Parser } from "../../core/Parser";
+import { ReportFightsResponse } from "../../core/FFLogs";
 import { TableViewComponent } from "./tableview.component";
 
 // the page is not made here: it needs every service, and this is what it does with who can change the plan
@@ -50,6 +52,33 @@ describe("the table page and who can change the plan", () => {
 
     p.planAccess.viewOnly = false;
     expect(taken(p)).toEqual([true, 2, 1, ["add"]]);
+  });
+});
+
+describe("the table page and the pulls of its link", () => {
+  const report = {
+    fights: [{ id: 3, name: "Boss", start_time: 0, end_time: 60000 }],
+    friendlies: [],
+    friendlyPets: [],
+    enemies: [],
+  } as unknown as ReportFightsResponse;
+  const read = async (main: { pullOnTimeSeconds?: number; pullAlign?: boolean }) => {
+    const parser = new Parser(3, report);
+    parser.setEvents([]);
+    const page = Object.assign(Object.create(TableViewComponent.prototype), {
+      gameService: { jobRegistry: {}, dataService: { getEvents: async () => parser, getPullsForStats: async (): Promise<unknown[]> => [] } },
+      settingsService: { load: () => ({ main }) },
+      notification: { showUnableToImport: jest.fn() },
+    });
+    page.loadPull("abc", 3);
+    page.loadReportStats("abc", [3]);
+    await new Promise((resolve) => setTimeout(resolve));
+    return [page.pull, page.reportStats].map((x: { onTimeMs: number; align: boolean }) => [x.onTimeMs, x.align]);
+  };
+
+  it("reads the window and following the boss's timeline from the settings, on when not set", async () => {
+    expect(await read({})).toEqual([[3000, true], [3000, true]]);
+    expect(await read({ pullOnTimeSeconds: 5, pullAlign: false })).toEqual([[5000, false], [5000, false]]);
   });
 });
 

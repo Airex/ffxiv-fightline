@@ -363,9 +363,9 @@ export class TableViewComponent implements OnInit, OnDestroy {
   } as const;
 
   /** The pull of the link, for the Pull comparison table: read from FFLogs, never saved. */
-  private pull?: { data: PullData; onTimeMs: number };
+  private pull?: { data: PullData; onTimeMs: number; align: boolean };
   /** The pulls of the link, for the Report statistics table: read from FFLogs (or its cache), never saved. */
-  private reportStats?: { code: string; pulls: PullSummary[]; onTimeMs: number };
+  private reportStats?: { code: string; pulls: PullSummary[]; onTimeMs: number; align: boolean };
   /**
    * The versions of the link, for the Version differences table: read from the server, never
    * saved. `current` is the plan as it is, read each time the table is built.
@@ -666,6 +666,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
         this.pull = {
           data: readPull(parser, this.gameService.jobRegistry, settings, code, fight),
           onTimeMs: onTimeWindowMs(settings.main?.pullOnTimeSeconds),
+          align: settings.main?.pullAlign !== false,
         };
         if (this.tpl) {
           this.loadTable();
@@ -725,7 +726,12 @@ export class TableViewComponent implements OnInit, OnDestroy {
       .getPullsForStats(code, fights, () => {})
       .then((pulls) => {
         const settings = this.settingsService.load();
-        this.reportStats = { code, pulls, onTimeMs: onTimeWindowMs(settings.main?.pullOnTimeSeconds) };
+        this.reportStats = {
+          code,
+          pulls,
+          onTimeMs: onTimeWindowMs(settings.main?.pullOnTimeSeconds),
+          align: settings.main?.pullAlign !== false,
+        };
         if (this.tpl) {
           this.loadTable();
         }
