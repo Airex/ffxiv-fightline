@@ -96,6 +96,17 @@ describe("the published copy of a plan", () => {
     expect(copyJobs.find((j) => j.id === "slot")).toEqual(jobs.find((j) => j.id === "slot"));
   });
 
+  it("keeps the plan's notes, and has changed when they do", () => {
+    const { controller, save } = plan();
+    controller.setPlanNote("# Strategy\n\nLB3 at 8:00");
+    const copy = publishedCopy(save(POSITION));
+    expect(copy.note).toBe("# Strategy\n\nLB3 at 8:00");
+    expect(changedSincePublished(save(), copy)).toBe(false);
+
+    controller.setPlanNote("LB3 at 9:00");
+    expect(changedSincePublished(save(), copy)).toBe(true);
+  });
+
   it("does not change the plan it is made from", () => {
     const saved = plan().save(POSITION);
     const before = JSON.stringify(saved);

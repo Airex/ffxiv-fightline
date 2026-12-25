@@ -7,6 +7,7 @@ import { jobOrder, SetJobOrderCommand } from "../commands/SetJobOrderCommand";
 import { SetUnreadJobsCommand } from "../commands/SetUnreadJobsCommand";
 import * as M from "../Models";
 import { readStats } from "../Parties";
+import { readPlanNote } from "../PlanNotes";
 import { bossPartsOf, canonical } from "../PlanVersionDiff";
 import {
   IAbilityUsageData,
@@ -175,6 +176,7 @@ export class PlanRestorer {
       fromPrivateReport: version?.fromPrivateReport === true,
       autoPlan: "",
       sequences: new Map(),
+      note: readPlanNote(version?.note),
     };
     const unread: UnreadJobs = { jobs: [], abilities: [], savedOrder: [] };
 

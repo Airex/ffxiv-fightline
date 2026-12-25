@@ -76,6 +76,18 @@ Un compte peut avoir jusqu'à 50 plans publiés.
 
 Un modérateur peut retirer un plan publié. Son propriétaire voit alors la raison sous **Les miens** et dans **Menu → Publier** ; après l'avoir retiré de sa liste, il peut publier à nouveau le plan.
 
+## Notes
+
+Un plan a une page de texte libre, ses **notes** : la stratégie, les hypothèses du plan, un lien vers un plan de raid, des macros. Cliquez sur **Notes** dans la barre du haut du plan ou d'un tableau pour les ouvrir dans le panneau latéral. Un point sur le bouton indique que le plan a des notes ; il est bleu tant qu'elles n'ont pas été lues sur cet appareil ou quand elles ont changé depuis votre dernière lecture.
+
+- **Toute personne qui ouvre le plan peut les lire.** Toute personne qui peut modifier le plan peut les modifier : cliquez sur **Modifier**, ou sur **Écrire des notes** dans un plan qui n'en a pas. **Aperçu** montre le texte tel qu'il apparaîtra, et **Enregistrer** le transmet aussitôt à toutes les personnes qui ont le plan ouvert. Enregistrer un texte vide retire les notes. Elles ont au plus 10 000 caractères.
+- La première fois que vous ouvrez un plan qui a des notes, elles s'ouvrent d'elles-mêmes, une fois par plan et par appareil. Pas sur un téléphone ni dans un tableau : seul le point y apparaît.
+- Le texte est en **Markdown** : `# titre`, `- liste`, `**gras**`, `[texte](adresse)` pour un lien, et trois accents graves sur la ligne avant et après une macro. Les images et le HTML ne fonctionnent pas : une image devient un lien vers elle, et le HTML est affiché comme du texte. Les liens doivent commencer par `http://` ou `https://`.
+- Une macro entre accents graves a un bouton **Copier** qui la copie telle qu'elle a été tapée.
+- Si quelqu'un d'autre enregistre les notes pendant que vous écrivez, votre texte reste et une ligne vous le dit.
+
+Les notes sont enregistrées avec le plan, avec ses versions et avec une copie du plan. Une **copie publiée les contient** aussi : relisez-les avant de publier. Les images des tableaux ne les montrent pas, et les modèles de boss ne les gardent pas.
+
 ## Travailler ensemble en direct
 
 Quand plusieurs personnes ont le même plan ouvert, les modifications de chacun apparaissent tout de suite chez les autres.

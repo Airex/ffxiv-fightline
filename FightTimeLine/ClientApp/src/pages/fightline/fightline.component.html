@@ -65,6 +65,7 @@
   <span style="margin-left: 10px">
     <viewMenu #view (changed)="updateView($event)"></viewMenu>
   </span>
+  <notesButton style="margin-left: 10px" (opened)="showNotes()"></notesButton>
   @if (canChange) {
     <span style="margin-left: 10px">
       <calculationMenu (changed)="fightLineController.setPlanSetting($event.setting, $event.value)"></calculationMenu>

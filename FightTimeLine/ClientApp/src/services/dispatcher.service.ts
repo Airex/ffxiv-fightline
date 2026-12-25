@@ -127,6 +127,8 @@ export type DispatcherPayloads = {
     checkpoint: boolean;
   };
   downtimeRemove: string;
+  /** The text to put in place of the plan's notes; an empty one removes them. */
+  planNote: string;
   selectDowntimes: string;
 };
 

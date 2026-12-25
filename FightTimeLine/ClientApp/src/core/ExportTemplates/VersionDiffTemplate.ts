@@ -12,7 +12,7 @@ import { roleClass } from "./Columns/CheckBoxColumn";
 /** A row: a change, with what the table says of it. */
 export type VersionDiffRow = VersionChange & { rowId: string };
 
-/** The words of a setting of the plan, as the table says them. */
+/** The words of a setting of the plan, and of its notes, as the table says them. */
 const SETTING_KEYS: Record<string, string> = {
   boss: marker("versions.setting.boss"),
   initialTarget: marker("versions.setting.initialTarget"),
@@ -20,6 +20,7 @@ const SETTING_KEYS: Record<string, string> = {
   shieldsCarryOver: marker("versions.setting.shieldsCarryOver"),
   fromPrivateReport: marker("versions.setting.fromPrivateReport"),
   autoPlan: marker("versions.setting.autoPlan"),
+  notes: marker("versions.setting.notes"),
 };
 
 const ON_OFF_KEYS: Record<string, string> = {

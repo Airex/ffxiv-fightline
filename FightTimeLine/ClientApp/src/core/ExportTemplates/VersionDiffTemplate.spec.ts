@@ -66,6 +66,17 @@ describe("VersionDiffTemplate", () => {
     expect(column(set, "b")).toEqual(["00:40", "00:30 · Big raidwide · 1000", "01:00"]);
   });
 
+  it("says that the notes changed, without their text", () => {
+    const a = plan().data;
+    const b = plan((c) => c.setPlanNote("LB3 at 8:00")).data;
+
+    const { set } = build({ a: { name: "A", data: a }, b: { name: "B", data: b } });
+
+    expect(["what", "item", "change", "a", "b"].map((name) => column(set, name))).toEqual([
+      ["tableview.versionDiff.plan"], ["versions.setting.notes"], ["versions.kind.added"], [undefined], [undefined],
+    ]);
+  });
+
   it("says the plan's settings in words", () => {
     const a = plan().data;
     const b = { ...plan().data, shieldsCarryOver: !a.shieldsCarryOver };

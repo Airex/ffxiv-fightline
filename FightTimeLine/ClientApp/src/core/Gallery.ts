@@ -115,7 +115,8 @@ function anonymousJob(job: IJobSerializeData): IJobSerializeData {
  * - the link of the FFLogs report it was imported from,
  * - the account name of who made its boss template,
  * - its place in the command log, which a copy does not have.
- * Everything else stays as it is, also what the user wrote in notes. The data given is not changed.
+ * Everything else stays as it is, also what the user wrote: the plan's notes, and the notes of uses.
+ * The data given is not changed.
  */
 export function publishedCopy(data: IFightSerializeData): IFightSerializeData {
   const { importedFrom: _report, seq: _seq, own: _own, sessions: _sessions, ...kept } = data;

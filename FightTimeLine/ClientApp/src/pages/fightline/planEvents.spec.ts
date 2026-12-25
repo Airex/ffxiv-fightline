@@ -222,6 +222,15 @@ describe("bindPlanEvents", () => {
     expect(plan.host.setSidePanel).toHaveBeenLastCalledWith(null);
   });
 
+  it("puts the text of the side panel in place of the plan's notes, as one step to undo", () => {
+    const plan = setUp();
+    bindPlanEvents(plan.dispatcher, plan.host);
+    plan.dispatcher.dispatch("planNote", "# Strategy");
+    expect(plan.holders.note).toBe("# Strategy");
+    plan.controller.history.undo();
+    expect(plan.holders.note).toBe("");
+  });
+
   it("opens the stats of a job as they are at the fight level, with the defaults of that level", async () => {
     const plan = setUp();
     bindPlanEvents(plan.dispatcher, plan.host);

@@ -12,6 +12,7 @@ import { ImportController } from "../ImportController";
 import * as M from "../Models";
 import { readStats } from "../Parties";
 import { Parser } from "../Parser";
+import { readPlanNote } from "../PlanNotes";
 import { IBossSerializeData, IFightSerializeData, IJobSerializeData } from "../SerializeController";
 import { normalizePlanData } from "../Survival/AutoPlanSettings";
 import { Command, ICommandData } from "../UndoRedo";
@@ -122,6 +123,7 @@ export class PlanLoader {
       holders.fromPrivateReport = loadedData?.fromPrivateReport === true;
       holders.autoPlan = normalizePlanData(loadedData?.autoPlan);
       holders.sequences = normalizeSequences(loadedData?.sequences);
+      holders.note = readPlanNote(loadedData?.note);
       holders.unreadJobs = noUnreadJobs();
 
       holders.jobs.clear();

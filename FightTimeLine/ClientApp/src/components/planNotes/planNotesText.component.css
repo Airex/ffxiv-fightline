@@ -1,0 +1,118 @@
+/* The text is put in as HTML, and the Copy buttons are made in code: neither has the
+   attribute of the component's styles. The tokens are those of the side panel. */
+
+.notes-text {
+  color: var(--ink);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.notes-text ::ng-deep :is(h2, h3, h4, h5, h6) {
+  color: var(--ink);
+  font-weight: 600;
+  line-height: 1.3;
+  margin: 16px 0 6px;
+}
+
+.notes-text ::ng-deep h2 { font-size: 17px; }
+.notes-text ::ng-deep h3 { font-size: 15px; }
+.notes-text ::ng-deep :is(h4, h5, h6) { font-size: 13.5px; }
+
+.notes-text ::ng-deep > :first-child {
+  margin-top: 0;
+}
+
+.notes-text ::ng-deep :is(p, ul, ol, blockquote) {
+  margin: 0 0 10px;
+}
+
+.notes-text ::ng-deep :is(ul, ol) {
+  padding-left: 22px;
+}
+
+.notes-text ::ng-deep li > :is(ul, ol) {
+  margin-bottom: 0;
+}
+
+.notes-text ::ng-deep a {
+  color: var(--accent);
+}
+
+.notes-text ::ng-deep a:hover {
+  text-decoration: underline;
+}
+
+.notes-text ::ng-deep blockquote {
+  border-left: 3px solid var(--line);
+  color: var(--ink-soft);
+  padding-left: 10px;
+}
+
+.notes-text ::ng-deep hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 14px 0;
+}
+
+/* a wide table scrolls by itself */
+.notes-text ::ng-deep table {
+  border-collapse: collapse;
+  display: block;
+  margin: 0 0 12px;
+  max-width: 100%;
+  overflow-x: auto;
+  width: max-content;
+}
+
+.notes-text ::ng-deep :is(th, td) {
+  border: 1px solid var(--line);
+  overflow-wrap: normal;
+  padding: 4px 8px;
+  text-align: left;
+}
+
+.notes-text ::ng-deep code {
+  background: var(--surface-sunk);
+  border-radius: 3px;
+  font-size: 0.92em;
+  padding: 1px 4px;
+}
+
+.notes-text ::ng-deep .notes-code {
+  background: var(--surface-sunk);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  margin: 0 0 12px;
+}
+
+/* the lines stay as they were typed: a long one scrolls */
+.notes-text ::ng-deep pre {
+  margin: 0;
+  overflow-x: auto;
+  overflow-wrap: normal;
+  padding: 2px 12px 10px;
+  white-space: pre;
+}
+
+.notes-text ::ng-deep pre code {
+  background: none;
+  padding: 0;
+}
+
+/* over the block, not on it: it covers no line */
+.notes-text ::ng-deep .notes-copy {
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  color: var(--accent);
+  cursor: pointer;
+  display: block;
+  font: inherit;
+  font-size: 12px;
+  margin: 3px 4px 0 auto;
+  padding: 1px 8px;
+}
+
+.notes-text ::ng-deep .notes-copy:hover {
+  text-decoration: underline;
+}

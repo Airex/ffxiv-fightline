@@ -156,6 +156,9 @@ export function bindPlanEvents(dispatcher: DispatcherService<DispatcherPayloads>
     host.setSidePanel(null);
   });
   dispatcher.on("selectDowntimes").subscribe((id) => host.setSidePanel({ items: [id] }));
+
+  // the plan's notes
+  dispatcher.on("planNote").subscribe((text) => plan().setPlanNote(text));
 }
 
 /**

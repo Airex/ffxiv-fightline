@@ -1,0 +1,41 @@
+:host {
+  --accent: #1890ff;
+}
+
+:host-context(body.dark) {
+  --accent: #177ddc;
+}
+
+button {
+  position: relative;
+}
+
+/* on the corner of the button: it takes no room in the bar */
+.notes-dot {
+  background: #8c8c8c;
+  border-radius: 50%;
+  height: 7px;
+  position: absolute;
+  right: 3px;
+  top: 3px;
+  width: 7px;
+}
+
+.notes-dot.changed {
+  background: var(--accent);
+  height: 9px;
+  width: 9px;
+}
+
+/* As the other buttons of the bar (toolbar-panel.css): only the icon on a narrow screen, the
+   name stays for screen readers. */
+@media (max-width: 600px) {
+  .notes-label {
+    clip-path: inset(50%);
+    height: 1px;
+    overflow: hidden;
+    position: absolute;
+    white-space: nowrap;
+    width: 1px;
+  }
+}

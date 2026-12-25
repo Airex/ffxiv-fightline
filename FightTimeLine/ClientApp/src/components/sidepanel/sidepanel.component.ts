@@ -23,10 +23,11 @@ import { JobAbilityComponent } from "../jobAbility/jobAbility.component";
 import { DownTimeComponent } from "../downtime/downtime.component";
 import { WarningsComponent } from "../warnings/warnings.component";
 import { AttackPaletteComponent } from "../attackPalette/attackPalette.component";
+import { PlanNotesComponent } from "../planNotes/planNotes.component";
 import { IForSidePanel } from "../../core/Holders/BaseHolder";
 import { Holders } from "../../core/Holders";
 import { VisStorageService } from "../../services/VisStorageService";
-import { SidePanelMode, SidepanelParams, SIDEPANEL_DATA } from "./ISidePanelComponent";
+import { SidePanelMode, SidepanelParams, SIDEPANEL_DATA, UnsavedText } from "./ISidePanelComponent";
 import { clampWidth, kindKey, loadWidth, PANEL_WIDTH, selectionKey, SidePanelContent, stillThere } from "./sidepanel.model";
 import { NzDrawerComponent, NzDrawerContentDirective } from "ng-zorro-antd/drawer";
 import { NzTooltipDirective } from "ng-zorro-antd/tooltip";
@@ -47,6 +48,7 @@ const VIEWS: Record<SidePanelContent, [Type<unknown>, Type<unknown>?]> = {
   downtime: [DownTimeComponent, MultipleDownTimeComponent],
   warnings: [WarningsComponent],
   palette: [AttackPaletteComponent],
+  notes: [PlanNotesComponent],
 };
 
 /**
@@ -72,6 +74,8 @@ export class SidepanelComponent implements OnDestroy {
   key: string | undefined;
   refresher = new Subject<void>();
   width: number;
+  /** What is typed in the view shown, when it can have such text. */
+  private typed: UnsavedText | undefined;
   private frame = -1;
   private release: ReturnType<typeof setTimeout> | undefined;
 
@@ -83,7 +87,7 @@ export class SidepanelComponent implements OnDestroy {
     // a view keeps the mode it was made with: what is shown is made again
     if (this.sideNavOpened && this.content) {
       this.key = undefined;
-      this.setItems(this.items.length ? this.items : this.content);
+      this.show(this.items.length ? this.items : this.content);
     }
   }
   get mode(): SidePanelMode {
@@ -163,8 +167,19 @@ export class SidepanelComponent implements OnDestroy {
       this.homeClosed.emit();
       return;
     }
-    this.close();
-    this.closed.emit();
+    this.afterTyped(() => {
+      this.close();
+      this.closed.emit();
+    });
+  }
+
+  /** Does it at once, or, while something typed in the view is not saved, once the user lets it go. */
+  private afterTyped(go: () => void): void {
+    if (!this.typed?.unsaved) {
+      go();
+      return;
+    }
+    this.typed.leave().then((ok) => ok && this.ngZone.run(go));
   }
 
   private get showsHome(): boolean {
@@ -181,7 +196,7 @@ export class SidepanelComponent implements OnDestroy {
       return;
     }
     // a view of no items: it reads the plan itself
-    if (this.content === "warnings" || this.content === "palette") {
+    if (this.content === "warnings" || this.content === "palette" || this.content === "notes") {
       this.refresher.next();
       return;
     }
@@ -189,7 +204,7 @@ export class SidepanelComponent implements OnDestroy {
     if (left.length === 0) {
       this.close();
     } else if (left.length !== this.items.length) {
-      this.setItems(left, this.mode);
+      this.show(left);
     } else {
       // the views hold this array: they see the items as the plan has them now
       this.items.splice(0, this.items.length, ...left);
@@ -200,18 +215,24 @@ export class SidepanelComponent implements OnDestroy {
   public setSidePanel(eventData: SidePanelInput | null | undefined) {
     this.ngZone.run(() => {
       if (typeof eventData === "string") {
-        this.open(eventData);
+        if (eventData === this.content) {
+          this.open(eventData);
+        } else {
+          this.afterTyped(() => this.open(eventData));
+        }
         return;
       }
       const wanted = eventData?.items?.length
         ? eventData.items
         : eventData?.group && eventData.what === "group-label" ? [eventData.group] : [];
-      const items = this.getItems(wanted);
-      if (items.length > 0) {
-        this.open(items);
-      } else {
-        this.close();
-      }
+      this.afterTyped(() => {
+        const items = this.getItems(wanted);
+        if (items.length > 0) {
+          this.open(items);
+        } else {
+          this.close();
+        }
+      });
     });
   }
 
@@ -230,8 +251,19 @@ export class SidepanelComponent implements OnDestroy {
     ] as IForSidePanel[];
   }
 
-  /** Shows the items, or what is named; false when there is no view for them. */
+  /**
+   * Shows the items, or what is named; false when there is no view for them, and when it is not
+   * shown yet because the user is asked about something typed.
+   */
   setItems(data: IForSidePanel[] | string, mode: SidePanelMode = this.mode): boolean {
+    if (this.typed?.unsaved && data !== this.content) {
+      this.afterTyped(() => this.show(data, mode));
+      return false;
+    }
+    return this.show(data, mode);
+  }
+
+  private show(data: IForSidePanel[] | string, mode: SidePanelMode = this.mode): boolean {
     const named = typeof data === "string";
     const content = (named ? data : data.find(i => i?.sidePanelComponentName)?.sidePanelComponentName) as
       | SidePanelContent
@@ -254,11 +286,12 @@ export class SidepanelComponent implements OnDestroy {
     this.key = newKey;
     this.content = content;
     this.items = items;
+    this.typed = undefined;
     const [one, many] = view;
     this.selectedPortal = new ComponentPortal(
       items.length > 1 && many ? many : one,
       null,
-      this.createInjector({ items: this.items, mode, refresh: this.refresher })
+      this.createInjector({ items: this.items, mode, refresh: this.refresher, keeps: (text) => (this.typed = text) })
     );
     return true;
   }
@@ -278,7 +311,7 @@ export class SidepanelComponent implements OnDestroy {
   }
 
   private open(what: IForSidePanel[] | string) {
-    if (this.setItems(what, this.mode)) {
+    if (this.show(what)) {
       this.sideNavOpened = true;
     } else {
       this.close();
@@ -302,6 +335,7 @@ export class SidepanelComponent implements OnDestroy {
     this.sideNavOpened = false;
     this.key = undefined;
     this.content = undefined;
+    this.typed = undefined;
     // a new array: the view still reads the one it was given while the drawer slides out
     this.items = [];
     clearTimeout(this.release);

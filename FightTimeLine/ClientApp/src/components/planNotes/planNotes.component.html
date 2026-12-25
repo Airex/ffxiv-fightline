@@ -1,0 +1,57 @@
+@if (editing) {
+  <div class="notes writing">
+    <textarea
+      #field
+      nz-input
+      class="notes-field"
+      [style.display]="preview ? 'none' : null"
+      [ngModel]="text"
+      (ngModelChange)="onText($event)"
+      [attr.maxlength]="max"
+      [attr.aria-label]="'notes._' | translate"
+      aria-describedby="sp-notes-help"
+    ></textarea>
+    @if (preview) {
+      <div class="notes-preview"><planNotesText [text]="text"></planNotesText></div>
+    }
+    <div class="notes-under">
+      <span class="notes-switch">
+        <nz-switch nzId="sp-notes-preview" nzSize="small" [(ngModel)]="preview"></nz-switch>
+        <label for="sp-notes-preview">{{ "notes.preview" | translate }}</label>
+      </span>
+      <span class="notes-count" [class.full]="text.length >= max">{{ count }}</span>
+    </div>
+    <p class="sp-hint" id="sp-notes-help">{{ "notes.help" | translate }}</p>
+    @if (changedMeanwhile) {
+      <p class="notes-changed" role="status">{{ "notes.changedMeanwhile" | translate }}</p>
+    }
+    <div class="sp-savebar">
+      @if (unsaved) {
+        <span class="sp-hint">{{ "component.singleAbility.unsaved" | translate }}</span>
+      }
+      <button nz-button nzSize="small" type="button" class="notes-cancel" (click)="cancel()">{{ "component.singleAbility.cancel" | translate }}</button>
+      <button nz-button nzSize="small" nzType="primary" type="button" class="notes-save" (click)="save()">{{ "component.singleAbility.save" | translate }}</button>
+    </div>
+  </div>
+} @else {
+  <div class="notes">
+    @if (note) {
+      @if (editable) {
+        <div class="notes-edit-line">
+          <button nz-button nzSize="small" type="button" class="notes-edit" (click)="edit()">
+            <span nz-icon nzType="edit"></span><span>{{ "notes.edit" | translate }}</span>
+          </button>
+        </div>
+      }
+      <planNotesText [text]="note"></planNotesText>
+    } @else if (editable) {
+      <p class="sp-empty">{{ "notes.empty" | translate }}</p>
+      <button nz-button nzType="primary" type="button" class="notes-write" (click)="edit()">
+        <span nz-icon nzType="edit"></span><span>{{ "notes.write" | translate }}</span>
+      </button>
+    } @else {
+      <!-- somebody removed them while they were read -->
+      <p class="sp-empty">{{ "notes.none" | translate }}</p>
+    }
+  </div>
+}

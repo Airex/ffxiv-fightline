@@ -76,6 +76,18 @@ An account can have up to 50 published plans.
 
 A moderator can remove a published plan. Its owner then sees the reason under **Mine** and in **Menu → Publish**; after removing it from their list, they can publish the plan again.
 
+## Notes
+
+A plan has one page of free text, its **notes**: the strategy, what the plan assumes, a link to a raid plan, macros. Click **Notes** in the top bar of the plan or of a table to open them in the side panel. A dot on the button says that the plan has notes; it is blue while they are new to this device or changed since you last read them on it.
+
+- **Everyone who opens the plan can read them.** Whoever can change the plan can change them: click **Edit**, or **Write notes** in a plan without any. **Preview** shows the text as it will look, and **Save** gives it to everyone who has the plan open, straight away. Saving an empty text removes the notes. They have at most 10,000 characters.
+- The first time you open a plan that has notes, they open by themselves, once per plan and device. On a phone and in a table they do not: there only the dot shows.
+- The text is **Markdown**: `# heading`, `- list`, `**bold**`, `[text](address)` for a link, and three backticks on the line before and after a macro. Pictures and HTML do not work: a picture becomes a link to it, and HTML is shown as text. Links must start with `http://` or `https://`.
+- A macro between backticks has a **Copy** button that copies it as it was typed.
+- If someone else saves the notes while you are writing, your text stays and a line says so.
+
+The notes are saved with the plan, with its versions and with a copy of it. A **published copy carries them** too, so check them before you publish. Pictures of tables do not show them, and boss templates do not keep them.
+
 ## Working together live
 
 When several people have the same plan open, everyone's changes show up for the others straight away.

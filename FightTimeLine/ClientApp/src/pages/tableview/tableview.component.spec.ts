@@ -217,6 +217,77 @@ describe("the View only tag of the table page", () => {
   });
 });
 
+describe("the plan's notes on the table page", () => {
+  const page = (options: { viewOnly?: boolean; compact?: boolean } = {}) =>
+    Object.assign(Object.create(TableViewComponent.prototype), {
+      planAccess: { viewOnly: !!options.viewOnly },
+      compact: !!options.compact,
+      sidepanel: { setSidePanel: jest.fn() },
+      notes: { unsaved: false },
+    });
+
+  it("open with the button of the top bar, which a picture of the table does not have", () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [TableViewTemplateComponent],
+      providers: [
+        provideTranslateService(),
+        provideNoopAnimations(),
+        { provide: NzIconService, useValue: { getRenderedContent: () => of(document.createElementNS("http://www.w3.org/2000/svg", "svg")), changeAssetsSource: (): void => undefined } },
+      ],
+    });
+    const fixture = TestBed.createComponent(TableViewTemplateComponent);
+    const showNotes = jest.fn();
+    Object.assign(fixture.componentInstance, { showNotes });
+    for (const compact of [false, true]) {
+      fixture.componentInstance.compact = compact;
+      fixture.changeDetectorRef.markForCheck();
+      fixture.detectChanges();
+      const element = fixture.nativeElement as HTMLElement;
+      expect(element.querySelectorAll("notesButton")).toHaveLength(1);
+      expect(element.querySelector("toolbar notesButton")).not.toBeNull();
+      expect(element.querySelector(".tv-capture notesButton, .tv-capture sidepanel")).toBeNull();
+    }
+    fixture.nativeElement.querySelector("notesButton").dispatchEvent(new CustomEvent("opened"));
+    expect(showNotes).toHaveBeenCalledTimes(1);
+
+    const p = page();
+    p.showNotes();
+    expect(p.sidepanel.setSidePanel).toHaveBeenCalledWith("notes");
+  });
+
+  // a table is opened for the table: the dot of the button says that there are some
+  it("do not open by themselves when a table is opened", () => {
+    const fight = { id: "f1", data: '{"note":"# Strategy","seq":3}' };
+    const p = Object.assign(page(), {
+      template: "defence",
+      dialogService: { executeWithLoading: (_: string, run: (ref: { close(): void }) => void) => run({ close: jest.fn() }) },
+      fightService: { getFight: () => of(fight), getCommandsAfter: () => of({ items: [], lastId: 3 }) },
+      planSync: { follow: (): undefined => undefined, describe: jest.fn() },
+      fightLineController: { data: { fight }, loader: { loadFight: jest.fn() } },
+      notification: { showUnknownJobs: jest.fn() },
+      visStorage: { holders: { unreadJobs: { jobs: [] }, note: "# Strategy" } },
+      gameService: { jobRegistry: { setLevel: jest.fn() } },
+      templates: { defence: class { getLegend = (): unknown[] => []; getLegendHint = (): undefined => undefined; getActions = (): unknown[] => []; getEditors = (): unknown[] => []; onExecuted = of(); } },
+      loadTable: jest.fn(),
+    });
+    p.planAccess.fromFight = jest.fn();
+    p.load("f1");
+    expect(p.loadTable).toHaveBeenCalled();
+    expect(p.sidepanel.setSidePanel).not.toHaveBeenCalled();
+  });
+
+  it("make the browser ask before the page goes while they are not saved", () => {
+    const p = page();
+    const preventDefault = jest.fn();
+    p.beforeUnloadHandler({ preventDefault });
+    expect(preventDefault).not.toHaveBeenCalled();
+    p.notes.unsaved = true;
+    p.beforeUnloadHandler({ preventDefault });
+    expect(preventDefault).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("the table page and a checkpoint", () => {
   const checkpoint = { id: "checkpoint_1", row: { cells: [] as unknown[], checkpoint: "Checkpoint" }, checkpoint: "Checkpoint", cells: [] as unknown[] };
   const attack = (id: string, visible = true) => ({ id, row: { cells: [{ items: [] as unknown[] }], filterData: { visible } }, attack: { id }, cells: [] as unknown[] });

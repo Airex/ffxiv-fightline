@@ -1,6 +1,7 @@
 import { Routes } from "@angular/router";
 import { HomeComponent } from "../pages/home/home.component";
 import { loadPageStyles } from "../helpers/pageStyles";
+import { leaveNotes } from "./leaveNotes";
 import { neverReuse, REUSE_PAGE, reuseTable } from "./pageReuse";
 
 // the plan and the table load on demand, with the styles of their ng-zorro components:
@@ -21,13 +22,13 @@ const gallery = () =>
 export const routes: Routes = [
   { path: "rotation", loadComponent: rotation },
   { path: "gallery", loadComponent: gallery },
-  { path: "fflogs/:code/:fight", loadComponent: plan, /*canDeactivate: [CanDeactivateUnsaved]*/ },
-  { path: "fflogs/:code", loadComponent: plan, /*canDeactivate: [CanDeactivateUnsaved]*/ },
-  { path: "boss/:boss", loadComponent: plan, /*canDeactivate: [CanDeactivateUnsaved]*/ },
+  { path: "fflogs/:code/:fight", loadComponent: plan, canDeactivate: [leaveNotes] },
+  { path: "fflogs/:code", loadComponent: plan, canDeactivate: [leaveNotes] },
+  { path: "boss/:boss", loadComponent: plan, canDeactivate: [leaveNotes] },
   // a new plan made from a report, in a table
-  { path: "table/fflogs/:code/:fight/:template", loadComponent: table, data: { [REUSE_PAGE]: neverReuse } },
-  { path: "table/:fightId/:template", loadComponent: table, data: { [REUSE_PAGE]: reuseTable } },
-  { path: ":fightId", loadComponent: plan, /*canDeactivate: [CanDeactivateUnsaved]*/ },
+  { path: "table/fflogs/:code/:fight/:template", loadComponent: table, canDeactivate: [leaveNotes], data: { [REUSE_PAGE]: neverReuse } },
+  { path: "table/:fightId/:template", loadComponent: table, canDeactivate: [leaveNotes], data: { [REUSE_PAGE]: reuseTable } },
+  { path: ":fightId", loadComponent: plan, canDeactivate: [leaveNotes] },
   { path: "", component: HomeComponent },
   { path: "**", redirectTo: "" },
 ];

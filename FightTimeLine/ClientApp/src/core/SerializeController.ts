@@ -34,6 +34,8 @@ export class SerializeController {
     };
 
     return {
+      // the plan's notes; left out when it has none
+      note: this.holders.note || undefined,
       party: jobs.map(m => ({
         name: m.job.name,
         id: m.order
@@ -115,6 +117,7 @@ export class SerializeController {
       fromPrivateReport: this.holders.fromPrivateReport || undefined,
       autoPlan: this.holders.autoPlan || undefined,
       sequences: this.holders.sequences.length ? this.holders.sequences : undefined,
+      note: this.holders.note || undefined,
       // a job this version does not know stays in the plan with its uses, as they were read, in its row
       jobs: jobsWithUnread(this.serializeJobs(), this.holders.unreadJobs),
       abilityMaps: abilitymaps,
@@ -321,6 +324,8 @@ export interface IFightSerializeData {
   autoPlan?: AutoPlanPlanData;
   /** The plan's sequences of boss attacks; missing when it has none. */
   sequences?: AttackSequence[];
+  /** The plan's notes, as Markdown; missing when it has none. */
+  note?: string;
   // Id of the last command of the fight that is in the saved data: the commands stored
   // after it are executed on top when the fight is loaded. Fights saved by older versions
   // do not have it: for them it is the commands stored after the time of the save.

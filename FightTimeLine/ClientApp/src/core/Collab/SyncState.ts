@@ -25,6 +25,8 @@ export interface ISyncState {
   autoPlan: string;
   /** Each sequence of boss attacks of the plan, as JSON. */
   sequences: Map<string, string>;
+  /** The plan's notes; empty for none. */
+  note: string;
 }
 
 interface IJobState {
@@ -103,6 +105,7 @@ export function captureSyncState(holders: Holders, boss?: IBoss | null): ISyncSt
     fromPrivateReport: !!holders.fromPrivateReport,
     autoPlan: holders.autoPlan ? JSON.stringify(holders.autoPlan) : "",
     sequences: new Map((holders.sequences || []).map((s) => [s.id, JSON.stringify(s)] as const)),
+    note: holders.note || "",
   };
 
   for (const job of holders.jobs.getAll()) {
@@ -364,6 +367,10 @@ export function diffSyncState(from: ISyncState, to: ISyncState): ICommandData[] 
       command("setSequence", { id, prev: was ? JSON.parse(was) : null, value: JSON.parse(sequence) });
     }
   });
+
+  if (from.note !== to.note) {
+    command("setPlanNote", { prev: from.note, value: to.note });
+  }
 
   // adding or removing a tank changes the target by itself, differently on each side
   if (from.target !== to.target || addedJobs.length || removedJobs.length) {

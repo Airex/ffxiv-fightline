@@ -62,6 +62,8 @@ export class Holders {
    * the plan; never changed in place, a command puts a new list here.
    */
   sequences: AttackSequence[] = [];
+  /** The plan's notes, as Markdown (see PlanNotes.ts); empty for none. */
+  note = "";
   /**
    * The jobs of the saved plan this version does not know, with their uses, as they were read.
    * They are not shown; Save writes them back so that they stay in the plan.
@@ -124,6 +126,7 @@ export class Holders {
     this.fromPrivateReport = false;
     this.autoPlan = null;
     this.sequences = [];
+    this.note = "";
     this.unreadJobs = noUnreadJobs();
   }
 

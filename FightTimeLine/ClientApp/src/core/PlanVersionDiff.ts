@@ -11,6 +11,7 @@ import type {
   IJobSerializeData,
   IStanceUsageData,
 } from "./SerializeController";
+import { readPlanNote } from "./PlanNotes";
 import { Utils } from "./Utils";
 import { bossGroup } from "./Plan/PlanContext";
 
@@ -23,17 +24,18 @@ import { bossGroup } from "./Plan/PlanContext";
 
 export type VersionChangeKind = "added" | "removed" | "moved" | "changed";
 
-/** What a change is of: a job of the party, a use, a stance, a boss attack, a phase, a sequence, a plan setting. */
+/** What a change is of: a job of the party, a use, a stance, a boss attack, a phase, a sequence, a plan setting or the plan's notes. */
 export type VersionChangeSubject = "job" | "use" | "stance" | "attack" | "phase" | "sequence" | "setting";
 
-/** The settings of the plan a change can be of. */
+/** The settings of the plan a change can be of, and its notes. */
 export type VersionSetting =
   | "boss"
   | "initialTarget"
   | "level"
   | "shieldsCarryOver"
   | "fromPrivateReport"
-  | "autoPlan";
+  | "autoPlan"
+  | "notes";
 
 /** What of an attack, a job, a use or a phase changed, by the words the table uses. */
 export type VersionChangeField =
@@ -482,6 +484,13 @@ export function diffPlans(
   setting("shieldsCarryOver", onOff(a?.shieldsCarryOver), onOff(b?.shieldsCarryOver), !!a?.shieldsCarryOver !== !!b?.shieldsCarryOver);
   setting("fromPrivateReport", onOff(a?.fromPrivateReport), onOff(b?.fromPrivateReport), !!a?.fromPrivateReport !== !!b?.fromPrivateReport);
   setting("autoPlan", undefined, undefined, canonical(a?.autoPlan ?? null) !== canonical(b?.autoPlan ?? null));
+
+  // ---- the plan's notes: that they differ, not what of the text does
+  const notesA = readPlanNote(a?.note);
+  const notesB = readPlanNote(b?.note);
+  if (notesA !== notesB) {
+    changes.push({ subject: "setting", kind: !notesA ? "added" : !notesB ? "removed" : "changed", id: "notes", name: "notes" });
+  }
 
   return { changes: sortChanges(changes), counts: countChanges(changes) };
 }

@@ -1,7 +1,7 @@
 import { IAbilityFilter } from "../../core/Models";
 
 /** What the side panel can show, by the `sidePanelComponentName` of the items or by name. */
-export type SidePanelContent = "ability" | "bossAbility" | "job" | "jobAbility" | "downtime" | "warnings" | "palette";
+export type SidePanelContent = "ability" | "bossAbility" | "job" | "jobAbility" | "downtime" | "warnings" | "palette" | "notes";
 
 /**
  * Names the selection whatever order its items come in, so that showing the same items again
@@ -39,6 +39,8 @@ export const kindKey = (content: string | undefined, count: number): string | un
       return "component.sidepanel.kind.warnings";
     case "palette":
       return "component.sidepanel.kind.palette";
+    case "notes":
+      return "component.sidepanel.kind.notes";
     default:
       return undefined;
   }

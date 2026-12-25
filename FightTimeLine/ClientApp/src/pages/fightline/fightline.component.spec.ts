@@ -3,6 +3,7 @@ import { createController } from "../../tests/testFunctions";
 import { Subject } from "rxjs";
 import { IFight } from "../../core/Models";
 import { LocalStorageService } from "../../services/LocalStorageService";
+import { PlanNotesService } from "../../services/PlanNotesService";
 import { VisStorageService } from "../../services/VisStorageService";
 import { FightLineComponent } from "./fightline.component";
 
@@ -71,43 +72,45 @@ describe("the timeline page on a view-only plan", () => {
   });
 });
 
-describe("Ctrl+Z and Ctrl+Y on the timeline page", () => {
-  /** The page as Angular makes it, without its view: the timeline and the side panel stand in for it. */
-  const setUp = () => {
-    const visStorage = new VisStorageService(new LocalStorageService());
-    const notification = { info: jest.fn() };
-    const notices = { warning: jest.fn(() => ({ messageId: "n1" })), remove: jest.fn() };
-    const page = new FightLineComponent(
-      {} as any, // recent
-      {} as any, // fightService
-      { jobRegistry: { getJobs: () => [] } } as any,
-      { authenticated: false, authenticatedChanged: new Subject<void>() } as any,
-      {} as any, // dispatcher
-      notification as any,
-      visStorage,
-      {} as any, // route
-      {} as any, // location
-      {} as any, // router
-      {} as any, // dialogService
-      {} as any, // settingsService
-      {} as any, // storage
-      {} as any, // fightHubService
-      {} as any, // sync
-      { instant: (key: string) => key } as any,
-      {} as any, // palette
-      notices as any
-    );
-    const refresh = { planArea: jest.fn(), sidepanel: jest.fn() };
-    page.planArea = { refresh: refresh.planArea } as any;
-    page.sidepanel = { refresh: refresh.sidepanel } as any;
-    page.fightLineController = createController(visStorage.holders, { presenter: visStorage.presenter });
-    page.planAccess.start();
-    page.fightLineController.party.addJob("pld", "PLD");
-    page.fightLineController.party.addJob("war", "WAR");
-    const jobs = () => visStorage.holders.jobs.getAll().map((job) => job.id).sort();
-    return { page, notification, notices, refresh, jobs };
-  };
+/** The page as Angular makes it, without its view: the timeline and the side panel stand in for it. */
+const setUp = () => {
+  const visStorage = new VisStorageService(new LocalStorageService());
+  const notification = { info: jest.fn() };
+  const notices = { warning: jest.fn(() => ({ messageId: "n1" })), remove: jest.fn() };
+  const notes = new PlanNotesService(new LocalStorageService(), {} as any);
+  const page = new FightLineComponent(
+    {} as any, // recent
+    {} as any, // fightService
+    { jobRegistry: { getJobs: () => [] } } as any,
+    { authenticated: false, authenticatedChanged: new Subject<void>() } as any,
+    {} as any, // dispatcher
+    notification as any,
+    visStorage,
+    {} as any, // route
+    {} as any, // location
+    {} as any, // router
+    {} as any, // dialogService
+    {} as any, // settingsService
+    {} as any, // storage
+    {} as any, // fightHubService
+    {} as any, // sync
+    { instant: (key: string) => key } as any,
+    {} as any, // palette
+    notices as any,
+    notes
+  );
+  const refresh = { planArea: jest.fn(), sidepanel: jest.fn() };
+  page.planArea = { refresh: refresh.planArea } as any;
+  page.sidepanel = { refresh: refresh.sidepanel } as any;
+  page.fightLineController = createController(visStorage.holders, { presenter: visStorage.presenter });
+  page.planAccess.start();
+  page.fightLineController.party.addJob("pld", "PLD");
+  page.fightLineController.party.addJob("war", "WAR");
+  const jobs = () => visStorage.holders.jobs.getAll().map((job) => job.id).sort();
+  return { page, notes, notification, notices, refresh, jobs };
+};
 
+describe("Ctrl+Z and Ctrl+Y on the timeline page", () => {
   beforeEach(() => localStorage.setItem("lang", "en"));
   afterEach(() => localStorage.clear());
 
@@ -234,5 +237,132 @@ describe("a switched View option on the timeline page", () => {
     const phase = { start: new Date(2000, 1, 1, 0, 5), end: new Date(2000, 1, 1, 0, 6), checkpoint: true };
     expect(change([phase]).scheduleWarnings).toHaveBeenCalledTimes(1);
     expect(change([{ ...phase, checkpoint: false }]).scheduleWarnings).not.toHaveBeenCalled();
+  });
+});
+
+describe("the plan's notes on the timeline page", () => {
+  /** How the server sends a plan the user cannot change. */
+  const viewed: Partial<IFight> = { editorsOnly: true, canEdit: false, role: "none" };
+  const open = (options: { note?: string; compact?: boolean; fight?: Partial<IFight> } = {}) => {
+    const made = setUp();
+    const { page } = made;
+    const setSidePanel = jest.fn();
+    page.sidepanel = { ...page.sidepanel, setSidePanel } as any;
+    page.planArea = { ...page.planArea, compact: !!options.compact } as any;
+    page.fightId = "f1";
+    page.fightLineController.setPlanNote(options.note ?? "# Strategy");
+    // what loading a plan ends with
+    const load = () =>
+      page["loading"]["host"].loaded({ id: "f1", name: "Plan", userName: "Alice", isDraft: false, ...options.fight } as IFight);
+    return { ...made, setSidePanel, load };
+  };
+
+  beforeEach(() => localStorage.setItem("lang", "en"));
+  afterEach(() => localStorage.clear());
+
+  it("open by themselves the first time the plan is opened on this device, and not again", () => {
+    const first = open();
+    first.load();
+    expect(first.setSidePanel.mock.calls).toEqual([["notes"]]);
+    // the panel showed them
+    first.notes.markRead("# Strategy");
+
+    const second = open();
+    second.load();
+    expect(second.setSidePanel).not.toHaveBeenCalled();
+    expect(second.notes.isRead("# Strategy")).toBe(true);
+  });
+
+  it("do not open again when they changed: the button marks them", () => {
+    open().notes.markRead("# Strategy");
+    const { load, notes, setSidePanel } = open({ note: "# Another" });
+    load();
+    expect(setSidePanel).not.toHaveBeenCalled();
+    expect(notes.isRead("# Another")).toBe(false);
+  });
+
+  it("do not open for a plan without any, on a phone, or while their author writes them", () => {
+    for (const options of [{ note: "" }, { compact: true }]) {
+      const { load, setSidePanel } = open(options);
+      load();
+      expect(setSidePanel).not.toHaveBeenCalled();
+    }
+    // a new plan is not loaded
+    const fresh = open();
+    fresh.page.fightLineController.setPlanNote("More");
+    expect(fresh.setSidePanel).not.toHaveBeenCalled();
+  });
+
+  it("open for a published copy, by the id of the copy", () => {
+    const { load, page, setSidePanel } = open({ fight: { ...viewed, published: { id: "f1" } as never } });
+    load();
+    expect(page.planAccess.viewOnly).toBe(true);
+    expect(setSidePanel).toHaveBeenCalledWith("notes");
+  });
+
+  it("open with the button", () => {
+    const { page, setSidePanel } = open();
+    page.showNotes();
+    expect(setSidePanel).toHaveBeenCalledWith("notes");
+  });
+
+  it("can be changed where the plan can: not for a viewer, in a published copy, at a link without a plan, nor on a phone", () => {
+    const plan = open();
+    expect(plan.notes.canChange()).toBe(true);
+    plan.page.planAccess.fromFight({ id: "f1", userName: "Alice", isDraft: false, ...viewed } as IFight);
+    expect(plan.notes.canChange()).toBe(false);
+
+    const copy = open({ fight: { ...viewed, published: { id: "f1" } as never } });
+    copy.load();
+    expect(copy.notes.canChange()).toBe(false);
+
+    const missing = open();
+    missing.page["showNotFound"]();
+    expect(missing.notes.canChange()).toBe(false);
+
+    expect(open({ compact: true }).notes.canChange()).toBe(false);
+  });
+
+  it("are read at once when somebody else changes them while they are shown", () => {
+    const { page, refresh } = open();
+    const changed = page["planSync"]["host"].changed;
+    changed();
+    expect(refresh.sidepanel).not.toHaveBeenCalled();
+    (page.sidepanel as any).content = "notes";
+    changed();
+    expect(refresh.sidepanel).toHaveBeenCalledTimes(1);
+  });
+
+  it("count as read under the id the plan is saved as, when they were read", async () => {
+    const { page, notes } = open();
+    notes.markRead("# Strategy");
+    Object.assign(page as any, {
+      authenticationService: { authenticated: true, username: "Alice" },
+      dialogService: { openSaveFight: () => Promise.resolve({ id: "F2", name: "Plan" }) },
+      sync: { session: null },
+      recent: { register: jest.fn() },
+      recentAfterChange: { cancel: jest.fn() },
+      location: { replaceState: jest.fn() },
+      loading: { switchToFight: (id: string) => (page.fightId = id) },
+      planAccess: { saved: jest.fn() },
+      planSync: { describe: jest.fn() },
+      notification: { showFightSaved: jest.fn(), showFightNotSaved: jest.fn() },
+    });
+    page.saveFight();
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(page.fightId).toBe("F2");
+    expect(notes.isRead("# Strategy")).toBe(true);
+  });
+
+  it("make the browser ask before the page goes while they are not saved", () => {
+    const { page, notes } = open();
+    const leave = () => {
+      const event = { preventDefault: jest.fn() };
+      page.beforeUnloadHandler(event);
+      return event.preventDefault.mock.calls.length;
+    };
+    expect(leave()).toBe(0);
+    notes.draft = { text: "Typed", base: "" };
+    expect(leave()).toBe(1);
   });
 });

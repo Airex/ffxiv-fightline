@@ -147,8 +147,10 @@ import { trimCheckpointRows } from "../../core/ExportModels";
 import { isKnownSequence, Stampable } from "../../core/AttackSequences";
 import { timeAfter, timeForNewAttack } from "../../core/TableActions";
 import { AttackStripComponent } from "../../components/attackPalette/attackStrip.component";
+import { NotesButtonComponent } from "../../components/planNotes/notesButton.component";
 import { ViewOnlyTagComponent } from "../../components/viewOnlyTag/viewOnlyTag.component";
 import { AttackPaletteService } from "../../services/AttackPaletteService";
+import { PlanNotesService } from "../../services/PlanNotesService";
 import {
   canCopyImage,
   copyImage,
@@ -221,7 +223,7 @@ type Editing = {
     templateUrl: "./tableview.component.html",
     styleUrls: ["./tableview.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [ToolbarComponent, MenuComponent, TableViewOptionsComponent, AddJobComponent, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, NzIconDirective, NzSpaceCompactComponent, PingComponent, NgStyle, NgClass, NzTableComponent, NzTheadComponent, NzTrDirective, NzTableCellDirective, NzThMeasureDirective, NzCellAlignDirective, NzThAddOnComponent, NzCellFixedDirective, NzTbodyComponent, CdkDropListGroup, CdkDropList, NzInputDirective, FormsModule, CellComponent, NzDropdownMenuComponent, NzMenuDirective, NzMenuGroupComponent, NzMenuItemComponent, NzSubMenuComponent, NzMenuDividerDirective, NzPopoverDirective, NzCheckboxComponent, SidepanelComponent, AttackStripComponent, ViewOnlyTagComponent, PublishedBarComponent, NgProgressRef, NgProgressbar, TranslatePipe]
+    imports: [ToolbarComponent, MenuComponent, TableViewOptionsComponent, AddJobComponent, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, NzIconDirective, NzSpaceCompactComponent, PingComponent, NgStyle, NgClass, NzTableComponent, NzTheadComponent, NzTrDirective, NzTableCellDirective, NzThMeasureDirective, NzCellAlignDirective, NzThAddOnComponent, NzCellFixedDirective, NzTbodyComponent, CdkDropListGroup, CdkDropList, NzInputDirective, FormsModule, CellComponent, NzDropdownMenuComponent, NzMenuDirective, NzMenuGroupComponent, NzMenuItemComponent, NzSubMenuComponent, NzMenuDividerDirective, NzPopoverDirective, NzCheckboxComponent, SidepanelComponent, AttackStripComponent, NotesButtonComponent, ViewOnlyTagComponent, PublishedBarComponent, NgProgressRef, NgProgressbar, TranslatePipe]
 })
 export class TableViewComponent implements OnInit, OnDestroy {
   fightId: string;
@@ -426,7 +428,8 @@ export class TableViewComponent implements OnInit, OnDestroy {
     private recentService: RecentActivityService,
     private changeDetector: ChangeDetectorRef,
     private palette: AttackPaletteService,
-    private storage: S.LocalStorageService
+    private storage: S.LocalStorageService,
+    private notes: PlanNotesService
   ) {
     this.recentAfterChange = new RecentAfterChange(recentService);
     this.versionPanel = new VersionPanel({
@@ -539,6 +542,11 @@ export class TableViewComponent implements OnInit, OnDestroy {
   }
 
 
+  /** The Notes button of the top bar. They never open by themselves here: a table is opened for the table. */
+  showNotes(): void {
+    this.sidepanel.setSidePanel("notes");
+  }
+
   home() {
     this.router.navigateByUrl("/");
   }
@@ -611,6 +619,8 @@ export class TableViewComponent implements OnInit, OnDestroy {
     this.gameService.jobRegistry.setLevel(100);
     // the palette offers the catalogs picked for the boss of this plan
     this.palette.boss = () => bossRefOf(this.fightLineController?.data.boss);
+    this.notes.planId = () => this.fightId || "";
+    this.notes.canChange = () => this.editable;
     this.fightLineController =
       new FightTimeLineController.FightTimeLineController(
         this.idgen,
@@ -783,6 +793,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
 
     dispatcher.on("removeJob").subscribe((id) => this.removeJob(id));
     dispatcher.on("changeJob").subscribe((id) => this.changeJob(id));
+    dispatcher.on("planNote").subscribe((text) => this.fightLineController.setPlanNote(text));
     dispatcher.on("openCheatSheet").subscribe((jobId) => this.openCheatSheet(jobId));
 
     handleBossTemplates(dispatcher, this.importHost);
@@ -989,6 +1000,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
         this.recentAfterChange.cancel();
         this.recentService.register({ name: result.name, url, source: ActivitySource.Table, id });
         this.fightLineController.updateFight(result);
+        this.notes.carry(this.fightId || "", result.id);
         this.notification.showFightSaved();
         if (id !== (this.fightId || "").toLowerCase()) {
           this.go(url);
@@ -1977,6 +1989,14 @@ export class TableViewComponent implements OnInit, OnDestroy {
     }
   }
 
+  @HostListener("window:beforeunload", ["$event"])
+  beforeUnloadHandler(event: BeforeUnloadEvent): void {
+    if (this.notes.unsaved) {
+      // the browser asks, in its own words
+      event.preventDefault();
+    }
+  }
+
   @HostListener("window:unload", ["$event"])
   unloadHandler(event: any) {
     this.planSync.close();
@@ -2014,6 +2034,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
     this.planSync.leave();
     this.dispatcher.destroy();
     this.palette.boss = () => 0;
+    this.notes.closed();
   }
 
   langChanged() {

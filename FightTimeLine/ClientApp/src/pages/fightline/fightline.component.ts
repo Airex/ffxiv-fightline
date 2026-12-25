@@ -57,8 +57,10 @@ import {
 } from "src/services";
 import { FightHubService } from "src/services/FightHubService";
 import { AttackPaletteService } from "src/services/AttackPaletteService";
+import { PlanNotesService } from "src/services/PlanNotesService";
 import { KnownSequence, Stampable } from "src/core/AttackSequences";
 import { AttackStripComponent } from "src/components/attackPalette/attackStrip.component";
+import { NotesButtonComponent } from "src/components/planNotes/notesButton.component";
 import { ViewOnlyTagComponent } from "src/components/viewOnlyTag/viewOnlyTag.component";
 import { PublishedPlan } from "src/core/Gallery";
 import { FightSyncService } from "src/services/FightSyncService";
@@ -124,7 +126,7 @@ const WARNINGS_DELAY_MS = 400;
     templateUrl: "./fightline.component.html",
     styleUrls: ["./fightline.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [ToolbarComponent, AddJobComponent, MenuComponent, NzSpaceCompactComponent, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, NzIconDirective, FilterComponent, ViewComponent, CalculationComponent, ToolsComponent, PingComponent, NgStyle, NzTooltipDirective, PlanAreaComponent, PullBarComponent, ReportStatsBarComponent, VersionBarComponent, SidepanelComponent, AttackStripComponent, ViewOnlyTagComponent, PublishedBarComponent, NgProgressRef, NgProgressbar, TranslatePipe]
+    imports: [ToolbarComponent, AddJobComponent, MenuComponent, NzSpaceCompactComponent, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, NzIconDirective, FilterComponent, ViewComponent, CalculationComponent, ToolsComponent, PingComponent, NgStyle, NzTooltipDirective, PlanAreaComponent, PullBarComponent, ReportStatsBarComponent, VersionBarComponent, SidepanelComponent, AttackStripComponent, NotesButtonComponent, ViewOnlyTagComponent, PublishedBarComponent, NgProgressRef, NgProgressbar, TranslatePipe]
 })
 export class FightLineComponent implements OnInit, OnDestroy {
   fightId: string;
@@ -158,7 +160,13 @@ export class FightLineComponent implements OnInit, OnDestroy {
     username: () => this.authenticationService.username,
     fightId: () => this.fightId,
     controller: () => this.fightLineController,
-    changed: () => this.planArea.refresh(),
+    changed: () => {
+      this.planArea.refresh();
+      if (this.sidepanel.content === "notes") {
+        // the notes shown are read as they are now
+        this.sidepanel.refresh();
+      }
+    },
     accessChanged: () => this.planAccess.read(),
     ping: (user) => this.ping(user, false),
     reloadPage: () => window.location.reload(),
@@ -226,7 +234,10 @@ export class FightLineComponent implements OnInit, OnDestroy {
     fightId: () => this.fightId,
     setFightId: (id) => (this.fightId = id),
     replaceUrl: (path) => this.location.replaceState(path),
-    loaded: (fight) => this.planAccess.fromFight(fight),
+    loaded: (fight) => {
+      this.planAccess.fromFight(fight);
+      this.showNotesOnce();
+    },
     notFound: () => this.showNotFound(),
     showPlan: (end) => {
       this.planArea.setInitialWindow(end, 2);
@@ -325,10 +336,13 @@ export class FightLineComponent implements OnInit, OnDestroy {
     public sync: FightSyncService,
     private translate: TranslateService,
     private palette: AttackPaletteService,
-    private notices: NzNotificationService
+    private notices: NzNotificationService,
+    private notes: PlanNotesService
   ) {
     this.presenterManager = visStorage.presenter;
     this.palette.boss = () => bossRefOf(this.fightLineController?.data.boss);
+    this.notes.planId = () => this.fightId || "";
+    this.notes.canChange = () => this.canChange;
   }
 
   /**
@@ -480,6 +494,21 @@ export class FightLineComponent implements OnInit, OnDestroy {
 
   showWarnings() {
     this.setSidePanel("warnings");
+  }
+
+  /** The Notes button of the top bar. */
+  showNotes(): void {
+    this.setSidePanel("notes");
+  }
+
+  /**
+   * A plan was opened: notes this device never read of it open by themselves, once. Notes that
+   * changed since do not (the button marks them), nor any on a phone, where they would cover the plan.
+   */
+  private showNotesOnce(): void {
+    if (this.visStorage.holders.note && !this.notes.known && !this.planArea.compact) {
+      this.showNotes();
+    }
   }
 
   onTable(template: string) {
@@ -789,6 +818,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
             id: result.id.toLowerCase(),
           });
           this.fightLineController.updateFight(result);
+          this.notes.carry(this.fightId || "", result.id);
           this.location.replaceState(`/${result.id}`);
           this.loading.switchToFight(result.id);
           this.planAccess.saved(result);
@@ -969,6 +999,10 @@ export class FightLineComponent implements OnInit, OnDestroy {
     //      event.returnValue = "You have unsaved changes. Are you sure you want to leave?";
     //      return event.returnValue;
     //    }
+    if (this.notes.unsaved) {
+      // the browser asks, in its own words
+      event.preventDefault();
+    }
     return null;
   }
 
@@ -992,6 +1026,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
     // the palette is shared with the next plan that is opened
     this.palette.disarm();
     this.palette.boss = () => 0;
+    this.notes.closed();
   }
 
   showAsTable() {
