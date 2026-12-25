@@ -30,6 +30,7 @@ The **Cheat sheet** lists the uses of one player in time order, so each player c
 
 - **For** a defensive: the attacks that land while its effect is on and hit the players it protects, everyone for a party defensive, else the player it is put on. For a heal: the attacks from 5 s before to 5 s after it. Other abilities have none.
 - Open it from the side panel of a job (**Cheat sheet**, on the plan or in a table), or as any other table: **Menu → Open as Table**, **Menu → Table View**, or the table icon of a plan on the home page. **Player** under **Options** picks whose uses it lists; it starts with the first job of the party.
+- With a **Phase** picked under **Options**, a use is listed when it starts in the phase or is for one of its attacks: a shield pressed just before a phase for its first attack is in the sheets of both phases.
 - **Menu → Image** saves it as a PNG. The title starts as the player's name and the name of the plan.
 
 ## Checkpoints
@@ -85,6 +86,7 @@ On a phone the menu is left out, as the other buttons that change the plan.
 
 The **Options** button of the table lets you change what the table shows. The options depend on the table and include:
 
+- **Phase**: shows one phase of the plan only, instead of the **Whole fight**, or **Outside phases** for what is in none. It is there in a plan with [phases](#boss-attacks). The picture and the link of the table follow it, and **Add attack** adds in that phase. A tag in the top bar names the phase; its **×** shows the whole fight again. Times stay as in the whole fight. **Cooldown use**, **Report statistics** and **Version differences** always show the whole fight;
 - **Jobs Filter** and **Columns Filter**: pick the jobs and columns to show;
 - **Use Attack Color**: colours rows by the attacks' colours;
 - **Cover Attacks**: also shows an ability, faded, on every later attack its effect still covers;
@@ -100,7 +102,7 @@ In a table opened in its own tab, click a column header or a cell to see its det
 
 **Menu → Image** makes a picture of the table, to post where a link is not enough, as in a chat.
 
-- **Title**: written above the table. It starts as the name of the plan; leave it empty for none.
+- **Title**: written above the table. It starts as the name of the plan; leave it empty for none. While the table shows one phase, the title offered names it too.
 - **Hide attacks without mitigation or shield**: leaves out the rows of attacks that nobody they hit mitigates or shields.
 - **Save PNG** downloads the picture. **Copy** puts it on the clipboard, to paste it straight into a chat; browsers that cannot copy pictures do not show it.
 

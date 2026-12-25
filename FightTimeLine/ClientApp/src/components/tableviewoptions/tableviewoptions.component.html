@@ -66,7 +66,7 @@
                         @for (item of setting.options.items; track item.id) {
                           <label nz-radio-button [nzValue]="item.id">@if (item.icon) {
                             <img class="choice-icon" width="16" height="16" alt="" [src]="item.icon">
-                          }{{item.text | translate}}</label>
+                          }<span class="choice-text" [attr.title]="item.text | translate">{{item.text | translate}}</span></label>
                         }
                       </nz-radio-group>
                     }

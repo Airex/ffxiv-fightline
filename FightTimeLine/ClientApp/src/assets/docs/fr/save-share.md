@@ -29,7 +29,7 @@ Pour vous connecter ou créer un compte, cliquez sur **Se connecter** en haut à
 
 ## Partager un plan
 
-**Menu → Copier le lien** met le lien du plan dans le presse-papiers : envoyez-le à votre groupe. Dans un tableau, il copie le lien de ce tableau. Vous pouvez aussi copier le lien depuis la barre d'adresse.
+**Menu → Copier le lien** met le lien du plan dans le presse-papiers : envoyez-le à votre groupe. Dans un tableau, il copie le lien de ce tableau avec les options que vous avez changées, comme la phase affichée. Vous pouvez aussi copier le lien depuis la barre d'adresse.
 
 Un nouveau plan reçoit un autre lien la première fois qu'il est enregistré : **Copier le lien** est donc grisé jusque-là. Enregistrez d'abord le plan, pour que les personnes à qui vous envoyez le lien restent dans le même plan que vous.
 

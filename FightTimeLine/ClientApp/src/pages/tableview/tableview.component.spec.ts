@@ -1,5 +1,5 @@
 // the test helpers first, as the other specs: loading the commands first meets UndoRedo half loaded
-import "../../tests/testFunctions";
+import { addPhase, aoe, boss, job, jobs, play } from "../../tests/testFunctions";
 import { NgClass, NgStyle } from "@angular/common";
 import { Component, NO_ERRORS_SCHEMA } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
@@ -13,8 +13,16 @@ import { ViewOnlyTagComponent } from "../../components/viewOnlyTag/viewOnlyTag.c
 import { Parser } from "../../core/Parser";
 import { ReportFightsResponse } from "../../core/FFLogs";
 import { defaultView } from "../../core/Models";
+import { TableViewTemplate } from "../../core/BaseExportTemplate";
+import { BossAttackDefensiveTemplateV2 } from "../../core/ExportTemplates/BossAttackDefensiveTemplate";
+import { CheatSheetTemplate } from "../../core/ExportTemplates/CheatSheetTemplate";
+import { CooldownUseTemplate } from "../../core/ExportTemplates/CooldownUseTemplate";
+import { PullComparisonTemplate } from "../../core/ExportTemplates/PullComparisonTemplate";
+import { IdGenerator } from "../../core/Generators";
+import { PresenterManager } from "../../core/PresentationManager";
 import { attackTimeEditor } from "../../core/TableActions";
-import { startOffsetConst } from "../../core/Utils";
+import { startOffsetConst, Utils } from "../../core/Utils";
+import { LocalStorageService } from "../../services/LocalStorageService";
 import { TableViewComponent } from "./tableview.component";
 
 // the page is not made here: it needs every service, and this is what it does with who can change the plan
@@ -354,5 +362,263 @@ describe("the table page and a checkpoint", () => {
     const cell = (fixture.nativeElement as HTMLElement).querySelector<HTMLTableCellElement>("tr.tv-checkpoint > td");
     expect(cell.textContent.trim()).toBe("Checkpoint");
     expect(cell.colSpan).toBe(3);
+  });
+});
+
+describe("the table page and one phase", () => {
+  afterEach(() => localStorage.clear());
+
+  /** A plan of two phases with an attack in each and one after them. */
+  const twoPhases = () => {
+    const p = play(job("WAR"), boss("0:30", "A", aoe), boss("1:30", "B", aoe), boss("5:00", "C", aoe), jobs.WAR("1:28", "Reprisal"));
+    return { p, p1: addPhase(p, "0:00", "1:00", "P1"), p2: addPhase(p, "1:00", "2:00", "P2") };
+  };
+  /** The page with this plan, table and link, its table built. */
+  const open = (p: ReturnType<typeof play>, query = "", tpl: TableViewTemplate = new BossAttackDefensiveTemplateV2()) => {
+    const presenter = new PresenterManager(new LocalStorageService());
+    presenter.view = defaultView();
+    const address = { url: "/table/f1/defence" + (query && "?" + query) };
+    const page = Object.assign(Object.create(TableViewComponent.prototype), {
+      fightId: "f1",
+      template: "defence",
+      tpl,
+      actions: [],
+      editors: [],
+      filterData: {},
+      selectedTarget: {},
+      image: { title: "", hideUnmitigated: false },
+      idgen: new IdGenerator(),
+      visStorage: { holders: p.holders, presenter },
+      gameService: { jobRegistry: { setLevel: jest.fn() } },
+      fightLineController: { data: { fight: { id: "f1", name: "Week 2" } }, view: { applyFilter: jest.fn() }, attacks: { stampAttack: jest.fn() } },
+      translate: { instant: (key: string) => "t:" + key },
+      location: { path: () => address.url, replaceState: (url: string) => (address.url = url) },
+    });
+    page.loadTable();
+    return { page, address };
+  };
+  const names = (page: any) => page.filtered.map((r: { attack: { attack: { name: string } } }) => r.attack.attack.name);
+  const optionNames = (page: any) => page.options.map((o: { name: string }) => o.name);
+  const items = (page: any) => page.options[0].options.items.map((i: { text: string }) => i.text);
+
+  it("has the option first for a table in time order, and not for another", () => {
+    const { p } = twoPhases();
+    expect(optionNames(open(p).page)[0]).toBe("ph");
+    expect(optionNames(open(p, "", new CooldownUseTemplate()).page)).not.toContain("ph");
+  });
+
+  it("opens the phase of its link, and the whole fight for one the plan does not have", () => {
+    const { p, p2 } = twoPhases();
+    const { page } = open(p, "ph=" + p2);
+    expect([names(page), page.phaseLabel]).toEqual([["B"], "P2"]);
+    const dead = open(p, "ph=gone").page;
+    expect([names(dead), dead.phaseLabel]).toEqual([["A", "B", "C"], undefined]);
+    // a table without the option takes nothing from it
+    expect(open(p, "ph=" + p2, new CooldownUseTemplate()).page.phaseLabel).toBeUndefined();
+  });
+
+  it("names Outside phases in the language of the page", () => {
+    const { page } = open(twoPhases().p, "ph=none");
+    expect([names(page), page.phaseLabel]).toEqual([["C"], "t:tableview.phase.outside"]);
+  });
+
+  it("lists the phases again when one is renamed, with what was chosen", () => {
+    const { p, p2 } = twoPhases();
+    const { page } = open(p, `ph=${p2}&h=true`);
+    p.controller.downtimes.setDownTimeComment(p2, "Adds");
+    page.loadTable();
+    expect(items(page)).toContain("Adds");
+    expect([names(page), page.phaseLabel, page.currentOptions.h]).toEqual([["B"], "Adds", true]);
+    // the form of the options starts with what is chosen, and what Show Healing shows stays shown
+    expect(page.options[0].initialValue).toBe(p2);
+    expect(page.options.find((o: { name: string }) => o.name === "hr").visible).toBe(true);
+  });
+
+  it("shows the whole fight when the phase picked is removed, in its link too", () => {
+    const { p, p2 } = twoPhases();
+    const { page, address } = open(p, `l=90&ph=${p2}`);
+    p.controller.downtimes.removeDownTime(p2);
+    page.loadTable();
+    expect([names(page), page.phaseLabel, page.currentOptions.ph]).toEqual([["A", "B", "C"], undefined, "all"]);
+    expect(address.url).toBe("/table/f1/defence?l=90");
+  });
+
+  it("lists a phase without a name by the clock switched in the options", () => {
+    const { p } = twoPhases();
+    const last = addPhase(p, "2:00", "3:00");
+    p.controller.downtimes.setDownTimeCheckpoint(addPhase(p, "1:50", "2:00", "Door"), true);
+    const { page } = open(p, "ph=" + last);
+    page.visStorage.presenter.checkpoints = () => [Utils.getDateFromOffset("2:00").valueOf()];
+    page.loadTable();
+    expect(page.phaseLabel).toBe("00:00–01:00");
+    page.optionsChanged({ ...page.currentOptions, clk: false });
+    expect(page.phaseLabel).toBe("02:00–03:00");
+    expect(items(page)).toContain("02:00–03:00");
+  });
+
+  it("goes back to the whole fight with the × of the tag", () => {
+    const { p, p2 } = twoPhases();
+    const { page, address } = open(p, `ph=${p2}&l=90`);
+    page.showWholeFight();
+    expect([names(page), page.phaseLabel]).toEqual([["A", "B", "C"], undefined]);
+    expect([page.currentOptions.ph, page.currentOptions.l, page.options[0].initialValue]).toEqual(["all", 90, "all"]);
+    expect(address.url).toBe("/table/f1/defence?l=90");
+  });
+
+  it("offers the phase in the title of the picture, until another title is typed", () => {
+    const { p, p1, p2 } = twoPhases();
+    const { page } = open(p, "ph=" + p2);
+    const title = () => {
+      page.imageOpenChange(true);
+      return page.image.title;
+    };
+    expect(title()).toBe("Week 2 — P2");
+    page.optionsChanged({ ...page.currentOptions, ph: p1 });
+    expect(title()).toBe("Week 2 — P1");
+    page.showWholeFight();
+    expect(title()).toBe("Week 2");
+    page.image.title = "Mine";
+    page.optionsChanged({ ...page.currentOptions, ph: p1 });
+    expect(title()).toBe("Mine");
+
+    const sheet = open(p, "ph=" + p2, new CheatSheetTemplate()).page;
+    sheet.imageOpenChange(true);
+    expect(sheet.image.title).toBe(p.holders.jobs.get("WAR").translated + " — Week 2 — P2");
+  });
+
+  it("says that the phase has no rows, unless the table says something of its own", () => {
+    const { p } = twoPhases();
+    const empty = addPhase(p, "3:00", "4:00", "Nothing");
+    const { page } = open(p, "ph=" + empty);
+    expect([page.filtered, page.emptyText]).toEqual([[], "tableview.phase.empty"]);
+    page.showWholeFight();
+    expect(page.emptyText).toBeUndefined();
+
+    const own = Object.assign(new BossAttackDefensiveTemplateV2(), { getEmptyText: () => "own" });
+    expect(open(p, "ph=" + empty, own).page.emptyText).toBe("own");
+  });
+
+  it("keeps the pull of its link when an option changes", () => {
+    const { p, p2 } = twoPhases();
+    const { page, address } = open(p, "pull=abc:3", new PullComparisonTemplate());
+    page.optionsChanged({ ...page.currentOptions, ph: p2 });
+    const query = new URLSearchParams(address.url.split("?")[1]);
+    expect([query.get("pull"), query.get("ph")]).toEqual(["abc:3", p2]);
+  });
+
+  it("copies a link that opens the table as it is, from the menu; the Share dialog copies the one it shows", async () => {
+    const { p, p2 } = twoPhases();
+    const { page } = open(p, "pull=abc:3&ph=" + p2);
+    const writeText = jest.fn(async (): Promise<void> => undefined);
+    Object.assign(page, { planAccess: {}, notification: { info: jest.fn(), warn: jest.fn() }, dialogService: {} });
+    const clipboard = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    try {
+      page.copyLink();
+      page.copyLink(false);
+      page.showWholeFight();
+      page.copyLink();
+      await new Promise((resolve) => setTimeout(resolve));
+    } finally {
+      if (clipboard) {
+        Object.defineProperty(navigator, "clipboard", clipboard);
+      } else {
+        delete (navigator as any).clipboard;
+      }
+    }
+    const link = location.origin + "/table/f1/defence";
+    expect(writeText.mock.calls).toEqual([[link + "?ph=" + encodeURIComponent(p2)], [link], [link]]);
+  });
+
+  it("adds a chip of the palette in the phase, after the last attack there", () => {
+    const { p, p2 } = twoPhases();
+    const { page } = open(p, "ph=" + p2);
+    const stamped = () => Utils.formatTime(page.fightLineController.attacks.stampAttack.mock.calls.pop()[1]);
+    page.stamp({});
+    expect(stamped()).toBe("01:40");
+    page.showWholeFight();
+    page.stamp({});
+    expect(stamped()).toBe("05:10");
+    // after the attack selected, whatever the phase
+    page.selectedTarget = { attack: p.holders.bossAttacks.get(p.attackId("A")) };
+    page.stamp({});
+    expect(stamped()).toBe("00:35");
+  });
+
+  it("gives its actions the phase it shows", () => {
+    const { p, p2 } = twoPhases();
+    const access = { authenticatedChanged: of() };
+    const args = Array.from({ length: 22 }, () => ({}) as any);
+    args[1] = access;
+    args[3] = { holders: p.holders, presenter: {} };
+    const made = new (TableViewComponent as any)(...args);
+    expect(made.host.phase).toBeUndefined();
+    made.phase = open(p, "ph=" + p2).page.phase;
+    expect(made.host.phase).toEqual({ from: Utils.getDateFromOffset("1:00").valueOf(), to: Utils.getDateFromOffset("2:00").valueOf() });
+  });
+
+  it("lets go of a selected attack that the phase picked leaves out", () => {
+    const { p, p2 } = twoPhases();
+    const { page } = open(p);
+    const attack = (name: string) => p.holders.bossAttacks.get(p.attackId(name));
+    Object.assign(page, { selectedId: attack("A").id, selectedTarget: { attack: attack("A") } });
+    page.optionsChanged({ ...page.currentOptions, ph: p2 });
+    expect([page.selectedId, page.selectedTarget]).toEqual([null, {}]);
+    // one the phase shows stays selected
+    Object.assign(page, { selectedId: attack("B").id, selectedTarget: { attack: attack("B") } });
+    page.loadTable();
+    expect(page.selectedTarget.attack).toBe(attack("B"));
+  });
+
+  it("shows the tag with the name and its × in the top bar while a phase is picked, on a phone too", () => {
+    const showWholeFight = jest.fn();
+    const draw = (state: object): HTMLElement => {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        imports: [TableViewTemplateComponent],
+        providers: [
+          provideTranslateService(),
+          provideNoopAnimations(),
+          { provide: NzIconService, useValue: { getRenderedContent: () => of(document.createElementNS("http://www.w3.org/2000/svg", "svg")), changeAssetsSource: (): void => undefined } },
+        ],
+      });
+      const fixture = TestBed.createComponent(TableViewTemplateComponent);
+      Object.assign(fixture.componentInstance, { showWholeFight, ...state });
+      fixture.detectChanges();
+      return (fixture.nativeElement as HTMLElement).querySelector("toolbar .tv-phase-tag");
+    };
+    expect(draw({})).toBeNull();
+    for (const compact of [false, true]) {
+      const tag = draw({ compact, phaseLabel: "A long name" });
+      // "Phase: name" where there is room and in the title, the name alone where there is not
+      expect(tag.querySelector(".tv-phase-name").getAttribute("title")).toBe("tableview.phase.tag");
+      expect(tag.querySelector(".tv-phase-full").textContent).toBe("tableview.phase.tag");
+      expect(tag.querySelector(".tv-phase-short").textContent).toBe("A long name");
+      expect(tag.querySelector("button").getAttribute("aria-label")).toBe("tableview.phase.showWhole");
+    }
+    draw({ phaseLabel: "P2" }).querySelector<HTMLButtonElement>(".tv-phase-clear").click();
+    expect(showWholeFight).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("Undo and Redo of the table page", () => {
+  it("say their names and keys in their titles, for a window where they are icons only", () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [TableViewTemplateComponent],
+      providers: [
+        provideTranslateService(),
+        provideNoopAnimations(),
+        { provide: NzIconService, useValue: { getRenderedContent: () => of(document.createElementNS("http://www.w3.org/2000/svg", "svg")), changeAssetsSource: (): void => undefined } },
+      ],
+    });
+    const fixture = TestBed.createComponent(TableViewTemplateComponent);
+    Object.assign(fixture.componentInstance, { actions: [{}], tableActions: [] });
+    fixture.detectChanges();
+    const buttons = [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>("toolbar .tv-history")];
+    expect(buttons.map((b) => [b.getAttribute("aria-label"), b.getAttribute("title")])).toEqual([
+      ["fightline.toolbar.undo", "fightline.toolbar.undo (Ctrl+Z)"],
+      ["fightline.toolbar.redo", "fightline.toolbar.redo (Ctrl+Y)"],
+    ]);
   });
 });

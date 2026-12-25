@@ -30,6 +30,7 @@ L'**Aide-mémoire** liste les utilisations d'un joueur dans l'ordre du combat, p
 
 - **For** d'une capacité défensive : les attaques qui tombent pendant son effet et touchent les joueurs qu'elle protège, tout le monde pour une défensive de groupe, sinon le joueur sur qui elle est lancée. Pour un soin : les attaques de 5 s avant à 5 s après lui. Les autres capacités n'en ont pas.
 - Ouvrez-le depuis le panneau latéral d'un job (**Aide-mémoire**, sur le plan ou dans un tableau), ou comme tout autre tableau : **Menu → Ouvrir en tableau**, **Menu → Vue tableau**, ou l'icône de tableau d'un plan sur la page d'accueil. **Joueur** dans **Options** choisit de qui il liste les utilisations ; il commence par le premier job du groupe.
+- Avec une **Phase** choisie dans **Options**, une utilisation est listée quand elle commence dans la phase ou vise une de ses attaques : un bouclier lancé juste avant une phase pour sa première attaque figure dans l'aide-mémoire des deux phases.
 - **Menu → Image** l'enregistre en PNG. Le titre reprend d'abord le nom du joueur et le nom du plan.
 
 ## Checkpoints
@@ -85,6 +86,7 @@ Sur un téléphone, le menu n'est pas affiché, comme les autres boutons qui mod
 
 Le bouton **Options** du tableau vous permet de changer ce que le tableau affiche. Les options dépendent du tableau et comprennent :
 
+- **Phase** : n'affiche qu'une phase du plan au lieu du **Combat entier**, ou avec **Hors des phases** ce qui n'est dans aucune. L'option existe dans un plan qui a des [phases](#boss-attacks). L'image et le lien du tableau la suivent, et **Ajouter une attaque** ajoute dans cette phase. Une étiquette dans la barre du haut nomme la phase ; son **×** affiche de nouveau le combat entier. Les temps restent ceux du combat entier. **Utilisation des temps de recharge**, **Statistiques du rapport** et **Différences entre versions** montrent toujours le combat entier ;
 - **Jobs Filter** et **Columns Filter** (filtre des jobs, filtre des colonnes) : choisissez les jobs et les colonnes à afficher ;
 - **Use Attack Color** (utiliser la couleur de l'attaque) : colore les lignes selon les couleurs des attaques ;
 - **Cover Attacks** (couvrir les attaques) : affiche aussi une capacité, estompée, sur chaque attaque suivante que son effet couvre encore ;
@@ -100,7 +102,7 @@ Dans un tableau ouvert dans son propre onglet, cliquez sur un en-tête de colonn
 
 **Menu → Image** crée une image du tableau, à publier là où un lien ne suffit pas, comme dans un chat.
 
-- **Titre** : écrit au-dessus du tableau. Il reprend d'abord le nom du plan ; laissez-le vide pour ne pas en avoir.
+- **Titre** : écrit au-dessus du tableau. Il reprend d'abord le nom du plan ; laissez-le vide pour ne pas en avoir. Quand le tableau ne montre qu'une phase, le titre proposé la nomme aussi.
 - **Masquer les attaques sans atténuation ni bouclier** : retire les lignes des attaques pour lesquelles aucun joueur touché n'a d'atténuation ni de bouclier.
 - **Enregistrer en PNG** télécharge l'image. **Copier** la place dans le presse-papiers, pour la coller directement dans un chat ; les navigateurs qui ne savent pas copier d'images n'affichent pas ce bouton.
 

@@ -21,6 +21,7 @@ import { PresenterManager } from "./PresentationManager";
 import { Holders } from "./Holders";
 import { IJobRegistryService } from "../services/jobregistry.service-interface";
 import { IColumnTemplate, wholeSecond } from "./TableModels";
+import { pickedPhase } from "./TablePhase";
 import { BossAttackMap } from "./Maps";
 import { Subject } from "rxjs";
 import { Command } from "./UndoRedo";
@@ -61,6 +62,11 @@ export abstract class TableViewTemplate<RowType = any> {
 
   public abstract loadOptions(holders?: Holders): ITableOptionSettings | null;
 
+  /** The table is in time order and can show one phase only: it has the Phase option (see TablePhase). */
+  public get byPhase(): boolean {
+    return false;
+  }
+
   /**
    * What can be done to the plan from this table (see TableActions). A table offers
    * nothing by default: it is read only.
@@ -99,7 +105,8 @@ export abstract class TableViewTemplate<RowType = any> {
 
   /**
    * The rows of a table in time order with a row "Checkpoint" before the first one at or after
-   * each checkpoint of the plan.
+   * each checkpoint of the plan. A table of one phase has none before its first row: where the
+   * fight restarted before the phase is not told there.
    * @param timeOf the time of a row; undefined for one without a time, which comes before all others
    * @param checkpoints other checkpoints than the plan's, for a table of another plan
    */
@@ -114,7 +121,10 @@ export abstract class TableViewTemplate<RowType = any> {
     }
     const text = (context.translate || noTranslation)(marker("checkpoint.label"));
     const result: IExportRow[] = [];
-    let next = 0;
+    const first = pickedPhase(context.holders, context.options)
+      ? rows.map(timeOf).find((at) => at !== undefined)
+      : undefined;
+    let next = first === undefined ? 0 : checkpoints.filter((c) => c <= first).length;
     for (const row of rows) {
       const at = timeOf(row);
       while (at !== undefined && next < checkpoints.length && checkpoints[next] <= at) {
@@ -136,6 +146,10 @@ export abstract class TableViewTemplate<RowType = any> {
 }
 
 export abstract class AttackRowExportTemplate extends TableViewTemplate<BossAttackMap> {
+  public override get byPhase(): boolean {
+    return true;
+  }
+
   /** A row is an attack: attacks are added, edited, copied and removed, and so are cooldowns shown. */
   public override getActions(): TableAction[] {
     return attackActions;
@@ -150,7 +164,13 @@ export abstract class AttackRowExportTemplate extends TableViewTemplate<BossAtta
     return [ffLogsSourceOption(holders)];
   }
 
+  /** Whether the table has a row for the attack, which its options can leave out; every attack by default. */
+  protected hasRow(attack: BossAttackMap, context: ExportTemplateContext): boolean {
+    return true;
+  }
+
   buildTable(context: ExportTemplateContext): IExportResultSet {
+    const phase = pickedPhase(context.holders, context.options, context.presenter);
     const ffSource = ffLogsSourceOf(context.options);
 
     // the columns under each column are asked for once: for some columns it takes
@@ -164,7 +184,7 @@ export abstract class AttackRowExportTemplate extends TableViewTemplate<BossAtta
 
     const rows = context.holders.bossAttacks
       .getAll()
-      .filter((a) => a.isForFfLogs(ffSource))
+      .filter((a) => a.isForFfLogs(ffSource) && (!phase || phase.contains(a.startAsNumber)) && this.hasRow(a, context))
       .map((attack) => ({ attack, at: wholeSecond(attack.startAsNumber) }))
       .sort((a, b) => a.at - b.at)
       .map(({ attack }) => ({

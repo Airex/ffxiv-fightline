@@ -29,7 +29,7 @@ Um dich anzumelden oder ein Konto zu erstellen, klicke oben rechts auf **Anmelde
 
 ## Einen Plan teilen
 
-**Menü → Link kopieren** legt den Link des Plans in die Zwischenablage: Schick ihn an deine Gruppe. In einer Tabelle kopiert es den Link dieser Tabelle. Du kannst den Link auch aus der Adressleiste kopieren.
+**Menü → Link kopieren** legt den Link des Plans in die Zwischenablage: Schick ihn an deine Gruppe. In einer Tabelle kopiert es den Link dieser Tabelle mit den Optionen, die du geändert hast, etwa der angezeigten Phase. Du kannst den Link auch aus der Adressleiste kopieren.
 
 Ein neuer Plan bekommt beim ersten Speichern einen anderen Link, deshalb ist **Link kopieren** bis dahin ausgegraut. Speichere den Plan zuerst, damit die Leute, denen du den Link schickst, im selben Plan bleiben wie du.
 

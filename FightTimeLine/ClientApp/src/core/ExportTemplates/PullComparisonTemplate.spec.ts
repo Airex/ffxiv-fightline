@@ -1,4 +1,4 @@
-import { aoe, boss, damage, job, jobs, play } from "../../tests/testFunctions";
+import { addPhase, aoe, boss, damage, job, jobs, play } from "../../tests/testFunctions";
 import { LocalStorageService } from "../../services/LocalStorageService";
 import { IExportItemCommon, IExportResultSet, ITableOptions } from "../ExportModels";
 import { DamageType, IBossAbility } from "../Models";
@@ -63,6 +63,16 @@ describe("PullComparisonTemplate", () => {
   it("can leave out the uses on time", () => {
     const set = build(plan(), { [PullComparisonOptions.HideOnTime]: true });
     expect(set.rows.map((r) => r.filterData.status)).toEqual(["extra", "missed"]);
+  });
+
+  it("lists in a phase what is in it by the time of the plan", () => {
+    const p = plan();
+    // the pull used Reprisal, planned at 1:00, at 1:01: after the first phase here
+    const first = addPhase(p, "0:20", "1:00", "P1");
+    addPhase(p, "1:01", "3:00", "P2");
+    const names = (ph: string) => build(p, { ph }).rows.map((r) => r.filterData.ability.ability.name);
+    expect(names(first)).toEqual(["Provoke", "Reprisal"]);
+    expect(names("all")).toEqual(["Provoke", "Reprisal", "Rampart"]);
   });
 
   /** The plan with casts of the boss from FFLogs every 20 s to 4:00. */

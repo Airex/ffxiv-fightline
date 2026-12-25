@@ -9,7 +9,6 @@ import {
   ITableLegendEntry,
   ITableOptionSettings,
   noTranslation,
-  trimCheckpointRows,
   TableOptionSettingType,
   Translate,
 } from "../ExportModels";
@@ -77,18 +76,14 @@ export class DamageTakenTemplate extends AttackRowExportTemplate {
 
   override buildTable(context: ExportTemplateContext): IExportResultSet {
     this.cache = new MitigationCache();
-    const table = super.buildTable(context);
-    if (context.options?.[DamageTakenOptions.HideNobody]) {
-      table.rows = trimCheckpointRows(
-        table.rows.filter(
-          (row) =>
-            !!row.checkpoint ||
-            this.cache.get(context.holders, (row.filterData as BossAttackMap).id).mitigations.length > 0
-        ),
-        (row) => !!row.checkpoint
-      );
-    }
-    return table;
+    return super.buildTable(context);
+  }
+
+  protected override hasRow(attack: BossAttackMap, context: ExportTemplateContext): boolean {
+    return (
+      !context.options?.[DamageTakenOptions.HideNobody] ||
+      this.cache.get(context.holders, attack.id).mitigations.length > 0
+    );
   }
 
   getColumns(context: ExportTemplateContext): IColumnTemplate<BossAttackMap>[] {

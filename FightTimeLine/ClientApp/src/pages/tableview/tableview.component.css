@@ -85,6 +85,75 @@ mat-footer-row, mat-row {
 }
 
 
+/* the phase the table shows, in the top bar: it looks as the View only tag beside it, in greys
+   with transparency that read on the light and the dark bar */
+.tv-phase-tag {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  margin-left: 10px;
+  padding: 0 4px 0 8px;
+  border: 1px solid rgba(128, 128, 128, 0.35);
+  border-radius: 10px;
+  background-color: rgba(128, 128, 128, 0.12);
+  font-size: 12px;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+/* a long name gives way before the top bar has to scroll sideways: of what the bar holds,
+   the tag alone shrinks (the bar keeps the rest at its width) */
+toolbar .tv-phase-tag {
+  flex: 0 1 auto;
+  min-width: 48px;
+}
+
+.tv-phase-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* the bar of a table that is edited is full on a laptop: there, and on a phone, the tag is the
+   name alone, and "Phase:" is in its title */
+.tv-phase-short {
+  display: none;
+}
+
+@media (max-width: 1440px) {
+  .tv-phase-full {
+    display: none;
+  }
+
+  .tv-phase-short {
+    display: inline;
+  }
+}
+
+.tv-phase-clear {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  margin-left: 4px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.tv-phase-clear:hover,
+.tv-phase-clear:focus-visible {
+  background-color: rgba(128, 128, 128, 0.3);
+}
+
+
 /* the buttons that change the plan, in the top bar */
 .tv-edit-bar {
   display: inline-flex;
@@ -96,6 +165,18 @@ mat-footer-row, mat-row {
    away; the controls below need theirs */
 .tv-edit-bar .ant-btn {
   padding: 4px 15px;
+}
+
+/* on a laptop the bar of a table that is edited is full (1280 px is a Full HD screen at 150 %):
+   Undo and Redo are their icons there, which leaves room for the tag of the phase */
+@media (max-width: 1366px) {
+  .tv-edit-bar .tv-history {
+    padding: 4px 10px;
+  }
+
+  .tv-history > span {
+    display: none;
+  }
 }
 
 /* the ⋯ of a row and the + of a cell show on the row or cell under the pointer */

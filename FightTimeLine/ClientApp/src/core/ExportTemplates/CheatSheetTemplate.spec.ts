@@ -1,4 +1,4 @@
-import { aoe, boss, hits, job, jobs, play, target } from "../../tests/testFunctions";
+import { addPhase, aoe, boss, hits, job, jobs, play, target } from "../../tests/testFunctions";
 import { LocalStorageService } from "../../services/LocalStorageService";
 import { ChoiceOptionsSetting, IExportItemCommon, IExportResultSet, ITableOptions, TableOptionSettingType } from "../ExportModels";
 import { DamageType, IBossAbility } from "../Models";
@@ -153,6 +153,28 @@ describe("CheatSheetTemplate", () => {
     expect(forOf(build(p), "Reprisal")).toEqual(["Damage 01:04"]);
     expect(forOf(build(p, { fflogs: true }), "Reprisal")).toEqual(["Cast 01:02"]);
     expect(new CheatSheetTemplate().loadOptions(p.holders)[1].visible).toBe(true);
+  });
+
+  it("lists in a phase what is used in it and what is used before it for one of its attacks", () => {
+    const p = play(
+      job("WAR"),
+      boss("0:58", "Last of P1", aoe),
+      boss("1:03", "First of P2", aoe),
+      jobs.WAR("0:20", "Rampart"),
+      jobs.WAR("0:57", "Reprisal"),
+      jobs.WAR("0:58", "Provoke"),
+      jobs.WAR("1:10", "Infuriate")
+    );
+    const first = addPhase(p, "0:00", "1:00", "P1");
+    const second = addPhase(p, "1:00", "2:00", "P2");
+
+    // Provoke is for no attack: it goes by its start
+    expect(abilities(build(p, { ph: first }))).toEqual(["Rampart", "Reprisal", "Provoke"]);
+    const set = build(p, { ph: second });
+    expect(abilities(set)).toEqual(["Reprisal", "Infuriate"]);
+    // it still says every attack the use is for
+    expect(forOf(set, "Reprisal")).toEqual(["Last of P1 00:58", "First of P2 01:03"]);
+    expect(abilities(build(p, { ph: "all" }))).toEqual(["Rampart", "Reprisal", "Provoke", "Infuriate"]);
   });
 
   it("is read only", () => {

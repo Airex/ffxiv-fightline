@@ -29,7 +29,7 @@ To sign in or create an account, click **Sign in** at the top right. Once you cr
 
 ## Sharing a plan
 
-**Menu → Copy link** puts the plan's link on the clipboard: send it to your group. In a table it copies the link of that table. You can also copy the link from the address bar.
+**Menu → Copy link** puts the plan's link on the clipboard: send it to your group. In a table it copies the link of that table with the options you changed, such as the phase it shows. You can also copy the link from the address bar.
 
 A new plan gets another link the first time it is saved, so **Copy link** is greyed out until then. Save the plan first, so that the people you send the link to stay in the same plan as you.
 

@@ -1,5 +1,5 @@
 import { LocalStorageService } from "../services/LocalStorageService";
-import { addCheckpoint, aoe, boss, damage, hp, job, jobs, magical, placeUse, play } from "../tests/testFunctions";
+import { addCheckpoint, addPhase, aoe, boss, damage, hp, job, jobs, magical, placeUse, play } from "../tests/testFunctions";
 import { autoPlanJobs, outcomeOf } from "../dialogs/autoPlanDialog/autoPlan.model";
 import { planClock } from "./Checkpoints";
 import { IExportItemCheckbox, IExportItemCommon, IExportResultSet, trimCheckpointRows } from "./ExportModels";
@@ -15,6 +15,7 @@ import { PresenterManager } from "./PresentationManager";
 import { IFightSerializeData } from "./SerializeController";
 import { mitigationCurve, mitigationCurveItem } from "./Survival/MitigationCurve";
 import { startOffsetConst, Utils } from "./Utils";
+import { PHASE_OPTION, WHOLE_FIGHT } from "./TablePhase";
 import { versionMarkItems, diffPlans, planCheckpoints } from "./PlanVersionDiff";
 import { clockWith } from "./Checkpoints";
 
@@ -94,6 +95,29 @@ describe("the tables of attacks", () => {
       column(build(p, template, { options: { [DamageTakenOptions.HideNobody]: hideNobody } }), "time");
     expect(rows(false)).toEqual(["05:55", "checkpoint.label", "00:33"]);
     expect(rows(true)).toEqual(["05:55"]);
+  });
+
+  it("of one phase have no such row before the first one, and keep one between two", () => {
+    const p = plan();
+    const times = (phase: string) =>
+      column(build(p, new DamageTakenTemplate(), { options: { [PHASE_OPTION]: phase } }), "time");
+    const after = addPhase(p, "6:00", "7:00", "P2");
+    const across = addPhase(p, "5:40", "6:50", "Burn");
+    expect(times(after)).toEqual(["00:00", "00:33"]);
+    expect(times(across)).toEqual(["05:55", "checkpoint.label", "00:00", "00:33"]);
+    // the whole fight is as without the option
+    expect(times(WHOLE_FIGHT)).toEqual(["05:55", "checkpoint.label", "00:00", "00:33"]);
+
+    const late = play(job("WAR", hp(100000)), boss("6:33", "After", aoe, damage(1000)));
+    addCheckpoint(late, "5:30", "6:00");
+    expect(column(build(late, new DamageTakenTemplate()), "time")).toEqual(["checkpoint.label", "00:33"]);
+  });
+
+  it("have none before the first row either when Damage taken leaves out the attack before it", () => {
+    const p = play(job("WAR", hp(100000)), boss("5:55", "Nobody", damage(1000), (_, b) => ({ ...b, hitPattern: "targeted", hitTargets: [] })), boss("6:33", "After", aoe, damage(1000)));
+    addCheckpoint(p, "5:30", "6:00");
+    const options = { [PHASE_OPTION]: addPhase(p, "5:40", "6:50", "Burn"), [DamageTakenOptions.HideNobody]: true };
+    expect(column(build(p, new DamageTakenTemplate(), { options }), "time")).toEqual(["00:33"]);
   });
 
   it("trims only the Checkpoint rows at the end", () => {

@@ -42,6 +42,7 @@ import { MitigationsTemplate } from "../../core/ExportTemplates/MitigationsTempl
 import { PingComponent } from "../../components/ping/ping.component";
 import { DispatcherPayloads } from "../../services/dispatcher.service";
 import { Utils } from "../../core/Utils";
+import { OUTSIDE_PHASES, PHASE_OPTION, phaseOption, phaseSignature, PickedPhase, pickedPhase, WHOLE_FIGHT } from "../../core/TablePhase";
 import { Location, NgStyle, NgClass } from "@angular/common";
 import { SidepanelComponent } from "../../components/sidepanel/sidepanel.component";
 import {
@@ -98,6 +99,7 @@ import {
   fflogsTableLink,
   parseOptions,
   tableLink,
+  tableQuery,
   UNDO_KEYS,
 } from "./tableview.model";
 import { ToolbarComponent } from "../../components/toolbar/toolbar.component";
@@ -403,6 +405,12 @@ export class TableViewComponent implements OnInit, OnDestroy {
   private refreshPending = false;
   /** the jobs of the party, by order, when the options were made */
   private jobOrders: string[] = [];
+  /** what the Phase option offered when the options were made; empty for a table without it */
+  private phasesListed = "";
+  /** the phase the table shows; none for the whole fight */
+  private phase: PickedPhase | undefined;
+  /** Its name, for the tag of the top bar and the title of a picture. */
+  phaseLabel: string | undefined;
 
   /** What the actions of the table work with. */
   readonly host: TableActionHost;
@@ -485,7 +493,8 @@ export class TableViewComponent implements OnInit, OnDestroy {
         this.scheduleRefresh();
       },
       link: () => (this.linkReady ? planLink(window.location.origin, this.fightId, this.template) : ""),
-      copyLink: () => this.copyLink(),
+      // the dialog shows the plain link of the table, and copies what it shows
+      copyLink: () => this.copyLink(false),
     });
     const page = this;
     this.host = {
@@ -496,6 +505,9 @@ export class TableViewComponent implements OnInit, OnDestroy {
       },
       get copiedAttacks() {
         return page.fightLineController?.attacks.copiedAttacks || 0;
+      },
+      get phase() {
+        return page.phase?.range;
       },
       execute: (commands) => this.fightLineController.history.combineAndExecute(commands),
       editAttack: (id) => this.fightLineController.attacks.updateBossAttack(id),
@@ -926,14 +938,19 @@ export class TableViewComponent implements OnInit, OnDestroy {
     }
   }
 
-  /** Menu and Share → Copy link. */
-  private copyLink(): void {
+  /**
+   * Menu and Share → Copy link. From the menu the link carries the options of the table that differ
+   * from their defaults: it opens the table as it is here.
+   */
+  private copyLink(withOptions = true): void {
     if (this.fightId) {
+      const options = withOptions && this.options ? Utils.serializeOptions(this.currentOptions, this.options) : "";
+      const link = planLink(location.origin, this.fightId, this.template) + (options && "?" + options);
       // everyone can open a published copy already: there is nothing to ask before its link is sent
       const { published, editorsOnly } = this.planAccess;
       confirmPrivateShare(!published && this.fightLineController.fromPrivateReport, this.fightId, this.dialogService).then(ok => {
         if (ok) {
-          copyPlanLink(planLink(location.origin, this.fightId, this.template), navigator.clipboard, this.notification, this.translate, editorsOnly, published);
+          copyPlanLink(link, navigator.clipboard, this.notification, this.translate, editorsOnly, published);
         }
       });
     }
@@ -1292,6 +1309,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
     };
 
     return [
+      ...(this.tpl.byPhase ? [phaseOption(holders, presenter)] : []),
       level,
       clock,
       fflogs,
@@ -1322,9 +1340,14 @@ export class TableViewComponent implements OnInit, OnDestroy {
     return this.visStorage.holders.jobs.getAll().map((j) => j.order.toString());
   }
 
+  private currentPhases(): string {
+    return this.tpl.byPhase ? phaseSignature(this.visStorage.holders, this.visStorage.presenter) : "";
+  }
+
   private initOptions() {
     this.options = this.createOptions();
     this.jobOrders = this.currentJobOrders();
+    this.phasesListed = this.currentPhases();
 
     const [_, search] = this.location.path().split("?");
     const params = new URLSearchParams(search);
@@ -1343,23 +1366,35 @@ export class TableViewComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * The party changed (here or by someone else): the options list the jobs again. What
-   * was chosen stays, and a job that joined shows in the jobs filter.
+   * The party or the phases changed (here or by someone else): the options list them again. What
+   * was chosen stays, and a job that joined shows in the jobs filter. When the phase picked is
+   * gone the table shows the whole fight, and its link says so.
    */
-  private refreshJobOptions() {
+  private refreshOptions() {
     const now = this.currentJobOrders();
-    if (now.join() === this.jobOrders.join()) {
+    if (now.join() === this.jobOrders.join() && this.currentPhases() === this.phasesListed) {
       return;
     }
     const chosen = { ...this.currentOptions };
     if (Array.isArray(chosen.jf)) {
       chosen.jf = mergeJobsFilter(chosen.jf, this.jobOrders, now);
     }
-    this.jobOrders = now;
+    this.rebuildOptions(chosen);
+    if (this.currentOptions[PHASE_OPTION] !== chosen[PHASE_OPTION]) {
+      this.writeLink();
+    }
+  }
+
+  /** Makes the options again with these values, which the form of Options then shows. */
+  private rebuildOptions(chosen: ExportModels.ITableOptions) {
+    this.jobOrders = this.currentJobOrders();
+    this.phasesListed = this.currentPhases();
     this.options = this.createOptions();
     this.options.forEach((opts) => {
       if (chosen[opts.name] !== undefined) {
         this.setInitialValue(opts, chosen[opts.name]);
+        // an option can show or hide another one, as Show Healing does its range
+        opts.onChange?.(opts.initialValue);
       }
     });
     this.currentOptions = this.options.reduce((acc, c) => {
@@ -1376,23 +1411,24 @@ export class TableViewComponent implements OnInit, OnDestroy {
 
     if (!this.options) {
       this.initOptions();
-    } else {
-      this.refreshJobOptions();
-    }
-    this.readCellOptions();
-
-    const ff = this.currentOptions.ff as boolean;
-    if (ff !== this.ff) {
-      this.visStorage.presenter.fflogsSource = ff;
-      this.ff = ff;
     }
 
+    // the clock before the phases are listed: one without a name is listed by its times
     const checkpointClock = this.currentOptions.clk !== false;
     const presenter = this.visStorage.presenter;
     if ((presenter.view?.checkpointClock !== false) !== checkpointClock) {
       presenter.view = { ...presenter.view, checkpointClock };
       // the side panel tells its times by the same clock
       this.sidepanel?.refresh();
+    }
+
+    this.refreshOptions();
+    this.readCellOptions();
+
+    const ff = this.currentOptions.ff as boolean;
+    if (ff !== this.ff) {
+      this.visStorage.presenter.fflogsSource = ff;
+      this.ff = ff;
     }
 
     const lvl = this.currentOptions.l;
@@ -1404,8 +1440,10 @@ export class TableViewComponent implements OnInit, OnDestroy {
     }
 
     const context = this.tableContext();
+    this.phase = this.tpl.byPhase ? pickedPhase(context.holders, context.options, presenter) : undefined;
+    this.phaseLabel = this.phase?.id === OUTSIDE_PHASES ? this.translate.instant(this.phase.label) : this.phase?.label;
     this.set = this.tpl.buildTable(context);
-    this.emptyText = this.tpl.getEmptyText(context);
+    this.emptyText = this.tpl.getEmptyText(context) ?? (this.phase ? marker("tableview.phase.empty") : undefined);
     const pinned = this.set.columns.some((c) => c.sticky);
     this.scrollX = pinned ? tableWidth(this.set.columns) : null;
     // ng-zorro takes a width per header cell of the first row, whatever it spans:
@@ -1417,7 +1455,13 @@ export class TableViewComponent implements OnInit, OnDestroy {
     if (this.editing && !this.rows.some((r) => r.id === this.editing.rowId)) {
       this.editing = null;
     }
-    if (this.selectedTarget.attack && !this.visStorage.holders.bossAttacks.get(this.selectedTarget.attack.id)) {
+    const selected = this.selectedTarget.attack;
+    if (selected && !this.visStorage.holders.bossAttacks.get(selected.id)) {
+      this.clearSelection();
+    }
+    // an attack the phase shown leaves out is not selected any more: Delete, or a chip of the
+    // palette, would act on a row that is not there
+    if (selected && this.phase && !this.phase.contains(selected.startAsNumber)) {
       this.clearSelection();
     }
 
@@ -1555,13 +1599,13 @@ export class TableViewComponent implements OnInit, OnDestroy {
 
   /**
    * A chip of the palette was clicked: another one of that attack, after the selected attack
-   * (as Insert attack after does), or after the last one when none is selected. The new row
+   * (as Insert attack after does), or after the last one (of the phase shown) when none is selected. The new row
    * is selected, so the next chip goes after it. A sequence is added whole, with its first
    * attack there, and its last attack is selected.
    */
   stamp(known: Stampable): void {
     const after = this.selectedTarget.attack;
-    const at = after ? timeAfter(this.visStorage.holders, after) : timeForNewAttack(this.visStorage.holders);
+    const at = after ? timeAfter(this.visStorage.holders, after) : timeForNewAttack(this.visStorage.holders, this.phase?.range);
     const attacks = this.fightLineController.attacks;
     const id = isKnownSequence(known) ? attacks.stampSequence(known.sequence, at).pop() : attacks.stampAttack(known, at);
     if (id) {
@@ -1678,16 +1722,17 @@ export class TableViewComponent implements OnInit, OnDestroy {
 
   /**
    * The title starts as the table gives it (the player and the plan, for a cheat sheet), else
-   * as the name of the plan; what is typed is kept for the next picture. Until something is
-   * typed, the title follows the table: another player chosen, another title offered.
+   * as the name of the plan, with the phase the table shows after it; what is typed is kept for
+   * the next picture. Until something is typed, the title follows the table: another player or
+   * phase chosen, another title offered.
    */
   imageOpenChange(open: boolean): void {
     this.imageOpen = open;
     if (!open) {
       return;
     }
-    const offer =
-      ((this.tpl && this.tpl.imageTitle(this.tableContext())) ?? this.fightLineController?.data.fight?.name) || "";
+    const title = (this.tpl && this.tpl.imageTitle(this.tableContext())) ?? this.fightLineController?.data.fight?.name;
+    const offer = [title, this.phaseLabel].filter(Boolean).join(" — ");
     if (this.offeredTitle === undefined || this.image.title === this.offeredTitle) {
       this.offeredTitle = offer;
       this.image = { ...this.image, title: offer };
@@ -2015,10 +2060,23 @@ export class TableViewComponent implements OnInit, OnDestroy {
 
   optionsChanged(values: ExportModels.ITableOptions) {
     this.currentOptions = values;
-    const serialized = Utils.serializeOptions(values, this.options);
-    const [path] = this.location.path().split("?");
-    this.location.replaceState(path + "?" + serialized);
+    this.writeLink();
     this.loadTable();
+  }
+
+  /** The × of the phase tag: the table shows the whole fight again. */
+  showWholeFight(): void {
+    this.rebuildOptions({ ...this.currentOptions, [PHASE_OPTION]: WHOLE_FIGHT });
+    this.writeLink();
+    this.loadTable();
+  }
+
+  /** Puts the options in the address, as they differ from their defaults. */
+  private writeLink(): void {
+    const [path, search] = this.location.path().split("?");
+    const options = Utils.serializeOptions(this.currentOptions, this.options);
+    const query = tableQuery(search, options, this.options.map((o) => o.name));
+    this.location.replaceState(path + (query && "?" + query));
   }
 
   ngOnDestroy(): void {

@@ -93,6 +93,19 @@ describe("TableActions", () => {
       expect(Utils.formatTime(timeForNewAttack(holders))).toBe("01:10");
     });
 
+    it("puts it in the phase the table shows: after its last attack and before its end, or at its start", () => {
+      const within = (from: string, to: string) =>
+        Utils.formatTime(timeForNewAttack(holders, { from: at(from).valueOf(), to: at(to).valueOf() }));
+      expect(within("02:00", "03:00")).toBe("02:00");
+      addAttack("01:00", "Before");
+      addAttack("02:20", "A");
+      addAttack("03:00", "Next phase");
+      expect(within("02:00", "03:00")).toBe("02:30");
+      addAttack("02:55", "B");
+      expect(within("02:00", "03:00")).toBe("02:59");
+      expect(within("04:00", "05:00")).toBe("04:00");
+    });
+
     it("puts an attack inserted after another before the next one", () => {
       addAttack("00:10", "A");
       addAttack("00:30", "B");
@@ -128,6 +141,11 @@ describe("TableActions", () => {
         "new 00:15",
         "new 00:40",
       ]);
+    });
+
+    it("add an attack in the phase the table shows", () => {
+      addAttackAction.run({}, Object.assign(host, { phase: { from: at("00:05").valueOf(), to: at("00:30").valueOf() } }));
+      expect(host.calls).toEqual(["new 00:20"]);
     });
 
     it("duplicate an attack at the same time, as one step to undo", () => {

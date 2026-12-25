@@ -20,6 +20,7 @@ import { Holders } from "../Holders";
 import { AbilityUsageMap, BossAttackMap, JobMap } from "../Maps";
 import { AbilityType } from "../Models";
 import { BaseColumnTemplate, IColumnTemplate, wholeSecond } from "../TableModels";
+import { pickedPhase } from "../TablePhase";
 import { isDefenceType, isHealingType, targetIconOf } from "./Columns/JobDefensivesColumn";
 
 export const CheatSheetOptions = {
@@ -54,6 +55,10 @@ export function playerName(job: JobMap): string {
 export class CheatSheetTemplate extends TableViewTemplate<CheatSheetRow> {
   get name(): string {
     return "Cheat sheet";
+  }
+
+  public override get byPhase(): boolean {
+    return true;
   }
 
   public loadOptions(holders?: Holders): ITableOptionSettings {
@@ -103,6 +108,13 @@ export class CheatSheetTemplate extends TableViewTemplate<CheatSheetRow> {
     const columns = this.getColumns(context);
     const job = this.player(context);
     const level = context.options?.l || context.presenter?.fightLevel;
+    const phase = pickedPhase(holders, context.options, context.presenter);
+    const forColumn = columns.find((c): c is CheatSheetForColumn => c instanceof CheatSheetForColumn);
+    // a shield pressed just before a phase for its first attack is listed in both phases
+    const inPhase = (use: AbilityUsageMap) =>
+      !phase ||
+      phase.contains(use.startAsNumber) ||
+      forColumn.attacksFor(holders, use).some((attack) => phase.contains(attack.startAsNumber));
     const rows = !job
       ? []
       : holders.itemUsages
@@ -110,7 +122,8 @@ export class CheatSheetTemplate extends TableViewTemplate<CheatSheetRow> {
             (use) =>
               use.ability.job.id === job.id &&
               // as in Defensive cooldowns: an ability the fight level does not have is left out
-              isLevelInRange([use.ability.ability.levelAcquired, use.ability.ability.levelRemoved], level)
+              isLevelInRange([use.ability.ability.levelAcquired, use.ability.ability.levelRemoved], level) &&
+              inPhase(use)
           )
           .sort((a, b) => a.startAsNumber - b.startAsNumber)
           .map((use) => ({ id: use.id, use }) as CheatSheetRow)
