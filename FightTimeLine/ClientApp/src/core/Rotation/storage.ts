@@ -14,7 +14,7 @@ import { isObject, MAX_NAME, numberOr } from "./library";
 */
 
 export {
-  loadLibrary, MAX_NAME, newId, readLibrary, ROTATIONS_KEY, saveLibrary, withoutSaved, withSaved,
+  loadLibrary, MAX_NAME, newId, readLibrary, ROTATIONS_KEY, saveLibrary, withoutSaved, withPublished, withSaved,
 } from "./library";
 export type { RotationLibrary, RotationStore, SavedRotation } from "./library";
 

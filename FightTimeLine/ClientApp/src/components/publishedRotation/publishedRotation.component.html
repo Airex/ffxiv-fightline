@@ -1,0 +1,102 @@
+@if (rotation; as r) {
+  <article class="item" [class]="view + ' ' + role" [class.rail-play]="!still" [class.gone]="r.removed"
+    [class.described]="r.description">
+    @if (view === "cards" && jobIcon) {
+      <img class="crest" alt="" [src]="jobIcon" />
+    }
+
+    <div class="who">
+      @if (jobIcon) {
+        <img class="job" width="44" height="44" alt="" [src]="jobIcon" />
+      } @else {
+        <span class="job job-letters" aria-hidden="true">{{ r.job }}</span>
+      }
+      <div class="text">
+        <h2 class="title" [title]="r.title">
+          @if (still) {
+            {{ r.title }}
+          } @else {
+            <!-- the link covers all of it (see the styles), its buttons lie over it -->
+            <a class="card-link" #link routerLink="/rotation" [fragment]="'p=' + r.id">{{ r.title }}</a>
+          }
+        </h2>
+        <p class="by">{{ "rotationGallery.by" | translate: { job: jobName, owner: r.owner } }}</p>
+        @if (updated) {
+          <p class="date">{{ "rotationGallery.updated" | translate: { date: updated } }}</p>
+        }
+        @if (r.description && view === "rows") {
+          <!-- over the link, for its whole text: a click on it opens the rotation all the same -->
+          <p class="description" [title]="r.description" (click)="openIt()">{{ r.description }}</p>
+        }
+      </div>
+    </div>
+
+    @if (r.description && view === "cards") {
+      <p class="description" [title]="r.description" (click)="openIt()">{{ r.description }}</p>
+    }
+
+    <div class="stave">
+      @if (preview) {
+        <div class="stave-in">
+          <rotation-rail [preview]="preview" [gcdSize]="34" [weaveSize]="24"></rotation-rail>
+        </div>
+      }
+    </div>
+
+    <p class="facts">
+      <!-- over the link, for its tooltip: a click on it opens the rotation all the same -->
+      <span class="fact pps" nz-tooltip [nzTooltipTitle]="'rotationGallery.fact.ppsHint' | translate" (click)="openIt()">
+        <b>{{ pps }}</b>{{ "rotationGallery.fact.pps" | translate }}
+      </span>
+      <span class="fact"><b>{{ gcd }}</b>{{ "rotationGallery.fact.gcd" | translate }}</span>
+      <span class="fact"><b>{{ r.opener }} s</b>{{ "rotationGallery.fact.opener" | translate }}</span>
+      @if (r.loop) {
+        <span class="fact"><b>{{ r.loop }} s</b>{{ "rotationGallery.fact.loop" | translate }}</span>
+      }
+      @if (r.buffs) {
+        <span class="tag quiet">{{ "rotationGallery.fact.buffs" | translate }}</span>
+      }
+      @if (tellUpdated && r.updatedSince) {
+        <span class="tag updated">{{ "rotationGallery.updatedSince" | translate }}</span>
+      }
+    </p>
+
+    @if (!still) {
+      <div class="acts">
+        @if (r.mine) {
+          <span class="likes" [title]="'gallery.likes' | translate: { count: r.likes }">
+            <i nz-icon nzType="like" aria-hidden="true"></i>{{ r.likes }}
+          </span>
+        } @else {
+          <button type="button" class="act like" [class.on]="r.liked" [attr.aria-pressed]="r.liked" [disabled]="busy"
+            [title]="(r.liked ? 'rotationGallery.liked' : 'gallery.like') | translate"
+            [attr.aria-label]="('gallery.like' | translate) + ', ' + ('gallery.likes' | translate: { count: r.likes })" (click)="like.emit()">
+            <i nz-icon nzType="like" [nzTheme]="r.liked ? 'fill' : 'outline'" aria-hidden="true"></i>{{ r.likes }}
+          </button>
+        }
+        @if (!r.removed) {
+          <button type="button" class="act bookmark" [class.on]="r.bookmarked" [attr.aria-pressed]="r.bookmarked" [disabled]="busy"
+            [title]="(r.bookmarked ? 'gallery.bookmarked' : 'gallery.bookmark') | translate"
+            [attr.aria-label]="'gallery.bookmark' | translate" (click)="bookmark.emit()">
+            <i nz-icon nzType="star" [nzTheme]="r.bookmarked ? 'fill' : 'outline'" aria-hidden="true"></i>
+          </button>
+        }
+        @if (r.mine) {
+          <button type="button" class="act more" nz-dropdown nzTrigger="click" nzPlacement="bottomRight" [nzDropdownMenu]="mineMenu"
+            [disabled]="busy" [attr.aria-label]="'gallery.more' | translate: { title: r.title }">
+            <i nz-icon nzType="more" aria-hidden="true"></i>
+          </button>
+          <nz-dropdown-menu #mineMenu="nzDropdownMenu">
+            <ul nz-menu>
+              <li nz-menu-item nzDanger class="unpublish-item" (click)="unpublish.emit()">{{ "gallery.unpublish" | translate }}</li>
+            </ul>
+          </nz-dropdown-menu>
+        }
+      </div>
+    }
+
+    @if (r.removed; as removed) {
+      <p class="removed">{{ "rotationGallery.removed" | translate: { reason: removed.reason } }}</p>
+    }
+  </article>
+}

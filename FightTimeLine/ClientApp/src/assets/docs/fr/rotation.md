@@ -82,13 +82,43 @@ Les deux cherchent, ils ne prouvent rien : le résultat est une bonne rotation,
 
 ## Enregistrer et partager
 
-- Une rotation est enregistrée dans **ce navigateur** dès sa première modification et figure sous **Rotations**. Elle n'est pas dans votre compte.
+- Une rotation est enregistrée dans **ce navigateur** dès sa première modification et figure sous **Rotations**. Elle n'est pas dans votre compte, sauf si vous la publiez.
 - **Partager** ouvre un petit menu. **Copier le lien** copie un lien qui contient toute la rotation. Il s'ouvre pour tout le monde, sans compte. Une rotation ouverte depuis un lien n'est gardée que si vous la modifiez ou cliquez sur **La garder dans mes rotations**. Si le navigateur ne laisse pas la page copier, le menu affiche le lien à copier à la main.
 - **Partager → Image de l'ouverture…** crée une image de l'ouverture, comme les joueurs les partagent : l'ordre des capacités seulement, pas leurs temps. Les techniques d'arme et les sorts (GCD) sont alignés et numérotés, avec au-dessus les capacités placées entre eux ; une capacité seule dans son intervalle est dessinée là où elle a été utilisée, tôt ou tard, et une seconde capacité en weave tardif est dessinée à l'écart de la première. Ce qui est utilisé avant le pull est à gauche, avec ses secondes avant le pull (-5, -0.7). Sous la ligne, un crochet pour chaque utilisation d'un statut activé montre sa durée, avec une flèche quand il dure au-delà de la dernière capacité dessinée. Au départ, ce sont les statuts propres au job qui augmentent ses dégâts ou sa vitesse (Flambée, Tir furieux, Sans pitié...) ; tout autre statut du job peut être activé, y compris les buffs de groupe qu'il donne (Voix de combat, Final technique...).
   - **Titre** : le nom de la rotation, ou celui de l'ouverture. **GCD** : combien sont dessinés ; au départ ceux de l'ouverture quand une boucle la suit, sinon 15. **Noms** écrit le nom des capacités. Couleurs **Sombre** ou **Clair**, quel que soit le thème de la page. **Icônes GCD** et **Icônes oGCD** fixent leur taille en pixels ; un oGCD n'est jamais plus grand qu'un GCD. **Statuts** : les lignes dessinées ; sous **Autres statuts**, celles désactivées au départ : les buffs de groupe que le job donne, ses autres statuts, un statut qu'il garde tout le combat (Ténèbres intérieures, Vent de tempête...) et le médicament.
   - **Télécharger le PNG** enregistre l'image ; **Copier l'image** la met dans le presse-papiers, là où le navigateur le permet. L'image est créée dans ce navigateur ; les couleurs, les noms, la taille des icônes et les statuts activés y sont gardés pour la prochaine fois, ni le titre ni les GCD.
   - Une rotation importée d'un rapport qui n'est pas public sur FFLogs demande d'abord, une fois, comme **Copier le lien**.
+- **Partager → Publier…** met une copie de la rotation sur la page **Rotations publiées**, où tout le monde peut l'ouvrir et personne ne peut la modifier. Un compte est nécessaire : voir **Rotations publiées** plus bas.
 - **Rotations** permet aussi d'exporter une rotation dans un fichier, d'en importer une, d'en faire une copie et de vider l'ouverture, la boucle ou tout.
+
+## Rotations publiées
+
+**Partager → Publier…** met une copie d'une rotation sur la page **Rotations publiées**, où tout le monde peut l'ouvrir et personne ne peut la modifier. Il faut un compte pour cela, mais pas pour le planificateur lui-même, et la rotation doit avoir au moins une technique d'arme ou un sort après le pull.
+
+- Ce qui est publié est une **copie** avec un lien à elle. Ce que vous modifiez ensuite dans votre rotation n'apparaît dans la copie que quand vous la mettez à jour.
+- Donnez-lui un **Titre**, au départ le nom de la rotation, et une **Description** si vous voulez. **Aperçu sur la page** montre la rotation telle que la page l'affichera. La copie est affichée avec le nom de votre compte.
+- Si vous avez déjà des rotations publiées de ce job et que celle-ci n'en fait pas partie, **Publier comme** vous laisse choisir : une nouvelle rotation publiée, ou à la place de l'une d'elles.
+- **Le lien du set d'équipement ne figure pas** dans la copie ; les statistiques elles-mêmes restent. Une rotation ne garde aucun nom de joueur.
+- Pour une rotation importée d'un rapport qui n'est pas public sur FFLogs, une question est posée d'abord, une fois par rotation, comme pour **Copier le lien**.
+- **Pour la mettre à jour**, choisissez **Partager → Publier…** dans la même rotation et cliquez sur **Mettre à jour la copie publiée**. La fenêtre indique si la rotation a changé depuis. La copie garde son lien, ses J'aime et ses marque-pages.
+- **Pour la retirer**, cliquez-y sur **Dépublier**, ou dans le menu de sa ligne sous **Les miennes**. La copie est supprimée avec ses J'aime et ses marque-pages, et son lien ne fonctionne plus. Votre rotation reste dans ce navigateur.
+- Ce navigateur retient de laquelle de vos rotations vient une copie publiée : une petite marque dans **Rotations** signale une rotation publiée.
+
+Un compte peut avoir jusqu'à 50 rotations publiées.
+
+**La page** s'ouvre depuis la page d'accueil, avec **Rotations → Rotations publiées** dans le planificateur, et par un lien sur la page **Plans publiés**. En haut, la rotation qui a le plus de J'aime est dessinée en grand, et les jobs sont listés par rôle. Choisissez un job pour voir ses rotations : le haut se replie alors pour laisser la place à la liste. Les onglets sont **Toutes**, **Marque-pages** et **Les miennes**. Cherchez par titre ou propriétaire, triez la liste par **Populaires** (le plus de J'aime) ou **Récentes**, et affichez-la en **Lignes** ou en **Cartes** ; ce choix est gardé dans ce navigateur. Les filtres sont dans l'adresse de la page : vous pouvez donc envoyer le lien d'une liste filtrée.
+
+**Chaque rotation** est montrée par ses premières capacités, en une ligne d'icônes : les techniques d'arme et les sorts (GCD) sur la ligne, les capacités placées entre eux (oGCD) plus petites et surélevées, et ce qui est utilisé avant le pull à gauche de la ligne du pull. Pointez une rotation et elle est jouée : une lumière parcourt la ligne et chaque capacité s'allume à son tour. Elle n'est pas jouée quand votre système demande de réduire les animations.
+
+À côté figurent la puissance par seconde, le GCD, et la durée de l'ouverture et de la boucle. **Les chiffres sont ceux de la rotation telle que son propriétaire l'a réglée**, avec ses statistiques, son médicament et ses buffs de groupe ; une étiquette indique quand les buffs de groupe sont comptés. Deux rotations aux réglages différents ne se comparent donc pas directement, et la liste n'est jamais triée selon ces chiffres.
+
+**Une rotation publiée** s'ouvre dans le planificateur de rotation, avec une barre qui indique à qui elle est.
+
+- Cliquez sur **J'aime**, ou sur **Ajouter un marque-page** pour la retrouver. Une rotation de vos marque-pages indique si elle a été mise à jour depuis que vous l'avez ouverte. Les deux demandent un compte.
+- Elle devient une rotation à vous dès votre première modification, ou quand vous cliquez sur **La garder dans mes rotations**. La copie publiée ne change pas.
+- **Signaler cette rotation** dit aux modérateurs quel est le problème. Aucun compte n'est nécessaire.
+
+Un modérateur peut retirer une rotation publiée. Son propriétaire voit alors la raison sous **Les miennes** et dans **Partager → Publier…** ; après l'avoir retirée de sa liste, il peut publier à nouveau la rotation.
 
 ## Importer depuis FFLogs
 

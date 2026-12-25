@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using FightTimeLine.DataLayer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace FightTimeLine.Tests
@@ -27,8 +28,10 @@ namespace FightTimeLine.Tests
 
                // Bosses, Fights and AttackCatalogs: CreateDate, ModifiedDate; Commands: DateCreated; Sessions: LastTouched;
                // PlanVersions: CreateDate; PlanEditors: AddedDate; PlanInvites: CreateDate, ExpireDate;
-               // PublishedPlans: CreateDate, ModifiedDate, RemovedDate; PlanLikes: CreateDate; PlanBookmarks: CreateDate, SeenDate
-               Assert.Equal(18, times.Length);
+               // PublishedPlans: CreateDate, ModifiedDate, RemovedDate; PlanLikes: CreateDate; PlanBookmarks: CreateDate, SeenDate;
+               // PublishedRotations: CreateDate, ModifiedDate, RemovedDate; RotationLikes: CreateDate;
+               // RotationBookmarks: CreateDate, SeenDate
+               Assert.Equal(24, times.Length);
                Assert.All(times, property =>
                {
                     Assert.Equal("datetime(6)", property.GetColumnType());
@@ -184,6 +187,82 @@ namespace FightTimeLine.Tests
                Assert.Contains("FROM `PublishedPlans`", sql);
                Assert.Contains("GROUP BY", sql);
                Assert.DoesNotContain("`Data`", sql);
+          }
+
+          // The lists of published rotations never read the rotations.
+          [Theory]
+          [InlineData("all", "top")]
+          [InlineData("all", "new")]
+          [InlineData("bookmarked", "top")]
+          [InlineData("bookmarked", "new")]
+          [InlineData("mine", "top")]
+          [InlineData("mine", "new")]
+          public void The_lists_of_published_rotations_translate_to_MySql(string list, string sort)
+          {
+               var options = new DbContextOptionsBuilder<FightTimelineDataContext>()
+                    .UseMySQL("server=localhost;database=ftl")
+                    .Options;
+               using var context = new FightTimelineDataContext(options);
+
+               var query = Controllers.RotationGalleryController.ListQuery(context, new Controllers.RotationGalleryController.ListFilter
+               {
+                    List = list, Name = "Alice", Job = "DRK", Text = "100%", Sort = sort
+               });
+               var sql = query.Skip(24).Take(24).ToQueryString();
+
+               Assert.Contains("FROM `PublishedRotations`", sql);
+               Assert.Contains("ORDER BY", sql);
+               Assert.Equal(sort == "top", sql[sql.IndexOf("ORDER BY", StringComparison.Ordinal)..].Contains("`Likes`"));
+               Assert.Contains("LIMIT", sql);
+               // the title and the owner
+               Assert.Equal(2, sql.Split(" LIKE ").Length - 1);
+               Assert.Equal(2, sql.Split("ESCAPE '!'").Length - 1);
+               Assert.Equal(list == "bookmarked", sql.Contains("`RotationBookmarks`"));
+               Assert.Contains("`Preview`", sql);
+               Assert.DoesNotContain("`Data`", sql);
+          }
+
+          [Fact]
+          public void The_jobs_of_published_rotations_translate_to_MySql()
+          {
+               var options = new DbContextOptionsBuilder<FightTimelineDataContext>()
+                    .UseMySQL("server=localhost;database=ftl")
+                    .Options;
+               using var context = new FightTimelineDataContext(options);
+
+               var sql = Controllers.RotationGalleryController.JobsQuery(context).ToQueryString();
+
+               Assert.Contains("FROM `PublishedRotations`", sql);
+               Assert.Contains("GROUP BY", sql);
+               Assert.DoesNotContain("`Data`", sql);
+          }
+
+          // What it is for is in SchemaMigratorTests: the in-memory database has no transactions.
+          [Fact]
+          public void Every_save_is_a_transaction_also_in_a_context_the_pool_gives_again()
+          {
+               var options = new DbContextOptionsBuilder<FightTimelineDataContext>()
+                    .UseInMemoryDatabase(Guid.NewGuid().ToString("N"))
+                    .Options;
+               using (var context = new FightTimelineDataContext(options))
+                    Assert.Equal(AutoTransactionBehavior.Always, context.Database.AutoTransactionBehavior);
+
+               // as the site registers it
+               var services = new ServiceCollection();
+               services.AddDbContextPool<FightTimelineDataContext>(builder => builder.UseInMemoryDatabase("pool"));
+               using var provider = services.BuildServiceProvider();
+               FightTimelineDataContext first;
+               using (var scope = provider.CreateScope())
+               {
+                    first = scope.ServiceProvider.GetRequiredService<FightTimelineDataContext>();
+                    Assert.Equal(AutoTransactionBehavior.Always, first.Database.AutoTransactionBehavior);
+               }
+               using (var scope = provider.CreateScope())
+               {
+                    var again = scope.ServiceProvider.GetRequiredService<FightTimelineDataContext>();
+                    Assert.Same(first, again);
+                    Assert.Equal(AutoTransactionBehavior.Always, again.Database.AutoTransactionBehavior);
+               }
           }
 
           [Fact]

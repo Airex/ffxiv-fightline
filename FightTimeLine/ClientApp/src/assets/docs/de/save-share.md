@@ -76,6 +76,8 @@ Ein Konto kann bis zu 50 veröffentlichte Pläne haben.
 
 Ein Moderator kann einen veröffentlichten Plan entfernen. Der Besitzer sieht den Grund dann unter **Meine** und in **Menü → Veröffentlichen**; nachdem er ihn aus seiner Liste entfernt hat, kann er den Plan wieder veröffentlichen.
 
+Rotationen des Rotationsplaners werden auf dieselbe Weise veröffentlicht: siehe [Rotationsplaner](#rotation).
+
 ## Notizen
 
 Ein Plan hat eine Seite für freien Text, seine **Notizen**: die Strategie, wovon der Plan ausgeht, ein Link zu einem Raidplan, Makros. Klicke in der oberen Leiste des Plans oder einer Tabelle auf **Notizen**, um sie in der Seitenleiste zu öffnen. Ein Punkt auf der Schaltfläche sagt, dass der Plan Notizen hat; er ist blau, solange sie für dieses Gerät neu sind oder sich geändert haben, seit du sie darauf zuletzt gelesen hast.

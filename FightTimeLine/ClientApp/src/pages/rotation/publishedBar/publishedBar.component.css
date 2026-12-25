@@ -1,0 +1,157 @@
+/* the bar of a published plan (fightline/publishedBar), in the planner's own violet */
+:host {
+  --rb-ink: #1b2233;
+  --rb-soft: #5b6578;
+  --rb-surface: #ffffff;
+  --rb-line: #e3e7ee;
+  --rb-accent: var(--rotation-accent);
+  --rb-bad: #cf1322;
+  display: block;
+  flex: none;
+}
+
+:host-context(body.dark) {
+  --rb-ink: #ececec;
+  --rb-soft: #a3a3a3;
+  --rb-surface: #1f1f1f;
+  --rb-line: #383838;
+  --rb-accent: var(--rotation-accent);
+  --rb-bad: #ff7875;
+}
+
+.rb {
+  align-items: center;
+  background: var(--rb-surface);
+  border-bottom: 1px solid var(--rb-line);
+  color: var(--rb-ink);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 13px;
+  gap: 4px 16px;
+  min-height: 38px;
+  padding: 4px 14px;
+}
+
+.rb-what {
+  align-items: center;
+  display: flex;
+  flex: 0 1 auto;
+  gap: 4px 10px;
+  min-width: 0;
+}
+
+.rb-tag {
+  background: color-mix(in srgb, var(--rb-accent) 12%, transparent);
+  border-radius: 10px;
+  color: var(--rb-accent);
+  flex: none;
+  font-size: 12px;
+  line-height: 20px;
+  padding: 0 8px;
+  white-space: nowrap;
+}
+
+.rb-tag > .anticon {
+  margin-right: 5px;
+}
+
+.rb-title,
+.rb-description {
+  max-width: 360px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rb-by {
+  flex: none;
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rb-by,
+.rb-description,
+.rb-say {
+  color: var(--rb-soft);
+}
+
+.rb-say {
+  overflow-wrap: anywhere;
+}
+
+.rb-say.removed {
+  color: var(--rb-bad);
+}
+
+.rb-acts {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.rb-act,
+.rb-count {
+  align-items: center;
+  display: inline-flex;
+  gap: 5px;
+}
+
+.rb-count {
+  color: var(--rb-soft);
+  padding: 0 6px;
+}
+
+.rb-act {
+  background: none;
+  border: 1px solid var(--rb-line);
+  border-radius: 6px;
+  color: var(--rb-ink);
+  cursor: pointer;
+  font: inherit;
+  padding: 2px 9px;
+}
+
+.rb-act b,
+.rb-count {
+  font-variant-numeric: tabular-nums;
+}
+
+.rb-act.on {
+  border-color: color-mix(in srgb, var(--rb-accent) 50%, transparent);
+  color: var(--rb-accent);
+}
+
+.rb-act:hover:not(:disabled) {
+  border-color: var(--rb-accent);
+  color: var(--rb-accent);
+}
+
+.rb-act.unpublish,
+.rb-act.unpublish:hover {
+  color: var(--rb-bad);
+}
+
+.rb-act:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.rb-act:focus-visible {
+  outline: 2px solid var(--rb-accent);
+  outline-offset: 1px;
+}
+
+@media (max-width: 700px) {
+  .rb-what {
+    flex-wrap: wrap;
+  }
+
+  .rb-acts {
+    margin-left: 0;
+  }
+}

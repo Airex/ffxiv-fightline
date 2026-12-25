@@ -1,5 +1,11 @@
+import { TestBed } from "@angular/core/testing";
+import { provideRouter } from "@angular/router";
+import { provideTranslateService } from "@ngx-translate/core";
+import { NzIconService } from "ng-zorro-antd/icon";
+import { of } from "rxjs";
 import { IJob, Role } from "../../../core/Models";
 import { ROTATIONS_KEY } from "../../../core/Rotation/library";
+import { gameServiceToken } from "../../../services/game.service-provider";
 import { RotationPanelComponent } from "./rotationPanel.component";
 
 function job(name: string, role: Role, icon = `/assets/${name}.png`): IJob {
@@ -81,5 +87,21 @@ describe("RotationPanelComponent", () => {
     expect(panel.groups()[0].jobs[1].name).toBe("WAR full");
     // made once for English and once for German
     expect(getJobs).toHaveBeenCalledTimes(2);
+  });
+
+  it("leads to the published rotations, right under the button that opens the planner", () => {
+    TestBed.configureTestingModule({
+      imports: [RotationPanelComponent],
+      providers: [
+        provideRouter([]), provideTranslateService(),
+        { provide: NzIconService, useValue: { getRenderedContent: () => of(document.createElementNS("http://www.w3.org/2000/svg", "svg")) } },
+        { provide: gameServiceToken, useValue: { jobRegistry: { getJobs: () => JOBS, getJob: (): undefined => undefined } } },
+      ],
+    });
+    const fixture = TestBed.createComponent(RotationPanelComponent);
+    fixture.detectChanges();
+    const link = (fixture.nativeElement as HTMLElement).querySelector(".rn-open + a");
+    expect(link.getAttribute("href")).toBe("/rotations");
+    expect(link.textContent).toBe("rotationGallery.title");
   });
 });

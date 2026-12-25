@@ -20,6 +20,7 @@ Der Rotationsplaner ist ein eigenes Werkzeug, getrennt von den Plänen. Deshalb 
 - **Planer öffnen** (Taste `R`) öffnet die Rotation, an der du zuletzt gearbeitet hast.
 - **Rotation beginnen**: Klicke auf einen Job, um den Planer mit einer neuen, leeren Rotation für ihn zu öffnen.
 - **Deine Rotationen** listet die letzten drei Rotationen, die in diesem Browser gespeichert sind. Klicke auf eine, um sie zu öffnen.
+- **Veröffentlichte Rotationen** öffnet die Seite mit den Rotationen, die andere Spieler veröffentlicht haben.
 
 Siehe [Rotationsplaner](#rotation).
 

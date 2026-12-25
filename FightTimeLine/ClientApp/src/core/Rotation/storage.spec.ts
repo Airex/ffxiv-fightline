@@ -2,7 +2,7 @@ import { loadRotationJob } from "./jobs";
 import { defaultSettings, LATE_WEAVE, POTION, RotationJob } from "./model";
 import {
   cleanRotation, cleanSettings, loadLibrary, MAX_NAME, MAX_STEPS, packedJob, packRotation, readLibrary, ROTATIONS_KEY, saveLibrary,
-  unpackRotation, withoutSaved, withSaved,
+  unpackRotation, withoutSaved, withPublished, withSaved,
 } from "./storage";
 import { DRK as A, exampleOf } from "./testing";
 
@@ -271,6 +271,29 @@ describe("rotation storage", () => {
       saveLibrary(s, library);
       expect(Object.keys(s.data)).toEqual([ROTATIONS_KEY]);
       expect(loadLibrary(s)).toEqual(library);
+    });
+
+    it("keeps the mark of a published rotation through a save and the storage", () => {
+      const id = "0123456789abcdef0123456789abcdef";
+      const doc = exampleOf(job);
+      let library = withSaved(withSaved(readLibrary(null), "a", doc, 100), "b", doc, 200);
+      library = withPublished(library, "a", id);
+      // marked where it is, neither moved nor saved again
+      expect(library.items.map((i) => [i.id, i.modified, i.published])).toEqual([["b", 200, undefined], ["a", 100, id]]);
+      library = withSaved(readLibrary(JSON.parse(JSON.stringify(library))), "a", { ...doc, name: "Changed" }, 300);
+      expect(library.items[0]).toMatchObject({ id: "a", name: "Changed", published: id });
+      expect("published" in withPublished(library, "a", null).items[0]).toBe(false);
+      // neither the rotation nor its link knows
+      expect(JSON.stringify(library.items[0].doc)).not.toContain(id);
+    });
+
+    it("drops a mark that is no id of a published rotation", () => {
+      const read = (published: unknown) => readLibrary({ items: [{ id: "a", job: "DRK", doc: {}, published }] }).items[0];
+      expect(read("01234567-89ab-cdef-0123-456789abcdef").published).toBe("01234567-89ab-cdef-0123-456789abcdef");
+      for (const bad of ["", "abc", "../x", 5, null, {}, "g".repeat(32)]) {
+        expect("published" in read(bad)).toBe(false);
+      }
+      expect("published" in withPublished(withSaved(readLibrary(null), "a", exampleOf(job)), "a", "nope").items[0]).toBe(false);
     });
 
     it("leaves out entries it cannot read", () => {

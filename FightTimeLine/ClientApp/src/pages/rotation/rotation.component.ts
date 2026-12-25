@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, HostListener, Inject, OnDestroy, OnInit, ViewChild } from "@angular/core";
-import { Subscription } from "rxjs";
+import { RouterLink } from "@angular/router";
+import { marker } from "@biesbjerg/ngx-translate-extract-marker";
+import { firstValueFrom, Subscription } from "rxjs";
 import { TranslatePipe, TranslateService } from "@ngx-translate/core";
 import { NzButtonComponent } from "ng-zorro-antd/button";
 import { NzWaveDirective } from "ng-zorro-antd/core/wave";
@@ -20,11 +22,13 @@ import { emptyRotation, LATE_WEAVE, Opener, PartyBuffSetting, POTION, RotationAc
 import { Change, fill, improve, ImproveResult } from "../../core/Rotation/optimize";
 import { defOf, moveBuffUse, partyBuff, partyBuffsFor, withBuff, withoutBuff } from "../../core/Rotation/partyBuffs";
 import { PlacedStep, simulate, SimResult } from "../../core/Rotation/simulate";
+import { isObject } from "../../core/Rotation/library";
 import { partyStatusIcon } from "../../core/Rotation/statusIcons";
 import {
   cleanRotation, loadLibrary, MAX_NAME, newId, packedJob, packRotation, RotationLibrary, saveLibrary, SavedRotation, unpackRotation,
-  withoutSaved, withSaved,
+  withoutSaved, withPublished, withSaved,
 } from "../../core/Rotation/storage";
+import { publishedIdOf, PublishedRotation, PublishedRotationData } from "../../core/RotationGallery";
 import { RotationMarkComponent } from "../../components/rotationMark/rotationMark.component";
 import { ToolbarComponent } from "../../components/toolbar/toolbar.component";
 import { CustomScrollDirective } from "../../helpers/customScroll.directive";
@@ -34,6 +38,8 @@ import * as Gameserviceinterface from "../../services/game.service-interface";
 import { gameServiceToken } from "../../services/game.service-provider";
 import { LanguageService } from "../../services/LanguageService";
 import { LocalStorageService } from "../../services/LocalStorageService";
+import { IRotationGalleryService } from "../../services/rotationGallery/rotationGallery.service-interface";
+import { rotationGalleryServiceToken } from "../../services/rotationGallery/rotationGallery.service-provider";
 import { ScreenNotificationsService } from "../../services/ScreenNotificationsService";
 import { DialogService } from "../../services/DialogService";
 import { importNote } from "../../dialogs/rotationImportDialog/rotationImport.model";
@@ -42,6 +48,7 @@ import {
   clock, clockTenths, DEFAULT_VIEW, DEFAULT_ZOOM, errorText, makeScale, MAX_ZOOM, MIN_ZOOM, readView, RotationView, RotationWarning, Scale, seconds,
   shownEnd, toX, VIEW_KEY, VIEW_OPTIONS, warningsOf,
 } from "./rotation.view";
+import { PublishedRotationBarComponent } from "./publishedBar/publishedBar.component";
 import { PartyJob, RotationSettingsComponent } from "./settings/settings.component";
 import { DropTarget, RotationTrackComponent } from "./track/track.component";
 import { gcdsPlaced } from "./image/openerChart";
@@ -54,6 +61,13 @@ const ROTATION_SHARE_TEXTS: PrivateShareTexts = {
   title: "rotation.privateReport.shareTitle",
   text: "rotation.privateReport.shareText",
   ok: "rotation.privateReport.shareOk",
+};
+
+/** The ask before a rotation imported from a private report is published: everyone sees it then. */
+const ROTATION_PUBLISH_TEXTS: PrivateShareTexts = {
+  title: marker("rotation.privateReport.publishTitle"),
+  text: marker("rotation.privateReport.publishText"),
+  ok: marker("rotation.privateReport.publishOk"),
 };
 
 /** How long the note after an import from FFLogs stays, in ms. */
@@ -101,7 +115,8 @@ interface Tip {
 /**
  * The rotation planner: a job's rotation built by dragging actions onto a track, played by the
  * simulation on every change, with its damage, statuses, gauges and warnings.
- * A rotation is kept in this browser and shared as a link; the server is not involved.
+ * A rotation is kept in this browser and shared as a link; the server is not involved, unless its
+ * owner publishes it, or a published one is opened.
  */
 @Component({
   selector: "rotation",
@@ -112,6 +127,7 @@ interface Tip {
     ToolbarComponent, RotationTrackComponent, RotationSettingsComponent, TranslatePipe, NzButtonComponent, NzWaveDirective,
     ɵNzTransitionPatchDirective, NzIconDirective, NzPopoverDirective, PopoverToggleDirective, NzSpaceCompactComponent,
     NzSpaceCompactItemDirective, NzTooltipDirective, CustomScrollDirective, RotationMarkComponent,
+    PublishedRotationBarComponent, RouterLink,
   ],
 })
 export class RotationComponent implements OnInit, OnDestroy {
@@ -147,6 +163,8 @@ export class RotationComponent implements OnInit, OnDestroy {
   id: string | null = null;
   library: RotationLibrary = { version: 1, items: [] };
   fromLink = false;
+  /** The published rotation that is shown as it was published; none once it is changed or kept. */
+  published: PublishedRotation | null = null;
   /** The rotation a click on Delete asks about again. */
   deleting: string | null = null;
 
@@ -175,7 +193,8 @@ export class RotationComponent implements OnInit, OnDestroy {
     private notification: ScreenNotificationsService,
     private dialogs: DialogService,
     private cdr: ChangeDetectorRef,
-    @Inject(gameServiceToken) private gameService: Gameserviceinterface.IGameService
+    @Inject(gameServiceToken) private gameService: Gameserviceinterface.IGameService,
+    @Inject(rotationGalleryServiceToken) private gallery: IRotationGalleryService
   ) {}
 
   // ---------------------------------------------------------------- start and end
@@ -201,6 +220,11 @@ export class RotationComponent implements OnInit, OnDestroy {
           this.show(job, doc, null);
           this.fromLink = true;
         }
+      }
+      // a published rotation
+      const published = this.doc ? null : publishedIdOf(globalThis.location?.hash || "");
+      if (published) {
+        await this.openPublished(published);
       }
       // from the home page: a saved rotation to open, or a job to start a new one for
       const open = this.doc ? null : this.addressValue("open");
@@ -242,6 +266,8 @@ export class RotationComponent implements OnInit, OnDestroy {
     this.languageSubscription?.unsubscribe();
     this.endDrag();
     this.stopImprove = true;
+    // the address is the next page's by now
+    this.published = null;
     if (this.saveTimer) {
       clearTimeout(this.saveTimer);
       this.saveNow();
@@ -275,6 +301,51 @@ export class RotationComponent implements OnInit, OnDestroy {
     }
   }
 
+  /**
+   * Opens a published rotation, with the bar that says whose it is. The address keeps its link
+   * while it is shown as it was published. One that cannot be opened is told of, and the page
+   * goes on as without a link.
+   */
+  private async openPublished(id: string): Promise<void> {
+    let found: PublishedRotationData | null = null;
+    let doc: unknown = null;
+    let problem = "";
+    try {
+      found = await firstValueFrom(this.gallery.get(id));
+      doc = JSON.parse(found.data);
+    } catch (error) {
+      console.error(error);
+      if (!found) {
+        problem = (error as { status?: number } | null)?.status === 404 ? marker("rotation.published.gone") : marker("gallery.failed");
+      }
+    }
+    if (!problem && (!isObject(doc) || !Array.isArray(doc.steps) || !ROTATION_JOBS.includes(found.rotation.job))) {
+      problem = marker("rotation.published.unknown");
+    }
+    if (problem) {
+      this.notification.warn(this.translate.instant(problem));
+      this.clearAddress();
+      return;
+    }
+    const { rotation } = found;
+    const job = await loadRotationJob(rotation.job);
+    this.show(job, cleanRotation(doc, job), null);
+    this.fromLink = true;
+    this.published = rotation;
+    if (rotation.bookmarked) {
+      // the list of bookmarks then says when it is updated after this
+      this.gallery.seen(id).subscribe({ error: (error) => console.error(error) });
+    }
+  }
+
+  /** The rotation shown is no longer the published one: its bar goes, and its link leaves the address. */
+  private leavePublished(): void {
+    if (this.published) {
+      this.published = null;
+      this.clearAddress();
+    }
+  }
+
   private setLanguage(lang: string): void {
     this.lang = lang === "jp" ? "ja" : lang;
     const locale = localeFor(lang);
@@ -288,6 +359,7 @@ export class RotationComponent implements OnInit, OnDestroy {
     this.doc = doc;
     this.id = id;
     this.fromLink = false;
+    this.leavePublished();
     this.selected = null;
     this.improved = null;
     this.fillPart = "opener";
@@ -1022,6 +1094,7 @@ export class RotationComponent implements OnInit, OnDestroy {
     // a rotation gets its place in the list with its first change
     this.id = this.id ?? newId();
     this.fromLink = false;
+    this.leavePublished();
     this.library = withSaved(loadLibrary(this.storage), this.id, this.doc);
     saveLibrary(this.storage, this.library);
     this.storage.setString(CURRENT_KEY, this.id);
@@ -1181,6 +1254,46 @@ export class RotationComponent implements OnInit, OnDestroy {
       lang: this.lang,
       jobIcon: this.jobIcon,
       jobName: this.jobName,
+    });
+    this.cdr.markForCheck();
+  }
+
+  /** The published rotation made from the one that is open, as this browser remembers it. */
+  get publishedId(): string | null {
+    return this.library.items.find((i) => i.id === this.id)?.published ?? null;
+  }
+
+  /** Publish…: a copy everyone can open. It needs a GCD after the pull, as an opener image does. */
+  async publish(): Promise<void> {
+    this.shareOpenChange(false);
+    if (!this.job || !this.doc || !this.result || !this.canMakeImage) {
+      return;
+    }
+    // asked once per rotation, as a link is, but apart from it: a link goes to whom the user sends
+    // it, a published rotation is listed for everyone
+    const asked = this.id ? `rotation-publish:${this.id}` : "";
+    if (!(await confirmPrivateShare(!!this.doc.fromPrivateReport, asked, this.dialogs, localStorage, ROTATION_PUBLISH_TEXTS))) {
+      this.cdr.markForCheck();
+      return;
+    }
+    if (this.saveTimer) {
+      clearTimeout(this.saveTimer);
+      this.saveNow();
+    } else if (!this.id) {
+      this.saveNow();
+    }
+    // the rotation published, whatever is open when the dialog is done
+    const { id } = this;
+    await this.dialogs.openPublishRotation({
+      job: this.job,
+      doc: this.doc,
+      result: this.result,
+      errors: this.errorCount,
+      published: this.publishedId,
+      mark: (published) => {
+        this.library = withPublished(loadLibrary(this.storage), id, published);
+        saveLibrary(this.storage, this.library);
+      },
     });
     this.cdr.markForCheck();
   }

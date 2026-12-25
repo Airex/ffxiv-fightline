@@ -1,0 +1,165 @@
+/* Neutral greys with transparency, as in the other dialogs, so the dialog reads in the light and the dark theme. */
+
+.publish {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.hero {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+}
+
+.hero-icon {
+  align-items: center;
+  background: color-mix(in srgb, var(--rotation-accent) 14%, transparent);
+  border-radius: 8px;
+  color: var(--rotation-accent);
+  display: inline-flex;
+  flex: none;
+  font-size: 18px;
+  height: 40px;
+  justify-content: center;
+  width: 40px;
+}
+
+.hero-title {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.label {
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.8;
+}
+
+.line-up {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.line-up input {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.field textarea {
+  resize: vertical;
+}
+
+.note {
+  font-size: 12px;
+  margin: 0;
+}
+
+.note:not(.error):not(.strong):not(.caution) {
+  opacity: 0.65;
+}
+
+.note:empty {
+  display: none;
+}
+
+.count {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.error {
+  color: #ff4d4f;
+}
+
+.caution {
+  align-items: baseline;
+  color: #b76e00;
+  display: flex;
+  gap: 8px;
+}
+
+:host-context(body.dark) .caution {
+  color: #f5b84a;
+}
+
+.as {
+  border: 0;
+  margin: 0;
+  min-width: 0;
+  padding: 0;
+}
+
+.as > .label {
+  margin-bottom: 6px;
+}
+
+.choice {
+  align-items: baseline;
+  cursor: pointer;
+  display: flex;
+  gap: 8px;
+}
+
+.choice > input {
+  accent-color: var(--rotation-accent);
+  flex: none;
+}
+
+.choice > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.empty {
+  margin: 0;
+  opacity: 0.65;
+  padding: 16px;
+  text-align: center;
+}
+
+.who-line {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.changed,
+.done {
+  align-items: baseline;
+  display: flex;
+  gap: 8px;
+  margin: 0;
+}
+
+.done > .anticon {
+  color: #36905a;
+}
+
+:host-context(body.dark) .done > .anticon {
+  color: #5cbb7a;
+}
+
+.footer {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.apart {
+  margin-right: auto;
+}
+
+/* the footer gives every button a left margin of its own */
+.footer .ant-btn + .ant-btn {
+  margin-left: 0;
+}

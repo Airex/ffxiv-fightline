@@ -169,6 +169,41 @@ namespace FightTimeLine.Tests
                Assert.Equal((bobs.Identifier, "Carol"), (bookmark.Plan, bookmark.UserName));
           }
 
+          [Fact]
+          public async Task Its_published_rotations_go_with_their_marks_and_its_like_on_anothers_is_taken_back()
+          {
+               var fixture = await TwoUsersAsync();
+               var alices = RotationGalleryControllerTests.Published("alice's", "Alice", likes: 2);
+               var alicesRemoved = RotationGalleryControllerTests.Published("alice's removed", "Alice", removed: true);
+               var bobs = RotationGalleryControllerTests.Published("bob's", "Bob", likes: 2);
+               var bobsOther = RotationGalleryControllerTests.Published("bob's other", "Bob", likes: 1);
+               RotationLikeEntity Like(PublishedRotationEntity rotation, string name) =>
+                    new RotationLikeEntity { Rotation = rotation.Identifier, UserName = name, CreateDate = DateTimeOffset.UtcNow };
+               RotationBookmarkEntity Bookmark(PublishedRotationEntity rotation, string name) =>
+                    new RotationBookmarkEntity { Rotation = rotation.Identifier, UserName = name, CreateDate = DateTimeOffset.UtcNow, SeenDate = DateTimeOffset.UtcNow };
+               using (var context = fixture.NewContext())
+               {
+                    context.PublishedRotations.AddRange(alices, alicesRemoved, bobs, bobsOther);
+                    context.RotationLikes.AddRange(Like(alices, "Bob"), Like(alices, "Carol"), Like(bobs, "Alice"),
+                         Like(bobs, "Carol"), Like(bobsOther, "Carol"));
+                    context.RotationBookmarks.AddRange(Bookmark(alices, "Alice"), Bookmark(alices, "Bob"),
+                         Bookmark(alicesRemoved, "Carol"), Bookmark(bobs, "Alice"), Bookmark(bobs, "Carol"));
+                    await context.SaveChangesAsync();
+               }
+
+               await SignedIn(fixture, "Alice").DeleteAccount(new DeleteAccountModel { Confirm = "Alice" });
+
+               using var after = fixture.NewContext();
+               Assert.Equal(new[] { ("bob's", 1), ("bob's other", 1) },
+                    after.PublishedRotations.OrderBy(it => it.Title).ToArray().Select(it => (it.Title, it.Likes)));
+               // only the count was written
+               Assert.All(after.PublishedRotations.ToArray(), it => Assert.Equal(bobs.Data, it.Data));
+               Assert.Equal(2, after.RotationLikes.Count());
+               Assert.All(after.RotationLikes.ToArray(), it => Assert.Equal("Carol", it.UserName));
+               var bookmark = Assert.Single(after.RotationBookmarks.ToArray());
+               Assert.Equal((bobs.Identifier, "Carol"), (bookmark.Rotation, bookmark.UserName));
+          }
+
           // Carol's like is stored between the reading and the saving of the deletion: the plan then
           // has other likes than were read, which is what refuses the save.
           [Fact]

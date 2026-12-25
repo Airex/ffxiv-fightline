@@ -73,7 +73,8 @@ namespace FightTimeLine.Tests
                var known = new[]
                {
                     "20261212085748_Initial", "20261212090209_AttackCatalogs", "20261212120044_AttackCatalogSequences",
-                    "20261220002607_PlanVersions", "20261225081559_PlanEditors", "20261225151542_PublishedPlans"
+                    "20261220002607_PlanVersions", "20261225081559_PlanEditors", "20261225151542_PublishedPlans",
+                    "20261225225058_PublishedRotations"
                };
 
                Assert.Equal(known, context.Database.GetMigrations().Take(known.Length).ToArray());
@@ -396,6 +397,150 @@ namespace FightTimeLine.Tests
 
                Assert.IsType<NoContentResult>(await As("Alice").Unpublish(plan.Id, null, default));
                Assert.Equal((1, 0, 0), (reader.PublishedPlans.Count(), reader.PlanLikes.Count(), reader.PlanBookmarks.Count()));
+          }
+
+          // The same of the published rotations.
+          [MySqlFact]
+          public async Task A_rotation_is_published_liked_and_listed_on_the_database_the_migrations_made()
+          {
+               using var database = new Database();
+               using (var context = database.NewContext())
+                    SchemaMigrator.Migrate(context, Logger);
+               using (var context = database.NewContext())
+               {
+                    context.Users.AddRange(new UserEntity { Name = "Alice" }, new UserEntity { Name = "Bob" },
+                         new UserEntity { Name = "Carol" }, new UserEntity { Name = "Admin", IsAdmin = true });
+                    context.PublishedRotations.Add(RotationGalleryControllerTests.Published("100 percent", "Bob", "WAR"));
+                    await context.SaveChangesAsync();
+               }
+               static T Value<T>(IActionResult result) => Assert.IsType<T>(Assert.IsType<JsonResult>(result).Value);
+               var on = new GalleryMarkRequest { On = true };
+               // every request has a context of its own, as in the site
+               RotationGalleryController As(string name, Func<Task> beforeFirstSave = null) => RotationGalleryControllerTests.Controller(
+                    beforeFirstSave == null ? database.NewContext() : database.NewContext(beforeFirstSave), name);
+
+               var rotation = Value<PublishedRotation>(await As("Alice").Publish(
+                    RotationGalleryControllerTests.Request(it => it.Title = "100% wow! yes"), default));
+               Assert.Equal(("100% wow! yes", "DRK", 412.25), (rotation.Title, rotation.Job, rotation.Pps));
+               using var reader = database.NewContext();
+
+               // Bob's like sent twice at the same moment counts once, and none of two at once is lost
+               Assert.Equal(1, Value<GalleryLikes>(await As("Bob", async () => await As("Bob").Like(rotation.Id, on, default))
+                    .Like(rotation.Id, on, default)).Likes);
+               Assert.Equal(3, Value<GalleryLikes>(await As("Carol", async () => await As("Admin").Like(rotation.Id, on, default))
+                    .Like(rotation.Id, on, default)).Likes);
+               Assert.Equal(3, reader.RotationLikes.Count());
+
+               // the same bookmark twice at the same moment
+               Assert.True(Value<GalleryBookmark>(await As("Bob", async () => await As("Bob").Bookmark(rotation.Id, on, default))
+                    .Bookmark(rotation.Id, on, default)).Bookmarked);
+               Assert.Equal(1, reader.RotationBookmarks.Count());
+
+               async Task<string[]> Titles(string list = "all", string job = null, string q = null, string sort = null) =>
+                    Value<RotationGalleryPage>(await As("Bob").List(list, job, q, sort, 0, default)).Items.Select(it => it.Title).ToArray();
+               Assert.Equal(new[] { "100% wow! yes", "100 percent" }, await Titles());
+               Assert.Equal(new[] { "100% wow! yes", "100 percent" }, await Titles(sort: "new"));
+               Assert.Equal(new[] { "100% wow! yes" }, await Titles("bookmarked"));
+               Assert.Equal(new[] { "100 percent" }, await Titles("mine"));
+               Assert.Equal(new[] { "100% wow! yes" }, await Titles(job: "DRK"));
+               Assert.Equal(new[] { "100% wow! yes" }, await Titles(q: "0%"));
+               Assert.Equal(new[] { "100% wow! yes" }, await Titles(q: "wow! y"));
+               Assert.Empty(await Titles(q: "wow!y"));
+               Assert.Empty(await Titles(q: "\\"));
+               Assert.Equal(new[] { ("DRK", 1), ("WAR", 1) },
+                    Value<RotationGalleryJob[]>(await As(null).Jobs(default)).Select(it => (it.Job, it.Count)));
+
+               // the copy is replaced while the likes stay, and Bob's bookmark says so
+               var replaced = Value<PublishedRotation>(await As("Alice").Publish(
+                    RotationGalleryControllerTests.Request(it => it.Id = rotation.Id), default));
+               Assert.Equal((rotation.Id, 3, rotation.Published), (replaced.Id, replaced.Likes, replaced.Published));
+               var opened = Value<PublishedRotationCopy>(await As("Bob").Get(rotation.Id, default));
+               Assert.Equal(RotationGalleryControllerTests.KeptData, opened.Data);
+               Assert.Equal(RotationGalleryControllerTests.Preview, opened.Rotation.Preview);
+               Assert.True(opened.Rotation.Liked && opened.Rotation.Bookmarked && opened.Rotation.UpdatedSince);
+
+               // a moderator removes it, and Carol, who liked it, deletes her account
+               Assert.IsType<NoContentResult>(await As("Admin")
+                    .Unpublish(rotation.Id, new GalleryReasonRequest { Reason = "reason" }, default));
+               using var users = database.NewContext();
+               await new UsersController(users, new UserPasswords(), NullLogger<UsersController>.Instance)
+               {
+                    ControllerContext = GalleryControllerTests.Controller(users, "Carol").ControllerContext
+               }.DeleteAccount(new DeleteAccountModel { Confirm = "Carol" });
+               var mine = Value<PublishedRotationCopy>(await As("Alice").Get(rotation.Id, default)).Rotation;
+               Assert.Equal(("reason", 2), (mine.Removed.Reason, mine.Likes));
+
+               Assert.IsType<NoContentResult>(await As("Alice").Unpublish(rotation.Id, null, default));
+               Assert.Equal((1, 0, 0), (reader.PublishedRotations.Count(), reader.RotationLikes.Count(), reader.RotationBookmarks.Count()));
+          }
+
+          // A save is one transaction (see FightTimelineDataContext): when the count of likes is refused,
+          // the like is not deleted or added either, and the second try finds what was there.
+          [MySqlFact]
+          public async Task A_like_of_a_plan_taken_back_at_the_moment_of_another_leaves_the_count_and_the_likes_even()
+          {
+               using var database = new Database();
+               using (var context = database.NewContext())
+                    SchemaMigrator.Migrate(context, Logger);
+               var first = GalleryControllerTests.Published("first");
+               var second = GalleryControllerTests.Published("second");
+               using (var context = database.NewContext())
+               {
+                    context.Users.AddRange(new UserEntity { Name = "Alice" }, new UserEntity { Name = "Bob" }, new UserEntity { Name = "Carol" });
+                    context.PublishedPlans.AddRange(first, second);
+                    await context.SaveChangesAsync();
+               }
+               // every request has a context of its own, as in the site
+               async Task Like(Guid plan, string name, bool on, Func<Task> beforeFirstSave = null) => Assert.IsType<JsonResult>(
+                    await GalleryControllerTests.Controller(
+                         beforeFirstSave == null ? database.NewContext() : database.NewContext(beforeFirstSave), name)
+                    .Like(plan.ToString("N"), new GalleryMarkRequest { On = on }, default));
+               await Like(first.Identifier, "Bob", true);
+               await Like(second.Identifier, "Bob", true);
+
+               // Carol likes the first while Bob takes his like back, and Bob takes back that of the second while Carol likes it
+               await Like(first.Identifier, "Bob", false, () => Like(first.Identifier, "Carol", true));
+               await Like(second.Identifier, "Carol", true, () => Like(second.Identifier, "Bob", false));
+
+               using var reader = database.NewContext();
+               // the count of each, and whose likes there are
+               string Told(PublishedPlanEntity plan) => plan.Title + ": " + reader.PublishedPlans.Single(it => it.Identifier == plan.Identifier).Likes + ", " +
+                    string.Join(" and ", reader.PlanLikes.Where(it => it.Plan == plan.Identifier).OrderBy(it => it.UserName).Select(it => it.UserName));
+               Assert.Equal(new[] { "first: 1, Carol", "second: 1, Carol" }, new[] { Told(first), Told(second) });
+          }
+
+          // The same of the published rotations, where a like is written after the count.
+          [MySqlFact]
+          public async Task A_like_of_a_rotation_taken_back_at_the_moment_of_another_leaves_the_count_and_the_likes_even()
+          {
+               using var database = new Database();
+               using (var context = database.NewContext())
+                    SchemaMigrator.Migrate(context, Logger);
+               var first = RotationGalleryControllerTests.Published("first");
+               var second = RotationGalleryControllerTests.Published("second");
+               using (var context = database.NewContext())
+               {
+                    context.Users.AddRange(new UserEntity { Name = "Alice" }, new UserEntity { Name = "Bob" }, new UserEntity { Name = "Carol" });
+                    context.PublishedRotations.AddRange(first, second);
+                    await context.SaveChangesAsync();
+               }
+               // every request has a context of its own, as in the site
+               async Task Like(Guid rotation, string name, bool on, Func<Task> beforeFirstSave = null) => Assert.IsType<JsonResult>(
+                    await RotationGalleryControllerTests.Controller(
+                         beforeFirstSave == null ? database.NewContext() : database.NewContext(beforeFirstSave), name)
+                    .Like(rotation.ToString("N"), new GalleryMarkRequest { On = on }, default));
+               await Like(first.Identifier, "Bob", true);
+               await Like(second.Identifier, "Bob", true);
+
+               // Carol likes the first while Bob takes his like back, and Bob takes back that of the second while Carol likes it
+               await Like(first.Identifier, "Bob", false, () => Like(first.Identifier, "Carol", true));
+               await Like(second.Identifier, "Carol", true, () => Like(second.Identifier, "Bob", false));
+
+               using var reader = database.NewContext();
+               // the count of each, and whose likes there are
+               string Told(PublishedRotationEntity rotation) => rotation.Title + ": " + reader.PublishedRotations.Single(it => it.Identifier == rotation.Identifier).Likes + ", " +
+                    string.Join(" and ", reader.RotationLikes.Where(it => it.Rotation == rotation.Identifier).OrderBy(it => it.UserName).Select(it => it.UserName));
+               Assert.Equal(new[] { "first: 1, Carol", "second: 1, Carol" }, new[] { Told(first), Told(second) });
           }
 
           [MySqlFact]

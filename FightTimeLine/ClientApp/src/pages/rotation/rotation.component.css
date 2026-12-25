@@ -879,6 +879,13 @@
   font-size: 12px;
 }
 
+/* the rotation is published */
+.rp-saved-published {
+  color: var(--accent);
+  flex: none;
+  font-size: 13px;
+}
+
 .rp-saved-delete {
   background: none;
   border: 0;

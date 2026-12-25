@@ -152,6 +152,24 @@ kbd {
   border-radius: 5px;
 }
 
+/* quiet: at most 36px with its margin, so the panel does not push down what is under it */
+.rn-published {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 8px;
+  padding: 2px 4px;
+  border-radius: 6px;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--ink);
+}
+
+.rn-published:hover {
+  color: var(--rotation-accent);
+  text-decoration: underline;
+}
+
 .rn-label {
   margin: 14px 0 6px;
   font-size: 12.5px;
@@ -231,6 +249,7 @@ kbd {
 }
 
 .rn-open:focus-visible,
+.rn-published:focus-visible,
 .rn-job:focus-visible,
 .rn-rotation:focus-visible {
   outline: 2px solid var(--rotation-accent);

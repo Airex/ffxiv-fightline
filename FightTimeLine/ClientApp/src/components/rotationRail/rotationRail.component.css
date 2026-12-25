@@ -1,0 +1,131 @@
+/*
+  The rail: GCDs on a groove, oGCDs raised between them. Its colours are the place's it stands
+  on: --rail-groove, and --rail-accent for the pull line and the lit line.
+*/
+:host {
+  display: block;
+  flex: none;
+}
+
+.rail {
+  height: 100%;
+  position: relative;
+  width: 100%;
+}
+
+.groove {
+  background: var(--rail-groove);
+  border-radius: 3px;
+  height: 6px;
+  position: absolute;
+  right: 0;
+  transform: translateY(-3px);
+}
+
+.pull {
+  background: var(--rail-accent);
+  border-radius: 1px;
+  bottom: -4px;
+  position: absolute;
+  top: -4px;
+  width: 2px;
+}
+
+.icon {
+  border-radius: 5px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  display: block;
+  position: absolute;
+}
+
+.icon.gcd {
+  border-radius: 6px;
+}
+
+.time {
+  color: var(--rail-soft, currentColor);
+  font-size: 12px;
+  line-height: 18px;
+  position: absolute;
+  top: -20px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.pull-name {
+  color: var(--rail-accent);
+  font-family: "Bahnschrift", "DIN Alternate", "DIN Next", "Roboto Condensed", "Arial Narrow", sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+  top: -24px;
+  transform: none;
+}
+
+.head {
+  background: var(--rail-accent);
+  border-radius: 1px;
+  bottom: -6px;
+  box-shadow: 0 0 10px 2px var(--rail-accent);
+  left: 0;
+  opacity: 0;
+  position: absolute;
+  top: -6px;
+  width: 2px;
+}
+
+/* ---- Played: the lit line sweeps over the rail, and each icon lights as it passes ---- */
+
+@keyframes rail-lit {
+  0% {
+    filter: brightness(0.38) saturate(0.4);
+    transform: scale(1);
+  }
+  45% {
+    filter: brightness(1.55);
+    transform: scale(1.22);
+  }
+  100% {
+    filter: none;
+    transform: scale(1);
+  }
+}
+
+@keyframes rail-sweep {
+  0% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  96% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(var(--w));
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rail.play .icon,
+  :host-context(.rail-play:focus-within) .icon {
+    animation: rail-lit 0.34s ease-out both;
+    animation-delay: calc(var(--d) * 2.6s);
+  }
+
+  .rail.play .head,
+  :host-context(.rail-play:focus-within) .head {
+    animation: rail-sweep 2.6s linear both;
+  }
+}
+
+/* a touch leaves the hover behind: there a rail does not play by it */
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  :host-context(.rail-play:hover) .icon {
+    animation: rail-lit 0.34s ease-out both;
+    animation-delay: calc(var(--d) * 2.6s);
+  }
+
+  :host-context(.rail-play:hover) .head {
+    animation: rail-sweep 2.6s linear both;
+  }
+}

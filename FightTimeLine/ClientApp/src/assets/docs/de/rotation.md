@@ -82,13 +82,43 @@ Beide suchen, sie beweisen nichts: Das Ergebnis ist eine gute Rotation, nicht im
 
 ## Speichern und Teilen
 
-- Eine Rotation wird mit ihrer ersten Änderung in **diesem Browser** gespeichert und steht unter **Rotationen**. Sie liegt nicht in deinem Konto.
+- Eine Rotation wird mit ihrer ersten Änderung in **diesem Browser** gespeichert und steht unter **Rotationen**. Sie liegt nicht in deinem Konto, außer du veröffentlichst sie.
 - **Teilen** öffnet ein kleines Menü. **Link kopieren** kopiert einen Link, der die ganze Rotation enthält. Er öffnet sich für alle, ohne Konto. Eine Rotation aus einem Link bleibt nur, wenn du sie änderst oder auf **In meinen Rotationen behalten** klickst. Lässt der Browser die Seite nicht kopieren, zeigt das Menü den Link zum Kopieren von Hand.
 - **Teilen → Opener-Bild…** erstellt ein Bild des Openers, wie Spieler sie teilen: nur die Reihenfolge der Fähigkeiten, nicht ihre Zeiten. Die Waffenfertigkeiten und Zauber (GCDs) stehen nummeriert auf einer Linie, die dazwischen eingewobenen Fähigkeiten darüber; eine allein eingewobene Fähigkeit steht dort, wo sie eingesetzt wurde, früh oder spät in ihrer Lücke, und eine zweite, spät eingewobene Fähigkeit steht von der ersten abgesetzt. Was vor dem Pull eingesetzt wird, steht links mit seinen Sekunden vor dem Pull (-5, -0.7). Unter der Linie zeigt eine Klammer für jeden Einsatz eines eingeschalteten Status, wie lange er hält, mit einem Pfeil, wenn er über die letzte gezeichnete Fähigkeit hinaus hält. Anfangs sind das die eigenen Status des Jobs, die seinen Schaden oder sein Tempo erhöhen (Wildfeuer, Wütende Attacke, Ohne Gnade …); jeder andere Status des Jobs lässt sich einschalten, auch die Gruppen-Buffs, die er gibt (Ode an die Seele, Komplexes Finale …).
   - **Titel**: der Name der Rotation oder des Openers. **GCDs**: wie viele gezeichnet werden; anfangs die des Openers, wenn eine Schleife folgt, sonst 15. **Namen** schreibt die Namen der Fähigkeiten. Farben **Dunkel** oder **Hell**, unabhängig vom Thema der Seite. **GCD-Symbole** und **oGCD-Symbole** legen ihre Größe in Pixeln fest; ein oGCD ist nie größer als ein GCD. **Status**: welche Linien gezeichnet werden; unter **Weitere Status** die anfangs ausgeschalteten: die Gruppen-Buffs, die der Job gibt, seine übrigen Status, ein Status, den er den ganzen Kampf hält (Dunkle Seite, Tosender Sturm …), und die Arznei.
   - **PNG herunterladen** speichert das Bild; **Bild kopieren** legt es in die Zwischenablage, wo der Browser es erlaubt. Das Bild wird in diesem Browser erstellt; die Farben, die Namen, die Symbolgrößen und die geschalteten Status bleiben hier für das nächste Mal, nicht der Titel und nicht die GCDs.
   - Eine Rotation aus einem Bericht, der auf FFLogs nicht öffentlich ist, fragt vorher einmal nach, wie **Link kopieren**.
+- **Teilen → Veröffentlichen…** stellt eine Kopie der Rotation auf die Seite **Veröffentlichte Rotationen**, wo alle sie öffnen können und niemand sie ändern kann. Dafür brauchst du ein Konto: siehe **Veröffentlichte Rotationen** weiter unten.
 - **Rotationen** exportiert außerdem eine Rotation in eine Datei, importiert eine, legt eine Kopie an und leert den Opener, die Schleife oder alles.
+
+## Veröffentlichte Rotationen
+
+**Teilen → Veröffentlichen…** stellt eine Kopie einer Rotation auf die Seite **Veröffentlichte Rotationen**, wo alle sie öffnen können und niemand sie ändern kann. Dafür brauchst du ein Konto, für den Planer selbst nicht, und die Rotation braucht mindestens eine Waffenfertigkeit oder einen Zauber nach dem Pull.
+
+- Veröffentlicht wird eine **Kopie** mit eigenem Link. Was du später in deiner Rotation änderst, erscheint erst in der Kopie, wenn du sie aktualisierst.
+- Gib ihr einen **Titel**, anfangs der Name der Rotation, und auf Wunsch eine **Beschreibung**. **So wird sie aussehen** zeigt die Rotation, wie die Seite sie zeigen wird. Die Kopie wird mit deinem Kontonamen gezeigt.
+- Hast du schon veröffentlichte Rotationen dieses Jobs und ist diese Rotation keine davon, wählst du unter **Veröffentlichen als**: als neue veröffentlichte Rotation oder anstelle einer von ihnen.
+- **Der Link zum Ausrüstungsset fehlt** in der Kopie; die Werte selbst bleiben. Eine Rotation enthält keine Namen von Spielern.
+- Bei einer Rotation aus einem Bericht, der auf FFLogs nicht öffentlich ist, wird zuerst gefragt, einmal pro Rotation, wie bei **Link kopieren**.
+- **Zum Aktualisieren** wähle in derselben Rotation **Teilen → Veröffentlichen…** und klicke auf **Veröffentlichte Kopie aktualisieren**. Der Dialog sagt, wenn sich die Rotation seitdem geändert hat. Die Kopie behält ihren Link, ihre Likes und Lesezeichen.
+- **Um sie zurückzunehmen**, klicke dort auf **Veröffentlichung aufheben**, oder im Menü ihrer Zeile unter **Meine**. Die Kopie wird mit ihren Likes und Lesezeichen gelöscht, und ihr Link funktioniert nicht mehr. Deine Rotation bleibt in diesem Browser.
+- Aus welcher deiner Rotationen eine veröffentlichte Kopie entstanden ist, merkt sich dieser Browser: Ein kleines Zeichen unter **Rotationen** zeigt, welche veröffentlicht ist.
+
+Ein Konto kann bis zu 50 veröffentlichte Rotationen haben.
+
+**Die Seite** öffnest du von der Startseite aus, mit **Rotationen → Veröffentlichte Rotationen** im Planer und über einen Link auf der Seite **Veröffentlichte Pläne**. Oben ist die Rotation mit den meisten Likes groß gezeichnet, und die Jobs sind nach Rolle aufgelistet. Wähle einen Job, um seine Rotationen zu sehen: Der obere Teil klappt dann ein und macht der Liste Platz. Die Tabs sind **Alle**, **Mit Lesezeichen** und **Meine**. Suche nach Titel oder Besitzer, ordne die Liste nach **Beliebt** (die meisten Likes) oder **Neueste** und zeige sie als **Zeilen** oder **Karten**; diese Wahl bleibt in diesem Browser. Die Filter stehen in der Adresse der Seite, du kannst also den Link einer gefilterten Liste verschicken.
+
+**Jede Rotation** wird mit ihren ersten Fähigkeiten als Reihe von Symbolen gezeigt: die Waffenfertigkeiten und Zauber (GCDs) auf der Linie, die dazwischen eingewobenen Fähigkeiten (oGCDs) kleiner und erhöht, und was vor dem Pull eingesetzt wird, links von der Pull-Linie. Zeige auf eine Rotation, und sie wird abgespielt: Ein Licht läuft die Linie entlang, und eine Fähigkeit nach der anderen leuchtet auf. Sie wird nicht abgespielt, wenn dein System reduzierte Bewegung verlangt.
+
+Daneben stehen der Attacke-Wert pro Sekunde, der GCD und die Länge des Openers und der Schleife. **Die Zahlen gelten für die Rotation, wie ihr Besitzer sie eingestellt hat**, mit seinen Werten, seiner Arznei und seinen Gruppen-Buffs; ein Hinweis sagt, wenn Gruppen-Buffs mitgezählt sind. Zwei Rotationen mit verschiedenen Einstellungen lassen sich also nicht direkt vergleichen, und die Liste wird nie nach diesen Zahlen geordnet.
+
+**Eine veröffentlichte Rotation** öffnet sich im Rotationsplaner, mit einer Leiste, die sagt, wem sie gehört.
+
+- Sag mit **Gefällt mir**, dass sie gut ist, oder wähle **Lesezeichen setzen**, um sie wiederzufinden. Bei einer Rotation mit Lesezeichen steht, wenn sie aktualisiert wurde, seit du sie zuletzt geöffnet hast. Beides braucht ein Konto.
+- Mit deiner ersten Änderung, oder wenn du auf **In meinen Rotationen behalten** klickst, wird sie zu deiner eigenen Rotation. Die veröffentlichte Kopie ändert sich nicht.
+- **Diese Rotation melden** sagt den Moderatoren, was damit nicht stimmt. Dafür brauchst du kein Konto.
+
+Ein Moderator kann eine veröffentlichte Rotation entfernen. Der Besitzer sieht den Grund dann unter **Meine** und in **Teilen → Veröffentlichen…**; nachdem er sie aus seiner Liste entfernt hat, kann er die Rotation wieder veröffentlichen.
 
 ## Aus FFLogs importieren
 

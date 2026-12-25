@@ -136,28 +136,37 @@ namespace FightTimeLine.Tests
 
                var processed = Section(text, "what");
                Assert.Contains("<strong>Plans you publish</strong>", processed);
-               Assert.Contains("<strong>Likes and bookmarks</strong>", processed);
-               Assert.Contains("<strong>Reports of published plans</strong>", processed);
-               Assert.Contains("reports of published plans arrive", Section(text, "others"));
+               Assert.Contains("<strong>Rotations you publish</strong>: a copy of the rotation without the link of its gear set", processed);
+               Assert.Contains("<strong>Likes and bookmarks</strong>: which published plans and rotations", processed);
+               Assert.Contains("<strong>Reports of published plans and rotations</strong>", processed);
+               Assert.Contains("one reaches our server only when you publish it", Section(text, "browser"));
+               var others = Section(text, "others");
+               Assert.Contains("reports of published plans and rotations arrive", others);
+               Assert.Contains("Anyone can see published plans, published rotations, public boss templates", others);
                Assert.Contains("A published plan carries no player names", Section(text, "named"));
+               Assert.Contains("A published rotation holds no player names either", Section(text, "named"));
                var kept = Section(text, "retention");
                Assert.Contains("<td>Published plans</td>", kept);
+               Assert.Contains("<td>Published rotations</td>", kept);
                Assert.Contains("<td>Likes and bookmarks</td>", kept);
-               Assert.Contains("your published plans, your likes and your bookmarks go with it", Section(text, "rights"));
+               Assert.Contains("your published plans and rotations, your likes and your bookmarks go with it", Section(text, "rights"));
           }
 
           [Fact]
-          public void The_terms_have_a_section_on_plans_you_publish_and_count_their_sections()
+          public void The_terms_have_a_section_on_what_you_publish_and_count_their_sections()
           {
                var text = Text("Terms");
 
                var published = Section(text, "published");
-               Assert.Contains("4. Plans you publish", published);
+               Assert.Contains("4. Plans and rotations you publish", published);
                Assert.Contains("stays yours", published);
-               Assert.Contains("copy it into plans of their own", published);
+               Assert.Contains("copy it into plans and rotations of their own", published);
                Assert.Contains("no personal data of other people", published);
-               Assert.Contains("We may remove a published plan", published);
+               Assert.Contains("We may remove a published plan or rotation", published);
+               Assert.Contains("A rotation imported from such a report shows that player's casts.", published);
+               Assert.Contains("To report a published plan or rotation", published);
                Assert.Contains("mailto:@contact", published);
+               Assert.Contains("published rotations", Section(text, "account"));
                var numbers = System.Text.RegularExpressions.Regex.Matches(text, "<h2 id=\"[a-z]+\">(\\d+)\\. ")
                     .Select(match => int.Parse(match.Groups[1].Value)).ToArray();
                Assert.Equal(Enumerable.Range(1, 10), numbers);

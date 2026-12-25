@@ -2,6 +2,7 @@ import { IAuthenticationService } from "./authentication/authentication.service-
 import { authenticationServiceProvider, authenticationServiceToken } from "./authentication/authentication.service-provider";
 import { IFightService } from "./fight/fight.service-interface";
 import { fightServiceToken, fightServiceProvider } from "./fight/fight.service-provider";
+import { rotationGalleryServiceProvider } from "./rotationGallery/rotationGallery.service-provider";
 import { DialogService } from "./DialogService";
 import { RecentActivityService } from "./RecentActivitiesService";
 import { SettingsService } from "./SettingsService";
@@ -49,5 +50,6 @@ export const ServicesModuleComponents =
     { provide: "DispatcherPayloads", useFactory: () => new DispatcherService<DispatcherPayloads>() },
     authenticationServiceProvider,
     fightServiceProvider,
+    rotationGalleryServiceProvider,
     Gameserviceprovider.gameServiceProvider,
   ];

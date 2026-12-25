@@ -369,6 +369,118 @@ namespace FightTimeLine.DataLayer
           public DateTimeOffset SeenDate { get; set; }
      }
 
+     /// <summary>
+     /// A published rotation: a frozen copy of a rotation of the rotation planner, under an id of
+     /// its own. The rotation itself is in its owner's browser only. Everyone opens the copy and
+     /// nobody changes it: its owner puts another one in its place, or unpublishes it. It goes with
+     /// the account of its owner.
+     /// </summary>
+     [Table("PublishedRotations")]
+     [Index(nameof(Identifier), IsUnique = true)]
+     [Index(nameof(UserName))]
+     [Index(nameof(Job))]
+     public class PublishedRotationEntity
+     {
+          public const int MaxTitleLength = 80;
+          public const int MaxDescriptionLength = 500;
+          public const int MaxJobLength = 8;
+          public const int MaxRemovedReasonLength = 500;
+
+          [Key]
+          public int Id { get; set; }
+          /// <summary>The copy's own id: its link.</summary>
+          public Guid Identifier { get; set; }
+          /// <summary>The owner: the account signed in when it was published, never a name a client sent.</summary>
+          [Required]
+          [MaxLength(UserEntity.MaxNameLength)]
+          public string UserName { get; set; }
+          [Required]
+          [MaxLength(MaxTitleLength)]
+          public string Title { get; set; }
+          [MaxLength(MaxDescriptionLength)]
+          public string Description { get; set; }
+          /// <summary>The three letters of the job (DRK).</summary>
+          [Required]
+          [MaxLength(MaxJobLength)]
+          public string Job { get; set; }
+          public int Level { get; set; }
+          /// <summary>
+          /// The rotation as JSON, in the format of the rotation planner, without the link of its
+          /// gear set (see PublishedRotationRules).
+          /// </summary>
+          [Required]
+          public string Data { get; set; }
+          /// <summary>
+          /// The icons of its first abilities, as JSON the server wrote itself from what it accepted
+          /// (see PublishedRotationRules), so that a list need not read <see cref="Data"/>.
+          /// </summary>
+          [Required]
+          public string Preview { get; set; }
+          /// <summary>
+          /// Potency a second. This and the numbers below are the owner's browser's own: the server
+          /// cannot check them, and sorts by none of them.
+          /// </summary>
+          public double Pps { get; set; }
+          /// <summary>The GCD in hundredths of a second.</summary>
+          public int Gcd { get; set; }
+          /// <summary>How long the opener is, in seconds; the whole rotation when it has no loop.</summary>
+          public int Opener { get; set; }
+          /// <summary>How long one pass of the loop is, in seconds; 0 without a loop.</summary>
+          public int Loop { get; set; }
+          /// <summary>Party buffs are counted in <see cref="Pps"/>.</summary>
+          public bool Buffs { get; set; }
+          /// <summary>
+          /// How many accounts like it: the rows of <see cref="RotationLikeEntity"/>, so that a list
+          /// can be sorted without counting them. A concurrency token: two likes at the same time do
+          /// not both write the same number.
+          /// </summary>
+          [ConcurrencyCheck]
+          public int Likes { get; set; }
+          /// <summary>When it was first published.</summary>
+          public DateTimeOffset CreateDate { get; set; }
+          /// <summary>When it was last published or updated.</summary>
+          public DateTimeOffset ModifiedDate { get; set; }
+          /// <summary>Why a moderator removed it, for its owner to read.</summary>
+          [MaxLength(MaxRemovedReasonLength)]
+          public string RemovedReason { get; set; }
+          /// <summary>When a moderator removed it: only its owner and the administrators still see it. Null: it is published.</summary>
+          public DateTimeOffset? RemovedDate { get; set; }
+     }
+
+     /// <summary>An account likes a published rotation. It goes with the rotation, and with either account.</summary>
+     [Table("RotationLikes")]
+     [Index(nameof(Rotation), nameof(UserName), IsUnique = true)]
+     [Index(nameof(UserName))]
+     public class RotationLikeEntity
+     {
+          [Key]
+          public int Id { get; set; }
+          /// <summary>The Identifier of the published rotation.</summary>
+          public Guid Rotation { get; set; }
+          [Required]
+          [MaxLength(UserEntity.MaxNameLength)]
+          public string UserName { get; set; }
+          public DateTimeOffset CreateDate { get; set; }
+     }
+
+     /// <summary>An account bookmarked a published rotation. It goes with the rotation, and with either account.</summary>
+     [Table("RotationBookmarks")]
+     [Index(nameof(Rotation), nameof(UserName), IsUnique = true)]
+     [Index(nameof(UserName))]
+     public class RotationBookmarkEntity
+     {
+          [Key]
+          public int Id { get; set; }
+          /// <summary>The Identifier of the published rotation.</summary>
+          public Guid Rotation { get; set; }
+          [Required]
+          [MaxLength(UserEntity.MaxNameLength)]
+          public string UserName { get; set; }
+          public DateTimeOffset CreateDate { get; set; }
+          /// <summary>When the account last opened the rotation: one updated after that is marked in its list.</summary>
+          public DateTimeOffset SeenDate { get; set; }
+     }
+
      public interface IFightTimelineDbContext
      {
           DbSet<BossEntity> Bosses { get; set; }
@@ -383,6 +495,9 @@ namespace FightTimeLine.DataLayer
           DbSet<PublishedPlanEntity> PublishedPlans { get; set; }
           DbSet<PlanLikeEntity> PlanLikes { get; set; }
           DbSet<PlanBookmarkEntity> PlanBookmarks { get; set; }
+          DbSet<PublishedRotationEntity> PublishedRotations { get; set; }
+          DbSet<RotationLikeEntity> RotationLikes { get; set; }
+          DbSet<RotationBookmarkEntity> RotationBookmarks { get; set; }
      }
 
 
@@ -400,6 +515,9 @@ namespace FightTimeLine.DataLayer
           public DbSet<PublishedPlanEntity> PublishedPlans { get; set; }
           public DbSet<PlanLikeEntity> PlanLikes { get; set; }
           public DbSet<PlanBookmarkEntity> PlanBookmarks { get; set; }
+          public DbSet<PublishedRotationEntity> PublishedRotations { get; set; }
+          public DbSet<RotationLikeEntity> RotationLikes { get; set; }
+          public DbSet<RotationBookmarkEntity> RotationBookmarks { get; set; }
 
           /// <summary>
           /// The keys that encrypt the site's cookies (the FFLogs connection), shared by every
@@ -410,6 +528,12 @@ namespace FightTimeLine.DataLayer
 
           public FightTimelineDataContext(DbContextOptions options) : base(options)
           {
+               // Every save is one transaction. Left to itself, the MySQL provider ran a save of an
+               // UPDATE followed by an INSERT without one: the like of a published rotation, where
+               // the like's row then stayed when the count of likes, written first, was refused
+               // (two likes at the same moment, see SchemaMigratorTests). Other saves of two
+               // statements had one; which do is the provider's business, so it is asked for always.
+               Database.AutoTransactionBehavior = AutoTransactionBehavior.Always;
           }
 
           protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
