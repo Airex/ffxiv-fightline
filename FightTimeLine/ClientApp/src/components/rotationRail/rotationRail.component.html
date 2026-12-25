@@ -1,0 +1,17 @@
+@if (layout; as rail) {
+  <div class="rail" [class.play]="playing" [style.--w]="rail.width + 'px'">
+    <i class="groove" [style.left.px]="rail.pull" [style.top.px]="rail.middle"></i>
+    <i class="pull" [style.left.px]="rail.pull"></i>
+    @if (labels) {
+      @for (time of rail.times; track $index) {
+        <span class="time" [style.left.px]="time.x">{{ time.text }}</span>
+      }
+      <span class="time pull-name" [style.left.px]="rail.pull + 7">{{ "rotation.track.pull" | translate }}</span>
+    }
+    @for (icon of rail.icons; track $index) {
+      <img class="icon" [class.gcd]="icon.gcd" alt="" loading="lazy" draggable="false" [src]="icon.src" [style.left.px]="icon.x"
+        [style.top.px]="icon.top" [style.width.px]="icon.size" [style.height.px]="icon.size" [style.--d]="icon.delay" (error)="hide($event)" />
+    }
+    <i class="head"></i>
+  </div>
+}

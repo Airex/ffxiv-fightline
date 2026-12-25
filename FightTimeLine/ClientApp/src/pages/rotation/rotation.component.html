@@ -97,6 +97,10 @@
   } @else if (failed || !doc || !job || !result || !scale) {
     <p class="rp-state">{{ "rotation.failed" | translate }}</p>
   } @else {
+    @if (published) {
+      <published-rotation-bar [published]="published" (keep)="keep()"></published-rotation-bar>
+    }
+
     <!-- What the rotation comes to -->
     <header class="rp-summary">
       <div class="rp-stat main" nz-tooltip [nzTooltipTitle]="'rotation.summary.dpsHint' | translate" nzTooltipPlacement="bottom">
@@ -128,7 +132,7 @@
         </div>
       }
       <span class="rp-fill"></span>
-      @if (fromLink) {
+      @if (fromLink && !published) {
         <span class="rp-note">
           {{ "rotation.saved.fromLink" | translate }}
           <button type="button" class="tp-link" (click)="keep()">{{ "rotation.saved.keep" | translate }}</button>
@@ -306,6 +310,10 @@
                 <img [src]="icon" alt="" />
               }
               <span class="rp-saved-name">{{ savedName(item) }}</span>
+              @if (item.published) {
+                <i nz-icon nzType="global" class="rp-saved-published" role="img" [title]="'rotation.saved.published' | translate"
+                  [attr.aria-label]="'rotation.saved.published' | translate"></i>
+              }
               <span class="rp-saved-date">{{ savedDate(item) }}</span>
             </button>
             <button type="button" class="rp-saved-delete" [class.sure]="deleting === item.id" (click)="deleteSaved(item)"
@@ -329,6 +337,7 @@
           <input type="file" accept="application/json,.json" (change)="importFile($event)" />
         </label>
         <button type="button" class="tp-link" (click)="importFromFFLogs()">{{ "rotation.saved.importFFLogs" | translate }}</button>
+        <a class="tp-link" routerLink="/rotations">{{ "rotationGallery.title" | translate }}</a>
       </span>
       <span class="tp-links">
         <button type="button" class="tp-link" (click)="clear('opener')" [disabled]="!doc?.loopStart">{{ "rotation.saved.clearOpener" | translate }}</button>
@@ -461,6 +470,13 @@
         <span class="tp-switch-text">
           <span class="tp-switch-label">{{ "rotation.share.image" | translate }}</span>
           <span class="tp-hint">{{ "rotation.share.imageHint" | translate }}</span>
+        </span>
+      </button>
+      <button type="button" class="rp-share-row" (click)="publish()" [disabled]="!canMakeImage">
+        <i nz-icon nzType="global" aria-hidden="true"></i>
+        <span class="tp-switch-text">
+          <span class="tp-switch-label">{{ (publishedId ? "rotation.share.published" : "rotation.share.publish") | translate }}</span>
+          <span class="tp-hint">{{ "rotation.share.publishHint" | translate }}</span>
         </span>
       </button>
     </section>

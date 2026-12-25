@@ -150,7 +150,7 @@ namespace FightTimeLine.DataModels
           public bool Bookmarked { get; set; }
      }
 
-     /// <summary>Why a request about a published plan was refused, for the page to say.</summary>
+     /// <summary>Why a request about a published plan or rotation was refused, for the page to say.</summary>
      public class GalleryError
      {
           public const string Title = "title";
@@ -158,8 +158,15 @@ namespace FightTimeLine.DataModels
           /// <summary>The fight in the game: its id or its name.</summary>
           public const string Fight = "fight";
           public const string Jobs = "jobs";
-          /// <summary>The plan is no JSON object, or what is told of it (its level, attacks and length) cannot be.</summary>
+          /// <summary>The job of a rotation: no job, or not that of the published rotation it replaces.</summary>
+          public const string Job = "job";
+          /// <summary>
+          /// The plan or the rotation is no JSON object, or what is told of it (its level, attacks and
+          /// length) cannot be.
+          /// </summary>
           public const string Data = "data";
+          /// <summary>The icons of the first abilities of a rotation.</summary>
+          public const string Preview = "preview";
           /// <summary>The account has as many published plans as it may have.</summary>
           public const string Limit = "limit";
           /// <summary>A moderator removed the copy: its owner unpublishes it before publishing the plan again.</summary>
@@ -268,7 +275,8 @@ namespace FightTimeLine.DataModels
                return plan.ToString(Formatting.None);
           }
 
-          private static bool TryRead(string data, out JObject plan)
+          /// <summary>Reads a text that is one JSON object, with its dates left as the texts they are.</summary>
+          internal static bool TryRead(string data, out JObject plan)
           {
                plan = null;
                if (string.IsNullOrWhiteSpace(data))

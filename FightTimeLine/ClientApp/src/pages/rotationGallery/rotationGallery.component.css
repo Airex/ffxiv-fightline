@@ -1,0 +1,508 @@
+/*
+  The page of published rotations. Tokens as on the page of published plans, with the rotation
+  planner's violet (--rotation-accent, styles.css) in place of the blue of plans.
+*/
+:host {
+  --ink: #1b2233;
+  --ink-soft: #5b6578;
+  --surface: #ffffff;
+  --surface-sunk: #f2f4f8;
+  --line: #dde2ea;
+  --accent: var(--rotation-accent);
+  --display: "Bahnschrift", "DIN Alternate", "DIN Next", "Roboto Condensed", "Arial Narrow", sans-serif;
+
+  color: var(--ink);
+  display: block;
+  height: 100%;
+}
+
+:host-context(body.dark) {
+  --ink: #ececec;
+  --ink-soft: #a3a3a3;
+  --surface: #2d2d2d;
+  --surface-sunk: #1f1f1f;
+  --line: #3d3d3d;
+}
+
+/* ---- In the toolbar ---- */
+
+.brand {
+  align-items: center;
+  display: inline-flex;
+  gap: 8px;
+}
+
+.brand-name {
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 16px;
+  font-stretch: 87.5%;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.links {
+  display: inline-flex;
+  gap: 2px;
+  margin-right: 6px;
+}
+
+.link {
+  align-items: center;
+  border-radius: 8px;
+  color: var(--ink-soft);
+  display: inline-flex;
+  gap: 6px;
+  height: 34px;
+  padding: 0 9px;
+  white-space: nowrap;
+}
+
+.link:hover {
+  color: var(--accent);
+}
+
+.scroll {
+  background: var(--surface-sunk);
+  /* the shared toolbar is 44px tall */
+  height: calc(100% - 44px);
+  overflow: auto;
+}
+
+/* ---- The stage ---- */
+
+.stage {
+  --s-ground: #151029;
+  --s-ink: #f3f0ff;
+  --s-soft: #b6aedb;
+  --s-accent: #a594ff;
+  background:
+    linear-gradient(90deg, var(--s-ground) 0, var(--s-ground) 38%, rgba(21, 16, 41, 0.78) 62%, rgba(21, 16, 41, 0.35) 100%),
+    var(--stage-picture) right center / auto 135% no-repeat,
+    var(--s-ground);
+  color: var(--s-ink);
+}
+
+.stage-in {
+  margin: 0 auto;
+  max-width: 1320px;
+  padding: 24px 24px 18px;
+  transition: padding 0.25s ease;
+}
+
+.headline {
+  color: var(--s-ink);
+  font-family: var(--display);
+  font-size: 38px;
+  font-stretch: 80%;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.05;
+  margin: 0 0 8px;
+  transition: font-size 0.25s ease;
+}
+
+.lead {
+  color: var(--s-soft);
+  line-height: 20px;
+  margin: 0 0 14px;
+}
+
+/* a grid row can go from its content's height to nothing, which a height cannot */
+.fold {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 0.25s ease;
+}
+
+.fold-in {
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.stage.folded .stage-in {
+  padding-bottom: 14px;
+  padding-top: 14px;
+}
+
+.stage.folded .headline {
+  font-size: 24px;
+  margin-bottom: 4px;
+}
+
+.stage.folded .fold {
+  grid-template-rows: 0fr;
+}
+
+.stage.folded .fold-in {
+  transition: visibility 0s 0.25s;
+  visibility: hidden;
+}
+
+.feat-line {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-bottom: 8px;
+}
+
+.feat-title {
+  color: var(--s-ink);
+  font-family: var(--display);
+  font-size: 20px;
+  font-stretch: 87.5%;
+  font-weight: 600;
+  line-height: 1.2;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.feat-by {
+  color: var(--s-soft);
+}
+
+.feat-description {
+  color: var(--s-soft);
+  line-height: 18px;
+  margin: -2px 0 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.feat-open {
+  border: 1px solid rgba(165, 148, 255, 0.6);
+  border-radius: 7px;
+  color: var(--s-ink);
+  /* inside .fold-in, which cuts what stands out: room for the focus ring */
+  margin: 4px 4px 0 auto;
+  padding: 4px 14px;
+}
+
+.feat-open:hover {
+  background: rgba(165, 148, 255, 0.18);
+  color: var(--s-ink);
+}
+
+.feat {
+  --rail-groove: rgba(165, 148, 255, 0.22);
+  --rail-accent: var(--s-accent);
+  --rail-soft: var(--s-soft);
+  background: rgba(10, 7, 24, 0.55);
+  border: 1px solid rgba(165, 148, 255, 0.22);
+  border-radius: 12px;
+  padding: 0 18px;
+}
+
+.feat-in {
+  container-type: inline-size;
+  overflow: hidden;
+}
+
+/* faded at the right when it is wider than its room, as the rail of a row is */
+.feat-rail {
+  --fade: clamp(0px, (100% - 100cqw) * 999, 60px);
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100cqw - var(--fade)), transparent 100cqw);
+  mask-image: linear-gradient(90deg, #000 calc(100cqw - var(--fade)), transparent 100cqw);
+  /* at the top, the seconds before the pull */
+  padding: 27px 0 11px;
+  width: max-content;
+}
+
+.feat-wait {
+  height: 151px;
+}
+
+/* ---- The jobs ---- */
+
+.jobs {
+  align-items: flex-end;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  margin-top: 12px;
+}
+
+.jobs-group {
+  --role: #e06a6d;
+}
+
+.jobs-group.tank {
+  --role: #6f8fe6;
+}
+
+.jobs-group.healer {
+  --role: #5cbb7a;
+}
+
+.jobs-name {
+  align-items: center;
+  color: var(--s-soft);
+  display: flex;
+  font-size: 12px;
+  gap: 6px;
+  line-height: 17px;
+  margin-bottom: 5px;
+}
+
+.jobs-name::before {
+  background: var(--role);
+  border-radius: 2px;
+  content: "";
+  height: 4px;
+  width: 14px;
+}
+
+.jobs-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.job {
+  align-items: center;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 9px;
+  color: var(--s-ink);
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  height: 40px;
+  justify-content: center;
+  padding: 0;
+  transition: transform 0.15s, border-color 0.15s;
+  width: 40px;
+}
+
+.job.all {
+  padding: 0 12px;
+  width: auto;
+}
+
+.job.none:not(.on) img {
+  filter: grayscale(0.7);
+  opacity: 0.45;
+}
+
+.job:hover {
+  border-color: var(--s-accent);
+  transform: translateY(-2px);
+}
+
+.job.on {
+  background: rgba(165, 148, 255, 0.25);
+  border-color: var(--s-accent);
+  box-shadow: 0 0 0 2px rgba(165, 148, 255, 0.35), 0 0 22px rgba(165, 148, 255, 0.45);
+}
+
+/* ---- The list and what it is picked by ---- */
+
+.page {
+  margin: 0 auto;
+  max-width: 1320px;
+  /* at the bottom, room for the credit in the corner of every page */
+  padding: 16px 24px 72px;
+}
+
+.controls {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin-bottom: 10px;
+}
+
+.space {
+  flex: 1;
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+}
+
+.tab {
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  color: var(--ink-soft);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 500;
+  padding: 6px 14px;
+}
+
+.tab:hover {
+  color: var(--ink);
+}
+
+.tab.active {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--ink);
+}
+
+.search {
+  width: 240px;
+}
+
+.seg {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  display: flex;
+  padding: 2px;
+}
+
+.seg-item {
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  color: var(--ink-soft);
+  cursor: pointer;
+  font: inherit;
+  padding: 3px 12px;
+}
+
+.views .seg-item {
+  padding: 3px 9px;
+}
+
+.seg-item.on {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.total {
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  margin: 0 0 8px;
+  min-height: 18px;
+}
+
+.list {
+  display: grid;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.list.rows {
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.list.cards {
+  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(min(390px, 100%), 1fr));
+}
+
+.empty {
+  border: 1.5px dashed var(--line);
+  border-radius: 14px;
+  padding: 36px 24px;
+  text-align: center;
+}
+
+.empty-text {
+  color: var(--ink-soft);
+  line-height: 1.5;
+  margin: 0 auto;
+  max-width: 48ch;
+}
+
+.empty-text + button {
+  margin-top: 14px;
+}
+
+.load-more {
+  display: block;
+  margin: 18px auto 0;
+}
+
+.link:focus-visible,
+.tab:focus-visible,
+.seg-item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* on the dark stage, in its own violet */
+.job:focus-visible,
+.feat-open:focus-visible {
+  outline: 2px solid var(--s-accent);
+  outline-offset: 2px;
+}
+
+/* ---- A narrow window: the rows stack by themselves, there is nothing to switch ---- */
+
+@media (max-width: 899px) {
+  .link-name,
+  .views {
+    display: none;
+  }
+
+  .headline {
+    font-size: 30px;
+  }
+
+  .stage {
+    background-size: auto, auto 100%, auto;
+  }
+}
+
+@media (max-width: 600px) {
+  .stage-in {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .page {
+    padding: 12px 12px 72px;
+  }
+
+  .space {
+    display: none;
+  }
+
+  .tab {
+    padding: 6px 10px;
+  }
+
+  .search {
+    flex: 1 1 160px;
+    width: auto;
+  }
+
+  .links {
+    margin-right: 0;
+  }
+
+  .link {
+    padding: 0 7px;
+  }
+
+  .brand-name {
+    font-size: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage-in,
+  .headline,
+  .fold,
+  .stage.folded .fold-in,
+  .job {
+    transition: none;
+  }
+
+  .job:hover {
+    transform: none;
+  }
+}

@@ -80,8 +80,8 @@ namespace FightTimeLine.Controllers
       /// Deletes the account signed in and what it made (GDPR Art. 17): its fights with their edit
       /// history, their named versions, their editors and their invite links, its boss templates and
       /// catalogs of boss attacks (public ones too), its published plans with the likes and bookmarks
-      /// on them, its own likes and bookmarks, its editing sessions and its place among the
-      /// editors of the fights of others. Edits it made in
+      /// on them, its published rotations with theirs, its own likes and bookmarks, its editing
+      /// sessions and its place among the editors of the fights of others. Edits it made in
       /// the fights of others stay, as they are part of those fights, without its name.
       /// Everything goes in one save, so a failure leaves the account as it was. A like of someone
       /// else at the same moment is no failure: what is stored is read again, and deleted then.
@@ -144,6 +144,23 @@ namespace FightTimeLine.Controllers
             .Where(entity => likedIds.Contains(entity.Identifier))
             .Select(entity => new { entity.Id, entity.Likes })
             .ToListAsync();
+         // the same of rotations
+         var rotations = await _dataContext.PublishedRotations.AsNoTracking()
+            .Where(entity => entity.UserName == name)
+            .Select(entity => new { entity.Id, entity.Identifier, entity.Likes })
+            .ToListAsync();
+         var rotationIds = rotations.Select(entity => entity.Identifier).ToList();
+         var rotationLikes = await _dataContext.RotationLikes
+            .Where(entity => entity.UserName == name || rotationIds.Contains(entity.Rotation))
+            .ToListAsync();
+         var rotationBookmarks = await _dataContext.RotationBookmarks
+            .Where(entity => entity.UserName == name || rotationIds.Contains(entity.Rotation))
+            .ToListAsync();
+         var likedRotationIds = rotationLikes.Select(entity => entity.Rotation).Except(rotationIds).ToList();
+         var likedRotations = await _dataContext.PublishedRotations.AsNoTracking()
+            .Where(entity => likedRotationIds.Contains(entity.Identifier))
+            .Select(entity => new { entity.Id, entity.Likes })
+            .ToListAsync();
 
          _dataContext.PlanLikes.RemoveRange(likes);
          _dataContext.PlanBookmarks.RemoveRange(bookmarks);
@@ -152,6 +169,12 @@ namespace FightTimeLine.Controllers
          // the plans of others it liked have one like less
          foreach (var plan in liked)
             GalleryController.Attach(_dataContext, plan.Id, plan.Likes).Likes--;
+         _dataContext.RotationLikes.RemoveRange(rotationLikes);
+         _dataContext.RotationBookmarks.RemoveRange(rotationBookmarks);
+         foreach (var rotation in rotations)
+            _dataContext.PublishedRotations.Remove(RotationGalleryController.Attach(_dataContext, rotation.Id, rotation.Likes));
+         foreach (var rotation in likedRotations)
+            RotationGalleryController.Attach(_dataContext, rotation.Id, rotation.Likes).Likes--;
          _dataContext.Commands.RemoveRange(ownHistory);
          foreach (var command in editsElsewhere)
             command.UserName = null;

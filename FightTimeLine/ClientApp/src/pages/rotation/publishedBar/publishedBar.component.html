@@ -1,0 +1,56 @@
+@if (rotation; as r) {
+  <section class="rb" role="region" [attr.aria-label]="'rotation.published.tag' | translate">
+    <span class="rb-what">
+      <span class="rb-tag"><span nz-icon nzType="global" aria-hidden="true"></span>{{ "rotation.published.tag" | translate }}</span>
+      <b class="rb-title" [title]="r.title">{{ r.title }}</b>
+      <span class="rb-by">{{ "rotation.published.by" | translate: { owner: r.owner } }}</span>
+      @if (r.description) {
+        <span class="rb-description" [title]="r.description">{{ r.description }}</span>
+      }
+    </span>
+
+    @if (r.removed; as removed) {
+      <span class="rb-say removed">
+        {{ "rotation.published.removed" | translate: { date: date(removed.date), reason: removed.reason } }}
+      </span>
+    } @else if (r.mine) {
+      <span class="rb-say">{{ "rotation.published.mine" | translate }}</span>
+    }
+
+    <span class="rb-acts">
+      @if (open) {
+        @if (r.mine) {
+          <span class="rb-count" [title]="'gallery.likes' | translate: { count: r.likes }">
+            <span nz-icon nzType="like" aria-hidden="true"></span>{{ r.likes }}
+          </span>
+        } @else {
+          <button type="button" class="rb-act like" [class.on]="r.liked" [attr.aria-pressed]="r.liked" [disabled]="busy" (click)="like()">
+            <span nz-icon nzType="like" [nzTheme]="r.liked ? 'fill' : 'outline'" aria-hidden="true"></span>
+            {{ (r.liked ? "rotationGallery.liked" : "gallery.like") | translate }}
+            <b [attr.aria-label]="'gallery.likes' | translate: { count: r.likes }">{{ r.likes }}</b>
+          </button>
+        }
+        <button type="button" class="rb-act bookmark" [class.on]="r.bookmarked" [attr.aria-pressed]="r.bookmarked" [disabled]="busy" (click)="bookmark()">
+          <span nz-icon nzType="star" [nzTheme]="r.bookmarked ? 'fill' : 'outline'" aria-hidden="true"></span>
+          {{ (r.bookmarked ? "gallery.bookmarked" : "gallery.bookmark") | translate }}
+        </button>
+      }
+      <button type="button" class="rb-act keep" (click)="keep.emit()">
+        <span nz-icon nzType="folder-open" aria-hidden="true"></span>
+        {{ "rotation.saved.keep" | translate }}
+      </button>
+      @if (open && !r.mine && reportable) {
+        <button type="button" class="rb-act report" (click)="report()">
+          <span nz-icon nzType="flag" aria-hidden="true"></span>
+          {{ "rotation.published.report" | translate }}
+        </button>
+      }
+      @if (open && !r.mine && r.canRemove) {
+        <button type="button" class="rb-act unpublish" (click)="unpublish()">
+          <span nz-icon nzType="stop" aria-hidden="true"></span>
+          {{ "gallery.unpublish" | translate }}
+        </button>
+      }
+    </span>
+  </section>
+}

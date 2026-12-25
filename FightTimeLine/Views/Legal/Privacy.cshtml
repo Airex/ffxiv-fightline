@@ -9,7 +9,7 @@
     <p><strong>In short</strong></p>
     <ul>
         <li>You can plan fights without an account. An account keeps only a user name, a hashed password and, if you sign in with Google, a Google account number. There is no email address, real name or payment data.</li>
-        <li>Your plans are stored so that you and the people you share the link with can open them. A plan is shown to everyone only when you publish it.</li>
+        <li>Your plans are stored so that you and the people you share the link with can open them. A plan or a rotation is shown to everyone only when you publish it.</li>
         <li>Importing from FF Logs uses your own FF Logs account, once you connect it. The access FF Logs gives us stays
             in an encrypted cookie in your browser that only our server can read; we do not store it. <em>Settings → FFLogs → Disconnect</em> removes it.</li>
         <li>Google Analytics runs only if you allow it. You can change your mind at any time under <em>Help → Cookie settings</em>.</li>
@@ -34,7 +34,7 @@
             <td><strong>Account</strong>: the user name you choose, your password (stored only as a PBKDF2 hash),
                 and, if you use Sign in with Google, the account number Google gives your Google account (its “subject”).
                 We do not receive or keep your Google email, name or picture.</td>
-            <td>To sign you in and to show who owns a plan, a published plan, a boss template or a catalog of boss attacks.</td>
+            <td>To sign you in and to show who owns a plan, a published plan, a published rotation, a boss template or a catalog of boss attacks.</td>
             <td>(b) contract: providing the service you signed up for.</td>
         </tr>
         <tr>
@@ -50,17 +50,26 @@
             <td>(b) contract: you ask us to publish it.</td>
         </tr>
         <tr>
-            <td><strong>Likes and bookmarks</strong>: which published plans your account liked or bookmarked, and when you
-                last opened a bookmarked one. How many likes a plan has is public; who liked it is not.</td>
+            <td><strong>Rotations you publish</strong>: a copy of the rotation without the link of its gear set, the title
+                and the description you give it, its job, a small picture of its first abilities and a few numbers worked
+                out from it (potency a second, GCD, the lengths of its opener and its loop), and your user name, with the
+                dates it was published and updated. They are shown to everyone.</td>
+            <td>To show the rotation to others under <em>Published rotations</em>.</td>
+            <td>(b) contract: you ask us to publish it.</td>
+        </tr>
+        <tr>
+            <td><strong>Likes and bookmarks</strong>: which published plans and rotations your account liked or bookmarked,
+                and when you last opened a bookmarked one. How many likes a plan or a rotation has is public; who liked it
+                is not.</td>
             <td>To count the likes, to list your bookmarks and to show which of them were updated.</td>
             <td>(b) contract.</td>
         </tr>
         <tr>
-            <td><strong>Reports of published plans</strong>: when you report a published plan, the reason you give, the
-                plan's title, owner and link, the time, and your user name if you are signed in. They are posted to our
+            <td><strong>Reports of published plans and rotations</strong>: when you report a published plan or rotation, the
+                reason you give, its title, owner and link, the time, and your user name if you are signed in. They are posted to our
                 Discord channel (section 4); our server does not store them. The limit on how many can be sent is the one
                 of <em>Feedback</em> below, with your IP address in the server's memory for 10 minutes.</td>
-            <td>To check the plan and remove it where needed.</td>
+            <td>To check the plan or the rotation and remove it where needed.</td>
             <td>(f) legitimate interests: keeping what is published lawful.</td>
         </tr>
         <tr>
@@ -137,7 +146,8 @@
 <p>
     The site saves some things in your browser's local storage. They are not sent to us except where noted:
     your sign-in token (sent with your requests, and valid for 14 days), language, theme, settings, presets, saved
-    parties, the rotations you build in the rotation planner or import there from FF Logs (they keep no player names) and the choices of its opener image, the FF Logs character you pick or enter in Settings,
+    parties, the rotations you build in the rotation planner or import there from FF Logs (they keep no player names, and one reaches our server only when you publish it) and the choices of its opener image,
+    which of those rotations you published, how the page of published rotations lists them (rows or cards), the FF Logs character you pick or enter in Settings,
     the list of recent plans, which plans' notes you have read (so that they open by themselves only once), panel sizes, the
     copy-and-paste buffer of boss attacks, your choice about analytics, and the plans and rotations from private FF Logs reports
     whose link you agreed to share. FF Logs data you import is kept there for a while so it need not be asked for
@@ -193,8 +203,8 @@
         </tr>
         <tr>
             <td>Discord Inc. (USA)</td>
-            <td>Our Discord channel, where the feedback you send and the reports of published plans arrive.</td>
-            <td>What you send with <em>Help → Send feedback</em> or when you report a published plan (section 2). Our server passes it on, without your IP
+            <td>Our Discord channel, where the feedback you send and the reports of published plans and rotations arrive.</td>
+            <td>What you send with <em>Help → Send feedback</em> or when you report a published plan or rotation (section 2). Our server passes it on, without your IP
                 address, and does not store it; Discord keeps it in the channel. Discord's
                 <a href="https://discord.com/privacy">privacy policy</a> applies to it.</td>
         </tr>
@@ -209,9 +219,9 @@
     People you give a plan's link to can see the plan, including the user names and character names in it. If a plan
     holds data of a report that is not public on FF Logs (private or unlisted), <em>Copy link</em> asks you first, once
     per plan, and publishing it, or saving its boss attacks as a public template or a public catalog, asks each time. A rotation imported from
-    such a report asks the same before <em>Share → Copy link</em> copies its link or an <em>Opener image</em> of it is made, once per rotation; a rotation keeps no player names.
+    such a report asks the same before <em>Share → Copy link</em> copies its link, an <em>Opener image</em> of it is made or it is published, once per rotation; a rotation keeps no player names.
     Share such a plan or rotation only with people allowed to see the report.
-    Anyone can see published plans, public boss templates and public catalogs of boss attacks, and their owner's user name. A plan's link is hard to guess, but it is not
+    Anyone can see published plans, published rotations, public boss templates and public catalogs of boss attacks, and their owner's user name. A plan's link is hard to guess, but it is not
     secret: anyone who has the link can open the plan. The owner of a saved plan can let only its editors change it;
     anyone who has the link can still open it. The owner and the editors of a plan see the user names of its editors.
 </p>
@@ -223,7 +233,9 @@
     which the person who imported it could see on FF Logs. Write to us with the name and, if you have it, the plan's link, and we will remove your name from
     plans stored with us. You can also ask FF Logs about the report itself.
     A published plan carries no player names: they are taken out when it is published, and so are the link of the report
-    and the links of gear sets. If someone wrote your name into a title, a description or a note, report the plan or write to us.
+    and the links of gear sets. A published rotation holds no player names either, and the link of its gear set is taken out
+    when it is published. If someone wrote your name into a title, a description or a note, report the plan or the rotation,
+    or write to us.
 </p>
 
 <h2 id="international">6. Transfers outside the EEA and the UK</h2>
@@ -240,11 +252,12 @@
         <tr><td>Account</td><td>Until you delete it.</td></tr>
         <tr><td>Plans with their named versions, boss templates, catalogs of boss attacks and the edit history of plans</td><td>Until you delete them or your account. Plans saved without an account are kept until we are asked to remove them.</td></tr>
         <tr><td>Published plans</td><td>Until you unpublish them or delete your account, also when a moderator removed one from the list. Deleting the plan it was made from does not unpublish it.</td></tr>
-        <tr><td>Likes and bookmarks</td><td>Until you take them back, the plan is unpublished or your account is deleted.</td></tr>
+        <tr><td>Published rotations</td><td>Until you unpublish them or delete your account, also when a moderator removed one from the list. Deleting the rotation in your browser does not unpublish it.</td></tr>
+        <tr><td>Likes and bookmarks</td><td>Until you take them back, the plan or the rotation is unpublished or your account is deleted.</td></tr>
         <tr><td>Editors of a plan</td><td>Until the owner removes them, they leave, or the plan or either account is deleted. An invite link works for 24 hours; its record is deleted with the plan at the latest.</td></tr>
         <tr><td>Your edits in other people's plans</td><td>As long as their plan exists. When you delete your account, your name is removed from them.</td></tr>
         <tr><td>Live editing sessions</td><td>While you are connected; the record of who had a plan open is deleted with the plan or your account.</td></tr>
-        <tr><td>Feedback you send, and reports of published plans</td><td>In our Discord channel, as long as it is needed to answer you and to deal with what it reports. Our server does not store it.</td></tr>
+        <tr><td>Feedback you send, and reports of published plans and rotations</td><td>In our Discord channel, as long as it is needed to answer you and to deal with what it reports. Our server does not store it.</td></tr>
         <tr><td>Server logs</td><td>Up to 30 days.</td></tr>
         <tr><td>Error reports (Sentry)</td><td>Up to 90 days.</td></tr>
         <tr><td>Google Analytics data</td><td>2 months, then deleted by Google.</td></tr>
@@ -267,7 +280,7 @@
 <ul>
     <li><strong>access</strong> your data and get a copy of it,</li>
     <li><strong>correct</strong> it,</li>
-    <li><strong>erase</strong> it. You can delete your account and everything it made yourself, under <em>Settings → Account → Delete account</em>: your published plans, your likes and your bookmarks go with it. You can delete single plans, templates and catalogs, and unpublish a plan, at any time,</li>
+    <li><strong>erase</strong> it. You can delete your account and everything it made yourself, under <em>Settings → Account → Delete account</em>: your published plans and rotations, your likes and your bookmarks go with it. You can delete single plans, templates and catalogs, and unpublish a plan or a rotation, at any time,</li>
     <li><strong>restrict</strong> or <strong>object to</strong> processing based on legitimate interests,</li>
     <li><strong>portability</strong>. You can export any plan from its menu, and we can send you your data on request,</li>
     <li><strong>withdraw consent</strong> to analytics at any time under <em>Help → Cookie settings</em>. This does not affect what happened before,</li>

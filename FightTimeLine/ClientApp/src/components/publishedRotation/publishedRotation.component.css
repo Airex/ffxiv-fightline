@@ -1,0 +1,429 @@
+/*
+  A published rotation as a row or a card. The site's tokens, with the rotation planner's violet
+  (--rotation-accent, styles.css) for the accent. The narrow layout goes by the room there is, not
+  by the window: the Publish dialog shows a row too.
+*/
+:host {
+  --ink: #1b2233;
+  --ink-soft: #5b6578;
+  --surface: #ffffff;
+  --surface-sunk: #f2f4f8;
+  --line: #dde2ea;
+  --accent: var(--rotation-accent);
+  --tank: #3b63c9;
+  --healer: #36905a;
+  --dps: #c4464a;
+  --bad: #cf1322;
+  --rail-groove: #e3e7ef;
+  --rail-accent: var(--rotation-accent);
+  --display: "Bahnschrift", "DIN Alternate", "DIN Next", "Roboto Condensed", "Arial Narrow", sans-serif;
+
+  color: var(--ink);
+  container-type: inline-size;
+  display: block;
+  height: 100%;
+  min-width: 0;
+}
+
+:host-context(body.dark) {
+  --ink: #ececec;
+  --ink-soft: #a3a3a3;
+  --surface: #2d2d2d;
+  --surface-sunk: #1f1f1f;
+  --line: #3d3d3d;
+  --tank: #6f8fe6;
+  --healer: #5cbb7a;
+  --dps: #e06a6d;
+  --bad: #ff7875;
+  --rail-groove: #3a3a3a;
+}
+
+.item {
+  --role: var(--line);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  height: 100%;
+  position: relative;
+  transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+}
+
+.item.tank {
+  --role: var(--tank);
+}
+
+.item.healer {
+  --role: var(--healer);
+}
+
+.item.dps {
+  --role: var(--dps);
+}
+
+.item.rail-play:hover {
+  border-color: color-mix(in srgb, var(--accent) 60%, var(--line));
+  box-shadow: 0 6px 22px color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+/* ---- What a row and a card have ---- */
+
+.who {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+  grid-area: who;
+  min-width: 0;
+}
+
+.job {
+  border-radius: 8px;
+  flex: none;
+}
+
+.job-letters {
+  align-items: center;
+  background: var(--surface-sunk);
+  display: inline-flex;
+  font-family: var(--display);
+  font-weight: 600;
+  height: 44px;
+  justify-content: center;
+  width: 44px;
+}
+
+.text {
+  min-width: 0;
+}
+
+.title {
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--ink);
+  display: -webkit-box;
+  font-family: var(--display);
+  font-size: 17px;
+  font-stretch: 87.5%;
+  font-weight: 600;
+  line-height: 20px;
+  margin: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.card-link,
+.card-link:hover {
+  color: var(--ink);
+}
+
+/* the whole of it is the link; what else can be pressed lies over it */
+.card-link::after {
+  border-radius: 12px;
+  content: "";
+  inset: 0;
+  position: absolute;
+  /* over the rail, whose icons are placed one by one */
+  z-index: 1;
+}
+
+.card-link:focus-visible {
+  outline: 0;
+}
+
+.card-link:focus-visible::after {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.by,
+.date,
+.rows .description {
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  line-height: 17px;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.date::first-letter {
+  text-transform: uppercase;
+}
+
+.facts {
+  align-items: baseline;
+  grid-area: facts;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
+  margin: 0;
+}
+
+.fact {
+  color: var(--ink-soft);
+  font-size: 12px;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.fact b {
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 14.5px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  margin-right: 4px;
+}
+
+.rail-play .description,
+.rail-play .fact.pps {
+  cursor: pointer;
+  position: relative;
+  z-index: 2;
+}
+
+.tag {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  border-radius: 9px;
+  color: var(--accent);
+  font-size: 11.5px;
+  line-height: 18px;
+  padding: 0 8px;
+  white-space: nowrap;
+}
+
+.tag.quiet {
+  background: color-mix(in srgb, var(--ink-soft) 14%, transparent);
+  color: var(--ink-soft);
+}
+
+.removed {
+  color: var(--bad);
+  font-size: 13px;
+  grid-column: 1 / -1;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.item.gone .job,
+.item.gone .stave {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
+.acts {
+  align-items: center;
+  display: flex;
+  flex: none;
+  grid-area: acts;
+  gap: 2px;
+}
+
+.act,
+.likes {
+  align-items: center;
+  color: var(--ink-soft);
+  display: inline-flex;
+  font-variant-numeric: tabular-nums;
+  gap: 5px;
+  justify-content: center;
+  min-height: 32px;
+  min-width: 32px;
+  padding: 0 7px;
+  position: relative;
+}
+
+.act {
+  background: transparent;
+  border: 0;
+  border-radius: 7px;
+  cursor: pointer;
+  font: inherit;
+  z-index: 2;
+}
+
+.act:hover:not(:disabled) {
+  background: var(--surface-sunk);
+  color: var(--ink);
+}
+
+.act.on {
+  color: var(--accent);
+}
+
+.act:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.act:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* a container of its own: the rail is measured against the room it has here (cqw) */
+.stave {
+  container-type: inline-size;
+  grid-area: stave;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.stave-in {
+  /* the pull line and the lit line are a little taller than the rail */
+  padding: 4px 0;
+  width: max-content;
+}
+
+/* ---- A row: the whole rail in sight, at most 96px tall, 112px with a description ---- */
+
+.item.rows {
+  align-items: center;
+  border-radius: 12px;
+  column-gap: 18px;
+  display: grid;
+  grid-template-areas: "who stave acts" "who facts acts";
+  grid-template-columns: 290px minmax(0, 1fr) auto;
+  min-height: 90px;
+  padding: 8px 12px 8px 14px;
+}
+
+.item.rows::before {
+  background: var(--role);
+  border-radius: 2px;
+  bottom: 12px;
+  content: "";
+  left: 0;
+  position: absolute;
+  top: 12px;
+  width: 3px;
+}
+
+/*
+  Faded at the right, and only when it is wider than its room: 100% is the rail's own width here,
+  100cqw the room, so the fade is 46px wide for a rail that does not fit and nothing for one that does.
+*/
+.rows .stave-in {
+  --fade: clamp(0px, (100% - 100cqw) * 999, 46px);
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100cqw - var(--fade)), transparent 100cqw);
+  mask-image: linear-gradient(90deg, #000 calc(100cqw - var(--fade)), transparent 100cqw);
+}
+
+/* ---- A card: the start of the rail on a dark screen ---- */
+
+.item.cards {
+  align-items: end;
+  border-radius: 14px;
+  display: grid;
+  gap: 12px;
+  grid-template-areas: "who who" "stave stave" "facts acts";
+  grid-template-columns: minmax(0, 1fr) auto;
+  /* the numbers stand at the bottom, whatever the card beside it holds */
+  grid-template-rows: auto auto 1fr;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 14px;
+}
+
+.item.cards.described {
+  grid-template-areas: "who who" "description description" "stave stave" "facts acts";
+  grid-template-rows: auto auto auto 1fr;
+}
+
+.cards > .description {
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--ink-soft);
+  display: -webkit-box;
+  font-size: 13px;
+  grid-area: description;
+  line-height: 18px;
+  margin: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.cards .card-link::after {
+  border-radius: 14px;
+}
+
+.item.cards.rail-play:hover {
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--accent) 16%, transparent);
+  transform: translateY(-2px);
+}
+
+.crest {
+  filter: saturate(0.9);
+  height: 150px;
+  opacity: 0.1;
+  pointer-events: none;
+  position: absolute;
+  right: -26px;
+  top: -30px;
+  transform: rotate(-8deg);
+  width: 150px;
+  z-index: -1;
+}
+
+.item.cards > .who {
+  align-self: start;
+}
+
+/* dark in both themes */
+.cards > .stave {
+  --rail-groove: rgba(165, 148, 255, 0.22);
+  --rail-accent: #a594ff;
+  background: #14102a;
+  border-radius: 10px;
+  padding: 8px 12px 6px;
+  position: relative;
+}
+
+.cards > .stave::after {
+  background: linear-gradient(90deg, transparent, #14102a);
+  bottom: 0;
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 48px;
+}
+
+/* a rail wider than its screen moves left while it plays, to its end: 100% is its own width */
+@media (prefers-reduced-motion: no-preference) {
+  .cards .stave-in {
+    transition: transform 0.4s ease-out;
+  }
+
+  .cards.rail-play:focus-within .stave-in {
+    transform: translateX(min(0px, 100cqw - 100% - 30px));
+    transition: transform 2.6s linear;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .cards.rail-play:hover .stave-in {
+    transform: translateX(min(0px, 100cqw - 100% - 30px));
+    transition: transform 2.6s linear;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .item {
+    transition: none;
+  }
+
+  .item.cards.rail-play:hover {
+    transform: none;
+  }
+}
+
+/* ---- Little room (a window under 900px, the dialog): the text, then the rail ---- */
+
+@container (max-width: 851px) {
+  .item.rows {
+    grid-template-areas: "who acts" "stave stave" "facts facts";
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 6px;
+  }
+}

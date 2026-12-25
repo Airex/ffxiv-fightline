@@ -23,6 +23,8 @@ export interface SavedRotation {
   /** When it was last saved, in milliseconds since 1970. */
   modified: number;
   doc: RotationDoc;
+  /** The id of the published rotation made from it. Known to this browser only: never in a link, a file or the published copy. */
+  published?: string;
 }
 
 export interface RotationLibrary {
@@ -35,6 +37,10 @@ export interface RotationStore {
   getObject<T>(key: string): T;
   setObject(key: string, value: object): void;
 }
+
+/** Whether a text is the id of a published rotation: 32 hex digits, as the server gives, or a GUID. */
+export const isPublishedId = (id: unknown): id is string =>
+  typeof id === "string" && /^(?:[0-9a-f]{32}|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i.test(id);
 
 export function newId(): string {
   const c = (globalThis as { crypto?: { randomUUID?: () => string } }).crypto;
@@ -56,6 +62,7 @@ export function readLibrary(raw: unknown): RotationLibrary {
       modified: numberOr(i.modified, 0, 0, Number.MAX_SAFE_INTEGER),
       // cleaned against its job when it is opened
       doc: i.doc as unknown as RotationDoc,
+      ...(isPublishedId(i.published) ? { published: i.published } : {}),
     }));
   return { version: 1, items };
 }
@@ -68,12 +75,28 @@ export function saveLibrary(store: RotationStore, library: RotationLibrary): voi
   store.setObject(ROTATIONS_KEY, library);
 }
 
-/** The list with `doc` saved under `id`: over the entry with that id, or as a new one. Newest first. */
+/**
+ * The list with `doc` saved under `id`: over the entry with that id, which keeps its mark of being
+ * published, or as a new one. Newest first.
+ */
 export function withSaved(library: RotationLibrary, id: string, doc: RotationDoc, now = Date.now()): RotationLibrary {
-  const item: SavedRotation = { id, name: doc.name, job: doc.job, modified: now, doc };
+  const published = library.items.find((i) => i.id === id)?.published;
+  const item: SavedRotation = { id, name: doc.name, job: doc.job, modified: now, doc, ...(published ? { published } : {}) };
   return { version: 1, items: [item, ...library.items.filter((i) => i.id !== id)] };
 }
 
 export function withoutSaved(library: RotationLibrary, id: string): RotationLibrary {
   return { version: 1, items: library.items.filter((i) => i.id !== id) };
+}
+
+/** The list with the entry marked as published under the id, or with its mark taken away. Its place and time stay. */
+export function withPublished(library: RotationLibrary, id: string, published: string | null): RotationLibrary {
+  const items = library.items.map((item) => {
+    if (item.id !== id) {
+      return item;
+    }
+    const { published: _mark, ...kept } = item;
+    return isPublishedId(published) ? { ...kept, published } : kept;
+  });
+  return { version: 1, items };
 }

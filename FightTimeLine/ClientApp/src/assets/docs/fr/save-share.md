@@ -76,6 +76,8 @@ Un compte peut avoir jusqu'à 50 plans publiés.
 
 Un modérateur peut retirer un plan publié. Son propriétaire voit alors la raison sous **Les miens** et dans **Menu → Publier** ; après l'avoir retiré de sa liste, il peut publier à nouveau le plan.
 
+Les rotations du planificateur de rotation se publient de la même façon : voir [Planificateur de rotation](#rotation).
+
 ## Notes
 
 Un plan a une page de texte libre, ses **notes** : la stratégie, les hypothèses du plan, un lien vers un plan de raid, des macros. Cliquez sur **Notes** dans la barre du haut du plan ou d'un tableau pour les ouvrir dans le panneau latéral. Un point sur le bouton indique que le plan a des notes ; il est bleu tant qu'elles n'ont pas été lues sur cet appareil ou quand elles ont changé depuis votre dernière lecture.

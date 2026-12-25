@@ -857,7 +857,7 @@ namespace FightTimeLine.Tests
           // ---------------------------------------------------------------- complaints
 
           /// <summary>The site's own registrations of the feedback, with Discord faked: nothing reaches the network.</summary>
-          private static ServiceProvider Feedback(string webhook, Discord discord, FeedbackLimiter limiter = null)
+          internal static ServiceProvider Feedback(string webhook, Discord discord, FeedbackLimiter limiter = null)
           {
                var configuration = new ConfigurationBuilder()
                     .AddInMemoryCollection(new Dictionary<string, string> { ["Feedback:DiscordWebhook"] = webhook })
@@ -871,7 +871,7 @@ namespace FightTimeLine.Tests
                return services.BuildServiceProvider();
           }
 
-          private sealed class Discord : HttpMessageHandler
+          internal sealed class Discord : HttpMessageHandler
           {
                public const string Webhook = "https://discord.com/api/webhooks/0/not-a-token";
 
@@ -923,6 +923,20 @@ namespace FightTimeLine.Tests
 
                Assert.Equal(FeedbackMessage.MaxContent, content.Length);
                Assert.EndsWith("\nPlan: https://x/y\nSent by: the account " + new string('s', 255) + "\n1970-01-01 00:00 UTC", content);
+          }
+
+          [Fact]
+          public void A_complaint_says_whether_it_is_about_a_plan_or_a_rotation()
+          {
+               string Compose(params ComplaintSubject[] subject) => subject.Length == 0
+                    ? ComplaintMessage.Compose("title", "Alice", "https://x/y", "why", null, DateTimeOffset.UnixEpoch)
+                    : ComplaintMessage.Compose("title", "Alice", "https://x/y", "why", null, DateTimeOffset.UnixEpoch, subject[0]);
+
+               const string plan = "Report of a published plan: title\n\nwhy\n\nOwner: Alice\nPlan: https://x/y\nSent by: a visitor\n1970-01-01 00:00 UTC";
+               Assert.Equal(plan, Compose());
+               Assert.Equal(plan, Compose(ComplaintSubject.Plan));
+               Assert.Equal("Report of a published rotation: title\n\nwhy\n\nOwner: Alice\nRotation: https://x/y\nSent by: a visitor\n1970-01-01 00:00 UTC",
+                    Compose(ComplaintSubject.Rotation));
           }
 
           [Fact]

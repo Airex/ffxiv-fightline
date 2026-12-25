@@ -23,6 +23,7 @@ import type { VersionsDialogData, VersionsDialogResult } from "../dialogs/versio
 import type { ChangeJobDialogData, ChangeJobResult } from "../dialogs/changeJobDialog/changeJob.model";
 import type { ShareDialogData, ShareDialogResult } from "../dialogs/shareDialog/share.model";
 import type { PublishDialogData } from "../dialogs/publishDialog/publish.model";
+import type { PublishRotationData } from "../dialogs/publishRotationDialog/publishRotation.model";
 import type { ReasonDialogData } from "../dialogs/reasonDialog/reasonDialog.component";
 import type { IChangeNote } from "./changeNotes.service";
 import type { TableTemplate } from "../pages/fightline/menu/menu.model";
@@ -65,6 +66,7 @@ const dialogs = {
   loading: () => import("../dialogs/loadingDialog/loadingDialog.component").then((m) => m.LoadingDialogComponent),
   login: () => import("../dialogs/loginDialog/loginDialog.component").then((m) => m.LoginDialogComponent),
   publish: () => import("../dialogs/publishDialog/publishDialog.component").then((m) => m.PublishDialogComponent),
+  publishRotation: () => import("../dialogs/publishRotationDialog/publishRotationDialog.component").then((m) => m.PublishRotationDialogComponent),
   quickAttack: () => import("../dialogs/quickAttackDialog/quickAttackDialog.component").then((m) => m.QuickAttackDialogComponent),
   reason: () => import("../dialogs/reasonDialog/reasonDialog.component").then((m) => m.ReasonDialogComponent),
   register: () => import("../dialogs/registerDialog/registerDialog.component").then((m) => m.RegisterDialogComponent),
@@ -603,6 +605,17 @@ export class DialogService {
     return this.result<PublishDialogData, void>(dialogs.publish, {
       nzTitle: null,
       nzWidth: "min(560px, 94vw)",
+      // no field takes the cursor: the dialog is opened to look as often as to change
+      nzAutofocus: null,
+      nzData: data,
+    });
+  }
+
+  /** Publishes a rotation as a copy everyone can open, updates it, or unpublishes it. Resolves when it is closed. */
+  openPublishRotation(data: PublishRotationData): Promise<void> {
+    return this.result<PublishRotationData, void>(dialogs.publishRotation, {
+      nzTitle: null,
+      nzWidth: "min(640px, 94vw)",
       // no field takes the cursor: the dialog is opened to look as often as to change
       nzAutofocus: null,
       nzData: data,

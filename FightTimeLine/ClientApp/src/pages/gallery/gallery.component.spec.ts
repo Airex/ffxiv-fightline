@@ -122,6 +122,10 @@ describe("the page of published plans", () => {
     expect(cards[0].querySelector(".boss").getAttribute("src")).toContain("/101-icon.jpg");
   });
 
+  it("leads to the published rotations", () => {
+    expect(open().querySelector(".head .to-rotations").getAttribute("href")).toBe("/rotations");
+  });
+
   it("leaves the place of a fight's picture empty when FFLogs has none", () => {
     const e = open();
     const picture = e.querySelector<HTMLImageElement>(".card .boss");

@@ -82,13 +82,43 @@ Both search, they do not prove: the result is a good rotation, not always the be
 
 ## Saving and sharing
 
-- A rotation is saved in **this browser** with its first change, and listed under **Rotations**. It is not in your account.
+- A rotation is saved in **this browser** with its first change, and listed under **Rotations**. It is not in your account, unless you publish it.
 - **Share** opens a small menu. **Copy link** copies a link that carries the whole rotation. It opens for anyone, without an account. A rotation opened from a link is kept only when you change it or click **Keep it in my rotations**. When the browser does not let the page copy, the menu shows the link to copy by hand.
 - **Share → Opener image…** makes a picture of the opener, as players share them: the order of the abilities only, not their times. The weaponskills and spells (GCDs) stand on a line, numbered, with the abilities woven after each drawn above it; an ability woven alone stands where it was used, early or late in its gap, and a second ability woven late stands apart from the first. What is used before the pull stands on the left with its seconds before the pull (-5, -0.7). Under the line, a bracket for each use of a status switched on shows how long it lasts, with an arrow when it lasts past the last ability drawn. At first these are the job's own statuses that raise its damage or speed (Wildfire, Raging Strikes, No Mercy...); every other status of the job can be switched on, the party buffs it gives (Battle Voice, Technical Finish...) among them.
   - **Title**: the rotation's name, or the opener's. **GCDs**: how many are drawn; at first those of the opener when a loop follows it, else 15. **Names** writes the abilities' names. **Dark** or **Light** colours, whatever the page's theme. **GCD icons** and **oGCD icons** set the size of each in pixels; an oGCD is never larger than a GCD. **Statuses**: which lines are drawn; under **More statuses** the ones off at first: the party buffs the job gives, its other statuses, one it keeps up all fight (Darkside, Surging Tempest...) and the potion.
   - **Download PNG** saves the picture; **Copy image** puts it on the clipboard, where the browser allows it. The picture is made in this browser; the colours, the names, the icon sizes and the statuses switched are kept here for next time, not the title nor the GCDs.
   - A rotation imported from a report that is not public on FFLogs asks first, once, as **Copy link** does.
+- **Share → Publish…** puts a copy of the rotation on the page **Published rotations**, where everyone can open it and nobody can change it. It needs an account: see **Published rotations** below.
 - **Rotations** also exports a rotation to a file, imports one, makes a copy, and clears the opener, the loop or everything.
+
+## Published rotations
+
+**Share → Publish…** puts a copy of a rotation on the page **Published rotations**, where everyone can open it and nobody can change it. You need an account for that, though not for the planner itself, and the rotation needs at least one weaponskill or spell after the pull.
+
+- What is published is a **copy** with a link of its own. What you change in your rotation later does not show in the copy until you update it.
+- Give it a **Title**, which starts as the rotation's name, and a **Description** if you like. **How it will look** shows the rotation as the page will show it. The copy is shown with your account name.
+- If you already have published rotations of this job and this rotation is not one of them, **Publish as** lets you choose: a new published rotation, or in place of one of those.
+- **The link of the gear set is left out** of the copy; the stats themselves stay. A rotation keeps no players' names.
+- A rotation imported from a report that is not public on FFLogs asks first, once per rotation, as **Copy link** does.
+- **To update it**, choose **Share → Publish…** in the same rotation and click **Update the published copy**. The dialog says when the rotation has changed since. The copy keeps its link, likes and bookmarks.
+- **To unpublish it**, click **Unpublish** there, or in the menu of its row under **Mine**. The copy is deleted with its likes and bookmarks, and its link stops working. Your rotation stays in this browser.
+- Which of your rotations a published copy was made from is remembered in this browser: a small mark in **Rotations** shows a published one.
+
+An account can have up to 50 published rotations.
+
+**The page** opens from the home page, from **Rotations → Published rotations** in the planner, and from a link on the page **Published plans**. At its top the most liked rotation is drawn large, and the jobs are listed by role. Pick a job to see its rotations: the top then folds to leave room for the list. The tabs are **All**, **Bookmarked** and **Mine**. Search by title or owner, order the list by **Top** (most likes) or **Newest**, and show it as **Rows** or **Cards**; that choice is kept in this browser. The filters are in the page's address, so you can send the link of a filtered list.
+
+**Each rotation** is shown by its first abilities, as a line of icons: the weaponskills and spells (GCDs) on the line, the abilities woven between them (oGCDs) smaller and raised, and what is used before the pull to the left of the pull line. Point at a rotation and it plays: a light runs along the line and each ability lights up in turn. It does not play when your system asks for reduced motion.
+
+Beside the line stand the potency a second, the GCD, and the length of the opener and of the loop. **The numbers are the rotation's as its owner set it**, with their stats, potion and party buffs; a tag says when party buffs are counted. So two rotations with different settings do not compare directly, and the list is never ordered by these numbers.
+
+**A published rotation** opens in the rotation planner, with a bar that says whose it is.
+
+- **Like** it, or **Bookmark** it to find it again. A bookmarked rotation says when it was updated since you last opened it. Both need an account.
+- It becomes a rotation of your own with your first change, or when you click **Keep it in my rotations**. The published copy does not change.
+- **Report this rotation** tells the moderators what is wrong with it. You need no account for that.
+
+A moderator can remove a published rotation. Its owner then sees the reason under **Mine** and in **Share → Publish…**; after removing it from their list, they can publish the rotation again.
 
 ## Import from FFLogs
 

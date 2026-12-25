@@ -44,7 +44,7 @@ namespace FightTimeLine.Controllers
       private const int MaxAttempts = 10;
 
       // not the backslash: how MySQL reads one in a text depends on its settings
-      private const string LikeEscape = "!";
+      internal const string LikeEscape = "!";
 
       private readonly FightTimelineDataContext _dataContext;
       private readonly PlanAccess _planAccess;
@@ -581,7 +581,8 @@ namespace FightTimeLine.Controllers
       /// Makes a change, and makes it again from what is stored now when someone changed the same
       /// plan in between: the count of likes was another one, or a unique index refused what the
       /// same account had sent twice. The second time that like is there, and nothing is added.
-      /// Deleting an account does the same, as it takes back its likes.
+      /// Deleting an account does the same, as it takes back its likes, and so do the published
+      /// rotations.
       /// </summary>
       internal static async Task<T> TryAsync<T>(FightTimelineDataContext dataContext, Func<Task<T>> change)
       {
@@ -669,9 +670,9 @@ namespace FightTimeLine.Controllers
       private static bool IsVisible(PublishedPlan plan) => plan.Removed == null || plan.CanRemove;
 
       // as the names are written, as PlanAccess takes the owner of a plan
-      private static bool IsOwner(string owner, string name) => name != null && owner == name;
+      internal static bool IsOwner(string owner, string name) => name != null && owner == name;
 
-      private static async Task<bool> IsAdminAsync(FightTimelineDataContext dataContext, string name,
+      internal static async Task<bool> IsAdminAsync(FightTimelineDataContext dataContext, string name,
          CancellationToken cancellationToken)
       {
          return await dataContext.Users.AsNoTracking()
@@ -706,14 +707,14 @@ namespace FightTimeLine.Controllers
          .ToArray();
 
       /// <summary>The pattern of LIKE for a text that has this one in it, whatever characters it has.</summary>
-      private static string Containing(string text) => "%" + text
+      internal static string Containing(string text) => "%" + text
          .Replace(LikeEscape, LikeEscape + LikeEscape)
          .Replace("%", LikeEscape + "%")
          .Replace("_", LikeEscape + "_") + "%";
 
-      private static GalleryError Refusal(string error) => new GalleryError { Error = error };
+      internal static GalleryError Refusal(string error) => new GalleryError { Error = error };
 
-      private static bool TryParseId(string id, out Guid guid) =>
+      internal static bool TryParseId(string id, out Guid guid) =>
          Guid.TryParse(id, out guid) || Guid.TryParseExact(id, "N", out guid);
    }
 }

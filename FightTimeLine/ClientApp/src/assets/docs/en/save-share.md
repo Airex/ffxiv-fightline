@@ -76,6 +76,8 @@ An account can have up to 50 published plans.
 
 A moderator can remove a published plan. Its owner then sees the reason under **Mine** and in **Menu → Publish**; after removing it from their list, they can publish the plan again.
 
+Rotations of the rotation planner are published the same way: see [Rotation planner](#rotation).
+
 ## Notes
 
 A plan has one page of free text, its **notes**: the strategy, what the plan assumes, a link to a raid plan, macros. Click **Notes** in the top bar of the plan or of a table to open them in the side panel. A dot on the button says that the plan has notes; it is blue while they are new to this device or changed since you last read them on it.

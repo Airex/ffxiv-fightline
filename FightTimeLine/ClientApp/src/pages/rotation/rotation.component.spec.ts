@@ -1,4 +1,4 @@
-import { Subject } from "rxjs";
+import { mergeMap, of, Subject, throwError, timer } from "rxjs";
 import { speedForGcd } from "../../core/Rotation/formulas";
 import { loadRotationJob } from "../../core/Rotation/jobs";
 import { POTION, RotationDoc, RotationJob } from "../../core/Rotation/model";
@@ -8,6 +8,8 @@ import * as simulation from "../../core/Rotation/simulate";
 import { simulate } from "../../core/Rotation/simulate";
 import { packRotation, ROTATIONS_KEY } from "../../core/Rotation/storage";
 import { DRK as A, exampleOf } from "../../core/Rotation/testing";
+import type { PublishedRotation } from "../../core/RotationGallery";
+import type { PublishRotationData } from "../../dialogs/publishRotationDialog/publishRotation.model";
 import { CURRENT_KEY, RotationComponent } from "./rotation.component";
 import { clockTenths, dropIndex, gapDrop, toX, VIEW_KEY } from "./rotation.view";
 
@@ -28,7 +30,7 @@ function build() {
   const language = { current: "en", changed };
   const translate = { instant: (key: string, params?: object) => (params ? `${key} ${JSON.stringify(params)}` : key) };
   const notification = { success: jest.fn(), info: jest.fn(), warn: jest.fn(), error: jest.fn() };
-  const dialogs = { openHelp: jest.fn(), openRotationImport: jest.fn(), openRotationImage: jest.fn().mockResolvedValue(undefined), confirm: jest.fn() };
+  const dialogs = { openHelp: jest.fn(), openRotationImport: jest.fn(), openRotationImage: jest.fn().mockResolvedValue(undefined), openPublishRotation: jest.fn().mockResolvedValue(undefined), confirm: jest.fn() };
   const cdr = { markForCheck: jest.fn() };
   const gameService = {
     jobRegistry: {
@@ -36,8 +38,11 @@ function build() {
       getAbilityForJob: (job: string, name: string) => (name === "Chain Stratagem" ? { translation: { en: name, de: "Kettenstrategem" }, icon: "chain.png" } : undefined),
     },
   };
-  const page = new RotationComponent(storage as any, language as any, translate as any, notification as any, dialogs as any, cdr as any, gameService as any);
-  return { page, data, changed, notification, dialogs };
+  const gallery = { get: jest.fn(), seen: jest.fn(() => of(undefined)) };
+  const page = new RotationComponent(
+    storage as any, language as any, translate as any, notification as any, dialogs as any, cdr as any, gameService as any, gallery as any
+  );
+  return { page, data, changed, notification, dialogs, gallery };
 }
 
 const press = (x = 0, y = 0, button = 0) => ({ button, clientX: x, clientY: y, preventDefault: () => undefined } as unknown as PointerEvent);
@@ -759,6 +764,218 @@ describe("RotationComponent", () => {
     page.ngOnDestroy();
   });
 
+  describe("a published rotation", () => {
+    const ID = "c".repeat(32);
+    const published = (change: Partial<PublishedRotation> = {}) =>
+      ({ id: ID, title: "Standard", owner: "Alice", job: "DRK", bookmarked: false, mine: false, ...change }) as PublishedRotation;
+    /** The page opened at the link of a published rotation that the server answers with. */
+    async function openedAt(answer: { rotation?: PublishedRotation; data?: string; error?: unknown } = {}, before?: (data: Record<string, unknown>) => void) {
+      const made = build();
+      before?.(made.data);
+      const doc = { ...exampleOf(job), name: "Standard" };
+      made.gallery.get.mockReturnValue(answer.error
+        ? timer(0).pipe(mergeMap(() => throwError(() => answer.error)))
+        : of({ rotation: answer.rotation || published(), data: answer.data ?? JSON.stringify(doc) }));
+      window.location.hash = "#p=" + ID;
+      await made.page.ngOnInit();
+      return { ...made, doc };
+    }
+
+    beforeEach(() => {
+      localStorage.clear();
+      jest.spyOn(console, "error").mockImplementation(() => undefined);
+    });
+    afterEach(() => jest.restoreAllMocks());
+
+    it("opens as it was published, saved nowhere, with its link left in the address", async () => {
+      const { page, data, gallery, doc } = await openedAt();
+      expect(gallery.get).toHaveBeenCalledWith(ID);
+      expect(page.doc).toEqual(doc);
+      expect(page.published.title).toBe("Standard");
+      expect([page.fromLink, page.id, page.publishedId]).toEqual([true, null, null]);
+      expect(data[ROTATIONS_KEY]).toBeUndefined();
+      expect(window.location.hash).toBe("#p=" + ID);
+      // it is none of the visitor's bookmarks
+      expect(gallery.seen).not.toHaveBeenCalled();
+      page.ngOnDestroy();
+    });
+
+    it("tells the server that a bookmarked one was opened", async () => {
+      const { page, gallery } = await openedAt({ rotation: published({ bookmarked: true }) });
+      expect(gallery.seen).toHaveBeenCalledWith(ID);
+      page.ngOnDestroy();
+    });
+
+    it("takes only what a rotation can hold from what was published", async () => {
+      const { page } = await openedAt({ data: JSON.stringify({ job: "DRK", name: "x".repeat(200), steps: [{ a: "evil" }, { a: A.hardSlash, more: 1 }], settings: 5 }) });
+      expect(page.doc.steps).toEqual([{ a: A.hardSlash }]);
+      expect(page.doc.name).toHaveLength(80);
+      page.ngOnDestroy();
+    });
+
+    it("becomes the user's own when it is kept", async () => {
+      const { page, data } = await openedAt();
+      page.keep();
+      expect([page.published, page.fromLink]).toEqual([null, false]);
+      expect((data[ROTATIONS_KEY] as any).items).toHaveLength(1);
+      // a rotation of their own: not the published one's
+      expect((data[ROTATIONS_KEY] as any).items[0].published).toBeUndefined();
+      expect(window.location.hash).toBe("");
+      page.ngOnDestroy();
+    });
+
+    it("becomes the user's own with the first change", async () => {
+      const { page, data } = await openedAt();
+      jest.useFakeTimers();
+      page.rename({ target: { value: "Mine" } } as unknown as Event);
+      jest.advanceTimersByTime(500);
+      expect(page.published).toBeNull();
+      expect((data[ROTATIONS_KEY] as any).items[0].name).toBe("Mine");
+      expect(window.location.hash).toBe("");
+      page.ngOnDestroy();
+    });
+
+    it("leaves with its link when another rotation is opened", async () => {
+      const { page } = await openedAt();
+      await page.newRotation("WAR");
+      expect([page.published, page.fromLink, window.location.hash]).toEqual([null, false, ""]);
+      page.ngOnDestroy();
+    });
+
+    it("leaves the address alone when the page is left before a change was saved", async () => {
+      const { page, data } = await openedAt();
+      page.rename({ target: { value: "Mine" } } as unknown as Event);
+      // the router has the next page in the address by now
+      window.location.hash = "#next";
+      page.ngOnDestroy();
+      expect((data[ROTATIONS_KEY] as any).items[0].name).toBe("Mine");
+      expect(window.location.hash).toBe("#next");
+    });
+
+    it.each([
+      ["one that is gone", { error: { status: 404 } }, "rotation.published.gone"],
+      ["one of a job the planner does not know", { rotation: published({ job: "XYZ" }) }, "rotation.published.unknown"],
+      ["a text that is no JSON", { data: "{" }, "rotation.published.unknown"],
+      ["a text that is no rotation", { data: "[]" }, "rotation.published.unknown"],
+      ["a server that does not answer", { error: new Error("offline") }, "gallery.failed"],
+    ])("says so of %s, and starts as without a link", async (_what, answer, notice) => {
+      const { page, notification } = await openedAt(answer, twoSaved);
+      expect(notification.warn).toHaveBeenCalledWith(notice);
+      expect([page.published, page.fromLink, page.failed, page.doc.name]).toEqual([null, false, false, "Older"]);
+      expect(window.location.hash).toBe("");
+      page.ngOnDestroy();
+    });
+
+    it("comes after the rotation of a link, and before what the home page asks for", async () => {
+      const doc = { ...exampleOf(job), name: "Shared" };
+      const { page, gallery } = build();
+      window.location.hash = `#r=${packRotation(doc, job)}&p=${ID}`;
+      await page.ngOnInit();
+      expect(page.doc.name).toBe("Shared");
+      expect(page.published).toBeNull();
+      expect(gallery.get).not.toHaveBeenCalled();
+      page.ngOnDestroy();
+
+      const other = build();
+      other.gallery.get.mockReturnValue(of({ rotation: published(), data: JSON.stringify(doc) }));
+      window.location.hash = `#p=${ID}&job=WAR`;
+      await other.page.ngOnInit();
+      expect([other.page.job.job, other.page.published.id]).toEqual(["DRK", ID]);
+      other.page.ngOnDestroy();
+    });
+
+    it("has a bar of its own over the numbers, in place of the note of a link", () => {
+      const template: string = require("fs").readFileSync(require("path").join(__dirname, "rotation.component.html"), "utf8");
+      expect(template).toContain("@if (fromLink && !published)");
+      const toolbar = template.slice(0, template.indexOf("</toolbar>"));
+      expect(toolbar).not.toContain("published-rotation-bar");
+      expect(template.indexOf("<published-rotation-bar")).toBeLessThan(template.indexOf('class="rp-summary"'));
+      expect(template).toContain('routerLink="/rotations"');
+    });
+
+    describe("made with Share → Publish", () => {
+      const dialogData = (dialogs: { openPublishRotation: jest.Mock }) => dialogs.openPublishRotation.mock.calls.at(-1)[0] as PublishRotationData;
+
+      it("saves a rotation that is not saved yet, opens the dialog, and marks it", async () => {
+        const { page, dialogs, data } = await opened();
+        await page.publish();
+        // nothing after the pull yet
+        expect(dialogs.openPublishRotation).not.toHaveBeenCalled();
+
+        page.loadExample();
+        page.shareOpenChange(true);
+        dialogs.openPublishRotation.mockImplementation(async (d: PublishRotationData) => d.mark(ID));
+        await page.publish();
+        expect(page.open.share).toBe(false);
+        expect(dialogs.confirm).not.toHaveBeenCalled();
+        expect(dialogData(dialogs)).toMatchObject({ job: page.job, doc: page.doc, result: page.result, errors: 0, published: null });
+        expect(page.id).not.toBeNull();
+        expect(page.publishedId).toBe(ID);
+        expect((data[ROTATIONS_KEY] as any).items[0].published).toBe(ID);
+
+        // the next time it opens on it, and a change keeps the mark
+        page.rename({ target: { value: "Renamed" } } as unknown as Event);
+        dialogs.openPublishRotation.mockImplementation(async (d: PublishRotationData) => d.mark(null));
+        await page.publish();
+        expect(dialogData(dialogs)).toMatchObject({ published: ID, doc: { name: "Renamed" } });
+        expect(page.publishedId).toBeNull();
+        expect("published" in (data[ROTATIONS_KEY] as any).items[0]).toBe(false);
+        page.ngOnDestroy();
+      });
+
+      it("counts the abilities that cannot be used where they are", async () => {
+        const { page, dialogs } = await opened();
+        page.loadExample();
+        page.onSettings({ fight: 60 });
+        // Scarlet Delirium without Delirium
+        page.barDown(press(), job.byId.get(A.scarlet));
+        release();
+        expect(page.errorCount).toBeGreaterThan(0);
+        await page.publish();
+        expect(dialogData(dialogs).errors).toBe(page.errorCount);
+        page.ngOnDestroy();
+      });
+
+      it("makes a copy of a published rotation without the mark, and neither link nor file has it", async () => {
+        const { page, dialogs } = await opened();
+        page.loadExample();
+        dialogs.openPublishRotation.mockImplementation(async (d: PublishRotationData) => d.mark(ID));
+        await page.publish();
+        expect(JSON.stringify(page.doc)).not.toContain(ID);
+        expect(page.link).not.toContain(ID);
+        page.duplicate();
+        expect(page.publishedId).toBeNull();
+        expect(page.library.items.map((i) => i.published)).toEqual([undefined, ID]);
+        page.ngOnDestroy();
+      });
+
+      it("asks first for a rotation from a private report, once, and apart from its link", async () => {
+        Object.defineProperty(navigator, "clipboard", { value: { writeText: jest.fn().mockResolvedValue(undefined) }, configurable: true });
+        const made = build();
+        made.data[ROTATIONS_KEY] = { version: 1, items: [{ id: "own", name: "", job: "DRK", modified: 1, doc: { ...exampleOf(job), fromPrivateReport: true } }] };
+        const { page, dialogs } = made;
+        await page.ngOnInit();
+        // the user agreed to send the link: not to show it to everyone
+        dialogs.confirm.mockResolvedValue(true);
+        await page.share();
+        expect(dialogs.confirm).toHaveBeenCalledTimes(1);
+
+        dialogs.confirm.mockResolvedValue(false);
+        await page.publish();
+        expect(dialogs.confirm).toHaveBeenLastCalledWith(
+          "rotation.privateReport.publishTitle", "rotation.privateReport.publishText", "rotation.privateReport.publishOk");
+        expect(dialogs.openPublishRotation).not.toHaveBeenCalled();
+
+        dialogs.confirm.mockResolvedValue(true);
+        await page.publish();
+        await page.publish();
+        expect(dialogs.confirm).toHaveBeenCalledTimes(3);
+        expect(dialogs.openPublishRotation).toHaveBeenCalledTimes(2);
+        page.ngOnDestroy();
+      });
+    });
+  });
+
   it("changes settings as steps that can be undone", async () => {
     const { page } = await opened();
     page.loadExample();
@@ -1191,15 +1408,17 @@ describe("RotationComponent", () => {
   describe("Share", () => {
     const html = (): string => require("fs").readFileSync(require("path").join(__dirname, "rotation.component.html"), "utf8");
 
-    it("is a panel of two rows, Copy link and Opener image, behind the same button", () => {
+    it("is a panel of three rows, Copy link, Opener image and Publish, behind the same button", () => {
       const template = html();
       const panel = template.slice(template.indexOf("<ng-template #sharePanel>"), template.indexOf("</ng-template>", template.indexOf("<ng-template #sharePanel>")));
       expect(template).toContain('[nzPopoverContent]="sharePanel"');
-      expect(panel.match(/class="rp-share-row"/g).length).toBe(2);
+      expect(panel.match(/class="rp-share-row"/g).length).toBe(3);
       expect(panel).toContain('(click)="share()"');
       expect(panel).toContain('(click)="openerImage()" [disabled]="!canMakeImage"');
       expect(panel).toContain("rotation.share.copyLink");
       expect(panel).toContain("rotation.share.image");
+      expect(panel).toContain('(click)="publish()" [disabled]="!canMakeImage"');
+      expect(panel).toContain("rotation.share.publish");
     });
 
     it("copies the link and closes the panel; when the clipboard fails, it stays open with the link to copy", async () => {

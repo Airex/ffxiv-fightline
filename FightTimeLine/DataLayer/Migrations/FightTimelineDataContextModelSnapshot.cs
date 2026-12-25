@@ -15,7 +15,7 @@ partial class FightTimelineDataContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261225151542_PublishedPlans";
+    public override string LastMigrationId => "20261225225058_PublishedRotations";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -464,6 +464,152 @@ partial class FightTimelineDataContextModelSnapshot : ModelSnapshot
                 b.HasIndex("Game", "Reference");
 
                 b.ToTable("PublishedPlans");
+            });
+
+        modelBuilder.Entity("FightTimeLine.DataLayer.PublishedRotationEntity", b =>
+            {
+                b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                b.Property<bool>("Buffs")
+                    .HasColumnType("tinyint(1)");
+
+                b.Property<DateTime>("CreateDate")
+                    .HasPrecision(6)
+                    .HasColumnType("datetime(6)");
+
+                b.Property<string>("Data")
+                    .IsRequired()
+                    .HasColumnType("longtext");
+
+                b.Property<string>("Description")
+                    .HasMaxLength(500)
+                    .HasColumnType("varchar(500)");
+
+                b.Property<int>("Gcd")
+                    .HasColumnType("int");
+
+                b.Property<Guid>("Identifier")
+                    .HasColumnType("char(36)");
+
+                b.Property<string>("Job")
+                    .IsRequired()
+                    .HasMaxLength(8)
+                    .HasColumnType("varchar(8)");
+
+                b.Property<int>("Level")
+                    .HasColumnType("int");
+
+                b.Property<int>("Likes")
+                    .IsConcurrencyToken()
+                    .HasColumnType("int");
+
+                b.Property<int>("Loop")
+                    .HasColumnType("int");
+
+                b.Property<DateTime>("ModifiedDate")
+                    .HasPrecision(6)
+                    .HasColumnType("datetime(6)");
+
+                b.Property<int>("Opener")
+                    .HasColumnType("int");
+
+                b.Property<double>("Pps")
+                    .HasColumnType("double");
+
+                b.Property<string>("Preview")
+                    .IsRequired()
+                    .HasColumnType("longtext");
+
+                b.Property<DateTime?>("RemovedDate")
+                    .HasPrecision(6)
+                    .HasColumnType("datetime(6)");
+
+                b.Property<string>("RemovedReason")
+                    .HasMaxLength(500)
+                    .HasColumnType("varchar(500)");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(80)
+                    .HasColumnType("varchar(80)");
+
+                b.Property<string>("UserName")
+                    .IsRequired()
+                    .HasMaxLength(255)
+                    .HasColumnType("varchar(255)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Identifier")
+                    .IsUnique();
+
+                b.HasIndex("Job");
+
+                b.HasIndex("UserName");
+
+                b.ToTable("PublishedRotations");
+            });
+
+        modelBuilder.Entity("FightTimeLine.DataLayer.RotationBookmarkEntity", b =>
+            {
+                b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                b.Property<DateTime>("CreateDate")
+                    .HasPrecision(6)
+                    .HasColumnType("datetime(6)");
+
+                b.Property<Guid>("Rotation")
+                    .HasColumnType("char(36)");
+
+                b.Property<DateTime>("SeenDate")
+                    .HasPrecision(6)
+                    .HasColumnType("datetime(6)");
+
+                b.Property<string>("UserName")
+                    .IsRequired()
+                    .HasMaxLength(255)
+                    .HasColumnType("varchar(255)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("UserName");
+
+                b.HasIndex("Rotation", "UserName")
+                    .IsUnique();
+
+                b.ToTable("RotationBookmarks");
+            });
+
+        modelBuilder.Entity("FightTimeLine.DataLayer.RotationLikeEntity", b =>
+            {
+                b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                b.Property<DateTime>("CreateDate")
+                    .HasPrecision(6)
+                    .HasColumnType("datetime(6)");
+
+                b.Property<Guid>("Rotation")
+                    .HasColumnType("char(36)");
+
+                b.Property<string>("UserName")
+                    .IsRequired()
+                    .HasMaxLength(255)
+                    .HasColumnType("varchar(255)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("UserName");
+
+                b.HasIndex("Rotation", "UserName")
+                    .IsUnique();
+
+                b.ToTable("RotationLikes");
             });
 
         modelBuilder.Entity("FightTimeLine.DataLayer.SessionEntity", b =>

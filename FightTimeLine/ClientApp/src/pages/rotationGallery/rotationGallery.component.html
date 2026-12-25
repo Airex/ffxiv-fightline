@@ -1,0 +1,157 @@
+<toolbar [showHome]="true" helpSection="rotation">
+  <span class="brand">
+    <rotation-mark></rotation-mark>
+    <span class="brand-name">{{ "rotationGallery.title" | translate }}</span>
+  </span>
+  <span right class="links">
+    <a class="link to-planner" routerLink="/rotation" [attr.aria-label]="'home.rotation' | translate" [title]="'home.rotation' | translate">
+      <i nz-icon nzType="thunderbolt" aria-hidden="true"></i><span class="link-name">{{ "home.rotation" | translate }}</span>
+    </a>
+    <a class="link to-plans" routerLink="/gallery" [attr.aria-label]="'gallery.title' | translate" [title]="'gallery.title' | translate">
+      <i nz-icon nzType="global" aria-hidden="true"></i><span class="link-name">{{ "gallery.title" | translate }}</span>
+    </a>
+  </span>
+</toolbar>
+
+<div class="scroll" customScroll>
+  <!-- the stage: dark in both themes, the one loud place of the page -->
+  <section class="stage" [class.folded]="folded" [style.--stage-picture]="picture" [attr.aria-label]="'rotationGallery.title' | translate">
+    <div class="stage-in">
+      <h1 class="headline">{{ "rotationGallery.title" | translate }}</h1>
+
+      <!-- what goes when the stage folds; [inert]: its button is out of reach then -->
+      <div class="fold" [attr.inert]="folded ? '' : null">
+        <div class="fold-in">
+          <p class="lead">{{ "rotationGallery.lead" | translate }}</p>
+          @if (featured; as f) {
+            <div class="feat-line">
+              <h2 class="feat-title">{{ "rotationGallery.mostLiked" | translate: { title: f.title } }}</h2>
+              <span class="feat-by">{{ "rotationGallery.by" | translate: { job: featuredJob(f), owner: f.owner } }}</span>
+              <span class="feat-by">{{ "gallery.likes" | translate: { count: f.likes } }}</span>
+              <a class="feat-open" routerLink="/rotation" [fragment]="'p=' + f.id">{{ "rotationGallery.open" | translate }}</a>
+            </div>
+            @if (f.description) {
+              <p class="feat-description" [title]="f.description">{{ f.description }}</p>
+            }
+            @if (featuredPreview) {
+              <div class="feat">
+                <div class="feat-in">
+                  <div class="feat-rail">
+                    <rotation-rail [preview]="featuredPreview" [gcdSize]="52" [weaveSize]="38" [labels]="true" [playing]="true"></rotation-rail>
+                  </div>
+                </div>
+              </div>
+            }
+          } @else if (featuredWaiting) {
+            <!-- its room, so that the list does not jump when it comes -->
+            <div class="feat-wait" aria-hidden="true"></div>
+          }
+        </div>
+      </div>
+
+      @if (!nothingPublished) {
+        <div class="jobs" role="radiogroup" [attr.aria-label]="'gallery.jobs' | translate" (keydown)="stepRadio($event)">
+          <button type="button" class="job all" role="radio" [class.on]="!query.job" [attr.aria-checked]="!query.job"
+            [attr.tabindex]="query.job ? -1 : 0" (click)="selectJob('')">{{ "rotationGallery.allJobs" | translate }}</button>
+          @for (c of columns; track c.id) {
+            <div class="jobs-group" [class]="c.color">
+              <span class="jobs-name" aria-hidden="true">{{ c.labelKey | translate }}</span>
+              <span class="jobs-row">
+                @for (j of c.jobs; track j.name) {
+                  <button type="button" class="job" role="radio" [class.on]="query.job === j.name" [class.none]="counts && !countOf(j.name)"
+                    [attr.data-job]="j.name" [attr.aria-checked]="query.job === j.name" [attr.tabindex]="query.job === j.name ? 0 : -1"
+                    nz-tooltip [nzTooltipTitle]="counts ? ('rotationGallery.jobCount' | translate: { job: j.fullName, count: countOf(j.name) }) : j.fullName"
+                    [attr.aria-label]="counts ? ('rotationGallery.jobCount' | translate: { job: j.fullName, count: countOf(j.name) }) : j.fullName"
+                    (click)="selectJob(j.name)">
+                    @if (j.icon) {
+                      <img width="30" height="30" alt="" [src]="j.icon" />
+                    } @else {
+                      {{ j.abbr }}
+                    }
+                  </button>
+                }
+              </span>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  </section>
+
+  <main class="page">
+    <div class="controls">
+      <div class="tabs" role="tablist" [attr.aria-label]="'rotationGallery.title' | translate">
+        @for (list of lists; track list.id) {
+          <button type="button" role="tab" class="tab" [class.active]="query.list === list.id" [attr.aria-selected]="query.list === list.id"
+            (click)="selectList(list.id)">{{ list.labelKey | translate }}</button>
+        }
+      </div>
+      <span class="space"></span>
+      <input nz-input class="search" type="search" autocomplete="off" spellcheck="false" [maxlength]="maxSearch"
+        [placeholder]="'gallery.searchPlaceholder' | translate" [attr.aria-label]="'gallery.search' | translate" [ngModel]="search"
+        (ngModelChange)="onSearch($event)" (keydown.enter)="takeSearch()" />
+      <div class="seg sorts" role="radiogroup" [attr.aria-label]="'gallery.sort._' | translate" (keydown)="stepRadio($event)">
+        @for (s of sorts; track s.id) {
+          <button type="button" class="seg-item" role="radio" [class.on]="query.sort === s.id" [attr.aria-checked]="query.sort === s.id"
+            [attr.tabindex]="query.sort === s.id ? 0 : -1" (click)="selectSort(s.id)">{{ s.labelKey | translate }}</button>
+        }
+      </div>
+      <div class="seg views" role="radiogroup" [attr.aria-label]="'rotationGallery.view._' | translate" (keydown)="stepRadio($event)">
+        @for (v of views; track v.id) {
+          <button type="button" class="seg-item" role="radio" [class.on]="view === v.id" [attr.aria-checked]="view === v.id"
+            [attr.tabindex]="view === v.id ? 0 : -1" [attr.data-view]="v.id" nz-tooltip [nzTooltipTitle]="v.labelKey | translate"
+            [attr.aria-label]="v.labelKey | translate" (click)="selectView(v.id)">
+            <i nz-icon [nzType]="v.icon" aria-hidden="true"></i>
+          </button>
+        }
+      </div>
+    </div>
+
+    <section class="results" [attr.aria-label]="'rotationGallery.title' | translate" [attr.aria-busy]="state === 'loading'">
+      <p class="total" role="status">
+        @if (state === "loaded" && total) {
+          {{ "rotationGallery.total" | translate: { count: total } }}
+        }
+      </p>
+
+      @switch (state) {
+        @case ("loading") {
+          <div class="empty"><nz-spin nzSimple></nz-spin></div>
+        }
+        @case ("failed") {
+          <div class="empty">
+            <p class="empty-text">{{ "rotationGallery.loadFailed" | translate }}</p>
+            <button nz-button type="button" class="retry" (click)="load()">{{ "gallery.retry" | translate }}</button>
+          </div>
+        }
+        @case ("signIn") {
+          <div class="empty">
+            <p class="empty-text">
+              {{ (query.list === "mine" ? "rotationGallery.signIn.mine" : "rotationGallery.signIn.bookmarked") | translate }}
+            </p>
+            <button nz-button nzType="primary" type="button" class="sign-in" (click)="signIn()">{{ "home.signIn" | translate }}</button>
+          </div>
+        }
+        @default {
+          @if (!items.length) {
+            <div class="empty"><p class="empty-text">{{ emptyKey | translate: { job: jobName } }}</p></div>
+          }
+          <ul class="list" [class]="view">
+            @for (r of items; track r.id) {
+              <li>
+                <published-rotation [rotation]="r" [view]="view" [busy]="busyId === r.id" [tellUpdated]="query.list === 'bookmarked'"
+                  (like)="like(r)" (bookmark)="bookmark(r)" (unpublish)="unpublish(r)"></published-rotation>
+              </li>
+            }
+          </ul>
+          @if (moreFailed) {
+            <p class="empty-text" role="alert">{{ "rotationGallery.loadFailed" | translate }}</p>
+          }
+          @if (hasMore) {
+            <button nz-button type="button" class="load-more" [nzLoading]="loadingMore" (click)="loadMore()">{{ "gallery.loadMore" | translate }}</button>
+          }
+        }
+      }
+    </section>
+  </main>
+</div>

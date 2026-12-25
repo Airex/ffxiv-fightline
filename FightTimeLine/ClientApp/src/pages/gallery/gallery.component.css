@@ -100,6 +100,17 @@
   display: none;
 }
 
+/* the sibling page, for rotations */
+.to-rotations {
+  border-radius: 6px;
+  color: var(--ink-soft);
+  padding: 2px 4px;
+}
+
+.to-rotations:hover {
+  color: var(--primary);
+}
+
 /* ---- Filters ---- */
 
 .body {
@@ -499,6 +510,7 @@
 }
 
 .tab:focus-visible,
+.to-rotations:focus-visible,
 .fold:focus-visible,
 .seg-item:focus-visible,
 .chip:focus-visible,

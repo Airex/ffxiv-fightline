@@ -19,9 +19,14 @@ const rotation = () =>
 const gallery = () =>
   Promise.all([import("../pages/gallery/gallery.component"), loadPageStyles()]).then(([m]) => m.GalleryComponent);
 
+// the published rotations: a list, which does not load the planner
+const rotationGallery = () =>
+  Promise.all([import("../pages/rotationGallery/rotationGallery.component"), loadPageStyles()]).then(([m]) => m.RotationGalleryComponent);
+
 export const routes: Routes = [
   { path: "rotation", loadComponent: rotation },
   { path: "gallery", loadComponent: gallery },
+  { path: "rotations", loadComponent: rotationGallery },
   { path: "fflogs/:code/:fight", loadComponent: plan, canDeactivate: [leaveNotes] },
   { path: "fflogs/:code", loadComponent: plan, canDeactivate: [leaveNotes] },
   { path: "boss/:boss", loadComponent: plan, canDeactivate: [leaveNotes] },
