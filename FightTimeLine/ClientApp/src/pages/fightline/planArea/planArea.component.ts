@@ -25,10 +25,12 @@ import moment from "moment";
 import {
   BOSS_AREA_SIZE,
   compactOptions,
+  editOptions,
   initialWindowMinutes,
   isCompactScreen,
   partyOrientation,
   pullMarkUse,
+  viewOnlyOptions,
 } from "./planArea.model";
 import { KeyHandlerDirective } from "../../../helpers/keyHandler.directive";
 import { NzSplitterComponent, NzSplitterPanelComponent } from "ng-zorro-antd/splitter";
@@ -126,9 +128,9 @@ export class PlanAreaComponent
   };
   subs: any[] = [];
 
-  /** A plan with no boss attacks says in the boss row how to add one (not on a phone, where the plan is read). */
+  /** A plan with no boss attacks says in the boss row how to add one (not on a phone or on a view-only plan, where it is read). */
   get showEmptyBossHint(): boolean {
-    return !this.compact && !!this.visStorage.holders?.bossAttacks.isEmpty;
+    return !this.compact && !this.reading && !!this.visStorage.holders?.bossAttacks.isEmpty;
   }
 
   visTimeline = "timeLineMain";
@@ -166,6 +168,46 @@ export class PlanAreaComponent
     return this.atTop;
   }
 
+  private bossTimelineReady = false;
+  private reading = false;
+
+  /**
+   * The plan is view-only for the user: nothing on the timelines is dragged or removed. Its rows
+   * can still be arranged. A phone is read already, whatever the plan is.
+   */
+  @Input()
+  set viewOnly(value: boolean) {
+    if (this.compact || !!value === this.reading) {
+      return;
+    }
+    this.reading = !!value;
+    const change = this.reading ? viewOnlyOptions() : editOptions();
+    // timelines created later start with it
+    Object.assign(this.options, change);
+    Object.assign(this.optionsBoss, change);
+    if (this.timelineReady) {
+      this.setItemOptions(this.visTimeline, this.playerContainer, change);
+    }
+    if (this.bossTimelineReady) {
+      this.setItemOptions(this.visTimelineBoss, this.bossContainer, change);
+    }
+  }
+  get viewOnly(): boolean {
+    return this.reading;
+  }
+
+  /**
+   * An item of vis-timeline keeps the `editable` its timeline had when the item was given to it:
+   * the items are given again, or those there already would stay as they were.
+   */
+  private setItemOptions(timeline: string, container: ITimelineContainer, options: Pick<TimelineOptions, "editable">): void {
+    this.visTimelineService.setOptions(timeline, options);
+    const items = container.items.get();
+    if (items.length) {
+      container.items.update(items);
+    }
+  }
+
   options: TimelineOptions = {
     width: "100%",
     height: "100%",
@@ -195,7 +237,7 @@ export class PlanAreaComponent
     groupOrder: (a: any, b: any) => {
       return (a.value || a.sValue) - (b.value || b.sValue);
     },
-    editable: { remove: true, updateTime: true, add: false },
+    ...editOptions(),
     horizontalScroll: true,
     // axis: vis-timeline gives the row next to the time axis (the bottom one) 20px above the axis by
     // default, so that row grew taller once it had a use. Every other row gets vertical / 2.
@@ -313,7 +355,7 @@ export class PlanAreaComponent
     orientation: "none",
     stackSubgroups: true,
     groupOrder: "id",
-    editable: { remove: true, updateTime: true, add: false },
+    ...editOptions(),
     horizontalScroll: true,
     margin: { item: { horizontal: 0, vertical: 5 } },
     onRemove: (item: any, callback: any) => {
@@ -450,6 +492,7 @@ export class PlanAreaComponent
   }
 
   timelineBossInitialized(): void {
+    this.bossTimelineReady = true;
     this.visTimelineService.on(this.visTimelineBoss, "click");
     this.visTimelineService.on(this.visTimelineBoss, "doubleClick");
     this.visTimelineService.on(this.visTimelineBoss, "select");
@@ -710,6 +753,7 @@ export class PlanAreaComponent
     this.visTimelineService.off(this.visTimelineBoss, "rangechange");
 
     this.timelineReady = false;
+    this.bossTimelineReady = false;
     this.visTimelineService.destroy(this.visTimeline);
     this.visTimelineService.destroy(this.visTimelineBoss);
   }

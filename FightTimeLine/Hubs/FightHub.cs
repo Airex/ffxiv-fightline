@@ -27,6 +27,12 @@ namespace FightTimeLine.Hubs
           /// <summary>The id of one command, for clients that load it over HTTP.</summary>
           public const string LegacyCommandEvent = "command";
 
+          /// <summary>
+          /// Who may change a fight has changed. See <see cref="AccessNotice"/>. It names nobody:
+          /// each page asks for its own role again.
+          /// </summary>
+          public const string AccessEvent = "access";
+
           private const string FightKey = "fight";
           private const int MaxNameLength = 64;
 
@@ -173,5 +179,11 @@ namespace FightTimeLine.Hubs
      {
           public string Id { get; set; }
           public string UserId { get; set; }
+     }
+
+     // what the "access" event carries
+     public class AccessNotice
+     {
+          public string Fight { get; set; }
      }
 }

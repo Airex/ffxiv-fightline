@@ -33,9 +33,25 @@ Um dich anzumelden oder ein Konto zu erstellen, klicke oben rechts auf **Anmelde
 
 Ein neuer Plan bekommt beim ersten Speichern einen anderen Link, deshalb ist **Link kopieren** bis dahin ausgegraut. Speichere den Plan zuerst, damit die Leute, denen du den Link schickst, im selben Plan bleiben wie du.
 
-> **Jeder, der den Link hat, kann den Plan öffnen und ändern.** Behalte ihn innerhalb deiner Gruppe. Um eine Version zu teilen, die andere nicht ändern sollen, nutze zuerst **Als Kopie speichern** und teile den Link der Kopie.
+> **Jeder, der den Link hat, kann den Plan öffnen.** Er kann ihn auch ändern, außer der Plan steht auf **Nur Bearbeiter** (siehe unten). Behalte den Link innerhalb deiner Gruppe.
 
-Ein Plan, in den etwas aus einem auf FFLogs **nicht öffentlichen** Bericht (privat oder nicht gelistet) importiert wurde, enthält Daten dieses Berichts, etwa die Charakternamen der Spieler. **Link kopieren** fragt dann nach, bevor der Link kopiert wird, einmal pro Plan, und das Speichern seiner Boss-Angriffe als Vorlage fragt jedes Mal, da jeder eine Vorlage laden kann. Der Link in der Adressleiste ist derselbe: Teile ihn nur mit Personen, die den Bericht sehen dürfen.
+Ein Plan, in den etwas aus einem auf FFLogs **nicht öffentlichen** Bericht (privat oder nicht gelistet) importiert wurde, enthält Daten dieses Berichts, etwa die Charakternamen der Spieler. **Link kopieren** fragt dann nach, bevor der Link kopiert wird, einmal pro Plan; unter **Teilen** fragen **Neuer Einladungslink** und das Hinzufügen eines Bearbeiters über den Kontonamen genauso. Das Speichern seiner Boss-Angriffe als Vorlage fragt jedes Mal, da jeder eine Vorlage laden kann. Der Link in der Adressleiste ist derselbe: Teile ihn nur mit Personen, die den Bericht sehen dürfen.
+
+## Wer einen Plan ändern kann
+
+**Menü → Teilen** legt fest, wer einen gespeicherten Plan ändern kann. Sein Besitzer, also wer ihn gespeichert hat, wählt:
+
+- **Alle mit dem Link**: Alle, die den Plan öffnen, können ihn ändern. So beginnt jeder Plan.
+- **Nur Bearbeiter**: du und die Bearbeiter, die du bestimmst. Alle anderen können den Plan **nur ansehen**.
+
+Es gibt zwei Wege, jemanden zum Bearbeiter zu machen. Dafür ist ein Konto nötig, und ein Plan hat höchstens 30 Bearbeiter.
+
+- **Über den Kontonamen**: Gib den Namen unter **Über den Kontonamen hinzufügen** ein und klicke auf **Hinzufügen**.
+- **Über einen Einladungslink**: **Neuer Einladungslink** erstellt einen Link und kopiert ihn. Wer ihn angemeldet öffnet, wird Bearbeiter. Er funktioniert 24 Stunden lang, für beliebig viele Personen, und lässt sich nur beim Erstellen kopieren. Ein Plan hat höchstens 5 Einladungslinks gleichzeitig; **Widerrufen** beendet einen vorzeitig. Wer durch ihn Bearbeiter wurde, bleibt es.
+
+**Wer den Plan nur ansehen kann**, verfolgt ihn live wie alle anderen. In der oberen Leiste steht **Nur ansehen**, und die Bedienelemente, die den Plan ändern, fehlen. **Filter**, **Ansicht**, Tabellen, Bilder und Vergleiche funktionieren wie immer. Um den Plan für sich zu ändern, dient **Menü → Speichern**: Es behält eine eigene Kopie.
+
+**Ein Bearbeiter** ändert den Plan wie sein Besitzer. Der Plan steht mit dem Namen des Besitzers unter seinen gespeicherten Plänen, auf der Startseite und in **Plan öffnen**. Nur der Besitzer speichert ihn unter seinem Namen und behält Versionen: Bei einem Bearbeiter erstellt **Speichern** eine Kopie. Um kein Bearbeiter mehr zu sein, klicke auf **Verlassen** in **Menü → Teilen** oder neben dem Plan in **Plan öffnen**.
 
 ## Live zusammenarbeiten
 

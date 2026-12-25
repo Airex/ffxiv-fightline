@@ -84,6 +84,7 @@ function setUp() {
     fightId: () => fightId,
     setFightId: jest.fn((id: string) => (fightId = id)),
     replaceUrl: jest.fn(),
+    loaded: jest.fn(),
     showPlan: jest.fn(),
     refreshPlan: jest.fn(),
     pickFFLogsFight: jest.fn(),
@@ -132,6 +133,22 @@ describe("PlanLoading", () => {
     expect(plan.host.refreshPlan).toHaveBeenCalled();
     expect(plan.host.recent.register).not.toHaveBeenCalled();
     expect(plan.host.showPlan).not.toHaveBeenCalled();
+    expect(plan.host.loaded).not.toHaveBeenCalled();
+  });
+
+  // building the plan runs commands, which a view-only plan refuses
+  it("tells the page of the saved fight once it is built, and before it is shown", () => {
+    const plan = setUp();
+    const fight = { id: "F1", data: JSON.stringify({ seq: 1 }), canEdit: false };
+    plan.host.fightService.getFight.mockReturnValue(of(fight));
+    plan.controller.loader.loadFight.mockImplementation(() => plan.calls.push("built"));
+    plan.host.loaded.mockImplementation(() => plan.calls.push("loaded"));
+    plan.host.showPlan.mockImplementation(() => plan.calls.push("shown"));
+
+    plan.loading.loadFight("F1");
+
+    expect(plan.host.loaded).toHaveBeenCalledWith(fight);
+    expect(plan.calls).toEqual(["follow", "built", "loaded", "shown", "close"]);
   });
 
   it("names the jobs of the loaded plan this version does not know", () => {

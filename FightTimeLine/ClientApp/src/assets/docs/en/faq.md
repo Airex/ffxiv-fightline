@@ -10,7 +10,7 @@ No. Every change is stored as you make it. Open the plan's link again, or find i
 
 ### Someone changed my plan.
 
-Anyone with a plan's link can change it, and **Undo** takes back only your own changes, not theirs. To keep a version safe, open **Menu → Save** and use **Save as copy** to make a copy. Then share the copy's link only with people you trust. See [Saving, sharing and co-op](#save-share).
+Anyone with a plan's link can change it, unless its owner sets it to **Only editors** under **Menu → Share**: then only the owner and the editors they name can. **Undo** takes back only your own changes, not those of others. To have something to go back to, keep the plan under a name in **Menu → Versions**. **Save as copy** in **Menu → Save** still makes a copy of your own. See [Saving, sharing and co-op](#save-share).
 
 ### I cannot place an ability where I want.
 

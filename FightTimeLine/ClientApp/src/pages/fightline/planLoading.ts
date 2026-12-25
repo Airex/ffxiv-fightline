@@ -86,6 +86,8 @@ export interface PlanLoadingHost {
   setFightId(id: string): void;
   /** Shows this path in the address bar, without going there. */
   replaceUrl(path: string): void;
+  /** The saved fight is on the page, not shown yet: the page learns whether the user can change it. */
+  loaded(fight: M.IFight): void;
   /** Draws the plan, its window ending at `end`. */
   showPlan(end: Date | null): void;
   /** Draws the plan as it is, as after a load that failed. */
@@ -206,6 +208,8 @@ export class PlanLoading {
                 ref.close();
                 return;
               }
+              // before the plan is shown, and after it is built: that runs commands a view-only plan refuses
+              host.loaded(fight);
               const entry = {
                 id: fight.id,
                 name: fight.name,

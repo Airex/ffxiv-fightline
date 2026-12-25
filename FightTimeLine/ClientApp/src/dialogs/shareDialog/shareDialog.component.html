@@ -1,0 +1,149 @@
+<div class="share">
+  <header class="hero">
+    <span class="hero-icon"><i nz-icon nzType="team" aria-hidden="true"></i></span>
+    <div class="hero-text">
+      <h3 class="hero-title">{{ "dialog.share.title" | translate }}</h3>
+      <p class="hero-sub">{{ data.planName }}</p>
+    </div>
+  </header>
+
+  <div class="field">
+    <label class="label" for="share-link">{{ "dialog.share.link" | translate }}</label>
+    <div class="line-up">
+      <input nz-input id="share-link" readonly [value]="link" #linkInput (focus)="linkInput.select()" />
+      <button nz-button type="button" [disabled]="!link" (click)="data.copyLink()">
+        <i nz-icon nzType="link" aria-hidden="true"></i>
+        <span>{{ "dialog.share.copyLink" | translate }}</span>
+      </button>
+    </div>
+    @if (!link) {
+      <p class="note">{{ "dialog.share.linkUnsaved" | translate }}</p>
+    }
+  </div>
+
+  @if (loading) {
+    <p class="empty">{{ "system.loading" | translate }}</p>
+  } @else if (loadFailed) {
+    <p class="empty">
+      {{ "dialog.share.loadFailed" | translate }}
+      <button nz-button nzType="link" type="button" (click)="load()">{{ "dialog.share.retry" | translate }}</button>
+    </p>
+  } @else if (sections.lineKey) {
+    <p class="who-line">{{ sections.lineKey | translate: { owner: access?.owner } }}</p>
+  } @else {
+    <section class="field" role="group" aria-labelledby="share-who">
+      <h4 class="label" id="share-who">{{ "dialog.share.who" | translate }}</h4>
+      <nz-radio-group class="choices" aria-labelledby="share-who" [ngModel]="editorsOnly" (ngModelChange)="switchTo($event)"
+        [nzDisabled]="sections.choice !== 'switch' || !!busy">
+        <label nz-radio class="choice" [nzValue]="false">
+          <span class="choice-name">{{ "dialog.share.anyone" | translate }}</span>
+          <span class="choice-hint">{{ "dialog.share.anyoneHint" | translate }}</span>
+        </label>
+        <label nz-radio class="choice" [nzValue]="true">
+          <span class="choice-name">{{ "dialog.share.editorsOnly" | translate }}</span>
+          <span class="choice-hint">{{ "dialog.share.editorsOnlyHint" | translate }}</span>
+        </label>
+      </nz-radio-group>
+      @if (failure?.part === "choice") {
+        <nz-alert nzType="error" nzShowIcon role="alert" [nzMessage]="failure.key | translate"></nz-alert>
+      }
+    </section>
+
+    <section class="field" aria-labelledby="share-editors">
+      <h4 class="label" id="share-editors">{{ "dialog.share.editors" | translate }}</h4>
+      @if (sections.editors === "manage" && !access.editorsOnly) {
+        <p class="note">{{ "dialog.share.editorsLater" | translate }}</p>
+      }
+      <div class="list" customScroll>
+        <ul>
+          <li class="row">
+            <span class="name" [title]="access.owner">{{ access.owner }}</span>
+            <span class="tag">{{ "dialog.share.owner" | translate }}</span>
+          </li>
+          @for (e of editors; track e.userName) {
+            <li class="row">
+              <span class="name" [title]="e.userName">{{ e.userName }}</span>
+              @if (sections.editors === "manage") {
+                <button nz-button nzSize="small" nzType="text" nzDanger type="button" [disabled]="!!busy" (click)="removeEditor(e)"
+                  [attr.aria-label]="'dialog.share.removeEditor' | translate: { name: e.userName }"
+                  [nz-tooltip]="'dialog.share.removeEditor' | translate: { name: e.userName }">
+                  <i nz-icon nzType="delete" aria-hidden="true"></i>
+                </button>
+              }
+            </li>
+          }
+        </ul>
+      </div>
+      @if (sections.editors === "manage") {
+        <label class="label" for="share-name">{{ "dialog.share.addEditor" | translate }}</label>
+        <div class="line-up">
+          <input nz-input id="share-name" autocomplete="off" spellcheck="false" [disabled]="busy === 'editors'"
+            [placeholder]="'dialog.share.addPlaceholder' | translate" [(ngModel)]="name" (keydown.enter)="onEnter($event)"
+            [nzStatus]="failure?.part === 'editors' ? 'error' : ''" aria-describedby="share-name-note" />
+          <button nz-button type="button" [disabled]="!name.trim() || !!busy" [nzLoading]="busy === 'editors'" (click)="addEditor()">
+            {{ "dialog.share.add" | translate }}
+          </button>
+        </div>
+        <p class="note" id="share-name-note" aria-live="polite">
+          @if (failure?.part === "editors") {
+            <span class="error">{{ failure.key | translate }}</span>
+          } @else {
+            {{ "dialog.share.addHint" | translate }}
+          }
+        </p>
+      }
+    </section>
+
+    @if (sections.invites) {
+      <section class="field" aria-labelledby="share-invites">
+        <div class="head">
+          <h4 class="label" id="share-invites">{{ "dialog.share.invites" | translate }}</h4>
+          <button nz-button nzSize="small" type="button" [disabled]="!!busy" [nzLoading]="busy === 'invites'" (click)="newInvite()">
+            <i nz-icon nzType="plus" aria-hidden="true"></i>
+            <span>{{ "dialog.share.newInvite" | translate }}</span>
+          </button>
+        </div>
+        @if (invites.length) {
+          <div class="list" customScroll>
+            <ul>
+              @for (i of invites; track i.id) {
+                <li class="row">
+                  <span class="name plain">{{ "dialog.share.inviteMade" | translate: { date: (i.createDate | date: "medium") } }}</span>
+                  <span class="tag">{{ "dialog.share.inviteEnds" | translate: { hours: hoursLeft(i) } }}</span>
+                  <button nz-button nzSize="small" type="button" [disabled]="!!busy" (click)="revoke(i)">
+                    {{ "dialog.share.revoke" | translate }}
+                  </button>
+                </li>
+              }
+            </ul>
+          </div>
+        }
+        @if (inviteToCopy) {
+          <input nz-input readonly [value]="inviteToCopy" #inviteInput (focus)="inviteInput.select()"
+            [attr.aria-label]="'dialog.share.invites' | translate" />
+        }
+        <p class="note" aria-live="polite">
+          @if (failure?.part === "invites") {
+            <span class="error">{{ failure.key | translate }}</span>
+          } @else if (inviteCopied) {
+            {{ "dialog.share.inviteCopied" | translate }}
+          } @else if (inviteToCopy) {
+            {{ "dialog.share.inviteCopyFailed" | translate }}
+          }
+          {{ "dialog.share.inviteOnce" | translate }}
+        </p>
+      </section>
+    }
+
+    @if (failure?.part === "leave") {
+      <nz-alert nzType="error" nzShowIcon role="alert" [nzMessage]="failure.key | translate"></nz-alert>
+    }
+  }
+
+  <div *nzModalFooter class="footer">
+    @if (sections.leave) {
+      <button nz-button nzDanger type="button" class="leave" [disabled]="!!busy" (click)="leave()">{{ "dialog.share.leave" | translate }}</button>
+    }
+    <button nz-button type="button" [disabled]="!!busy" (click)="close()">{{ "dialog.share.close" | translate }}</button>
+  </div>
+</div>

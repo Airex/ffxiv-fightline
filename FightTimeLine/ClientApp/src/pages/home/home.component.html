@@ -170,6 +170,10 @@
                               [title]="(fight.dateModified || fight.dateCreated) | date: 'medium'">
                               {{ ago(fight.dateModified || fight.dateCreated) }}
                             </time>
+                            <!-- someone else's plan, the user is one of its editors -->
+                            @if (fight.owner) {
+                              <span class="meta-item" [title]="fight.owner">{{ "home.savedOwner" | translate: { owner: fight.owner } }}</span>
+                            }
                           </span>
                         </span>
                       </a>

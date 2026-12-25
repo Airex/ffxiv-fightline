@@ -47,6 +47,16 @@ namespace FightTimeLine.Tests
                return fixture;
           }
 
+          private static PlanEditorEntity Editor(Guid plan, string name) =>
+               new PlanEditorEntity { Fight = plan, UserName = name, AddedDate = DateTimeOffset.UtcNow };
+
+          private static PlanInviteEntity Invite(Guid plan, string hash) =>
+               new PlanInviteEntity
+               {
+                    Identifier = Guid.NewGuid(), Fight = plan, TokenHash = hash, CreateDate = DateTimeOffset.UtcNow,
+                    ExpireDate = DateTimeOffset.UtcNow.AddHours(1)
+               };
+
           private static AttackCatalogEntity Catalog(string name, string owner, bool isPrivate)
           {
                return new AttackCatalogEntity
@@ -101,6 +111,27 @@ namespace FightTimeLine.Tests
                Assert.DoesNotContain(context.Sessions, it => it.UserName == "Alice");
                // the versions of her plan go with it
                Assert.Equal(new[] { "bob's version" }, context.PlanVersions.Select(it => it.Name).ToArray());
+          }
+
+          [Fact]
+          public async Task The_editors_and_invites_of_its_plans_go_and_its_own_rights_in_the_plans_of_others()
+          {
+               var fixture = await TwoUsersAsync();
+               using (var context = fixture.NewContext())
+               {
+                    context.PlanEditors.AddRange(Editor(AlicePlan, "Bob"), Editor(AlicePlan, "Carol"),
+                         Editor(BobPlan, "Alice"), Editor(BobPlan, "Carol"));
+                    context.PlanInvites.AddRange(Invite(AlicePlan, "alice's"), Invite(BobPlan, "bob's"));
+                    await context.SaveChangesAsync();
+               }
+
+               await SignedIn(fixture, "Alice").DeleteAccount(new DeleteAccountModel { Confirm = "Alice" });
+
+               using var after = fixture.NewContext();
+               var editor = Assert.Single(after.PlanEditors.ToArray());
+               Assert.Equal(BobPlan, editor.Fight);
+               Assert.Equal("Carol", editor.UserName);
+               Assert.Equal(new[] { "bob's" }, after.PlanInvites.Select(it => it.TokenHash).ToArray());
           }
 
           [Fact]

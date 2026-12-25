@@ -1,5 +1,6 @@
 import type { GearSource } from "./GearSet";
 import type { HitPattern } from "./HitPattern";
+import type { PlanRole } from "./PlanAccess";
 import * as FFLogs from "./FFLogs";
 import * as FFLogsCollectors from "./FflogsCollectors/FFLogsCollectors";
 import { Holders } from "./Holders";
@@ -134,6 +135,13 @@ export interface IFight {
   level?: number;
   /** For a new fight: its commands all get an id above this one. */
   seq?: number;
+  /** The plan is set to Only editors (see core/PlanAccess). */
+  editorsOnly?: boolean;
+  /** Whether the user can change the plan. Absent for a new plan and from an older server: they can. */
+  canEdit?: boolean;
+  role?: PlanRole;
+  /** In the list of saved plans, for a plan the user is an editor of: whose it is. */
+  owner?: string | null;
 }
 
 export interface ICommandEntry {
@@ -141,6 +149,11 @@ export interface ICommandEntry {
   fight: string;
   data: string;
   timeStamp?: Date;
+}
+
+/** The "access" hub event: who can change the fight was changed. */
+export interface IHubAccess {
+  fight: string;
 }
 
 /** The "command" hub event of clients that send each command on its own. */

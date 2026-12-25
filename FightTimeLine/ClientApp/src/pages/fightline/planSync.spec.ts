@@ -33,6 +33,7 @@ function setUp(options: { displayName?: string; username?: string; fightId?: str
     fightId: () => ("fightId" in options ? options.fightId : "f1"),
     controller: () => controller as any,
     changed: jest.fn(),
+    accessChanged: jest.fn(),
     ping: jest.fn(),
     reloadPage: jest.fn(),
   } satisfies PlanSyncHost;
@@ -71,6 +72,15 @@ describe("PlanSync", () => {
     expect(host.changed).toHaveBeenCalled();
     expect(host.ping).toHaveBeenCalledWith("someone");
     expect(host.notification.showUserConnected).toHaveBeenCalledWith("u");
+  });
+
+  it("tells the page when who can change the plan was changed", () => {
+    const { planSync, host, handlers } = setUp();
+    planSync.follow();
+
+    handlers().accessChanged();
+
+    expect(host.accessChanged).toHaveBeenCalledTimes(1);
   });
 
   it("describes the plan in its recent entry once a change is stored", () => {

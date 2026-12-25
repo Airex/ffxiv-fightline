@@ -38,6 +38,23 @@ export function boxPoint(event: { event?: { clientX?: number; clientY?: number }
     : undefined;
 }
 
+/** What changes the plan. The rest shows something, or arranges rows, which is each viewer's own. */
+const CHANGING_ACTIONS: ReadonlySet<ActionName> = new Set<ActionName>([
+  "doubleClickEmpty", "doubleClickItem", "timeChanged", "delete", "move", "keyMove", "hpBarClick",
+]);
+
+/**
+ * On a view-only plan: takes the actions that would change it, so that neither a tool nor the
+ * page gets them. False for the others, which go on as on any plan.
+ */
+export function takenOnViewOnly(action: Action): boolean {
+  if (action.name === "canMove") {
+    action.payload.handler(false);
+    return true;
+  }
+  return CHANGING_ACTIONS.has(action.name);
+}
+
 /**
  * What the timeline page does with what the user does on the timeline: one handler per action,
  * mostly passed on to the plan's controller.

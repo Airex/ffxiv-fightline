@@ -1,0 +1,179 @@
+/* Neutral greys with transparency, as in the other dialogs, so the dialog reads in the light and the dark theme. */
+
+.share {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.hero {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+}
+
+.hero-icon {
+  align-items: center;
+  background: rgba(128, 128, 128, 0.1);
+  border-radius: 8px;
+  display: inline-flex;
+  flex: none;
+  font-size: 18px;
+  height: 40px;
+  justify-content: center;
+  width: 40px;
+}
+
+.hero-text {
+  min-width: 0;
+}
+
+.hero-title {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.hero-sub {
+  font-size: 12px;
+  margin: 2px 0 0;
+  opacity: 0.65;
+  overflow-wrap: anywhere;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.label {
+  font-size: 12px;
+  font-weight: 600;
+  margin: 0;
+  opacity: 0.8;
+}
+
+.line-up {
+  display: flex;
+  gap: 8px;
+}
+
+.line-up input {
+  min-width: 0;
+}
+
+.head {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+}
+
+.note {
+  font-size: 12px;
+  margin: 0;
+}
+
+.note:not(:has(.error)) {
+  opacity: 0.65;
+}
+
+.error {
+  color: #ff4d4f;
+}
+
+.empty {
+  margin: 0;
+  opacity: 0.65;
+  padding: 16px;
+  text-align: center;
+}
+
+.who-line {
+  margin: 0;
+}
+
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.choice {
+  align-items: flex-start;
+  display: flex;
+  margin: 0;
+  white-space: normal;
+}
+
+.choice-name {
+  display: block;
+  font-weight: 500;
+}
+
+.choice-hint {
+  display: block;
+  font-size: 12px;
+  opacity: 0.65;
+}
+
+.list {
+  border: 1px solid rgba(128, 128, 128, 0.2);
+  border-radius: 8px;
+  max-height: min(200px, 26vh);
+  overflow-y: auto;
+}
+
+.list ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.row {
+  align-items: center;
+  display: flex;
+  gap: 10px;
+  min-height: 36px;
+  padding: 4px 10px;
+}
+
+.row + .row {
+  border-top: 1px solid rgba(128, 128, 128, 0.15);
+}
+
+.name {
+  flex: 1;
+  font-weight: 500;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name.plain {
+  font-weight: 400;
+}
+
+.tag {
+  flex: none;
+  font-size: 12px;
+  opacity: 0.65;
+}
+
+.footer {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.leave {
+  margin-right: auto;
+}
+
+/* the footer gives every button a left margin of its own */
+.footer .ant-btn + .ant-btn {
+  margin-left: 0;
+}

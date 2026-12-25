@@ -396,6 +396,26 @@ describe("FightSyncService", () => {
     });
   });
 
+  it("tells the page that who can change the fight was changed, for the fight that is open only", () => {
+    const first = jest.fn();
+    const second = jest.fn();
+    service.open("f1", "Ann", { ...handlers(), accessChanged: first });
+    const left = hub.handlers;
+    service.open("f2", "Ann", { ...handlers(), accessChanged: second });
+
+    left.onAccess({ fight: "f1" });
+    expect(first).not.toHaveBeenCalled();
+    expect(second).not.toHaveBeenCalled();
+
+    hub.handlers.onAccess({ fight: "f2" });
+    expect(second).toHaveBeenCalledTimes(1);
+
+    const last = hub.handlers;
+    service.close();
+    last.onAccess({ fight: "f2" });
+    expect(second).toHaveBeenCalledTimes(1);
+  });
+
   it("lets the page load the fight again by itself a few times only", () => {
     expect([service.mayReload(), service.mayReload(), service.mayReload()]).toEqual([true, true, true]);
     expect(service.mayReload()).toBe(false);

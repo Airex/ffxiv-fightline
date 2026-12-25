@@ -4,7 +4,7 @@ import { DamageType, IBossAbility } from "../../core/Models";
 import { PresenterManager } from "../../core/PresentationManager";
 import { Utils } from "../../core/Utils";
 import { LocalStorageService } from "../../services";
-import { boxPoint, PlanAreaActions, PlanAreaActionsHost } from "./planAreaActions";
+import { boxPoint, PlanAreaActions, PlanAreaActionsHost, takenOnViewOnly } from "./planAreaActions";
 
 function setUp() {
   localStorage.setItem("lang", "en");
@@ -173,5 +173,27 @@ describe("PlanAreaActions", () => {
     });
 
     expect(handler).toHaveBeenCalledWith("00:15");
+  });
+});
+
+describe("what the user does on a view-only plan", () => {
+  it("is taken when it would change the plan", () => {
+    for (const name of ["doubleClickEmpty", "doubleClickItem", "timeChanged", "delete", "move", "keyMove", "hpBarClick"] as const) {
+      expect(takenOnViewOnly({ name, source: "boss", payload: {} }), name).toBe(true);
+    }
+  });
+
+  it("is answered no when an item asks to be moved", () => {
+    const handler = jest.fn();
+    expect(takenOnViewOnly({ name: "canMove", source: "player", payload: { item: {}, handler } })).toBe(true);
+    expect(handler).toHaveBeenCalledWith(false);
+  });
+
+  it("goes on when it only shows something or arranges rows", () => {
+    for (const name of [
+      "selected", "clickGroup", "clickEmpty", "doubleClickGroup", "groupOrderSwap", "visibleFrameTemplate", "itemTooltip", "pullMarkClick",
+    ] as const) {
+      expect(takenOnViewOnly({ name, source: "player", payload: {} }), name).toBe(false);
+    }
   });
 });

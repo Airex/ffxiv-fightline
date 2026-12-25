@@ -3,12 +3,14 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Linq;
 using System.Security.Claims;
 using System.Threading.Tasks;
+using FightTimeLine.Auth;
 using FightTimeLine.Controllers;
 using FightTimeLine.DataLayer;
 using FightTimeLine.DataModels;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging.Abstractions;
+using Newtonsoft.Json;
 using Xunit;
 
 namespace FightTimeLine.Tests
@@ -25,7 +27,7 @@ namespace FightTimeLine.Tests
                }
 
                var context = fixture.NewContext();
-               return new DataController(context, fixture.NewLog(context), NullLogger<DataController>.Instance)
+               return new DataController(context, fixture.NewLog(context), new PlanAccess(context), NullLogger<DataController>.Instance)
                {
                     ControllerContext = new ControllerContext { HttpContext = httpContext }
                };
@@ -116,6 +118,129 @@ namespace FightTimeLine.Tests
 
                Assert.IsType<JsonResult>(result);
                Assert.Equal("changed", Stored(fixture).Data);
+          }
+
+          // ---------------------------------------------------------------- who may change it
+
+          private static async Task<Guid> AddSharedAsync(LogFixture fixture, string name, bool? isDraft = false,
+               bool? editorsOnly = true, string owner = "Alice", string game = "ffxiv", string editor = "Bob")
+          {
+               var fight = Guid.NewGuid();
+               using var context = fixture.NewContext();
+               context.Fights.Add(new FightEntity
+               {
+                    Identifier = fight, Name = name, UserName = owner, Data = "{}", Game = game, IsDraft = isDraft,
+                    EditorsOnly = editorsOnly, CreateDate = DateTimeOffset.UtcNow, ModifiedDate = DateTimeOffset.UtcNow
+               });
+               context.PlanEditors.Add(new PlanEditorEntity { Fight = fight, UserName = editor, AddedDate = DateTimeOffset.UtcNow });
+               context.PlanInvites.Add(new PlanInviteEntity
+               {
+                    Identifier = Guid.NewGuid(), Fight = fight, TokenHash = fight.ToString("N"),
+                    CreateDate = DateTimeOffset.UtcNow, ExpireDate = DateTimeOffset.UtcNow.AddHours(1)
+               });
+               await context.SaveChangesAsync();
+               return fight;
+          }
+
+          [Theory]
+          [InlineData("Alice", "owner", true)]
+          [InlineData("Bob", "editor", true)]
+          [InlineData("Carol", "none", false)]
+          [InlineData(null, "none", false)]
+          public async Task An_opened_fight_tells_the_caller_what_they_may_do(string signedInAs, string role, bool canEdit)
+          {
+               var fixture = new LogFixture();
+               var fight = await AddSharedAsync(fixture, "plan");
+
+               var result = await Controller(fixture, signedInAs).Fight(fight.ToString("N"));
+
+               var data = Assert.IsType<FightData>(Assert.IsType<JsonResult>(result).Value);
+               Assert.Equal("{}", data.Data);
+               Assert.True(data.EditorsOnly);
+               Assert.Equal(role, data.Role);
+               Assert.Equal(canEdit, data.CanEdit);
+          }
+
+          [Fact]
+          public async Task A_fight_never_set_to_Only_editors_is_changed_by_anyone()
+          {
+               var fixture = new LogFixture();
+               var fight = await AddFightAsync(fixture, "Alice", isDraft: false);
+
+               var result = await Controller(fixture, null).Fight(fight.ToString("N"));
+
+               var data = Assert.IsType<FightData>(Assert.IsType<JsonResult>(result).Value);
+               Assert.False(data.EditorsOnly);
+               Assert.True(data.CanEdit);
+               Assert.Equal("none", data.Role);
+          }
+
+          [Fact]
+          public async Task A_new_or_saved_fight_is_answered_without_who_may_change_it()
+          {
+               var fixture = new LogFixture();
+
+               var made = Assert.IsType<JsonResult>(await Controller(fixture, "Alice").NewFight("ffxiv"));
+               var saved = Assert.IsType<JsonResult>(await Controller(fixture, "Alice")
+                    .SaveFight(new FightData { Name = "plan", Data = "{}", Game = "ffxiv" }));
+
+               foreach (var json in new[] { JsonConvert.SerializeObject(made.Value), JsonConvert.SerializeObject(saved.Value) })
+               {
+                    Assert.DoesNotContain("editorsOnly", json);
+                    Assert.DoesNotContain("canEdit", json);
+                    Assert.DoesNotContain("role", json);
+               }
+          }
+
+          [Fact]
+          public async Task The_list_has_the_saved_plans_of_others_the_user_is_an_editor_of()
+          {
+               var fixture = new LogFixture();
+               var own = await AddFightAsync(fixture, "Bob", isDraft: false);
+               var shared = await AddSharedAsync(fixture, "shared");
+               // being an editor counts while anyone may change the plan, too; a legacy plan counts as saved
+               var open = await AddSharedAsync(fixture, "open", isDraft: null, editorsOnly: null, game: "ffxiv:savage");
+               await AddSharedAsync(fixture, "draft", isDraft: true);
+               await AddSharedAsync(fixture, "of another game", game: "other");
+               await AddSharedAsync(fixture, "shared with Carol", editor: "Carol");
+
+               var result = Assert.IsType<JsonResult>(await Controller(fixture, "Bob").Fights("ffxiv"));
+
+               var listed = (FightSearchResult[])result.Value;
+               Assert.Equal(new[] { own, shared, open }.Select(it => it.ToString("N")).OrderBy(it => it),
+                    listed.Select(it => it.Id).OrderBy(it => it));
+               Assert.Null(listed.Single(it => it.Id == own.ToString("N")).Owner);
+               var row = listed.Single(it => it.Id == shared.ToString("N"));
+               Assert.Equal("Alice", row.Owner);
+               Assert.Equal("shared", row.Name);
+               Assert.False(row.IsDraft);
+               Assert.NotNull(row.DateModified);
+               Assert.NotNull(row.DateCreated);
+          }
+
+          [Fact]
+          public async Task Removing_a_fight_removes_its_editors_and_invites_and_no_others()
+          {
+               var fixture = new LogFixture();
+               var fight = await AddSharedAsync(fixture, "removed");
+               var kept = await AddSharedAsync(fixture, "kept");
+               using (var context = fixture.NewContext())
+               {
+                    context.Users.AddRange(new UserEntity { Name = "Alice" }, new UserEntity { Name = "Bob" });
+                    await context.SaveChangesAsync();
+               }
+
+               // an editor does not remove the plan, nor its editors
+               await Controller(fixture, "Bob").RemoveFights(new[] { fight.ToString("N") });
+               using (var context = fixture.NewContext())
+                    Assert.Equal(2, context.PlanEditors.Count());
+               var result = await Controller(fixture, "Alice").RemoveFights(new[] { fight.ToString("N") });
+
+               Assert.IsType<OkResult>(result);
+               using var after = fixture.NewContext();
+               Assert.Equal(kept, after.Fights.Single().Identifier);
+               Assert.Equal(kept, after.PlanEditors.Single().Fight);
+               Assert.Equal(kept, after.PlanInvites.Single().Fight);
           }
      }
 }

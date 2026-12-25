@@ -3,6 +3,7 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Linq;
 using System.Security.Claims;
 using System.Threading.Tasks;
+using FightTimeLine.Auth;
 using FightTimeLine.Controllers;
 using FightTimeLine.DataLayer;
 using FightTimeLine.DataModels;
@@ -25,7 +26,7 @@ namespace FightTimeLine.Tests
                }
 
                var context = fixture.NewContext();
-               return new DataController(context, fixture.NewLog(context), NullLogger<DataController>.Instance)
+               return new DataController(context, fixture.NewLog(context), new PlanAccess(context), NullLogger<DataController>.Instance)
                {
                     ControllerContext = new ControllerContext { HttpContext = httpContext }
                };

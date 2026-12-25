@@ -3,6 +3,7 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Linq;
 using System.Security.Claims;
 using System.Threading.Tasks;
+using FightTimeLine.Auth;
 using FightTimeLine.Controllers;
 using FightTimeLine.DataLayer;
 using FightTimeLine.DataModels;
@@ -399,7 +400,7 @@ namespace FightTimeLine.Tests
                await CreateAsync(fixture, kept, Version("c"));
 
                var context2 = fixture.NewContext();
-               var data = new DataController(context2, fixture.NewLog(context2), NullLogger<DataController>.Instance)
+               var data = new DataController(context2, fixture.NewLog(context2), new PlanAccess(context2), NullLogger<DataController>.Instance)
                {
                     ControllerContext = new ControllerContext
                     {

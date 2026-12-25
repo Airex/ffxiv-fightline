@@ -33,6 +33,8 @@ export class MenuComponent {
   @Input() table?: TableTemplate;
   /** The commands that cannot be used now; read when the menu opens. */
   @Input() disabled: readonly MenuCommandId[] = [];
+  /** The plan is set to Only editors: the menu says what its link lets others do. */
+  @Input() editorsOnly = false;
   @Output() command: EventEmitter<MenuCommand> = new EventEmitter();
 
   open = false;
@@ -52,6 +54,7 @@ export class MenuComponent {
         signedIn: this.signedIn,
         table: this.table,
         disabled: this.disabled,
+        editorsOnly: this.editorsOnly,
       });
       // keyboard users land in the panel, which is drawn outside the toolbar
       setTimeout(() => this.panel?.nativeElement.focus());

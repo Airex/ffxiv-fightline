@@ -34,8 +34,18 @@ describe("planRows", () => {
   it("takes dates that cannot be read as missing, and leaves out plans without an id", () => {
     const rows = planRows([fight("a", " Plan ", "nonsense"), fight("", "Lost"), null]);
 
-    expect(rows).toEqual([{ id: "a", name: "Plan", created: null, updated: null }]);
+    expect(rows).toEqual([{ id: "a", name: "Plan", created: null, updated: null, owner: null }]);
     expect(lastChange(rows[0])).toBe(0);
+  });
+
+  it("names the owner of a plan shared with the user, and nobody for the user's own", () => {
+    const rows = planRows([
+      { ...fight("a", "Mine"), owner: null },
+      { ...fight("b", "Shared"), owner: "Alice" },
+      fight("c", "Mine too"),
+    ]);
+
+    expect(rows.map((r) => [r.id, r.owner])).toEqual([["a", null], ["c", null], ["b", "Alice"]]);
   });
 
   it("lists nothing without plans", () => {
@@ -49,6 +59,12 @@ describe("filterPlans", () => {
   it("keeps the plans with every word, ignoring case and order", () => {
     expect(filterPlans(rows, "IFRIT").map((r) => r.id).sort()).toEqual(["a", "c"]);
     expect(filterPlans(rows, "prog ifrit").map((r) => r.id)).toEqual(["a"]);
+  });
+
+  it("finds the plans of an owner too, with words of the name beside", () => {
+    const shared = planRows([fight("a", "Ifrit"), { ...fight("b", "Ifrit week 2"), owner: "Alice" }, { ...fight("c", "Titan"), owner: "Alice" }]);
+    expect(filterPlans(shared, "alice").map((r) => r.id).sort()).toEqual(["b", "c"]);
+    expect(filterPlans(shared, "ifrit alice").map((r) => r.id)).toEqual(["b"]);
   });
 
   it("keeps every plan without a query", () => {

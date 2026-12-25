@@ -39,6 +39,12 @@ namespace FightTimeLine.DataLayer
           public string Game { get; set; }
           [DefaultValue(true)]
           public bool? IsDraft { get; set; }
+          /// <summary>
+          /// Only the owner and the editors (<see cref="PlanEditorEntity"/>) change the plan; for
+          /// everyone else it is view-only. Null, as in every plan stored before, is false: anyone
+          /// with the link changes it. PlanAccess says when it counts.
+          /// </summary>
+          public bool? EditorsOnly { get; set; }
           public DateTimeOffset? CreateDate { get; set; }
           public DateTimeOffset? ModifiedDate { get; set; }
      }
@@ -205,6 +211,53 @@ namespace FightTimeLine.DataLayer
           public DateTimeOffset CreateDate { get; set; }
      }
 
+     /// <summary>
+     /// An editor of a plan: an account its owner lets change it while the plan is set to Only
+     /// editors. The owner adds it by its name, or it opened an invite link. It goes with the
+     /// plan, and with either account.
+     /// </summary>
+     [Table("PlanEditors")]
+     [Index(nameof(Fight), nameof(UserName), IsUnique = true)]
+     [Index(nameof(UserName))]
+     public class PlanEditorEntity
+     {
+          [Key]
+          public int Id { get; set; }
+          /// <summary>The plan: the Identifier of its fight.</summary>
+          public Guid Fight { get; set; }
+          /// <summary>The name of the account as the Users table has it, never as someone typed it.</summary>
+          [Required]
+          [MaxLength(UserEntity.MaxNameLength)]
+          public string UserName { get; set; }
+          public DateTimeOffset AddedDate { get; set; }
+     }
+
+     /// <summary>
+     /// An invite link of a plan: whoever opens it signed in, before it ends, becomes an editor.
+     /// It goes once it has ended (the next time the plan's invites are used), and with the plan.
+     /// </summary>
+     [Table("PlanInvites")]
+     [Index(nameof(Identifier), IsUnique = true)]
+     [Index(nameof(TokenHash), IsUnique = true)]
+     [Index(nameof(Fight))]
+     public class PlanInviteEntity
+     {
+          [Key]
+          public int Id { get; set; }
+          public Guid Identifier { get; set; }
+          /// <summary>The plan: the Identifier of its fight.</summary>
+          public Guid Fight { get; set; }
+          /// <summary>
+          /// The SHA-256 of the link's token, as lower-case hex. The token itself is never stored:
+          /// whoever reads this table cannot make the link again.
+          /// </summary>
+          [Required]
+          [MaxLength(64)]
+          public string TokenHash { get; set; }
+          public DateTimeOffset CreateDate { get; set; }
+          public DateTimeOffset ExpireDate { get; set; }
+     }
+
      public interface IFightTimelineDbContext
      {
           DbSet<BossEntity> Bosses { get; set; }
@@ -214,6 +267,8 @@ namespace FightTimeLine.DataLayer
           DbSet<SessionEntity> Sessions { get; set; }
           DbSet<AttackCatalogEntity> AttackCatalogs { get; set; }
           DbSet<PlanVersionEntity> PlanVersions { get; set; }
+          DbSet<PlanEditorEntity> PlanEditors { get; set; }
+          DbSet<PlanInviteEntity> PlanInvites { get; set; }
      }
 
 
@@ -226,6 +281,8 @@ namespace FightTimeLine.DataLayer
           public DbSet<SessionEntity> Sessions { get; set; }
           public DbSet<AttackCatalogEntity> AttackCatalogs { get; set; }
           public DbSet<PlanVersionEntity> PlanVersions { get; set; }
+          public DbSet<PlanEditorEntity> PlanEditors { get; set; }
+          public DbSet<PlanInviteEntity> PlanInvites { get; set; }
 
           /// <summary>
           /// The keys that encrypt the site's cookies (the FFLogs connection), shared by every

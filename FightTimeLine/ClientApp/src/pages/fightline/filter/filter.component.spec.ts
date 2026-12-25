@@ -1,3 +1,8 @@
+import { TestBed } from "@angular/core/testing";
+import { provideNoopAnimations } from "@angular/platform-browser/animations";
+import { provideTranslateService } from "@ngx-translate/core";
+import { NzIconService } from "ng-zorro-antd/icon";
+import { of } from "rxjs";
 import { ElementRef } from "@angular/core";
 import { defaultFilter, defaultView, IBossAbility, IFilter, IPresetTemplate } from "../../../core/Models";
 import { PresenterManager } from "../../../core/PresentationManager";
@@ -481,6 +486,67 @@ describe("FilterComponent", () => {
       component.onEscape();
 
       expect(component.open).toBe(false);
+    });
+  });
+
+  describe("on a view-only plan", () => {
+    const draw = (viewOnly: boolean) => {
+      presenter.presets = { Mine: preset() };
+      storage.setObject("presets", presenter.presets);
+      presenter.selectedPreset = "Mine";
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        imports: [FilterComponent],
+        providers: [
+          provideTranslateService(),
+          provideNoopAnimations(),
+          { provide: LocalStorageService, useValue: storage },
+          { provide: VisStorageService, useValue: { presenter, holders: { bossAttacks: { getAll: () => [] }, jobs: { get: () => undefined, getAll: () => [] } } } },
+          {
+            provide: NzIconService,
+            useValue: {
+              getRenderedContent: () => of(document.createElementNS("http://www.w3.org/2000/svg", "svg")),
+              changeAssetsSource: () => undefined,
+            },
+          },
+        ],
+      });
+      const fixture = TestBed.createComponent(FilterComponent);
+      fixture.componentRef.setInput("viewOnly", viewOnly);
+      fixture.detectChanges();
+      fixture.componentInstance.onOpenChange(true);
+      fixture.detectChanges();
+      const text = document.querySelector(".tp-panel.filter")!.textContent!;
+      fixture.destroy();
+      return text;
+    };
+
+    it("does not offer to attach a preset to the plan, and keeps the user's own controls", () => {
+      expect(draw(false)).toContain("fightline.toolbar.filter.attachPreset");
+
+      const text = draw(true);
+      expect(text).not.toContain("fightline.toolbar.filter.attachPreset");
+      for (const own of ["updatePreset", "newPreset", "managePresets", "fightLevel", "bossAttackTags", "showAll"]) {
+        expect(text).toContain("fightline.toolbar.filter." + own);
+      }
+    });
+
+    it("attaches nothing, and still chooses a preset", () => {
+      const component = create();
+      presenter.presets = { Mine: preset() };
+      presenter.selectedPreset = "Mine";
+      const attached = jest.fn();
+      const chosen = jest.fn();
+      component.attachPresetEvent.subscribe(attached);
+      component.presetChanged.subscribe(chosen);
+      component.viewOnly = true;
+
+      component.attachPreset();
+      component.selectPreset("Mine");
+
+      expect(attached).not.toHaveBeenCalled();
+      expect(component.status).toBeNull();
+      expect(chosen).toHaveBeenCalledWith("Mine");
     });
   });
 });

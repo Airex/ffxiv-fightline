@@ -53,3 +53,13 @@ export function pullMarkUse(event: { target?: unknown; srcEvent?: { target?: unk
 export function partyOrientation(atTop: boolean): { axis: "bottom"; item: "top" | "bottom" } {
   return { axis: "bottom", item: atTop ? "top" : "bottom" };
 }
+
+/** What a plan the user can change lets do with its items: drag and remove them; adding is a double click's. */
+export function editOptions(): { editable: { remove: boolean; updateTime: boolean; add: boolean } } {
+  return { editable: { remove: true, updateTime: true, add: false } };
+}
+
+/** The same option on a plan that is view-only: nothing is dragged or removed. Rows still are arranged: that is each viewer's. */
+export function viewOnlyOptions(): { editable: false } {
+  return { editable: false };
+}

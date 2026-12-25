@@ -405,4 +405,18 @@ describe("FightHubService", () => {
     expect(commands.map((it) => it.items[0].id)).toEqual([2]);
     expect(legacy.map((it) => it.userId)).toEqual(["old1"]);
   });
+
+  it("tells that who can change the fight was changed, until the fight is left", async () => {
+    const access = jest.fn();
+    service.join("f1", "Ann", "session", { onAccess: access });
+    await settle();
+    const followed = connection();
+
+    followed.emit("access", { fight: "f1" });
+    expect(access).toHaveBeenCalledWith({ fight: "f1" });
+
+    service.join("f2", "Ann", "session", {});
+    followed.emit("access", { fight: "f1" });
+    expect(access).toHaveBeenCalledTimes(1);
+  });
 });

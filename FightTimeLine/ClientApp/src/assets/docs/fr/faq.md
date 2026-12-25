@@ -10,7 +10,7 @@ Non. Chaque modification est conservée au moment où vous la faites. Rouvrez le
 
 ### Quelqu'un a modifié mon plan.
 
-Toute personne qui a le lien d'un plan peut le modifier, et **Annuler** ne reprend que vos propres modifications, pas les siennes. Pour mettre une version à l'abri, ouvrez **Menu → Enregistrer** et utilisez **Enregistrer une copie** pour faire une copie. Partagez ensuite le lien de la copie uniquement avec des personnes de confiance. Voir [Enregistrer, partager et coopérer](#save-share).
+Toute personne qui a le lien d'un plan peut le modifier, sauf si son propriétaire le règle sur **Éditeurs uniquement** dans **Menu → Partager** : seuls le propriétaire et les éditeurs qu'il désigne le peuvent alors. **Annuler** ne reprend que vos propres modifications, pas celles des autres. Pour pouvoir revenir en arrière, gardez le plan sous un nom dans **Menu → Versions**. **Enregistrer une copie** dans **Menu → Enregistrer** fait toujours une copie à vous. Voir [Enregistrer, partager et coopérer](#save-share).
 
 ### Je ne peux pas placer une capacité où je veux.
 

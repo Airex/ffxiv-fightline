@@ -20,6 +20,7 @@ import type { AttackCatalogsData } from "../dialogs/attackCatalogsDialog/attackC
 import type { RepeatAttacksData, RepeatAttacksResult } from "../dialogs/repeatAttacksDialog/repeatAttacks.model";
 import type { AttackSequenceData, AttackSequenceResult, SequenceDefinition } from "../dialogs/attackSequenceDialog/attackSequence.model";
 import type { VersionsDialogData, VersionsDialogResult } from "../dialogs/versionsDialog/versions.model";
+import type { ShareDialogData, ShareDialogResult } from "../dialogs/shareDialog/share.model";
 import type { IChangeNote } from "./changeNotes.service";
 import type { TableTemplate } from "../pages/fightline/menu/menu.model";
 import type { IGoogleRegisterDialogData } from "../dialogs/googleRegisterDialog/googleRegisterDialog.component";
@@ -64,6 +65,7 @@ const dialogs = {
   rotationImage: () => import("../dialogs/rotationImageDialog/rotationImageDialog.component").then((m) => m.RotationImageDialogComponent),
   rotationImport: () => import("../dialogs/rotationImportDialog/rotationImportDialog.component").then((m) => m.RotationImportDialogComponent),
   settings: () => import("../dialogs/settingsDialog/settingsDialog.component").then((m) => m.SettingsDialogComponent),
+  share: () => import("../dialogs/shareDialog/shareDialog.component").then((m) => m.ShareDialogComponent),
   tableView: () => import("../dialogs/tableViewDialog/tableViewDialog.component").then((m) => m.TableViewDialogComponent),
   versions: () => import("../dialogs/versionsDialog/versionsDialog.component").then((m) => m.VersionsDialogComponent),
   whatsNew: () => import("../dialogs/whatsNewDialog/whatsNewDialog.component").then((m) => m.WhatsNewDialogComponent),
@@ -560,6 +562,17 @@ export class DialogService {
       nzTitle: null,
       nzWidth: 640,
       // the dialog focuses the name itself, for the owner only
+      nzAutofocus: null,
+      nzData: data,
+    });
+  }
+
+  /** Who can change the plan; resolves to "left" when the user, an editor, left it. */
+  openShare(data: ShareDialogData): Promise<ShareDialogResult | undefined> {
+    return this.result<ShareDialogData, ShareDialogResult>(dialogs.share, {
+      nzTitle: null,
+      nzWidth: "min(560px, 94vw)",
+      // no field takes the cursor: the dialog is opened to look as often as to change
       nzAutofocus: null,
       nzData: data,
     });

@@ -59,6 +59,7 @@ import { FightHubService } from "src/services/FightHubService";
 import { AttackPaletteService } from "src/services/AttackPaletteService";
 import { KnownSequence, Stampable } from "src/core/AttackSequences";
 import { AttackStripComponent } from "src/components/attackPalette/attackStrip.component";
+import { ViewOnlyTagComponent } from "src/components/viewOnlyTag/viewOnlyTag.component";
 import { FightSyncService } from "src/services/FightSyncService";
 import { calculateMitigationForAllAttacks } from "src/core/Defensives/functions";
 import { closeCallShare } from "src/core/Survival/CloseCalls";
@@ -81,7 +82,8 @@ import {
 } from "./planCommands";
 import { bindPlanEvents } from "./planEvents";
 import { PlanSync } from "./planSync";
-import { PlanAreaActions } from "./planAreaActions";
+import { PlanAccess } from "./planAccess";
+import { PlanAreaActions, takenOnViewOnly } from "./planAreaActions";
 import { PullPanel } from "./planPull";
 import { VersionPanel } from "./planVersions";
 import { PlanLoading, planRoute } from "./planLoading";
@@ -116,7 +118,7 @@ const WARNINGS_DELAY_MS = 400;
     templateUrl: "./fightline.component.html",
     styleUrls: ["./fightline.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [ToolbarComponent, AddJobComponent, MenuComponent, NzSpaceCompactComponent, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, NzIconDirective, FilterComponent, ViewComponent, CalculationComponent, ToolsComponent, PingComponent, NgStyle, NzTooltipDirective, PlanAreaComponent, PullBarComponent, ReportStatsBarComponent, VersionBarComponent, SidepanelComponent, AttackStripComponent, NgProgressRef, NgProgressbar, TranslatePipe]
+    imports: [ToolbarComponent, AddJobComponent, MenuComponent, NzSpaceCompactComponent, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, NzIconDirective, FilterComponent, ViewComponent, CalculationComponent, ToolsComponent, PingComponent, NgStyle, NzTooltipDirective, PlanAreaComponent, PullBarComponent, ReportStatsBarComponent, VersionBarComponent, SidepanelComponent, AttackStripComponent, ViewOnlyTagComponent, NgProgressRef, NgProgressbar, TranslatePipe]
 })
 export class FightLineComponent implements OnInit, OnDestroy {
   fightId: string;
@@ -151,8 +153,28 @@ export class FightLineComponent implements OnInit, OnDestroy {
     fightId: () => this.fightId,
     controller: () => this.fightLineController,
     changed: () => this.planArea.refresh(),
+    accessChanged: () => this.planAccess.read(),
     ping: (user) => this.ping(user, false),
     reloadPage: () => window.location.reload(),
+  });
+  /** Who can change the plan: for the user it may be view-only. */
+  planAccess = new PlanAccess({
+    controller: () => this.fightLineController,
+    fightId: () => this.fightId,
+    fightService: this.fightService,
+    notification: this.notification,
+    dialogService: this.dialogService,
+    translate: this.translate,
+    username: () => (this.authenticationService.authenticated ? this.authenticationService.username : null),
+    authenticatedChanged: this.authenticationService.authenticatedChanged,
+    switched: (viewOnly) => {
+      if (viewOnly) {
+        // no tool stays on, and no attack armed, for a plan that is not changed any more
+        this.toolsManager.setActive(null);
+      }
+    },
+    link: () => (this.linkReady ? planLink(window.location.origin, this.fightId) : ""),
+    copyLink: () => this.copyLink(),
   });
   /** What the page does with what the user does on the timeline. */
   private areaActions = new PlanAreaActions({
@@ -193,6 +215,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
     fightId: () => this.fightId,
     setFightId: (id) => (this.fightId = id),
     replaceUrl: (path) => this.location.replaceState(path),
+    loaded: (fight) => this.planAccess.fromFight(fight),
     showPlan: (end) => {
       this.planArea.setInitialWindow(end, 2);
       this.planArea.refresh();
@@ -302,16 +325,24 @@ export class FightLineComponent implements OnInit, OnDestroy {
   private paletteOpen = false;
 
   /**
-   * What the side panel shows while nothing is selected: the attack palette, while it is open.
-   * Not on a phone, where the plan is read.
+   * Whether the page offers what changes the plan: not on a phone, where a plan is read, and
+   * not on a plan that is view-only for the user.
    */
-  get paletteHome(): "palette" | null {
-    return this.paletteOpen && !this.planArea?.compact ? "palette" : null;
+  get canChange(): boolean {
+    return !this.planArea?.compact && !this.planAccess.viewOnly;
   }
 
-  /** View → Attack Chips: the strip of the plan's attacks above the boss row. Not on a phone. */
+  /**
+   * What the side panel shows while nothing is selected: the attack palette, while it is open.
+   * Not where the plan is only read.
+   */
+  get paletteHome(): "palette" | null {
+    return this.paletteOpen && this.canChange ? "palette" : null;
+  }
+
+  /** View → Attack Chips: the strip of the plan's attacks above the boss row. Not where the plan is only read. */
   get chipsShown(): boolean {
-    return !!this.presenterManager.view?.attackChips && !this.planArea?.compact;
+    return !!this.presenterManager.view?.attackChips && this.canChange;
   }
 
   /** View → Party at the top: the party's rows start right under the boss row. */
@@ -415,6 +446,13 @@ export class FightLineComponent implements OnInit, OnDestroy {
   }
 
   onAction(event: Action) {
+    if (this.planAccess.viewOnly) {
+      // neither a tool nor the page takes what would change the plan
+      if (!takenOnViewOnly(event)) {
+        this.areaActions.handle(event);
+      }
+      return;
+    }
     if (this.toolsManager.handleAction(event)) {
       return;
     }
@@ -549,10 +587,24 @@ export class FightLineComponent implements OnInit, OnDestroy {
   /**
    * What the menu cannot do now: Copy link until the plan has the link it keeps. A new plan
    * gets another one when it is saved the first time, so the link of the draft would leave
-   * the others behind.
+   * the others behind. On a view-only plan also the commands that change it.
    */
   get menuDisabled(): readonly MenuCommandId[] {
-    return unavailableCommands({ linkReady: !!(this.fightId && this.fightLineController?.data.fight?.id) });
+    return unavailableCommands({ linkReady: this.linkReady, viewOnly: this.planAccess.viewOnly });
+  }
+
+  /** The plan has the link it keeps. */
+  private get linkReady(): boolean {
+    return !!(this.fightId && this.fightLineController?.data.fight?.id);
+  }
+
+  /** Menu and Share → Copy link. */
+  private copyLink(): void {
+    confirmPrivateShare(this.fightLineController.fromPrivateReport, this.fightId, this.dialogService).then(ok => {
+      if (ok) {
+        copyPlanLink(planLink(location.origin, this.fightId), navigator.clipboard, this.notification, this.translate, this.planAccess.editorsOnly);
+      }
+    });
   }
 
   onMenu(command: MenuCommand): void {
@@ -567,11 +619,9 @@ export class FightLineComponent implements OnInit, OnDestroy {
         this.versionPanel.open();
         return;
       case "copyLink":
-        confirmPrivateShare(this.fightLineController.fromPrivateReport, this.fightId, this.dialogService).then(ok => {
-          if (ok) {
-            copyPlanLink(planLink(location.origin, this.fightId), navigator.clipboard, this.notification, this.translate);
-          }
-        });
+        return this.copyLink();
+      case "share":
+        this.planAccess.share();
         return;
       case "export":
         return this.exportData();
@@ -684,6 +734,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
           this.fightLineController.updateFight(result);
           this.location.replaceState(`/${result.id}`);
           this.loading.switchToFight(result.id);
+          this.planAccess.saved(result);
           this.planSync.describe();
           this.notification.showFightSaved();
         }
@@ -768,6 +819,8 @@ export class FightLineComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    // first of all: the token of an invite link does not stay in the address
+    this.planAccess.takeInvite(this.location.path(true), (path) => this.location.replaceState(path));
     this.visStorage.clear();
     applyAttackColors(this.settingsService.load().colors);
     // the registry is shared between pages: start from the level a new presenter state has
@@ -802,6 +855,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
       this.planVersion++;
       this.scheduleWarnings();
     });
+    this.planAccess.start();
     // the texts the timeline draws (the mitigation curve's), in the language of the moment
     this.fightLineController.overlays.translateText = (key, params) => this.translate.instant(key, params);
 
@@ -849,6 +903,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.subs.forEach((s) => s.unsubscribe());
     clearTimeout(this.warningsTimer);
+    this.planAccess.stop();
     // the plan's entry gets what others changed meanwhile too
     this.planSync.leave();
     this.dispatcher.destroy();

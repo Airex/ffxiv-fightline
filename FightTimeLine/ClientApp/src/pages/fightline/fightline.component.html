@@ -4,11 +4,13 @@
       [showImport]="gameService.showImport"
       [signedIn]="authenticationService.authenticated"
       [disabled]="menuDisabled"
+      [editorsOnly]="planAccess.editorsOnly"
       (command)="onMenu($event)"
     ></planMenu>
   </span>
-  <!-- On a phone the plan is read: the controls that change it are left out (see planArea.model.ts) -->
-  @if (!planArea.compact) {
+  <!-- On a phone the plan is read, and a view-only plan too: the controls that change it are left
+       out (see planArea.model.ts and planAccess.ts) -->
+  @if (canChange) {
     <span style="margin-left: 10px">
       <addJob (added)="addJob($event)" (addMembers)="addPartyMembers($event)" (replaceParty)="replaceParty($event)" (removeJobs)="removeJobs($event)" (manageParties)="openSettings('parties')"></addJob>
     </span>
@@ -25,7 +27,7 @@
       </button>
     </span>
   }
-  @if (!planArea.compact) {
+  @if (canChange) {
     <span style="margin-left: 10px">
       <nz-space-compact>
         <button
@@ -52,6 +54,7 @@
       #filter
       [fightId]="fightId"
       [fromFFlogs]="!!fflogsCode"
+      [viewOnly]="planAccess.viewOnly"
       (filterChanged)="updateFilter($event)"
       (presetChanged)="presetChanged($event)"
       (attachPresetEvent)="attachPreset($event)"
@@ -61,7 +64,7 @@
   <span style="margin-left: 10px">
     <viewMenu #view (changed)="updateView($event)"></viewMenu>
   </span>
-  @if (!planArea.compact) {
+  @if (canChange) {
     <span style="margin-left: 10px">
       <calculationMenu (changed)="fightLineController.setPlanSetting($event.setting, $event.value)"></calculationMenu>
     </span>
@@ -72,6 +75,9 @@
       (autoPlan)="openAutoPlan()"
       style="margin-left: 10px; flex: 0 1 auto"
     ></toolsMenu>
+  }
+  @if (planAccess.viewOnly) {
+    <viewOnlyTag [hint]="planAccess.hint"></viewOnlyTag>
   }
   <span style="display: inline-flex; margin-left: 20px">
     @for (user of fightHubService.users; track user) {
@@ -126,7 +132,7 @@
       </button>
     </span>
   </toolbar>
-  <planArea #planArea [partyAtTop]="partyAtTop" (action)="onAction($event)">
+  <planArea #planArea [partyAtTop]="partyAtTop" [viewOnly]="planAccess.viewOnly" (action)="onAction($event)">
     <!-- View → Attack Chips: the plan's attacks above the boss row; a chip arms the Stamp tool -->
     @if (chipsShown) {
       <attackStrip
@@ -179,7 +185,7 @@
       (closed)="versionPanel.close()"
     ></versionBar>
   }
-  <sidepanel #sidepanel [home]="paletteHome" (closed)="planArea.clearSelection()" (homeClosed)="setPalette(false)"></sidepanel>
+  <sidepanel #sidepanel [mode]="planAccess.viewOnly ? 'view' : 'default'" [home]="paletteHome" (closed)="planArea.clearSelection()" (homeClosed)="setPalette(false)"></sidepanel>
   <ng-progress
     #progressBar
     [speed]="500"

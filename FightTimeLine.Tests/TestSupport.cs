@@ -110,6 +110,27 @@ namespace FightTimeLine.Tests
           }
      }
 
+     /// <summary>Does something just before a context saves for the first time.</summary>
+     public sealed class BeforeFirstSave : SaveChangesInterceptor
+     {
+          private Func<Task> _action;
+
+          public BeforeFirstSave(Func<Task> action)
+          {
+               _action = action;
+          }
+
+          public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData,
+               InterceptionResult<int> result, CancellationToken cancellationToken = default)
+          {
+               var action = _action;
+               _action = null;
+               if (action != null)
+                    await action();
+               return result;
+          }
+     }
+
      /// <summary>
      /// A command log on a database of its own, kept in memory.
      /// </summary>
@@ -131,6 +152,15 @@ namespace FightTimeLine.Tests
           }
 
           public FightTimelineDataContext NewContext() => new FightTimelineDataContext(_options);
+
+          /// <summary>
+          /// A context that does something just before it saves for the first time: what another
+          /// request does at the same moment.
+          /// </summary>
+          public FightTimelineDataContext NewContext(Func<Task> beforeFirstSave) => new FightTimelineDataContext(
+               new DbContextOptionsBuilder<FightTimelineDataContext>(_options)
+                    .AddInterceptors(new BeforeFirstSave(beforeFirstSave))
+                    .Options);
 
           /// <summary>What a restart, or another instance, knows: the database and nothing else.</summary>
           public void Restart() => Sequencer = new FightSequencer();

@@ -1,5 +1,6 @@
 import { NgZone } from "@angular/core";
 import { VisTimelineService } from "ngx-vis";
+import { DataSet } from "vis-data";
 import { VisStorageService } from "../../../services/VisStorageService";
 import { PlanAreaComponent } from "./planArea.component";
 
@@ -62,5 +63,89 @@ describe("PlanAreaComponent and View → Party at the top", () => {
 
     expect(area.optionsBoss.orientation).toBe("none");
     expect(vis.setOptions.mock.calls.map(c => c[0])).toEqual(["timeLineMain"]);
+  });
+});
+
+describe("PlanAreaComponent and a view-only plan", () => {
+  const EDITABLE = { remove: true, updateTime: true, add: false };
+  let vis: { setOptions: jest.Mock; on: jest.Mock };
+  let items: DataSet<{ id: string }>;
+  let bossItems: DataSet<{ id: string }>;
+
+  const create = () =>
+    new PlanAreaComponent(
+      vis as unknown as VisTimelineService,
+      { playerContainer: { items }, bossContainer: { items: bossItems } } as unknown as VisStorageService,
+      {} as NgZone
+    );
+
+  beforeEach(() => {
+    vis = { setOptions: jest.fn(), on: jest.fn() };
+    items = new DataSet([{ id: "u1" }]);
+    bossItems = new DataSet([{ id: "b1" }]);
+  });
+
+  afterEach(() => delete (window as { matchMedia?: unknown }).matchMedia);
+
+  it("leaves the timelines' options as they were on any other plan", () => {
+    const area = create();
+    area.viewOnly = false;
+    area.timelineInitialized();
+    area.timelineBossInitialized();
+    area.viewOnly = false;
+
+    expect(area.options.editable).toEqual(EDITABLE);
+    expect(area.optionsBoss.editable).toEqual(EDITABLE);
+    expect(vis.setOptions).not.toHaveBeenCalled();
+  });
+
+  it("creates later timelines without dragging and removing, and lets rows be arranged", () => {
+    const area = create();
+    area.viewOnly = true;
+
+    expect(area.options.editable).toBe(false);
+    expect(area.optionsBoss.editable).toBe(false);
+    expect(area.options.groupEditable).toEqual({ order: true });
+    expect(vis.setOptions).not.toHaveBeenCalled();
+  });
+
+  it("switches timelines already there, and back", () => {
+    const area = create();
+    area.timelineInitialized();
+    area.timelineBossInitialized();
+
+    area.viewOnly = true;
+    area.viewOnly = true;
+    expect(vis.setOptions.mock.calls).toEqual([["timeLineMain", { editable: false }], ["timeLineBoss", { editable: false }]]);
+
+    vis.setOptions.mockClear();
+    area.viewOnly = false;
+    expect(vis.setOptions.mock.calls).toEqual([["timeLineMain", { editable: EDITABLE }], ["timeLineBoss", { editable: EDITABLE }]]);
+  });
+
+  // vis-timeline works out what an item lets do when the item is given to it, not when the option changes
+  it("gives the items again, so that those already drawn follow", () => {
+    const area = create();
+    area.timelineInitialized();
+    area.timelineBossInitialized();
+    const updated: unknown[] = [];
+    items.on("update", (_, props) => updated.push(...props.items));
+    bossItems.on("update", (_, props) => updated.push(...props.items));
+
+    area.viewOnly = true;
+
+    expect(updated).toEqual(["u1", "b1"]);
+  });
+
+  it("changes nothing on a phone, which only reads the plan already", () => {
+    (window as { matchMedia?: unknown }).matchMedia = () => ({ matches: true });
+    const area = create();
+    area.timelineInitialized();
+
+    area.viewOnly = true;
+    area.viewOnly = false;
+
+    expect(area.options.editable).toBe(false);
+    expect(vis.setOptions).not.toHaveBeenCalled();
   });
 });

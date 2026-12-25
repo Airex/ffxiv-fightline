@@ -26,8 +26,8 @@ namespace FightTimeLine.Tests
                     .ToArray();
 
                // Bosses, Fights and AttackCatalogs: CreateDate, ModifiedDate; Commands: DateCreated; Sessions: LastTouched;
-               // PlanVersions: CreateDate
-               Assert.Equal(9, times.Length);
+               // PlanVersions: CreateDate; PlanEditors: AddedDate; PlanInvites: CreateDate, ExpireDate
+               Assert.Equal(12, times.Length);
                Assert.All(times, property =>
                {
                     Assert.Equal("datetime(6)", property.GetColumnType());
@@ -90,6 +90,53 @@ namespace FightTimeLine.Tests
 
                Assert.Contains("FROM `PlanVersions`", sql);
                Assert.Contains("ORDER BY", sql);
+               Assert.DoesNotContain("`Data`", sql);
+          }
+
+          [Fact]
+          public void The_list_of_editors_translates_to_MySql()
+          {
+               var options = new DbContextOptionsBuilder<FightTimelineDataContext>()
+                    .UseMySQL("server=localhost;database=ftl")
+                    .Options;
+               using var context = new FightTimelineDataContext(options);
+
+               var sql = Controllers.PlanAccessController.EditorsQuery(context, Guid.NewGuid()).ToQueryString();
+
+               Assert.Contains("FROM `PlanEditors`", sql);
+               Assert.Contains("ORDER BY", sql);
+          }
+
+          // The list of invites never reads the hashes of their tokens.
+          [Fact]
+          public void The_list_of_invites_translates_to_MySql()
+          {
+               var options = new DbContextOptionsBuilder<FightTimelineDataContext>()
+                    .UseMySQL("server=localhost;database=ftl")
+                    .Options;
+               using var context = new FightTimelineDataContext(options);
+
+               var sql = Controllers.PlanAccessController.InvitesQuery(context, Guid.NewGuid(), InKyiv).ToQueryString();
+
+               Assert.Contains("FROM `PlanInvites`", sql);
+               Assert.Contains("ORDER BY", sql);
+               Assert.DoesNotContain("`TokenHash`", sql);
+          }
+
+          // The list of the plans shared with a user never reads the plans.
+          [Fact]
+          public void The_list_of_plans_shared_with_a_user_translates_to_MySql()
+          {
+               var options = new DbContextOptionsBuilder<FightTimelineDataContext>()
+                    .UseMySQL("server=localhost;database=ftl")
+                    .Options;
+               using var context = new FightTimelineDataContext(options);
+
+               var sql = Controllers.DataController.SharedListQuery(context, "ffxiv", "Bob").ToQueryString();
+
+               Assert.Contains("FROM `PlanEditors`", sql);
+               Assert.Contains("JOIN", sql);
+               Assert.Contains("`Fights`", sql);
                Assert.DoesNotContain("`Data`", sql);
           }
 

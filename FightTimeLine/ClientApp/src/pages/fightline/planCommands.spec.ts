@@ -365,6 +365,14 @@ describe("Copy link", () => {
     expect(notification.warn).not.toHaveBeenCalled();
   });
 
+  it("says that whoever opens the link of a plan set to Only editors sees it view-only", async () => {
+    const clipboard = { writeText: jest.fn(() => Promise.resolve()) };
+
+    await copyPlanLink("https://ftl.example/3f2a", clipboard, notification, translate, true);
+
+    expect(notification.info).toHaveBeenCalledWith("fightline.copyLink.doneEditorsOnly", expect.any(Number));
+  });
+
   it("says to copy the link from the address bar when the browser does not allow it", async () => {
     const clipboard = { writeText: jest.fn(() => Promise.reject(new Error("denied"))) };
 

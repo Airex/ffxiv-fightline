@@ -4,6 +4,7 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using FightTimeLine.Auth;
 using FightTimeLine.Contracts;
 using FightTimeLine.DataLayer;
 using FightTimeLine.DataModels;
@@ -29,6 +30,7 @@ namespace FightTimeLine.Controllers
 
       private readonly FightTimelineDataContext _dataContext;
       private readonly IFightCommandLog _commandLog;
+      private readonly PlanAccess _planAccess;
       private ILogger<DataController> _logger;
 
       private string CurrentUserName
@@ -40,10 +42,11 @@ namespace FightTimeLine.Controllers
       }
 
       public DataController(FightTimelineDataContext dataContext, IFightCommandLog commandLog,
-         ILogger<DataController> logger)
+         PlanAccess planAccess, ILogger<DataController> logger)
       {
          _dataContext = dataContext ?? throw new ArgumentNullException(nameof(dataContext));
          _commandLog = commandLog ?? throw new ArgumentNullException(nameof(commandLog));
+         _planAccess = planAccess ?? throw new ArgumentNullException(nameof(planAccess));
          _logger = logger;
       }
 
@@ -223,6 +226,9 @@ namespace FightTimeLine.Controllers
             .ConfigureAwait(false);
          if (data == null) return Json(null);
 
+         var access = await _planAccess.ForAsync(guid, CurrentUserName, HttpContext.RequestAborted)
+            .ConfigureAwait(false);
+
          return Json(new FightData
          {
             Id = data.Identifier.ToString("N"),
@@ -231,7 +237,10 @@ namespace FightTimeLine.Controllers
             Data = data.Data,
             IsDraft = data.IsDraft.GetValueOrDefault(true),
             DateModified = data.ModifiedDate.GetValueOrDefault(DateTimeOffset.UtcNow),
-            Game = data.Game
+            Game = data.Game,
+            EditorsOnly = access.EditorsOnly,
+            CanEdit = access.CanEdit,
+            Role = access.Role
          });
       }
 
@@ -351,7 +360,52 @@ namespace FightTimeLine.Controllers
             })
             .ToArrayAsync()
             .ConfigureAwait(false);
-         return Json(data);
+
+         // and the saved plans of others the user is an editor of, each with its owner
+         var shared = await SharedListQuery(_dataContext, game, nameClaim).ToArrayAsync().ConfigureAwait(false);
+         return Json(data.Concat(shared.Select(row => new FightSearchResult
+         {
+            Id = row.Identifier.ToString("N"),
+            Name = row.Name,
+            IsDraft = false,
+            DateModified = row.ModifiedDate,
+            DateCreated = row.CreateDate,
+            Owner = row.UserName?.Trim()
+         })).ToArray());
+      }
+
+      /// <summary>A plan of someone else in the list, as the database gives it: plain columns, never the plan.</summary>
+      public sealed class SharedListRow
+      {
+         public Guid Identifier { get; init; }
+         public string Name { get; init; }
+         public string UserName { get; init; }
+         public DateTimeOffset? CreateDate { get; init; }
+         public DateTimeOffset? ModifiedDate { get; init; }
+      }
+
+      /// <summary>
+      /// The saved fights a user is an editor of. Plain columns, so that the MySQL provider
+      /// translates it (see DataContextModelTests).
+      /// </summary>
+      public static IQueryable<SharedListRow> SharedListQuery(FightTimelineDataContext dataContext, string game,
+         string name)
+      {
+         var games = game + ":%";
+         return dataContext.PlanEditors
+            .AsNoTracking()
+            .Where(editor => editor.UserName == name)
+            .Join(dataContext.Fights.AsNoTracking(), editor => editor.Fight, fight => fight.Identifier,
+               (editor, fight) => fight)
+            .Where(s => s.IsDraft != true && (EF.Functions.Like(s.Game, games) || s.Game == game))
+            .Select(s => new SharedListRow
+            {
+               Identifier = s.Identifier,
+               Name = s.Name,
+               UserName = s.UserName,
+               CreateDate = s.CreateDate,
+               ModifiedDate = s.ModifiedDate
+            });
       }
 
       [HttpPost("[action]")]
@@ -378,13 +432,21 @@ namespace FightTimeLine.Controllers
             .Where(entity => guids.Contains(entity.Identifier) && (entity.UserName == nameClaim || user.IsAdmin))
             .ToArrayAsync().ConfigureAwait(false);
 
-         // the plans' named versions go with them
+         // the plans' named versions, editors and invite links go with them
          var removed = data.Select(entity => entity.Identifier).ToArray();
          var versions = await _dataContext.PlanVersions
             .Where(entity => removed.Contains(entity.Fight))
             .ToArrayAsync().ConfigureAwait(false);
+         var editors = await _dataContext.PlanEditors
+            .Where(entity => removed.Contains(entity.Fight))
+            .ToArrayAsync().ConfigureAwait(false);
+         var invites = await _dataContext.PlanInvites
+            .Where(entity => removed.Contains(entity.Fight))
+            .ToArrayAsync().ConfigureAwait(false);
 
          _dataContext.PlanVersions.RemoveRange(versions);
+         _dataContext.PlanEditors.RemoveRange(editors);
+         _dataContext.PlanInvites.RemoveRange(invites);
          _dataContext.Fights.RemoveRange(data);
          await _dataContext.SaveChangesAsync().ConfigureAwait(false);
 
@@ -416,6 +478,10 @@ namespace FightTimeLine.Controllers
          if (!await _commandLog.FightExistsAsync(fight, cancellationToken).ConfigureAwait(false))
             return NotFound();
 
+         var refused = await RefusedToEditAsync(fight, cancellationToken).ConfigureAwait(false);
+         if (refused != null)
+            return refused;
+
          AppendResult result;
          try
          {
@@ -435,6 +501,19 @@ namespace FightTimeLine.Controllers
          }
 
          return Json(new CommandsReceipt { Prev = result.Prev, Ids = result.Ids });
+      }
+
+      /// <summary>
+      /// Null when the caller may change the fight, or there is no such fight; otherwise the
+      /// refusal: 401 asks a visitor to sign in, 403 tells a user signed in that the plan is
+      /// view-only for them (a 401 would sign that user out).
+      /// </summary>
+      private async Task<IActionResult> RefusedToEditAsync(Guid fight, CancellationToken cancellationToken)
+      {
+         var name = CurrentUserName;
+         if (await _planAccess.CanEditAsync(fight, name, cancellationToken).ConfigureAwait(false) != false)
+            return null;
+         return name == null ? Unauthorized() : Forbid();
       }
 
       /// <summary>
@@ -482,6 +561,10 @@ namespace FightTimeLine.Controllers
             return BadRequest("Fight is not provided");
          if (string.IsNullOrWhiteSpace(data.Data))
             return BadRequest("Data is empty");
+
+         var refused = await RefusedToEditAsync(id, cancellationToken).ConfigureAwait(false);
+         if (refused != null)
+            return refused;
 
          // through the log, so the clients that follow the fight get the command pushed
          var result = await _commandLog.AppendAsync(new AppendRequest
