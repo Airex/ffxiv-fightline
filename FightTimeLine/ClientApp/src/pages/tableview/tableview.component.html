@@ -95,11 +95,13 @@
             ><span>{{ action.label | translate }}</span>
           </button>
         }
+        <!-- switched on it is outlined in blue; off it is a button as the others (a ghost button
+             that is not primary is white, which the light bar does not show) -->
         <button
           nz-button
           type="button"
           [nzType]="paletteShown ? 'primary' : 'default'"
-          nzGhost
+          [nzGhost]="paletteShown"
           [attr.aria-pressed]="paletteShown"
           [attr.title]="'tableview.palette.hint' | translate"
           (click)="togglePalette()"
