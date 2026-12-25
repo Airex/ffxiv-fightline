@@ -25,8 +25,14 @@
     <nz-switch nzSize="small" [ngModel]="compactView" (ngModelChange)="compact()"></nz-switch>
   </label>
 }
-<!-- a table can remove a job too, where it is edited -->
+<!-- a table can change and remove a job too, where it is edited -->
 @if (removable) {
+  <div class="sp-line">
+    <span class="sp-hint">{{ "component.job.changeHint" | translate }}</span>
+    <button nz-button nzSize="small" (click)="changeJob()">
+      <span nz-icon nzType="swap"></span><span>{{ "component.job.change" | translate }}</span>
+    </button>
+  </div>
   <div class="sp-line">
     <span class="sp-hint">{{ "component.job.removeHint" | translate }}</span>
     <button nz-button nzSize="small" nzDanger (click)="remove()">

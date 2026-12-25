@@ -80,6 +80,7 @@ import {
   bossRefOf,
   openAttackCatalogs,
 } from "./planCommands";
+import { changeJob } from "./planChangeJob";
 import { bindPlanEvents } from "./planEvents";
 import { PlanSync } from "./planSync";
 import { PlanAccess } from "./planAccess";
@@ -770,6 +771,26 @@ export class FightLineComponent implements OnInit, OnDestroy {
     this.setSidePanel(null);
   }
 
+  /** Change job in a job's side panel, which shows the job again once it is another one. */
+  private changeJob(id: string): void {
+    changeJob(
+      {
+        controller: this.fightLineController,
+        holders: this.visStorage.holders,
+        presenter: this.presenterManager,
+        registry: this.gameService.jobRegistry,
+        storage: this.storage,
+        dialogService: this.dialogService,
+        notification: this.notification,
+      },
+      id
+    ).then((changed) => {
+      if (changed) {
+        this.setSidePanel({ items: [id] });
+      }
+    });
+  }
+
   showHelp(): Promise<void> {
     const promise = new Promise<void>((resolve) => {
       this.dialogService.openHelp().then(() => {
@@ -968,6 +989,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
       updateView: () => this.updateView(),
       openTable: (template) => this.onTable(template),
       openCheatSheet: (jobId) => this.onCheatSheet(jobId),
+      changeJob: (jobId) => this.changeJob(jobId),
     });
     handleBossTemplates(dispatcher, this.importHost);
   }

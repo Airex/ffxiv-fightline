@@ -167,8 +167,10 @@ export function diffSyncState(from: ISyncState, to: ISyncState): ICommandData[] 
   const command = (name: string, params: { [name: string]: any }) =>
     commands.push({ name, params });
 
-  const removedJobs = keysOf(from.jobs).filter((id) => !to.jobs.has(id));
-  const addedJobs = keysOf(to.jobs).filter((id) => !from.jobs.has(id));
+  // Change job keeps the player's id: another job under the same id is removed and added again
+  const sameJob = (id: string) => from.jobs.get(id)?.name === to.jobs.get(id)?.name;
+  const removedJobs = keysOf(from.jobs).filter((id) => !sameJob(id));
+  const addedJobs = keysOf(to.jobs).filter((id) => !sameJob(id));
 
   // Removing
 
@@ -176,7 +178,7 @@ export function diffSyncState(from: ISyncState, to: ISyncState): ICommandData[] 
     const now = to.usages.get(id);
     const replaced = now && (now.job !== usage.job || now.ability !== usage.ability);
     // removing a job removes its usages
-    if ((!now || replaced) && to.jobs.has(usage.job)) {
+    if ((!now || replaced) && sameJob(usage.job)) {
       command("removeAbility", { id, updateBossAttack: false });
     }
   });
@@ -221,7 +223,7 @@ export function diffSyncState(from: ISyncState, to: ISyncState): ICommandData[] 
 
   to.jobs.forEach((job, id) => {
     const was = from.jobs.get(id);
-    if (!was) {
+    if (!was || !sameJob(id)) {
       return;
     }
     if (was.stats !== job.stats) {
@@ -283,7 +285,7 @@ export function diffSyncState(from: ISyncState, to: ISyncState): ICommandData[] 
 
   to.usages.forEach((usage, id) => {
     const was = from.usages.get(id);
-    const replaced = was && (was.job !== usage.job || was.ability !== usage.ability);
+    const replaced = was && (was.job !== usage.job || was.ability !== usage.ability || !sameJob(usage.job));
     if (!was || replaced) {
       command("useAbility", {
         id,
@@ -308,7 +310,7 @@ export function diffSyncState(from: ISyncState, to: ISyncState): ICommandData[] 
 
   to.stances.forEach((stance, id) => {
     const was = from.stances.get(id);
-    if (!was || was.job !== stance.job || was.ability !== stance.ability) {
+    if (!was || was.job !== stance.job || was.ability !== stance.ability || !sameJob(stance.job)) {
       command("addStance", {
         id,
         jobGroup: stance.job,

@@ -58,17 +58,17 @@ describe("the side panel on a view-only plan", () => {
 
   afterEach(() => localStorage.clear());
 
-  it("shows a job with its cheat sheet, and nothing to edit or remove", () => {
+  it("shows a job with its cheat sheet, and nothing to edit, change or remove", () => {
     const war = plan.holders.jobs.get("WAR");
-    expect(texts(draw(JobComponent, war, "default"))).toEqual(expect.arrayContaining(["component.job.remove", "component.job.edit"]));
-    // a table removes a job too: a view-only plan is not one
-    expect(texts(draw(JobComponent, war, "table"))).toContain("component.job.remove");
+    expect(texts(draw(JobComponent, war, "default"))).toEqual(expect.arrayContaining(["component.job.change", "component.job.remove", "component.job.edit"]));
+    // a table changes and removes a job too: a view-only plan is not one
+    expect(texts(draw(JobComponent, war, "table"))).toEqual(expect.arrayContaining(["component.job.change", "component.job.remove"]));
 
     const view = draw(JobComponent, war, "view");
     expect(view.componentInstance.editable).toBe(false);
     expect(view.componentInstance.removable).toBe(false);
     expect(texts(view)).toContain("component.job.cheatSheet");
-    for (const gone of ["component.job.remove", "component.job.edit", "component.job.filterState.show"]) {
+    for (const gone of ["component.job.change", "component.job.remove", "component.job.edit", "component.job.filterState.show"]) {
       expect(texts(view)).not.toContain(gone);
     }
   });

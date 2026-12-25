@@ -300,6 +300,24 @@ describe("PlanRestorer", () => {
     expect(JSON.stringify(sent)).not.toContain("setJobOrder");
   });
 
+  it("gives a player the job they had in the version, with its uses, after Change job", () => {
+    const v = version();
+    const plan = open(v);
+    const other = open(v);
+    plan.controller.history.commandExecuted.subscribe((op: ILocalOp) => other.controller.history.applyRemote(JSON.parse(JSON.stringify(op.data))));
+    // Rampart is an ability of both jobs
+    plan.controller.party.changeJob("war", "DRK", { Rampart: "Rampart" });
+    expect(plan.holders.jobs.get("war").job.name).toBe("DRK");
+
+    restore(plan, v);
+
+    expect(planOf(save(plan).data)).toEqual(planOf(v.data));
+    expect(planOf(save(other).data)).toEqual(planOf(v.data));
+    plan.controller.history.undo();
+    expect(plan.holders.jobs.get("war").job.name).toBe("DRK");
+    expect(planOf(save(other).data)).toEqual(planOf(save(plan).data));
+  });
+
   it("puts the jobs in the version's rows", () => {
     const v = version();
     const plan = open(changedPlan(v));

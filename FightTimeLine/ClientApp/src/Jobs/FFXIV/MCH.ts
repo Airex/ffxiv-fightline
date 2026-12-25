@@ -187,6 +187,8 @@ const abilities = [
     cooldown: 120,
     xivDbId: "16889",
     statuses: [statuses.tactician],
+    // the other ranged jobs' first, then Feint and Addle
+    counterpart: ["ranged.party", "dps.partyMit"],
     abilityType: AbilityType.PartyDefense,
     levelAcquired: 56,
   },

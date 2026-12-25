@@ -1,14 +1,17 @@
 import { defaultStats } from "../../Jobs/FFXIV/defaults";
+import { AddAbilityCommand } from "../commands/AddAbilityCommand";
 import { AddJobCommand } from "../commands/AddJobCommand";
 import { ChangeJobStats } from "../commands/ChangeJobStats";
 import { RemoveJobCommand } from "../commands/RemoveJobCommand";
 import { SetJobActorCommand } from "../commands/SetJobActorCommand";
+import { jobOrder, SetJobOrderCommand } from "../commands/SetJobOrderCommand";
 import { SwitchTargetCommand } from "../commands/SwitchTargetCommand";
+import { canChangeTo, CarriedUses, carryUses, CounterpartChoices } from "../JobChange";
 import { JobMap } from "../Maps";
 import * as M from "../Models";
 import { JobToAdd, PartyReplacement, replacePartyOf } from "../Parties";
 import { Command } from "../UndoRedo";
-import { PlanContext } from "./PlanContext";
+import { bossGroup, PlanContext } from "./PlanContext";
 
 /** The jobs of the plan, with their players' names and stats. */
 export class PartyEditor {
@@ -124,6 +127,71 @@ export class PartyEditor {
       this.applyFilter();
     }
     return change;
+  }
+
+  /**
+   * The uses of the player as the other job would have them with these counterparts: which are
+   * carried, and which are left out. Undefined when there is no such job to change to.
+   */
+  carriedUses(id: string, jobName: string, counterparts: CounterpartChoices): CarriedUses | undefined {
+    const { holders, gameService } = this.ctx;
+    const map = holders.jobs.get(id);
+    const job = gameService.jobRegistry.getJob(jobName);
+    if (!map || !job || !canChangeTo(map.job, job)) {
+      return undefined;
+    }
+    return carryUses(holders.itemUsages.filter((u) => u.ability.job.id === id), job, counterparts);
+  }
+
+  /**
+   * Makes the player's job another one, as one step to undo: the uses that fit are carried to
+   * their counterparts, the others go. The job keeps its id, so whatever names the player (who an
+   * attack hits, the target of a use, the boss's target) still does; it keeps its place among the
+   * rows too. The stats are those given, over the new job's defaults. Returns how many uses were
+   * carried and left out; undefined when nothing was changed.
+   */
+  changeJob(
+    id: string,
+    jobName: string,
+    counterparts: CounterpartChoices,
+    stats?: M.IJobStats
+  ): { carried: number; leftOut: number } | undefined {
+    const { holders, gameService, history, idgen, presenter } = this.ctx;
+    const uses = this.carriedUses(id, jobName, counterparts);
+    if (!uses) {
+      return undefined;
+    }
+    const map = holders.jobs.get(id);
+    const job = gameService.jobRegistry.getJob(jobName);
+    const target = holders.bossTargets.initialBossTarget;
+    const noTarget = !target || target === bossGroup;
+
+    const commands: Command[] = [
+      new RemoveJobCommand(id),
+      new AddJobCommand(id, job.name, map.actorName || undefined, target === id ? bossGroup : target, true, undefined, map.collapsed),
+    ];
+    if (noTarget && job.role === M.Role.Tank) {
+      // adding a tank makes it the target when nobody is: here nobody was, and nobody is to be
+      commands.push(new SwitchTargetCommand(id, target));
+    }
+    commands.push(new ChangeJobStats(id, { ...defaultStats(job, presenter.fightLevel), ...(stats || {}) }));
+    uses.carried.forEach(({ use, ability, settings }) =>
+      commands.push(
+        new AddAbilityCommand(idgen.getNextId(M.EntryType.AbilityUsage), null, id, ability, new Date(use.startAsNumber), false, settings)
+      )
+    );
+    const order = jobOrder(holders);
+    if (order[order.length - 1] !== id) {
+      // the job added comes last otherwise
+      commands.push(new SetJobOrderCommand(order));
+    }
+
+    history.combineAndExecute(commands);
+    if (history.viewOnly) {
+      return undefined;
+    }
+    this.applyFilter();
+    return { carried: uses.carried.length, leftOut: uses.leftOut.length };
   }
 
   /**

@@ -191,6 +191,13 @@ export function findMember(parties: readonly Party[], actorName: string | undefi
   return found.find((f) => job && f.member.jobs[job]) || found[0];
 }
 
+/** The stats a saved party has for the plan's player on the job, and that party's name; undefined without any. */
+export function partyStatsOf(storage: PartyStorage, actorName: string | undefined, job: string): { party: string; stats: IJobStats } | undefined {
+  const found = findMember(storage.parties, actorName, job);
+  const stats = found?.member.jobs[job]?.stats;
+  return stats && { party: storage.parties.find((p) => p.id === found.partyId).name, stats };
+}
+
 export function getMember(storage: PartyStorage, ref: MemberRef): PartyMember | undefined {
   return storage.parties.find((p) => p.id === ref.partyId)?.members.find((m) => m.id === ref.memberId);
 }

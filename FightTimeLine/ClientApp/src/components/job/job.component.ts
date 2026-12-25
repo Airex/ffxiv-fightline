@@ -128,6 +128,11 @@ export class JobComponent implements OnDestroy, ISidePanelComponent {
     this.dispatcher.dispatch("toggleJobCompactView", this.it.id);
   }
 
+  /** The page opens the dialog that asks for the new job. */
+  changeJob() {
+    this.dispatcher.dispatch("changeJob", this.it.id);
+  }
+
   remove() {
     this.dispatcher.dispatch("removeJob", this.it.id);
   }

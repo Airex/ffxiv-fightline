@@ -265,6 +265,13 @@ export interface IAbility {
   formerNames?: readonly string[];
   /** Usable only for a while after another ability of the same job, such as Divine Caress after Temperance. */
   followUp?: IFollowUp;
+  /**
+   * The named groups it belongs to, in order: when a player's job is changed, it stands for the
+   * other job's ability of the same group (Vengeance for Sentinel, both "tank.major"). A job has at
+   * most one ability of a group at a level. Abilities without a group are compared by their numbers
+   * (core/JobChange.ts).
+   */
+  counterpart?: string | readonly string[];
   /** A better source for its values than the job's official guide, linked in the help's reference. */
   source?: string;
   /** The translation key of a note on how FTL approximates it, shown in the help's reference. */
