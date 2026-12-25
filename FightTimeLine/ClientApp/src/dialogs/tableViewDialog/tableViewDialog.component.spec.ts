@@ -1,4 +1,4 @@
-import "../../tests/testFunctions";
+import { addPhase, boss, play } from "../../tests/testFunctions";
 import { ChangeDetectorRef } from "@angular/core";
 import { NzModalRef } from "ng-zorro-antd/modal";
 import { IGameService } from "../../services/game.service-interface";
@@ -67,6 +67,28 @@ describe("TableViewDialogComponent", () => {
 
     expect(dialog.options.map((o) => o.name)).toEqual(["mitigations-only", "cellOptions", "iconSize"]);
     expect(dialog.currentOptions).toEqual({ "mitigations-only": 1, cellOptions: ["icon", "text", "target"], iconSize: 16 });
+  });
+
+  it("offers the phases first, for a table in time order", () => {
+    const p = play(boss("0:30", "A"), boss("1:30", "B"));
+    const id = addPhase(p, "1:00", "2:00", "P2");
+    const dialog = new TableViewDialogComponent(
+      dialogRef as unknown as NzModalRef,
+      { holders: p.holders, presenter: {} } as unknown as VisStorageService,
+      { jobRegistry: {} } as unknown as IGameService,
+      cdr as unknown as ChangeDetectorRef
+    );
+    dialog.select("descriptive");
+    expect(dialog.options[0]).toMatchObject({ name: "ph", visible: true });
+    jest.runAllTimers();
+    expect(dialog.filtered).toHaveLength(2);
+
+    dialog.optionsChanged({ ...dialog.currentOptions, ph: id });
+    jest.runAllTimers();
+    expect(dialog.filtered.map((r) => r.filterData.attack.name)).toEqual(["B"]);
+
+    dialog.select("cooldownUse");
+    expect(dialog.options.map((o) => o.name)).not.toContain("ph");
   });
 
   it("shows what the cells mean and gives each column its width, for a table of states", () => {

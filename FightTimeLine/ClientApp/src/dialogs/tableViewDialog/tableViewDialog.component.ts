@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Inject, OnInit, 
 import { TranslateService, TranslatePipe } from "@ngx-translate/core";
 import { NzModalRef, NzModalFooterDirective } from "ng-zorro-antd/modal";
 import { TableViewTemplate } from "../../core/BaseExportTemplate";
+import { phaseOption } from "../../core/TablePhase";
 import {
   IExportResultSet, IExportRow, ITableLegendEntry, ITableOptionSettings, ITableOptions, tableWidth,
 } from "../../core/ExportModels";
@@ -88,7 +89,12 @@ export class TableViewDialogComponent implements OnInit {
     this.filterData = {};
     const tpl = this.templates[template]();
     this.legend = tpl.getLegend();
-    this.options = [...(tpl.loadOptions(this.visStorage.holders) || []), ...commonOptions()];
+    const { holders, presenter } = this.visStorage;
+    this.options = [
+      ...(tpl.byPhase ? [phaseOption(holders, presenter)] : []),
+      ...(tpl.loadOptions(holders) || []),
+      ...commonOptions(),
+    ];
     this.currentOptions = defaultsOf(this.options);
     this.build(tpl);
   }

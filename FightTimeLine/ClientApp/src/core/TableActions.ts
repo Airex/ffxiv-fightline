@@ -37,6 +37,9 @@ export type TableActionTarget = {
   itemId?: string;
 };
 
+/** Times from one to another, in milliseconds. */
+export type TimeRange = { from: number; to: number };
+
 /** What the page gives the actions to work with. */
 export interface TableActionHost {
   readonly holders: Holders;
@@ -45,6 +48,8 @@ export interface TableActionHost {
   readonly level: number;
   /** how many attacks are copied and can be pasted */
   readonly copiedAttacks: number;
+  /** the phase the table shows, from its start to its end; none for the whole fight and outside phases */
+  readonly phase?: TimeRange;
   /** runs the commands as one change of the plan, that can be undone */
   execute(commands: Command[]): void;
   /** opens the attack dialog on the attack; the attack changes when the dialog is saved */
@@ -157,15 +162,21 @@ export function timeAfter(holders: Holders, attack: BossAttackMap): Date {
   return new Date(Math.min(at + step * 1000, startOffsetConst + LAST_SECOND * 1000));
 }
 
-/** Where a new attack goes: 10 seconds after the last one, or at the pull. */
-export function timeForNewAttack(holders: Holders): Date {
+/**
+ * Where a new attack goes: 10 seconds after the last one, or at the pull.
+ * @param within the phase it goes in: after the last attack of the phase and before its end, or at its start
+ */
+export function timeForNewAttack(holders: Holders, within?: TimeRange): Date {
   const last = holders.bossAttacks
     .getAll()
-    .reduce((max, a) => Math.max(max, a.startAsNumber), -Infinity);
+    .map((a) => a.startAsNumber)
+    .filter((at) => !within || (at >= within.from && at < within.to))
+    .reduce((max, at) => Math.max(max, at), -Infinity);
   if (last === -Infinity) {
-    return new Date(startOffsetConst);
+    return new Date(within ? within.from : startOffsetConst);
   }
-  return new Date(Math.min(last + 10 * 1000, startOffsetConst + LAST_SECOND * 1000));
+  const latest = Math.min(startOffsetConst + LAST_SECOND * 1000, within ? within.to - 1000 : Infinity);
+  return new Date(Math.min(last + 10 * 1000, latest));
 }
 
 // ---------------------------------------------------------------------------
@@ -180,7 +191,7 @@ export const addAttackAction: TableAction = {
   label: "tableview.actions.addAttack",
   icon: "plus",
   appliesTo: () => true,
-  run: (_, host) => host.newAttack(Utils.formatTime(timeForNewAttack(host.holders))),
+  run: (_, host) => host.newAttack(Utils.formatTime(timeForNewAttack(host.holders, host.phase))),
 };
 
 /** "Auto-plan" of the top bar: defensives until every hit leaves each player above the HP set. */

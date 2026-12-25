@@ -13,6 +13,25 @@
   gap: 2px;
 }
 
+/* a long name, as a phase can have, is cut to the width of the panel: the button does not grow out of it */
+.choice > label {
+  max-width: 100%;
+}
+
+.choice-text {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: top;
+  white-space: nowrap;
+}
+
+/* beside an icon, as a player's job, the name has that much less room */
+.choice-icon + .choice-text {
+  max-width: calc(100% - 20px);
+}
+
 .choice-icon {
   margin: -3px 4px 0 0;
 }

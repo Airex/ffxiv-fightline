@@ -17,6 +17,7 @@ import {
   cheatSheetUrl,
   parseOptions,
   tableLink,
+  tableQuery,
   UNDO_KEYS,
 } from "./tableview.model";
 import { TestBed } from "@angular/core/testing";
@@ -221,5 +222,19 @@ describe("the options of a table's link", () => {
       TableOptionSettingType.LimitedNumberRange,
       TableOptionSettingType.Choice,
     ]).toEqual([0, 1, 2, 3, 4]);
+  });
+});
+
+describe("the query of a table's link", () => {
+  it("keeps what is not an option, and has the options as they are now", () => {
+    expect(tableQuery("pull=abc:3&ph=b1&l=90", "ph=b2", ["ph", "l"])).toBe("pull=abc%3A3&ph=b2");
+    expect(new URLSearchParams(tableQuery("a=v1&b=current", "l=80", ["l"])).get("a")).toBe("v1");
+    expect(tableQuery("report=abc&pulls=1,2", "", ["show"])).toBe("report=abc&pulls=1%2C2");
+  });
+
+  it("is empty when there is nothing to say", () => {
+    expect(tableQuery(undefined, "", ["ph"])).toBe("");
+    expect(tableQuery("ph=gone", "", ["ph"])).toBe("");
+    expect(tableQuery("", "ph=b1", ["ph"])).toBe("ph=b1");
   });
 });

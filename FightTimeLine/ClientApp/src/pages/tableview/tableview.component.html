@@ -29,6 +29,25 @@
       (changed)="optionsChanged($event)"
     ></tableviewoptions>
   </span>
+  <!-- the table shows one phase only (Options → Phase); on a phone too -->
+  @if (phaseLabel) {
+    <span class="tv-phase-tag">
+      <!-- where the bar is short of room (a laptop, a phone) the name alone: the title says the rest -->
+      <span class="tv-phase-name" [attr.title]="'tableview.phase.tag' | translate: { name: phaseLabel }">
+        <span class="tv-phase-full">{{ "tableview.phase.tag" | translate: { name: phaseLabel } }}</span>
+        <span class="tv-phase-short">{{ phaseLabel }}</span>
+      </span>
+      <button
+        type="button"
+        class="tv-phase-clear"
+        [attr.aria-label]="'tableview.phase.showWhole' | translate"
+        [attr.title]="'tableview.phase.showWhole' | translate"
+        (click)="showWholeFight()"
+        >
+        <i nz-icon nzType="close" aria-hidden="true"></i>
+      </button>
+    </span>
+  }
   <notesButton style="margin-left: 10px" (opened)="showNotes()"></notesButton>
   <!-- a picture of the table, to share it where a link is not enough (Menu → Image) -->
   <ng-template #imageTemplate>
@@ -88,21 +107,26 @@
           <i nz-icon nzType="appstore"></i
             ><span>{{ "view.attackChips" | translate }}</span>
           </button>
+        <!-- on a laptop Undo and Redo are their icons: their names are in their titles -->
         <nz-space-compact>
           <button
             nz-button
+            class="tv-history"
             (click)="undo()"
             [disabled]="!canUndo"
-            [attr.title]="'Ctrl+Z'"
+            [attr.aria-label]="'fightline.toolbar.undo' | translate"
+            [attr.title]="('fightline.toolbar.undo' | translate) + ' (Ctrl+Z)'"
             >
             <i nz-icon nzType="undo"></i
               ><span>{{ "fightline.toolbar.undo" | translate }}</span>
             </button>
             <button
               nz-button
+              class="tv-history"
               (click)="redo()"
               [disabled]="!canRedo"
-              [attr.title]="'Ctrl+Y'"
+              [attr.aria-label]="'fightline.toolbar.redo' | translate"
+              [attr.title]="('fightline.toolbar.redo' | translate) + ' (Ctrl+Y)'"
               >
               <i nz-icon nzType="redo"></i
                 ><span>{{ "fightline.toolbar.redo" | translate }}</span>

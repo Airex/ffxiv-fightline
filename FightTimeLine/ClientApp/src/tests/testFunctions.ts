@@ -201,6 +201,17 @@ export function addCheckpoint({ controller, holders }: PlayedPlan, from: TimeOff
   return id;
 }
 
+/** Adds a phase from one time to the other with its comment, as the Phases tool does; returns its id. */
+export function addPhase({ controller, holders }: PlayedPlan, from: TimeOffset, to: TimeOffset, comment = ""): string {
+  const before = new Set(holders.bossDownTime.getIds());
+  controller.downtimes.addDownTime(
+    { start: Utils.getDateFromOffset(from), startId: "start" + from + to, end: Utils.getDateFromOffset(to), endId: "end" + from + to },
+    null,
+    comment
+  );
+  return holders.bossDownTime.getIds().find((it) => !before.has(it));
+}
+
 /** Places a use as a double click does: refused where the recast does not allow it. Returns it, or undefined. */
 export function placeUse({ controller, holders }: PlayedPlan, job: string, ability: string, time: TimeOffset) {
   const before = new Set(holders.itemUsages.getIds());

@@ -30,6 +30,7 @@ Der **Spickzettel** listet die Einsätze eines Spielers in zeitlicher Reihenfolg
 
 - **For** bei einer defensiven Fähigkeit: die Angriffe, die treffen, solange ihre Wirkung anhält, und die Spieler treffen, die sie schützt – bei einer für die Party alle, sonst den Spieler, auf den sie gelegt wird. Bei einer Heilung: die Angriffe von 5 s vor bis 5 s nach ihr. Andere Fähigkeiten haben keine.
 - Öffne ihn aus der Seitenleiste eines Jobs (**Spickzettel**, auf dem Plan oder in einer Tabelle) oder wie jede andere Tabelle: **Menü → Als Tabelle öffnen**, **Menü → Tabellenansicht** oder das Tabellen-Symbol eines Plans auf der Startseite. **Spieler** unter **Optionen** wählt, wessen Einsätze er listet; zuerst ist es der erste Job der Party.
+- Ist unter **Optionen** eine **Phase** gewählt, steht ein Einsatz darin, wenn er in der Phase beginnt oder für einen ihrer Angriffe gedacht ist: Ein Schild, der kurz vor einer Phase für ihren ersten Angriff gedrückt wird, steht im Spickzettel beider Phasen.
 - **Menü → Bild** speichert ihn als PNG. Der Titel ist zuerst der Name des Spielers und der Name des Plans.
 
 ## Checkpoints
@@ -85,6 +86,7 @@ Auf einem Handy fehlt das Menü, wie die anderen Schaltflächen, die den Plan ä
 
 Mit der Schaltfläche **Optionen** der Tabelle änderst du, was die Tabelle zeigt. Die Optionen hängen von der Tabelle ab, unter anderem:
 
+- **Phase**: zeigt nur eine Phase des Plans statt **Ganzer Kampf**, oder mit **Außerhalb der Phasen** das, was in keiner liegt. Die Option gibt es in einem Plan mit [Phasen](#boss-attacks). Das Bild und der Link der Tabelle folgen ihr, und **Angriff hinzufügen** fügt in dieser Phase hinzu. Eine Markierung in der oberen Leiste nennt die Phase; ihr **×** zeigt wieder den ganzen Kampf. Die Zeiten bleiben wie im ganzen Kampf. **Abklingzeit-Nutzung**, **Berichtsstatistik** und **Versionsunterschiede** zeigen immer den ganzen Kampf;
 - **Jobs Filter** und **Columns Filter**: Wähle die Jobs und Spalten, die angezeigt werden;
 - **Use Attack Color**: färbt Zeilen in den Farben der Angriffe;
 - **Cover Attacks**: zeigt eine Fähigkeit zusätzlich verblasst bei jedem späteren Angriff, den ihr Effekt noch abdeckt;
@@ -100,7 +102,7 @@ In einer Tabelle, die in einem eigenen Tab geöffnet ist, klicke auf einen Spalt
 
 **Menü → Bild** erstellt ein Bild der Tabelle, um es dort zu posten, wo ein Link nicht reicht, etwa in einem Chat.
 
-- **Titel**: steht über der Tabelle. Er ist zuerst der Name des Plans; lass ihn leer, wenn du keinen willst.
+- **Titel**: steht über der Tabelle. Er ist zuerst der Name des Plans; lass ihn leer, wenn du keinen willst. Zeigt die Tabelle nur eine Phase, nennt der vorgeschlagene Titel auch sie.
 - **Angriffe ohne Mitigation oder Schild ausblenden**: lässt die Zeilen der Angriffe weg, bei denen niemand, den sie treffen, Mitigation oder einen Schild hat.
 - **PNG speichern** lädt das Bild herunter. **Kopieren** legt es in die Zwischenablage, um es direkt in einen Chat einzufügen; Browser, die keine Bilder kopieren können, zeigen diese Schaltfläche nicht.
 

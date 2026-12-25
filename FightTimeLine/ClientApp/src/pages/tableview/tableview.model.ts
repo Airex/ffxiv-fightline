@@ -151,6 +151,23 @@ export function fflogsTableLink(code: string, fight: string | number, template: 
   return "/table/fflogs/" + [code, String(fight), template].map(encodeURIComponent).join("/");
 }
 
+/**
+ * The query of a table's link with its options as they are now: what is not an option stays, as
+ * the pull of a pull comparison, the pulls of the report statistics and the two versions compared.
+ * @param search the query of the link now
+ * @param options the options that differ from their defaults (see Utils.serializeOptions)
+ * @param names the names of all the options of the table
+ */
+export function tableQuery(search: string | undefined, options: string, names: readonly string[]): string {
+  const kept = new URLSearchParams();
+  new URLSearchParams(search || "").forEach((value, name) => {
+    if (!names.includes(name)) {
+      kept.append(name, value);
+    }
+  });
+  return [kept.toString(), options].filter(Boolean).join("&");
+}
+
 /** The option of the cheat sheet that picks the player: the template's name for it, checked by its type. */
 const CHEAT_SHEET_PLAYER: (typeof CheatSheetOptions)["Player"] = "p";
 

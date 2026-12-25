@@ -15,6 +15,7 @@ import { AbilityMap, JobMap } from "../Maps";
 import { comparePull, isToldShift, shiftText, statusText, UseStatus } from "../PullComparison";
 import { planClock, runningClock } from "../Checkpoints";
 import { BaseColumnTemplate, IColumnTemplate } from "../TableModels";
+import { pickedPhase } from "../TablePhase";
 import { roleClass } from "./Columns/CheckBoxColumn";
 
 export const PullComparisonOptions = {
@@ -59,6 +60,10 @@ export class PullComparisonTemplate extends TableViewTemplate<PullComparisonRow>
     return "Pull comparison";
   }
 
+  public override get byPhase(): boolean {
+    return true;
+  }
+
   public loadOptions(): ITableOptionSettings {
     const hideOnTime: BooleanOptionsSetting = {
       name: PullComparisonOptions.HideOnTime,
@@ -91,8 +96,9 @@ export class PullComparisonTemplate extends TableViewTemplate<PullComparisonRow>
     const hideOnTime = !!context.options?.[PullComparisonOptions.HideOnTime];
     const all = context.pull ? pullRows(holders, context.pull.data, context.pull.onTimeMs, context.pull.align) : [];
     const columns = this.getColumns(context, all.some((row) => isToldShift(row.shift)));
+    const phase = pickedPhase(holders, context.options, context.presenter);
     const rows = all
-      .filter((row) => !hideOnTime || row.status !== "onTime")
+      .filter((row) => (!hideOnTime || row.status !== "onTime") && (!phase || phase.contains(rowTime(row))))
       .map((row) => ({
         cells: columns.map((c) => c.buildCell(holders, row)),
         filterData: row,

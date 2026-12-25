@@ -1,9 +1,18 @@
-import { createController, createHolders } from "../tests/testFunctions";
+import { addPhase, createController, createHolders } from "../tests/testFunctions";
+import { FightTimeLineController } from "./FightTimeLineController";
 import { AttackRowExportTemplate, ExportTemplateContext } from "./BaseExportTemplate";
 import { BossAttackDefensiveTemplateV2 } from "./ExportTemplates/BossAttackDefensiveTemplate";
 import { BossAttackAndMitigationAbilities } from "./ExportTemplates/BossAttackAndMitigationAbilities";
 import { DescriptiveTemplate } from "./ExportTemplates/DescriptiveTemplate";
 import { MitigationsTemplate } from "./ExportTemplates/MitigationsTemplate";
+import { CheatSheetTemplate } from "./ExportTemplates/CheatSheetTemplate";
+import { CooldownUseTemplate } from "./ExportTemplates/CooldownUseTemplate";
+import { DamageTakenTemplate } from "./ExportTemplates/DamageTakenTemplate";
+import { PullComparisonTemplate } from "./ExportTemplates/PullComparisonTemplate";
+import { ReportStatsTemplate } from "./ExportTemplates/ReportStatsTemplate";
+import { VersionDiffTemplate } from "./ExportTemplates/VersionDiffTemplate";
+import { TimeColumn } from "./ExportTemplates/Columns/TimeColumn";
+import { PHASE_OPTION, WHOLE_FIGHT } from "./TablePhase";
 import { IExportCell, IExportColumn } from "./ExportModels";
 import { Holders } from "./Holders";
 import { BossAttackMap } from "./Maps";
@@ -14,11 +23,14 @@ import { startOffsetConst } from "./Utils";
 /** A column named `name` with the columns given under it, that counts how often it is asked for them. */
 class FakeColumn implements IColumnTemplate<BossAttackMap> {
   asked = 0;
+  /** the attacks it made a cell for */
+  cells: string[] = [];
   constructor(public name: string, private children: FakeColumn[] = [], private noCell = false) {}
   buildHeader(): IExportColumn {
     return { text: this.name, name: this.name };
   }
   buildCell(_: Holders, attack: BossAttackMap): IExportCell {
+    this.cells.push(attack.attack.name);
     return this.noCell ? undefined : { items: [{ type: "common", text: `${this.name}@${attack.offset}` }] };
   }
   getColumns(): IColumnTemplate<BossAttackMap>[] {
@@ -42,10 +54,11 @@ class FakeTemplate extends AttackRowExportTemplate {
 describe("AttackRowExportTemplate", () => {
   let holders: Holders;
   let context: ExportTemplateContext;
+  let c: FightTimeLineController;
 
   beforeEach(() => {
     holders = createHolders();
-    const c = createController(holders);
+    c = createController(holders);
     for (const [offset, name] of [["00:30", "B"], ["00:10", "A"], ["01:00", "C"]]) {
       c.attacks.addBossAttack(null, { offset: offset as TimeOffset, name } as IBossAbility);
     }
@@ -86,6 +99,46 @@ describe("AttackRowExportTemplate", () => {
   it("gives an empty cell for a column that has none, as a group left without columns", () => {
     const set = new FakeTemplate([new FakeColumn("empty group", [], true)]).buildTable(context);
     expect(set.rows[0].cells).toEqual([{ items: [] }]);
+  });
+
+  describe("with a phase picked", () => {
+    const attacks = (phase: string) => {
+      const column = new FakeColumn("x");
+      const set = new FakeTemplate([column]).buildTable({ ...context, options: { [PHASE_OPTION]: phase } });
+      return { rows: set.rows.map((r) => r.filterData.attack.name), cells: column.cells };
+    };
+
+    it("has the attacks of the phase only, and makes no cells for the others", () => {
+      const id = addPhase({ controller: c, holders }, "00:20", "01:00", "P2");
+      expect(attacks(id)).toEqual({ rows: ["B", "C"], cells: ["B", "C"] });
+      addPhase({ controller: c, holders }, "01:00", "02:00", "P3");
+      expect(attacks(id)).toEqual({ rows: ["B"], cells: ["B"] });
+      expect(attacks("none")).toEqual({ rows: ["A"], cells: ["A"] });
+    });
+
+    it("has every attack for the whole fight and for a phase that is gone", () => {
+      addPhase({ controller: c, holders }, "00:20", "01:00", "P2");
+      expect(attacks(WHOLE_FIGHT).rows).toEqual(["A", "B", "C"]);
+      expect(attacks("gone").rows).toEqual(["A", "B", "C"]);
+    });
+  });
+
+  it("shows one phase in the tables in time order only", () => {
+    const byPhase = [
+      BossAttackDefensiveTemplateV2, DescriptiveTemplate, MitigationsTemplate, BossAttackAndMitigationAbilities,
+      DamageTakenTemplate, CheatSheetTemplate, PullComparisonTemplate,
+    ];
+    expect(byPhase.map((T) => new T().byPhase)).toEqual(byPhase.map(() => true));
+    expect([CooldownUseTemplate, ReportStatsTemplate, VersionDiffTemplate].map((T) => new T().byPhase)).toEqual([false, false, false]);
+  });
+
+  // Options → Phase picks the phase
+  it("has no filter in the header of the time", () => {
+    for (const header of [new TimeColumn().buildHeader(), new TimeColumn(true).buildHeader()]) {
+      expect(header.name).toBe("time");
+      expect(header.listOfFilter).toBeUndefined();
+      expect(header.filterFn).toBeUndefined();
+    }
   });
 
   describe("actions", () => {
