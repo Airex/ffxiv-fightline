@@ -7,6 +7,8 @@ import { SettingsService } from "./SettingsService";
 import { FFXIVJobRegistryService } from "./jobregistry-ffxiv.service";
 import { startOffsetConst } from "../core/Utils";
 import fixture from "../core/PullAlignment.fixture.json";
+import { PackedPullSummary, unpackPullSummary } from "../core/PullSummaryPack";
+import { LONG_PULL_SECONDS, longPullBossCasts, longPullBossNames, longPullPlayers, longPullUses } from "../tests/longPull";
 
 describe("FFLogsService.getCached", () => {
   const cacheKey = "test_cache";
@@ -371,17 +373,23 @@ describe("FFLogsService, through the site's server", () => {
       expect(posts(calls).map((b) => [b.fights, b.start, b.end])).toEqual([[[1, 2], 1000, 190000], [[3], 200000, 260000]]);
       expect(more.map((p) => p.fight)).toEqual([1, 3]);
 
-      const keys = (JSON.parse(localStorage.getItem("pullstats_cache")) as { key: string }[]).map((i) => i.key);
-      expect(keys.sort()).toEqual(["stats2:AbCdEfGh12345678:1", "stats2:AbCdEfGh12345678:2", "stats2:AbCdEfGh12345678:3"]);
+      const kept = JSON.parse(localStorage.getItem("pullstats_cache")) as { key: string; data: PackedPullSummary }[];
+      expect(kept.map((i) => i.key).sort()).toEqual(["stats3:AbCdEfGh12345678:1", "stats3:AbCdEfGh12345678:2", "stats3:AbCdEfGh12345678:3"]);
+      // packed: a cast is numbers, its time in seconds from the pull
+      const one = kept.find((i) => i.data.fight === 1).data;
+      expect([one.who[0], one.abilities, one.casts]).toEqual([["Tank Player", "WAR"], ["Rampart"], [[0, 0, 10]]]);
+      expect(unpackPullSummary(one)).toEqual(first[0]);
       // the events cache of the plan import is not touched
       expect(localStorage.getItem("events_cache")).toBeNull();
     });
 
-    // a summary of an older version has no casts of the boss: the pull could not be aligned
+    // a summary of an older version has no casts of the boss, or is not packed
     it("reads a pull again that an older version kept, and drops what it kept", async () => {
       localStorage.setItem(
         "pullstats_cache",
-        JSON.stringify([1, 7].map((n) => ({ key: "stats1:AbCdEfGh12345678:" + n, data: { fight: n, casts: [] }, timestamp: Date.now() })))
+        JSON.stringify(
+          ["stats1:AbCdEfGh12345678:1", "stats2:AbCdEfGh12345678:1", "stats2:AbCdEfGh12345678:7"].map((key) => ({ key, data: { fight: 1, casts: [] }, timestamp: Date.now() }))
+        )
       );
       const { http, calls } = answering();
       const service = new FFLogsService(registry(), http, settingsWith(), new LocalStorageService(), null);
@@ -391,7 +399,94 @@ describe("FFLogsService, through the site's server", () => {
       expect(posts(calls)).toHaveLength(1);
       expect(pull.bossCasts.names).toEqual(["Big Hit"]);
       const keys = (JSON.parse(localStorage.getItem("pullstats_cache")) as { key: string }[]).map((i) => i.key);
-      expect(keys).toEqual(["stats2:AbCdEfGh12345678:1"]);
+      expect(keys).toEqual(["stats3:AbCdEfGh12345678:1"]);
+    });
+
+    it("reads a pull again whose kept entry is broken, and only that one", async () => {
+      const { http, calls } = answering();
+      const service = new FFLogsService(registry(), http, settingsWith(), new LocalStorageService(), null);
+      const first = await service.getPullsForStats("AbCdEfGh12345678", [1, 2], () => {});
+      const kept = JSON.parse(localStorage.getItem("pullstats_cache")) as { key: string; data: PackedPullSummary }[];
+
+      for (const broken of [undefined, null, "text", {}, { ...kept[0].data, who: [] }]) {
+        localStorage.setItem("pullstats_cache", JSON.stringify([{ ...kept[0], data: broken }, kept[1]]));
+        calls.length = 0;
+
+        expect(await service.getPullsForStats("AbCdEfGh12345678", [1, 2], () => {})).toEqual(first);
+        expect(posts(calls).map((b) => b.fights)).toEqual([[1]]);
+        // kept whole again
+        expect(await service.getPullsForStats("AbCdEfGh12345678", [1, 2], () => {})).toEqual(first);
+        expect(posts(calls)).toHaveLength(1);
+      }
+    });
+
+    it("keeps thirty long kills of a full party, and reads none of them again", async () => {
+      const count = 30;
+      const length = LONG_PULL_SECONDS * 1000;
+      const start = (fight: number) => (fight - 1) * (length + 10000);
+      const uses = longPullUses();
+      const abilities = [...new Set(uses.map((u) => u.ability))];
+      // the event an ability is found by: its cast, or the status it puts on its player
+      const eventOf = new Map(
+        abilities.map((ability, i) => {
+          const { abilities: ids, buffs } = ability.detectStrategy.deps;
+          const id = ids[0] ?? buffs[0];
+          const type = ids.length
+            ? "cast"
+            : ["applybuff", "removebuff"].find((t) =>
+                ability.detectStrategy.process({ type: t, timestamp: 0, sourceID: 1, targetID: 1, ability: { guid: id, name: "" } } as any)
+              );
+          return [ability, { id, type, i }];
+        })
+      );
+      const boss = { id: 99, gameID: 900 };
+      const longReport = {
+        ...statsReport(),
+        fights: Array.from({ length: count }, (_, i) => ({
+          id: i + 1, encounterID: 10, name: "Boss", startTime: start(i + 1), endTime: start(i + 1) + length, kill: true,
+          friendlyPlayers: longPullPlayers.map((_p, n) => n + 1), enemyNPCs: [boss],
+        })),
+        masterData: {
+          lang: "en",
+          abilities: [
+            ...abilities.map((a) => ({ gameID: eventOf.get(a).id, name: a.name, icon: "x.png", type: "1" })),
+            ...longPullBossNames.map((name, i) => ({ gameID: 500000 + i, name, icon: "x.png", type: "1024" })),
+          ],
+          actors: [
+            ...longPullPlayers.map(({ name, type }, n) => ({ id: n + 1, gameID: 10 + n, name, type: "Player", subType: type })),
+            { ...boss, name: "Boss", type: "NPC", subType: "Boss" },
+          ],
+        },
+      };
+      const { http, calls } = fakeHttp((method, _url, body) =>
+        method === "GET"
+          ? of(longReport)
+          : of({
+              data: (body as { fights: number[] }).fights.flatMap((fight) => [
+                ...uses.map(({ player, ability, seconds }) => ({
+                  timestamp: start(fight) + seconds * 1000, fight, type: eventOf.get(ability).type,
+                  sourceID: player + 1, targetID: player + 1, abilityGameID: eventOf.get(ability).id,
+                })),
+                ...longPullBossCasts.map(({ name, seconds }) => ({
+                  timestamp: start(fight) + seconds * 1000, fight, type: "cast", sourceID: boss.id, targetID: 1, abilityGameID: 500000 + name,
+                })),
+              ]),
+              nextPageTimestamp: null,
+            })
+      );
+      const service = new FFLogsService(registry(), http, settingsWith(), new LocalStorageService(), null);
+      const fights = longReport.fights.map((f) => f.id);
+
+      const first = await service.getPullsForStats("AbCdEfGh12345678", fights, () => {});
+
+      const stored = localStorage.getItem("pullstats_cache");
+      expect(JSON.parse(stored)).toHaveLength(count);
+      expect(stored.length).toBeLessThan(1000 * 1000);
+      // as they are in memory they would not fit by far
+      expect(JSON.stringify(first).length).toBeGreaterThan(4 * 1000 * 1000);
+
+      expect(await service.getPullsForStats("AbCdEfGh12345678", fights, () => {})).toEqual(first);
+      expect(posts(calls)).toHaveLength(1);
     });
 
     it("needs little of its share of the storage for the boss's casts of thirty long kills", async () => {

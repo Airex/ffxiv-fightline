@@ -6,6 +6,7 @@ import { BaseEventFields, Parse, ReportFightsResponse, Zone } from "../core/FFLo
 import { isLive, toEvents, toReportFights, TranslatedReport, V2EventsPage, V2Report } from "../core/FFLogsV2";
 import { Parser, reportStatsFilter } from "../core/Parser";
 import type { PullSummary } from "../core/ReportStats";
+import { PackedPullSummary, packPullSummary, unpackPullSummary } from "../core/PullSummaryPack";
 import { IJobRegistryService } from "./jobregistry.service-interface";
 import { FFLogsCharacter, GetEventsOptions, IDataService, ParsesCharacter } from "./data.service-interface";
 import { SettingsService } from "./SettingsService";
@@ -27,11 +28,14 @@ const MAX_EVENT_PAGES = 200;
  * Where the report statistics keep what they read of each pull: a summary per pull (its casts and
  * the boss's, length and deaths), never the events. Apart from the events cache, whose few large entries
  * would push them out; a smaller share of local storage, which the events cache shares too.
+ * Kept packed (core/PullSummaryPack), about a sixth of its size: as it is in memory a pull of 17
+ * minutes takes some 170,000 characters, and a handful of them would fill the share.
  */
 // one of FFLOGS_CACHES: forgotten with the others on disconnect and Settings → Clear caches
 const PULL_STATS_CACHE = "pullstats_cache";
-// raised when a summary changes: "stats1:" had no casts of the boss, so such a pull could not be aligned
-const PULL_STATS_KEY = "stats2:";
+// raised when what is kept changes: "stats1:" had no casts of the boss, so such a pull could not be
+// aligned, and "stats2:" was not packed
+const PULL_STATS_KEY = "stats3:";
 const PULL_STATS_MAX_ITEMS = 100;
 const PULL_STATS_DAYS = 10;
 const PULL_STATS_MAX_SIZE = 1000 * 1000;
@@ -142,6 +146,25 @@ export class FFLogsService implements IDataService {
       }
     }
     return result;
+  }
+
+  /** Drops those of these kept pulls that cannot be unpacked: they count as not kept, and are read again. */
+  private dropBrokenPulls(itemKeys: readonly string[]): void {
+    const wanted = new Set(itemKeys);
+    const cache = this.storage.getObject<ICacheItem<PackedPullSummary>[]>(PULL_STATS_CACHE) || [];
+    const sound = cache.filter((it) => {
+      if (!wanted.has(it.key)) {
+        return true;
+      }
+      try {
+        return !!unpackPullSummary(it.data);
+      } catch {
+        return false;
+      }
+    });
+    if (sound.length < cache.length) {
+      this.storage.setObject(PULL_STATS_CACHE, sound);
+    }
   }
 
   /** Stores a cache, oldest items first, within its number of items and its share of the storage. */
@@ -260,7 +283,7 @@ export class FFLogsService implements IDataService {
   /**
    * What the report statistics read of these pulls of a report: a summary of each (casts as the
    * pull comparison reads them, how long it lasted, who died to what), in the order asked, one
-   * per pull the report has. The summaries are cached, one per pull; the pulls not cached are
+   * per pull the report has. The summaries are cached packed, one per pull; the pulls not cached are
    * read together in one query of their events, which has the enemies' casts but not their hits
    * (Parser's reportStatsFilter). A pull still being logged is not cached.
    */
@@ -271,11 +294,13 @@ export class FFLogsService implements IDataService {
       .filter(Boolean);
     const keyOf = (fight: number) => `${PULL_STATS_KEY}${code}:${fight}`;
     const byKey = new Map(fights.map((f) => [keyOf(f.id), f]));
+    const keys = fights.map((f) => keyOf(f.id));
 
-    const summaries = await this.getCachedMany<PullSummary>(
+    this.dropBrokenPulls(keys);
+    const summaries = await this.getCachedMany<PackedPullSummary>(
       PULL_STATS_CACHE,
       PULL_STATS_KEY,
-      fights.map((f) => keyOf(f.id)),
+      keys,
       PULL_STATS_MAX_ITEMS,
       PULL_STATS_DAYS,
       PULL_STATS_MAX_SIZE,
@@ -296,11 +321,11 @@ export class FFLogsService implements IDataService {
         const settings = this.settings.load();
         // loaded with the page that asks: the collectors are not part of the first bundle
         const { readPullSummary } = await import("../core/ReportStats");
-        const loaded = new Map<string, PullSummary>();
+        const loaded = new Map<string, PackedPullSummary>();
         for (const f of toRead) {
           const parser = new Parser(f.id, report);
           parser.setEvents(byFight.get(f.id));
-          loaded.set(keyOf(f.id), readPullSummary(parser, this.jobRegistry, settings, code, f.id));
+          loaded.set(keyOf(f.id), packPullSummary(readPullSummary(parser, this.jobRegistry, settings, code, f.id)));
         }
         return loaded;
       },
@@ -308,7 +333,10 @@ export class FFLogsService implements IDataService {
       (key) => !(byKey.get(key) as { inProgress?: boolean } | undefined)?.inProgress
     );
     callBack(1);
-    return fights.map((f) => summaries.get(keyOf(f.id))).filter(Boolean);
+    return keys
+      .map((key) => summaries.get(key))
+      .filter(Boolean)
+      .map(unpackPullSummary);
   }
 
   async getEvents(
