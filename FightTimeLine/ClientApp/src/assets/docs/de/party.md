@@ -26,6 +26,7 @@ Klicke auf eine platzierte Fähigkeit, um Folgendes zu sehen:
   - **Ziel**: auf wen die Fähigkeit eingesetzt wird, etwa das Ziel einer Einzelziel-Mitigation oder eines Schildes;
   - **Notiz**: freier Text für deine Party, angezeigt in der Seitenleiste und in den [Tabellen](#tables);
   - **Aktiviert nach**: eine Verzögerung in Sekunden, bevor der Status beginnt;
+  - **Endet nach**: die Sekunden, nach denen der Spieler den Effekt beendet, für Fähigkeiten, bei denen das geht. Siehe [Mitigation prüfen](#mitigation);
   - **Schild**, **Kritisch**, **Wechselt das Ziel** und andere Schalter, für Fähigkeiten, deren Effekt davon abhängt;
 - **Eingesetzt auf**: bei Fähigkeiten, die auf eine Person gewirkt werden, jeder Einsatz der Fähigkeit und ihr Ziel. Klicke auf einen, um ihn auszuwählen;
 - **Abgedeckt**: die Boss-Angriffe, die treffen, während ihr Effekt aktiv ist. Klicke auf einen, um ihn auszuwählen;

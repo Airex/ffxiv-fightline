@@ -62,6 +62,21 @@ Ein Schild aus einer Heilung ist ein Anteil dieser Heilung: Er wächst mit den W
 - **Weiser**: Eine kritische Eukratische Diagnose gibt einen größeren Schild und dazu einen zweiten, gleich großen Schild. Wähle ihr **Ziel** und schalte **Kritisch** in ihrem Seitenbereich ein.
 - Wie viel größer eine kritische Heilung ist, hängt vom Wert **Critical Hit** des Heilers ab, unter **Heilungen und Schilde** in den Werten des Jobs. Ein Wert unter dem Grundwert der Stufe zählt als Grundwert: Eine kritische Heilung ist dann 1,4-mal so groß wie eine normale.
 
+## Einen Effekt von Hand beenden
+
+Manche Fähigkeiten dauern nur so lange, wie der Spieler sie lässt: *Waffengang* dauert 18 s, wird aber oft nur ein paar Sekunden für einen Angriff gehalten. **Endet nach** in der Seitenleiste des Einsatzes sagt, nach wie vielen Sekunden der Spieler den Effekt beendet. Ab dann zählt der Effekt nicht mehr: in der Mitigation, den Warnungen, den Tabellen und dem Spickzettel. Ist das Feld leer, dauert der Effekt seine volle Zeit.
+
+Diese Fähigkeiten haben die Einstellung:
+
+- **Gehalten, bis du loslässt**: *Waffengang*, *Numinosum*, *Tanzimprovisation*, *Flammenwerfer*;
+- **Früher ausgelöst**: *Irdischer Stern*, *Makrokosmos*, *Horoskop*, *Glockenspiel*, *Wildfeuer*;
+- **Vom Spieler oder der Party verlassen**: *Deckung*, *Geweihte Erde*, *Refugium*, *Ley-Linien*;
+- **Durch eine andere Fähigkeit beendet**: *Ballade des Weisen*, *Hymne der Krieger* und *Menuett des Wanderers* durch das nächste Lied, *Lemurenschleier* durch *Communio*.
+
+Auf der Zeitleiste kannst du das Ende des Effekts auch ziehen: Zeige auf den Balken oder wähle ihn aus und ziehe den Griff am Ende des farbigen Teils. Daneben stehen die Sekunden, und **Esc** setzt ihn zurück. Bis zur vollen Dauer gezogen, ist der Einsatz nicht mehr von Hand beendet. Eine Linie im Balken markiert, wo ein Einsatz von Hand beendet wird; **Ansicht → Von Hand beendete Einsätze markieren** schaltet sie aus.
+
+Die Wiederverwendung ändert sich nicht. Auch der Zeitpunkt, zu dem eine Heilung gezählt wird, bleibt: *Irdischer Stern*, *Makrokosmos*, *Horoskop* und *Glockenspiel* zählen ab dem Drücken, wann immer sie ausgelöst werden.
+
 ## HP über mehrere Treffer
 
 Standardmäßig beginnt jeder Treffer mit vollen HP, als hätten die Heiler dazwischen alle aufgefüllt. Wird ein Spieler vor einem Treffer nicht geheilt, markiere ihn: Dieser Treffer beginnt dann mit den HP, die der vorige Treffer des Spielers übrig ließ, und ein Tod zeigt, wo die HP ausgehen.

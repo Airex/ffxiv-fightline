@@ -4,6 +4,7 @@ import {
   AbilityType,
   IAbility,
   MapStatuses,
+  settings,
   IJobTemplate,
   ITrait,
 } from "../../core/Models";
@@ -157,6 +158,7 @@ const abilities: IAbility[] = [
     xivDbId: 24394,
     statuses: [statuses.enshroud],
     abilityType: AbilityType.Damage,
+    settings: [settings.endsAfter],
     levelAcquired: 80,
   },
   {

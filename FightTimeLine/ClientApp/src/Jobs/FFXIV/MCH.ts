@@ -3,6 +3,7 @@ import {
   Role,
   AbilityType,
   MapStatuses,
+  settings,
   IJobTemplate,
   ITrait,
 } from "../../core/Models";
@@ -103,6 +104,7 @@ const abilities = [
     statuses: [statuses.wildfire],
     requiresBossTarget: true,
     abilityType: AbilityType.Damage,
+    settings: [settings.endsAfter],
     levelAcquired: 45,
   },
   {
@@ -158,6 +160,7 @@ const abilities = [
     xivDbId: "7418",
     statuses: [statuses.flamethrower],
     abilityType: AbilityType.Damage,
+    settings: [settings.endsAfter],
     levelAcquired: 70,
   },
   {

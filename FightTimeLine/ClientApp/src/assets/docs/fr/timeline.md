@@ -35,6 +35,7 @@ Le panneau latéral affiche ce qui est sélectionné. Fermez-le avec **×** ou *
 - **Faites glisser** un élément sélectionné pour changer son moment. Si plusieurs éléments sont sélectionnés, ils se déplacent ensemble.
 - Appuyez sur **←** ou **→** pour déplacer la sélection de 1 seconde. Maintenez **Ctrl** pour la déplacer de 10 secondes. Gardez la touche enfoncée pour continuer à la déplacer.
 - Une capacité ne peut pas être déplacée à un moment où elle est encore en recharge. Le déplacement est refusé.
+- **Faites glisser la fin de l'effet** d'une capacité que le joueur peut arrêter plus tôt, comme *Passe d'armes*, pour dire après combien de secondes il prend fin. Voir [Vérifier l'atténuation](#mitigation).
 - Appuyez sur **Delete** pour supprimer les éléments sélectionnés.
 - **Ctrl+Z** annule et **Ctrl+Y** rétablit. Vous pouvez aussi utiliser les boutons *Annuler* et *Rétablir*. Ils n'annulent que vos propres modifications, pas celles des personnes qui modifient le plan avec vous.
 

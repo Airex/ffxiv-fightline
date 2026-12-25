@@ -31,6 +31,7 @@ Der **Spickzettel** listet die Einsätze eines Spielers in zeitlicher Reihenfolg
 - **For** bei einer defensiven Fähigkeit: die Angriffe, die treffen, solange ihre Wirkung anhält, und die Spieler treffen, die sie schützt – bei einer für die Party alle, sonst den Spieler, auf den sie gelegt wird. Bei einer Heilung: die Angriffe von 5 s vor bis 5 s nach ihr. Andere Fähigkeiten haben keine.
 - Öffne ihn aus der Seitenleiste eines Jobs (**Spickzettel**, auf dem Plan oder in einer Tabelle) oder wie jede andere Tabelle: **Menü → Als Tabelle öffnen**, **Menü → Tabellenansicht** oder das Tabellen-Symbol eines Plans auf der Startseite. **Spieler** unter **Optionen** wählt, wessen Einsätze er listet; zuerst ist es der erste Job der Party.
 - Ist unter **Optionen** eine **Phase** gewählt, steht ein Einsatz darin, wenn er in der Phase beginnt oder für einen ihrer Angriffe gedacht ist: Ein Schild, der kurz vor einer Phase für ihren ersten Angriff gedrückt wird, steht im Spickzettel beider Phasen.
+- Bei einem von Hand beendeten Einsatz (siehe [Mitigation prüfen](#mitigation)) stehen die Sekunden hinter dem Namen, *Waffengang · 5 s*: So weiß der Spieler, wie lange er halten soll.
 - **Menü → Bild** speichert ihn als PNG. Der Titel ist zuerst der Name des Spielers und der Name des Plans.
 
 ## Checkpoints

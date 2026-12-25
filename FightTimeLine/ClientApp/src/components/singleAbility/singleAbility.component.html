@@ -6,7 +6,11 @@
       <span class="sp-time"><span nz-icon nzType="clock-circle"></span>{{ clock.offset(it.offset) }}</span>
       @if (duration) {
         <span class="sp-chip" nz-tooltip [nzTooltipTitle]="'component.singleAbility.duration' | translate">
-          <span nz-icon nzType="hourglass"></span>{{ "component.singleAbility.seconds" | translate: { value: duration } }}
+          <span nz-icon nzType="hourglass"></span>{{
+            it.endsAfter
+              ? ("component.singleAbility.secondsOf" | translate: { value: duration, full: fullDuration })
+              : ("component.singleAbility.seconds" | translate: { value: duration })
+          }}
         </span>
       }
       <span class="sp-chip"><img class="chip-icon" [src]="it.ability.job.job.icon" alt="" />{{ it.ability.job.actorName || it.ability.job.translated }}</span>
@@ -56,7 +60,22 @@
               }
             }
             @case ('number') {
-              <nz-input-number [nzId]="'sp-setting-' + f.name" [formControlName]="f.name" [nzStep]="1" nzSize="small"></nz-input-number>
+              @if (f.name === 'endsAfter') {
+                <!-- empty is the full time, which the box shows then -->
+                <nz-input-number
+                  [nzId]="'sp-setting-' + f.name"
+                  [formControlName]="f.name"
+                  [nzMin]="1"
+                  [nzMax]="fullDuration - 1"
+                  [nzStep]="1"
+                  [nzPrecision]="0"
+                  [nzPlaceHolder]="'' + fullDuration"
+                  [nzSuffix]="('component.singleAbility.seconds' | translate: { value: '' }).trim()"
+                  nzSize="small"
+                ></nz-input-number>
+              } @else {
+                <nz-input-number [nzId]="'sp-setting-' + f.name" [formControlName]="f.name" [nzStep]="1" nzSize="small"></nz-input-number>
+              }
             }
             @case ('partyMember') {
               <nz-select

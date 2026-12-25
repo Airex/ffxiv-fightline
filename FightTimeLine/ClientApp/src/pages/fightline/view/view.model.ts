@@ -113,6 +113,11 @@ export const VIEW_GROUPS: readonly ViewGroup[] = [
         hintKey: marker("fightline.toolbar.view.hint.statusesAsRows")
       },
       {
+        key: "endedByHandMark",
+        labelKey: marker("view.endedByHandMark"),
+        hintKey: marker("fightline.toolbar.view.hint.endedByHandMark")
+      },
+      {
         key: "highlightLoaded",
         labelKey: marker("view.highlightLoaded"),
         hintKey: marker("fightline.toolbar.view.hint.highlightLoaded")

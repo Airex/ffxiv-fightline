@@ -3,7 +3,6 @@ import { AbilityMap, AbilityUsageMap, BossAttackMap } from "../Maps";
 import { IAbilityUsageMapData } from "../Maps/AbilityUsageMap";
 import { ISettingData, SettingsEnum } from "../Models";
 import { startOffsetConst } from "../Utils";
-import { calculateDuration } from "../Durations/functions";
 import {
   abilityLevelValid,
   attacksInOrder,
@@ -373,7 +372,7 @@ function removable(use: AbilityUsageMap, run: AutoPlanRun, inScope: BossAttackMa
     return true;
   }
   const from = use.startAsNumber;
-  const to = from + calculateDuration(use.ability.ability) * 1000;
+  const to = from + use.calculatedDuration * 1000;
   if (inScope.some((a) => a.startAsNumber >= from && a.startAsNumber <= to)) {
     return true;
   }

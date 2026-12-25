@@ -15,6 +15,8 @@ export interface PlanAreaActionsHost {
   idgen: IdGenerator;
   planArea: Pick<PlanAreaComponent, "clearSelection" | "updateSelection" | "refresh">;
   colors(): IColorsSettings;
+  /** Whether uses can be moved here: not on a phone, nor on a view-only plan. */
+  canChange(): boolean;
   /** Shows this in the side panel; null closes what it shows. */
   setSidePanel(data: unknown): void;
   refreshSidePanel(): void;
@@ -45,7 +47,7 @@ export function boxPoint(event: { event?: { clientX?: number; clientY?: number }
 /** What changes the plan. The rest shows something, or arranges rows, which is each viewer's own. */
 const CHANGING_ACTIONS: ReadonlySet<ActionName> = new Set<ActionName>([
   "doubleClickEmpty", "doubleClickItem", "timeChanged", "delete", "move", "keyMove", "hpBarClick",
-  "undo", "redo",
+  "undo", "redo", "useEnd",
 ]);
 
 /**
@@ -113,9 +115,26 @@ export class PlanAreaActions {
         if (source === "player") {
           const view = host.presenter.view;
           event.handler(
-            visibleFrameTemplate(host.idgen, host.holders, host.colors(), view.statusesAsRows, view.colorfulDurations, event.item)
+            visibleFrameTemplate(
+              host.idgen,
+              host.holders,
+              host.colors(),
+              {
+                statusesAsRows: view.statusesAsRows,
+                colorfulDurations: view.colorfulDurations,
+                // a view kept by an older version has no value for the option: it is on then, as by default
+                endMark: view.endedByHandMark !== false,
+                endHandle: host.canChange(),
+              },
+              event.item
+            )
           );
         }
+      },
+      // the end of a use's effect was dragged: it is ended by hand there, or runs its full time again
+      useEnd: (_, event: { usageId: string; seconds: number | undefined }) => {
+        plan().uses.setEndsAfter(event.usageId, event.seconds);
+        host.refreshSidePanel();
       },
       canMove: (source, event) => {
         const canMove = plan().items.canMove(event.item, event.selection);

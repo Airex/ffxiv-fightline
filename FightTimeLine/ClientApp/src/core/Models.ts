@@ -646,6 +646,8 @@ export interface IView {
   showDowntimesInPartyArea: boolean;
   verticalBossAttacks: boolean;
   compactView: boolean;
+  /** A line on the bar of a use ended by hand (its setting Ends after), where its effect ends. */
+  endedByHandMark: boolean;
   /** The party's rows start right under the boss row; the empty space goes to the bottom. */
   partyAtTop: boolean;
   highlightLoaded: boolean;
@@ -706,6 +708,8 @@ export const defaultView: () => IView = () => ({
   showAbilityAvailablity: false,
   colorfulDurations: false,
   statusesAsRows: false,
+  // it draws nothing until a use is ended by hand
+  endedByHandMark: true,
   showUnavailableAbilities: true,
   hpBars: false,
   closeCalls: false,
@@ -776,6 +780,7 @@ export enum SettingsEnum {
   Activation = "activation",
   ImprovisationStacks = "improvisationStacks",
   Critical = "critical",
+  EndsAfter = "endsAfter",
 }
 
 export type SettingsType = { [T in SettingsEnum]: IAbilitySetting };
@@ -835,5 +840,13 @@ export const settings: SettingsType = {
     description: "Determines if ability is critical",
     type: "boolean",
     default: false,
-  }
+  },
+  /** Only on abilities whose effect the player can end early by their own doing (see AbilityUsageMap.endsAfter). */
+  endsAfter: {
+    name: "endsAfter",
+    displayName: "Ends after",
+    description: "Seconds after which the player ends the effect; empty for its full time",
+    type: "number",
+    default: null,
+  },
 } as const;

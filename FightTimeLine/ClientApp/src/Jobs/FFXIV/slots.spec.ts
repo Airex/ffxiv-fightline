@@ -35,6 +35,17 @@ describe("the role slots", () => {
     });
   });
 
+  it("have no ability that can be ended by hand, though what some are counted as can", () => {
+    const counted = registry.getSlots().flatMap((s) => standInsOf(s).map((a) => a.standIn.countedAs));
+    expect(counted.map((c) => c?.ability)).toEqual(expect.arrayContaining(["Collective Unconscious"]));
+    for (const slot of registry.getSlots()) {
+      for (const a of Object.values(slot.abilities)) {
+        expect(a.settings.map((s) => s.name), a.name).not.toContain("endsAfter");
+        expect(a.settings.map((s) => s.name), a.name).toContain("note");
+      }
+    }
+  });
+
   it("have the same abilities at every level, so that a saved use is always of one there is", () => {
     const names = () => registry.getSlots().map((s) => Object.keys(s.abilities).sort());
     const at100 = names();
@@ -167,7 +178,8 @@ describe("the stand-ins", () => {
           expect([a.abilityType, a.potency, a.gcd, a.invuln, a.bossDebuff, a.requiresBossTarget]).toEqual([
             counted.abilityType, counted.potency, counted.gcd, counted.invuln, counted.bossDebuff, counted.requiresBossTarget,
           ]);
-          expect(a.settings.map((s) => s.name)).toEqual(counted.settings.map((s) => s.name));
+          // a stand-in cannot be ended by hand, whatever it is counted as
+          expect(a.settings.map((s) => s.name)).toEqual(counted.settings.map((s) => s.name).filter((n) => n !== "endsAfter"));
           expect(a.overlapStrategy).toBeInstanceOf(counted.gcd ? AllowOverlapStrategy : BaseOverlapStrategy);
         } else {
           expect([a.statuses, a.standIn.for]).toEqual([[], []]);

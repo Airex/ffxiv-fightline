@@ -35,6 +35,7 @@ The side panel shows what is selected. Close it with **×** or **Esc**, or click
 - **Drag** a selected item to change its time. If several are selected, they move together.
 - Press **←** or **→** to move the selection by 1 second. Hold **Ctrl** to move it by 10 seconds. Hold the key down to keep moving.
 - An ability cannot be moved onto a time when it is still on recast. The move is refused.
+- **Drag the end of the effect** of an ability the player can end early, such as *Passage of Arms*, to say after how many seconds it ends. See [Checking mitigation](#mitigation).
 - Press **Delete** to remove the selected items.
 - **Ctrl+Z** undoes and **Ctrl+Y** redoes. You can also use the *Undo* and *Redo* buttons. They undo only your own changes, not those of people editing with you.
 

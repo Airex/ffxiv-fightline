@@ -317,6 +317,7 @@ const abilities = [
     xivDbId: "7385",
     statuses: [statuses.passageOfArms],
     abilityType: AbilityType.PartyDefense,
+    settings: [settings.endsAfter],
     levelAcquired: 70,
   },
   {
@@ -334,7 +335,7 @@ const abilities = [
     xivDbId: "27",
     statuses: [statuses.cover],
     abilityType: AbilityType.TargetDefense,
-    settings: [settings.target],
+    settings: [settings.target, settings.endsAfter],
     levelAcquired: 45,
   },
   {

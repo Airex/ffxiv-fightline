@@ -35,6 +35,7 @@ Die Seitenleiste zeigt, was ausgewählt ist. Schließe sie mit **×** oder **Esc
 - **Ziehe** ein ausgewähltes Element, um seinen Zeitpunkt zu ändern. Sind mehrere ausgewählt, bewegen sie sich gemeinsam.
 - Drücke **←** oder **→**, um die Auswahl um 1 Sekunde zu verschieben. Halte **Ctrl** gedrückt, um sie um 10 Sekunden zu verschieben. Halte die Taste gedrückt, um weiter zu verschieben.
 - Eine Fähigkeit kann nicht auf einen Zeitpunkt verschoben werden, an dem sie noch im Recast ist. Die Verschiebung wird abgelehnt.
+- **Ziehe das Ende des Effekts** einer Fähigkeit, die der Spieler früher beenden kann, etwa *Waffengang*, um festzulegen, nach wie vielen Sekunden er endet. Siehe [Mitigation prüfen](#mitigation).
 - Drücke **Delete**, um die ausgewählten Elemente zu entfernen.
 - **Ctrl+Z** macht rückgängig, **Ctrl+Y** stellt wieder her. Du kannst auch die Schaltflächen *Rückgängig* und *Wiederherstellen* verwenden. Sie betreffen nur deine eigenen Änderungen, nicht die von Personen, die mit dir bearbeiten.
 

@@ -222,7 +222,7 @@ describe("a use drawn before a checkpoint", () => {
     const use = p.holders.itemUsages.getAll()[0];
     // the widths in the frame, in percent of the bar
     const widths = () =>
-      visibleFrameTemplate(new IdGenerator(), p.holders, {} as never, false, false, {
+      visibleFrameTemplate(new IdGenerator(), p.holders, {} as never, { statusesAsRows: false, colorfulDurations: false, endMark: false, endHandle: false }, {
         id: use.id, group: use.ability.id, content: "", start: use.start,
       })
         .match(/width:\s*[\d.]+%/g)

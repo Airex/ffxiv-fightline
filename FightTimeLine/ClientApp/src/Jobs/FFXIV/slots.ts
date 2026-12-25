@@ -1,6 +1,6 @@
 import { DetectStrategies } from "../../core/AbilityDetectors";
 import { isLevelInRange } from "../../core/Defensives/levels";
-import { DamageType, EffectInfo, IAbility, IAbilityCharges, IJob, Role, settings, Translation } from "../../core/Models";
+import { DamageType, EffectInfo, IAbility, IAbilityCharges, IJob, Role, settings, SettingsEnum, Translation } from "../../core/Models";
 import { AllowOverlapStrategy, BaseOverlapStrategy } from "../../core/Overlap";
 import { abilitySortFn, toAbilities } from "./shared";
 
@@ -231,7 +231,9 @@ const COUNTED_FIELDS = [
 ] as const satisfies readonly (keyof IAbility)[];
 
 function countedFields(a: IAbility): Pick<IAbility, (typeof COUNTED_FIELDS)[number]> {
-  return Object.fromEntries(COUNTED_FIELDS.filter((key) => a[key] !== undefined).map((key) => [key, a[key]])) as ReturnType<typeof countedFields>;
+  const fields = Object.fromEntries(COUNTED_FIELDS.filter((key) => a[key] !== undefined).map((key) => [key, a[key]])) as ReturnType<typeof countedFields>;
+  // ending an effect by hand is a matter of the job's own ability, not of each one the stand-in is for
+  return fields.settings ? { ...fields, settings: fields.settings.filter((s) => s.name !== SettingsEnum.EndsAfter) } : fields;
 }
 
 /** The recast of an ability; of one with charges, the time a charge takes to come back. */

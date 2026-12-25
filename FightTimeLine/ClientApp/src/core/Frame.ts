@@ -1,12 +1,13 @@
 import { DataItem } from "ngx-vis";
 import { AbilityUsageMap } from "./Maps/AbilityUsageMap";
-import { AbilityType, DamageType } from "./Models";
+import { AbilityType, DamageType, SettingsEnum } from "./Models";
 import { BossAttackMap } from "./Maps";
 import { IdGenerator } from "./Generators";
 import { Holders } from "./Holders";
 import { IColorsSettings } from "src/services/SettingsService";
 import { buildEffects, calculateOffset } from "./Durations/functions";
 import { StatusPart } from "./Durations/types";
+import { Utils } from "./Utils";
 
 type FrameData = { percentage: number; color: string; extraStyle?: string };
 
@@ -42,12 +43,21 @@ function shieldBreakOnFirstAbilityAt(
   );
 }
 
+/** What is drawn inside the bars, as the view and the page say. */
+export interface FrameOptions {
+  statusesAsRows: boolean;
+  colorfulDurations: boolean;
+  /** View → Mark uses ended by hand: a line where the effect of such a use ends. */
+  endMark: boolean;
+  /** Uses can be moved here: the end of an effect the player can end by hand can be dragged. */
+  endHandle: boolean;
+}
+
 export function visibleFrameTemplate(
   idgen: IdGenerator,
   holders: Holders,
   colorSettings: IColorsSettings,
-  statusesAsRows: boolean,
-  colorfulDurations: boolean,
+  { statusesAsRows, colorfulDurations, endMark, endHandle }: FrameOptions,
   item: DataItem
 ): string {
   if (item == null) {
@@ -93,8 +103,31 @@ export function visibleFrameTemplate(
     offsetPercentage,
     framesData,
     hasNote,
-    statusesAsRows
+    statusesAsRows,
+    endParts(usageMap, offset, total, left, endMark, endHandle)
   );
+}
+
+/**
+ * The mark where a use is ended by hand, and the handle at the end of the effect to end it
+ * elsewhere. Neither is there when a checkpoint ends the use first (`left`).
+ */
+function endParts(
+  use: AbilityUsageMap,
+  offset: number,
+  total: number,
+  left: number,
+  endMark: boolean,
+  endHandle: boolean
+): string {
+  const endsAt = offset + use.calculatedDuration;
+  if (!use.getSetting(SettingsEnum.EndsAfter) || endsAt > left) {
+    return "";
+  }
+  const position = `style="left:${(endsAt / total) * 100}%"`;
+  const mark = endMark && use.endsAfter !== undefined ? `<div class="use-end-mark" ${position}></div>` : "";
+  const handle = endHandle ? `<div class="use-end-handle" data-use="${Utils.escapeHtml(use.id)}" ${position}></div>` : "";
+  return mark + handle;
 }
 
 function splitIntoPartAndColorize(
@@ -168,7 +201,8 @@ function createItemUsageFrame(
   offsetPercentage: number,
   items: FrameData[][],
   hasNote: boolean,
-  statusesAsRows: boolean
+  statusesAsRows: boolean,
+  ends: string
 ): string {
   const noteAttribute = hasNote ? "note" : "";
   const wrapperClass = statusesAsRows
@@ -197,7 +231,7 @@ function createItemUsageFrame(
       ${offsetPart}
       <div class="${wrapperClass}">
         ${parts}
-      </div>
+      </div>${ends}
     </div >
   `;
 }

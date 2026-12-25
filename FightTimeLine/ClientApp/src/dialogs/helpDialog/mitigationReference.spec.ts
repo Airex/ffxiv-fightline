@@ -73,6 +73,12 @@ describe("the mitigation reference", () => {
     expect(rowOf("Divine Caress")).toContain("FTL counts one use per Temperance.");
   });
 
+  it("notes an ability whose effect can be ended by hand", () => {
+    expect(rowOf("Passage of Arms")).toContain("*Can be ended by hand: set Ends after on a use.*");
+    expect(rowOf("Cover")).toContain("*Only when cast on another player. Can be ended by hand: set Ends after on a use.*");
+    expect(rowOf("Divine Veil")).not.toContain("ended by hand");
+  });
+
   it("says when a shield is put on again after a hit uses it up (Haima, Panhaima)", () => {
     expect(rowOf("Haima")).toBe(
       "| Haima | 70 | 120 s | shield of 100% of the heal, renewed up to 5 times when a hit uses it up (target) for 15 s |"

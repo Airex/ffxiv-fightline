@@ -42,6 +42,10 @@ describe("settings sections", () => {
     expect(VIEW_OPTIONS.map(v => v.key).concat("attackColorBy").sort()).toEqual(Object.keys(defaultView()).sort());
   });
 
+  it("offer the mark of uses ended by hand", () => {
+    expect(VIEW_OPTIONS.map(v => v.key)).toContain("endedByHandMark");
+  });
+
   it("offer Party at the top next to Compact View", () => {
     const keys = VIEW_OPTIONS.map(v => v.key);
 

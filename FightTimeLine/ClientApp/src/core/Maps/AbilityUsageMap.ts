@@ -7,6 +7,12 @@ import { AbilityMap } from "./AbilityMap";
 import { calculateDuration } from "../Durations/functions";
 import { nextCheckpoint, planClock, resetsOf } from "../Checkpoints";
 
+/**
+ * Before the time a use is ended by hand, in its tooltip: the stop sign as a plain glyph (the
+ * selector after it keeps a browser from drawing a colour emoji).
+ */
+export const ENDED_BY_HAND_SIGN = "\u23F9\uFE0E";
+
 export interface IAbilityUsageMapData {
   start?: Date;
   ogcdAsPoints?: boolean;
@@ -28,7 +34,6 @@ export class AbilityUsageMap
   ) {
     super(presenter, id);
     this.ability = ability;
-    this.calculatedDuration = calculateDuration(ability.ability); // fix duration calculation
     this.settings = settings;
 
     this.applyData(
@@ -74,10 +79,35 @@ export class AbilityUsageMap
   sidePanelComponentName = "ability";
 
   ability: AbilityMap;
-  calculatedDuration: number;
   settings: Models.ISettingData[];
-  /** How long the use is without a checkpoint, in ms: the longer of recast and duration. */
+  /** How long the use is without a checkpoint, in ms: the longer of recast and full duration. */
   private fullLength: number;
+
+  /**
+   * The seconds after which the player ends the effect by hand, from the setting Ends after.
+   * Undefined for a use that runs its full time: nothing is set, or not less than that time, or
+   * the ability has no such setting.
+   */
+  get endsAfter(): number | undefined {
+    const value: unknown = this.getSettingData(Models.SettingsEnum.EndsAfter)?.value;
+    return typeof value === "number" &&
+      value >= 1 &&
+      !!this.getSetting(Models.SettingsEnum.EndsAfter) &&
+      value < calculateDuration(this.ability.ability)
+      ? value
+      : undefined;
+  }
+
+  /** How long the effect of this use lasts, in seconds: its full time, or less when it is ended by hand. */
+  get calculatedDuration(): number {
+    return this.endsAfter ?? calculateDuration(this.ability.ability);
+  }
+
+  /** How long the status lasts in this use, in seconds. */
+  durationOf(status: Models.IAbilityStatus): number {
+    const endsAfter = this.endsAfter;
+    return endsAfter === undefined ? status.duration : Math.min(status.duration, endsAfter);
+  }
 
   /**
    * The checkpoint that ends the use: its recast is back there, and its statuses are gone.
@@ -114,7 +144,7 @@ export class AbilityUsageMap
     return (
       this.start <= date &&
       new Date(
-        this.startAsNumber + (offset ?? calculateDuration(this.ability.ability) * 1000)
+        this.startAsNumber + (offset ?? this.calculatedDuration * 1000)
       ) >= date &&
       !this.endedBy(date)
     );
@@ -148,6 +178,12 @@ export class AbilityUsageMap
     if (note && note.value) {
       // the note is user text and the tooltip is rendered as HTML
       title += `<div>${Utils.escapeHtml(note.value)}</div>`;
+    }
+
+    const endsAt = start.valueOf() + (this.endsAfter ?? Infinity) * 1000;
+    // without words, a map has no translations; not when a checkpoint ends the use first
+    if (endsAt < end.valueOf()) {
+      title += `<div>${ENDED_BY_HAND_SIGN} ${clock.at(endsAt)}</div>`;
     }
 
     const ogcdPoint = data.ogcdAsPoints && !ability.isDef;
@@ -209,7 +245,11 @@ export class AbilityUsageMap
     const statuses = this.ability?.ability?.statuses;
     const covers = (st: Models.IAbilityStatus) => {
       const start = this.startAsNumber + (st.delay || 0) * 1000;
-      const end = start + (st.duration || 0) * 1000;
+      // ended by hand, every status ends at the same moment, a delayed one too
+      const end = Math.min(
+        start + (st.duration || 0) * 1000,
+        this.startAsNumber + (this.endsAfter ?? Infinity) * 1000
+      );
       return start <= time.getTime() && end >= time.getTime() && !this.endedBy(time);
     };
     const activeStatuses = statuses?.filter(

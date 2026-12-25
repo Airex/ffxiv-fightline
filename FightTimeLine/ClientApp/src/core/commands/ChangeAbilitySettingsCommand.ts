@@ -1,5 +1,6 @@
+import { calculateDuration } from "../Durations/functions";
+import { ISettingData } from "../Models";
 import { Command, ICommandExecutionContext, ICommandData } from "../UndoRedo";
-
 
 export class ChangeAbilitySettingsCommand extends Command {
   private prevSettings: string;
@@ -20,12 +21,7 @@ export class ChangeAbilitySettingsCommand extends Command {
   }
 
   reverse(context: ICommandExecutionContext): void {
-    const item = context.holders.itemUsages.get(this.id);
-    item.settings = JSON.parse(this.prevSettings);
-
-    context.holders.itemUsages.update([item]);
-
-    context.update({ updateBossTargets: true });
+    this.apply(context, JSON.parse(this.prevSettings));
   }
 
   execute(context: ICommandExecutionContext): void {
@@ -35,9 +31,21 @@ export class ChangeAbilitySettingsCommand extends Command {
     if (typeof settings === "string") {
       settings = JSON.parse(settings);
     }
+    this.apply(context, settings);
+  }
+
+  private apply(context: ICommandExecutionContext, settings: ISettingData[]): void {
+    const item = context.holders.itemUsages.get(this.id);
     item.settings = settings;
+    // the tooltip tells the note and when the effect ends
+    item.applyData({});
     context.holders.itemUsages.update([item]);
 
-    context.update({ updateBossTargets: true });
+    context.update({
+      abilityChanged: item.ability,
+      // of the full duration: a use ended by hand may run its full time again
+      updateBossAttacks: context.holders.bossAttacks.getAffectedAttacks(item.start, calculateDuration(item.ability.ability)),
+      updateBossTargets: true,
+    });
   }
 }

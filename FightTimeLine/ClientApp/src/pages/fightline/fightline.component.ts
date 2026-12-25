@@ -205,6 +205,7 @@ export class FightLineComponent implements OnInit, OnDestroy {
       refresh: () => this.planArea.refresh(),
     },
     colors: () => this.settingsService.load().colors,
+    canChange: () => this.canChange,
     setSidePanel: (data) => this.setSidePanel(data),
     refreshSidePanel: () => this.sidepanel.refresh(),
     savePresenter: () => this.presenterManager.save(this.fightId),

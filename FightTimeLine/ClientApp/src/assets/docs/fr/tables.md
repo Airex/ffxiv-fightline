@@ -31,6 +31,7 @@ L'**Aide-mémoire** liste les utilisations d'un joueur dans l'ordre du combat, p
 - **For** d'une capacité défensive : les attaques qui tombent pendant son effet et touchent les joueurs qu'elle protège, tout le monde pour une défensive de groupe, sinon le joueur sur qui elle est lancée. Pour un soin : les attaques de 5 s avant à 5 s après lui. Les autres capacités n'en ont pas.
 - Ouvrez-le depuis le panneau latéral d'un job (**Aide-mémoire**, sur le plan ou dans un tableau), ou comme tout autre tableau : **Menu → Ouvrir en tableau**, **Menu → Vue tableau**, ou l'icône de tableau d'un plan sur la page d'accueil. **Joueur** dans **Options** choisit de qui il liste les utilisations ; il commence par le premier job du groupe.
 - Avec une **Phase** choisie dans **Options**, une utilisation est listée quand elle commence dans la phase ou vise une de ses attaques : un bouclier lancé juste avant une phase pour sa première attaque figure dans l'aide-mémoire des deux phases.
+- Une utilisation arrêtée à la main (voir [Vérifier l'atténuation](#mitigation)) porte ses secondes après le nom, *Passe d'armes · 5 s* : le joueur sait combien de temps la maintenir.
 - **Menu → Image** l'enregistre en PNG. Le titre reprend d'abord le nom du joueur et le nom du plan.
 
 ## Checkpoints

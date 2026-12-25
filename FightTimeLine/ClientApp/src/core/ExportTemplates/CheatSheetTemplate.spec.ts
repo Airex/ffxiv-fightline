@@ -1,4 +1,4 @@
-import { addPhase, aoe, boss, hits, job, jobs, play, target } from "../../tests/testFunctions";
+import { addPhase, aoe, boss, endsAfter, hits, job, jobs, play, target } from "../../tests/testFunctions";
 import { LocalStorageService } from "../../services/LocalStorageService";
 import { ChoiceOptionsSetting, IExportItemCommon, IExportResultSet, ITableOptions, TableOptionSettingType } from "../ExportModels";
 import { DamageType, IBossAbility } from "../Models";
@@ -97,6 +97,27 @@ describe("CheatSheetTemplate", () => {
     expect(forOf(set, "Nascent Flash")).toEqual(["On the healer 03:01"]);
     // the player it is put on is shown with the ability
     expect((set.rows[0].cells[1].items[0] as IExportItemCommon).targetIcon).toBe(p.holders.jobs.get("WHM").job.icon);
+  });
+
+  it("says after how many seconds a use is ended by hand, and lists only the attacks up to there", () => {
+    const party = [job("PLD"), boss("1:03", "First", aoe), boss("1:12", "Second", aoe)];
+    const translate = (key: string, params?: Record<string, unknown>) => `${key} ${JSON.stringify(params)}`;
+    const sheet = (p: ReturnType<typeof play>) => new CheatSheetTemplate().buildTable({ ...context(p), translate });
+
+    const whole = sheet(play(...party, jobs.PLD("1:00", "Passage of Arms")));
+    expect(texts(whole, "ability")).toEqual([["Passage of Arms"]]);
+    expect(texts(whole, "for")).toEqual([["First 01:03", "Second 01:12"]]);
+
+    const ended = sheet(play(...party, jobs.PLD("1:00", "Passage of Arms", endsAfter(5))));
+    expect(texts(ended, "ability")).toEqual([['tableview.cheatSheet.endsAfter {"name":"Passage of Arms","seconds":5}']]);
+    expect(texts(ended, "for")).toEqual([["First 01:03"]]);
+  });
+
+  it("counts a heal ended by hand from the press, as one that is not", () => {
+    const forStar = (...mods: ReturnType<typeof endsAfter>[]) =>
+      forOf(build(play(job("AST"), boss("1:03", "First", aoe), boss("1:18", "Second", aoe), jobs.AST("1:00", "Earthly Star", ...mods))), "Earthly Star");
+    expect(forStar(endsAfter(10))).toEqual(["First 01:03"]);
+    expect(forStar(endsAfter(10))).toEqual(forStar());
   });
 
   it("lists for a heal the attacks from 5 s before to 5 s after it", () => {

@@ -140,6 +140,7 @@ const abilities = [
     defensiveStats: {
       mitigationPercent: 10,
     },
+    settings: [settings.endsAfter],
     levelAcquired: 58,
   },
   {
@@ -170,6 +171,7 @@ const abilities = [
     xivDbId: "7439",
     statuses: [statuses.earthlyStar],
     abilityType: AbilityType.PartyHealing,
+    settings: [settings.endsAfter],
     levelAcquired: 62,
   },
   {
@@ -222,6 +224,7 @@ const abilities = [
     xivDbId: "16557",
     statuses: [statuses.horoscope],
     abilityType: AbilityType.PartyHealing,
+    settings: [settings.endsAfter],
     levelAcquired: 76,
   },
   {
@@ -270,6 +273,7 @@ const abilities = [
     xivDbId: 25874,
     counterpart: "healer.big",
     abilityType: AbilityType.PartyHealing | AbilityType.Damage,
+    settings: [settings.endsAfter],
     levelAcquired: 90,
     statuses: [statuses.macrocosmos],
   },

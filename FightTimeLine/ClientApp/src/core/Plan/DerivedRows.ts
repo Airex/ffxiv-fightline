@@ -1,6 +1,6 @@
 import { AvailabilityController } from "../AvailabilityController";
-import { calculateDuration, calculateOffset } from "../Durations/functions";
-import { AbilityMap, BossAttackMap, BossTargetMap, HeatmapMap } from "../Maps";
+import { calculateOffset } from "../Durations/functions";
+import { AbilityUsageMap, BossAttackMap, BossTargetMap, HeatmapMap } from "../Maps";
 import * as M from "../Models";
 import { IUpdateOptions } from "../UndoRedo";
 import { Utils, addSeconds, startOffsetConst } from "../Utils";
@@ -115,7 +115,7 @@ export class DerivedRows {
           const a = it.ability;
           if (a && !a.hidden && !a.filtered && a.isDamage) {
             const start = addSeconds(it.start, calculateOffset(it.ability.ability));
-            const lasts = addSeconds(start, this.calcDuration(it.start, a));
+            const lasts = addSeconds(start, this.calcDuration(it));
             const reset = it.resetAt;
             if (reset !== undefined && start.valueOf() >= reset) {
               return null;
@@ -132,10 +132,12 @@ export class DerivedRows {
     }
   }
 
-  calcDuration(start: Date, map: AbilityMap): number {
+  /** How long the damage buff of the use lasts: a song ends at the next one, or where it is ended by hand. */
+  private calcDuration(use: AbilityUsageMap): number {
     const holders = this.ctx.holders;
+    const { start, ability: map } = use;
     const ability = map.ability;
-    let duration = calculateDuration(ability);
+    let duration = use.calculatedDuration;
 
     if (ability.relatedAbilities && ability.relatedAbilities.affectedBy) {
       const foundItems = holders.itemUsages

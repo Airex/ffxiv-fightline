@@ -26,6 +26,7 @@ Click a placed ability to see:
   - **Target**: who the ability is used on, such as the target of a single-target mitigation or shield;
   - **Note**: free text for your party, shown in the side panel and the [tables](#tables);
   - **Activated in**: a delay in seconds before the status starts;
+  - **Ends after**: the seconds after which the player ends the effect, for abilities that allow it. See [Checking mitigation](#mitigation);
   - **Shield**, **Critical**, **Changes target** and other switches, for abilities whose effect depends on them;
 - **Used on**: for abilities cast on one person, every use of the ability and who it targets. Click one to select it;
 - **Covered**: the boss attacks that land while its effect is active. Click one to select it;

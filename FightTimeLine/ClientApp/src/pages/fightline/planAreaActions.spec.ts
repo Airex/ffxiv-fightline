@@ -20,6 +20,7 @@ function setUp() {
     idgen,
     planArea: { clearSelection: jest.fn(), updateSelection: jest.fn(), refresh: jest.fn() },
     colors: () => ({}) as any,
+    canChange: jest.fn(() => true),
     setSidePanel: jest.fn(),
     refreshSidePanel: jest.fn(),
     savePresenter: jest.fn(),
@@ -157,6 +158,65 @@ describe("PlanAreaActions", () => {
     expect(plan.host.selectUse.mock.calls).toEqual([[use.id]]);
   });
 
+  describe("with a use of Passage of Arms", () => {
+    const withUse = () => {
+      const plan = setUp();
+      plan.controller.party.addJob("pld", "PLD");
+      plan.controller.uses.addClassAbility(
+        "",
+        plan.holders.abilities.getByParentAndAbility("pld", "Passage of Arms"),
+        Utils.getDateFromOffset("0:30"),
+        false
+      );
+      const use = plan.holders.itemUsages.getAll()[0];
+      const frame = () => {
+        const handler = jest.fn();
+        plan.actions.handle({ name: "visibleFrameTemplate", source: "player", payload: { item: { id: use.id, group: use.ability.id }, handler } });
+        return handler.mock.calls[0][0] as string;
+      };
+      return { plan, use, frame };
+    };
+
+    it("ends it by hand where the end of its effect was dragged to, and shows it in the side panel", () => {
+      const { plan, use } = withUse();
+
+      plan.actions.handle({ name: "useEnd", source: "player", payload: { usageId: use.id, seconds: 5 } });
+      expect(use.endsAfter).toBe(5);
+      expect(plan.host.refreshSidePanel).toHaveBeenCalledTimes(1);
+
+      plan.actions.handle({ name: "useEnd", source: "player", payload: { usageId: use.id, seconds: undefined } });
+      expect(use.endsAfter).toBeUndefined();
+
+      // one drag is one step to undo
+      plan.controller.history.undo();
+      expect(use.endsAfter).toBe(5);
+      plan.controller.history.undo();
+      expect(use.endsAfter).toBeUndefined();
+      expect(plan.holders.itemUsages.getAll()).toHaveLength(1);
+    });
+
+    it("draws the handle only where uses can be moved", () => {
+      const { plan, frame } = withUse();
+      expect(frame()).toContain("use-end-handle");
+
+      plan.host.canChange.mockReturnValue(false);
+      expect(frame()).not.toContain("use-end-handle");
+    });
+
+    it("draws the mark as the View option says, and with a view from before the option", () => {
+      const { plan, use, frame } = withUse();
+      expect(frame()).not.toContain("use-end-mark");
+      plan.controller.uses.setEndsAfter(use.id, 5);
+      expect(frame()).toContain("use-end-mark");
+
+      plan.presenter.view = { ...plan.presenter.view, endedByHandMark: false };
+      expect(frame()).not.toContain("use-end-mark");
+
+      delete plan.presenter.view.endedByHandMark;
+      expect(frame()).toContain("use-end-mark");
+    });
+  });
+
   it("passes a double click on an empty spot on with where the pointer was", () => {
     const plan = setUp();
     const doubleClick = jest.spyOn(plan.controller.items, "notifyDoubleClick").mockImplementation(() => undefined);
@@ -199,7 +259,7 @@ describe("PlanAreaActions", () => {
 
 describe("what the user does on a view-only plan", () => {
   it("is taken when it would change the plan", () => {
-    for (const name of ["doubleClickEmpty", "doubleClickItem", "timeChanged", "delete", "move", "keyMove", "hpBarClick", "undo", "redo"] as const) {
+    for (const name of ["doubleClickEmpty", "doubleClickItem", "timeChanged", "delete", "move", "keyMove", "hpBarClick", "undo", "redo", "useEnd"] as const) {
       expect(takenOnViewOnly({ name, source: "boss", payload: {} }), name).toBe(true);
     }
   });

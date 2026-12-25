@@ -58,6 +58,7 @@ Chaque option a une petite image de ce qu'elle dessine. L'image est en couleur t
 | **Attaques oGCD en points** | Dessine les oGCD de dégâts qui ne laissent aucun statut sous forme de points plutôt que de barres. |
 | **Durées colorées** | Colore la partie effet de chaque barre selon son type (bouclier, atténuation, buff…). Vous pouvez choisir les couleurs dans **Réglages → Couleurs**. |
 | **Statuts en lignes** | Quand une capacité donne plusieurs statuts, dessine chacun sur sa propre ligne à l'intérieur de la barre. |
+| **Marquer les utilisations arrêtées à la main** | Une ligne sur la barre là où l'effet d'une utilisation est arrêté à la main, voir [Vérifier l'atténuation](#mitigation). Rien ne s'affiche tant qu'aucune utilisation n'est arrêtée à la main. Activé au départ. |
 | **Surligner les imports** | Marque les utilisations de capacités issues d'un import FFLogs, pour les distinguer de celles que vous avez ajoutées. |
 | **Barres de PV** | À chaque coup, une petite barre sur la ligne de chaque joueur touché : les PV restants en vert, les PV manquants en gris (en rouge si le coup tue), le bouclier restant en orange depuis le bord gauche, et les dégâts subis au-dessus. Toutes les barres ont la même largeur, chaque partie est donc une part des PV max de ce joueur. Les coups de la même seconde forment une seule barre. Survolez une barre pour voir les nombres. Sur téléphone, chaque barre est un point : vert si le joueur survit, rouge s'il meurt. Cliquez sur une barre pour marquer que le joueur n’est pas soigné avant le coup (voir [Vérifier l'atténuation](#mitigation)). Désactivé au départ. |
 | **Coups limites** | Entoure en ambre la barre de PV d'un coup qu'un joueur survit avec peu de PV : moins que la part réglée dans **Réglages → Nouveaux plans → Avertissements** (10 % au départ). Sur téléphone, le point est ambre. Les mêmes coups sont listés dans les avertissements. Désactivé au départ. |
@@ -67,6 +68,6 @@ Chaque option a une petite image de ce qu'elle dessine. L'image est en couleur t
 | **Différences entre versions** | Tant qu'une version est comparée au plan (**Menu → Versions → Comparer**), un trait sur la ligne de chaque capacité : creux et en pointillés là où une utilisation déplacée était dans la version, creux là où une utilisation retirée était, plein là où une utilisation a été ajoutée ; sur la ligne du boss de même pour les attaques, avec un trait orange plein sur une attaque modifiée. Lancer une comparaison l'active pour cet onglet seulement. Désactivé au départ. |
 | **Défenses non disponibles** | Liste, dans le panneau latéral d'une attaque, les défenses qui ne peuvent pas la couvrir, et pourquoi. Activée par défaut. |
 
-Les trois premières sont sous **Disposition**, les trois suivantes sous **Derrière les lignes**, les sept suivantes sous **Barres des capacités** et la dernière sous **Panneau latéral**.
+Les six premières sont sous **Disposition**, les quatre suivantes sous **Derrière les lignes**, les onze suivantes sous **Barres des capacités** et la dernière sous **Panneau latéral**.
 
 Le filtre et l'affichage par défaut des nouveaux plans se règlent dans **Réglages → Nouveaux plans**.

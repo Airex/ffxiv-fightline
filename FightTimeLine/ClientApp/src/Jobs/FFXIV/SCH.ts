@@ -332,6 +332,7 @@ const abilities = [
     statuses: [statuses.sacredSoil],
     counterpart: "healer.partyShort",
     abilityType: AbilityType.PartyDefense,
+    settings: [settings.endsAfter],
     levelAcquired: 50,
   },
   {
