@@ -14,6 +14,8 @@ import { PlanContext } from "./PlanContext";
 export interface PullComparisonInput {
   pull: PullData;
   onTimeMs: number;
+  /** Whether the pull follows the boss's timeline of the plan; on when missing. */
+  align?: boolean;
   translate: Translate;
 }
 
@@ -23,6 +25,8 @@ export interface ReportStatsInput {
   code: string;
   pulls: PullSummary[];
   onTimeMs: number;
+  /** Whether each pull follows the boss's timeline of the plan; on when missing. */
+  align?: boolean;
   translate: Translate;
 }
 
@@ -83,7 +87,7 @@ export class SurvivalOverlays {
   /** Works the comparison out again, as after a change of the plan, and draws its marks. */
   comparePull(): void {
     const c = this.pullComparison;
-    this.pullResult = c ? comparePull(this.ctx.holders, c.pull, c.onTimeMs) : undefined;
+    this.pullResult = c ? comparePull(this.ctx.holders, c.pull, c.onTimeMs, c.align) : undefined;
     this.drawPullMarks(!!this.ctx.presenter.view?.pullComparison);
   }
 
@@ -110,7 +114,7 @@ export class SurvivalOverlays {
   /** Works the statistics out again, as after a change of the plan, and draws their marks. */
   computeReportStats(): void {
     const s = this.reportStatsInput;
-    this.reportStatsResult = s ? reportStats(this.ctx.holders, s.pulls, s.onTimeMs) : undefined;
+    this.reportStatsResult = s ? reportStats(this.ctx.holders, s.pulls, s.onTimeMs, s.align) : undefined;
     this.drawReportStatsMarks(!!this.ctx.presenter.view?.reportStats);
   }
 

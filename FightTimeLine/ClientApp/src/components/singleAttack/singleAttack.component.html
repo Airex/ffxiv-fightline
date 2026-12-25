@@ -316,7 +316,9 @@
     [header]="'component.singleAttack.availableDefensives' | translate"
     [extra]="availableFilter"
     >
-    <p class="sp-hint hint">{{ "component.singleAttack.availableHint" | translate }}</p>
+    @if (canAddUse) {
+      <p class="sp-hint hint">{{ "component.singleAttack.availableHint" | translate }}</p>
+    }
     <div class="jobs">
       @for (g of available; track trackByJob($index, g)) {
         <div class="sp-group">
@@ -324,11 +326,18 @@
           <ul class="sp-list">
             @for (ab of g.abilities | soloparty: [defSoloAv, defPartyAv]; track trackById($index, ab)) {
               <li>
-                <button type="button" class="sp-row-btn add" (click)="availDefenseClick(ab)">
-                  <img class="sp-row-icon" [src]="ab.ability.icon" alt="" />
-                  <span class="sp-row-name">{{ ab.ability.name }}</span>
-                  <span nz-icon nzType="plus" class="plus"></span>
-                </button>
+                @if (canAddUse) {
+                  <button type="button" class="sp-row-btn add" (click)="availDefenseClick(ab)">
+                    <img class="sp-row-icon" [src]="ab.ability.icon" alt="" />
+                    <span class="sp-row-name">{{ ab.ability.name }}</span>
+                    <span nz-icon nzType="plus" class="plus"></span>
+                  </button>
+                } @else {
+                  <div class="sp-row">
+                    <img class="sp-row-icon" [src]="ab.ability.icon" alt="" />
+                    <span class="sp-row-name">{{ ab.ability.name }}</span>
+                  </div>
+                }
               </li>
             }
           </ul>

@@ -3,10 +3,12 @@ import {
   COMPACT_QUERY,
   COMPACT_WINDOW_MINUTES,
   compactOptions,
+  editOptions,
   initialWindowMinutes,
   isCompactScreen,
   partyOrientation,
   pullMarkUse,
+  viewOnlyOptions,
 } from "./planArea.model";
 
 describe("a plan on a phone", () => {
@@ -88,5 +90,15 @@ describe("where the party's rows sit (View → Party at the top)", () => {
 
   it("starts them at the top while it is on, with the axis still at the bottom", () => {
     expect(partyOrientation(true)).toEqual({ axis: "bottom", item: "top" });
+  });
+});
+
+describe("the items of a plan", () => {
+  it("are dragged and removed while the plan can be changed", () => {
+    expect(editOptions()).toEqual({ editable: { remove: true, updateTime: true, add: false } });
+  });
+
+  it("are neither on a view-only plan, whose rows can still be arranged", () => {
+    expect(viewOnlyOptions()).toEqual({ editable: false });
   });
 });

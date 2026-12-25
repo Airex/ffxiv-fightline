@@ -1,5 +1,7 @@
 import { aoe, boss, damage, job, jobs, play } from "../tests/testFunctions";
 import { startOffsetConst } from "./Utils";
+import { DamageType, IBossAbility } from "./Models";
+import { packBossCasts } from "./PullAlignment";
 import { Parser, reportStatsFilter } from "./Parser";
 import { ReportFightsResponse } from "./FFLogs";
 import { FFLOGS_JOBS } from "./FFLogsJobs";
@@ -90,6 +92,15 @@ describe("the statistics of the planned uses", () => {
     expect([stats.pulls, stats.kills]).toEqual([2, 0]);
   });
 
+  it("counts a use a pull made just before its end: it got to it", () => {
+    const p = plan();
+    // Reprisal is planned at 1:00: the window after it ends at 1:03, after both pulls
+    const stats = reportStats(p.holders, [pull(1, 62, [cast("Tank", "Reprisal", 61)]), pull(2, 62, [])], 3000);
+    const reprisal = stats.uses.find((u) => nameOf(p, u.abilityId) === "Reprisal");
+
+    expect([reprisal.reached, reprisal.onTime, reprisal.missed]).toEqual([1, 1, 0]);
+  });
+
   it("finds the same use late in 2 of the 3 pulls that reached it, with the average offset", () => {
     const p = plan();
     const stats = reportStats(
@@ -157,6 +168,107 @@ describe("the statistics of the planned uses", () => {
     const before = p.holders.itemUsages.getAll().map((u) => [u.id, u.startAsNumber]);
     reportStats(p.holders, [pull(1, 300, [cast("Tank", "Rampart", 140)])], 3000);
     expect(p.holders.itemUsages.getAll().map((u) => [u.id, u.startAsNumber])).toEqual(before);
+  });
+});
+
+describe("the statistics of pulls that follow the boss's timeline", () => {
+  /** The boss's casts of the plan, one every 20 s to 6:40. */
+  const bossSeconds = Array.from({ length: 20 }, (_, i) => 20 + i * 20);
+  const withCasts = () => {
+    const p = plan();
+    for (const s of bossSeconds) {
+      const offset = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+      p.controller.attacks.addBossAttack("", { name: "Cast " + s, offset, type: DamageType.Magical, fflogsAttackSource: "cast" } as IBossAbility);
+    }
+    return p;
+  };
+  /** The pull with everything of it from 1:50 on, the boss's casts too, moved by `shift` seconds. */
+  const shifted = (p: PullSummary, shift: number): PullSummary => {
+    const move = (time: number) => (time < at(110) ? time : time + shift * 1000);
+    return {
+      ...p,
+      casts: p.casts.map((c) => ({ ...c, at: move(c.at) })),
+      deaths: p.deaths.map((d) => ({ ...d, at: move(d.at) })),
+      durationMs: move(startOffsetConst + p.durationMs) - startOffsetConst,
+      bossCasts: packBossCasts(
+        bossSeconds
+          .filter((s) => s * 1000 < p.durationMs)
+          .map((s) => ({ name: "Cast " + s, ms: move(at(s)) - startOffsetConst }))
+      ),
+    };
+  };
+  const pulls = [
+    pull(1, 300, [cast("Tank", "Reprisal", 60), cast("Tank", "Rampart", 126)], [{ player: "Healer", job: "WHM", at: at(250), ability: "Flare" }]),
+    pull(2, 420, [cast("Tank", "Reprisal", 61), cast("Tank", "Rampart", 121), cast("Tank", "Holmgang", 355)], [
+      { player: "Tank", job: "WAR", at: at(252), ability: "Flare" },
+    ]),
+  ];
+  const moved = [shifted(pulls[0], -15), shifted(pulls[1], 12)];
+
+  it("are the same for shifted pulls as for the same pulls unshifted", () => {
+    const p = withCasts();
+    const stats = reportStats(p.holders, moved, 3000);
+
+    expect(stats).toEqual(reportStats(p.holders, pulls.map((x) => shifted(x, 0)), 3000));
+    expect(stats.aligned).toBe(2);
+    const rampart = stats.uses.find((u) => p.holders.abilities.get(u.abilityId).ability.name === "Rampart");
+    expect([rampart.reached, rampart.late, rampart.onTime, rampart.avgLateMs]).toEqual([2, 1, 1, 6000]);
+  });
+
+  it("group the deaths to one attack at the plan's time", () => {
+    const p = withCasts();
+    expect(reportStats(p.holders, moved, 3000).deaths.map((g) => [g.ability, g.at, g.spreadMs, g.deaths, g.pulls])).toEqual([
+      ["Flare", at(250), 2000, 2, 2],
+    ]);
+    // by the clock they are 29 s apart; the deaths read from the log are not changed
+    expect(reportStats(p.holders, moved, 3000, false).deaths.map((g) => g.at)).toEqual([at(235), at(264)]);
+    expect(moved.map((x) => x.deaths[0].at)).toEqual([at(235), at(264)]);
+  });
+
+  it("take the first death of a pull by the log, also where the pull falls behind", () => {
+    const p = withCasts();
+    // the pull falls 20 s behind at 2:00 of it: 1:52 stays, 2:05 is 1:45 on the plan's timeline
+    const behind = shifted(pull(1, 300, []), 20);
+    behind.deaths = [
+      { player: "Tank", job: "WAR", at: at(112), ability: "Holy" },
+      { player: "Healer", job: "WHM", at: at(125), ability: "Flare" },
+    ];
+    const { deaths } = reportStats(p.holders, [behind], 3000);
+    expect(deaths.map((g) => [g.ability, g.at, g.firstDeaths])).toEqual([
+      ["Flare", at(105), 0],
+      ["Holy", at(112), 1],
+    ]);
+  });
+
+  it("do not count a pull for a use it skipped", () => {
+    const p = withCasts();
+    // from 1:20 the pull runs 30 s ahead: Temperance at 1:30 has no counterpart in it
+    const skipping: PullSummary = {
+      ...pull(1, 300, []),
+      bossCasts: packBossCasts(
+        bossSeconds.filter((s) => s <= 60 || s >= 100).map((s) => ({ name: "Cast " + s, ms: (s <= 60 ? s : s - 30) * 1000 }))
+      ),
+    };
+    const temperance = (align: boolean) =>
+      reportStats(p.holders, [skipping, pulls[1]], 3000, align).uses.find(
+        (u) => p.holders.abilities.get(u.abilityId).ability.name === "Temperance"
+      );
+    expect([temperance(true).reached, temperance(true).missed]).toEqual([1, 1]);
+    expect([temperance(false).reached, temperance(false).missed]).toEqual([2, 2]);
+  });
+
+  it("count the pulls that were aligned, and compare the others by the clock", () => {
+    const p = withCasts();
+    const stats = reportStats(p.holders, [moved[0], pulls[1]], 3000);
+    expect([stats.pulls, stats.aligned]).toEqual([2, 1]);
+  });
+
+  it("go by the clock with aligning off, whatever was read of the boss", () => {
+    const p = withCasts();
+    const without = moved.map(({ bossCasts: _, ...rest }) => rest);
+    const stats = reportStats(p.holders, moved, 3000, false);
+    expect(stats).toEqual(reportStats(p.holders, without, 3000, false));
+    expect(stats.aligned).toBeUndefined();
   });
 });
 
@@ -379,7 +491,11 @@ describe("reading a pull for the statistics", () => {
       { id: 12, guid: 102, name: "Other Healer", type: "Scholar", fights: [{ id: 2 }] },
     ],
     friendlyPets: [{ id: 20, guid: 200, petOwner: 12 }],
-    enemies: [{ id: 50, guid: 500 }],
+    enemies: [
+      { id: 50, guid: 500, fights: [{ id: 1 }, { id: 2 }] },
+      { id: 51, guid: 501, fights: [{ id: 2 }] },
+      { id: 52, guid: 502, fights: [{ id: 3 }] },
+    ],
   } as unknown as ReportFightsResponse;
   const registry = new FFXIVJobRegistryService();
 
@@ -391,19 +507,21 @@ describe("reading a pull for the statistics", () => {
       { type: "death", timestamp: 42000, sourceID: -1, targetID: 10 },
       // an enemy dying is no player's death
       { type: "death", timestamp: 43000, sourceID: -1, targetID: 50 },
+      { type: "cast", timestamp: 21234, sourceID: 50, targetID: 10, sourceIsFriendly: false, ability: { guid: 900, name: "Flare", type: 1024 } },
     ] as any);
 
     const summary = readPullSummary(parser, registry, {} as any, "abc", 1);
 
     expect([summary.fight, summary.kill, summary.durationMs, summary.code]).toEqual([1, false, 60000, "abc"]);
     expect(summary.casts).toEqual([{ player: "Tank Player", job: "WAR", ability: "Rampart", at: at(10) }]);
+    expect(summary.bossCasts).toEqual({ names: ["Flare"], casts: [[0, 20000]] });
     expect(summary.deaths).toEqual([
       { player: "Heal Player", job: "WHM", at: at(40), ability: "Flare" },
       { player: "Tank Player", job: "WAR", at: at(41) },
     ]);
   });
 
-  it("asks for the party's casts and statuses of every pull chosen, and the deaths, but not the enemies' casts", () => {
+  it("asks for the party's casts and statuses of every pull chosen, the enemies' casts, and the deaths, but not the enemies' hits", () => {
     const filter = reportStatsFilter(registry, report, [1, 2]);
     const single = new Parser(1, report).createFilter(registry, false);
 
@@ -415,14 +533,16 @@ describe("reading a pull for the statistics", () => {
     expect(filter).toMatch(/ability\.id in \([^)]*\b25868\b/);
     expect(filter).toContain("type in ('applybuff','removebuff')");
     expect(filter).toContain("type in ('death')");
-    expect(filter).not.toContain("source.id in (500)");
-    // the import's filter is as it was: with the enemies
-    expect(single).toContain("source.id in (500)");
+    // the enemies of the two pulls, not the one of another pull of the report
+    expect(filter).toContain("type in ('cast') and source.id in (500,501)");
+    expect(filter).not.toMatch(/'damage'\) and source\.id in \(500/);
+    // the import's filter is as it was: with the enemies' casts and hits
+    expect(single).toContain("type in ('cast', 'damage') and source.id in (500,501,502)");
   });
 
   /*
-   * The statistics leave out the enemies' casts and hits, which the import's filter asks for. No
-   * ability of any job is found by them: the casts found are the same with them and without.
+   * The statistics leave out the enemies' hits, which the import's filter asks for. No ability of
+   * any job is found by the enemies' events: the casts found are the same with them and without.
    */
   it("finds the same uses without the enemies' events as with them, for every job", () => {
     for (const [type, { jobName }] of Object.entries(FFLOGS_JOBS)) {

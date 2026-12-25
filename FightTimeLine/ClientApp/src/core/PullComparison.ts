@@ -1,17 +1,29 @@
 import { Holders } from "./Holders";
 import { Parser } from "./Parser";
 import { IJobRegistryService } from "../services/jobregistry.service-interface";
-import { ICollectorContext, PullCast, PullUsesCollector } from "./FflogsCollectors/FFLogsCollectors";
+import { BossCastsCollector, ICollectorContext, PullCast, PullUsesCollector } from "./FflogsCollectors/FFLogsCollectors";
 import { ISettings } from "../services/SettingsService";
 import { IdGenerator } from "./Generators";
-import { Utils } from "./Utils";
+import { startOffsetConst, Utils } from "./Utils";
+import {
+  alignmentOf,
+  BossCasts,
+  closeSkipped,
+  isSkipped,
+  packBossCasts,
+  PullAlignment,
+  shiftAt,
+  TOLD_SHIFT_MS,
+} from "./PullAlignment";
 import { Translate } from "./ExportModels";
 import { DataItem } from "vis-timeline";
 import { marker } from "@biesbjerg/ngx-translate-extract-marker";
 
 /*
  * Comparing an FFLogs pull with the plan. The pull's casts are kept apart from the plan: they
- * are never uses of the plan, they are not saved, and closing the comparison drops them.
+ * are never uses of the plan, they are not saved, and closing the comparison drops them. The
+ * pull is first aligned to the boss's timeline of the plan (core/PullAlignment), unless the user
+ * switched that off.
  */
 
 export type { PullCast } from "./FflogsCollectors/FFLogsCollectors";
@@ -31,28 +43,44 @@ export interface PullData {
   /** The players of the pull, as "WAR" and the name in the report. */
   players: { name: string; job: string }[];
   casts: PullCast[];
+  /** The boss's casts, which the pull is aligned to the plan by; without them it is not aligned. */
+  bossCasts?: BossCasts;
+  /** How long the pull lasted; without it no use counts as one the pull ended before. */
+  durationMs?: number;
 }
 
-/** How a planned use went in the pull. */
-export type UseStatus = "onTime" | "early" | "late" | "missed";
+/** How a planned use went in the pull; "notReached" when it has no use for it because it never got there. */
+export type UseStatus = "onTime" | "early" | "late" | "missed" | "notReached";
 
-export interface PlannedUseResult {
+/** Where a use of an aligned pull is on the plan's timeline; neither is set for a pull not aligned. */
+export interface AlignedTime {
+  /** The time of the pull, moved onto the plan's timeline. */
+  alignedAt?: number;
+  /** The shift it was moved by, in ms: below 0 the pull is ahead of the plan there, above 0 behind. */
+  shift?: number;
+}
+
+export interface PlannedUseResult extends AlignedTime {
   usageId: string;
   jobId: string;
   /** The ability's row (its AbilityMap id). */
   abilityId: string;
   planned: number;
-  /** When the pull used it; undefined for a missed use. */
+  /** When the pull used it, as the log has it; undefined for a use missed or not reached. */
   pullAt?: number;
   status: UseStatus;
-  /** Pull time minus planned time, in ms: above 0 is late. 0 for a missed use. */
+  /**
+   * The pull's time minus the planned one, in ms: above 0 is late. In an aligned pull, both on the
+   * plan's timeline with the times the pull skipped closed up. 0 for a use missed or not reached.
+   */
   delta: number;
 }
 
 /** A use in the pull the plan does not have. */
-export interface ExtraUse {
+export interface ExtraUse extends AlignedTime {
   jobId: string;
   abilityId: string;
+  /** When, as the log has it. */
   at: number;
 }
 
@@ -63,6 +91,8 @@ export interface PullComparison {
   unmatchedJobs: string[];
   /** The players of the pull no job of the plan matches, by name. */
   unmatchedPlayers: string[];
+  /** How the pull runs against the plan, or why that was not found; undefined with aligning off. */
+  alignment?: PullAlignment;
 }
 
 /** The pull in a table's link: the report's code and the fight, as "aBcD1234:7". */
@@ -85,7 +115,7 @@ export function onTimeWindowMs(seconds: number | null | undefined): number {
   return Math.min(Math.max(value, 0), MAX_ON_TIME_SECONDS) * 1000;
 }
 
-/** Reads the casts of a pull from its events, as the import finds them. */
+/** Reads the casts of a pull, the party's and the boss's, from its events, as the import finds them. */
 export function readPull(
   parser: Parser,
   jobRegistry: IJobRegistryService,
@@ -95,13 +125,20 @@ export function readPull(
 ): PullData {
   const context: ICollectorContext = { parser, jobRegistry, commands: [], settings, idgen: new IdGenerator() };
   const collector = new PullUsesCollector(context);
-  parser.processCollectors([collector]);
+  const boss = new BossCastsCollector(context);
+  parser.processCollectors([collector, boss]);
   return {
     code,
     fight,
     name: parser.fight?.name ?? "",
     players: parser.players.map((p) => ({ name: p.actorName, job: p.job })),
     casts: collector.casts,
+    ...(parser.fight
+      ? {
+          bossCasts: packBossCasts(boss.casts),
+          durationMs: Math.max(0, parser.fight.end_time - parser.fight.start_time),
+        }
+      : {}),
   };
 }
 
@@ -182,8 +219,36 @@ export function statusOf(delta: number, onTimeMs: number): UseStatus {
   return Math.abs(delta) <= onTimeMs ? "onTime" : delta > 0 ? "late" : "early";
 }
 
-/** Each planned use of the players the pull has, against the pull. */
-export function comparePull(holders: Holders, pull: PullData, onTimeMs: number): PullComparison {
+/** The plan's casts of the boss a pull is aligned by, by time: also those the Filter hides. */
+function planAnchors(holders: Holders): { name: string; at: number }[] {
+  return holders.bossAttacks
+    .getAll()
+    .filter((a) => a.attack.fflogsAttackSource === "cast")
+    .map((a) => ({ name: a.attack.name, at: a.startAsNumber }))
+    .sort((a, b) => a.at - b.at);
+}
+
+/**
+ * Whether the pull got far enough for a use planned at `planned` to count: it lasted at least
+ * until then and the on-time window after. A wipe at 3:00 says nothing of a use at 6:00. For an
+ * aligned pull, `endShift` is the shift of its last stretch: its end is moved as its uses are.
+ */
+export function reachedUse(pull: { durationMs: number }, planned: number, onTimeMs: number, endShift = 0): boolean {
+  return planned + onTimeMs <= startOffsetConst + pull.durationMs - endShift;
+}
+
+/**
+ * Each planned use of the players the pull has, against the pull. With `align`, the pull's times
+ * are moved onto the plan's timeline first, by the boss's casts they have in common. A planned use
+ * the pull has a use for is on time, late or early wherever it is planned; one without is missed,
+ * or not reached when the pull skipped its time or ended before it.
+ */
+export function comparePull(holders: Holders, pull: PullData, onTimeMs: number, align = true): PullComparison {
+  const alignment = align ? alignmentOf(planAnchors(holders), pull.bossCasts) : undefined;
+  const endShift = alignment?.stretches.length ? alignment.stretches[alignment.stretches.length - 1].shift : 0;
+  const notReached = (planned: number) =>
+    isSkipped(alignment, planned) ||
+    (pull.durationMs !== undefined && !reachedUse({ durationMs: pull.durationMs }, planned, onTimeMs, endShift));
   const jobs = holders.jobs.getAll();
   const matched = matchPlayers(
     jobs.map((j) => ({ id: j.id, job: j.job.name, name: j.actorName })),
@@ -202,27 +267,32 @@ export function comparePull(holders: Holders, pull: PullData, onTimeMs: number):
       const a = ability.ability;
       const uses = holders.itemUsages
         .getByAbility(ability.id)
-        .sort((x, y) => x.startAsNumber - y.startAsNumber || x.id.localeCompare(y.id));
-      const times = casts.filter((c) => c.ability === a.name).map((c) => c.at).sort((x, y) => x - y);
-      if (!uses.length && !times.length) {
+        .sort((x, y) => x.startAsNumber - y.startAsNumber || x.id.localeCompare(y.id))
+        .map((u) => ({ id: u.id, at: u.startAsNumber, closed: closeSkipped(alignment, u.startAsNumber) }));
+      const pullUses = casts
+        .filter((c) => c.ability === a.name)
+        .map((c) => alignedUse(alignment, c.at))
+        .sort((x, y) => x.closed - y.closed || x.at - y.at);
+      if (!uses.length && !pullUses.length) {
         continue;
       }
       const cooldown = a.charges?.cooldown ?? a.cooldown ?? 0;
       const { pairs, missed, extra: more } = pairUses(
-        uses.map((u) => u.startAsNumber),
-        times,
+        uses.map((u) => u.closed),
+        pullUses.map((c) => c.closed),
         maxGapMs(cooldown, onTimeMs)
       );
       for (const [p, q] of pairs) {
-        const delta = times[q] - uses[p].startAsNumber;
+        const delta = pullUses[q].closed - uses[p].closed;
         planned.push({
           usageId: uses[p].id,
           jobId: job.id,
           abilityId: ability.id,
-          planned: uses[p].startAsNumber,
-          pullAt: times[q],
+          planned: uses[p].at,
+          pullAt: pullUses[q].at,
           status: statusOf(delta, onTimeMs),
           delta,
+          ...pullUses[q].aligned,
         });
       }
       for (const p of missed) {
@@ -230,31 +300,42 @@ export function comparePull(holders: Holders, pull: PullData, onTimeMs: number):
           usageId: uses[p].id,
           jobId: job.id,
           abilityId: ability.id,
-          planned: uses[p].startAsNumber,
-          status: "missed",
+          planned: uses[p].at,
+          status: notReached(uses[p].at) ? "notReached" : "missed",
           delta: 0,
         });
       }
       for (const q of more) {
-        extra.push({ jobId: job.id, abilityId: ability.id, at: times[q] });
+        extra.push({ jobId: job.id, abilityId: ability.id, at: pullUses[q].at, ...pullUses[q].aligned });
       }
     }
   }
 
   const matchedPlayers = new Set(matched.values());
   planned.sort((x, y) => x.planned - y.planned || x.usageId.localeCompare(y.usageId));
-  extra.sort((x, y) => x.at - y.at);
+  extra.sort((x, y) => (x.alignedAt ?? x.at) - (y.alignedAt ?? y.at));
   return {
     planned,
     extra,
     unmatchedJobs: jobs.filter((j) => !matched.has(j.id)).map((j) => j.id),
     unmatchedPlayers: pull.players.filter((p) => !matchedPlayers.has(p.name)).map((p) => p.name),
+    ...(alignment ? { alignment } : {}),
   };
+}
+
+/** A use of the pull: its time in the log, the one it is compared by, and what an aligned pull adds to it. */
+function alignedUse(alignment: PullAlignment | undefined, at: number): { at: number; closed: number; aligned: AlignedTime } {
+  const shift = shiftAt(alignment, at);
+  if (shift === undefined) {
+    return { at, closed: at, aligned: {} };
+  }
+  const alignedAt = at - shift;
+  return { at, closed: closeSkipped(alignment, alignedAt), aligned: { alignedAt, shift } };
 }
 
 /** How many planned uses went each way, and the uses not in the plan. */
 export function countStatuses(result: PullComparison): Record<UseStatus | "extra", number> {
-  const counts = { onTime: 0, early: 0, late: 0, missed: 0, extra: result.extra.length };
+  const counts = { onTime: 0, early: 0, late: 0, missed: 0, notReached: 0, extra: result.extra.length };
   for (const p of result.planned) {
     counts[p.status]++;
   }
@@ -275,14 +356,41 @@ export const STATUS_KEYS: Record<UseStatus | "extra", string> = {
   early: marker("pullComparison.status.early"),
   late: marker("pullComparison.status.late"),
   missed: marker("pullComparison.status.missed"),
+  notReached: marker("pullComparison.status.notReached"),
   extra: marker("pullComparison.status.extra"),
 };
+
+/** Whether a shift is told to the user: a smaller one is applied, but says nothing. */
+export function isToldShift(shift: number | undefined): shift is number {
+  return shift !== undefined && Math.abs(shift) >= TOLD_SHIFT_MS;
+}
+
+/** A shift as "11 s ahead" or "8 s behind": of the pull, against the plan. */
+export function shiftText(shift: number, t: Translate): string {
+  const seconds = Math.round(Math.abs(shift) / 1000);
+  return shift < 0 ? t(marker("pullComparison.shift.ahead"), { seconds }) : t(marker("pullComparison.shift.behind"), { seconds });
+}
+
+/** The line of a mark's tooltip that says its part of the pull is shifted; none without a shift to tell. */
+function shiftLines(shift: number | undefined, t: Translate): string[] {
+  if (!isToldShift(shift)) {
+    return [];
+  }
+  const seconds = Math.round(Math.abs(shift) / 1000);
+  return [
+    shift < 0
+      ? t(marker("pullComparison.shift.tooltipAhead"), { seconds })
+      : t(marker("pullComparison.shift.tooltipBehind"), { seconds }),
+  ];
+}
 
 const time = (at: number) => Utils.formatTime(new Date(at));
 
 /**
- * The marks on the ability rows: each planned use at its time in the pull (at its planned
- * time when missed), and each use of the pull the plan does not have. Background items, so
+ * The marks on the ability rows: each planned use as far from its planned time as the pull was late
+ * or early (at its planned time when missed or not reached), and each use of the pull the plan does
+ * not have, on the plan's timeline when the pull is aligned. The tooltip gives the log's time.
+ * Background items, so
  * that a row is not made taller; the mark carries its tooltip and the planned use it is for.
  */
 export function pullMarkItems(holders: Holders, result: PullComparison, t: Translate): DataItem[] {
@@ -307,13 +415,15 @@ export function pullMarkItems(holders: Holders, result: PullComparison, t: Trans
       item(
         p.usageId,
         p.abilityId,
-        p.pullAt ?? p.planned,
+        // by the clock this is the pull's time; aligned, the distance is the delta the tooltip tells
+        p.planned + p.delta,
         p.status,
         [
           name(p.abilityId),
           t(marker("pullComparison.planned"), { time: time(p.planned) }) +
             (p.pullAt !== undefined ? " · " + t(marker("pullComparison.pull"), { time: time(p.pullAt) }) : ""),
           statusText(p.status, p.delta, t),
+          ...shiftLines(p.shift, t),
         ],
         p.usageId
       )
@@ -321,10 +431,11 @@ export function pullMarkItems(holders: Holders, result: PullComparison, t: Trans
   const extras = result.extra
     .filter((e) => holders.abilities.get(e.abilityId))
     .map((e, i) =>
-      item(`x${i}_${e.abilityId}`, e.abilityId, e.at, "extra", [
+      item(`x${i}_${e.abilityId}`, e.abilityId, e.alignedAt ?? e.at, "extra", [
         name(e.abilityId),
         t(marker("pullComparison.pull"), { time: time(e.at) }),
         statusText("extra", 0, t),
+        ...shiftLines(e.shift, t),
       ])
     );
   return [...marks, ...extras];

@@ -75,7 +75,21 @@ export class SidepanelComponent implements OnDestroy {
   private frame = -1;
   private release: ReturnType<typeof setTimeout> | undefined;
 
-  @Input() mode: SidePanelMode = "default";
+  @Input() set mode(value: SidePanelMode) {
+    if (value === this.currentMode) {
+      return;
+    }
+    this.currentMode = value;
+    // a view keeps the mode it was made with: what is shown is made again
+    if (this.sideNavOpened && this.content) {
+      this.key = undefined;
+      this.setItems(this.items.length ? this.items : this.content);
+    }
+  }
+  get mode(): SidePanelMode {
+    return this.currentMode;
+  }
+  private currentMode: SidePanelMode = "default";
 
   /**
    * What the panel shows while nothing is selected: the attack palette, when it is turned on.

@@ -33,9 +33,25 @@ Pour vous connecter ou créer un compte, cliquez sur **Se connecter** en haut à
 
 Un nouveau plan reçoit un autre lien la première fois qu'il est enregistré : **Copier le lien** est donc grisé jusque-là. Enregistrez d'abord le plan, pour que les personnes à qui vous envoyez le lien restent dans le même plan que vous.
 
-> **Toute personne qui a le lien peut ouvrir le plan et le modifier.** Gardez-le au sein de votre groupe. Pour partager une version que les autres ne doivent pas modifier, utilisez d'abord **Enregistrer une copie** et partagez le lien de la copie.
+> **Toute personne qui a le lien peut ouvrir le plan.** Elle peut aussi le modifier, sauf si le plan est réglé sur **Éditeurs uniquement** (voir ci-dessous). Gardez le lien au sein de votre groupe.
 
-Un plan dont une partie a été importée d'un rapport **non public sur FFLogs** (privé ou non répertorié) contient des données de ce rapport, comme les noms des personnages des joueurs. **Copier le lien** demande alors une confirmation avant de copier le lien, une fois par plan, et enregistrer ses attaques du boss comme modèle la demande à chaque fois, puisque tout le monde peut charger un modèle. Le lien de la barre d'adresse est le même : ne le partagez qu'avec des personnes autorisées à voir le rapport.
+Un plan dont une partie a été importée d'un rapport **non public sur FFLogs** (privé ou non répertorié) contient des données de ce rapport, comme les noms des personnages des joueurs. **Copier le lien** demande alors une confirmation avant de copier le lien, une fois par plan ; sous **Partager**, **Nouveau lien d'invitation** et l'ajout d'un éditeur par nom de compte la demandent de la même façon. Enregistrer ses attaques du boss comme modèle la demande à chaque fois, puisque tout le monde peut charger un modèle. Le lien de la barre d'adresse est le même : ne le partagez qu'avec des personnes autorisées à voir le rapport.
+
+## Qui peut modifier un plan
+
+**Menu → Partager** règle qui peut modifier un plan enregistré. Son propriétaire, la personne qui l'a enregistré, choisit :
+
+- **Toute personne ayant le lien** : toute personne qui ouvre le plan peut le modifier. Chaque plan commence ainsi.
+- **Éditeurs uniquement** : vous et les éditeurs que vous désignez. Les autres voient le plan en **consultation seule**.
+
+Il y a deux façons de faire de quelqu'un un éditeur. Il lui faut un compte, et un plan a au plus 30 éditeurs.
+
+- **Par nom de compte** : tapez le nom sous **Ajouter par nom de compte** et cliquez sur **Ajouter**.
+- **Par lien d'invitation** : **Nouveau lien d'invitation** crée un lien et le copie. Toute personne connectée qui l'ouvre devient éditeur. Il fonctionne pendant 24 heures, pour autant de personnes que vous voulez, et ne peut être copié qu'au moment de sa création. Un plan a au plus 5 liens d'invitation à la fois ; **Révoquer** met fin à l'un d'eux avant l'heure. Les personnes devenues éditeurs grâce à lui le restent.
+
+**Une personne qui voit le plan en consultation seule** le suit en direct comme tout le monde. La barre du haut indique **Consultation seule**, et les commandes qui modifient le plan n'y sont pas. Le **Filtre**, l'**Affichage**, les tableaux, les images et les comparaisons fonctionnent comme toujours. Pour modifier le plan de son côté, elle utilise **Menu → Enregistrer**, qui garde une copie à elle.
+
+**Un éditeur** modifie le plan comme son propriétaire. Le plan est listé parmi ses plans enregistrés, sur la page d'accueil et dans **Ouvrir un plan**, avec le nom du propriétaire. Seul le propriétaire l'enregistre sous son nom et en garde des versions : pour un éditeur, **Enregistrer** crée une copie. Pour ne plus être éditeur, cliquez sur **Quitter** dans **Menu → Partager** ou à côté du plan dans **Ouvrir un plan**.
 
 ## Travailler ensemble en direct
 

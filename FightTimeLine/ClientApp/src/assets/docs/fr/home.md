@@ -10,7 +10,7 @@ La page d'accueil vous permet de commencer un plan ou d'en reprendre un. Cliquez
 | **Nouveau plan en tableau** | Ouvre un plan vide dans le tableau **Atténuations avec capacités**, pour planifier avec une attaque par ligne. Voir [Vues en tableau](#tables). |
 | **Importer depuis FFLogs** | Ouvre la fenêtre d'import, où vous choisissez un rapport et un combat. Voir [Importer depuis FFLogs](#fflogs). |
 | **Modèles de boss** | Démarre un plan à partir d'une frise de boss préparée. Voir [Modèles de boss](#templates). |
-| **Ouvrir un plan enregistré** | Liste les plans enregistrés sur votre compte. Vous devez être connecté. |
+| **Ouvrir un plan enregistré** | Liste les plans enregistrés sur votre compte, et ceux d'autres personnes dont vous êtes éditeur. Vous devez être connecté. |
 
 ## Planificateur de rotation
 
@@ -33,7 +33,7 @@ Vous pouvez aussi coller un lien FFLogs **n'importe où sur la page**, ou le fai
 ## Vos plans
 
 - **Sur cet appareil** liste les plans et les imports que vous avez ouverts dans ce navigateur, les plus récents en premier. Utilisez l'icône d'épingle pour garder un plan en haut, et l'icône de corbeille pour le retirer de la liste. Le retirer de la liste ne supprime pas le plan.
-- **Enregistrés sur le compte** liste les plans que vous avez enregistrés en étant connecté, sur n'importe quel appareil. **Gérer les plans enregistrés** ouvre la liste complète, où vous pouvez aussi supprimer des plans.
+- **Enregistrés sur le compte** liste les plans que vous avez enregistrés en étant connecté, sur n'importe quel appareil. Les plans d'autres personnes dont vous êtes éditeur y sont aussi, avec le nom du propriétaire. **Gérer les plans enregistrés** ouvre la liste complète, où vous pouvez aussi supprimer des plans, ou quitter celui de quelqu'un d'autre. Voir [Enregistrer, partager et coopérer](#save-share).
 - L'icône de tableau sur un plan l'ouvre directement sous forme de tableau. Voir [Vues en tableau](#tables).
 
 ## Raccourcis de la page d'accueil

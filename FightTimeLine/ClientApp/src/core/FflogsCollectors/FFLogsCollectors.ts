@@ -163,6 +163,26 @@ export class PullUsesCollector extends AbilityUsagesCollector {
   }
 }
 
+/** The boss's casts of a pull, gathered as the import gathers them into attacks, for aligning the pull with a plan. */
+export class BossCastsCollector extends BaseCollector {
+  private events = new BossAttackEvents();
+
+  collect(data: FF.AbilityEvent): void {
+    if (data.type === "cast") {
+      this.events.add(data);
+    }
+  }
+
+  process(): void {
+    // nothing goes into the plan
+  }
+
+  /** The casts, in ms from the pull, cut to whole seconds as PullCast.at is. */
+  get casts(): { name: string; ms: number }[] {
+    return this.events.casts(this.context.parser.fight.start_time);
+  }
+}
+
 /** The boss attacks of the pull, as core/BossAttackImport finds them, put in the plan. */
 export class BossAttacksCollector extends BaseCollector {
   private events = new BossAttackEvents();

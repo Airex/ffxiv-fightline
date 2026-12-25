@@ -33,6 +33,8 @@ export interface IFightSyncHandlers {
   active?(user: string): void;
   userConnected?(user: M.IHubUser): void;
   userDisconnected?(user: M.IHubUser): void;
+  /** Who can change the fight was changed, by its owner or by an editor who came or left. */
+  accessChanged?(): void;
 }
 
 /**
@@ -131,6 +133,9 @@ export class FightSyncService {
       },
       onState: (state) => {
         if (this.current === session) { this.hubState = state; }
+      },
+      onAccess: () => {
+        if (this.current === session) { handlers.accessChanged?.(); }
       },
       onConnected: (user) => handlers.userConnected?.(user),
       onDisconnected: (user) => handlers.userDisconnected?.(user),

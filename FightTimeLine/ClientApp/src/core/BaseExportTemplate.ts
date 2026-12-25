@@ -36,9 +36,9 @@ export type ExportTemplateContext = {
   /** the texts the table writes itself, as tooltips, in the language of the page */
   translate?: Translate;
   /** The pull of the table's link, for the Pull comparison table; not part of the plan. */
-  pull?: { data: PullData; onTimeMs: number };
+  pull?: { data: PullData; onTimeMs: number; align?: boolean };
   /** The pulls of the table's link, for the Report statistics table; not part of the plan. */
-  reportStats?: { code: string; pulls: PullSummary[]; onTimeMs: number };
+  reportStats?: { code: string; pulls: PullSummary[]; onTimeMs: number; align?: boolean };
   /** The two sides of the table's link, for the Version differences table; not part of the plan. */
   versionDiff?: VersionDiffInput;
   /** The name of the plan, for the title of a picture of the table. */

@@ -5,6 +5,7 @@ import { IBoss, IFight, IBossSearchEntry } from "../../core/Models";
 import { IAttackCatalog, IAttackCatalogSummary } from "../../core/AttackCatalogs";
 import { ISyncPage, ISyncReceipt } from "../../core/Collab/FightSyncSession";
 import { IPlanVersion, IPlanVersionData } from "../../core/PlanVersions";
+import { INewPlanInvite, IPlanAccess, IPlanEditor, IPlanInvite } from "../../core/PlanAccess";
 import { IFightService } from "./fight.service-interface";
 import * as Gameserviceprovider from "../game.service-provider";
 import * as Gameserviceinterface from "../game.service-interface";
@@ -188,5 +189,79 @@ export class FightsService implements IFightService {
       {
         headers: this.headers
       });
+  }
+
+  getAccess(fight: string): Observable<IPlanAccess> {
+    return this.httpClient.get<IPlanAccess>(this.accessPath(fight),
+      {
+        headers: this.headers
+      });
+  }
+
+  setEditorsOnly(fight: string, editorsOnly: boolean): Observable<IPlanAccess> {
+    return this.httpClient.post<IPlanAccess>(this.accessPath(fight),
+      { editorsOnly },
+      {
+        headers: this.headers
+      });
+  }
+
+  getEditors(fight: string): Observable<IPlanEditor[]> {
+    return this.httpClient.get<IPlanEditor[]>(this.accessPath(fight) + "/editors",
+      {
+        headers: this.headers
+      });
+  }
+
+  addEditor(fight: string, userName: string): Observable<IPlanEditor> {
+    return this.httpClient.post<IPlanEditor>(this.accessPath(fight) + "/editors",
+      { userName },
+      {
+        headers: this.headers
+      });
+  }
+
+  removeEditor(fight: string, userName: string): Observable<void> {
+    return this.httpClient.post<void>(this.accessPath(fight) + "/editors/remove",
+      { userName },
+      {
+        headers: this.headers
+      });
+  }
+
+  getInvites(fight: string): Observable<IPlanInvite[]> {
+    return this.httpClient.get<IPlanInvite[]>(this.accessPath(fight) + "/invites",
+      {
+        headers: this.headers
+      });
+  }
+
+  createInvite(fight: string): Observable<INewPlanInvite> {
+    return this.httpClient.post<INewPlanInvite>(this.accessPath(fight) + "/invites",
+      null,
+      {
+        headers: this.headers
+      });
+  }
+
+  removeInvite(fight: string, invite: string): Observable<void> {
+    return this.httpClient.post<void>(
+      this.accessPath(fight) + `/invites/${encodeURIComponent(invite)}/remove`,
+      null,
+      {
+        headers: this.headers
+      });
+  }
+
+  acceptInvite(fight: string, token: string): Observable<IPlanAccess> {
+    return this.httpClient.post<IPlanAccess>(this.accessPath(fight) + "/invites/accept",
+      { token },
+      {
+        headers: this.headers
+      });
+  }
+
+  private accessPath(fight: string): string {
+    return this.basePath + `api/data/access/${encodeURIComponent(fight)}`;
   }
 }

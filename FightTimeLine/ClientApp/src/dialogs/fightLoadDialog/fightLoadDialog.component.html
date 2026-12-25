@@ -20,8 +20,9 @@
       [(ngModel)]="query" (ngModelChange)="filter()" (keydown.enter)="openFirst($event)" />
   </nz-input-wrapper>
 
-  @if (failure === "remove") {
-    <nz-alert nzType="error" nzShowIcon role="alert" [nzMessage]="'dialog.fightLoad.removeFailed' | translate"></nz-alert>
+  @if (failure === "remove" || failure === "leave") {
+    <nz-alert nzType="error" nzShowIcon role="alert"
+      [nzMessage]="(failure === 'leave' ? 'dialog.fightLoad.leaveFailed' : 'dialog.fightLoad.removeFailed') | translate"></nz-alert>
   }
 
   <div class="list" role="list" customScroll>
@@ -50,6 +51,9 @@
           <a class="plan-link" [href]="'/' + plan.id" (click)="open($event, plan)">
             <span class="plan-name">
               <span class="name-text">{{ plan.name || ("dialog.fightLoad.unnamed" | translate) }}</span>
+              @if (plan.owner) {
+                <span class="owner">{{ "dialog.fightLoad.owner" | translate: { owner: plan.owner } }}</span>
+              }
             </span>
             <span class="plan-date"
               [title]="plan.created ? ('dialog.fightLoad.created' | translate: { date: (plan.created | date: 'medium') }) : ''">
@@ -60,16 +64,30 @@
               }
             </span>
           </a>
-          <button nz-button nzType="text" nzDanger type="button" class="remove"
-            [nzLoading]="removing === plan.id" [disabled]="!!removing && removing !== plan.id"
-            [attr.aria-label]="'dialog.fightLoad.delete' | translate: { name: plan.name }"
-            [title]="'dialog.fightLoad.delete' | translate: { name: plan.name }"
-            nz-popconfirm nzPopconfirmPlacement="left" [nzPopconfirmTitle]="'dialog.fightLoad.deleteConfirm' | translate: { name: plan.name }"
-            [nzOkText]="'dialog.fightLoad.deleteOk' | translate" [nzOkButtonProps]="{ nzDanger: true }" (nzOnConfirm)="remove(plan)">
-            @if (removing !== plan.id) {
-              <i nz-icon nzType="delete" aria-hidden="true"></i>
-            }
-          </button>
+          @if (plan.owner) {
+            <!-- someone else's plan: the user is one of its editors, and can leave it -->
+            <button nz-button nzType="text" nzDanger type="button" class="remove"
+              [nzLoading]="removing === plan.id" [disabled]="!!removing && removing !== plan.id"
+              [attr.aria-label]="'dialog.fightLoad.leave' | translate: { name: plan.name }"
+              [title]="'dialog.fightLoad.leave' | translate: { name: plan.name }"
+              nz-popconfirm nzPopconfirmPlacement="left" [nzPopconfirmTitle]="'dialog.fightLoad.leaveConfirm' | translate: { name: plan.name }"
+              [nzOkText]="'dialog.fightLoad.leaveOk' | translate" [nzOkButtonProps]="{ nzDanger: true }" (nzOnConfirm)="leave(plan)">
+              @if (removing !== plan.id) {
+                <i nz-icon nzType="logout" aria-hidden="true"></i>
+              }
+            </button>
+          } @else {
+            <button nz-button nzType="text" nzDanger type="button" class="remove"
+              [nzLoading]="removing === plan.id" [disabled]="!!removing && removing !== plan.id"
+              [attr.aria-label]="'dialog.fightLoad.delete' | translate: { name: plan.name }"
+              [title]="'dialog.fightLoad.delete' | translate: { name: plan.name }"
+              nz-popconfirm nzPopconfirmPlacement="left" [nzPopconfirmTitle]="'dialog.fightLoad.deleteConfirm' | translate: { name: plan.name }"
+              [nzOkText]="'dialog.fightLoad.deleteOk' | translate" [nzOkButtonProps]="{ nzDanger: true }" (nzOnConfirm)="remove(plan)">
+              @if (removing !== plan.id) {
+                <i nz-icon nzType="delete" aria-hidden="true"></i>
+              }
+            </button>
+          }
         </div>
       }
     }

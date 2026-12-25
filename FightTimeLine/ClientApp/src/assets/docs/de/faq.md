@@ -10,7 +10,7 @@ Nein. Jede Änderung wird gespeichert, sobald du sie machst. Öffne den Link des
 
 ### Jemand hat meinen Plan geändert.
 
-Jeder mit dem Link eines Plans kann ihn ändern, und **Rückgängig** nimmt nur deine eigenen Änderungen zurück, nicht die der anderen. Um eine Version zu sichern, öffne **Menü → Speichern** und erstelle mit **Als Kopie speichern** eine Kopie. Teile den Link der Kopie dann nur mit Personen, denen du vertraust. Siehe [Speichern, Teilen und Koop](#save-share).
+Jeder mit dem Link eines Plans kann ihn ändern, außer sein Besitzer stellt ihn unter **Menü → Teilen** auf **Nur Bearbeiter**: Dann können es nur der Besitzer und die Bearbeiter, die er bestimmt. **Rückgängig** nimmt nur deine eigenen Änderungen zurück, nicht die der anderen. Damit du zu einem früheren Stand zurückkehren kannst, behalte den Plan unter **Menü → Versionen** unter einem Namen. **Als Kopie speichern** in **Menü → Speichern** erstellt weiterhin eine eigene Kopie. Siehe [Speichern, Teilen und Koop](#save-share).
 
 ### Ich kann eine Fähigkeit nicht dort platzieren, wo ich will.
 

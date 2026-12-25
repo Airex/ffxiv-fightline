@@ -5,7 +5,7 @@ const ids = (groups: { items: readonly { id: string }[] }[]) => groups.flatMap(g
 describe("the menu of a plan", () => {
   it("has every command once", () => {
     expect(ids(menuGroups({ showImport: true, signedIn: true }))).toEqual([
-      "new", "load", "save", "versions", "copyLink", "export", "bossTemplates", "attackCatalogs", "clearUses",
+      "new", "load", "save", "versions", "copyLink", "share", "export", "bossTemplates", "attackCatalogs", "clearUses",
       "tableView", "openTable",
       "fflogsImport", "fflogsBossAttacks", "comparePull", "reportStats",
     ]);
@@ -60,7 +60,7 @@ describe("the menu of a table", () => {
 
   it("has the commands of the timeline, with Open on timeline, the tables to switch to and Image", () => {
     expect(ids(table())).toEqual([
-      "new", "load", "save", "versions", "copyLink", "export", "bossTemplates", "attackCatalogs", "clearUses",
+      "new", "load", "save", "versions", "copyLink", "share", "export", "bossTemplates", "attackCatalogs", "clearUses",
       "openTimeline", "openTable", "image",
       "fflogsImport", "fflogsBossAttacks",
     ]);
@@ -173,10 +173,37 @@ describe("the commands greyed out", () => {
     expect(unavailableCommands({ linkReady: false, imageReady: false })).toEqual(["copyLink", "image"]);
   });
 
+  it("are also the commands that change the plan, while it is view-only for the user", () => {
+    expect(unavailableCommands({ linkReady: true, viewOnly: true })).toEqual(["bossTemplates", "clearUses", "fflogsBossAttacks"]);
+    expect(unavailableCommands({ linkReady: true, viewOnly: false })).toEqual([]);
+    expect(unavailableCommands({ linkReady: false, viewOnly: true })).toEqual(["copyLink", "bossTemplates", "clearUses", "fflogsBossAttacks"]);
+  });
+
+  it.each(["defence", undefined] as const)("say to save a copy on a view-only plan (table: %s), and stay as they were on any other", (table) => {
+    const items = (viewOnly: boolean) =>
+      menuGroups({ showImport: true, signedIn: true, table, disabled: unavailableCommands({ linkReady: true, viewOnly }) })
+        .flatMap(g => g.items);
+    const greyed = items(true).filter(i => i.disabled);
+
+    expect(greyed.map(i => i.id)).toEqual(["bossTemplates", "clearUses", "fflogsBossAttacks"]);
+    expect(new Set(greyed.map(i => i.hintKey))).toEqual(new Set(["fightline.toolbar.menu.hint.viewOnly"]));
+    expect(items(false)).toEqual(menuGroups({ showImport: true, signedIn: true, table }).flatMap(g => g.items));
+  });
+
   // the page hands them to the menu on every check of its template
   it("are the same list for the same state", () => {
     expect(unavailableCommands({ linkReady: false })).toBe(unavailableCommands({ linkReady: false }));
     expect(unavailableCommands({ linkReady: true, imageReady: true })).toBe(unavailableCommands({ linkReady: true }));
+  });
+
+  it.each(["defence", undefined] as const)("leave Copy link to say that a plan set to Only editors is view-only by its link (table: %s)", (table) => {
+    const copyLink = (editorsOnly?: boolean, linkReady = true) =>
+      menuGroups({ showImport: true, signedIn: true, table, editorsOnly, disabled: unavailableCommands({ linkReady }) })
+        .flatMap(g => g.items).find(i => i.id === "copyLink")!.hintKey;
+    expect(copyLink(true)).toBe("fightline.toolbar.menu.hint.copyLinkEditorsOnly");
+    expect(copyLink(false)).toBe("fightline.toolbar.menu.hint.copyLink");
+    expect(copyLink()).toBe("fightline.toolbar.menu.hint.copyLink");
+    expect(copyLink(true, false)).toBe("fightline.toolbar.menu.hint.copyLinkUnsaved");
   });
 
   it("make Copy link say to save the plan first", () => {

@@ -33,9 +33,25 @@ To sign in or create an account, click **Sign in** at the top right. Once you cr
 
 A new plan gets another link the first time it is saved, so **Copy link** is greyed out until then. Save the plan first, so that the people you send the link to stay in the same plan as you.
 
-> **Anyone who has the link can open the plan and change it.** Keep it within your group. To share a version that others should not change, use **Save as copy** first and share the copy's link.
+> **Anyone who has the link can open the plan.** They can also change it, unless the plan is set to **Only editors** (see below). Keep the link within your group.
 
-A plan with something imported from a report that is **not public on FFLogs** (private or unlisted) holds that report's data, such as the players' character names. **Copy link** then asks before it copies the link, once per plan, and saving its boss attacks as a template asks each time, since anyone can load a template. The link in the address bar is the same link: share it only with people allowed to see the report.
+A plan with something imported from a report that is **not public on FFLogs** (private or unlisted) holds that report's data, such as the players' character names. **Copy link** then asks before it copies the link, once per plan, and so do **New invite link** and adding an editor by account name under **Share**. Saving its boss attacks as a template asks each time, since anyone can load a template. The link in the address bar is the same link: share it only with people allowed to see the report.
+
+## Who can change a plan
+
+**Menu → Share** sets who can change a saved plan. Its owner, the one who saved it, chooses:
+
+- **Anyone with the link**: everyone who opens the plan can change it. Every plan starts this way.
+- **Only editors**: you and the editors you name. Everyone else sees the plan **view-only**.
+
+There are two ways to make someone an editor. They need an account, and a plan has at most 30 editors.
+
+- **By account name**: type the name under **Add by account name** and click **Add**.
+- **By invite link**: **New invite link** makes a link and copies it. Whoever opens it signed in becomes an editor. It works for 24 hours, for any number of people, and can be copied only when it is made. A plan has at most 5 invite links at a time; **Revoke** ends one early. Those who became editors by it stay editors.
+
+**Someone who sees the plan view-only** follows it live like everyone else. The top bar says **View only**, and the controls that change the plan are left out. **Filter**, **View**, tables, images and comparisons work as always. To change the plan for themselves, they use **Menu → Save**, which keeps a copy of their own.
+
+**An editor** changes the plan like its owner. The plan is listed among their saved plans, on the home page and in **Open a plan**, with the owner's name. Only the owner saves it under its name and keeps versions: for an editor, **Save** makes a copy. To stop being an editor, click **Leave** in **Menu → Share** or beside the plan in **Open a plan**.
 
 ## Working together live
 

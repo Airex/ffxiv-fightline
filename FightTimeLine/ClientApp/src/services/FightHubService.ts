@@ -24,6 +24,11 @@ export interface IHubHandlers {
   onConnected?: (data: M.IHubUser) => void;
   onDisconnected?: (data: M.IHubUser) => void;
   onState?: (state: HubState) => void;
+  /**
+   * Who can change the fight was changed: its owner's switch or its editors. It says only that,
+   * and nobody's name: what it means for the user is asked of the server.
+   */
+  onAccess?: (data: M.IHubAccess) => void;
 }
 
 // a connection that is lost is made again for as long as the fight is open
@@ -108,6 +113,9 @@ export class FightHubService {
     });
     connection.on("command", (data: M.IHubCommand) => {
       if (current()) { this.handlers.onLegacyCommand?.(data); }
+    });
+    connection.on("access", (data: M.IHubAccess) => {
+      if (current()) { this.handlers.onAccess?.(data); }
     });
     connection.on("connected", (data: M.IHubUser) => {
       if (current()) { this.onPresence(() => this.userConnected(data)); }

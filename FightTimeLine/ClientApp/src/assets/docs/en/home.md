@@ -10,7 +10,7 @@ The home page is where you start a plan or come back to one. Click the logo in t
 | **New plan as a table** | Opens an empty plan in the **Mitigations with abilities** table, to plan with one attack per row. See [Table views](#tables). |
 | **Import from FFLogs** | Opens the import dialog, where you pick a report and a fight. See [Importing from FFLogs](#fflogs). |
 | **Boss templates** | Starts a plan from a prepared boss timeline. See [Boss templates](#templates). |
-| **Open saved plan** | Lists the plans saved to your account. You need to be signed in. |
+| **Open saved plan** | Lists the plans saved to your account, and those of others you are an editor of. You need to be signed in. |
 
 ## Rotation planner
 
@@ -33,7 +33,7 @@ You can also paste an FFLogs link **anywhere on the page**, or drag it from the 
 ## Your plans
 
 - **On this device** lists the plans and imports you opened in this browser, newest first. Use the pin icon to keep a plan at the top, and the bin icon to remove it from the list. Removing it from the list does not delete the plan.
-- **Saved to account** lists the plans you saved while signed in, on any device. **Manage saved plans** opens the full list, where you can also delete plans.
+- **Saved to account** lists the plans you saved while signed in, on any device. Plans of others you are an editor of are listed too, with the owner's name. **Manage saved plans** opens the full list, where you can also delete plans, or leave one of someone else. See [Saving, sharing and co-op](#save-share).
 - The table icon on a plan opens it straight as a table. See [Table views](#tables).
 
 ## Shortcuts on the home page

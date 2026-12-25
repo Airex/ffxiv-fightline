@@ -2,6 +2,7 @@ import { IBoss, IFight, IBossSearchEntry } from "../../core/Models";
 import { IAttackCatalog, IAttackCatalogSummary } from "../../core/AttackCatalogs";
 import { ISyncPage, ISyncReceipt } from "../../core/Collab/FightSyncSession";
 import { IPlanVersion, IPlanVersionData } from "../../core/PlanVersions";
+import { INewPlanInvite, IPlanAccess, IPlanEditor, IPlanInvite } from "../../core/PlanAccess";
 import { Observable } from "rxjs";
 
 export interface IFightService {
@@ -52,4 +53,34 @@ export interface IFightService {
   renameVersion(fight: string, version: string, name: string): Observable<IPlanVersion>;
   /** Deletes the owner's version. */
   removeVersion(fight: string, version: string): Observable<void>;
+  /** Who can change a plan, and what the user is to it. Anyone may ask; 404 for no such plan. */
+  getAccess(fight: string): Observable<IPlanAccess>;
+  /**
+   * The owner sets the plan to Only editors, or back to anyone with the link. Fails with 403
+   * for anyone else, and with 409 and `{ problem: "notSaved" }` for a draft.
+   */
+  setEditorsOnly(fight: string, editorsOnly: boolean): Observable<IPlanAccess>;
+  /** The plan's editors, for its owner and its editors; 403 for others. */
+  getEditors(fight: string): Observable<IPlanEditor[]>;
+  /**
+   * The owner makes the account of the name an editor; answers the name as the account has it.
+   * Fails with `{ problem }`: "nameRequired", "userNotFound", "isOwner", "tooManyEditors", "notSaved".
+   */
+  addEditor(fight: string, userName: string): Observable<IPlanEditor>;
+  /** The owner takes an editor off the plan, or an editor leaves it with their own name. */
+  removeEditor(fight: string, userName: string): Observable<void>;
+  /** The owner's invite links that have not ended, without their tokens. */
+  getInvites(fight: string): Observable<IPlanInvite[]>;
+  /**
+   * The owner makes an invite link: its token is answered only here. Fails with 409 and
+   * `{ problem }`: "tooManyInvites", "notSaved".
+   */
+  createInvite(fight: string): Observable<INewPlanInvite>;
+  /** The owner revokes an invite link: it no longer works. Who became an editor by it stays one. */
+  removeInvite(fight: string, invite: string): Observable<void>;
+  /**
+   * The user signed in becomes an editor of the plan by the token of an invite link. Fails with
+   * 401 for nobody signed in, 404 and `{ problem: "inviteInvalid" }`, 409 and "tooManyEditors".
+   */
+  acceptInvite(fight: string, token: string): Observable<IPlanAccess>;
 }

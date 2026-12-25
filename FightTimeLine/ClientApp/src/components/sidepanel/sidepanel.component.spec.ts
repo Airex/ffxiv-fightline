@@ -156,6 +156,43 @@ describe("SidepanelComponent", () => {
     });
   });
 
+  // who can change the plan can change while the panel is open
+  describe("when the plan becomes view-only, or can be changed again", () => {
+    it("shows the same items again, for what may be done with them now", () => {
+      component.setSidePanel({ items: ["a"] });
+      expect(params().mode).toBe("default");
+      const before = component.selectedPortal;
+
+      component.mode = "view";
+
+      expect(component.selectedPortal).not.toBe(before);
+      expect(shown()).toBe(SingleAttackComponent);
+      expect(params().mode).toBe("view");
+      expect(params().items.map(i => i.id)).toEqual(["a"]);
+
+      component.mode = "default";
+      expect(params().mode).toBe("default");
+    });
+
+    it("shows the warnings again too, and keeps the view while the mode stays the same", () => {
+      component.setSidePanel("warnings");
+      component.mode = "view";
+      expect(shown()).toBe(WarningsComponent);
+      expect(params().mode).toBe("view");
+
+      const portal = component.selectedPortal;
+      component.mode = "view";
+      expect(component.selectedPortal).toBe(portal);
+    });
+
+    it("stays closed when it was", () => {
+      component.mode = "view";
+      expect(component.sideNavOpened).toBe(false);
+      component.setSidePanel({ items: ["a"] });
+      expect(params().mode).toBe("view");
+    });
+  });
+
   describe("width", () => {
     it("is kept for the next visit", () => {
       component.width = 480;

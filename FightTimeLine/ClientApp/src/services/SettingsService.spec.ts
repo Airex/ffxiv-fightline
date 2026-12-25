@@ -59,6 +59,15 @@ describe("SettingsService", () => {
     expect(loaded.colors!.Utility).toBe("#abcdef");
   });
 
+  it("keeps following the boss's timeline switched off; nothing is stored of it at first", () => {
+    const settings = service.load();
+    expect(settings.main!.pullAlign).toBeUndefined();
+    settings.main!.pullAlign = false;
+    service.save(settings);
+
+    expect(service.load().main!.pullAlign).toBe(false);
+  });
+
   // the defaults used to be one shared object: changing a loaded setting changed them
   it("gives a new object every load", () => {
     service.load().main!.defaultView!.buffmap = true;

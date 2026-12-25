@@ -134,6 +134,11 @@ export class SingleAttackComponent implements OnDestroy, ISidePanelComponent {
     return this.data.mode === "default";
   }
 
+  /** A click on an available defensive adds a use of it: on the timeline and in a table, not on a view-only plan. */
+  get canAddUse(): boolean {
+    return this.data.mode !== "view";
+  }
+
   /** Pinning matters only for an attack imported from FFLogs: see the Filter. */
   get canPin(): boolean {
     return this.editable && (this.it.fromFFLogs || this.it.pinned);

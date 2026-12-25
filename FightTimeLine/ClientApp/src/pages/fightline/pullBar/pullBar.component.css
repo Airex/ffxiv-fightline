@@ -84,6 +84,7 @@
 .late .dot,
 .early .dot { background: var(--pull-off-time, #e08a00); }
 .missed .dot { background: transparent; border: 1.5px solid var(--pull-missed, #e5484d); width: 6px; }
+.notReached .dot { background: transparent; border: 1.5px solid var(--pull-extra, #8a94a6); width: 6px; }
 .extra .dot { background: var(--pull-extra, #8a94a6); }
 
 .window {
@@ -102,6 +103,21 @@
   font: inherit;
   padding: 1px 4px;
   width: 48px;
+}
+
+.align {
+  align-items: center;
+  color: var(--pb-soft);
+  cursor: pointer;
+  display: inline-flex;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.align input {
+  accent-color: var(--pb-accent);
+  cursor: pointer;
+  margin: 0;
 }
 
 .act {
@@ -136,12 +152,14 @@
 }
 
 .act:focus-visible,
-.window input:focus-visible {
+.window input:focus-visible,
+.align input:focus-visible {
   outline: 2px solid var(--pb-accent);
   outline-offset: 1px;
 }
 
-.unmatched {
+.unmatched,
+.alignment {
   color: var(--pb-soft);
   font-size: 12px;
   margin-top: 3px;

@@ -85,6 +85,8 @@ export class FilterComponent implements OnInit {
   /** The plan was opened from an FFLogs report. */
   @Input() public fromFFlogs = false;
   @Input() public fightId: string;
+  /** The plan is view-only for the user: a preset is not attached to it, everything else here is the user's own. */
+  @Input() public viewOnly = false;
 
   @ViewChild("trigger", { read: ElementRef }) trigger?: ElementRef<HTMLElement>;
   @ViewChild("panel") panel?: ElementRef<HTMLElement>;
@@ -305,7 +307,7 @@ export class FilterComponent implements OnInit {
 
   attachPreset(): void {
     const name = this.selected;
-    if (name) {
+    if (name && !this.viewOnly) {
       this.attachPresetEvent.emit({ name, preset: this.presenterManager.generatePresetTemplate(this.visStorage.holders) });
       this.status = { kind: "attached", name };
     }

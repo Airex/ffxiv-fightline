@@ -1,3 +1,8 @@
+import { TestBed } from "@angular/core/testing";
+import { provideTranslateService, TranslateService } from "@ngx-translate/core";
+import { NzIconService } from "ng-zorro-antd/icon";
+import { of } from "rxjs";
+import en from "../../../assets/i18n/lang_en.json";
 import { ReportStatsBarComponent, statsSummary } from "./reportStatsBar.component";
 import { ReportStats, UseStats } from "../../../core/ReportStats";
 
@@ -35,5 +40,50 @@ describe("the report statistics bar", () => {
     bar.setWindow("abc");
     bar.setWindow("5");
     expect(changes).toEqual([5]);
+  });
+
+  const render = (inputs: Partial<ReportStatsBarComponent>) => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [ReportStatsBarComponent],
+      providers: [
+        provideTranslateService(),
+        {
+          provide: NzIconService,
+          useValue: {
+            getRenderedContent: () => of(document.createElementNS("http://www.w3.org/2000/svg", "svg")),
+            changeAssetsSource: () => undefined,
+          },
+        },
+      ],
+    });
+    const translate = TestBed.inject(TranslateService);
+    translate.setTranslation("en", en);
+    translate.use("en");
+    const fixture = TestBed.createComponent(ReportStatsBarComponent);
+    Object.assign(fixture.componentInstance, inputs);
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    const text = (selector: string) => element.querySelector(selector)?.textContent.replace(/\s+/g, " ").trim();
+    return { bar: fixture.componentInstance, element, text };
+  };
+
+  it("says how many of the pulls follow the boss's timeline, while that is on", () => {
+    expect(statsSummary({ ...stats, aligned: 7 }).aligned).toBe(7);
+    expect(render({ stats: { ...stats, aligned: 7 }, align: true }).text(".alignment")).toBe("Aligned 7 of 10 pulls");
+    expect(render({ stats: { ...stats, aligned: 0 }, align: true }).text(".alignment")).toBe("Aligned 0 of 10 pulls");
+    expect(render({ stats, align: false }).text(".alignment")).toBeUndefined();
+  });
+
+  it("has a checkbox for following the boss's timeline that asks for the change", () => {
+    const { bar, element, text } = render({ stats, align: false });
+    const changes: boolean[] = [];
+    bar.alignChange.subscribe((on) => changes.push(on));
+    const box = element.querySelector<HTMLInputElement>(".align input");
+
+    expect(text(".align")).toBe("Follow the boss's timeline");
+    expect(box.checked).toBe(false);
+    box.click();
+    expect(changes).toEqual([true]);
   });
 });

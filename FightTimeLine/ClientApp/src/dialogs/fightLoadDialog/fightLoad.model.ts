@@ -7,6 +7,8 @@ export interface PlanRow {
   created: Date | null;
   /** Null when the plan was not changed after it was made. */
   updated: Date | null;
+  /** Whose plan it is, for one the user is an editor of; null for the user's own. */
+  owner: string | null;
 }
 
 const date = (value: Date | string | null | undefined): Date | null => {
@@ -31,19 +33,19 @@ export const planRows = (fights: IFight[] | null | undefined): PlanRow[] =>
       const created = date(f.dateCreated);
       const modified = date(f.dateModified);
       const updated = modified && (!created || modified.getTime() - created.getTime() >= CHANGED_AFTER_MS) ? modified : null;
-      return { id: f.id, name: (f.name || "").trim(), created, updated };
+      return { id: f.id, name: (f.name || "").trim(), created, updated, owner: (f.owner || "").trim() || null };
     })
     .sort((a, b) => lastChange(b) - lastChange(a) || a.name.localeCompare(b.name));
 
-/** The plans whose name has every word of the query, ignoring case. */
+/** The plans whose name, or whose owner's, has every word of the query, ignoring case. */
 export const filterPlans = (rows: PlanRow[], query: string): PlanRow[] => {
   const words = (query || "").toLocaleLowerCase().split(/\s+/).filter(Boolean);
   if (!words.length) {
     return rows;
   }
   return rows.filter((r) => {
-    const name = r.name.toLocaleLowerCase();
-    return words.every((w) => name.includes(w));
+    const text = `${r.name} ${r.owner || ""}`.toLocaleLowerCase();
+    return words.every((w) => text.includes(w));
   });
 };
 

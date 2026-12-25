@@ -2,7 +2,11 @@ import { InjectionToken } from "@angular/core";
 import { Observable } from "rxjs";
 import { IForSidePanel } from "src/core/Holders/BaseHolder";
 
-export type SidePanelMode = "default" | "table";
+/**
+ * Where the panel is: on the timeline, in a table, or on a plan that is view-only for the user,
+ * where nothing in it changes the plan.
+ */
+export type SidePanelMode = "default" | "table" | "view";
 
 export type SidepanelParams = {
   items: IForSidePanel[],

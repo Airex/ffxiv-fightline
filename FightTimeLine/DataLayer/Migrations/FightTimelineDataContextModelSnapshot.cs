@@ -15,7 +15,7 @@ partial class FightTimelineDataContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261220002607_PlanVersions";
+    public override string LastMigrationId => "20261225081559_PlanEditors";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -176,6 +176,9 @@ partial class FightTimelineDataContextModelSnapshot : ModelSnapshot
                 b.Property<string>("Data")
                     .HasColumnType("longtext");
 
+                b.Property<bool?>("EditorsOnly")
+                    .HasColumnType("tinyint(1)");
+
                 b.Property<string>("Game")
                     .HasColumnType("longtext");
 
@@ -200,6 +203,72 @@ partial class FightTimelineDataContextModelSnapshot : ModelSnapshot
                 b.HasIndex("Identifier");
 
                 b.ToTable("Fights");
+            });
+
+        modelBuilder.Entity("FightTimeLine.DataLayer.PlanEditorEntity", b =>
+            {
+                b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                b.Property<DateTime>("AddedDate")
+                    .HasPrecision(6)
+                    .HasColumnType("datetime(6)");
+
+                b.Property<Guid>("Fight")
+                    .HasColumnType("char(36)");
+
+                b.Property<string>("UserName")
+                    .IsRequired()
+                    .HasMaxLength(255)
+                    .HasColumnType("varchar(255)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("UserName");
+
+                b.HasIndex("Fight", "UserName")
+                    .IsUnique();
+
+                b.ToTable("PlanEditors");
+            });
+
+        modelBuilder.Entity("FightTimeLine.DataLayer.PlanInviteEntity", b =>
+            {
+                b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                b.Property<DateTime>("CreateDate")
+                    .HasPrecision(6)
+                    .HasColumnType("datetime(6)");
+
+                b.Property<DateTime>("ExpireDate")
+                    .HasPrecision(6)
+                    .HasColumnType("datetime(6)");
+
+                b.Property<Guid>("Fight")
+                    .HasColumnType("char(36)");
+
+                b.Property<Guid>("Identifier")
+                    .HasColumnType("char(36)");
+
+                b.Property<string>("TokenHash")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("varchar(64)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Fight");
+
+                b.HasIndex("Identifier")
+                    .IsUnique();
+
+                b.HasIndex("TokenHash")
+                    .IsUnique();
+
+                b.ToTable("PlanInvites");
             });
 
         modelBuilder.Entity("FightTimeLine.DataLayer.PlanVersionEntity", b =>

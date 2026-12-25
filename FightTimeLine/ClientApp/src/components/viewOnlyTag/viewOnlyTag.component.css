@@ -1,0 +1,21 @@
+:host {
+  align-self: center;
+  display: inline-flex;
+}
+
+/* greys with transparency read on the light and the dark bar */
+.view-only {
+  background-color: rgba(128, 128, 128, 0.12);
+  border: 1px solid rgba(128, 128, 128, 0.35);
+  border-radius: 10px;
+  cursor: default;
+  font-size: 12px;
+  line-height: 20px;
+  margin-left: 20px;
+  padding: 0 8px;
+  white-space: nowrap;
+}
+
+.view-only > .anticon {
+  margin-right: 5px;
+}

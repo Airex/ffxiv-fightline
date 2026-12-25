@@ -119,6 +119,7 @@ import {
   openAttackCatalogs,
 } from "../fightline/planCommands";
 import { bindSelectionEvents } from "../fightline/planEvents";
+import { PlanAccess } from "../fightline/planAccess";
 import { PlanSync } from "../fightline/planSync";
 import { savedFightData, storedCommands } from "../fightline/planLoading";
 import { unreadJobNames } from "../../core/Plan/UnreadJobs";
@@ -140,6 +141,7 @@ import { calculateMitigationForAllAttacks } from "../../core/Defensives/function
 import { isKnownSequence, Stampable } from "../../core/AttackSequences";
 import { timeAfter, timeForNewAttack } from "../../core/TableActions";
 import { AttackStripComponent } from "../../components/attackPalette/attackStrip.component";
+import { ViewOnlyTagComponent } from "../../components/viewOnlyTag/viewOnlyTag.component";
 import { AttackPaletteService } from "../../services/AttackPaletteService";
 import {
   canCopyImage,
@@ -211,7 +213,7 @@ type Editing = {
     templateUrl: "./tableview.component.html",
     styleUrls: ["./tableview.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [ToolbarComponent, MenuComponent, TableViewOptionsComponent, AddJobComponent, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, NzIconDirective, NzSpaceCompactComponent, PingComponent, NgStyle, NgClass, NzTableComponent, NzTheadComponent, NzTrDirective, NzTableCellDirective, NzThMeasureDirective, NzCellAlignDirective, NzThAddOnComponent, NzCellFixedDirective, NzTbodyComponent, CdkDropListGroup, CdkDropList, NzInputDirective, FormsModule, CellComponent, NzDropdownMenuComponent, NzMenuDirective, NzMenuGroupComponent, NzMenuItemComponent, NzSubMenuComponent, NzMenuDividerDirective, NzPopoverDirective, NzCheckboxComponent, SidepanelComponent, AttackStripComponent, NgProgressRef, NgProgressbar, TranslatePipe]
+    imports: [ToolbarComponent, MenuComponent, TableViewOptionsComponent, AddJobComponent, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, NzIconDirective, NzSpaceCompactComponent, PingComponent, NgStyle, NgClass, NzTableComponent, NzTheadComponent, NzTrDirective, NzTableCellDirective, NzThMeasureDirective, NzCellAlignDirective, NzThAddOnComponent, NzCellFixedDirective, NzTbodyComponent, CdkDropListGroup, CdkDropList, NzInputDirective, FormsModule, CellComponent, NzDropdownMenuComponent, NzMenuDirective, NzMenuGroupComponent, NzMenuItemComponent, NzSubMenuComponent, NzMenuDividerDirective, NzPopoverDirective, NzCheckboxComponent, SidepanelComponent, AttackStripComponent, ViewOnlyTagComponent, NgProgressRef, NgProgressbar, TranslatePipe]
 })
 export class TableViewComponent implements OnInit, OnDestroy {
   fightId: string;
@@ -266,12 +268,21 @@ export class TableViewComponent implements OnInit, OnDestroy {
   /** there is no picture of a table without rows */
   private imageReady = false;
 
-  /** What the menu cannot do now: Copy link before the plan has its link, Image without rows. */
+  /**
+   * What the menu cannot do now: Copy link before the plan has its link, Image without rows, and
+   * on a view-only plan the commands that change it.
+   */
   get menuDisabled(): readonly MenuCommandId[] {
     return unavailableCommands({
-      linkReady: !!(this.fightId && this.fightLineController?.data.fight?.id),
+      linkReady: this.linkReady,
       imageReady: this.imageReady,
+      viewOnly: this.planAccess.viewOnly,
     });
+  }
+
+  /** The plan has the link it keeps. */
+  private get linkReady(): boolean {
+    return !!(this.fightId && this.fightLineController?.data.fight?.id);
   }
   /** the table drawn for a picture scrolls neither way: it is all in it */
   readonly captureScroll = { x: null, y: null };
@@ -280,11 +291,19 @@ export class TableViewComponent implements OnInit, OnDestroy {
   private ff: boolean;
   tpl: TableViewTemplate;
 
-  /** what can be done to the plan from this table; nothing on a phone, where it is read */
+  /** what can be done to the plan from this table; nothing where it is only read (see `editable`) */
   actions: TableAction[] = [];
   editors: TableCellEditor[] = [];
   tableActions: TableAction[] = [];
-  readonly editable = !isCompactScreen(window);
+  /** a phone: the table is read there */
+  readonly compact = isCompactScreen(window);
+  /** Who can change the plan: for the user it may be view-only. */
+  planAccess: PlanAccess;
+
+  /** The table changes the plan: not on a phone, and not on a plan that is view-only for the user. */
+  get editable(): boolean {
+    return !this.compact && !this.planAccess?.viewOnly;
+  }
 
   /**
    * Whether the attack chips are shown over the table: a switch of the table's top bar, kept
@@ -344,9 +363,9 @@ export class TableViewComponent implements OnInit, OnDestroy {
   } as const;
 
   /** The pull of the link, for the Pull comparison table: read from FFLogs, never saved. */
-  private pull?: { data: PullData; onTimeMs: number };
+  private pull?: { data: PullData; onTimeMs: number; align: boolean };
   /** The pulls of the link, for the Report statistics table: read from FFLogs (or its cache), never saved. */
-  private reportStats?: { code: string; pulls: PullSummary[]; onTimeMs: number };
+  private reportStats?: { code: string; pulls: PullSummary[]; onTimeMs: number; align: boolean };
   /**
    * The versions of the link, for the Version differences table: read from the server, never
    * saved. `current` is the plan as it is, read each time the table is built.
@@ -423,8 +442,25 @@ export class TableViewComponent implements OnInit, OnDestroy {
       fightId: () => this.fightId,
       controller: () => this.fightLineController,
       changed: () => this.scheduleRefresh(),
+      accessChanged: () => this.planAccess.read(),
       ping: (user) => this.ping(user, false),
       reloadPage: () => window.location.reload(),
+    });
+    this.planAccess = new PlanAccess({
+      controller: () => this.fightLineController,
+      fightId: () => this.fightId,
+      fightService,
+      notification,
+      dialogService,
+      translate,
+      username: () => (authenticationService.authenticated ? authenticationService.username : null),
+      authenticatedChanged: authenticationService.authenticatedChanged,
+      switched: () => {
+        this.takeActions();
+        this.scheduleRefresh();
+      },
+      link: () => (this.linkReady ? planLink(window.location.origin, this.fightId, this.template) : ""),
+      copyLink: () => this.copyLink(),
     });
     const page = this;
     this.host = {
@@ -578,6 +614,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
       this.scheduleRefresh();
     });
 
+    this.planAccess.start();
     this.fightLineController.view.applyFilter(null, "level");
 
     this.subscribeToDispatcher(this.dispatcher);
@@ -629,6 +666,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
         this.pull = {
           data: readPull(parser, this.gameService.jobRegistry, settings, code, fight),
           onTimeMs: onTimeWindowMs(settings.main?.pullOnTimeSeconds),
+          align: settings.main?.pullAlign !== false,
         };
         if (this.tpl) {
           this.loadTable();
@@ -688,7 +726,12 @@ export class TableViewComponent implements OnInit, OnDestroy {
       .getPullsForStats(code, fights, () => {})
       .then((pulls) => {
         const settings = this.settingsService.load();
-        this.reportStats = { code, pulls, onTimeMs: onTimeWindowMs(settings.main?.pullOnTimeSeconds) };
+        this.reportStats = {
+          code,
+          pulls,
+          onTimeMs: onTimeWindowMs(settings.main?.pullOnTimeSeconds),
+          align: settings.main?.pullAlign !== false,
+        };
         if (this.tpl) {
           this.loadTable();
         }
@@ -807,13 +850,9 @@ export class TableViewComponent implements OnInit, OnDestroy {
         this.versionPanel.open();
         return;
       case "copyLink":
-        if (this.fightId) {
-          confirmPrivateShare(this.fightLineController.fromPrivateReport, this.fightId, this.dialogService).then(ok => {
-            if (ok) {
-              copyPlanLink(planLink(location.origin, this.fightId, this.template), navigator.clipboard, this.notification, this.translate);
-            }
-          });
-        }
+        return this.copyLink();
+      case "share":
+        this.planAccess.share();
         return;
       case "export":
         return exportPlan(this.fightLineController);
@@ -839,6 +878,17 @@ export class TableViewComponent implements OnInit, OnDestroy {
         return this.importFromFFLogs();
       case "fflogsBossAttacks":
         return this.importBossAttacksFromFFLogs();
+    }
+  }
+
+  /** Menu and Share → Copy link. */
+  private copyLink(): void {
+    if (this.fightId) {
+      confirmPrivateShare(this.fightLineController.fromPrivateReport, this.fightId, this.dialogService).then(ok => {
+        if (ok) {
+          copyPlanLink(planLink(location.origin, this.fightId, this.template), navigator.clipboard, this.notification, this.translate, this.planAccess.editorsOnly);
+        }
+      });
     }
   }
 
@@ -890,6 +940,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
         if (id !== (this.fightId || "").toLowerCase()) {
           this.go(url);
         } else {
+          this.planAccess.saved(result);
           this.planSync.describe();
         }
       })
@@ -1003,19 +1054,15 @@ export class TableViewComponent implements OnInit, OnDestroy {
                     (loadedData && loadedData.sessions) || undefined
                   )
                 );
+                // after the plan is built, which runs commands a view-only plan refuses
+                this.planAccess.fromFight(fight);
                 // jobs of the plan this version does not know are not shown: say so
                 this.notification.showUnknownJobs(unreadJobNames(this.visStorage.holders.unreadJobs));
                 session.start(Math.max((page && page.lastId) || 0, seq || 0));
 
                 this.gameService.jobRegistry.setLevel(100);
                 this.tpl = new this.templates[this.template.toLowerCase()]();
-                if (this.editable) {
-                  this.actions = this.tpl.getActions();
-                  this.editors = this.tpl.getEditors();
-                  this.tableActions = this.actions.filter(
-                    (a) => a.place === "table"
-                  );
-                }
+                this.takeActions();
                 this.legend = this.tpl.getLegend();
                 this.legendHint = this.tpl.getLegendHint();
                 this.resizeHandler();
@@ -1046,6 +1093,19 @@ export class TableViewComponent implements OnInit, OnDestroy {
         }
       );
     });
+  }
+
+  /** What the table lets do to the plan: all its template has, or nothing where the plan is only read. */
+  private takeActions(): void {
+    this.actions = (this.editable && this.tpl?.getActions()) || [];
+    this.editors = (this.editable && this.tpl?.getEditors()) || [];
+    this.tableActions = this.actions.filter((a) => a.place === "table");
+    if (!this.editable) {
+      // what was open to change the plan
+      this.editing = null;
+      this.contextMenu.close();
+      this.markedIds = [];
+    }
   }
 
   /**
@@ -1834,6 +1894,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
     }
     this.stopMenuWatch?.();
     this.contextMenu.close();
+    this.planAccess.stop();
     // leave the fight session, as the timeline page does: otherwise its
     // handlers keep applying remote commands after this page is gone; the
     // plan's entry gets what others changed meanwhile too

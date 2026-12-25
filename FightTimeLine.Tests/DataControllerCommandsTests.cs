@@ -1,7 +1,10 @@
 using System;
+using System.IdentityModel.Tokens.Jwt;
 using System.Linq;
+using System.Security.Claims;
 using System.Threading;
 using System.Threading.Tasks;
+using FightTimeLine.Auth;
 using FightTimeLine.Controllers;
 using FightTimeLine.DataLayer;
 using FightTimeLine.DataModels;
@@ -15,13 +18,47 @@ namespace FightTimeLine.Tests
 {
      public class DataControllerCommandsTests
      {
-          private static DataController Controller(LogFixture fixture)
+          private static DataController Controller(LogFixture fixture, string signedInAs = null)
           {
-               var context = fixture.NewContext();
-               return new DataController(context, fixture.NewLog(context), NullLogger<DataController>.Instance)
+               var httpContext = new DefaultHttpContext();
+               if (signedInAs != null)
                {
-                    ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+                    httpContext.User = new ClaimsPrincipal(new ClaimsIdentity(
+                         new[] { new Claim(JwtRegisteredClaimNames.Sub, signedInAs) }, "test"));
+               }
+
+               var context = fixture.NewContext();
+               return new DataController(context, fixture.NewLog(context), new PlanAccess(context), NullLogger<DataController>.Instance)
+               {
+                    ControllerContext = new ControllerContext { HttpContext = httpContext }
                };
+          }
+
+          /// <summary>Alice's saved plan, set to Only editors, with Bob as an editor.</summary>
+          private static async Task<Guid> AddEditorsOnlyFightAsync(LogFixture fixture)
+          {
+               var fight = Guid.NewGuid();
+               using var context = fixture.NewContext();
+               context.Fights.Add(new FightEntity
+               {
+                    Identifier = fight, Name = "plan", UserName = "Alice", Data = "{}", Game = "ffxiv", IsDraft = false,
+                    EditorsOnly = true
+               });
+               context.PlanEditors.Add(new PlanEditorEntity { Fight = fight, UserName = "Bob", AddedDate = DateTimeOffset.UtcNow });
+               await context.SaveChangesAsync();
+               return fight;
+          }
+
+          /// <summary>Sends a command the way of now, or the way of clients from before AddCommands.</summary>
+          private static Task<IActionResult> SendAsync(LogFixture fixture, bool legacy, Guid fight, string command,
+               string signedInAs)
+          {
+               var controller = Controller(fixture, signedInAs);
+               if (legacy)
+                    return controller.AddCommand(new AddCommandData { Fight = fight.ToString("N"), Data = command }, CancellationToken.None);
+               var batch = Batch(fight, command);
+               batch.Origin = "session of " + signedInAs;
+               return controller.AddCommands(batch, CancellationToken.None);
           }
 
           private static AddCommandsData Batch(Guid fight, params string[] commands)
@@ -133,6 +170,99 @@ namespace FightTimeLine.Tests
                var result = await Controller(new LogFixture()).AddCommands(null, CancellationToken.None);
 
                Assert.IsType<BadRequestObjectResult>(result);
+          }
+
+          // ---------------------------------------------------------------- a plan set to Only editors
+
+          [Theory]
+          [InlineData(false)]
+          [InlineData(true)]
+          public async Task A_view_only_plan_takes_no_commands_from_others(bool legacy)
+          {
+               var fixture = new LogFixture();
+               var fight = await AddEditorsOnlyFightAsync(fixture);
+
+               var byNobody = await SendAsync(fixture, legacy, fight, "one", null);
+               var byCarol = await SendAsync(fixture, legacy, fight, "two", "Carol");
+
+               Assert.IsType<UnauthorizedResult>(byNobody);
+               // 403, not 401: a 401 signs the page out, and Carol's token is good
+               Assert.IsType<ForbidResult>(byCarol);
+               Assert.Empty(fixture.Stored(fight));
+               Assert.Empty(fixture.Hub.Sent);
+          }
+
+          [Theory]
+          [InlineData(false)]
+          [InlineData(true)]
+          public async Task Its_owner_and_editors_change_a_plan_set_to_Only_editors(bool legacy)
+          {
+               var fixture = new LogFixture();
+               var fight = await AddEditorsOnlyFightAsync(fixture);
+
+               var byAlice = await SendAsync(fixture, legacy, fight, "alice's", "Alice");
+               var byBob = await SendAsync(fixture, legacy, fight, "bob's", "Bob");
+
+               Assert.IsType<JsonResult>(byAlice);
+               Assert.IsType<JsonResult>(byBob);
+               Assert.Equal(new[] { "alice's", "bob's" }, fixture.Stored(fight));
+               Assert.Equal(2, fixture.Hub.Commands(fight).Count());
+          }
+
+          [Theory]
+          [InlineData(false)]
+          [InlineData(true)]
+          public async Task A_removed_editor_is_refused_from_then_on(bool legacy)
+          {
+               var fixture = new LogFixture();
+               var fight = await AddEditorsOnlyFightAsync(fixture);
+               await SendAsync(fixture, legacy, fight, "before", "Bob");
+               using (var context = fixture.NewContext())
+               {
+                    context.PlanEditors.RemoveRange(context.PlanEditors.ToArray());
+                    await context.SaveChangesAsync();
+               }
+
+               var after = await SendAsync(fixture, legacy, fight, "after", "Bob");
+
+               Assert.IsType<ForbidResult>(after);
+               Assert.Equal(new[] { "before" }, fixture.Stored(fight));
+          }
+
+          [Theory]
+          [InlineData(false, null)]
+          [InlineData(false, false)]
+          [InlineData(true, null)]
+          [InlineData(true, false)]
+          public async Task A_saved_plan_anyone_may_change_takes_commands_from_everyone(bool legacy, bool? editorsOnly)
+          {
+               var fixture = new LogFixture();
+               var fight = Guid.NewGuid();
+               using (var context = fixture.NewContext())
+               {
+                    context.Fights.Add(new FightEntity
+                    {
+                         Identifier = fight, Name = "plan", UserName = "Alice", Data = "{}", IsDraft = false, EditorsOnly = editorsOnly
+                    });
+                    await context.SaveChangesAsync();
+               }
+
+               await SendAsync(fixture, legacy, fight, "nobody's", null);
+               await SendAsync(fixture, legacy, fight, "carol's", "Carol");
+
+               Assert.Equal(new[] { "nobody's", "carol's" }, fixture.Stored(fight));
+          }
+
+          [Fact]
+          public async Task A_client_that_stores_one_at_a_time_may_still_store_for_a_fight_that_is_not_there()
+          {
+               var fixture = new LogFixture();
+               var fight = Guid.NewGuid();
+
+               var result = await SendAsync(fixture, true, fight, "one", null);
+
+               Assert.IsType<JsonResult>(result);
+               Assert.Equal(new[] { "one" }, fixture.Stored(fight));
           }
 
           [Fact]

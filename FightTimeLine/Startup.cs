@@ -97,6 +97,8 @@ namespace FightTimeLine
                services.AddSingleton<IHubUsersStorage, InMemoryHubUsersStorage>();
                services.AddSingleton<FightSequencer>();
                services.AddScoped<IFightCommandLog, FightCommandLog>();
+               // who may change a plan: asked by everything that changes one
+               services.AddScoped<PlanAccess>();
 
                services.AddCors(options =>
                     {

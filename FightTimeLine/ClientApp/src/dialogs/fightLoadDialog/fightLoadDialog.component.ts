@@ -1,9 +1,11 @@
 import { AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, Inject, OnDestroy, OnInit } from "@angular/core";
 import { Router } from "@angular/router";
 import { NzModalRef, NzModalFooterDirective } from "ng-zorro-antd/modal";
-import { Subscription } from "rxjs";
+import { Observable, Subscription } from "rxjs";
 import { IFightService } from "../../services/fight/fight.service-interface";
 import { fightServiceToken } from "../../services/fight/fight.service-provider";
+import { IAuthenticationService } from "../../services/authentication/authentication.service-interface";
+import { authenticationServiceToken } from "../../services/authentication/authentication.service-provider";
 import { PlanRow, filterPlans, isPlainClick, planRows } from "./fightLoad.model";
 import { ɵNzTransitionPatchDirective } from "ng-zorro-antd/core/transition-patch";
 import { NzIconDirective } from "ng-zorro-antd/icon";
@@ -20,8 +22,9 @@ import { DatePipe } from "@angular/common";
 import { TranslatePipe } from "@ngx-translate/core";
 
 /**
- * The user's saved plans: open one, or delete one. The plans are links, so one can also be
- * opened in a new tab.
+ * The user's saved plans, and those of others the user is an editor of: open one, delete one of
+ * the user's own or leave one of someone else. The plans are links, so one can also be opened in
+ * a new tab.
  */
 @Component({
     selector: "fightLoadDialog",
@@ -35,9 +38,9 @@ export class FightLoadDialogComponent implements OnInit, AfterViewInit, OnDestro
   shown: PlanRow[] = [];
   query = "";
   loading = true;
-  /** What failed last: loading the list, or deleting a plan. */
-  failure: "load" | "remove" | null = null;
-  /** The id of the plan being deleted. */
+  /** What failed last: loading the list, deleting a plan or leaving one. */
+  failure: "load" | "remove" | "leave" | null = null;
+  /** The id of the plan being deleted or left. */
   removing: string | null = null;
   private subs: Subscription[] = [];
 
@@ -46,7 +49,8 @@ export class FightLoadDialogComponent implements OnInit, AfterViewInit, OnDestro
     @Inject(fightServiceToken) private service: IFightService,
     private router: Router,
     // the modal container is OnPush: the answer of the server does not redraw the dialog by itself
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    @Inject(authenticationServiceToken) private authentication: Pick<IAuthenticationService, "username">
   ) {}
 
   ngOnInit(): void {
@@ -103,19 +107,28 @@ export class FightLoadDialogComponent implements OnInit, AfterViewInit, OnDestro
   }
 
   remove(plan: PlanRow): void {
+    this.takeAway(plan, "remove", () => this.service.removeFights([plan.id]));
+  }
+
+  /** The user is no longer an editor of someone else's plan: it leaves their list, and stays the owner's. */
+  leave(plan: PlanRow): void {
+    this.takeAway(plan, "leave", () => this.service.removeEditor(plan.id, this.authentication.username));
+  }
+
+  private takeAway(plan: PlanRow, how: "remove" | "leave", ask: () => Observable<unknown>): void {
     if (this.removing) {
       return;
     }
     this.removing = plan.id;
     this.failure = null;
-    this.subs.push(this.service.removeFights([plan.id]).subscribe({
+    this.subs.push(ask().subscribe({
       next: () => {
         this.plans = this.plans.filter((p) => p.id !== plan.id);
         this.filter();
       },
       error: (error) => {
         console.error(error);
-        this.failure = "remove";
+        this.failure = how;
         this.removing = null;
         this.cdr.markForCheck();
       },

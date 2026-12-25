@@ -5,7 +5,7 @@ export type TableTemplate =
   | "defence" | "descriptive" | "mitigations" | "mitWithAbilities" | "damageTaken" | "cooldownUse" | "cheatSheet";
 
 export type MenuCommandId =
-  | "new" | "load" | "save" | "versions" | "copyLink" | "export" | "bossTemplates" | "attackCatalogs" | "clearUses"
+  | "new" | "load" | "save" | "versions" | "copyLink" | "share" | "export" | "bossTemplates" | "attackCatalogs" | "clearUses"
   | "tableView" | "openTimeline" | "image" | "fflogsImport" | "fflogsBossAttacks" | "comparePull" | "reportStats";
 
 /** What the menu asks the page to do. */
@@ -27,6 +27,8 @@ export interface MenuItem {
   signedOutHintKey?: string;
   /** The line for when the command cannot be used now. */
   disabledHintKey?: string;
+  /** The line for a plan set to Only editors, when the command does something else to others then. */
+  editorsOnlyHintKey?: string;
   /** Set by `menuGroups` for a command that cannot be used now. */
   disabled?: boolean;
   choices?: readonly TableChoice[];
@@ -47,6 +49,9 @@ export const TABLE_CHOICES: readonly TableChoice[] = [
   { template: "cooldownUse", labelKey: marker("fightline.toolbar.menu.openAsTable.cooldownUse") },
   { template: "cheatSheet", labelKey: marker("fightline.toolbar.menu.openAsTable.cheatSheet") },
 ];
+
+/** The line of a command that changes the plan, on a plan that is view-only for the user. */
+const VIEW_ONLY_HINT = marker("fightline.toolbar.menu.hint.viewOnly");
 
 /** The commands of the Plan group after New, which is not the same on a table. */
 const PLAN_COMMANDS: readonly MenuItem[] = [
@@ -71,7 +76,13 @@ const PLAN_COMMANDS: readonly MenuItem[] = [
     id: "copyLink", icon: "link",
     labelKey: marker("fightline.toolbar.menu.copyLink"),
     hintKey: marker("fightline.toolbar.menu.hint.copyLink"),
+    editorsOnlyHintKey: marker("fightline.toolbar.menu.hint.copyLinkEditorsOnly"),
     disabledHintKey: marker("fightline.toolbar.menu.hint.copyLinkUnsaved")
+  },
+  {
+    id: "share", icon: "team",
+    labelKey: marker("fightline.toolbar.menu.share"),
+    hintKey: marker("fightline.toolbar.menu.hint.share")
   },
   {
     id: "export", icon: "download",
@@ -81,7 +92,8 @@ const PLAN_COMMANDS: readonly MenuItem[] = [
   {
     id: "bossTemplates", icon: "profile",
     labelKey: marker("fightline.toolbar.menu.bossTemplates"),
-    hintKey: marker("fightline.toolbar.menu.hint.bossTemplates")
+    hintKey: marker("fightline.toolbar.menu.hint.bossTemplates"),
+    disabledHintKey: VIEW_ONLY_HINT
   },
   {
     id: "attackCatalogs", icon: "book",
@@ -91,14 +103,16 @@ const PLAN_COMMANDS: readonly MenuItem[] = [
   {
     id: "clearUses", icon: "clear",
     labelKey: marker("fightline.toolbar.menu.clearUses"),
-    hintKey: marker("fightline.toolbar.menu.hint.clearUses")
+    hintKey: marker("fightline.toolbar.menu.hint.clearUses"),
+    disabledHintKey: VIEW_ONLY_HINT
   },
 ];
 
 const BOSS_ATTACKS_IMPORT: MenuItem = {
   id: "fflogsBossAttacks", icon: "swap",
   labelKey: marker("fightline.toolbar.menu.fflogs.importBossAttacks"),
-  hintKey: marker("fightline.toolbar.menu.hint.fflogsBossAttacks")
+  hintKey: marker("fightline.toolbar.menu.hint.fflogsBossAttacks"),
+  disabledHintKey: VIEW_ONLY_HINT
 };
 
 /** Every command of the plan menu. The help names them by these groups and labels. */
@@ -225,6 +239,8 @@ export interface MenuOptions {
   table?: TableTemplate;
   /** The commands that cannot be used now, as Image for a table without rows. */
   disabled?: readonly MenuCommandId[];
+  /** The plan is set to Only editors: Copy link says that its link opens the plan view-only. */
+  editorsOnly?: boolean;
 }
 
 /**
@@ -244,6 +260,9 @@ export function menuGroups(
         if (!options.signedIn && i.signedOutHintKey) {
           i = { ...i, hintKey: i.signedOutHintKey };
         }
+        if (options.editorsOnly && i.editorsOnlyHintKey) {
+          i = { ...i, hintKey: i.editorsOnlyHintKey };
+        }
         if (i.id !== "openTable" && options.disabled?.includes(i.id)) {
           i = { ...i, disabled: true, hintKey: i.disabledHintKey || i.hintKey };
         }
@@ -257,18 +276,25 @@ export function menuGroups(
 
 const unavailable = new Map<string, readonly MenuCommandId[]>();
 
+/** The commands that change the plan. Save is not one: a plan of someone else is saved as a copy. */
+const CHANGING_COMMANDS: readonly MenuCommandId[] = ["bossTemplates", "clearUses", "fflogsBossAttacks"];
+
 /**
  * The commands greyed out for the state of the page: Copy link until the plan has the link it
- * keeps, Image for a table without rows. The same state gives the same list, so a page can
+ * keeps, Image for a table without rows, and those that change the plan while it is view-only
+ * for the user. The same state gives the same list, so a page can
  * hand it to the menu on every check of its template.
  */
-export function unavailableCommands(state: { linkReady: boolean; imageReady?: boolean }): readonly MenuCommandId[] {
+export function unavailableCommands(state: { linkReady: boolean; imageReady?: boolean; viewOnly?: boolean }): readonly MenuCommandId[] {
   const ids: MenuCommandId[] = [];
   if (!state.linkReady) {
     ids.push("copyLink");
   }
   if (state.imageReady === false) {
     ids.push("image");
+  }
+  if (state.viewOnly) {
+    ids.push(...CHANGING_COMMANDS);
   }
   const key = ids.join();
   if (!unavailable.has(key)) {

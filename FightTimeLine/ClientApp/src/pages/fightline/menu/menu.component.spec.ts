@@ -42,6 +42,15 @@ describe("MenuComponent", () => {
     expect(item(component, "openTable").choices!.map(c => c.template)).not.toContain("defence");
   });
 
+  it("says what the link of a plan set to Only editors lets others do", () => {
+    const component = create();
+    component.editorsOnly = true;
+
+    component.onOpenChange(true);
+
+    expect(item(component, "copyLink").hintKey).toBe("fightline.toolbar.menu.hint.copyLinkEditorsOnly");
+  });
+
   it("does not ask the page for a command that cannot be used now", () => {
     const component = create();
     component.table = "defence";

@@ -790,6 +790,15 @@ planarea .vis-label.boss .vis-inner {
   background: var(--tl-bg);
 }
 
+/* the pull never got to the planned time: hollow as a missed one, but nobody's miss */
+.pullMark.notReached .pm {
+  width: 6px;
+  margin-left: -1px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--pull-extra);
+  background: var(--tl-bg);
+}
+
 /* used in the pull, not in the plan */
 .pullMark.extra .pm {
   background: var(--pull-extra);

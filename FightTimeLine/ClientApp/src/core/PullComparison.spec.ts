@@ -1,5 +1,12 @@
 import { aoe, boss, damage, job, jobs, play } from "../tests/testFunctions";
-import { startOffsetConst } from "./Utils";
+import { startOffsetConst, Utils } from "./Utils";
+import { DamageType, IBossAbility } from "./Models";
+import { packBossCasts } from "./PullAlignment";
+import fixture from "./PullAlignment.fixture.json";
+import { BossAttackEvents } from "./BossAttackImport";
+import { Parser } from "./Parser";
+import { ReportFightsResponse } from "./FFLogs";
+import { FFXIVJobRegistryService } from "../services/jobregistry-ffxiv.service";
 import {
   comparePull,
   countStatuses,
@@ -10,6 +17,8 @@ import {
   PullData,
   pullMarkItems,
   pullParam,
+  readPull,
+  shiftText,
   statusOf,
   statusText,
 } from "./PullComparison";
@@ -154,7 +163,7 @@ describe("comparing a pull with the plan", () => {
       ["Rampart", "missed", 0],
     ]);
     expect(result.extra.map((e) => [name(e.abilityId), e.at])).toEqual([["Temperance", at(250)]]);
-    expect(countStatuses(result)).toEqual({ onTime: 1, early: 1, late: 1, missed: 1, extra: 1 });
+    expect(countStatuses(result)).toEqual({ onTime: 1, early: 1, late: 1, missed: 1, notReached: 0, extra: 1 });
   });
 
   it("leaves out the jobs and players it cannot match, and says which", () => {
@@ -179,6 +188,261 @@ describe("comparing a pull with the plan", () => {
     const before = p.holders.itemUsages.getAll().map((u) => [u.id, u.startAsNumber]);
     comparePull(p.holders, pull([{ player: "Tank", job: "WAR", ability: "Reprisal", at: at(70) }]), 3000);
     expect(p.holders.itemUsages.getAll().map((u) => [u.id, u.startAsNumber])).toEqual(before);
+  });
+});
+
+/** The plan's boss casts of the tests below: one every 20 s from 0:20 to 4:00, each of its own name. */
+const BOSS_SECONDS = Array.from({ length: 12 }, (_, i) => 20 + i * 20);
+
+/** A plan with those casts, timed by casts from FFLogs, and these uses. */
+const alignedPlan = (...uses: Parameters<typeof play>) => {
+  const p = play(job("WAR"), ...uses);
+  for (const s of BOSS_SECONDS) {
+    const offset = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+    p.controller.attacks.addBossAttack("", { name: "Cast " + s, offset, type: DamageType.Magical, fflogsAttackSource: "cast" } as IBossAbility);
+  }
+  return p;
+};
+
+/** A pull of that plan's boss: its casts at the times `move` gives them, undefined for one that never came. */
+const alignedPull = (
+  casts: [string, number][],
+  move: (seconds: number) => number | undefined,
+  durationSeconds: number | undefined = 300
+): PullData => ({
+  code: "abc",
+  fight: 3,
+  name: "Fight",
+  players: [{ name: "Tank", job: "WAR" }],
+  casts: casts.map(([ability, s]) => ({ player: "Tank", job: "WAR", ability, at: at(s) })),
+  bossCasts: packBossCasts(
+    BOSS_SECONDS.map((s) => ({ name: "Cast " + s, at: move(s) }))
+      .filter((c) => c.at !== undefined)
+      .map((c) => ({ name: c.name, ms: c.at * 1000 }))
+  ),
+  ...(durationSeconds === undefined ? {} : { durationMs: durationSeconds * 1000 }),
+});
+
+/** From 2:00 of the plan on, the boss comes 12 s earlier in the pull: the cut is at 1:44 of it. */
+const pushed = (s: number) => (s < 120 ? s : s - 12);
+
+describe("comparing a pull that follows the boss's timeline", () => {
+  const nameOf = (p: ReturnType<typeof play>, id: string) => p.holders.abilities.get(id).ability.name;
+
+  it("finds a use pressed with the boss on time, which by the clock alone is early", () => {
+    const p = alignedPlan(jobs.WAR("1:00", "Reprisal"), jobs.WAR("2:30", "Rampart"));
+    const pull = alignedPull([["Reprisal", 61], ["Rampart", 139]], pushed);
+
+    const aligned = comparePull(p.holders, pull, 3000);
+    expect(aligned.planned.map((r) => [nameOf(p, r.abilityId), r.status, r.delta, r.pullAt, r.alignedAt, r.shift])).toEqual([
+      ["Reprisal", "onTime", 1000, at(61), at(61), 0],
+      ["Rampart", "onTime", 1000, at(139), at(151), -12000],
+    ]);
+    expect(aligned.alignment).toEqual(expect.objectContaining({ aligned: true, matched: 12, planAnchors: 12 }));
+    expect(aligned.alignment.stretches.map((s) => [s.begins, s.shift, s.anchors])).toEqual([
+      [at(20), 0, 5],
+      [at(108), -12000, 7],
+    ]);
+
+    const clock = comparePull(p.holders, pull, 3000, false);
+    expect(clock.planned.map((r) => [r.status, r.delta, r.pullAt, r.alignedAt, r.shift])).toEqual([
+      ["onTime", 1000, at(61), undefined, undefined],
+      ["early", -11000, at(139), undefined, undefined],
+    ]);
+    expect(clock.alignment).toBeUndefined();
+  });
+
+  it("finds a use late by the clock on time where the pull is behind the plan, and one pressed late there late", () => {
+    const p = alignedPlan(jobs.WAR("2:30", "Rampart"), jobs.WAR("2:30", "Reprisal"));
+    const pull = alignedPull([["Rampart", 158], ["Reprisal", 164]], (s) => (s < 120 ? s : s + 8));
+
+    expect(comparePull(p.holders, pull, 3000).planned.map((r) => [nameOf(p, r.abilityId), r.status, r.delta]).sort()).toEqual([
+      ["Rampart", "onTime", 0],
+      ["Reprisal", "late", 6000],
+    ]);
+    expect(comparePull(p.holders, pull, 3000, false).planned.map((r) => r.status)).toEqual(["late", "late"]);
+  });
+
+  describe("where the pull skipped 5:07 to 5:26 of the plan", () => {
+    const cast = (s: number) => ({ name: "Cast " + s, at: s });
+    const before = [240, 260, 280, 300].map(cast);
+    const after = [333, 353, 373, 393].map(cast);
+    /** The uses planned, against a pull that is 19 s ahead from 5:07 of it on. */
+    const compare = (planned: Parameters<typeof play>, casts: [string, number][]) => {
+      const p = play(job("WAR"), ...planned);
+      for (const { name, at: s } of [...before, ...after]) {
+        const offset = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+        p.controller.attacks.addBossAttack("", { name, offset, type: DamageType.Magical, fflogsAttackSource: "cast" } as IBossAbility);
+      }
+      const pull: PullData = {
+        ...alignedPull(casts, () => undefined, 600),
+        bossCasts: packBossCasts([...before, ...after.map((c) => ({ ...c, at: c.at - 19 }))].map((c) => ({ name: c.name, ms: c.at * 1000 }))),
+      };
+      const result = comparePull(p.holders, pull, 3000);
+      expect(result.alignment.skipped).toEqual([{ from: at(307), to: at(326) }]);
+      return {
+        uses: result.planned.map((r) => [r.status, r.delta / 1000]),
+        extra: result.extra.length,
+        marks: pullMarkItems(p.holders, result, t).map((i) => (new Date(i.start).valueOf() - startOffsetConst) / 1000),
+      };
+    };
+
+    it("judges a use planned there by the moment of the jump, and marks it as far from the plan as it says", () => {
+      // 5:05 of the pull is 5:05 of the plan, 5:09 of it is 5:28
+      expect(compare([jobs.WAR("5:10", "Reprisal")], [["Reprisal", 305]])).toEqual({ uses: [["onTime", -2]], extra: 0, marks: [308] });
+      expect(compare([jobs.WAR("5:10", "Reprisal")], [["Reprisal", 309]])).toEqual({ uses: [["onTime", 2]], extra: 0, marks: [312] });
+      expect(compare([jobs.WAR("5:25", "Reprisal")], [["Reprisal", 300]])).toEqual({ uses: [["early", -7]], extra: 0, marks: [318] });
+    });
+
+    it("finds a use planned there not reached only when the pull has none for it", () => {
+      expect(compare([jobs.WAR("5:10", "Reprisal")], [])).toEqual({ uses: [["notReached", 0]], extra: 0, marks: [310] });
+      // too far away to be the planned one
+      expect(compare([jobs.WAR("5:10", "Reprisal")], [["Reprisal", 100]])).toEqual({ uses: [["notReached", 0]], extra: 1, marks: [310, 100] });
+      // on either side of it, it was missed
+      expect(compare([jobs.WAR("5:07", "Reprisal"), jobs.WAR("5:26", "Rampart")], []).uses).toEqual([["missed", 0], ["missed", 0]]);
+    });
+
+    it("judges a use planned after it as before, and one pressed before the jump without the skipped time", () => {
+      expect(compare([jobs.WAR("5:30", "Reprisal")], [["Reprisal", 312]])).toEqual({ uses: [["onTime", 1]], extra: 0, marks: [331] });
+      expect(compare([jobs.WAR("5:27", "Reprisal")], [["Reprisal", 305]])).toEqual({ uses: [["onTime", -3]], extra: 0, marks: [324] });
+    });
+  });
+
+  it("does not count a use planned after the pull's end as missed, aligned or not", () => {
+    const p = alignedPlan(jobs.WAR("1:00", "Reprisal"), jobs.WAR("2:52", "Rampart"), jobs.WAR("3:30", "Holmgang"));
+    // wiped at 2:50 of the pull, which is 3:02 of the plan
+    const pull = alignedPull([], (s) => (pushed(s) <= 170 ? pushed(s) : undefined), 170);
+
+    expect(comparePull(p.holders, pull, 3000).planned.map((r) => r.status)).toEqual(["missed", "missed", "notReached"]);
+    // by the clock the pull ended before 2:52
+    expect(comparePull(p.holders, pull, 3000, false).planned.map((r) => r.status)).toEqual(["missed", "notReached", "notReached"]);
+  });
+
+  it("keeps the result of a use the pull made, also when it is planned at the pull's very end or after it", () => {
+    const p = alignedPlan(jobs.WAR("2:23", "Reprisal"), jobs.WAR("2:30", "Rampart"));
+    const pull = alignedPull([["Reprisal", 143], ["Rampart", 140]], (s) => (s <= 145 ? s : undefined), 145);
+
+    for (const align of [true, false]) {
+      const result = comparePull(p.holders, pull, 3000, align);
+      expect(result.planned.map((r) => [r.status, r.delta, r.pullAt])).toEqual([["onTime", 0, at(143)], ["early", -10000, at(140)]]);
+      expect(result.extra).toEqual([]);
+    }
+  });
+
+  // the times of the plan, of the party's casts and of the boss's are all cut to whole seconds
+  it("finds no shift and no delta in a pull against the plan imported from it", () => {
+    const start = 5000;
+    // the log has parts of a second, another for each event
+    const stamp = (seconds: number, i: number) => start + seconds * 1000 + ((i * 137) % 1000);
+    const bossEvents = fixture.kills[0].attacks
+      .filter(([, kind]) => kind === 0)
+      .map(([name, , s], i) => ({
+        type: "cast",
+        timestamp: stamp(s, i),
+        sourceID: 50,
+        targetID: 10,
+        sourceIsFriendly: false,
+        ability: { guid: 9000 + name, name: fixture.names[name], type: 1024 },
+      }))
+      .sort((x, y) => x.timestamp - y.timestamp);
+    const rampart = Array.from({ length: 11 }, (_, i) => ({
+      type: "cast",
+      timestamp: stamp(12 + i * 95, i + 3),
+      sourceID: 10,
+      targetID: 10,
+      sourceIsFriendly: true,
+      ability: { guid: 7531, name: "Rampart", type: 1 },
+    }));
+    const parser = new Parser(1, {
+      fights: [{ id: 1, name: "Boss", start_time: start, end_time: start + fixture.kills[0].seconds * 1000 }],
+      friendlies: [{ id: 10, guid: 100, name: "Tank", type: "Warrior", fights: [{ id: 1 }] }],
+      friendlyPets: [],
+      enemies: [],
+    } as unknown as ReportFightsResponse);
+    parser.setEvents([...bossEvents, ...rampart] as any);
+    const pull = readPull(parser, new FFXIVJobRegistryService(), {}, "abc", 1);
+
+    const imported = new BossAttackEvents();
+    bossEvents.forEach((e) => imported.add(e as any));
+    const p = play(
+      job("WAR"),
+      ...rampart.map((e) => jobs.WAR(Utils.formatTime(Utils.getDateFromOffset((e.timestamp - start) / 1000)), "Rampart"))
+    );
+    imported.attacks(start).forEach((attack) => p.controller.attacks.addBossAttack("", attack));
+
+    const { planned, extra, alignment } = comparePull(p.holders, pull, 0);
+    expect(alignment.stretches.map((s) => s.shift)).toEqual([0]);
+    expect([alignment.matched, alignment.stretches[0].anchors]).toEqual([alignment.planAnchors, alignment.planAnchors]);
+    expect(alignment.planAnchors).toBeGreaterThan(200);
+    expect(planned.map((r) => [r.status, r.delta])).toEqual(rampart.map(() => ["onTime", 0]));
+    expect(extra).toEqual([]);
+  });
+
+  it("compares a pull without the boss's casts and its length by the clock, as before", () => {
+    const p = alignedPlan(jobs.WAR("1:00", "Reprisal"), jobs.WAR("2:30", "Rampart"), jobs.WAR("9:00", "Holmgang"));
+    const old = alignedPull([["Reprisal", 61], ["Rampart", 139]], pushed);
+    delete old.bossCasts;
+    delete old.durationMs;
+
+    const { planned, extra, alignment } = comparePull(p.holders, old, 3000);
+    const clock = comparePull(p.holders, old, 3000, false);
+    expect([planned, extra]).toEqual([clock.planned, clock.extra]);
+    expect(planned.map((r) => r.status)).toEqual(["onTime", "early", "missed"]);
+    expect(planned.every((r) => !("alignedAt" in r) && !("shift" in r))).toBe(true);
+    expect([alignment.aligned, alignment.reason]).toEqual([false, "noPullCasts"]);
+  });
+
+  it("does not align the pull again after a change of the plan that leaves the boss's casts as they were", () => {
+    const p = alignedPlan(jobs.WAR("1:00", "Reprisal"), jobs.WAR("2:30", "Rampart"));
+    const pull = alignedPull([], pushed);
+    const { alignment } = comparePull(p.holders, pull, 3000);
+
+    p.holders.itemUsages.remove([p.holders.itemUsages.getAll()[0].id]);
+    expect(comparePull(p.holders, pull, 5000).alignment).toBe(alignment);
+    p.holders.bossAttacks.remove([p.holders.bossAttacks.getAll()[0].id]);
+    expect(comparePull(p.holders, pull, 5000).alignment.planAnchors).toBe(alignment.planAnchors - 1);
+  });
+
+  it("is not aligned by attacks timed by damage or added by hand", () => {
+    const p = play(job("WAR"), boss("1:00", "Cast 20", damage(1000), aoe), jobs.WAR("2:30", "Rampart"));
+    p.controller.attacks.addBossAttack("", { name: "Cast 40", offset: "1:20", type: DamageType.Magical, fflogsAttackSource: "damage" } as IBossAbility);
+
+    const { alignment } = comparePull(p.holders, alignedPull([], pushed), 3000);
+    expect([alignment.reason, alignment.planAnchors]).toEqual(["noPlanCasts", 0]);
+  });
+
+  it("is aligned by the casts the Filter hides too", () => {
+    const p = alignedPlan(jobs.WAR("2:30", "Rampart"));
+    p.holders.bossAttacks.getAll().forEach((a) => (a.visible = false));
+
+    expect(comparePull(p.holders, alignedPull([["Rampart", 138]], pushed), 3000).planned[0].status).toBe("onTime");
+  });
+
+  it("marks a use where it is on the plan's timeline, and says the shift and the log's time", () => {
+    const p = alignedPlan(
+      jobs.WAR("1:00", "Reprisal"),
+      jobs.WAR("1:50", "Shake It Off"),
+      jobs.WAR("2:30", "Rampart")
+    );
+    const result = comparePull(p.holders, alignedPull([["Reprisal", 61], ["Rampart", 139], ["Provoke", 200]], pushed), 3000);
+    const items = pullMarkItems(p.holders, result, t);
+
+    expect(countStatuses(result)).toEqual({ onTime: 2, early: 0, late: 0, missed: 0, notReached: 1, extra: 1 });
+    expect(items.map((i) => [i.className, new Date(i.start).valueOf()])).toEqual([
+      ["pullMark onTime", at(61)],
+      ["pullMark notReached", at(110)],
+      ["pullMark onTime", at(151)],
+      ["pullMark extra", at(212)],
+    ]);
+    const told = items.map((i) => String(i.content).includes("pullComparison.shift.tooltipAhead {&quot;seconds&quot;:12}"));
+    expect(told).toEqual([false, false, true, true]);
+    expect(items[2].content).toContain("pullComparison.pull {&quot;time&quot;:&quot;02:19&quot;}");
+    expect(items[1].content).toContain("pullComparison.status.notReached");
+  });
+
+  it("says a shift as so many seconds ahead or behind", () => {
+    expect(shiftText(-11200, t)).toBe('pullComparison.shift.ahead {"seconds":11}');
+    expect(shiftText(8000, t)).toBe('pullComparison.shift.behind {"seconds":8}');
   });
 });
 
@@ -269,6 +533,14 @@ describe("View → Pull comparison on the timeline", () => {
     controller.overlays.setPullComparison(undefined);
     expect(marks()).toBe(0);
     expect(controller.overlays.comparedPull).toBeUndefined();
+  });
+
+  it("follows the boss's timeline unless the comparison says not to", () => {
+    const { controller, pull } = setup();
+    controller.overlays.setPullComparison({ pull, onTimeMs: 3000, translate: t });
+    expect(controller.overlays.pullResult.alignment).toBeDefined();
+    controller.overlays.setPullComparison({ pull, onTimeMs: 3000, align: false, translate: t });
+    expect(controller.overlays.pullResult.alignment).toBeUndefined();
   });
 
   it("draws nothing with the option on and no pull", () => {

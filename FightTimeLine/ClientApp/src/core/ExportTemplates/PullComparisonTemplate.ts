@@ -12,7 +12,7 @@ import {
 } from "../ExportModels";
 import { Holders } from "../Holders";
 import { AbilityMap, JobMap } from "../Maps";
-import { comparePull, statusText, UseStatus } from "../PullComparison";
+import { comparePull, isToldShift, shiftText, statusText, UseStatus } from "../PullComparison";
 import { Utils } from "../Utils";
 import { BaseColumnTemplate, IColumnTemplate } from "../TableModels";
 import { roleClass } from "./Columns/CheckBoxColumn";
@@ -29,7 +29,11 @@ export type PullComparisonRow = {
   job: JobMap;
   ability: AbilityMap;
   planned?: number;
+  /** The log's time. */
   pullAt?: number;
+  /** The time on the plan's timeline, and the shift it was moved by, in an aligned pull. */
+  alignedAt?: number;
+  shift?: number;
   status: UseStatus | "extra";
   delta: number;
 };
@@ -40,13 +44,15 @@ const TONES: Record<UseStatus | "extra", string> = {
   late: "pull-off",
   early: "pull-off",
   missed: "pull-missed",
+  notReached: "muted",
   extra: "muted",
 };
 
 /**
  * The plan against a pull of its fight, from the table's link: one row per planned use, with
  * when the pull used it and whether that was on time, and one per use of the pull the plan
- * does not have. Read only; the pull is not part of the plan.
+ * does not have. In an aligned pull with a shift to tell, a column says how far the pull was
+ * ahead or behind. Read only; the pull is not part of the plan.
  */
 export class PullComparisonTemplate extends TableViewTemplate<PullComparisonRow> {
   get name(): string {
@@ -68,22 +74,24 @@ export class PullComparisonTemplate extends TableViewTemplate<PullComparisonRow>
     return marker("tableview.pullComparison.hint");
   }
 
-  getColumns(context: ExportTemplateContext): IColumnTemplate<PullComparisonRow>[] {
+  getColumns(context: ExportTemplateContext, withShift = false): IColumnTemplate<PullComparisonRow>[] {
     const t = context.translate || noTranslation;
     return [
       new PullJobColumn(),
       new PullAbilityColumn(),
       new PullTimeColumn("planned", "Plan"),
       new PullTimeColumn("pullAt", "Pull"),
+      ...(withShift ? [new PullShiftColumn(t)] : []),
       new PullResultColumn(t),
     ];
   }
 
   buildTable(context: ExportTemplateContext): IExportResultSet {
     const holders = context.holders;
-    const columns = this.getColumns(context);
     const hideOnTime = !!context.options?.[PullComparisonOptions.HideOnTime];
-    const rows = (context.pull ? pullRows(holders, context.pull.data, context.pull.onTimeMs) : [])
+    const all = context.pull ? pullRows(holders, context.pull.data, context.pull.onTimeMs, context.pull.align) : [];
+    const columns = this.getColumns(context, all.some((row) => isToldShift(row.shift)));
+    const rows = all
       .filter((row) => !hideOnTime || row.status !== "onTime")
       .map((row) => ({
         cells: columns.map((c) => c.buildCell(holders, row)),
@@ -104,15 +112,18 @@ export class PullComparisonTemplate extends TableViewTemplate<PullComparisonRow>
 export function pullRows(
   holders: Holders,
   pull: NonNullable<ExportTemplateContext["pull"]>["data"],
-  onTimeMs: number
+  onTimeMs: number,
+  align = true
 ): PullComparisonRow[] {
-  const result = comparePull(holders, pull, onTimeMs);
+  const result = comparePull(holders, pull, onTimeMs, align);
   const planned: PullComparisonRow[] = result.planned.map((p) => ({
     id: p.usageId,
     job: holders.jobs.get(p.jobId),
     ability: holders.abilities.get(p.abilityId),
     planned: p.planned,
     pullAt: p.pullAt,
+    alignedAt: p.alignedAt,
+    shift: p.shift,
     status: p.status,
     delta: p.delta,
   }));
@@ -121,12 +132,19 @@ export function pullRows(
     job: holders.jobs.get(e.jobId),
     ability: holders.abilities.get(e.abilityId),
     pullAt: e.at,
+    alignedAt: e.alignedAt,
+    shift: e.shift,
     status: "extra",
     delta: 0,
   }));
   return [...planned, ...extra]
     .filter((r) => r.job && r.ability)
-    .sort((a, b) => (a.planned ?? a.pullAt) - (b.planned ?? b.pullAt) || a.job.job.role - b.job.job.role);
+    .sort((a, b) => rowTime(a) - rowTime(b) || a.job.job.role - b.job.job.role);
+}
+
+/** The time a row is listed at, on the plan's timeline. */
+function rowTime(row: PullComparisonRow): number {
+  return row.planned ?? row.alignedAt ?? row.pullAt;
 }
 
 /** A column of the table: none under it. */
@@ -193,7 +211,27 @@ export class PullTimeColumn extends PullColumn implements IColumnTemplate<PullCo
   }
 }
 
-/** On time, late or early by how much, missed, or not in the plan. */
+/** How far the pull was ahead of the plan or behind it there; empty without a shift to tell. */
+export class PullShiftColumn extends PullColumn implements IColumnTemplate<PullComparisonRow> {
+  constructor(private t: Translate = noTranslation) {
+    super();
+  }
+
+  buildHeader(): IExportColumn {
+    return { text: "Shift", name: "shift", width: "110px", align: "right" };
+  }
+
+  buildCell(_: Holders, row: PullComparisonRow): IExportCell {
+    return this.items(
+      isToldShift(row.shift)
+        ? [{ type: "common", text: shiftText(row.shift, this.t), refId: row.id, ignoreShowText: true }]
+        : [],
+      { noTag: true, disableUnique: true, align: "right" }
+    );
+  }
+}
+
+/** On time, late or early by how much, missed, not reached, or not in the plan. */
 export class PullResultColumn extends PullColumn implements IColumnTemplate<PullComparisonRow> {
   constructor(private t: Translate = noTranslation) {
     super();

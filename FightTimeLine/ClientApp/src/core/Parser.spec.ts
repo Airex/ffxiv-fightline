@@ -1,6 +1,44 @@
 import "../tests/testFunctions";
-import { mostCommon, Parser } from "./Parser";
+import { BOSS_AUTO_ATTACKS, mostCommon, Parser, reportStatsFilter } from "./Parser";
 import { ReportFightsResponse } from "./FFLogs";
+import { FFXIVJobRegistryService } from "../services/jobregistry-ffxiv.service";
+
+describe("the filter of the report statistics", () => {
+  const registry = new FFXIVJobRegistryService();
+  const report = (enemies: object[]) =>
+    ({
+      fights: [{ id: 1 }, { id: 2 }, { id: 3 }],
+      friendlies: [{ id: 10, guid: 100, name: "Tank Player", type: "Warrior", fights: [{ id: 1 }, { id: 2 }] }],
+      friendlyPets: [],
+      enemies,
+    }) as unknown as ReportFightsResponse;
+  const enemies = [
+    { id: 50, guid: 500, fights: [{ id: 1 }] },
+    // the same enemy again, as another actor of the report
+    { id: 51, guid: 500, fights: [{ id: 2 }] },
+    { id: 52, guid: 501, fights: [{ id: 2 }] },
+    { id: 53, guid: 502, fights: [{ id: 3 }] },
+  ];
+  const oneLine = (filter: string) => filter.replace(/\s+/g, " ");
+
+  it("asks for the casts of the enemies of the fights asked for, without the auto-attacks", () => {
+    const filter = oneLine(reportStatsFilter(registry, report(enemies), [1, 2]));
+
+    expect(filter).toContain("type in ('cast') and source.id in (500,501)");
+    // in the group the auto-attacks are left out of, which ends before the deaths
+    expect(filter.indexOf("source.id in (500,501)")).toBeLessThan(filter.indexOf(`ability.id not in (${BOSS_AUTO_ATTACKS})`));
+    expect(filter.indexOf(`ability.id not in (${BOSS_AUTO_ATTACKS})`)).toBeLessThan(filter.indexOf("type in ('death')"));
+    expect(filter.split("(").length).toBe(filter.split(")").length);
+    expect(oneLine(reportStatsFilter(registry, report(enemies), [1]))).toContain("type in ('cast') and source.id in (500)");
+  });
+
+  it("has no such part when no fight names an enemy", () => {
+    const filter = oneLine(reportStatsFilter(registry, report([enemies[3]]), [1, 2]));
+
+    expect(filter).not.toContain("type in ('cast') and");
+    expect(filter.split("(").length).toBe(filter.split(")").length);
+  });
+});
 
 describe("Parser.playerMaxHp", () => {
   const report = {

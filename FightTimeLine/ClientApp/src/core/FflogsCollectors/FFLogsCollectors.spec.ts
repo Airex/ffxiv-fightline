@@ -1,6 +1,6 @@
 // the test helpers first, as the other specs: loading the commands first meets UndoRedo half loaded
 import "../../tests/testFunctions";
-import { BossAttacksCollector, ICollectorContext, sumHits } from "./FFLogsCollectors";
+import { BossAttacksCollector, BossCastsCollector, ICollectorContext, sumHits } from "./FFLogsCollectors";
 import { Command } from "../UndoRedo";
 import { IBossAbility } from "../Models";
 import * as FF from "../FFLogs";
@@ -85,5 +85,53 @@ describe("BossAttacksCollector", () => {
     const found = importAttacks([hit(1, 0, 45000), hit(1, 300, 45000)]);
 
     expect(found[0].tags).toContain("Tank Buster");
+  });
+});
+
+describe("BossCastsCollector", () => {
+  const cast = (ms: number, name = "Blow", more: object = {}) =>
+    ({ ...hit(1, ms, 0, name), type: "cast", ...more }) as unknown as FF.AbilityEvent;
+  const context = (start: number) =>
+    ({
+      parser: { players: [], fight: { start_time: start } },
+      idgen: { getNextId: () => "a" },
+      commands: [] as Command[],
+    }) as unknown as ICollectorContext;
+  const events = [
+    cast(1500),
+    // within a second of the first: the same attack
+    cast(2400),
+    hit(1, 2450, 20000),
+    cast(2450, "Flare"),
+    cast(2600),
+    // not attacks to plan for, and not an enemy's
+    cast(3000, "Attack"),
+    cast(3100, "Rampart", { sourceIsFriendly: true }),
+    { type: "death", timestamp: 3200, sourceIsFriendly: false } as unknown as FF.AbilityEvent,
+  ];
+
+  it("gives the boss's casts at the whole second, as the party's, a cast and those within a second of it as one", () => {
+    const collector = new BossCastsCollector(context(1000));
+    events.forEach((e) => collector.collect(e));
+    collector.process();
+
+    expect(collector.casts).toEqual([
+      { name: "Blow", ms: 0 },
+      { name: "Flare", ms: 1000 },
+      { name: "Blow", ms: 1000 },
+    ]);
+  });
+
+  it("finds the casts the import makes attacks of", () => {
+    const boss = new BossCastsCollector(context(1000));
+    const ctx = context(1000);
+    const imported = new BossAttacksCollector(ctx);
+    events.slice(0, -1).forEach((e) => [boss, imported].forEach((c) => c.collect(e)));
+    imported.process();
+
+    const attacks = (ctx.commands[0].serialize().params.commands as { attack: IBossAbility }[]).map((c) => c.attack);
+    expect(attacks.filter((a) => a.fflogsAttackSource === "cast").map((a) => [a.name, a.offset])).toEqual(
+      boss.casts.map((c) => [c.name, "00:0" + Math.floor(c.ms / 1000)])
+    );
   });
 });

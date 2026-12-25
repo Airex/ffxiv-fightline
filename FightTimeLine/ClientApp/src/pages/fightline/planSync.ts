@@ -26,6 +26,8 @@ export interface PlanSyncHost {
   changed(): void;
   /** A user is active: the page shows it. */
   ping(user: string): void;
+  /** Who can change the plan was changed: the page asks what the user may do now. */
+  accessChanged?(): void;
   /** Loads the page again; window.location.reload on a page. */
   reloadPage(): void;
 }
@@ -60,6 +62,7 @@ export class PlanSync {
         host.recentAfterChange.stored();
         this.describe();
       },
+      accessChanged: () => host.accessChanged?.(),
       userConnected: (user) => host.notification.showUserConnected(user),
       userDisconnected: (user) => host.notification.showUserDisconnected(user),
     });

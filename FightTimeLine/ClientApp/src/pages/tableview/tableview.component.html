@@ -1,12 +1,13 @@
 <toolbar #toolbar [showHome]="true" (langChanged)="langChanged()">
   <!-- the menu of the timeline, for this table; left out on a phone, where the table is read -->
-  @if (editable) {
+  @if (!compact) {
     <span class="tv-menu-slot">
       <planMenu
         [showImport]="gameService.showImport"
         [signedIn]="authenticationService.authenticated"
         [table]="tableTemplate"
         [disabled]="menuDisabled"
+        [editorsOnly]="planAccess.editorsOnly"
         (command)="onMenu($event)"
       ></planMenu>
       <!-- Menu → Image: its form opens under the menu button; a click elsewhere closes it -->
@@ -54,7 +55,7 @@
       </div>
     </div>
   </ng-template>
-  <!-- what the table lets change; left out on a phone, where the table is read -->
+  <!-- what the table lets change; left out on a phone and on a view-only plan, where the table is read -->
   @if (actions.length) {
     <span class="tv-edit-bar">
       <addJob
@@ -106,6 +107,10 @@
               </button>
             </nz-space-compact>
           </span>
+        }
+        <!-- why nothing here can be changed; on a phone too, as on the timeline -->
+        @if (planAccess.viewOnly) {
+          <viewOnlyTag [hint]="planAccess.hint"></viewOnlyTag>
         }
         <span style="display: inline-flex; margin-left: 20px">
           @for (user of fightHubService.users; track user) {
@@ -408,7 +413,7 @@
             </nz-dropdown-menu>
 
 
-            <sidepanel #sidepanel mode="table"></sidepanel>
+            <sidepanel #sidepanel [mode]="planAccess.viewOnly ? 'view' : 'table'"></sidepanel>
             <ng-progress
               #progressBar
               [speed]="500"

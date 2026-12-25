@@ -12,7 +12,9 @@ import {
 import { ISyncPage, ISyncReceipt } from "../../core/Collab/FightSyncSession";
 import { IAttackCatalog, IAttackCatalogSummary } from "../../core/AttackCatalogs";
 import { IFightService } from "./fight.service-interface";
+import { v4 } from "uuid";
 import { IPlanVersion, IPlanVersionData } from "../../core/PlanVersions";
+import { INewPlanInvite, IPlanAccess, IPlanEditor, IPlanInvite } from "../../core/PlanAccess";
 
 /** Where the mock keeps the catalogs made on this device. */
 const CATALOGS_KEY = "catalogs_mock";
@@ -20,11 +22,22 @@ const CATALOGS_KEY = "catalogs_mock";
 const VERSIONS_KEY = "versions_mock";
 /** The user of the mock sign-in. */
 const MOCK_USER = "Dummy";
+/** How long an invite link works, as on the server. */
+const INVITE_MS = 24 * 60 * 60 * 1000;
+
+/** Who can change a plan of the mock: all of them are the mock user's own, and saved. */
+interface MockAccess {
+  editorsOnly: boolean;
+  editors: IPlanEditor[];
+  invites: INewPlanInvite[];
+}
 
 @Injectable()
 export class FightsMockService implements IFightService {
   // ids of the commands made on this page, above those of the example fight
   private lastCommandId = 1000;
+  // who can change each plan: kept until the page is loaded again
+  private readonly accesses = new Map<string, MockAccess>();
 
   newFight(fraction: string = ""): Observable<IFight> {
     return of({
@@ -319,10 +332,12 @@ export class FightsMockService implements IFightService {
   }
 
   getFight(id: string): Observable<IFight> {
+    // a plan opened by an id is a saved one of the mock user; "dummy" plans come without an id
     return of({
-      id: "",
+      id,
       name: "",
-      userName: "",
+      userName: id ? MOCK_USER : "",
+      ...(id ? { isDraft: false } : {}),
       data: "{}",
       game: "ff",
     });
@@ -505,5 +520,102 @@ export class FightsMockService implements IFightService {
   removeVersion(fight: string, version: string): Observable<void> {
     this.keepVersions(this.storedVersions().filter((v) => !(v.fight === fight && v.id === version)));
     return of(undefined).pipe(delay(150));
+  }
+
+  // ---- who can change a plan
+
+  private accessTo(fight: string): MockAccess {
+    const key = fight.toLowerCase();
+    let kept = this.accesses.get(key);
+    if (!kept) {
+      kept = { editorsOnly: false, editors: [], invites: [] };
+      this.accesses.set(key, kept);
+    }
+    return kept;
+  }
+
+  private static refuse<T>(status: number, problem: string): Observable<T> {
+    return throwError(() => ({ status, error: { problem } }));
+  }
+
+  getAccess(fight: string): Observable<IPlanAccess> {
+    const { editorsOnly } = this.accessTo(fight);
+    return of({ editorsOnly, owner: MOCK_USER, role: "owner" as const, canEdit: true, saved: true }).pipe(delay(150));
+  }
+
+  setEditorsOnly(fight: string, editorsOnly: boolean): Observable<IPlanAccess> {
+    this.accessTo(fight).editorsOnly = editorsOnly;
+    return this.getAccess(fight);
+  }
+
+  getEditors(fight: string): Observable<IPlanEditor[]> {
+    return of([...this.accessTo(fight).editors]).pipe(delay(150));
+  }
+
+  addEditor(fight: string, userName: string): Observable<IPlanEditor> {
+    const name = (userName || "").trim();
+    const same = (other: string) => other.toLowerCase() === name.toLowerCase();
+    if (!name) {
+      return FightsMockService.refuse(400, "nameRequired");
+    }
+    if (same(MOCK_USER)) {
+      return FightsMockService.refuse(409, "isOwner");
+    }
+    const { editors } = this.accessTo(fight);
+    let editor = editors.find((e) => same(e.userName));
+    if (!editor) {
+      if (editors.length >= 30) {
+        return FightsMockService.refuse(409, "tooManyEditors");
+      }
+      editor = { userName: name, addedDate: new Date().toISOString() };
+      editors.push(editor);
+    }
+    return of(editor).pipe(delay(150));
+  }
+
+  removeEditor(fight: string, userName: string): Observable<void> {
+    const kept = this.accessTo(fight);
+    kept.editors = kept.editors.filter((e) => e.userName.toLowerCase() !== userName.toLowerCase());
+    return of(undefined).pipe(delay(150));
+  }
+
+  /** The invite links that have not ended: like the server, the others are forgotten. */
+  private liveInvites(fight: string): INewPlanInvite[] {
+    const kept = this.accessTo(fight);
+    kept.invites = kept.invites.filter((i) => Date.parse(i.expireDate) > Date.now());
+    return kept.invites;
+  }
+
+  getInvites(fight: string): Observable<IPlanInvite[]> {
+    const listed = this.liveInvites(fight).map(({ id, createDate, expireDate }) => ({ id, createDate, expireDate }));
+    return of(listed).pipe(delay(150));
+  }
+
+  createInvite(fight: string): Observable<INewPlanInvite> {
+    const invites = this.liveInvites(fight);
+    if (invites.length >= 5) {
+      return FightsMockService.refuse(409, "tooManyInvites");
+    }
+    const now = Date.now();
+    const made: INewPlanInvite = {
+      id: v4(),
+      token: v4(),
+      createDate: new Date(now).toISOString(),
+      expireDate: new Date(now + INVITE_MS).toISOString(),
+    };
+    invites.push(made);
+    return of(made).pipe(delay(150));
+  }
+
+  removeInvite(fight: string, invite: string): Observable<void> {
+    const kept = this.accessTo(fight);
+    kept.invites = kept.invites.filter((i) => i.id !== invite);
+    return of(undefined).pipe(delay(150));
+  }
+
+  acceptInvite(fight: string, token: string): Observable<IPlanAccess> {
+    return this.liveInvites(fight).some((i) => i.token === token)
+      ? this.getAccess(fight)
+      : FightsMockService.refuse(404, "inviteInvalid");
   }
 }

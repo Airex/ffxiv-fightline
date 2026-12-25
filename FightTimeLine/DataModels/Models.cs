@@ -118,6 +118,97 @@ namespace FightTimeLine.DataModels
           // for a new fight: the commands of the fight will all have a higher id
           [JsonProperty("seq", NullValueHandling = NullValueHandling.Ignore)]
           public int? Seq { get; set; }
+          // for an opened fight: who may change it, and what the caller is to it (see PlanAccessData)
+          [JsonProperty("editorsOnly", NullValueHandling = NullValueHandling.Ignore)]
+          public bool? EditorsOnly { get; set; }
+          [JsonProperty("canEdit", NullValueHandling = NullValueHandling.Ignore)]
+          public bool? CanEdit { get; set; }
+          [JsonProperty("role", NullValueHandling = NullValueHandling.Ignore)]
+          public string Role { get; set; }
+     }
+
+     /// <summary>Who may change a plan, and what the caller is to it.</summary>
+     public class PlanAccessData
+     {
+          /// <summary>Only the owner and the editors change the plan; false: anyone with the link does.</summary>
+          [JsonProperty("editorsOnly")]
+          public bool EditorsOnly { get; set; }
+          /// <summary>The owner's name, null for a plan made by nobody signed in.</summary>
+          [JsonProperty("owner")]
+          public string Owner { get; set; }
+          /// <summary>"owner", "editor" or "none".</summary>
+          [JsonProperty("role")]
+          public string Role { get; set; }
+          [JsonProperty("canEdit")]
+          public bool CanEdit { get; set; }
+          /// <summary>False for a draft: only a saved plan can be set to Only editors.</summary>
+          [JsonProperty("saved")]
+          public bool Saved { get; set; }
+     }
+
+     /// <summary>An editor of a plan.</summary>
+     public class PlanEditorData
+     {
+          [JsonProperty("userName")]
+          public string UserName { get; set; }
+          [JsonProperty("addedDate")]
+          public DateTimeOffset AddedDate { get; set; }
+     }
+
+     /// <summary>An invite link of a plan.</summary>
+     public class PlanInviteData
+     {
+          [JsonProperty("id")]
+          public string Id { get; set; }
+          [JsonProperty("createDate")]
+          public DateTimeOffset CreateDate { get; set; }
+          [JsonProperty("expireDate")]
+          public DateTimeOffset ExpireDate { get; set; }
+          /// <summary>What the link carries. Given once, to the owner who makes the invite: the site keeps its hash only.</summary>
+          [JsonProperty("token", NullValueHandling = NullValueHandling.Ignore)]
+          public string Token { get; set; }
+     }
+
+     /// <summary>Who may change the plan from now on.</summary>
+     public class PlanAccessRequest
+     {
+          [JsonProperty("editorsOnly")]
+          public bool EditorsOnly { get; set; }
+     }
+
+     /// <summary>The account to make an editor, or to take that from.</summary>
+     public class PlanEditorRequest
+     {
+          [JsonProperty("userName")]
+          public string UserName { get; set; }
+     }
+
+     /// <summary>The token of the invite link that was opened.</summary>
+     public class PlanInviteAcceptRequest
+     {
+          [JsonProperty("token")]
+          public string Token { get; set; }
+     }
+
+     /// <summary>Why a change of who may change a plan was refused, for the page to say.</summary>
+     public class PlanAccessProblem
+     {
+          /// <summary>The plan is a draft: only a saved plan has editors.</summary>
+          public const string NotSaved = "notSaved";
+          public const string NameRequired = "nameRequired";
+          /// <summary>No account has the name.</summary>
+          public const string UserNotFound = "userNotFound";
+          /// <summary>The name is the owner's own.</summary>
+          public const string IsOwner = "isOwner";
+          public const string TooManyEditors = "tooManyEditors";
+          public const string TooManyInvites = "tooManyInvites";
+          /// <summary>No such invite, one that has ended, or one of another plan: the answer does not say which.</summary>
+          public const string InviteInvalid = "inviteInvalid";
+
+          [JsonProperty("problem")]
+          public string Problem { get; set; }
+          [JsonProperty("message")]
+          public string Message { get; set; }
      }
 
      /// <summary>A named version of a plan, as a list shows it: without the plan itself.</summary>
@@ -191,6 +282,8 @@ namespace FightTimeLine.DataModels
           public bool IsDraft { get; set; }
           public DateTimeOffset? DateModified { get; set; }
           public DateTimeOffset? DateCreated { get; set; }
+          /// <summary>The owner of a plan of someone else the user is an editor of; null for the user's own.</summary>
+          public string Owner { get; set; }
      }
 
      public class LoginModel

@@ -7,6 +7,7 @@ import { DEFAULT_ON_TIME_SECONDS, onTimeWindowMs, PullData, pullParam, readPull 
 import { PullSummary, reportStatsParams } from "../../core/ReportStats";
 import { IGameService } from "../../services/game.service-interface";
 import { DialogService, ScreenNotificationsService, SettingsService } from "../../services";
+import type { IMainSettings } from "../../services/SettingsService";
 import { PageProgress } from "./planCommands";
 
 /** What comparing the plan with a pull needs of the timeline page. */
@@ -41,6 +42,8 @@ export interface PullPanelHost {
 export class PullPanel {
   /** The on-time window of the comparison, in seconds: the user's, kept in the settings. */
   seconds = DEFAULT_ON_TIME_SECONDS;
+  /** Whether the pulls follow the boss's timeline of the plan: the user's, kept in the settings. */
+  align = true;
 
   constructor(private readonly host: PullPanelHost) {}
 
@@ -80,24 +83,23 @@ export class PullPanel {
       this.closeStats();
     }
     this.host.closeVersionComparison?.();
-    this.seconds = onTimeWindowMs(this.host.settingsService.load().main?.pullOnTimeSeconds) / 1000;
+    this.readSettings();
     this.host.presenter.setViewForTab("pullComparison", true);
     this.compare(pull);
   }
 
   /** The bar's window changed: kept for next time, and the comparison worked out again. */
   setWindow(seconds: number): void {
-    const settings = this.host.settingsService.load();
-    settings.main = { ...settings.main, pullOnTimeSeconds: seconds };
-    this.host.settingsService.save(settings);
+    this.keep({ pullOnTimeSeconds: seconds });
     this.seconds = seconds;
-    const overlays = this.host.controller().overlays;
-    if (overlays.comparedPull) {
-      this.compare(overlays.comparedPull);
-    }
-    if (overlays.statsReport) {
-      this.sumUp(overlays.statsReport.code, overlays.statsReport.pulls);
-    }
+    this.again();
+  }
+
+  /** Follow the boss's timeline was switched: kept for next time, and worked out again. */
+  setAlign(on: boolean): void {
+    this.keep({ pullAlign: on });
+    this.align = on;
+    this.again();
   }
 
   close(): void {
@@ -152,7 +154,7 @@ export class PullPanel {
       this.close();
     }
     this.host.closeVersionComparison?.();
-    this.seconds = onTimeWindowMs(this.host.settingsService.load().main?.pullOnTimeSeconds) / 1000;
+    this.readSettings();
     this.host.presenter.setViewForTab("reportStats", true);
     this.sumUp(code, pulls);
   }
@@ -179,11 +181,36 @@ export class PullPanel {
     });
   }
 
+  /** What the bar sets, as the user left it. */
+  private readSettings(): void {
+    const main = this.host.settingsService.load().main;
+    this.seconds = onTimeWindowMs(main?.pullOnTimeSeconds) / 1000;
+    this.align = main?.pullAlign !== false;
+  }
+
+  private keep(changed: Pick<IMainSettings, "pullOnTimeSeconds" | "pullAlign">): void {
+    const settings = this.host.settingsService.load();
+    settings.main = { ...settings.main, ...changed };
+    this.host.settingsService.save(settings);
+  }
+
+  /** Works out again what is open, with what the bar sets now. */
+  private again(): void {
+    const overlays = this.host.controller().overlays;
+    if (overlays.comparedPull) {
+      this.compare(overlays.comparedPull);
+    }
+    if (overlays.statsReport) {
+      this.sumUp(overlays.statsReport.code, overlays.statsReport.pulls);
+    }
+  }
+
   private sumUp(code: string, pulls: PullSummary[]): void {
     this.host.controller().overlays.setReportStats({
       code,
       pulls,
       onTimeMs: this.seconds * 1000,
+      align: this.align,
       translate: (key, params) => this.host.translate.instant(key, params),
     });
   }
@@ -193,6 +220,7 @@ export class PullPanel {
       pull && {
         pull,
         onTimeMs: this.seconds * 1000,
+        align: this.align,
         translate: (key, params) => this.host.translate.instant(key, params),
       }
     );

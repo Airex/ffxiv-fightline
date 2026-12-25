@@ -78,8 +78,9 @@ namespace FightTimeLine.Controllers
 
       /// <summary>
       /// Deletes the account signed in and what it made (GDPR Art. 17): its fights with their edit
-      /// history and their named versions, its boss templates and catalogs of boss attacks (public
-      /// ones too) and its editing sessions. Edits it made in
+      /// history, their named versions, their editors and their invite links, its boss templates and
+      /// catalogs of boss attacks (public ones too), its editing sessions and its place among the
+      /// editors of the fights of others. Edits it made in
       /// the fights of others stay, as they are part of those fights, without its name.
       /// Everything goes in one save, so a failure leaves the account as it was.
       /// </summary>
@@ -111,6 +112,11 @@ namespace FightTimeLine.Controllers
          var versions = await _dataContext.PlanVersions
             .Where(entity => entity.UserName == name || fightIds.Contains(entity.Fight))
             .ToListAsync();
+         // the editors of its plans, and its own place among the editors of others' plans
+         var editors = await _dataContext.PlanEditors
+            .Where(entity => entity.UserName == name || fightIds.Contains(entity.Fight))
+            .ToListAsync();
+         var invites = await _dataContext.PlanInvites.Where(entity => fightIds.Contains(entity.Fight)).ToListAsync();
          var sessions = await _dataContext.Sessions
             .Where(entity => entity.UserName == name || fightIds.Contains(entity.Fight))
             .ToListAsync();
@@ -120,6 +126,8 @@ namespace FightTimeLine.Controllers
             command.UserName = null;
          _dataContext.Sessions.RemoveRange(sessions);
          _dataContext.PlanVersions.RemoveRange(versions);
+         _dataContext.PlanEditors.RemoveRange(editors);
+         _dataContext.PlanInvites.RemoveRange(invites);
          _dataContext.Fights.RemoveRange(fights);
          _dataContext.Bosses.RemoveRange(bosses);
          // the public ones too: a catalog shows its owner's name

@@ -7,7 +7,7 @@ import { PullPanel, PullPanelHost } from "./planPull";
 
 const pull = { code: "abc", fight: 3 } as unknown as PullData;
 
-function setUp(saved: { pullOnTimeSeconds?: number } = {}) {
+function setUp(saved: { pullOnTimeSeconds?: number; pullAlign?: boolean } = {}) {
   localStorage.setItem("lang", "en");
   const holders = createHolders();
   const presenter = new PresenterManager(new LocalStorageService());
@@ -62,6 +62,32 @@ describe("PullPanel", () => {
 
     expect(plan.settings().main.pullOnTimeSeconds).toBe(8);
     expect(plan.setComparison).toHaveBeenLastCalledWith(expect.objectContaining({ pull, onTimeMs: 8000 }));
+  });
+
+  it("follows the boss's timeline at first, and as the user left it", () => {
+    const plan = setUp();
+    plan.panel.open(pull);
+    expect(plan.panel.align).toBe(true);
+    expect(plan.setComparison).toHaveBeenLastCalledWith(expect.objectContaining({ pull, align: true }));
+
+    const off = setUp({ pullAlign: false });
+    off.panel.open(pull);
+    expect(off.panel.align).toBe(false);
+    expect(off.setComparison).toHaveBeenLastCalledWith(expect.objectContaining({ pull, align: false }));
+  });
+
+  it("keeps the switch in the settings and compares again with it", () => {
+    const plan = setUp({ pullOnTimeSeconds: 5 });
+    plan.panel.open(pull);
+
+    plan.panel.setAlign(false);
+
+    expect(plan.settings().main).toEqual({ pullOnTimeSeconds: 5, pullAlign: false });
+    expect(plan.setComparison).toHaveBeenLastCalledWith(expect.objectContaining({ pull, onTimeMs: 5000, align: false }));
+    // a change of the window keeps the switch
+    plan.panel.setWindow(8);
+    expect(plan.settings().main).toEqual({ pullOnTimeSeconds: 8, pullAlign: false });
+    expect(plan.setComparison).toHaveBeenLastCalledWith(expect.objectContaining({ onTimeMs: 8000, align: false }));
   });
 
   it("opens the table of the comparison only with a pull", () => {
@@ -137,6 +163,20 @@ describe("PullPanel", () => {
 
       expect(plan.settings().main.pullOnTimeSeconds).toBe(9);
       expect(plan.controller.overlays.statsReport.onTimeMs).toBe(9000);
+      expect(plan.setComparison).not.toHaveBeenCalled();
+    });
+
+    it("follows the boss's timeline as the user left it, and sums up again when that is switched", () => {
+      const plan = setUp({ pullAlign: false });
+      plan.panel.openStats("abc", pulls);
+      expect(plan.controller.overlays.statsReport.align).toBe(false);
+      expect(plan.controller.overlays.reportStatsResult.aligned).toBeUndefined();
+
+      plan.panel.setAlign(true);
+
+      expect(plan.settings().main.pullAlign).toBe(true);
+      expect(plan.controller.overlays.statsReport.align).toBe(true);
+      expect(plan.controller.overlays.reportStatsResult.aligned).toBe(0);
       expect(plan.setComparison).not.toHaveBeenCalled();
     });
 

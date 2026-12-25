@@ -1,0 +1,652 @@
+[
+ {
+  "boss": "Howling Blade",
+  "slowPlanFastPull": [
+   {
+    "begins": 15,
+    "shift": 1,
+    "anchors": 40
+   },
+   {
+    "begins": 255,
+    "shift": -3,
+    "anchors": 22
+   },
+   {
+    "begins": 440,
+    "shift": -23,
+    "anchors": 29
+   }
+  ],
+  "fastPlanSlowPull": [
+   {
+    "begins": 14,
+    "shift": -1,
+    "anchors": 40
+   },
+   {
+    "begins": 257,
+    "shift": 3,
+    "anchors": 22
+   },
+   {
+    "begins": 463,
+    "shift": 23,
+    "anchors": 29
+   }
+  ]
+ },
+ {
+  "boss": "The Tyrant",
+  "slowPlanFastPull": [
+   {
+    "begins": 11,
+    "shift": 1,
+    "anchors": 58
+   }
+  ],
+  "fastPlanSlowPull": [
+   {
+    "begins": 11,
+    "shift": -1,
+    "anchors": 58
+   }
+  ]
+ },
+ {
+  "boss": "Lindwurm II",
+  "slowPlanFastPull": [
+   {
+    "begins": 16,
+    "shift": 0,
+    "anchors": 47
+   }
+  ],
+  "fastPlanSlowPull": [
+   {
+    "begins": 16,
+    "shift": 0,
+    "anchors": 47
+   }
+  ]
+ },
+ {
+  "boss": "The Unending Coil of Bahamut",
+  "slowPlanFastPull": [
+   {
+    "begins": 6,
+    "shift": 0,
+    "anchors": 14
+   },
+   {
+    "begins": 71,
+    "shift": -10,
+    "anchors": 13
+   },
+   {
+    "begins": 122,
+    "shift": -26,
+    "anchors": 52
+   },
+   {
+    "begins": 247,
+    "shift": -82,
+    "anchors": 11
+   },
+   {
+    "begins": 302,
+    "shift": -88,
+    "anchors": 65
+   },
+   {
+    "begins": 656,
+    "shift": -91,
+    "anchors": 4
+   },
+   {
+    "begins": 683,
+    "shift": -155,
+    "anchors": 43
+   }
+  ],
+  "fastPlanSlowPull": [
+   {
+    "begins": 6,
+    "shift": 1,
+    "anchors": 14
+   },
+   {
+    "begins": 81,
+    "shift": 10,
+    "anchors": 13
+   },
+   {
+    "begins": 148,
+    "shift": 26,
+    "anchors": 52
+   },
+   {
+    "begins": 329,
+    "shift": 82,
+    "anchors": 11
+   },
+   {
+    "begins": 387,
+    "shift": 88,
+    "anchors": 65
+   },
+   {
+    "begins": 747,
+    "shift": 91,
+    "anchors": 4
+   },
+   {
+    "begins": 838,
+    "shift": 155,
+    "anchors": 43
+   }
+  ]
+ },
+ {
+  "boss": "The Weapon's Refrain",
+  "slowPlanFastPull": [
+   {
+    "begins": 11,
+    "shift": 0,
+    "anchors": 27
+   },
+   {
+    "begins": 138,
+    "shift": -8,
+    "anchors": 21
+   },
+   {
+    "begins": 237,
+    "shift": -16,
+    "anchors": 38
+   },
+   {
+    "begins": 409,
+    "shift": -41,
+    "anchors": 40
+   },
+   {
+    "begins": 563,
+    "shift": -38,
+    "anchors": 28
+   },
+   {
+    "begins": 620,
+    "shift": -53,
+    "anchors": 27
+   }
+  ],
+  "fastPlanSlowPull": [
+   {
+    "begins": 10,
+    "shift": 0,
+    "anchors": 27
+   },
+   {
+    "begins": 146,
+    "shift": 8,
+    "anchors": 26
+   },
+   {
+    "begins": 253,
+    "shift": 17,
+    "anchors": 38
+   },
+   {
+    "begins": 450,
+    "shift": 41,
+    "anchors": 40
+   },
+   {
+    "begins": 601,
+    "shift": 38,
+    "anchors": 28
+   },
+   {
+    "begins": 673,
+    "shift": 53,
+    "anchors": 27
+   }
+  ]
+ },
+ {
+  "boss": "The Epic of Alexander",
+  "slowPlanFastPull": [
+   {
+    "begins": 11,
+    "shift": 0,
+    "anchors": 24
+   },
+   {
+    "begins": 93,
+    "shift": -41,
+    "anchors": 30
+   },
+   {
+    "begins": 275,
+    "shift": -70,
+    "anchors": 52
+   },
+   {
+    "begins": 527,
+    "shift": -106,
+    "anchors": 19
+   }
+  ],
+  "fastPlanSlowPull": [
+   {
+    "begins": 10,
+    "shift": 0,
+    "anchors": 24
+   },
+   {
+    "begins": 134,
+    "shift": 41,
+    "anchors": 30
+   },
+   {
+    "begins": 345,
+    "shift": 70,
+    "anchors": 52
+   },
+   {
+    "begins": 633,
+    "shift": 106,
+    "anchors": 19
+   }
+  ]
+ },
+ {
+  "boss": "Dragonsong's Reprise",
+  "slowPlanFastPull": [
+   {
+    "begins": 15,
+    "shift": 0,
+    "anchors": 33
+   },
+   {
+    "begins": 181,
+    "shift": -22,
+    "anchors": 11
+   },
+   {
+    "begins": 314,
+    "shift": -29,
+    "anchors": 7
+   },
+   {
+    "begins": 390,
+    "shift": -37,
+    "anchors": 31
+   },
+   {
+    "begins": 498,
+    "shift": -32,
+    "anchors": 17
+   },
+   {
+    "begins": 627,
+    "shift": -53,
+    "anchors": 94
+   },
+   {
+    "begins": 801,
+    "shift": -70,
+    "anchors": 51
+   }
+  ],
+  "fastPlanSlowPull": [
+   {
+    "begins": 15,
+    "shift": 0,
+    "anchors": 33
+   },
+   {
+    "begins": 203,
+    "shift": 22,
+    "anchors": 11
+   },
+   {
+    "begins": 343,
+    "shift": 29,
+    "anchors": 7
+   },
+   {
+    "begins": 427,
+    "shift": 37,
+    "anchors": 31
+   },
+   {
+    "begins": 531,
+    "shift": 32,
+    "anchors": 17
+   },
+   {
+    "begins": 680,
+    "shift": 53,
+    "anchors": 94
+   },
+   {
+    "begins": 870,
+    "shift": 70,
+    "anchors": 51
+   }
+  ]
+ },
+ {
+  "boss": "The Omega Protocol",
+  "slowPlanFastPull": [
+   {
+    "begins": 29,
+    "shift": 0,
+    "anchors": 29
+   },
+   {
+    "begins": 131,
+    "shift": -11,
+    "anchors": 10
+   },
+   {
+    "begins": 272,
+    "shift": -26,
+    "anchors": 21
+   },
+   {
+    "begins": 441,
+    "shift": -38,
+    "anchors": 98
+   }
+  ],
+  "fastPlanSlowPull": [
+   {
+    "begins": 29,
+    "shift": 0,
+    "anchors": 29
+   },
+   {
+    "begins": 142,
+    "shift": 11,
+    "anchors": 10
+   },
+   {
+    "begins": 299,
+    "shift": 26,
+    "anchors": 21
+   },
+   {
+    "begins": 478,
+    "shift": 38,
+    "anchors": 98
+   }
+  ]
+ },
+ {
+  "boss": "Queen Eternal",
+  "slowPlanFastPull": [
+   {
+    "begins": 16,
+    "shift": 0,
+    "anchors": 45
+   }
+  ],
+  "fastPlanSlowPull": [
+   {
+    "begins": 16,
+    "shift": 0,
+    "anchors": 45
+   }
+  ]
+ },
+ {
+  "boss": "Futures Rewritten",
+  "slowPlanFastPull": [
+   {
+    "begins": 15,
+    "shift": 0,
+    "anchors": 11
+   },
+   {
+    "begins": 157,
+    "shift": -19,
+    "anchors": 123
+   },
+   {
+    "begins": 844,
+    "shift": -24,
+    "anchors": 24
+   }
+  ],
+  "fastPlanSlowPull": [
+   {
+    "begins": 15,
+    "shift": 0,
+    "anchors": 11
+   },
+   {
+    "begins": 175,
+    "shift": 19,
+    "anchors": 123
+   },
+   {
+    "begins": 867,
+    "shift": 24,
+    "anchors": 24
+   }
+  ]
+ },
+ {
+  "boss": "Necron",
+  "slowPlanFastPull": [
+   {
+    "begins": 15,
+    "shift": 1,
+    "anchors": 41
+   },
+   {
+    "begins": 315,
+    "shift": -16,
+    "anchors": 14
+   }
+  ],
+  "fastPlanSlowPull": [
+   {
+    "begins": 15,
+    "shift": -1,
+    "anchors": 41
+   },
+   {
+    "begins": 331,
+    "shift": 16,
+    "anchors": 14
+   }
+  ]
+ },
+ {
+  "boss": "Dancing Mad",
+  "slowPlanFastPull": [
+   {
+    "begins": 16,
+    "shift": 0,
+    "anchors": 117
+   },
+   {
+    "begins": 744,
+    "shift": -16,
+    "anchors": 81
+   }
+  ],
+  "fastPlanSlowPull": [
+   {
+    "begins": 16,
+    "shift": 0,
+    "anchors": 117
+   },
+   {
+    "begins": 761,
+    "shift": 16,
+    "anchors": 81
+   }
+  ]
+ },
+ {
+  "boss": "The Queen",
+  "slowPlanFastPull": [
+   {
+    "begins": 5,
+    "shift": 0,
+    "anchors": 31
+   }
+  ],
+  "fastPlanSlowPull": [
+   {
+    "begins": 5,
+    "shift": 0,
+    "anchors": 31
+   }
+  ]
+ },
+ {
+  "boss": "Shadow Lord",
+  "slowPlanFastPull": [
+   {
+    "begins": 26,
+    "shift": 2,
+    "anchors": 22
+   }
+  ],
+  "fastPlanSlowPull": [
+   {
+    "begins": 22,
+    "shift": -2,
+    "anchors": 22
+   }
+  ]
+ },
+ {
+  "boss": "Cloud of Darkness",
+  "slowPlanFastPull": [
+   {
+    "begins": 27,
+    "shift": -9,
+    "anchors": 63
+   }
+  ],
+  "fastPlanSlowPull": [
+   {
+    "begins": 36,
+    "shift": 9,
+    "anchors": 63
+   }
+  ]
+ },
+ {
+  "boss": "Index",
+  "slowPlanFastPull": [
+   {
+    "begins": 21,
+    "shift": 1,
+    "anchors": 78
+   }
+  ],
+  "fastPlanSlowPull": [
+   {
+    "begins": 20,
+    "shift": -1,
+    "anchors": 78
+   }
+  ]
+ },
+ {
+  "boss": "Shinryu",
+  "slowPlanFastPull": [
+   {
+    "begins": 21,
+    "shift": 0,
+    "anchors": 35
+   },
+   {
+    "begins": 318,
+    "shift": -110,
+    "anchors": 4
+   },
+   {
+    "begins": 360,
+    "shift": -117,
+    "anchors": 15
+   }
+  ],
+  "fastPlanSlowPull": [
+   {
+    "begins": 21,
+    "shift": 0,
+    "anchors": 35
+   },
+   {
+    "begins": 428,
+    "shift": 110,
+    "anchors": 4
+   },
+   {
+    "begins": 477,
+    "shift": 117,
+    "anchors": 15
+   }
+  ]
+ },
+ {
+  "boss": "Wicked Thunder",
+  "slowPlanFastPull": [
+   {
+    "begins": 16,
+    "shift": 1,
+    "anchors": 65
+   }
+  ],
+  "fastPlanSlowPull": [
+   {
+    "begins": 16,
+    "shift": -1,
+    "anchors": 65
+   }
+  ]
+ },
+ {
+  "boss": "Dancing Green",
+  "slowPlanFastPull": [
+   {
+    "begins": 16,
+    "shift": 1,
+    "anchors": 35
+   }
+  ],
+  "fastPlanSlowPull": [
+   {
+    "begins": 15,
+    "shift": -1,
+    "anchors": 35
+   }
+  ]
+ },
+ {
+  "boss": "Brute Abombinator",
+  "slowPlanFastPull": [
+   {
+    "begins": 11,
+    "shift": 1,
+    "anchors": 80
+   }
+  ],
+  "fastPlanSlowPull": [
+   {
+    "begins": 11,
+    "shift": 0,
+    "anchors": 80
+   }
+  ]
+ }
+]

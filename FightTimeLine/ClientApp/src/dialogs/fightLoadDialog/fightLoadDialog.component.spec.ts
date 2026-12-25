@@ -14,14 +14,15 @@ describe("FightLoadDialogComponent", () => {
   let dialogRef: { destroy: jest.Mock; afterClose: Subject<void> };
   let router: { navigateByUrl: jest.Mock };
   let cdr: { markForCheck: jest.Mock };
-  let service: { getFightsForUser: jest.Mock; removeFights: jest.Mock };
+  let service: { getFightsForUser: jest.Mock; removeFights: jest.Mock; removeEditor: jest.Mock };
 
   const open = () => {
     const dialog = new FightLoadDialogComponent(
       dialogRef as unknown as NzModalRef,
       service as unknown as IFightService,
       router as unknown as Router,
-      cdr as unknown as ChangeDetectorRef);
+      cdr as unknown as ChangeDetectorRef,
+      { username: "Bob" });
     dialog.ngOnInit();
     return dialog;
   };
@@ -41,7 +42,7 @@ describe("FightLoadDialogComponent", () => {
     dialogRef = { destroy: jest.fn(() => closed.next()), afterClose: closed };
     router = { navigateByUrl: jest.fn() };
     cdr = { markForCheck: jest.fn() };
-    service = { getFightsForUser: jest.fn(() => fights), removeFights: jest.fn(() => removed) };
+    service = { getFightsForUser: jest.fn(() => fights), removeFights: jest.fn(() => removed), removeEditor: jest.fn(() => removed) };
     jest.spyOn(console, "error").mockImplementation(() => undefined);
   });
 
@@ -158,6 +159,42 @@ describe("FightLoadDialogComponent", () => {
     expect(dialog.plans.length).toBe(2);
     expect(dialog.failure).toBe("remove");
     expect(dialog.removing).toBeNull();
+  });
+
+  it("leaves a plan of someone else instead of deleting it, and takes it off the list", () => {
+    const dialog = open();
+    fights.next([...plans, { id: "s", name: "Shiva", owner: "Alice" } as IFight]);
+    const shared = dialog.plans.find((p) => p.owner);
+
+    dialog.leave(shared);
+    removed.next();
+    removed.complete();
+
+    expect(service.removeEditor).toHaveBeenCalledWith("s", "Bob");
+    expect(service.removeFights).not.toHaveBeenCalled();
+    expect(dialog.plans.map((p) => p.id).sort()).toEqual(["a", "b"]);
+    expect(dialog.removing).toBeNull();
+  });
+
+  it("deletes a plan of the user's own as before", () => {
+    const dialog = open();
+    fights.next(plans);
+
+    dialog.remove(dialog.shown[0]);
+
+    expect(service.removeFights).toHaveBeenCalledWith(["b"]);
+    expect(service.removeEditor).not.toHaveBeenCalled();
+  });
+
+  it("keeps the plan and says so when it could not be left", () => {
+    const dialog = open();
+    fights.next([{ id: "s", name: "Shiva", owner: "Alice" } as IFight]);
+
+    dialog.leave(dialog.shown[0]);
+    removed.error(new Error("down"));
+
+    expect(dialog.plans.length).toBe(1);
+    expect(dialog.failure).toBe("leave");
   });
 
   it("stops listening when it is closed", () => {

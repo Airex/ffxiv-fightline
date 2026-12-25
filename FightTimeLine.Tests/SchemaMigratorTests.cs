@@ -3,7 +3,11 @@ using System.Collections.Generic;
 using System.Data.Common;
 using System.Linq;
 using System.Threading.Tasks;
+using FightTimeLine.Auth;
+using FightTimeLine.Controllers;
 using FightTimeLine.DataLayer;
+using FightTimeLine.DataModels;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
@@ -69,7 +73,7 @@ namespace FightTimeLine.Tests
                var known = new[]
                {
                     "20261212085748_Initial", "20261212090209_AttackCatalogs", "20261212120044_AttackCatalogSequences",
-                    "20261220002607_PlanVersions"
+                    "20261220002607_PlanVersions", "20261225081559_PlanEditors"
                };
 
                Assert.Equal(known, context.Database.GetMigrations().Take(known.Length).ToArray());
@@ -101,6 +105,13 @@ namespace FightTimeLine.Tests
                }
 
                public FightTimelineDataContext NewContext() => SchemaMigrator.NewContext(ConnectionString);
+
+               /// <summary>A context that does something just before it saves for the first time.</summary>
+               public FightTimelineDataContext NewContext(Func<Task> beforeFirstSave) => new FightTimelineDataContext(
+                    new DbContextOptionsBuilder<FightTimelineDataContext>()
+                         .UseMySQL(ConnectionString)
+                         .AddInterceptors(new BeforeFirstSave(beforeFirstSave))
+                         .Options);
 
                public void Run(params string[] statements)
                {
@@ -221,6 +232,84 @@ namespace FightTimeLine.Tests
                     Assert.Equal(made, version.CreateDate);
                     Assert.Empty(Controllers.PlanVersionsController.ListQuery(context, Guid.NewGuid()));
                }
+          }
+
+          // What the in-memory tests cannot show: the SQL of every step, names compared as MySQL
+          // compares them, and the unique index of a plan's editors.
+          [MySqlFact]
+          public async Task A_plan_is_shared_with_editors_on_the_database_the_migrations_made()
+          {
+               using var database = new Database();
+               using (var context = database.NewContext())
+                    SchemaMigrator.Migrate(context, Logger);
+               var plan = Guid.NewGuid();
+               var id = plan.ToString("N");
+               using (var context = database.NewContext())
+               {
+                    context.Users.AddRange(new UserEntity { Name = "Alice" }, new UserEntity { Name = "Bob" },
+                         new UserEntity { Name = "Carol" });
+                    context.Fights.Add(new FightEntity
+                    {
+                         Identifier = plan, Name = "plan", UserName = "Alice", Data = "{}", Game = "ffxiv:savage", IsDraft = false
+                    });
+                    context.PlanInvites.Add(new PlanInviteEntity
+                    {
+                         Identifier = Guid.NewGuid(), Fight = plan, TokenHash = "ended",
+                         CreateDate = DateTimeOffset.UtcNow.AddDays(-2), ExpireDate = DateTimeOffset.UtcNow.AddDays(-1)
+                    });
+                    await context.SaveChangesAsync();
+               }
+               var hub = new RecordingHubContext();
+               PlanAccessController Access(FightTimelineDataContext context, string name) =>
+                    PlanAccessControllerTests.Controller(context, hub, name);
+               static T Value<T>(IActionResult result) => Assert.IsType<T>(Assert.IsType<JsonResult>(result).Value);
+
+               // Bob is added by another request just before this one saves, the name typed another way
+               using var first = database.NewContext();
+               IActionResult other = null;
+               using var second = database.NewContext(async () =>
+                    other = await Access(first, "Alice").AddEditor(id, new PlanEditorRequest { UserName = " bob " }, default));
+               var added = await Access(second, "Alice").AddEditor(id, new PlanEditorRequest { UserName = "Bob" }, default);
+               Assert.Equal("Bob", Value<PlanEditorData>(other).UserName);
+               Assert.Equal("Bob", Value<PlanEditorData>(added).UserName);
+               Assert.Equal(1, first.PlanEditors.Count());
+
+               using var third = database.NewContext();
+               var access = Value<PlanAccessData>(await Access(third, "Alice").Set(id, new PlanAccessRequest { EditorsOnly = true }, default));
+               Assert.True(access.EditorsOnly);
+               var invite = Value<PlanInviteData>(await Access(third, "Alice").CreateInvite(id, default));
+               Assert.Equal(invite.Id, Value<PlanInviteData[]>(await Access(third, "Alice").Invites(id, default)).Single().Id);
+               // another request deletes the invite that ended just before Carol's does; making the
+               // invite above had deleted the first one
+               var ended = new PlanInviteEntity
+               {
+                    Identifier = Guid.NewGuid(), Fight = plan, TokenHash = "ended too",
+                    CreateDate = DateTimeOffset.UtcNow.AddDays(-2), ExpireDate = DateTimeOffset.UtcNow.AddDays(-1)
+               };
+               Assert.Equal(1, third.PlanInvites.Count());
+               third.PlanInvites.Add(ended);
+               await third.SaveChangesAsync();
+               using var fourth = database.NewContext(async () =>
+               {
+                    third.PlanInvites.Remove(ended);
+                    await third.SaveChangesAsync();
+               });
+               var carol = Value<PlanAccessData>(await Access(fourth, "Carol")
+                    .AcceptInvite(id, new PlanInviteAcceptRequest { Token = invite.Token }, default));
+               Assert.Equal("editor", carol.Role);
+               Assert.Equal(new[] { "Bob", "Carol" },
+                    Value<PlanEditorData[]>(await Access(fourth, "Carol").Editors(id, default)).Select(it => it.UserName));
+               Assert.Equal(1, fourth.PlanInvites.Count());
+
+               Assert.Equal(plan, DataController.SharedListQuery(fourth, "ffxiv", "Bob").Single().Identifier);
+               Assert.Empty(DataController.SharedListQuery(fourth, "ffxiv", "Alice"));
+               Assert.Empty(DataController.SharedListQuery(fourth, "other", "Bob"));
+
+               Assert.IsType<OkResult>(await Access(fourth, "Carol").RemoveEditor(id, new PlanEditorRequest { UserName = "Carol" }, default));
+               var rules = new PlanAccess(fourth);
+               Assert.True(await rules.CanEditAsync(plan, "Bob", default));
+               Assert.False(await rules.CanEditAsync(plan, "Carol", default));
+               Assert.False(await rules.CanEditAsync(plan, null, default));
           }
 
           [MySqlFact]
