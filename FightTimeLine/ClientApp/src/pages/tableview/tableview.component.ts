@@ -118,6 +118,7 @@ import {
   bossRefOf,
   openAttackCatalogs,
 } from "../fightline/planCommands";
+import { changeJob } from "../fightline/planChangeJob";
 import { bindSelectionEvents } from "../fightline/planEvents";
 import { PlanAccess } from "../fightline/planAccess";
 import { PlanSync } from "../fightline/planSync";
@@ -404,7 +405,8 @@ export class TableViewComponent implements OnInit, OnDestroy {
     private contextMenu: NzContextMenuService,
     private recentService: RecentActivityService,
     private changeDetector: ChangeDetectorRef,
-    private palette: AttackPaletteService
+    private palette: AttackPaletteService,
+    private storage: S.LocalStorageService
   ) {
     this.recentAfterChange = new RecentAfterChange(recentService);
     this.versionPanel = new VersionPanel({
@@ -753,6 +755,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
     });
 
     dispatcher.on("removeJob").subscribe((id) => this.removeJob(id));
+    dispatcher.on("changeJob").subscribe((id) => this.changeJob(id));
     dispatcher.on("openCheatSheet").subscribe((jobId) => this.openCheatSheet(jobId));
 
     handleBossTemplates(dispatcher, this.importHost);
@@ -999,6 +1002,30 @@ export class TableViewComponent implements OnInit, OnDestroy {
     this.fightLineController.party.removeJob(id);
     this.clearSelection();
     this.sidepanel.setSidePanel(null);
+  }
+
+  /** Change job in a job's side panel, which shows the job again once it is another one. */
+  private changeJob(id: string): void {
+    if (!this.editable) {
+      return;
+    }
+    changeJob(
+      {
+        controller: this.fightLineController,
+        holders: this.visStorage.holders,
+        presenter: this.visStorage.presenter,
+        registry: this.gameService.jobRegistry,
+        storage: this.storage,
+        dialogService: this.dialogService,
+        notification: this.notification,
+      },
+      id
+    ).then((changed) => {
+      if (changed) {
+        this.clearSelection();
+        this.sidepanel.setSidePanel({ items: [id] });
+      }
+    });
   }
 
   /** Adds members of a saved party, with their names and stats, as one step to undo. */

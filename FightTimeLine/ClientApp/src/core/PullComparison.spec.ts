@@ -1,4 +1,4 @@
-import { aoe, boss, damage, job, jobs, play } from "../tests/testFunctions";
+import { aoe, boss, damage, job, jobs, play, slots } from "../tests/testFunctions";
 import { startOffsetConst, Utils } from "./Utils";
 import { DamageType, IBossAbility } from "./Models";
 import { packBossCasts } from "./PullAlignment";
@@ -164,6 +164,24 @@ describe("comparing a pull with the plan", () => {
     ]);
     expect(result.extra.map((e) => [name(e.abilityId), e.at])).toEqual([["Temperance", at(250)]]);
     expect(countStatuses(result)).toEqual({ onTime: 1, early: 1, late: 1, missed: 1, notReached: 0, extra: 1 });
+  });
+
+  it("does not compare a role slot, and says which there are", () => {
+    const p = play(job("WAR"), job("Tank"), slots.Tank("1:00", "Reprisal"), slots.Tank("2:00", "Major cooldown"), jobs.WAR("1:00", "Rampart"));
+    const casts = [
+      { player: "Tank", job: "WAR", ability: "Rampart", at: at(60) },
+      { player: "Second", job: "PLD", ability: "Reprisal", at: at(60) },
+      { player: "Second", job: "PLD", ability: "Guardian", at: at(120) },
+    ];
+    // a player of no job of the plan, and even one whose job were called as the slot
+    const result = comparePull(p.holders, pull(casts, [{ name: "Tank", job: "WAR" }, { name: "Second", job: "PLD" }, { name: "Odd", job: "Tank" }]), 3000);
+
+    expect(result.slots).toEqual(["Tank"]);
+    expect(result.unmatchedJobs).toEqual([]);
+    expect(result.planned.map((r) => [r.jobId, r.status])).toEqual([["WAR", "onTime"]]);
+    expect(result.extra).toEqual([]);
+    expect(result.unmatchedPlayers).toEqual(["Second", "Odd"]);
+    expect(comparePull(plan().holders, pull([]), 3000).slots).toEqual([]);
   });
 
   it("leaves out the jobs and players it cannot match, and says which", () => {

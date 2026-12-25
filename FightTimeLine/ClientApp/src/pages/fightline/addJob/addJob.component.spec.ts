@@ -1,10 +1,16 @@
 import { ElementRef } from "@angular/core";
+import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { provideNoopAnimations } from "@angular/platform-browser/animations";
+import { NzIconService } from "ng-zorro-antd/icon";
+import { of } from "rxjs";
 import { IJob, SupportedLanguages } from "../../../core/Models";
 import { IGameService } from "../../../services/game.service-interface";
+import { gameServiceToken } from "../../../services/game.service-provider";
+import en from "../../../assets/i18n/lang_en.json";
 import { FFXIVJobRegistryService } from "../../../services/jobregistry-ffxiv.service";
 import { VisStorageService } from "../../../services/VisStorageService";
 import { LocalStorageService } from "../../../services/LocalStorageService";
-import { TranslateService } from "@ngx-translate/core";
+import { provideTranslateService, TranslateService } from "@ngx-translate/core";
 import { createMember, createParty, loadParties, saveParties } from "../../../core/Parties";
 import { AddJobComponent } from "./addJob.component";
 
@@ -53,6 +59,9 @@ describe("AddJobComponent", () => {
     return component;
   };
 
+  /** The tile of a job or a role slot. */
+  const tile = (component: AddJobComponent, name: string) => component.columns.flatMap(c => c.jobs).find(j => j.name === name)!;
+
   const press = (component: AddJobComponent, key: string, init: Partial<KeyboardEvent> = {}) => {
     const event = { key, target: document.activeElement, preventDefault: jest.fn(), ...init } as unknown as KeyboardEvent;
     component.onKey(event);
@@ -83,27 +92,40 @@ describe("AddJobComponent", () => {
 
       expect(component.open).toBe(true);
       expect(component.columns.map(c => c.id)).toEqual(["tank", "healer", "melee", "ranged", "caster"]);
-      expect(component.columns.flatMap(c => c.jobs)).toHaveLength(21);
+      expect(component.columns.flatMap(c => c.jobs).filter(j => !j.slot)).toHaveLength(21);
+    });
+
+    it("come after the slots of their role: one for each, two for the healers", () => {
+      const component = create();
+      component.onOpenChange(true);
+
+      expect(component.columns.map(c => c.jobs.filter(j => j.slot).map(j => j.name))).toEqual([
+        ["Tank"], ["Pure healer", "Barrier healer"], ["Melee"], ["Ranged"], ["Caster"],
+      ]);
+      component.columns.forEach(c => {
+        const slots = c.jobs.filter(j => j.slot).length;
+        expect(c.jobs.slice(0, slots).every(j => j.slot)).toBe(true);
+      });
     });
 
     // the popup showed the abbreviations only, the same in every language
     it("have their names in the language the site is in when the panel opens", () => {
       const component = create();
       component.onOpenChange(true);
-      expect(component.columns[0].jobs[0]).toMatchObject({ name: "WAR", abbr: "WAR", fullName: "Warrior" });
+      expect(tile(component, "WAR")).toMatchObject({ name: "WAR", abbr: "WAR", fullName: "Warrior" });
 
       component.onOpenChange(false);
       presenter.language = SupportedLanguages.de;
       component.onOpenChange(true);
 
-      expect(component.columns[0].jobs[0]).toMatchObject({ name: "WAR", abbr: "KRG", fullName: "Krieger" });
+      expect(tile(component, "WAR")).toMatchObject({ name: "WAR", abbr: "KRG", fullName: "Krieger" });
     });
   });
 
   describe("adding", () => {
     it("tells the page the job and stays open for the next one", () => {
       const component = opened();
-      const [war, pld] = component.columns[0].jobs;
+      const [war, pld] = [tile(component, "WAR"), tile(component, "PLD")];
 
       component.add(war);
       component.add(pld);
@@ -121,17 +143,28 @@ describe("AddJobComponent", () => {
       expect(component.party.map(m => m.id)).toEqual(["j100", "j200", "j300"]);
       expect(component.counts).toEqual({ WAR: 2, WHM: 1 });
 
-      component.add(component.columns[1].jobs[0]);
+      component.add(tile(component, "AST"));
 
       expect(component.party.map(m => m.name)).toEqual(["WAR", "WAR", "WHM", "AST"]);
       expect(component.counts.AST).toBe(1);
+    });
+
+    it("adds a role slot by its name, more than once", () => {
+      const component = opened();
+
+      component.add(tile(component, "Tank"));
+      component.add(tile(component, "Tank"));
+
+      expect(added).toEqual(["Tank", "Tank"]);
+      expect(component.counts).toEqual({ Tank: 2 });
+      expect(component.party.map(m => m.icon)).toEqual(Array(2).fill("/assets/images/slots/tank.svg"));
     });
 
     it("knows which job of the plan the last click made", () => {
       plan = [inPlan("WAR", 100)];
       const component = opened();
 
-      component.add(component.columns[0].jobs[0]);
+      component.add(tile(component, "WAR"));
 
       expect(component.lastAdded).toMatchObject({ name: "WAR", fullName: "Warrior" });
       expect(component.lastId).toBe("j200");
@@ -141,7 +174,7 @@ describe("AddJobComponent", () => {
       const component = create(false);
       component.onOpenChange(true);
 
-      component.add(component.columns[0].jobs[0]);
+      component.add(tile(component, "WAR"));
 
       expect(component.lastAdded).toMatchObject({ name: "WAR" });
       expect(component.lastId).toBeNull();
@@ -149,7 +182,7 @@ describe("AddJobComponent", () => {
 
     it("forgets the last job when it opens again", () => {
       const component = opened();
-      component.add(component.columns[0].jobs[0]);
+      component.add(tile(component, "WAR"));
 
       component.onOpenChange(false);
       component.onOpenChange(true);
@@ -159,19 +192,19 @@ describe("AddJobComponent", () => {
   });
 
   describe("the keyboard", () => {
-    it("goes to the first job on an arrow key, then moves between the jobs", () => {
+    it("goes to the first slot on an arrow key, then moves between the slots and the jobs", () => {
       const component = opened();
 
       expect(press(component, "ArrowDown").preventDefault).toHaveBeenCalled();
-      expect(focused()).toBe("WAR");
+      expect(focused()).toBe("Tank");
 
       press(component, "ArrowDown");
-      expect(focused()).toBe("PLD");
+      expect(focused()).toBe("WAR");
 
       press(component, "ArrowRight");
-      expect(focused()).toBe("SCH");
+      expect(focused()).toBe("Barrier healer");
 
-      press(component, "ArrowUp");
+      press(component, "ArrowDown");
       expect(focused()).toBe("AST");
     });
 
@@ -181,7 +214,7 @@ describe("AddJobComponent", () => {
 
       const event = press(component, "ArrowUp");
 
-      expect(focused()).toBe("WAR");
+      expect(focused()).toBe("Tank");
       expect(event.preventDefault).not.toHaveBeenCalled();
     });
 
@@ -220,11 +253,11 @@ describe("AddJobComponent", () => {
       const component = opened();
       press(component, "w");
 
-      component.add(component.columns[0].jobs[0]);
+      component.add(tile(component, "WAR"));
       press(component, "h");
 
-      // "h" alone, not "wh": no job starts with it, so the focus stays
-      expect(focused()).toBe("WAR");
+      // "h" alone, not "wh" for the White Mage: only the healer slots have a word that starts with it
+      expect(focused()).toBe("Pure healer");
     });
 
     it("leaves shortcuts and Space alone", () => {
@@ -373,6 +406,34 @@ describe("AddJobComponent", () => {
       expect(component.newPartyName).toBeNull();
     });
 
+    it("leaves the role slots out of a saved party, and saves none with slots only", () => {
+      const party = withParty();
+      plan = [{ ...inPlan("Tank", 100), actorName: "Eve", stats: {} }, { ...inPlan("SCH", 200), actorName: "Cid", stats: {} }];
+      const component = create();
+      component.onOpenChange(true);
+
+      expect(component.partyJobs.map(j => j.job)).toEqual(["SCH"]);
+      component.startSaveParty();
+      component.newPartyName = "Alt";
+      component.saveParty();
+      expect(loadParties(storage).parties[1].members.map(m => m.name)).toEqual(["Cid"]);
+
+      component.selectParty(loadParties(storage).parties[0]);
+      component.updateParty();
+      expect(loadParties(storage).parties[0].members.map(m => m.name)).toEqual(["Ann", "Bob", "Cid"]);
+
+      const before = loadParties(storage);
+      plan = [{ ...inPlan("Tank", 100), actorName: "Ann", stats: {} }];
+      expect(component.partyJobs).toEqual([]);
+      component.newPartyName = "Slots";
+      component.saveParty();
+      component.updateParty();
+      expect(loadParties(storage)).toEqual(before);
+      // a member in the plan as a slot is in the plan all the same
+      component.selectParty(before.parties.find(p => p.id === party.id)!);
+      expect(component.roster.map(t => [t.member.name, t.inPlan])).toEqual([["Ann", true], ["Bob", false], ["Cid", false]]);
+    });
+
     it("updates the party from the plan and says what changed", () => {
       withParty();
       plan = [{ ...inPlan("WHM", 100), actorName: "Ann", stats: { hp: 95000 } }, { ...inPlan("DRG", 200), actorName: "Cid", stats: {} }];
@@ -410,6 +471,63 @@ describe("AddJobComponent", () => {
 
       expect(event.preventDefault).not.toHaveBeenCalled();
       expect(document.activeElement).toBe(input);
+    });
+  });
+
+  describe("the panel as it is drawn", () => {
+    let fixture: ComponentFixture<AddJobComponent>;
+    const render = () => {
+      TestBed.configureTestingModule({
+        imports: [AddJobComponent],
+        providers: [
+          provideTranslateService(),
+          provideNoopAnimations(),
+          { provide: VisStorageService, useValue: { presenter, holders: { jobs: { getAll: () => plan } } } },
+          { provide: gameServiceToken, useValue: { jobRegistry: registry } },
+          { provide: LocalStorageService, useValue: storage },
+          {
+            provide: NzIconService,
+            useValue: { getRenderedContent: () => of(document.createElementNS("http://www.w3.org/2000/svg", "svg")), changeAssetsSource: () => undefined },
+          },
+        ],
+      });
+      const translations = TestBed.inject(TranslateService);
+      translations.setTranslation("en", en);
+      translations.use("en");
+      fixture = TestBed.createComponent(AddJobComponent);
+      fixture.componentInstance.onOpenChange(true);
+      fixture.detectChanges();
+      return document.querySelector<HTMLElement>(".addjob");
+    };
+    afterEach(() => fixture?.destroy());
+
+    it("tells a slot from a job, and what it is for", () => {
+      const drawn = render();
+      const tank = drawn.querySelector('[data-job="Tank"]');
+      const healer = drawn.querySelector('[data-job="Pure healer"]');
+
+      expect(tank.classList.contains("slot")).toBe(true);
+      expect(tank.getAttribute("aria-label")).toBe("Add Any tank");
+      expect(tank.getAttribute("title")).toContain("Role slot");
+      expect([tank.querySelector(".job-abbr").textContent, tank.querySelector(".job-name").textContent]).toEqual(["Tank", "Any tank"]);
+      // its two names are the same: once is enough
+      expect([healer.querySelector(".job-abbr").textContent, healer.querySelector(".job-name")]).toEqual(["Pure healer", null]);
+      const war = drawn.querySelector('[data-job="WAR"]');
+      expect([war.classList.contains("slot"), war.getAttribute("title")]).toEqual([false, null]);
+    });
+
+    const saves = (drawn: HTMLElement) => [...drawn.querySelectorAll<HTMLButtonElement>(".parties-head .tp-link")].slice(0, 2).map(b => b.disabled);
+
+    it("offers to save a party only with a job in the plan that is no slot", () => {
+      saveParties(storage, { version: 1, parties: [createParty("Static", [createMember("Ann", "WHM")])] });
+      plan = [inPlan("Tank", 100)];
+      expect(saves(render())).toEqual([true, true]);
+    });
+
+    it("offers it with a slot and a job", () => {
+      saveParties(storage, { version: 1, parties: [createParty("Static", [createMember("Ann", "WHM")])] });
+      plan = [inPlan("Tank", 100), inPlan("WAR", 200)];
+      expect(saves(render())).toEqual([false, false]);
     });
   });
 });

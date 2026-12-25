@@ -19,6 +19,7 @@ describe("the pull comparison bar", () => {
     ],
     extra: [{ jobId: "WAR", abilityId: "p", at: 0 }],
     unmatchedJobs: [],
+    slots: [],
     unmatchedPlayers: [],
   };
 
@@ -127,6 +128,13 @@ describe("the pull comparison bar", () => {
       box.click();
       expect(changes).toEqual([false]);
       expect(render({ pull, result, align: false }).element.querySelector<HTMLInputElement>(".align input").checked).toBe(false);
+    });
+
+    it("says which role slots are not compared, and nothing without one", () => {
+      expect(render({ pull, result, slots: ["Tank", "Pure healer"] }).text(".slots")).toBe(
+        "Role slots are not compared: Tank, Pure healer. Change job gives a slot the player's job."
+      );
+      expect(render({ pull, result }).text(".slots")).toBeUndefined();
     });
 
     it("counts the uses the pull did not reach", () => {

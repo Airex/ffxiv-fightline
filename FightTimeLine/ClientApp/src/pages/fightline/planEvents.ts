@@ -57,6 +57,8 @@ export interface PlanEventsHost extends PlanSelectionHost {
   openTable(template: string): void;
   /** Opens the cheat sheet of the job with this id in a new tab. */
   openCheatSheet(jobId: string): void;
+  /** Opens the dialog that gives the player of this job another one. */
+  changeJob(jobId: string): void;
 }
 
 /**
@@ -102,6 +104,7 @@ export function bindPlanEvents(dispatcher: DispatcherService<DispatcherPayloads>
   // jobs
   dispatcher.on("changeJobStats").subscribe((v) => plan().party.setJobStats(v.id, v.data));
   dispatcher.on("editJobStats").subscribe((id) => editJobStats(host, id));
+  dispatcher.on("changeJob").subscribe((id) => host.changeJob(id));
   dispatcher.on("removeJob").subscribe((id) => {
     plan().party.removeJob(id);
     host.setSidePanel(null);
@@ -127,7 +130,11 @@ export function bindPlanEvents(dispatcher: DispatcherService<DispatcherPayloads>
   dispatcher.on("fillJobAbility").subscribe((id) => plan().history.combineAndExecute(plan().uses.fillAbility(id)));
   dispatcher.on("jobAbilityRestoreAll").subscribe((jobId) => {
     const hidden = [...host.presenter.jobFilter(jobId).abilityHidden];
-    hidden.forEach((name) => plan().view.showAbility(host.holders.abilities.getByParentAndAbility(jobId, name).id));
+    // the player had another job: what was hidden of it is kept for when an undo brings it back
+    hidden
+      .map((name) => host.holders.abilities.getByParentAndAbility(jobId, name))
+      .filter((row) => !!row)
+      .forEach((row) => plan().view.showAbility(row.id));
     host.savePresenter();
   });
   dispatcher.on("jobAbilityRestore").subscribe((id) => {
@@ -170,10 +177,12 @@ function editJobStats(host: PlanEventsHost, id: string): void {
         title: job.actorName || job.fullName,
         subtitle: job.actorName ? job.fullName : undefined,
         role: job.job.role,
+        slot: !!job.job.slot,
       },
       level,
       estimate: (stats) => baseHeal(job, stats, level),
-      party: partyChoices(loadParties(host.storage), job.job.name, job.actorName),
+      // saved parties have no role slots: there are no stats to take from a member or save to one
+      party: job.job.slot ? undefined : partyChoices(loadParties(host.storage), job.job.name, job.actorName),
     })
     .then((result) => {
       if (!result) {

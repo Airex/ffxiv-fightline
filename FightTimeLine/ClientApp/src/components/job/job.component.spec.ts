@@ -61,6 +61,11 @@ describe("JobComponent", () => {
     expect(dispatch).toHaveBeenCalledWith("editJobStats", "whm");
   });
 
+  it("asks the page to change the job", () => {
+    create().changeJob();
+    expect(dispatch).toHaveBeenCalledWith("changeJob", "whm");
+  });
+
   it("asks the page to open the job's cheat sheet, on the plan and in a table", () => {
     create().openCheatSheet();
     expect(dispatch).toHaveBeenCalledWith("openCheatSheet", "whm");

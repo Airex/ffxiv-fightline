@@ -1,0 +1,216 @@
+/* Neutral greys with transparency, as in the other dialogs, so the dialog reads in the light and the dark theme. */
+
+.change-job {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.hero {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+}
+
+.hero-icon {
+  align-items: center;
+  background: rgba(128, 128, 128, 0.1);
+  border-radius: 8px;
+  display: inline-flex;
+  flex: none;
+  font-size: 18px;
+  height: 40px;
+  justify-content: center;
+  width: 40px;
+}
+
+.hero-text {
+  min-width: 0;
+}
+
+.hero-title {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.hero-sub {
+  font-size: 12px;
+  margin: 2px 0 0;
+  opacity: 0.65;
+  overflow-wrap: anywhere;
+}
+
+.hero-icon img {
+  height: 28px;
+  width: 28px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.label {
+  font-size: 12px;
+  font-weight: 600;
+  margin: 0;
+  opacity: 0.8;
+}
+
+.note {
+  font-size: 12px;
+  margin: 0;
+  opacity: 0.65;
+}
+
+.summary {
+  margin: 0;
+}
+
+.jobs {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+}
+
+.job {
+  align-items: center;
+  background: none;
+  border: 1px solid rgba(128, 128, 128, 0.3);
+  border-radius: 6px;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  font: inherit;
+  gap: 8px;
+  min-height: 36px;
+  padding: 4px 8px;
+  text-align: left;
+}
+
+.job:hover {
+  background: rgba(128, 128, 128, 0.1);
+}
+
+.job.on {
+  background: rgba(24, 144, 255, 0.15);
+  border-color: #1890ff;
+}
+
+.job img {
+  flex: none;
+  height: 24px;
+  width: 24px;
+}
+
+.job-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.tag {
+  flex: none;
+  font-size: 11px;
+  opacity: 0.65;
+}
+
+.list {
+  border: 1px solid rgba(128, 128, 128, 0.2);
+  border-radius: 8px;
+  max-height: min(340px, 38vh);
+  overflow-y: auto;
+}
+
+.list ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.empty {
+  margin: 0;
+  opacity: 0.65;
+  padding: 16px;
+  text-align: center;
+}
+
+.row {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  min-height: 40px;
+  padding: 6px 10px;
+}
+
+.row + .row {
+  border-top: 1px solid rgba(128, 128, 128, 0.15);
+}
+
+.ability {
+  align-items: center;
+  display: flex;
+  flex: 1 1 150px;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ability img {
+  flex: none;
+  height: 24px;
+  width: 24px;
+}
+
+.name {
+  font-weight: 500;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.to {
+  flex: none;
+  opacity: 0.45;
+}
+
+.counterpart {
+  flex: 1 1 170px;
+  min-width: 0;
+}
+
+.counts {
+  display: flex;
+  flex: 0 0 150px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  gap: 0 10px;
+}
+
+.warn {
+  color: #d48806;
+}
+
+.same {
+  opacity: 0.8;
+}
+
+.option {
+  align-items: center;
+  display: inline-flex;
+  gap: 6px;
+}
+
+.footer {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+/* the footer gives every button a left margin of its own */
+.footer .ant-btn + .ant-btn {
+  margin-left: 0;
+}

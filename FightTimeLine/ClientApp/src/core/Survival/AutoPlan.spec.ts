@@ -321,3 +321,20 @@ describe("the plan's auto-plan settings", () => {
     expect(p.holders.autoPlan.excludedPlayers).toEqual([]);
   });
 });
+
+describe("auto-plan on a plan with a role slot", () => {
+  const slot = job("Tank", hp(100000), main(2900), wd(126), det(1806), tenacity(615));
+
+  it("places a slot's stand-ins and role actions as any ability", () => {
+    const buster = play(slot, healer("WHM"), boss("1:00", "Buster", damage(120000), tb));
+    const added = run(buster, {}, undefined, ["WHM"]);
+    expect(lowest(buster, applied(buster, added)).Buster).toBeGreaterThan(0);
+    const standIns = added.add.map((u) => buster.holders.abilities.get(u.abilityId).ability).filter((a) => a.standIn);
+    expect(standIns.length).toBeGreaterThan(0);
+    // the invulnerability is left out unless asked for, as a job's
+    expect(names(buster, added)).not.toContain("Invulnerability");
+
+    const raidwide = play(slot, healer("WHM"), boss("1:00", "Raidwide", damage(64000), aoe));
+    expect(names(raidwide, run(raidwide, {}, undefined, ["WHM"]))).toContain("Party mitigation");
+  });
+});

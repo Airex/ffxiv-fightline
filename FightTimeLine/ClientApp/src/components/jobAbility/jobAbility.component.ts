@@ -19,6 +19,7 @@ import { NzSpaceCompactItemDirective } from "ng-zorro-antd/space";
 import { NzButtonComponent } from "ng-zorro-antd/button";
 import { NzWaveDirective } from "ng-zorro-antd/core/wave";
 import { AreaComponent } from "../area/area.component";
+import { StandInComponent } from "../standIn/standIn.component";
 import { TranslatePipe } from "@ngx-translate/core";
 
 /** The row of one ability of a job, chosen by its name on the left. */
@@ -27,7 +28,7 @@ import { TranslatePipe } from "@ngx-translate/core";
     templateUrl: "./jobAbility.component.html",
     styleUrls: ["./jobAbility.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [NzTooltipDirective, ɵNzTransitionPatchDirective, NzIconDirective, NzSwitchComponent, FormsModule, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, AreaComponent, TranslatePipe]
+    imports: [NzTooltipDirective, ɵNzTransitionPatchDirective, NzIconDirective, NzSwitchComponent, FormsModule, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, AreaComponent, StandInComponent, TranslatePipe]
 })
 export class JobAbilityComponent implements OnDestroy, ISidePanelComponent {
   description: SafeHtml | undefined;
@@ -55,6 +56,11 @@ export class JobAbilityComponent implements OnDestroy, ISidePanelComponent {
 
   get ability(): M.IAbility {
     return this.it.ability;
+  }
+
+  /** The fight level and the language of the site, for what a stand-in says. */
+  get presenter(): Pick<M.IPresenterData, "fightLevel" | "language"> {
+    return this.visStorage.presenter;
   }
 
   get editable(): boolean {

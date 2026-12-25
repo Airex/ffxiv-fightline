@@ -21,6 +21,11 @@ export namespace DetectStrategies {
   export const combined = (detectors: IDetectionStrategy[]) => {
     return new CombinedDetector(detectors);
   };
+
+  /** Finds nothing in a log: for a stand-in of a role slot, which nobody can press. */
+  export const never = (): IDetectionStrategy => {
+    return new NeverDetector();
+  };
 }
 
 const isAbility = (ev: FF.BaseEventFields): ev is FF.AbilityEvent => {
@@ -59,6 +64,16 @@ class CombinedDetector implements IDetectionStrategy {
       },
       { abilities: [], buffs: [] }
     );
+  }
+}
+
+class NeverDetector implements IDetectionStrategy {
+  process(): null {
+    return null;
+  }
+
+  get deps(): IDetectionDependencies {
+    return { abilities: [], buffs: [] };
   }
 }
 

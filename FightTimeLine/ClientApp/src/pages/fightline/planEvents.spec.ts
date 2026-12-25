@@ -32,6 +32,7 @@ function setUp() {
     updateView: jest.fn(),
     openTable: jest.fn(),
     openCheatSheet: jest.fn(),
+    changeJob: jest.fn(),
   } satisfies PlanEventsHost;
   return { holders, controller, dispatcher, host };
 }
@@ -187,6 +188,20 @@ describe("bindPlanEvents", () => {
     expect(plan.host.savePresenter).toHaveBeenCalledTimes(2);
   });
 
+  it("shows the hidden rows again after the player got another job, whose rows those of the old one are not", () => {
+    const plan = setUp();
+    bindPlanEvents(plan.dispatcher, plan.host);
+    plan.controller.party.addJob("pld", "PLD");
+    ["Cover", "Rampart"].forEach((name) => plan.dispatcher.dispatch("hideJobAbility", plan.holders.abilities.getByParentAndAbility("pld", name).id));
+    plan.controller.party.changeJob("pld", "WAR", {});
+
+    plan.dispatcher.dispatch("jobAbilityRestoreAll", "pld");
+
+    expect(plan.holders.abilities.getByParentAndAbility("pld", "Rampart").hidden).toBe(false);
+    // kept for when an undo brings the old job back
+    expect(plan.host.presenter.jobFilter("pld").abilityHidden).toEqual(["Cover"]);
+  });
+
   it("removes a phase and closes the side panel; selecting one shows it", () => {
     const plan = setUp();
     bindPlanEvents(plan.dispatcher, plan.host);
@@ -223,6 +238,23 @@ describe("bindPlanEvents", () => {
     );
   });
 
+  it("opens the stats of a role slot without gear sets or members of saved parties", async () => {
+    const plan = setUp();
+    bindPlanEvents(plan.dispatcher, plan.host);
+    const member = { id: "m", name: "Ann", mainJob: "WAR", jobs: {} };
+    plan.host.storage = { getObject: () => ({ version: 1, parties: [{ id: "p", name: "Static", members: [member] }] }) };
+    const openCharacterDialog = jest.fn().mockResolvedValue(undefined);
+    plan.host.dialogService = { openCharacterDialog };
+
+    for (const [name, slot] of [["Tank", true], ["WAR", false]] as const) {
+      plan.dispatcher.dispatch("editJobStats", plan.controller.party.addJob(null, name, "Ann"));
+      await Promise.resolve();
+      const data = openCharacterDialog.mock.calls.pop()[0];
+      expect([data.job.name, data.job.slot, !!data.party]).toEqual([name, slot, !slot]);
+      expect(data.defaults).toEqual(defaultStats(plan.holders.jobs.getByName("WAR")?.job ?? plan.holders.jobs.getByName("Tank").job, 100));
+    }
+  });
+
   it("passes the page's own events on to it", () => {
     const plan = setUp();
     bindPlanEvents(plan.dispatcher, plan.host);
@@ -245,5 +277,14 @@ describe("bindPlanEvents", () => {
     plan.dispatcher.dispatch("openCheatSheet", "war");
 
     expect(plan.host.openCheatSheet).toHaveBeenCalledWith("war");
+  });
+
+  it("opens Change job for the job the side panel asks for", () => {
+    const plan = setUp();
+    bindPlanEvents(plan.dispatcher, plan.host);
+
+    plan.dispatcher.dispatch("changeJob", "war");
+
+    expect(plan.host.changeJob).toHaveBeenCalledWith("war");
   });
 });

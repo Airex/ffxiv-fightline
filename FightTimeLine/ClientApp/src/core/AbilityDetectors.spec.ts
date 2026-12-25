@@ -30,3 +30,11 @@ describe("DetectStrategies.byName", () => {
     expect(detector.process(cast(7535, "Reprisal"))).toBeNull();
   });
 });
+
+describe("DetectStrategies.never", () => {
+  it("asks a log for nothing and finds nothing in it", () => {
+    const detector = DetectStrategies.never();
+    expect(detector.deps).toEqual({ abilities: [], buffs: [] });
+    expect(detector.process({ type: "cast", timestamp: 1, ability: { guid: 1, name: "Rampart" } } as unknown as FF.BaseEventFields)).toBeNull();
+  });
+});

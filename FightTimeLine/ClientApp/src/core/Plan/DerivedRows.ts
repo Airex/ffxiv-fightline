@@ -39,6 +39,11 @@ export class DerivedRows {
     if (options.updateBossTargets || options.abilityChanged?.getSettingOfType(M.SettingsEnum.ChangesTarget)) {
       this.recalculateBossTargets();
     }
+
+    // the jobs changed: a job put in another's place has its row ids, and would keep its rows' marks
+    if (options.updateBossTargets && this.ctx.presenter.view.showAbilityAvailablity) {
+      this.availability.setAbilityAvailabilityView(true);
+    }
   }
 
   /** View → Ability availability. */

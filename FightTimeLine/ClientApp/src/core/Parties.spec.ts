@@ -6,6 +6,7 @@ import {
   loadParties,
   membersInPlan,
   partyFromPlan,
+  partyStatsOf,
   readParties,
   removeMemberJob,
   saveParties,
@@ -221,5 +222,20 @@ describe("replacing a plan's party", () => {
 
   it("removes every job for an empty party", () => {
     expect(replacePartyOf([], [{ id: "j1", job: "WAR" }])).toEqual({ keep: [], remove: ["j1"], add: [] });
+  });
+});
+
+describe("partyStatsOf", () => {
+  const bob = setMemberJob(createMember("Bob", "WAR", { hp: 1 }), "PLD", { hp: 2 }, "manual");
+  const storage = { version: 1 as const, parties: [createParty("Pugs", [createMember("bob", "DRK")]), createParty("Static", [bob])] };
+
+  it("gives the player's stats for the job and the party they are kept in", () => {
+    expect(partyStatsOf(storage, " BOB ", "PLD")).toEqual({ party: "Static", stats: { hp: 2 } });
+  });
+
+  it("gives nothing without stats for the job, for another player or for none", () => {
+    expect(partyStatsOf(storage, "Bob", "GNB")).toBeUndefined();
+    expect(partyStatsOf(storage, "Ann", "PLD")).toBeUndefined();
+    expect(partyStatsOf(storage, undefined, "PLD")).toBeUndefined();
   });
 });

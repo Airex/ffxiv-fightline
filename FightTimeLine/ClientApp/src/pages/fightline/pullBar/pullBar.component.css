@@ -159,7 +159,8 @@
 }
 
 .unmatched,
-.alignment {
+.alignment,
+.slots {
   color: var(--pb-soft);
   font-size: 12px;
   margin-top: 3px;

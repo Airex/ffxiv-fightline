@@ -29,8 +29,9 @@ class DeploymentTacticsModifier implements IMitigator {
       "Deployment Tactics"
     );
 
+    // a role slot's stand-in counted as Adloquium: nothing spreads it, its target has the shield
     if (!dtAbilityMap) {
-      return;
+      return context.addAbsorbFromAbilityForTarget(this.value);
     }
 
     const dtUsages = context.holders.itemUsages.getByAbility(dtAbilityMap.id);
@@ -156,6 +157,7 @@ const abilities = [
     gcd: true,
     xivDbId: "186",
     statuses: [statuses.succor],
+    counterpart: "healer.gcdPartyShield",
     abilityType: AbilityType.PartyShield,
     overlapStrategy: new AllowOverlapStrategy(),
     levelAcquired: 35,
@@ -176,6 +178,7 @@ const abilities = [
     gcd: true,
     xivDbId: "37013",
     statuses: [statuses.concitation],
+    counterpart: "healer.gcdPartyShield",
     abilityType: AbilityType.PartyShield,
     overlapStrategy: new AllowOverlapStrategy(),
     levelAcquired: 96,
@@ -216,6 +219,7 @@ const abilities = [
     settings: [settings.target, settings.critical],
     potency: 300,
     overlapStrategy: new AllowOverlapStrategy(),
+    counterpart: "healer.gcdSingleShield",
     abilityType: AbilityType.SelfShield,
     levelAcquired: 30,
   },
@@ -326,6 +330,7 @@ const abilities = [
     cooldown: 30,
     xivDbId: "188",
     statuses: [statuses.sacredSoil],
+    counterpart: "healer.partyShort",
     abilityType: AbilityType.PartyDefense,
     levelAcquired: 50,
   },
@@ -499,6 +504,7 @@ const abilities = [
     xivDbId: 25867,
     statuses: [statuses.protraction],
     settings: [settings.target],
+    counterpart: "healer.single",
     abilityType: AbilityType.HealingBuff | AbilityType.SelfDefense,
     levelAcquired: 86,
   },
@@ -513,6 +519,7 @@ const abilities = [
     },
     cooldown: 120,
     xivDbId: 25868,
+    counterpart: "healer.party120",
     abilityType: AbilityType.PartyDefense,
     statuses: [statuses.expedient],
     levelAcquired: 90,
@@ -546,6 +553,7 @@ const abilities = [
     cooldown: 180,
     xivDbId: 37014,
     requiresBossTarget: true,
+    counterpart: "healer.big",
     abilityType: AbilityType.Healing,
     statuses: [statuses.seraphism],
     levelAcquired: 100,

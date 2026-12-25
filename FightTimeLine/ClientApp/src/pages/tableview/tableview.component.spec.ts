@@ -55,6 +55,28 @@ describe("the table page and who can change the plan", () => {
   });
 });
 
+describe("the table page and Change job", () => {
+  const page = (viewOnly: boolean) =>
+    Object.assign(Object.create(TableViewComponent.prototype), {
+      planAccess: { viewOnly },
+      compact: false,
+      visStorage: { holders: { jobs: { get: (): undefined => undefined } }, presenter: { fightLevel: 100 } },
+      gameService: {},
+      storage: { getObject: jest.fn(() => undefined) },
+      sidepanel: { setSidePanel: jest.fn() },
+    });
+
+  it("opens it where the table is edited, not on a view-only plan", () => {
+    const viewed = page(true);
+    viewed.changeJob("war");
+    expect(viewed.storage.getObject).not.toHaveBeenCalled();
+
+    const edited = page(false);
+    edited.changeJob("war");
+    expect(edited.storage.getObject).toHaveBeenCalled();
+  });
+});
+
 describe("the table page and the pulls of its link", () => {
   const report = {
     fights: [{ id: 3, name: "Boss", start_time: 0, end_time: 60000 }],

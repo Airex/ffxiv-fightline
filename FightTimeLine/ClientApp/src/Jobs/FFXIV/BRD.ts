@@ -207,6 +207,8 @@ const abilities: IAbility[] = [
     requiresBossTarget: true,
     xivDbId: "7405",
     statuses: [statuses.troubadour],
+    // the other ranged jobs' first, then Feint and Addle
+    counterpart: ["ranged.party", "dps.partyMit"],
     abilityType: AbilityType.PartyDefense,
     levelAcquired: 62,
   },

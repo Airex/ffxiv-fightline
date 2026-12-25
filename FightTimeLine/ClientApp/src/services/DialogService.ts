@@ -20,6 +20,7 @@ import type { AttackCatalogsData } from "../dialogs/attackCatalogsDialog/attackC
 import type { RepeatAttacksData, RepeatAttacksResult } from "../dialogs/repeatAttacksDialog/repeatAttacks.model";
 import type { AttackSequenceData, AttackSequenceResult, SequenceDefinition } from "../dialogs/attackSequenceDialog/attackSequence.model";
 import type { VersionsDialogData, VersionsDialogResult } from "../dialogs/versionsDialog/versions.model";
+import type { ChangeJobDialogData, ChangeJobResult } from "../dialogs/changeJobDialog/changeJob.model";
 import type { ShareDialogData, ShareDialogResult } from "../dialogs/shareDialog/share.model";
 import type { IChangeNote } from "./changeNotes.service";
 import type { TableTemplate } from "../pages/fightline/menu/menu.model";
@@ -48,6 +49,7 @@ const dialogs = {
   bossAttack: () => import("../dialogs/bossAttackDialog/bossAttackDialog.component").then((m) => m.BossAttackDialogComponent),
   bossSave: () => import("../dialogs/bossSaveDialog/bossSaveDialog.component").then((m) => m.BossSaveDialogComponent),
   bossTemplates: () => import("../dialogs/bossTemplatesDialog/bossTemplatesDialog.component").then((m) => m.BossTemplatesDialogComponent),
+  changeJob: () => import("../dialogs/changeJobDialog/changeJobDialog.component").then((m) => m.ChangeJobDialogComponent),
   character: () => import("../dialogs/character-dialog/character-dialog.component").then((m) => m.CharacterDialogComponent),
   ffLogsImport: () => import("../dialogs/ffLogsImportDialog/ffLogsImportDialog.component").then((m) => m.FFLogsImportDialogComponent),
   fightLoad: () => import("../dialogs/fightLoadDialog/fightLoadDialog.component").then((m) => m.FightLoadDialogComponent),
@@ -328,6 +330,15 @@ export class DialogService {
     return this.result<CharacterDialogData, CharacterDialogResult>(dialogs.character, {
       nzTitle: null,
       nzWidth: 420,
+      nzData: data,
+    });
+  }
+
+  /** Another job for a player, with the counterparts of its abilities; resolves to nothing when it was cancelled. */
+  openChangeJob(data: ChangeJobDialogData): Promise<ChangeJobResult | undefined> {
+    return this.result<ChangeJobDialogData, ChangeJobResult>(dialogs.changeJob, {
+      nzTitle: null,
+      nzWidth: "min(640px, 94vw)",
       nzData: data,
     });
   }

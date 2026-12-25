@@ -173,6 +173,28 @@ describe("Clients that follow one fight", () => {
     expect(loaded(server)).toBe(a.state());
   });
 
+  it("get a role slot and the uses of its stand-ins", async () => {
+    const server = new FakeServer();
+    const a = new FightClient(server, "A").follow().load();
+    const b = new FightClient(server, "B").follow().load();
+
+    const tank = a.addJob("Tank");
+    const second = a.addJob("Tank");
+    await together(a, b);
+    const major = b.use(tank, "Major cooldown", "0:10");
+    a.use(second, "Party mitigation", "0:20");
+    await together(a, b);
+    b.move(major, "0:30");
+    await together(a, b);
+
+    expect(b.holders.jobs.getAll().map((j) => j.job.name)).toEqual(["Tank", "Tank"]);
+    expect(a.usage(major).offset).toBe("00:30");
+    expect(a.usage(major).ability.ability.standIn.group).toBe("tank.major");
+    expect(a.state()).toBe(b.state());
+    expect(loaded(server)).toBe(a.state());
+    expect(errors).not.toHaveBeenCalled();
+  });
+
   it("end up with the same fight when two of them move the same usage", async () => {
     const server = new FakeServer();
     const a = new FightClient(server, "A").follow().load();
@@ -826,6 +848,34 @@ describe("Undo with others in the fight, for every kind of change", () => {
     const { server, a, b } = await pair();
     await undone(a, b, server, () => a.controller.setPlanSetting("fromPrivateReport", true));
     expect(b.holders.fromPrivateReport).toBe(true);
+  });
+
+  it("another job for a player, with the uses that go along", async () => {
+    const { server, a, b } = await pair();
+    const war = a.addJob("WAR");
+    a.addJob("PLD");
+    a.use(war, "Rampart", "0:10");
+    a.use(war, "Holmgang", "0:20");
+    a.use(war, "Inner Release", "0:30");
+    await undone(a, b, server, () => a.controller.party.changeJob(war, "GNB", { Rampart: "Rampart", Holmgang: "Superbolide" }));
+    expect(b.holders.jobs.get(war).job.name).toBe("GNB");
+    expect(b.holders.itemUsages.getAll().map((it) => it.ability.ability.name).sort()).toEqual(["Rampart", "Superbolide"]);
+    // the row stays where it was for the others too
+    const rows = (c: FightClient) => c.holders.jobs.getAll().slice().sort((x, y) => x.index - y.index).map((j) => j.job.name);
+    expect([rows(a), rows(b)]).toEqual([["GNB", "PLD"], ["GNB", "PLD"]]);
+  });
+
+  it("another job for a player, while somebody else uses the old one", async () => {
+    const { server, a, b } = await pair();
+    const war = a.addJob("WAR");
+    await together(a, b);
+    b.use(war, "Rampart", "0:10");
+    b.use(war, "Holmgang", "0:20");
+    a.controller.party.changeJob(war, "GNB", { Rampart: "Rampart" });
+    await together(a, b);
+    expect(a.state()).toBe(b.state());
+    expect(loaded(server)).toBe(a.state());
+    expect(a.holders.jobs.get(war).job.name).toBe("GNB");
   });
 
   it("a tank that is removed while it is the one the boss starts on", async () => {

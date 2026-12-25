@@ -255,6 +255,13 @@
   background: var(--surface-sunk);
 }
 
+/* a role slot: a job still to be found. The dashed line takes its room from the padding */
+.job.slot {
+  border: 1px dashed color-mix(in srgb, var(--role) 55%, transparent);
+  margin-bottom: 3px;
+  padding: 4px 5px;
+}
+
 .job:active {
   background: color-mix(in srgb, var(--role) 16%, var(--surface));
 }

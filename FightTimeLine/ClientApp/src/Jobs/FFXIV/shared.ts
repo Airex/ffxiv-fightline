@@ -234,6 +234,8 @@ const meleeSharedAbilities: IAbilities = {
     cooldown: 90,
     xivDbId: "7549",
     iconPrefix: "melee",
+    // each other's, and the party mitigation of a ranged job's
+    counterpart: ["dps.roleMit", "dps.partyMit"],
     abilityType: AbilityType.PartyDefense,
     requiresBossTarget: true,
     bossDebuff: true,
@@ -280,6 +282,8 @@ const casterSharedAbilities: IAbilities = {
     cooldown: 90,
     xivDbId: "7560",
     iconPrefix: "mrange",
+    // each other's, and the party mitigation of a ranged job's
+    counterpart: ["dps.roleMit", "dps.partyMit"],
     abilityType: AbilityType.PartyDefense,
     requiresBossTarget: true,
     bossDebuff: true,

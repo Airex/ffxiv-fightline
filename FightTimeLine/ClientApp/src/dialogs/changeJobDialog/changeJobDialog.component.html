@@ -1,0 +1,86 @@
+<div class="change-job">
+  <header class="hero">
+    <span class="hero-icon">@if (data.player.icon) {<img [src]="data.player.icon" alt="" />}</span>
+    <div class="hero-text">
+      <h3 class="hero-title">{{ "dialog.changeJob.title" | translate }}</h3>
+      <p class="hero-sub">{{ data.player.title }}@if (data.player.subtitle) { · {{ data.player.subtitle }}}</p>
+    </div>
+  </header>
+
+  <section class="field">
+    <h4 class="label" id="change-job-new">{{ "dialog.changeJob.job" | translate }}</h4>
+    <div class="jobs" role="radiogroup" aria-labelledby="change-job-new">
+      @for (j of data.jobs; track j.name) {
+        <button type="button" class="job" role="radio" [class.on]="j.name === job" [attr.aria-checked]="j.name === job" (click)="pick(j.name)">
+          @if (j.icon) {<img [src]="j.icon" alt="" />}
+          <span class="job-name">{{ j.label }}</span>
+          @if (j.inPlan) {
+            <span class="tag">{{ "dialog.changeJob.inPlan" | translate }}</span>
+          }
+        </button>
+      }
+    </div>
+  </section>
+
+  @if (preview) {
+    <section class="field">
+      <h4 class="label" id="change-job-counterparts">{{ "dialog.changeJob.counterparts" | translate }}</h4>
+      <p class="note">{{ "dialog.changeJob.counterpartsHint" | translate }}</p>
+      <div class="list" customScroll>
+        @if (!preview.all) {
+          <p class="empty">{{ "dialog.changeJob.noUses" | translate }}</p>
+        } @else {
+          <ul aria-labelledby="change-job-counterparts">
+            @for (r of preview.rows; track r.ability.name) {
+              <li class="row">
+                <span class="ability">
+                  @if (r.ability.icon) {<img [src]="r.ability.icon" alt="" />}
+                  <span class="name" [title]="r.ability.label">{{ r.ability.label }}</span>
+                </span>
+                <i nz-icon nzType="arrow-right" class="to" aria-hidden="true"></i>
+                <nz-select class="counterpart" nzSize="small" nzShowSearch [nzDropdownMatchSelectWidth]="false"
+                  [ngModel]="r.choice ?? none" (ngModelChange)="choose(r.ability.name, $event)"
+                  [attr.aria-label]="'dialog.changeJob.counterpartOf' | translate: { ability: r.ability.label }">
+                  <nz-option [nzValue]="none" [nzLabel]="'dialog.changeJob.none' | translate"></nz-option>
+                  @for (a of abilities; track a.name) {
+                    <nz-option nzCustomContent [nzValue]="a.name" [nzLabel]="a.label">
+                      <span class="option">@if (a.icon) {<img class="option-icon" [src]="a.icon" width="18" height="18" alt="" /> }{{ a.label }}</span>
+                    </nz-option>
+                  }
+                </nz-select>
+                <span class="counts">
+                  <span>{{ "dialog.changeJob.uses" | translate: { count: r.ability.uses } }}</span>
+                  @if (r.doesNotFit) {
+                    <span class="warn" nz-tooltip [nzTooltipTitle]="'dialog.changeJob.doesNotFitHint' | translate">{{ "dialog.changeJob.doesNotFit" | translate: { count: r.doesNotFit } }}</span>
+                  }
+                </span>
+              </li>
+            }
+            @if (preview.same.length) {
+              <li class="row same">{{ "dialog.changeJob.same" | translate: { abilities: sameNames } }}</li>
+            }
+          </ul>
+        }
+      </div>
+    </section>
+
+    <div class="note" aria-live="polite">
+      <p class="summary">{{ "dialog.changeJob.summary" | translate: { carried: preview.carried, all: preview.all, leftOut: preview.leftOut } }}</p>
+      <p class="summary">
+        @if (party !== undefined) {
+          {{ "dialog.changeJob.statsParty" | translate: { party: party } }}
+        } @else {
+          {{ "dialog.changeJob.statsDefaults" | translate: { level: data.level } }}
+        }
+      </p>
+    </div>
+  }
+
+  <div *nzModalFooter class="footer">
+    <button nz-button type="button" (click)="cancel()">{{ "dialog.cancel" | translate }}</button>
+    <button nz-button nzType="primary" type="button" [disabled]="!job" (click)="change()">
+      <i nz-icon nzType="swap" aria-hidden="true"></i>
+      <span>{{ "dialog.changeJob.title" | translate }}</span>
+    </button>
+  </div>
+</div>

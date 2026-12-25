@@ -135,6 +135,7 @@ const abilities = [
     cooldown: 60,
     xivDbId: "3613",
     statuses: [statuses.collectiveUnconscious],
+    counterpart: "healer.partyShort",
     abilityType: AbilityType.PartyDefense | AbilityType.PartyHealing,
     defensiveStats: {
       mitigationPercent: 10,
@@ -197,7 +198,10 @@ const abilities = [
     },
     cooldown: 30,
     xivDbId: "16556",
+    counterpart: "healer.singleShield",
     abilityType: AbilityType.Healing | AbilityType.SelfShield,
+    // "Restores own or target party member's HP", and the barrier goes with it
+    settings: [settings.target],
     levelAcquired: 74,
     charges: {
       count: 2,
@@ -232,6 +236,7 @@ const abilities = [
     cooldown: 120,
     xivDbId: "16559",
     statuses: [statuses.neutralSect],
+    counterpart: "healer.party120",
     abilityType: AbilityType.HealingBuff | AbilityType.PartyDefense,
     levelAcquired: 80,
   },
@@ -246,6 +251,7 @@ const abilities = [
     },
     cooldown: 60,
     xivDbId: "25873",
+    counterpart: "healer.single",
     abilityType: AbilityType.SelfDefense | AbilityType.TargetDefense,
     levelAcquired: 86,
     settings: [settings.target],
@@ -262,6 +268,7 @@ const abilities = [
     },
     cooldown: 180,
     xivDbId: 25874,
+    counterpart: "healer.big",
     abilityType: AbilityType.PartyHealing | AbilityType.Damage,
     levelAcquired: 90,
     statuses: [statuses.macrocosmos],

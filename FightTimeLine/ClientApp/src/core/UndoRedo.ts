@@ -192,7 +192,9 @@ export class UndoRedoController {
       const backward = diffSyncState(after, before);
       // last, once every job is there
       const orderAfter = orderBefore ? jobOrder(context.holders) : null;
-      if (orderBefore && orderAfter.join() !== orderBefore.join()) {
+      // a job put in another's place (Change job) comes last for the others, though the order here is the same
+      const added = forward.some((c) => c.name === "addJob");
+      if (orderBefore && (added || orderAfter.join() !== orderBefore.join())) {
         forward.push({ name: "setJobOrder", params: { ids: orderAfter } });
         backward.push({ name: "setJobOrder", params: { ids: orderBefore } });
       }

@@ -6,6 +6,7 @@ import { gameServiceToken } from "../../../services/game.service-provider";
 import { VisStorageService } from "../../../services/VisStorageService";
 import { LocalStorageService } from "../../../services/LocalStorageService";
 import { PresenterManager } from "../../../core/PresentationManager";
+import type { JobMap } from "../../../core/Maps";
 import { JobToAdd, jobsToAdd, loadParties, membersInPlan, Party, PartyMember as RosterMember, partyFromPlan, PartyStorage, PlanJob, saveParties, selectedParty, uniquePartyName, updatePartyFromPlan, jobsOfMember } from "../../../core/Parties";
 import { findJob, JobColumn, jobColumns, jobCounts, JobTile, jobTile, moveFocus, positionOf } from "./addJob.model";
 import { NzSpaceCompactItemDirective } from "ng-zorro-antd/space";
@@ -36,7 +37,7 @@ const TYPING_PAUSE = 800;
 
 /**
  * The Add Job button of the plan toolbar and its panel: the jobs by role, to build the party
- * from. The panel stays open, so a whole party is added in one go, and shows what the plan has.
+ * from, with each role's slots before its jobs. The panel stays open, so a whole party is added in one go, and shows what the plan has.
  */
 @Component({
     selector: "addJob",
@@ -88,10 +89,19 @@ export class AddJobComponent {
     return selectedParty(this.parties);
   }
 
-  /** The jobs of the plan, as a party is saved from them. */
+  /** The jobs of the plan, its role slots too. */
   get planJobs(): PlanJob[] {
+    return this.planJobsOf(this.visStorage.holders.jobs.getAll());
+  }
+
+  /** The jobs of the plan, as a party is saved from them: a role slot is no player's job. */
+  get partyJobs(): PlanJob[] {
+    return this.planJobsOf(this.visStorage.holders.jobs.getAll().filter(j => !j.job.slot));
+  }
+
+  private planJobsOf(jobs: readonly JobMap[]): PlanJob[] {
     const language = this.presenterManager.language;
-    return this.visStorage.holders.jobs.getAll()
+    return jobs
       .slice()
       .sort((a, b) => (a.index || 0) - (b.index || 0))
       .map(j => ({ job: j.job.name, actorName: j.actorName || undefined, fullName: jobTile(j.job, language).fullName, stats: { ...j.stats } }));
@@ -172,7 +182,7 @@ export class AddJobComponent {
   /** Saves the plan's jobs as a new party, with their names and stats. */
   saveParty(): void {
     const name = (this.newPartyName || "").trim();
-    const plan = this.planJobs;
+    const plan = this.partyJobs;
     if (!name || plan.length === 0) {
       return;
     }
@@ -186,7 +196,7 @@ export class AddJobComponent {
   /** Saves the stats of the plan's jobs to the party the panel shows, and adds the players it lacks. */
   updateParty(): void {
     const party = this.currentParty;
-    const plan = this.planJobs;
+    const plan = this.partyJobs;
     if (!party || plan.length === 0) {
       return;
     }
@@ -227,7 +237,8 @@ export class AddJobComponent {
   onOpenChange(open: boolean): void {
     if (open) {
       // the jobs have the names of the language the site is in now
-      this.columns = jobColumns(this.gameService.jobRegistry.getJobs(), this.presenterManager.language);
+      const { jobRegistry } = this.gameService;
+      this.columns = jobColumns(jobRegistry.getJobs(), this.presenterManager.language, jobRegistry.getSlots());
       this.lastAdded = null;
       this.typed = "";
       // another tab or the settings can have changed the parties since the panel was open

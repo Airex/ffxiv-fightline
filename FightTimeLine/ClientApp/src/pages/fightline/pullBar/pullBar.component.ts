@@ -114,6 +114,8 @@ export class PullBarComponent {
   @Input() unmatchedJobs: string[] = [];
   /** The players of the pull no job of the plan matches. */
   @Input() unmatchedPlayers: string[] = [];
+  /** The names of the plan's role slots, which are not compared. */
+  @Input() slots: string[] = [];
   @Input() seconds = DEFAULT_ON_TIME_SECONDS;
   /** Follow the boss's timeline: the pull is aligned to the plan. */
   @Input() align = true;

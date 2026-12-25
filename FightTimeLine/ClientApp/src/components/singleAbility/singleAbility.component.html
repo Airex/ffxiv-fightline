@@ -18,6 +18,10 @@
   <div class="sp-desc description" [innerHtml]="description"></div>
 }
 
+@if (ability.standIn) {
+  <stand-in [standIn]="ability.standIn" [level]="presenter.fightLevel" [language]="presenter.language"></stand-in>
+}
+
 @if (fields.length) {
   <sidepanel-area name="ability.settings" [header]="'component.singleAbility.settings' | translate">
     <form [formGroup]="form" class="settings" (ngSubmit)="saveSettings()">

@@ -109,6 +109,21 @@ describe("PullPanel", () => {
     expect(plan.panel.unmatchedJobs).toEqual(["Tanky", plan.holders.jobs.get("whm").translated, "gone"]);
   });
 
+  it("names the role slots once each, for the comparison and for the statistics", () => {
+    const plan = setUp();
+    plan.controller.party.addJob("t1", "Tank", "Tanky");
+    plan.controller.party.addJob("t2", "Tank");
+    plan.controller.party.addJob("h", "Pure healer");
+    expect(plan.panel.slotNames).toEqual([]);
+
+    plan.controller.overlays.pullResult = { slots: ["t1", "t2", "h", "gone"] } as any;
+    expect(plan.panel.slotNames).toEqual(["Tank", "Pure healer"]);
+
+    plan.controller.overlays.pullResult = undefined;
+    plan.controller.overlays.reportStatsResult = { slots: ["h"] } as any;
+    expect(plan.panel.slotNames).toEqual(["Pure healer"]);
+  });
+
   describe("the report statistics", () => {
     const pulls = [
       { code: "abc", fight: 3, name: "Boss", players: [], casts: [], kill: false, durationMs: 60000, deaths: [] },

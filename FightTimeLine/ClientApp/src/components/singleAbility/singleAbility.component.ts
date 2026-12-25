@@ -18,6 +18,7 @@ import { ɵNzTransitionPatchDirective } from "ng-zorro-antd/core/transition-patc
 import { NzIconDirective } from "ng-zorro-antd/icon";
 import { NzTooltipDirective } from "ng-zorro-antd/tooltip";
 import { AreaComponent } from "../area/area.component";
+import { StandInComponent } from "../standIn/standIn.component";
 import { NzSpaceCompactItemDirective } from "ng-zorro-antd/space";
 import { NzInputDirective } from "ng-zorro-antd/input";
 import { CdkTextareaAutosize } from "@angular/cdk/text-field";
@@ -35,7 +36,7 @@ type Field = M.IAbilitySetting & { label?: string; hint?: string };
     templateUrl: "./singleAbility.component.html",
     styleUrls: ["./singleAbility.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [ɵNzTransitionPatchDirective, NzIconDirective, NzTooltipDirective, AreaComponent, FormsModule, ReactiveFormsModule, NzSpaceCompactItemDirective, NzInputDirective, CdkTextareaAutosize, NzSwitchComponent, NzInputNumberComponent, NzSelectComponent, NzOptionComponent, NzButtonComponent, NzWaveDirective, TranslatePipe]
+    imports: [ɵNzTransitionPatchDirective, NzIconDirective, NzTooltipDirective, AreaComponent, StandInComponent, FormsModule, ReactiveFormsModule, NzSpaceCompactItemDirective, NzInputDirective, CdkTextareaAutosize, NzSwitchComponent, NzInputNumberComponent, NzSelectComponent, NzOptionComponent, NzButtonComponent, NzWaveDirective, TranslatePipe]
 })
 export class SingleAbilityComponent implements OnDestroy, ISidePanelComponent {
   form: UntypedFormGroup;
@@ -82,6 +83,11 @@ export class SingleAbilityComponent implements OnDestroy, ISidePanelComponent {
 
   get it(): AbilityUsageMap {
     return this.items[0];
+  }
+
+  /** The fight level and the language of the site, for what a stand-in says. */
+  get presenter(): Pick<M.IPresenterData, "fightLevel" | "language"> {
+    return this.visStorage.presenter;
   }
 
   get editable(): boolean {

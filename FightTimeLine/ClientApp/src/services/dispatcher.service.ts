@@ -59,6 +59,8 @@ export type DispatcherPayloads = {
     failed?: () => void;
   };
   removeJob: string;
+  /** Opens the dialog that gives the player of this job another one. */
+  changeJob: string;
   toggleAttackPin: string;
   /** Who the attack hits. */
   setAttackHit: {

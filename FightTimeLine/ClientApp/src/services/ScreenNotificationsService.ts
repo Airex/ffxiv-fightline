@@ -42,6 +42,11 @@ export class ScreenNotificationsService {
     this.warn(this.translate.instant(marker("notification.unknownJobs"), { jobs }), 10000);
   }
 
+  /** A player's job was changed: how many uses went along. */
+  public showJobChanged(from: string, to: string, uses: { carried: number; leftOut: number }) {
+    this.info(this.translate.instant(marker("notification.jobChanged"), { from, to, ...uses }), 5000);
+  }
+
   public showUserConnected(user: M.IHubUser) {
     this.info(this.translate.instant(marker("notification.userConnected"), { name: user.name }));
   }

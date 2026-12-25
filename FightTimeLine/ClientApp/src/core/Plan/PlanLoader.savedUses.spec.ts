@@ -126,3 +126,46 @@ describe("PlanLoader and an ability renamed in another language", () => {
     expect(plan.holders.itemUsages.getAll().map((u) => [u.ability.ability.name, u.offset])).toEqual([["Guardian", "00:10"]]);
   });
 });
+
+describe("a saved plan with role slots", () => {
+  const slotted = () => {
+    const plan = newPlan();
+    plan.controller.party.addJob("t", "Tank", "Ann");
+    plan.controller.party.addJob("h", "Barrier healer");
+    use(plan, "t", "Major cooldown", "0:10");
+    use(plan, "t", "Reprisal", "0:20");
+    use(plan, "h", "Party shield", "0:30");
+    return plan;
+  };
+  const usesOf = (plan: Plan) => plan.holders.itemUsages.getAll().map((u) => `${u.offset} ${u.ability.job.id} ${u.ability.ability.name}`).sort();
+
+  it("is saved by the English names and opens with the slots and their uses", () => {
+    const saved = save(slotted());
+    expect(saved.data.jobs.map((j) => j.name)).toEqual(["Tank", "Barrier healer"]);
+    expect(saved.data.abilities.map((a) => a.name).sort()).toEqual(["Major cooldown", "Party shield", "Reprisal"]);
+
+    const opened = open(saved);
+    expect(opened.holders.unreadJobs.jobs).toEqual([]);
+    expect(opened.holders.jobs.getAll().map((j) => [j.id, j.job.name, j.actorName])).toEqual([["t", "Tank", "Ann"], ["h", "Barrier healer", ""]]);
+    expect(usesOf(opened)).toEqual(["00:10 t Major cooldown", "00:20 t Reprisal", "00:30 h Party shield"]);
+    // and saved again it is the same
+    expect(save(opened).data.abilities).toEqual(saved.data.abilities);
+  });
+
+  it("keeps a use of a stand-in the fight level is too low for", () => {
+    const plan = slotted();
+    use(plan, "t", "Ally mitigation", "1:00");
+    const level = (value: number) => {
+      const ctx = (plan.controller as any).ctx;
+      ctx.presenter.setFightLevel(value);
+      plan.controller.view.applyFilter(undefined, "level");
+    };
+    const row = plan.holders.abilities.getByParentAndAbility("t", "Ally mitigation");
+    const major = plan.holders.abilities.getByParentAndAbility("t", "Major cooldown");
+    level(80);
+    expect([row.filtered, usesOf(plan).includes("01:00 t Ally mitigation")]).toEqual([true, true]);
+    expect(major.ability.standIn.countedAs.ability).toBe("Nebula");
+    level(100);
+    expect([row.filtered, major.ability.standIn.countedAs.ability]).toEqual([false, "Damnation"]);
+  });
+});

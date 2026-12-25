@@ -93,6 +93,8 @@ const abilities: IAbility[] = [
     cooldown: 120,
     xivDbId: "16012",
     statuses: [statuses.shieldSamba],
+    // the other ranged jobs' first, then Feint and Addle
+    counterpart: ["ranged.party", "dps.partyMit"],
     abilityType: AbilityType.PartyDefense,
     levelAcquired: 56,
   },

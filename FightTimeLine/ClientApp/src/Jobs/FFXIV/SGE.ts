@@ -150,6 +150,7 @@ const abilities = [
     potency: 300,
     statuses: [statuses.ediag],
     settings: [settings.target, settings.critical],
+    counterpart: "healer.gcdSingleShield",
     abilityType: AbilityType.SelfShield,
   },
   {
@@ -168,6 +169,7 @@ const abilities = [
     potency: 100,
     xivDbId: 24292,
     statuses: [statuses.eprog],
+    counterpart: "healer.gcdPartyShield",
     abilityType: AbilityType.PartyShield,
     levelRemoved: 96,
   },
@@ -188,6 +190,7 @@ const abilities = [
     potency: 100,
     xivDbId: 37034,
     statuses: [statuses.eprogII],
+    counterpart: "healer.gcdPartyShield",
     abilityType: AbilityType.PartyShield,
   },
 
@@ -247,6 +250,7 @@ const abilities = [
     xivDbId: 24298,
     levelAcquired: 50,
     statuses: [statuses.kerachole],
+    counterpart: "healer.partyShort",
     abilityType: AbilityType.PartyDefense,
   },
   {
@@ -306,6 +310,7 @@ const abilities = [
     levelAcquired: 62,
     statuses: [statuses.taurochole],
     settings: [settings.target],
+    counterpart: "healer.single",
     abilityType: AbilityType.Healing | AbilityType.TargetDefense,
   },
   {
@@ -323,6 +328,7 @@ const abilities = [
     potency: 300,
     settings: [settings.target],
     statuses: [statuses.haima],
+    counterpart: "healer.singleShield",
     abilityType: AbilityType.SelfShield,
   },
   {
@@ -352,6 +358,7 @@ const abilities = [
     xivDbId: 24310,
     levelAcquired: 76,
     statuses: [statuses.holos, statuses.holosShield],
+    counterpart: "healer.party120",
     abilityType: AbilityType.PartyDefense | AbilityType.PartyHealing,
   },
   {
@@ -428,6 +435,7 @@ const abilities = [
     xivDbId: 37035,
     levelAcquired: 100,
     statuses: [statuses.philosophia],
+    counterpart: "healer.big",
     abilityType: AbilityType.HealingBuff,
   },
 ] as IAbility[];

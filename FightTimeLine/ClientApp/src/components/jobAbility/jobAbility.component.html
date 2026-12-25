@@ -17,6 +17,10 @@
   <div class="sp-desc description" [innerHtml]="description"></div>
 }
 
+@if (ability.standIn) {
+  <stand-in [standIn]="ability.standIn" [level]="presenter.fightLevel" [language]="presenter.language"></stand-in>
+}
+
 @if (editable) {
   <label class="sp-line">
     <span>

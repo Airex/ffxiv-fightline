@@ -77,5 +77,8 @@
         }
       </div>
     }
+    @if (slots.length) {
+      <div class="slots">{{ "pullComparison.bar.slots" | translate: { names: slots.join(", ") } }}</div>
+    }
   </section>
 }
