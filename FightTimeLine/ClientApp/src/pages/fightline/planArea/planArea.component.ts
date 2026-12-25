@@ -32,7 +32,7 @@ import {
   pullMarkUse,
   viewOnlyOptions,
 } from "./planArea.model";
-import { KeyHandlerDirective } from "../../../helpers/keyHandler.directive";
+import { KeyCommand, KeyHandlerDirective } from "../../../helpers/keyHandler.directive";
 import { NzSplitterComponent, NzSplitterPanelComponent } from "ng-zorro-antd/splitter";
 import { TranslatePipe } from "@ngx-translate/core";
 import { CURVE_GROUP } from "../../../core/Survival/MitigationCurve";
@@ -51,6 +51,8 @@ export type ActionName =
   | "visibleFrameTemplate"
   | "itemTooltip"
   | "keyMove"
+  | "undo"
+  | "redo"
   | "groupOrderSwap"
   | "hpBarClick"
   | "pullMarkClick";
@@ -446,7 +448,7 @@ export class PlanAreaComponent
     });
   }
 
-  private emitAction(name: ActionName, source: EventSource, payload: any) {
+  private emitAction(name: ActionName, source: EventSource, payload?: any) {
     // console.log(`Action: ${name}, Source: ${source}`)
     this.action.emit({
       name,
@@ -585,23 +587,30 @@ export class PlanAreaComponent
     });
   }
 
-  onCommand(command: { name: string; data?: any }) {
+  onCommand(command: KeyCommand) {
     const selected = [
       ...this.visTimelineService.getSelection(this.visTimeline),
       ...this.visTimelineService.getSelection(this.visTimelineBoss),
     ];
     switch (command.name) {
       case "delete":
-        this.emitAction(command.name as any, "user", selected);
+        this.emitAction("delete", "user", selected);
         break;
       case "keyMove":
-        this.emitAction(command.name as any, "user", {
+        this.emitAction("keyMove", "user", {
           delta: command.data.delta,
           selection: selected,
         });
         break;
-      default:
-        this.emitAction(command.name as any, "user", command.data as any);
+      case "undo":
+      case "redo":
+        this.emitAction(command.name, "user");
+        break;
+      default: {
+        // a command of the key handler without a case above does not compile
+        const unhandled: never = command;
+        return unhandled;
+      }
     }
   }
 

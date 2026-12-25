@@ -192,6 +192,8 @@ export class FightLineComponent implements OnInit, OnDestroy {
     refreshSidePanel: () => this.sidepanel.refresh(),
     savePresenter: () => this.presenterManager.save(this.fightId),
     selectUse: (id) => this.dispatcher.dispatch("abilityClick", id),
+    undo: () => this.onUndo(),
+    redo: () => this.onRedo(),
   });
   /** Starts the plan the address asks for. */
   private loading = new PlanLoading({

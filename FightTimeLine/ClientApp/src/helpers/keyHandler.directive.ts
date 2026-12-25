@@ -9,10 +9,18 @@ import {
 
 import { DialogService } from "../services/DialogService";
 
+/** The names of the commands the keys give. */
+export const KEY_COMMANDS = ["delete", "undo", "redo", "keyMove"] as const;
+
+/** What a key pressed on the timeline asks for. `delta` is how far the arrows move what is selected. */
+export type KeyCommand =
+  | { name: Exclude<(typeof KEY_COMMANDS)[number], "keyMove"> }
+  | { name: "keyMove"; data: { delta: number } };
+
 @Directive({ selector: "[keyHandler]" })
 export class KeyHandlerDirective implements OnDestroy {
 
-  @Output() command = new EventEmitter<{ name: string, data?: {} }>();
+  @Output() command = new EventEmitter<KeyCommand>();
 
   code = null;
   private timer: ReturnType<typeof setTimeout>;

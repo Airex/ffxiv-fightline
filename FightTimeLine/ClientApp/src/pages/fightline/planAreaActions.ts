@@ -22,6 +22,10 @@ export interface PlanAreaActionsHost {
   savePresenter(): void;
   /** Selects the planned use with this id, as a click on it does. */
   selectUse(id: string): void;
+  /** Takes back the last change made on this page, as the Undo button does. */
+  undo(): void;
+  /** Makes it again, as the Redo button does. */
+  redo(): void;
 }
 
 type Handler = (source: EventSource, event: any) => void;
@@ -41,6 +45,7 @@ export function boxPoint(event: { event?: { clientX?: number; clientY?: number }
 /** What changes the plan. The rest shows something, or arranges rows, which is each viewer's own. */
 const CHANGING_ACTIONS: ReadonlySet<ActionName> = new Set<ActionName>([
   "doubleClickEmpty", "doubleClickItem", "timeChanged", "delete", "move", "keyMove", "hpBarClick",
+  "undo", "redo",
 ]);
 
 /**
@@ -102,6 +107,8 @@ export class PlanAreaActions {
       delete: (_, event) => plan().items.handleDelete(event),
       move: (_, event) => plan().items.notifyMove(event),
       keyMove: (_, event) => plan().items.moveSelection(event.delta, event.selection),
+      undo: () => host.undo(),
+      redo: () => host.redo(),
       visibleFrameTemplate: (source, event) => {
         if (source === "player") {
           const view = host.presenter.view;
@@ -128,7 +135,7 @@ export class PlanAreaActions {
   }
 
   handle(action: Action): void {
-    this.handlers[action.name]?.(action.source, action.payload);
+    this.handlers[action.name](action.source, action.payload);
   }
 
   /** On the phases' rows, a click shows the phases there; elsewhere it selects as usual. */

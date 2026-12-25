@@ -2,7 +2,7 @@ import { NgZone } from "@angular/core";
 import { VisTimelineService } from "ngx-vis";
 import { DataSet } from "vis-data";
 import { VisStorageService } from "../../../services/VisStorageService";
-import { PlanAreaComponent } from "./planArea.component";
+import { Action, PlanAreaComponent } from "./planArea.component";
 
 describe("PlanAreaComponent and View → Party at the top", () => {
   let vis: { setOptions: jest.Mock; on: jest.Mock };
@@ -147,5 +147,34 @@ describe("PlanAreaComponent and a view-only plan", () => {
 
     expect(area.options.editable).toBe(false);
     expect(vis.setOptions).not.toHaveBeenCalled();
+  });
+});
+
+describe("PlanAreaComponent and the commands of the keys", () => {
+  const actionsOf = (...commands: Parameters<PlanAreaComponent["onCommand"]>[0][]) => {
+    const vis = { getSelection: (timeline: string) => (timeline === "timeLineMain" ? ["u1"] : ["b1"]) };
+    const area = new PlanAreaComponent(
+      vis as unknown as VisTimelineService,
+      { playerContainer: {}, bossContainer: {} } as unknown as VisStorageService,
+      {} as NgZone
+    );
+    const actions: Action[] = [];
+    area.action.subscribe((action) => actions.push(action));
+    commands.forEach((command) => area.onCommand(command));
+    return actions;
+  };
+
+  it("passes undo and redo on as the user's", () => {
+    expect(actionsOf({ name: "undo" }, { name: "redo" })).toEqual([
+      { name: "undo", source: "user" },
+      { name: "redo", source: "user" },
+    ]);
+  });
+
+  it("passes deleting and moving on with what is selected on both timelines", () => {
+    expect(actionsOf({ name: "delete" }, { name: "keyMove", data: { delta: -10 } })).toEqual([
+      { name: "delete", source: "user", payload: ["u1", "b1"] },
+      { name: "keyMove", source: "user", payload: { delta: -10, selection: ["u1", "b1"] } },
+    ]);
   });
 });

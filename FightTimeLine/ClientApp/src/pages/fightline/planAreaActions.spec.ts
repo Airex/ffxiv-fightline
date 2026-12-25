@@ -3,6 +3,7 @@ import { IdGenerator } from "../../core/Generators";
 import { DamageType, IBossAbility } from "../../core/Models";
 import { PresenterManager } from "../../core/PresentationManager";
 import { Utils } from "../../core/Utils";
+import { KEY_COMMANDS } from "../../helpers/keyHandler.directive";
 import { LocalStorageService } from "../../services";
 import { boxPoint, PlanAreaActions, PlanAreaActionsHost, takenOnViewOnly } from "./planAreaActions";
 
@@ -23,6 +24,8 @@ function setUp() {
     refreshSidePanel: jest.fn(),
     savePresenter: jest.fn(),
     selectUse: jest.fn(),
+    undo: jest.fn(),
+    redo: jest.fn(),
   } satisfies PlanAreaActionsHost;
   return { holders, presenter, controller, host, actions: new PlanAreaActions(host) };
 }
@@ -52,6 +55,24 @@ describe("PlanAreaActions", () => {
     expect(del).toHaveBeenCalledWith(["u1"]);
     expect(move).toHaveBeenCalledWith([]);
     expect(keyMove).toHaveBeenCalledWith(5, ["u1"]);
+  });
+
+  it("undoes and redoes as the page does", () => {
+    const plan = setUp();
+
+    plan.actions.handle({ name: "undo", source: "user" });
+    expect([plan.host.undo.mock.calls.length, plan.host.redo.mock.calls.length]).toEqual([1, 0]);
+
+    plan.actions.handle({ name: "redo", source: "user" });
+    expect([plan.host.undo.mock.calls.length, plan.host.redo.mock.calls.length]).toEqual([1, 1]);
+  });
+
+  // Ctrl+Z and Ctrl+Y came here without a handler, and were dropped without a word
+  it("has a handler for every command of the keys", () => {
+    const { actions } = setUp();
+    for (const name of KEY_COMMANDS) {
+      expect(typeof actions["handlers"][name], name).toBe("function");
+    }
   });
 
   it("answers whether an item can move, and drags a boss attack along", () => {
@@ -178,7 +199,7 @@ describe("PlanAreaActions", () => {
 
 describe("what the user does on a view-only plan", () => {
   it("is taken when it would change the plan", () => {
-    for (const name of ["doubleClickEmpty", "doubleClickItem", "timeChanged", "delete", "move", "keyMove", "hpBarClick"] as const) {
+    for (const name of ["doubleClickEmpty", "doubleClickItem", "timeChanged", "delete", "move", "keyMove", "hpBarClick", "undo", "redo"] as const) {
       expect(takenOnViewOnly({ name, source: "boss", payload: {} }), name).toBe(true);
     }
   });
