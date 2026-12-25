@@ -1,0 +1,54 @@
+@if (plan; as p) {
+  <section class="published-bar" role="region" [attr.aria-label]="'gallery.bar.tag' | translate">
+    <span class="what">
+      <span class="tag"><span nz-icon nzType="global" aria-hidden="true"></span>{{ "gallery.bar.tag" | translate }}</span>
+      <b class="title" [title]="p.title">{{ p.title }}</b>
+      <span class="by">{{ "gallery.by" | translate: { owner: p.owner } }}</span>
+      <span class="fight" [title]="p.fightName">{{ p.fightName }}</span>
+    </span>
+
+    @if (p.removed; as removed) {
+      <span class="say removed">
+        {{ "gallery.bar.removed" | translate: { date: date(removed.date), reason: removed.reason } }}
+      </span>
+    } @else if (p.mine) {
+      <span class="say">{{ "gallery.bar.mine" | translate }}</span>
+    }
+
+    <span class="acts">
+      @if (open) {
+        @if (p.mine) {
+          <span class="count" [title]="'gallery.likes' | translate: { count: p.likes }">
+            <span nz-icon nzType="like" aria-hidden="true"></span>{{ p.likes }}
+          </span>
+        } @else {
+          <button type="button" class="act like" [class.on]="p.liked" [attr.aria-pressed]="p.liked" [disabled]="busy" (click)="like()">
+            <span nz-icon nzType="like" [nzTheme]="p.liked ? 'fill' : 'outline'" aria-hidden="true"></span>
+            {{ (p.liked ? "gallery.liked" : "gallery.like") | translate }}
+            <b [attr.aria-label]="'gallery.likes' | translate: { count: p.likes }">{{ p.likes }}</b>
+          </button>
+        }
+        <button type="button" class="act bookmark" [class.on]="p.bookmarked" [attr.aria-pressed]="p.bookmarked" [disabled]="busy" (click)="bookmark()">
+          <span nz-icon nzType="star" [nzTheme]="p.bookmarked ? 'fill' : 'outline'" aria-hidden="true"></span>
+          {{ (p.bookmarked ? "gallery.bookmarked" : "gallery.bookmark") | translate }}
+        </button>
+      }
+      <button type="button" class="act save-copy" [title]="'gallery.bar.saveCopyHint' | translate" (click)="saveCopy.emit()">
+        <span nz-icon nzType="copy" aria-hidden="true"></span>
+        {{ "gallery.bar.saveCopy" | translate }}
+      </button>
+      @if (open && !p.mine && reportable) {
+        <button type="button" class="act report" (click)="report()">
+          <span nz-icon nzType="flag" aria-hidden="true"></span>
+          {{ "gallery.complaint.open" | translate }}
+        </button>
+      }
+      @if (open && !p.mine && p.canRemove) {
+        <button type="button" class="act unpublish" (click)="unpublish()">
+          <span nz-icon nzType="stop" aria-hidden="true"></span>
+          {{ "gallery.unpublish" | translate }}
+        </button>
+      }
+    </span>
+  </section>
+}

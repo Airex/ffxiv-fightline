@@ -258,6 +258,117 @@ namespace FightTimeLine.DataLayer
           public DateTimeOffset ExpireDate { get; set; }
      }
 
+     /// <summary>
+     /// A published plan: a frozen copy of a saved plan, under an id of its own. Everyone opens it
+     /// and nobody changes it: its owner publishes the plan again to update it, or unpublishes it.
+     /// It outlives the plan it was made from, and goes with the account of its owner.
+     /// </summary>
+     [Table("PublishedPlans")]
+     [Index(nameof(Identifier), IsUnique = true)]
+     [Index(nameof(Source), IsUnique = true)]
+     [Index(nameof(UserName))]
+     [Index(nameof(Game), nameof(Reference))]
+     public class PublishedPlanEntity
+     {
+          public const int MaxTitleLength = 100;
+          public const int MaxDescriptionLength = 500;
+          public const int MaxFightNameLength = 100;
+          public const int MaxJobsLength = 255;
+          public const int MaxRemovedReasonLength = 500;
+
+          [Key]
+          public int Id { get; set; }
+          /// <summary>The copy's own id: its link. Never the id of the plan, whose link is the key to that.</summary>
+          public Guid Identifier { get; set; }
+          /// <summary>
+          /// The Identifier of the fight it was published from. Told to nobody: a plan can be one
+          /// that anyone with its link changes.
+          /// </summary>
+          public Guid Source { get; set; }
+          /// <summary>The owner: the account signed in when it was published, never a name a client sent.</summary>
+          [Required]
+          [MaxLength(UserEntity.MaxNameLength)]
+          public string UserName { get; set; }
+          [Required]
+          [MaxLength(MaxTitleLength)]
+          public string Title { get; set; }
+          [MaxLength(MaxDescriptionLength)]
+          public string Description { get; set; }
+          [Required]
+          [MaxLength(AttackCatalogEntity.MaxGameLength)]
+          public string Game { get; set; }
+          /// <summary>The fight in the game: the id of its encounter on FFLogs, as a catalog has it.</summary>
+          public long Reference { get; set; }
+          [Required]
+          [MaxLength(MaxFightNameLength)]
+          public string FightName { get; set; }
+          /// <summary>
+          /// The jobs and role slots of the party in their order, with a comma before the first and
+          /// after the last (",WAR,DRK,Tank,"): a job is found as LIKE '%,WAR,%'.
+          /// </summary>
+          [Required]
+          [MaxLength(MaxJobsLength)]
+          public string Jobs { get; set; }
+          public int Level { get; set; }
+          /// <summary>How many boss attacks the plan has.</summary>
+          public int Attacks { get; set; }
+          /// <summary>How long the fight is, in seconds.</summary>
+          public int Length { get; set; }
+          /// <summary>The plan as JSON, in the format of a saved plan, without the names in it (see PublishedPlanRules).</summary>
+          [Required]
+          public string Data { get; set; }
+          /// <summary>
+          /// How many accounts like it: the rows of <see cref="PlanLikeEntity"/>, so that a list can
+          /// be sorted without counting them. A concurrency token: two likes at the same time do not
+          /// both write the same number.
+          /// </summary>
+          [ConcurrencyCheck]
+          public int Likes { get; set; }
+          /// <summary>When it was first published.</summary>
+          public DateTimeOffset CreateDate { get; set; }
+          /// <summary>When it was last published or updated.</summary>
+          public DateTimeOffset ModifiedDate { get; set; }
+          /// <summary>Why a moderator removed it, for its owner to read.</summary>
+          [MaxLength(MaxRemovedReasonLength)]
+          public string RemovedReason { get; set; }
+          /// <summary>When a moderator removed it: only its owner and the administrators still see it. Null: it is published.</summary>
+          public DateTimeOffset? RemovedDate { get; set; }
+     }
+
+     /// <summary>An account likes a published plan. It goes with the plan, and with either account.</summary>
+     [Table("PlanLikes")]
+     [Index(nameof(Plan), nameof(UserName), IsUnique = true)]
+     [Index(nameof(UserName))]
+     public class PlanLikeEntity
+     {
+          [Key]
+          public int Id { get; set; }
+          /// <summary>The Identifier of the published plan.</summary>
+          public Guid Plan { get; set; }
+          [Required]
+          [MaxLength(UserEntity.MaxNameLength)]
+          public string UserName { get; set; }
+          public DateTimeOffset CreateDate { get; set; }
+     }
+
+     /// <summary>An account bookmarked a published plan. It goes with the plan, and with either account.</summary>
+     [Table("PlanBookmarks")]
+     [Index(nameof(Plan), nameof(UserName), IsUnique = true)]
+     [Index(nameof(UserName))]
+     public class PlanBookmarkEntity
+     {
+          [Key]
+          public int Id { get; set; }
+          /// <summary>The Identifier of the published plan.</summary>
+          public Guid Plan { get; set; }
+          [Required]
+          [MaxLength(UserEntity.MaxNameLength)]
+          public string UserName { get; set; }
+          public DateTimeOffset CreateDate { get; set; }
+          /// <summary>When the account last opened the plan: one updated after that is marked in its list.</summary>
+          public DateTimeOffset SeenDate { get; set; }
+     }
+
      public interface IFightTimelineDbContext
      {
           DbSet<BossEntity> Bosses { get; set; }
@@ -269,6 +380,9 @@ namespace FightTimeLine.DataLayer
           DbSet<PlanVersionEntity> PlanVersions { get; set; }
           DbSet<PlanEditorEntity> PlanEditors { get; set; }
           DbSet<PlanInviteEntity> PlanInvites { get; set; }
+          DbSet<PublishedPlanEntity> PublishedPlans { get; set; }
+          DbSet<PlanLikeEntity> PlanLikes { get; set; }
+          DbSet<PlanBookmarkEntity> PlanBookmarks { get; set; }
      }
 
 
@@ -283,6 +397,9 @@ namespace FightTimeLine.DataLayer
           public DbSet<PlanVersionEntity> PlanVersions { get; set; }
           public DbSet<PlanEditorEntity> PlanEditors { get; set; }
           public DbSet<PlanInviteEntity> PlanInvites { get; set; }
+          public DbSet<PublishedPlanEntity> PublishedPlans { get; set; }
+          public DbSet<PlanLikeEntity> PlanLikes { get; set; }
+          public DbSet<PlanBookmarkEntity> PlanBookmarks { get; set; }
 
           /// <summary>
           /// The keys that encrypt the site's cookies (the FFLogs connection), shared by every

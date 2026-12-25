@@ -62,5 +62,6 @@ Im Menü und in **Werkzeuge** wechseln **↑** und **↓** zwischen den Befehlen
 | `I` | Aus FFLogs importieren |
 | `T` | Boss-Vorlagen |
 | `O` | Gespeicherten Plan öffnen |
+| `P` | Veröffentlichte Pläne |
 | `?` | Hilfe |
 | **Ctrl+V** | Einen FFLogs-Link einfügen, um ihn zu importieren |

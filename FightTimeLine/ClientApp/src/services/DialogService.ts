@@ -22,6 +22,8 @@ import type { AttackSequenceData, AttackSequenceResult, SequenceDefinition } fro
 import type { VersionsDialogData, VersionsDialogResult } from "../dialogs/versionsDialog/versions.model";
 import type { ChangeJobDialogData, ChangeJobResult } from "../dialogs/changeJobDialog/changeJob.model";
 import type { ShareDialogData, ShareDialogResult } from "../dialogs/shareDialog/share.model";
+import type { PublishDialogData } from "../dialogs/publishDialog/publish.model";
+import type { ReasonDialogData } from "../dialogs/reasonDialog/reasonDialog.component";
 import type { IChangeNote } from "./changeNotes.service";
 import type { TableTemplate } from "../pages/fightline/menu/menu.model";
 import type { IGoogleRegisterDialogData } from "../dialogs/googleRegisterDialog/googleRegisterDialog.component";
@@ -61,7 +63,9 @@ const dialogs = {
   help: () => import("../dialogs/helpDialog/helpDialog.component").then((m) => m.HelpDialogComponent),
   loading: () => import("../dialogs/loadingDialog/loadingDialog.component").then((m) => m.LoadingDialogComponent),
   login: () => import("../dialogs/loginDialog/loginDialog.component").then((m) => m.LoginDialogComponent),
+  publish: () => import("../dialogs/publishDialog/publishDialog.component").then((m) => m.PublishDialogComponent),
   quickAttack: () => import("../dialogs/quickAttackDialog/quickAttackDialog.component").then((m) => m.QuickAttackDialogComponent),
+  reason: () => import("../dialogs/reasonDialog/reasonDialog.component").then((m) => m.ReasonDialogComponent),
   register: () => import("../dialogs/registerDialog/registerDialog.component").then((m) => m.RegisterDialogComponent),
   repeatAttacks: () => import("../dialogs/repeatAttacksDialog/repeatAttacksDialog.component").then((m) => m.RepeatAttacksDialogComponent),
   rotationImage: () => import("../dialogs/rotationImageDialog/rotationImageDialog.component").then((m) => m.RotationImageDialogComponent),
@@ -551,12 +555,14 @@ export class DialogService {
    * @param beforeSave what to wait for before the fight is taken for saving. False when it
    * did not happen: the fight is not saved then.
    * @param user the user signed in: a fight of another user is offered only as a copy
+   * @param published the fight is a published copy: it is offered only as a copy, to its owner too
    */
-  openSaveFight(dataFn: () => IFight, beforeSave?: () => Promise<boolean>, user?: string): Promise<IFight> {
+  openSaveFight(dataFn: () => IFight, beforeSave?: () => Promise<boolean>, user?: string, published = false): Promise<IFight> {
     const data: IFightSaveDialogData = {
       fight: dataFn(),
       current: fightForSave(dataFn, beforeSave),
       user,
+      ...(published ? { published } : {}),
     };
     return this.result<IFightSaveDialogData, IFight>(dialogs.fightSave, {
       nzTitle: null,
@@ -584,6 +590,28 @@ export class DialogService {
       nzTitle: null,
       nzWidth: "min(560px, 94vw)",
       // no field takes the cursor: the dialog is opened to look as often as to change
+      nzAutofocus: null,
+      nzData: data,
+    });
+  }
+
+  /** Publishes the plan, updates its published copy or unpublishes it. */
+  openPublish(data: PublishDialogData): Promise<void> {
+    return this.result<PublishDialogData, void>(dialogs.publish, {
+      nzTitle: null,
+      nzWidth: "min(560px, 94vw)",
+      // no field takes the cursor: the dialog is opened to look as often as to change
+      nzAutofocus: null,
+      nzData: data,
+    });
+  }
+
+  /** Asks for a reason and sends it; resolves to the reason, or to nothing when it was dismissed. */
+  openReason(data: ReasonDialogData): Promise<string | undefined> {
+    return this.result<ReasonDialogData, string>(dialogs.reason, {
+      nzTitle: null,
+      nzWidth: "min(480px, 94vw)",
+      // the dialog puts the cursor in the reason itself
       nzAutofocus: null,
       nzData: data,
     });

@@ -11,6 +11,7 @@ The home page is where you start a plan or come back to one. Click the logo in t
 | **Import from FFLogs** | Opens the import dialog, where you pick a report and a fight. See [Importing from FFLogs](#fflogs). |
 | **Boss templates** | Starts a plan from a prepared boss timeline. See [Boss templates](#templates). |
 | **Open saved plan** | Lists the plans saved to your account, and those of others you are an editor of. You need to be signed in. |
+| **Published plans** | Opens the plans other players published, by fight and jobs. See [Saving, sharing and co-op](#save-share). |
 
 ## Rotation planner
 
@@ -47,4 +48,5 @@ You can also paste an FFLogs link **anywhere on the page**, or drag it from the 
 | `R` | Rotation planner |
 | `T` | Boss templates |
 | `O` | Open a saved plan |
+| `P` | Published plans |
 | `?` | This help |

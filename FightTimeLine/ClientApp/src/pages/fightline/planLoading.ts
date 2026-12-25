@@ -1,5 +1,5 @@
 import { marker } from "@biesbjerg/ngx-translate-extract-marker";
-import { Observable } from "rxjs";
+import { Observable, of } from "rxjs";
 import { ISyncPage } from "../../core/Collab/FightSyncSession";
 import { FightTimeLineController } from "../../core/FightTimeLineController";
 import { Holders } from "../../core/Holders";
@@ -51,7 +51,7 @@ export function savedFightData(fight: M.IFight): IFightSerializeData | undefined
 /**
  * The commands stored for the fight `id` after its save, and the last command in the save. The saved
  * data tells that last command; fights saved by older versions do not: for them it is the
- * commands stored after the time of the save.
+ * commands stored after the time of the save. A published copy has none, and the server is not asked.
  */
 export function storedCommands(
   fightService: IFightService,
@@ -59,12 +59,26 @@ export function storedCommands(
   fight: M.IFight,
   data: IFightSerializeData | undefined
 ): { seq: number | undefined; stored: Observable<ISyncPage> } {
+  if (fight.published) {
+    return { seq: undefined, stored: of({ items: [], lastId: 0 }) };
+  }
   const seq = data && typeof data.seq === "number" ? data.seq : undefined;
   const stored =
     seq !== undefined
       ? fightService.getCommandsAfter(id, seq)
       : fightService.getCommandsSince(id, new Date(fight.dateModified).valueOf());
   return { seq, stored };
+}
+
+/** Loads a plan that is not followed: a published copy, which nobody changes. False when loading failed. */
+function loadAlone(load: () => void): boolean {
+  try {
+    load();
+    return true;
+  } catch (error) {
+    console.error(error);
+    return false;
+  }
 }
 
 /** What starting a plan needs of the timeline page. */
@@ -88,6 +102,8 @@ export interface PlanLoadingHost {
   replaceUrl(path: string): void;
   /** The saved fight is on the page, not shown yet: the page learns whether the user can change it. */
   loaded(fight: M.IFight): void;
+  /** The server has no plan with the id of the link: the page stays empty. */
+  notFound(): void;
   /** Draws the plan, its window ending at `end`. */
   showPlan(end: Date | null): void;
   /** Draws the plan as it is, as after a load that failed. */
@@ -157,6 +173,10 @@ export class PlanLoading {
         (fight: M.IFight) => {
           if (!fight) {
             ref.close();
+            // a "dummy…" address asks for no plan in particular
+            if (id) {
+              host.notFound();
+            }
             return;
           }
           host.presenter.setSettings(host.settingsService.load());
@@ -178,12 +198,13 @@ export class PlanLoading {
 
           // Follow the fight before its commands are read: what others do from here on
           // is pushed and kept until the fight is loaded, nothing falls in between.
-          const session = host.planSync.follow();
+          // Nobody changes a published copy: there is nothing to follow.
+          const session = fight.published ? null : host.planSync.follow();
           const { seq, stored } = storedCommands(host.fightService, host.fightId(), fight, loadedData);
 
           stored.subscribe({
             next: (page) => {
-              const loaded = host.sync.startLoaded(session, Math.max((page && page.lastId) || 0, seq || 0), () => {
+              const load = () => {
                 // jobs get the abilities and traits of a level when
                 // they are added: set the level of the fight first
                 host.holders.level = host.presenter.fightLevel;
@@ -191,16 +212,21 @@ export class PlanLoading {
                 host.controller().loader.loadFight(
                   fight,
                   loadedData,
-                  session.prepareReplay(
-                    (page && page.items) || [],
-                    (loadedData && loadedData.own) || undefined,
-                    (loadedData && loadedData.sessions) || undefined
-                  )
+                  session
+                    ? session.prepareReplay(
+                        (page && page.items) || [],
+                        (loadedData && loadedData.own) || undefined,
+                        (loadedData && loadedData.sessions) || undefined
+                      )
+                    : []
                 );
                 if (preset) {
                   host.controller().loader.loadPreset(preset);
                 }
-              });
+              };
+              const loaded = session
+                ? host.sync.startLoaded(session, Math.max((page && page.lastId) || 0, seq || 0), load)
+                : loadAlone(load);
               if (!loaded) {
                 // not followed: what is done on the page would change the fight of the others
                 host.notification.error("We are unable to load this fight. Dev team is already informed about this case");

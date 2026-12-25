@@ -373,6 +373,14 @@ describe("Copy link", () => {
     expect(notification.info).toHaveBeenCalledWith("fightline.copyLink.doneEditorsOnly", expect.any(Number));
   });
 
+  it("says that the link of a published copy opens the copy", async () => {
+    const clipboard = { writeText: jest.fn(() => Promise.resolve()) };
+
+    await copyPlanLink("https://ftl.example/3f2a", clipboard, notification, translate, true, true);
+
+    expect(notification.info).toHaveBeenCalledWith("fightline.copyLink.donePublished", expect.any(Number));
+  });
+
   it("says to copy the link from the address bar when the browser does not allow it", async () => {
     const clipboard = { writeText: jest.fn(() => Promise.reject(new Error("denied"))) };
 

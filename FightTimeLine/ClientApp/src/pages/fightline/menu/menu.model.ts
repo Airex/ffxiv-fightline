@@ -5,7 +5,7 @@ export type TableTemplate =
   | "defence" | "descriptive" | "mitigations" | "mitWithAbilities" | "damageTaken" | "cooldownUse" | "cheatSheet";
 
 export type MenuCommandId =
-  | "new" | "load" | "save" | "versions" | "copyLink" | "share" | "export" | "bossTemplates" | "attackCatalogs" | "clearUses"
+  | "new" | "load" | "save" | "versions" | "copyLink" | "share" | "publish" | "gallery" | "export" | "bossTemplates" | "attackCatalogs" | "clearUses"
   | "tableView" | "openTimeline" | "image" | "fflogsImport" | "fflogsBossAttacks" | "comparePull" | "reportStats";
 
 /** What the menu asks the page to do. */
@@ -29,6 +29,8 @@ export interface MenuItem {
   disabledHintKey?: string;
   /** The line for a plan set to Only editors, when the command does something else to others then. */
   editorsOnlyHintKey?: string;
+  /** The line on a published copy, when the command does something else there. */
+  publishedHintKey?: string;
   /** Set by `menuGroups` for a command that cannot be used now. */
   disabled?: boolean;
   choices?: readonly TableChoice[];
@@ -77,12 +79,23 @@ const PLAN_COMMANDS: readonly MenuItem[] = [
     labelKey: marker("fightline.toolbar.menu.copyLink"),
     hintKey: marker("fightline.toolbar.menu.hint.copyLink"),
     editorsOnlyHintKey: marker("fightline.toolbar.menu.hint.copyLinkEditorsOnly"),
+    publishedHintKey: marker("fightline.toolbar.menu.hint.copyLinkPublished"),
     disabledHintKey: marker("fightline.toolbar.menu.hint.copyLinkUnsaved")
   },
   {
     id: "share", icon: "team",
     labelKey: marker("fightline.toolbar.menu.share"),
     hintKey: marker("fightline.toolbar.menu.hint.share")
+  },
+  {
+    id: "publish", icon: "global",
+    labelKey: marker("fightline.toolbar.menu.publish"),
+    hintKey: marker("fightline.toolbar.menu.hint.publish")
+  },
+  {
+    id: "gallery", icon: "appstore",
+    labelKey: marker("fightline.toolbar.menu.gallery"),
+    hintKey: marker("fightline.toolbar.menu.hint.gallery")
   },
   {
     id: "export", icon: "download",
@@ -241,12 +254,18 @@ export interface MenuOptions {
   disabled?: readonly MenuCommandId[];
   /** The plan is set to Only editors: Copy link says that its link opens the plan view-only. */
   editorsOnly?: boolean;
+  /** The page shows a published copy, which has no editors, no versions and nothing to publish. */
+  published?: boolean;
 }
+
+/** What a published copy does not have: it is not a plan of its owner's, only a copy of one. */
+const NOT_ON_PUBLISHED: readonly MenuItem["id"][] = ["versions", "share", "publish", "gallery"];
 
 /**
  * The menu for the plan as it is: without the FFLogs commands for a game that has no reports,
  * with the lines that say to sign in for someone who is not, the commands that cannot be used
- * now greyed out, and on a table without the table it is on among those to switch to.
+ * now greyed out, and on a table without the table it is on among those to switch to. A published
+ * copy has no commands for what only a plan has.
  */
 export function menuGroups(
   options: MenuOptions,
@@ -256,12 +275,15 @@ export function menuGroups(
     .filter(g => g.id !== "fflogs" || options.showImport)
     .map(g => ({
       ...g,
-      items: g.items.map(i => {
+      items: g.items.filter(i => !options.published || !NOT_ON_PUBLISHED.includes(i.id)).map(i => {
         if (!options.signedIn && i.signedOutHintKey) {
           i = { ...i, hintKey: i.signedOutHintKey };
         }
         if (options.editorsOnly && i.editorsOnlyHintKey) {
           i = { ...i, hintKey: i.editorsOnlyHintKey };
+        }
+        if (options.published && i.publishedHintKey) {
+          i = { ...i, hintKey: i.publishedHintKey };
         }
         if (i.id !== "openTable" && options.disabled?.includes(i.id)) {
           i = { ...i, disabled: true, hintKey: i.disabledHintKey || i.hintKey };

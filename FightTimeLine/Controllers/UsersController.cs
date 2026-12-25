@@ -79,10 +79,12 @@ namespace FightTimeLine.Controllers
       /// <summary>
       /// Deletes the account signed in and what it made (GDPR Art. 17): its fights with their edit
       /// history, their named versions, their editors and their invite links, its boss templates and
-      /// catalogs of boss attacks (public ones too), its editing sessions and its place among the
+      /// catalogs of boss attacks (public ones too), its published plans with the likes and bookmarks
+      /// on them, its own likes and bookmarks, its editing sessions and its place among the
       /// editors of the fights of others. Edits it made in
       /// the fights of others stay, as they are part of those fights, without its name.
-      /// Everything goes in one save, so a failure leaves the account as it was.
+      /// Everything goes in one save, so a failure leaves the account as it was. A like of someone
+      /// else at the same moment is no failure: what is stored is read again, and deleted then.
       /// </summary>
       [Authorize]
       [HttpPost]
@@ -96,6 +98,11 @@ namespace FightTimeLine.Controllers
          if (!string.Equals(model?.Confirm, name, StringComparison.Ordinal))
             return BadRequest();
 
+         return await GalleryController.TryAsync(_dataContext, () => DeleteAccountAsync(name));
+      }
+
+      private async Task<IActionResult> DeleteAccountAsync(string name)
+      {
          var user = await _dataContext.Users.FirstOrDefaultAsync(entity => entity.Name == name);
          if (user == null)
             return Unauthorized();
@@ -120,7 +127,31 @@ namespace FightTimeLine.Controllers
          var sessions = await _dataContext.Sessions
             .Where(entity => entity.UserName == name || fightIds.Contains(entity.Fight))
             .ToListAsync();
+         // what it published, those a moderator removed too, and what it liked and bookmarked
+         var published = await _dataContext.PublishedPlans.AsNoTracking()
+            .Where(entity => entity.UserName == name)
+            .Select(entity => new { entity.Id, entity.Identifier, entity.Likes })
+            .ToListAsync();
+         var publishedIds = published.Select(entity => entity.Identifier).ToList();
+         var likes = await _dataContext.PlanLikes
+            .Where(entity => entity.UserName == name || publishedIds.Contains(entity.Plan))
+            .ToListAsync();
+         var bookmarks = await _dataContext.PlanBookmarks
+            .Where(entity => entity.UserName == name || publishedIds.Contains(entity.Plan))
+            .ToListAsync();
+         var likedIds = likes.Select(entity => entity.Plan).Except(publishedIds).ToList();
+         var liked = await _dataContext.PublishedPlans.AsNoTracking()
+            .Where(entity => likedIds.Contains(entity.Identifier))
+            .Select(entity => new { entity.Id, entity.Likes })
+            .ToListAsync();
 
+         _dataContext.PlanLikes.RemoveRange(likes);
+         _dataContext.PlanBookmarks.RemoveRange(bookmarks);
+         foreach (var plan in published)
+            _dataContext.PublishedPlans.Remove(GalleryController.Attach(_dataContext, plan.Id, plan.Likes));
+         // the plans of others it liked have one like less
+         foreach (var plan in liked)
+            GalleryController.Attach(_dataContext, plan.Id, plan.Likes).Likes--;
          _dataContext.Commands.RemoveRange(ownHistory);
          foreach (var command in editsElsewhere)
             command.UserName = null;

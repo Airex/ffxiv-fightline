@@ -8,6 +8,7 @@ using FightTimeLine.DataLayer;
 using FightTimeLine.DataModels;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
@@ -75,13 +76,13 @@ namespace FightTimeLine.Tests
                };
           }
 
-          private static UsersController SignedIn(AuthFixture fixture, string name)
+          private static UsersController SignedIn(AuthFixture fixture, string name, FightTimelineDataContext dataContext = null)
           {
                var httpContext = new DefaultHttpContext();
                if (name != null)
                     httpContext.User = new ClaimsPrincipal(new ClaimsIdentity(
                          new[] { new Claim(JwtRegisteredClaimNames.Sub, name) }, "test"));
-               return new UsersController(fixture.NewContext(), fixture.Passwords, NullLogger<UsersController>.Instance)
+               return new UsersController(dataContext ?? fixture.NewContext(), fixture.Passwords, NullLogger<UsersController>.Instance)
                {
                     ControllerContext = new ControllerContext { HttpContext = httpContext }
                };
@@ -132,6 +133,70 @@ namespace FightTimeLine.Tests
                Assert.Equal(BobPlan, editor.Fight);
                Assert.Equal("Carol", editor.UserName);
                Assert.Equal(new[] { "bob's" }, after.PlanInvites.Select(it => it.TokenHash).ToArray());
+          }
+
+          [Fact]
+          public async Task What_it_published_liked_and_bookmarked_goes_and_the_likes_of_others_are_still_counted()
+          {
+               var fixture = await TwoUsersAsync();
+               var alices = GalleryControllerTests.Published("alice's", "Alice", likes: 2);
+               var alicesRemoved = GalleryControllerTests.Published("alice's removed", "Alice", removed: true);
+               var bobs = GalleryControllerTests.Published("bob's", "Bob", likes: 2);
+               var bobsOther = GalleryControllerTests.Published("bob's other", "Bob", likes: 1);
+               PlanLikeEntity Like(PublishedPlanEntity plan, string name) =>
+                    new PlanLikeEntity { Plan = plan.Identifier, UserName = name, CreateDate = DateTimeOffset.UtcNow };
+               PlanBookmarkEntity Bookmark(PublishedPlanEntity plan, string name) =>
+                    new PlanBookmarkEntity { Plan = plan.Identifier, UserName = name, CreateDate = DateTimeOffset.UtcNow, SeenDate = DateTimeOffset.UtcNow };
+               using (var context = fixture.NewContext())
+               {
+                    context.PublishedPlans.AddRange(alices, alicesRemoved, bobs, bobsOther);
+                    context.PlanLikes.AddRange(Like(alices, "Bob"), Like(alices, "Carol"), Like(bobs, "Alice"),
+                         Like(bobs, "Carol"), Like(bobsOther, "Carol"));
+                    context.PlanBookmarks.AddRange(Bookmark(alices, "Alice"), Bookmark(alices, "Bob"),
+                         Bookmark(alicesRemoved, "Carol"), Bookmark(bobs, "Alice"), Bookmark(bobs, "Carol"));
+                    await context.SaveChangesAsync();
+               }
+
+               await SignedIn(fixture, "Alice").DeleteAccount(new DeleteAccountModel { Confirm = "Alice" });
+
+               using var after = fixture.NewContext();
+               Assert.Equal(new[] { ("bob's", 1), ("bob's other", 1) },
+                    after.PublishedPlans.OrderBy(it => it.Title).ToArray().Select(it => (it.Title, it.Likes)));
+               Assert.All(after.PublishedPlans.ToArray(), it => Assert.Equal("{\"jobs\":[]}", it.Data));
+               Assert.Equal(2, after.PlanLikes.Count());
+               Assert.All(after.PlanLikes.ToArray(), it => Assert.Equal("Carol", it.UserName));
+               var bookmark = Assert.Single(after.PlanBookmarks.ToArray());
+               Assert.Equal((bobs.Identifier, "Carol"), (bookmark.Plan, bookmark.UserName));
+          }
+
+          // Carol's like is stored between the reading and the saving of the deletion: the plan then
+          // has other likes than were read, which is what refuses the save.
+          [Fact]
+          public async Task A_like_of_someone_else_at_the_same_moment_does_not_stop_it()
+          {
+               var fixture = await TwoUsersAsync();
+               await fixture.AddUserAsync("Carol");
+               var bobs = GalleryControllerTests.Published("bob's", "Bob", likes: 1);
+               using (var context = fixture.NewContext())
+               {
+                    context.PublishedPlans.Add(bobs);
+                    context.PlanLikes.Add(new PlanLikeEntity { Plan = bobs.Identifier, UserName = "Alice", CreateDate = DateTimeOffset.UtcNow });
+                    await context.SaveChangesAsync();
+               }
+               using var racing = new FightTimelineDataContext(new DbContextOptionsBuilder<FightTimelineDataContext>(fixture.Options)
+                    .AddInterceptors(new BeforeFirstSave(async () => Assert.IsType<JsonResult>(
+                         await GalleryControllerTests.Controller(fixture.NewContext(), "Carol")
+                              .Like(bobs.Identifier.ToString("N"), new GalleryMarkRequest { On = true }, default))))
+                    .Options);
+
+               var result = await SignedIn(fixture, "Alice", racing).DeleteAccount(new DeleteAccountModel { Confirm = "Alice" });
+
+               var removed = Assert.IsType<DeleteAccountResult>(Assert.IsType<JsonResult>(result).Value);
+               Assert.Equal((1, 1, 2), (removed.Fights, removed.Bosses, removed.Catalogs));
+               using var after = fixture.NewContext();
+               Assert.Equal(new[] { "Bob", "Carol" }, after.Users.Select(it => it.Name).OrderBy(it => it).ToArray());
+               Assert.Equal(1, after.PublishedPlans.Single().Likes);
+               Assert.Equal("Carol", after.PlanLikes.Single().UserName);
           }
 
           [Fact]

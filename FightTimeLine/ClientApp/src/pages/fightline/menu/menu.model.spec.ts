@@ -5,7 +5,7 @@ const ids = (groups: { items: readonly { id: string }[] }[]) => groups.flatMap(g
 describe("the menu of a plan", () => {
   it("has every command once", () => {
     expect(ids(menuGroups({ showImport: true, signedIn: true }))).toEqual([
-      "new", "load", "save", "versions", "copyLink", "share", "export", "bossTemplates", "attackCatalogs", "clearUses",
+      "new", "load", "save", "versions", "copyLink", "share", "publish", "gallery", "export", "bossTemplates", "attackCatalogs", "clearUses",
       "tableView", "openTable",
       "fflogsImport", "fflogsBossAttacks", "comparePull", "reportStats",
     ]);
@@ -60,7 +60,7 @@ describe("the menu of a table", () => {
 
   it("has the commands of the timeline, with Open on timeline, the tables to switch to and Image", () => {
     expect(ids(table())).toEqual([
-      "new", "load", "save", "versions", "copyLink", "share", "export", "bossTemplates", "attackCatalogs", "clearUses",
+      "new", "load", "save", "versions", "copyLink", "share", "publish", "gallery", "export", "bossTemplates", "attackCatalogs", "clearUses",
       "openTimeline", "openTable", "image",
       "fflogsImport", "fflogsBossAttacks",
     ]);
@@ -211,5 +211,30 @@ describe("the commands greyed out", () => {
       .flatMap(g => g.items).find(i => i.id === "copyLink")!;
     expect(copyLink.disabled).toBe(true);
     expect(copyLink.hintKey).toBe("fightline.toolbar.menu.hint.copyLinkUnsaved");
+  });
+});
+
+describe("the menu of a published copy", () => {
+  it.each(["defence", undefined] as const)("leaves out what only a plan has, and keeps the rest (table: %s)", (table) => {
+    const plan = ids(menuGroups({ showImport: true, signedIn: true, table }));
+    const published = ids(menuGroups({ showImport: true, signedIn: true, table, published: true, editorsOnly: true }));
+
+    expect(plan.filter(id => !published.includes(id))).toEqual(["versions", "share", "publish", "gallery"]);
+    expect(published).toEqual(plan.filter(id => published.includes(id)));
+  });
+
+  it("says that everyone can open its link", () => {
+    const copyLink = menuGroups({ showImport: true, signedIn: true, published: true, editorsOnly: true })
+      .flatMap(g => g.items).find(i => i.id === "copyLink")!;
+
+    expect(copyLink.hintKey).toBe("fightline.toolbar.menu.hint.copyLinkPublished");
+  });
+
+  it("offers Publish and Published plans after Share, also to someone who is not signed in", () => {
+    for (const signedIn of [true, false]) {
+      const items = menuGroups({ showImport: true, signedIn, disabled: unavailableCommands({ linkReady: false, viewOnly: true }) })[0].items;
+      const share = items.findIndex(i => i.id === "share");
+      expect(items.slice(share, share + 3).map(i => [i.id, !!i.disabled])).toEqual([["share", false], ["publish", false], ["gallery", false]]);
+    }
   });
 });

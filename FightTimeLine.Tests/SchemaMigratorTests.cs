@@ -73,7 +73,7 @@ namespace FightTimeLine.Tests
                var known = new[]
                {
                     "20261212085748_Initial", "20261212090209_AttackCatalogs", "20261212120044_AttackCatalogSequences",
-                    "20261220002607_PlanVersions", "20261225081559_PlanEditors"
+                    "20261220002607_PlanVersions", "20261225081559_PlanEditors", "20261225151542_PublishedPlans"
                };
 
                Assert.Equal(known, context.Database.GetMigrations().Take(known.Length).ToArray());
@@ -310,6 +310,92 @@ namespace FightTimeLine.Tests
                Assert.True(await rules.CanEditAsync(plan, "Bob", default));
                Assert.False(await rules.CanEditAsync(plan, "Carol", default));
                Assert.False(await rules.CanEditAsync(plan, null, default));
+          }
+
+          // What the in-memory tests cannot show of the published plans: the SQL of every step, the
+          // unique indexes, a change refused because the likes were counted anew, and the escape
+          // character of LIKE.
+          [MySqlFact]
+          public async Task A_plan_is_published_liked_and_listed_on_the_database_the_migrations_made()
+          {
+               using var database = new Database();
+               using (var context = database.NewContext())
+                    SchemaMigrator.Migrate(context, Logger);
+               var fight = Guid.NewGuid();
+               using (var context = database.NewContext())
+               {
+                    context.Users.AddRange(new UserEntity { Name = "Alice" }, new UserEntity { Name = "Bob" },
+                         new UserEntity { Name = "Carol" }, new UserEntity { Name = "Admin", IsAdmin = true });
+                    context.Fights.Add(new FightEntity
+                    {
+                         Identifier = fight, Name = "plan", UserName = "Alice", Data = "{}", Game = "ffxiv", IsDraft = false
+                    });
+                    context.PublishedPlans.Add(GalleryControllerTests.Published("100 percent", "Bob", ",Tank,", fightName: "Old name"));
+                    await context.SaveChangesAsync();
+               }
+               static T Value<T>(IActionResult result) => Assert.IsType<T>(Assert.IsType<JsonResult>(result).Value);
+               PublishRequest Request(string title) => new PublishRequest
+               {
+                    Fight = fight.ToString("N"), Title = title, Reference = 101, FightName = "Boss", Jobs = new[] { "WAR", "Pure healer" },
+                    Level = 100, Attacks = 40, Length = 600, Data = "{\"importedFrom\":\"x\",\"level\":100}"
+               };
+               var on = new GalleryMarkRequest { On = true };
+               // every request has a context of its own, as in the site
+               GalleryController As(string name, Func<Task> beforeFirstSave = null) => GalleryControllerTests.Controller(
+                    beforeFirstSave == null ? database.NewContext() : database.NewContext(beforeFirstSave), name);
+
+               // the same plan published twice at the same moment is one copy
+               var plan = Value<PublishedPlan>(await As("Alice", async () => await As("Alice").Publish(Request("first"), default))
+                    .Publish(Request("100% wow! yes"), default));
+               Assert.Equal("100% wow! yes", plan.Title);
+               using var reader = database.NewContext();
+               Assert.Equal(1, reader.PublishedPlans.Count(it => it.Source == fight));
+
+               // Bob's like sent twice at the same moment counts once, and none of two at once is lost
+               Assert.Equal(1, Value<GalleryLikes>(await As("Bob", async () => await As("Bob").Like(plan.Id, on, default))
+                    .Like(plan.Id, on, default)).Likes);
+               Assert.Equal(3, Value<GalleryLikes>(await As("Carol", async () => await As("Admin").Like(plan.Id, on, default))
+                    .Like(plan.Id, on, default)).Likes);
+               Assert.Equal(3, reader.PlanLikes.Count());
+
+               // the same bookmark twice at the same moment
+               Assert.True(Value<GalleryBookmark>(await As("Bob", async () => await As("Bob").Bookmark(plan.Id, on, default))
+                    .Bookmark(plan.Id, on, default)).Bookmarked);
+               Assert.Equal(1, reader.PlanBookmarks.Count());
+
+               async Task<string[]> Titles(string list = "all", string with = null, string without = null, string q = null, string sort = null) =>
+                    Value<GalleryPage>(await As("Bob")
+                         .List("ffxiv", list, 101, with, without, q, sort, 0, default)).Items.Select(it => it.Title).ToArray();
+               Assert.Equal(new[] { "100% wow! yes", "100 percent" }, await Titles());
+               Assert.Equal(new[] { "100% wow! yes", "100 percent" }, await Titles(sort: "new"));
+               Assert.Equal(new[] { "100% wow! yes" }, await Titles("bookmarked"));
+               Assert.Equal(new[] { "100 percent" }, await Titles("mine"));
+               Assert.Equal(new[] { "100% wow! yes" }, await Titles(with: "Pure healer,WAR"));
+               Assert.Equal(new[] { "100 percent" }, await Titles(without: "WAR"));
+               Assert.Equal(new[] { "100% wow! yes" }, await Titles(q: "0%"));
+               Assert.Equal(new[] { "100% wow! yes" }, await Titles(q: "wow! y"));
+               Assert.Empty(await Titles(q: "wow!y"));
+               Assert.Empty(await Titles(q: "\\"));
+               var boss = Assert.Single(Value<GalleryFight[]>(await As(null).Fights("ffxiv", default)));
+               Assert.Equal((101L, "Boss", 2), (boss.Reference, boss.Name, boss.Count));
+               var opened = await GalleryController.OpenAsync(reader, Guid.Parse(plan.Id), "Bob", default);
+               Assert.Equal("{\"level\":100}", opened.Data);
+               Assert.True(opened.Published.Liked && opened.Published.Bookmarked);
+               Assert.False(await new PlanAccess(reader).CanEditAsync(Guid.Parse(plan.Id), "Alice", default));
+
+               // a moderator removes it, and Carol, who liked it, deletes her account
+               Assert.IsType<NoContentResult>(await As("Admin")
+                    .Unpublish(plan.Id, new GalleryReasonRequest { Reason = "reason" }, default));
+               using var users = database.NewContext();
+               await new UsersController(users, new UserPasswords(), NullLogger<UsersController>.Instance)
+               {
+                    ControllerContext = GalleryControllerTests.Controller(users, "Carol").ControllerContext
+               }.DeleteAccount(new DeleteAccountModel { Confirm = "Carol" });
+               var mine = Value<PublishedPlan>(await As("Alice").Source(fight.ToString("N"), default));
+               Assert.Equal(("reason", 2), (mine.Removed.Reason, mine.Likes));
+
+               Assert.IsType<NoContentResult>(await As("Alice").Unpublish(plan.Id, null, default));
+               Assert.Equal((1, 0, 0), (reader.PublishedPlans.Count(), reader.PlanLikes.Count(), reader.PlanBookmarks.Count()));
           }
 
           [MySqlFact]

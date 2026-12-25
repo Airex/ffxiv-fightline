@@ -53,6 +53,29 @@ Es gibt zwei Wege, jemanden zum Bearbeiter zu machen. Dafür ist ein Konto nöti
 
 **Ein Bearbeiter** ändert den Plan wie sein Besitzer. Der Plan steht mit dem Namen des Besitzers unter seinen gespeicherten Plänen, auf der Startseite und in **Plan öffnen**. Nur der Besitzer speichert ihn unter seinem Namen und behält Versionen: Bei einem Bearbeiter erstellt **Speichern** eine Kopie. Um kein Bearbeiter mehr zu sein, klicke auf **Verlassen** in **Menü → Teilen** oder neben dem Plan in **Plan öffnen**.
 
+## Veröffentlichte Pläne
+
+**Menü → Veröffentlichen** stellt eine Kopie eines gespeicherten Plans auf die Seite **Veröffentlichte Pläne**, wo alle sie öffnen können und niemand sie ändern kann. Nur der Besitzer des Plans kann ihn veröffentlichen und muss dafür angemeldet sein.
+
+- Veröffentlicht wird eine **Kopie** mit eigenem Link, nicht dein Plan. Der Link deines Plans wird nicht gezeigt, und was du später in deinem Plan änderst, erscheint erst in der Kopie, wenn du sie aktualisierst.
+- Gib ihr einen Titel, wähle den Kampf, für den sie ist, und füge auf Wunsch eine Beschreibung hinzu. Die Kopie wird mit deinem Kontonamen gezeigt.
+- **Die Namen der Spieler, der Link zum FFLogs-Bericht und die Links zu Ausrüstungssets fehlen** in der Kopie. Notizen und Beschreibungen, die du geschrieben hast, bleiben: Prüfe, dass nichts darin steht, was du nicht zeigen willst.
+- Bei einem Plan mit Daten aus einem Bericht, der auf FFLogs nicht öffentlich ist, wird jedes Mal zuerst gefragt.
+- **Zum Aktualisieren** öffne deinen Plan, wähle **Menü → Veröffentlichen** und klicke auf **Veröffentlichte Kopie aktualisieren**. Der Dialog sagt, wenn sich der Plan seitdem geändert hat. Die Kopie behält ihren Link, ihre Likes und Lesezeichen.
+- **Um sie zurückzunehmen**, klicke dort auf **Veröffentlichung aufheben**, oder im Menü der Karte des Plans unter **Meine**. Die Kopie wird mit ihren Likes und Lesezeichen gelöscht, und ihr Link funktioniert nicht mehr. Dein Plan bleibt. Der Link eines Plans, der gelöscht oder dessen Veröffentlichung aufgehoben wurde, öffnet eine leere Seite, die das sagt.
+
+Ein Konto kann bis zu 50 veröffentlichte Pläne haben.
+
+**Die Seite** öffnest du mit **Menü → Veröffentlichte Pläne** und von der Startseite aus (Taste `P`). Sie listet **Alle** Pläne, die **Mit Lesezeichen** und **Meine**. Filtere sie nach Kampf, nach Titel oder Besitzer und nach Jobs: Klicke einmal auf einen Job für Pläne mit ihm, noch einmal für Pläne ohne ihn, ein drittes Mal für beides. Die Filter stehen in der Adresse der Seite, du kannst also den Link einer gefilterten Liste verschicken.
+
+**In einem veröffentlichten Plan** sagt eine Leiste unter der oberen Leiste, wem er gehört. Alle können den Plan nur ansehen.
+
+- Sag mit **Gefällt mir**, dass er gut ist, oder wähle **Lesezeichen setzen**, um ihn wiederzufinden. Bei einem Plan mit Lesezeichen steht, wenn er aktualisiert wurde, seit du ihn zuletzt geöffnet hast. Beides braucht ein Konto.
+- **Kopie speichern** macht daraus einen eigenen Plan, den du ändern kannst.
+- **Diesen Plan melden** sagt den Moderatoren, was damit nicht stimmt. Dafür brauchst du kein Konto.
+
+Ein Moderator kann einen veröffentlichten Plan entfernen. Der Besitzer sieht den Grund dann unter **Meine** und in **Menü → Veröffentlichen**; nachdem er ihn aus seiner Liste entfernt hat, kann er den Plan wieder veröffentlichen.
+
 ## Live zusammenarbeiten
 
 Wenn mehrere Personen denselben Plan geöffnet haben, sehen alle die Änderungen der anderen sofort.

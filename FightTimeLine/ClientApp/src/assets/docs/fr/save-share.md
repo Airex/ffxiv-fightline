@@ -53,6 +53,29 @@ Il y a deux façons de faire de quelqu'un un éditeur. Il lui faut un compte, et
 
 **Un éditeur** modifie le plan comme son propriétaire. Le plan est listé parmi ses plans enregistrés, sur la page d'accueil et dans **Ouvrir un plan**, avec le nom du propriétaire. Seul le propriétaire l'enregistre sous son nom et en garde des versions : pour un éditeur, **Enregistrer** crée une copie. Pour ne plus être éditeur, cliquez sur **Quitter** dans **Menu → Partager** ou à côté du plan dans **Ouvrir un plan**.
 
+## Plans publiés
+
+**Menu → Publier** met une copie d'un plan enregistré sur la page **Plans publiés**, où tout le monde peut l'ouvrir et personne ne peut la modifier. Seul le propriétaire du plan, connecté, peut le publier.
+
+- Ce qui est publié est une **copie** avec un lien à elle, pas votre plan. Le lien de votre plan n'est pas montré, et ce que vous modifiez ensuite dans votre plan n'apparaît dans la copie que quand vous la mettez à jour.
+- Donnez-lui un titre, choisissez le combat auquel elle est destinée et ajoutez une description si vous voulez. La copie est affichée avec le nom de votre compte.
+- **Les noms des joueurs, le lien du rapport FFLogs et les liens des sets d'équipement ne figurent pas** dans la copie. Les notes et les descriptions que vous avez écrites restent : vérifiez qu'elles ne contiennent rien que vous ne vouliez pas montrer.
+- Pour un plan contenant des données d'un rapport qui n'est pas public sur FFLogs, une question est posée à chaque fois.
+- **Pour la mettre à jour**, ouvrez votre plan, choisissez **Menu → Publier** et cliquez sur **Mettre à jour la copie publiée**. La fenêtre indique si le plan a changé depuis. La copie garde son lien, ses J'aime et ses marque-pages.
+- **Pour la retirer**, cliquez-y sur **Dépublier**, ou dans le menu de la carte du plan sous **Les miens**. La copie est supprimée avec ses J'aime et ses marque-pages, et son lien ne fonctionne plus. Votre plan reste. Le lien d'un plan dépublié ou supprimé ouvre une page vide qui le dit.
+
+Un compte peut avoir jusqu'à 50 plans publiés.
+
+**La page** s'ouvre avec **Menu → Plans publiés** et depuis la page d'accueil (touche `P`). Elle liste **Tous** les plans, ceux de vos **Marque-pages** et **Les miens**. Filtrez-les par combat, par titre ou propriétaire, et par jobs : cliquez une fois sur un job pour les plans qui l'ont, encore une fois pour ceux qui ne l'ont pas, une troisième fois pour les deux. Les filtres sont dans l'adresse de la page : vous pouvez donc envoyer le lien d'une liste filtrée.
+
+**Dans un plan publié**, une barre sous la barre du haut indique à qui il est. Le plan est en consultation seule pour tout le monde.
+
+- Cliquez sur **J'aime**, ou sur **Ajouter un marque-page** pour le retrouver. Un plan de vos marque-pages indique s'il a été mis à jour depuis que vous l'avez ouvert. Les deux demandent un compte.
+- **Enregistrer une copie** en fait un plan à vous, que vous pouvez modifier.
+- **Signaler ce plan** dit aux modérateurs quel est le problème. Aucun compte n'est nécessaire.
+
+Un modérateur peut retirer un plan publié. Son propriétaire voit alors la raison sous **Les miens** et dans **Menu → Publier** ; après l'avoir retiré de sa liste, il peut publier à nouveau le plan.
+
 ## Travailler ensemble en direct
 
 Quand plusieurs personnes ont le même plan ouvert, les modifications de chacun apparaissent tout de suite chez les autres.

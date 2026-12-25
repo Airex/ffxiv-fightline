@@ -1,0 +1,157 @@
+/* the tokens of the pull comparison's bar (pullBar.component.css), on a bar the width of the page */
+:host {
+  --pb-ink: #1b2233;
+  --pb-soft: #5b6578;
+  --pb-surface: #ffffff;
+  --pb-line: #e3e7ee;
+  --pb-accent: #1677d9;
+  --pb-bad: #cf1322;
+  display: block;
+  flex: none;
+}
+
+:host-context(body.dark) {
+  --pb-ink: #ececec;
+  --pb-soft: #a3a3a3;
+  --pb-surface: #1f1f1f;
+  --pb-line: #383838;
+  --pb-accent: #4a90e8;
+  --pb-bad: #ff7875;
+}
+
+.published-bar {
+  align-items: center;
+  background: var(--pb-surface);
+  border-bottom: 1px solid var(--pb-line);
+  color: var(--pb-ink);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 13px;
+  gap: 4px 16px;
+  min-height: 38px;
+  padding: 4px 14px;
+}
+
+.what {
+  align-items: center;
+  display: flex;
+  flex: 0 1 auto;
+  gap: 4px 10px;
+  min-width: 0;
+}
+
+.tag {
+  background: color-mix(in srgb, var(--pb-accent) 12%, transparent);
+  border-radius: 10px;
+  color: var(--pb-accent);
+  flex: none;
+  font-size: 12px;
+  line-height: 20px;
+  padding: 0 8px;
+  white-space: nowrap;
+}
+
+.tag > .anticon {
+  margin-right: 5px;
+}
+
+.title,
+.fight {
+  max-width: 360px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.by {
+  flex: none;
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.by,
+.fight,
+.say {
+  color: var(--pb-soft);
+}
+
+.say {
+  overflow-wrap: anywhere;
+}
+
+.say.removed {
+  color: var(--pb-bad);
+}
+
+.acts {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.act,
+.count {
+  align-items: center;
+  display: inline-flex;
+  gap: 5px;
+}
+
+.count {
+  color: var(--pb-soft);
+  padding: 0 6px;
+}
+
+.act {
+  background: none;
+  border: 1px solid var(--pb-line);
+  border-radius: 6px;
+  color: var(--pb-ink);
+  cursor: pointer;
+  font: inherit;
+  padding: 2px 9px;
+}
+
+.act b,
+.count {
+  font-variant-numeric: tabular-nums;
+}
+
+.act.on {
+  border-color: color-mix(in srgb, var(--pb-accent) 50%, transparent);
+  color: var(--pb-accent);
+}
+
+.act:hover:not(:disabled) {
+  border-color: var(--pb-accent);
+  color: var(--pb-accent);
+}
+
+.act.unpublish,
+.act.unpublish:hover {
+  color: var(--pb-bad);
+}
+
+.act:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.act:focus-visible {
+  outline: 2px solid var(--pb-accent);
+  outline-offset: 1px;
+}
+
+@media (max-width: 700px) {
+  .what {
+    flex-wrap: wrap;
+  }
+
+  .acts {
+    margin-left: 0;
+  }
+}

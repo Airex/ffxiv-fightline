@@ -53,6 +53,29 @@ There are two ways to make someone an editor. They need an account, and a plan h
 
 **An editor** changes the plan like its owner. The plan is listed among their saved plans, on the home page and in **Open a plan**, with the owner's name. Only the owner saves it under its name and keeps versions: for an editor, **Save** makes a copy. To stop being an editor, click **Leave** in **Menu → Share** or beside the plan in **Open a plan**.
 
+## Published plans
+
+**Menu → Publish** puts a copy of a saved plan on the page **Published plans**, where everyone can open it and nobody can change it. Only the plan's owner, signed in, can publish it.
+
+- What is published is a **copy** with a link of its own, not your plan. The link of your plan is not shown, and what you change in your plan later does not show in the copy until you update it.
+- Give it a title, choose the fight it is for, and add a description if you like. The copy is shown with your account name.
+- **Players' names, the link of the FFLogs report and links to gear sets are left out** of the copy. Notes and descriptions you typed stay: check that there is nothing in them you do not want to show.
+- A plan with something imported from a report that is not public on FFLogs asks first, each time.
+- **To update it**, open your plan, choose **Menu → Publish** and click **Update the published copy**. The dialog says when the plan has changed since. The copy keeps its link, likes and bookmarks.
+- **To unpublish it**, click **Unpublish** there, or in the menu of the plan's card under **Mine**. The copy is deleted with its likes and bookmarks, and its link stops working. Your plan stays. The link of a plan that was unpublished or deleted opens an empty page that says so.
+
+An account can have up to 50 published plans.
+
+**The page** opens from **Menu → Published plans** and from the home page (key `P`). It lists **All** plans, those you **Bookmarked** and **Mine**. Filter them by fight, by title or owner, and by jobs: click a job once for plans with it, again for plans without it, a third time for either. The filters are in the page's address, so you can send the link of a filtered list.
+
+**In a published plan**, a bar under the top bar says whose it is. The plan is view-only for everyone.
+
+- **Like** it, or **Bookmark** it to find it again. A bookmarked plan says when it was updated since you last opened it. Both need an account.
+- **Save a copy** makes a plan of your own from it, which you can change.
+- **Report this plan** tells the moderators what is wrong with it. You need no account for that.
+
+A moderator can remove a published plan. Its owner then sees the reason under **Mine** and in **Menu → Publish**; after removing it from their list, they can publish the plan again.
+
 ## Working together live
 
 When several people have the same plan open, everyone's changes show up for the others straight away.

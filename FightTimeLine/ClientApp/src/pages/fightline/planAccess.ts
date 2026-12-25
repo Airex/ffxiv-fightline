@@ -47,6 +47,8 @@ export class PlanAccess {
   private known = false;
   /** Something changed while the plan was loading: its access is read once it is there. */
   private stale = false;
+  /** There is no plan at the page's link: the empty page is view-only, as nothing done on it is kept. */
+  private missing = false;
   /** Every question to the server gets a number: only the answer to the last one counts. */
   private asked = 0;
   /** How many times it was said that the plan can be changed now. */
@@ -70,9 +72,20 @@ export class PlanAccess {
     return !!this.access?.saved && this.access.editorsOnly;
   }
 
+  /** The page shows a published copy, not a plan: nobody changes it, and nobody is let to. */
+  get published(): boolean {
+    return !!this.host.controller()?.data.fight?.published;
+  }
+
   /** What the View only tag of the top bar says: who can change the plan, and what someone else can do. */
   get hint(): string {
     const { translate } = this.host;
+    if (this.missing) {
+      return translate.instant(marker("fightline.notFound"));
+    }
+    if (this.published) {
+      return translate.instant(marker("fightline.viewOnly.publishedHint"));
+    }
     const hint = translate.instant(marker("fightline.viewOnly.hint"), { owner: this.access?.owner || "" });
     return this.host.username() ? hint : hint + " " + translate.instant(marker("fightline.viewOnly.signIn"));
   }
@@ -124,8 +137,15 @@ export class PlanAccess {
     }
   }
 
+  /** The server has no plan with the id of the page's link. */
+  notFound(): void {
+    this.missing = true;
+    this.apply({ editorsOnly: false, owner: null, role: "none", canEdit: false, saved: true });
+  }
+
   /** The user saved the plan as this fight: it is theirs, whatever the plan was they saved it from. */
   saved(fight: IFight): void {
+    this.missing = false;
     this.apply(accessOfFight(fight));
     this.known = true;
     this.read();
@@ -140,6 +160,10 @@ export class PlanAccess {
     if (!host.controller()?.data.fight?.id) {
       // a plan still loading; a new one is read when it is saved
       this.stale = true;
+      return;
+    }
+    if (this.published) {
+      // it is view-only for everyone, its owner too, whoever signs in
       return;
     }
     this.stale = false;

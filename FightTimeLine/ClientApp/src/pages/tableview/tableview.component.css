@@ -175,6 +175,11 @@ mat-footer-row, mat-row {
   height: calc(100% - (55px) - 36px) !important;
 }
 
+/* the bar of a published copy is as high as it is on this window */
+.content.tv-with-published {
+  height: calc(100% - (55px) - var(--tv-published, 38px)) !important;
+}
+
 /* a cell edited in place: a double click opens its text box */
 .tv-editable {
   cursor: text;

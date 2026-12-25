@@ -1,0 +1,127 @@
+<div class="publish">
+  <header class="hero">
+    <span class="hero-icon"><i nz-icon nzType="global" aria-hidden="true"></i></span>
+    <div class="hero-text">
+      <h3 class="hero-title">{{ "dialog.publish.title" | translate }}</h3>
+      <p class="hero-sub">{{ data.planName }}</p>
+    </div>
+  </header>
+
+  @if (lineKey; as key) {
+    <p class="who-line">{{ key | translate }}</p>
+  } @else if (state === "loading") {
+    <p class="empty">{{ "system.loading" | translate }}</p>
+  } @else if (state === "loadFailed") {
+    <p class="empty">
+      {{ "dialog.publish.loadFailed" | translate }}
+      <button nz-button nzType="link" type="button" (click)="load()">{{ "dialog.publish.retry" | translate }}</button>
+    </p>
+  } @else if (state === "removed") {
+    <p class="who-line">
+      {{ "dialog.publish.removed" | translate: { date: date(published.removed.date), reason: published.removed.reason } }}
+    </p>
+    <p class="note">{{ "dialog.publish.removedHint" | translate }}</p>
+  } @else {
+    @if (published; as p) {
+      <section class="field">
+        <p class="note strong">
+          {{ "dialog.publish.state" | translate: { published: date(p.published), updated: date(p.modified), likes: p.likes } }}
+        </p>
+        <label class="label" for="publish-link">{{ "dialog.publish.link" | translate }}</label>
+        <div class="line-up">
+          <input nz-input id="publish-link" readonly [value]="link" #linkInput (focus)="linkInput.select()" />
+          <button nz-button type="button" class="copy-link" (click)="copyLink()">
+            <i nz-icon nzType="link" aria-hidden="true"></i>
+            <span>{{ "dialog.publish.copyLink" | translate }}</span>
+          </button>
+          <a nz-button class="open-copy" [href]="link" target="_blank" rel="noopener">{{ "dialog.publish.open" | translate }}</a>
+        </div>
+        <p class="note" role="status">
+          @if (linkCopied) {
+            {{ "dialog.publish.linkCopied" | translate }}
+          } @else if (linkCopied === false) {
+            {{ "dialog.publish.linkCopyFailed" | translate }}
+          }
+        </p>
+        @if (changed) {
+          <p class="changed"><i nz-icon nzType="info-circle" aria-hidden="true"></i>{{ "dialog.publish.changed" | translate }}</p>
+        }
+      </section>
+    }
+
+    <div class="field">
+      <label class="label" for="publish-title">{{ "dialog.publish.name" | translate }}</label>
+      <input nz-input id="publish-title" autocomplete="off" [maxlength]="limits.title" [disabled]="!!busy"
+        [(ngModel)]="form.title" (ngModelChange)="touched()" [nzStatus]="submitted && problem === 'title' ? 'error' : ''"
+        [attr.aria-invalid]="submitted && problem === 'title'" aria-describedby="publish-title-note" />
+      @if (submitted && problem === "title") {
+        <p class="note error" id="publish-title-note" role="alert">{{ "dialog.publish.error.title" | translate: { max: limits.title } }}</p>
+      }
+    </div>
+
+    <div class="field">
+      <span class="label" id="publish-fight-label">{{ "dialog.publish.fight" | translate }}</span>
+      <nz-select class="fight" nzShowSearch [nzPlaceHolder]="'dialog.publish.fightPlaceholder' | translate" [nzLoading]="zonesLoading"
+        [ngModel]="form.reference || null" (ngModelChange)="chooseFight($event)" [nzDisabled]="!!busy" [nzFilterOption]="filterFight"
+        [nzStatus]="submitted && problem === 'fight' ? 'error' : ''" [attr.aria-label]="'dialog.publish.fight' | translate">
+        @if (form.reference && form.fightName && !fightInZones) {
+          <nz-option [nzValue]="form.reference" [nzLabel]="form.fightName"></nz-option>
+        }
+        @for (zone of zones; track zone.id) {
+          <nz-option-group [nzLabel]="zone.name">
+            @for (e of zone.encounters; track e.id) {
+              <nz-option [nzValue]="e.id" [nzLabel]="e.name"></nz-option>
+            }
+          </nz-option-group>
+        }
+      </nz-select>
+      @if (zonesFailed) {
+        <p class="note">
+          {{ "dialog.publish.zonesFailed" | translate }}
+          <button nz-button nzType="link" nzSize="small" type="button" (click)="loadZones()">{{ "dialog.publish.retry" | translate }}</button>
+        </p>
+      }
+      @if (submitted && problem === "fight") {
+        <p class="note error" role="alert">{{ "dialog.publish.error.fight" | translate }}</p>
+      }
+    </div>
+
+    <div class="field">
+      <label class="label" for="publish-description">{{ "dialog.publish.description" | translate }}</label>
+      <textarea nz-input id="publish-description" rows="3" [maxlength]="limits.description" [disabled]="!!busy"
+        [(ngModel)]="form.description" (ngModelChange)="touched()"></textarea>
+      <p class="note count">{{ form.description.length }} / {{ limits.description }}</p>
+    </div>
+
+    <p class="note">{{ "dialog.publish.note" | translate: { name: data.user } }}</p>
+
+    @if (done) {
+      <p class="done" role="status"><i nz-icon nzType="check" aria-hidden="true"></i>{{ "dialog.publish.done." + done | translate }}</p>
+    }
+  }
+
+  @if (failureKey; as key) {
+    <nz-alert nzType="error" nzShowIcon role="alert"
+      [nzMessage]="key | translate: { max: failure === 'title' ? limits.title : failure === 'description' ? limits.description : limits.plans }"></nz-alert>
+  }
+
+  <div *nzModalFooter class="footer">
+    @if (state === "removed") {
+      <button nz-button nzDanger type="button" class="apart" [disabled]="!!busy" [nzLoading]="busy === 'unpublish'" (click)="unpublish()">
+        {{ "dialog.publish.removeFromList" | translate }}
+      </button>
+    }
+    @if (state === "published") {
+      <button nz-button nzDanger type="button" class="apart" [disabled]="busy === 'publish'" [nzLoading]="busy === 'unpublish'" (click)="unpublish()">
+        {{ "dialog.publish.unpublish" | translate }}
+      </button>
+    }
+    <button nz-button type="button" [disabled]="!!busy" (click)="close()">{{ "dialog.publish.close" | translate }}</button>
+    @if (state === "new" || state === "published") {
+      <button nz-button nzType="primary" type="button" class="go" [disabled]="upToDate || busy === 'unpublish'" [nzLoading]="busy === 'publish'"
+        (click)="publish()">
+        {{ (published ? "dialog.publish.update" : "dialog.publish.publish") | translate }}
+      </button>
+    }
+  </div>
+</div>

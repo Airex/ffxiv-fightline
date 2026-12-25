@@ -15,7 +15,7 @@ partial class FightTimelineDataContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261225081559_PlanEditors";
+    public override string LastMigrationId => "20261225151542_PublishedPlans";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -205,6 +205,38 @@ partial class FightTimelineDataContextModelSnapshot : ModelSnapshot
                 b.ToTable("Fights");
             });
 
+        modelBuilder.Entity("FightTimeLine.DataLayer.PlanBookmarkEntity", b =>
+            {
+                b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                b.Property<DateTime>("CreateDate")
+                    .HasPrecision(6)
+                    .HasColumnType("datetime(6)");
+
+                b.Property<Guid>("Plan")
+                    .HasColumnType("char(36)");
+
+                b.Property<DateTime>("SeenDate")
+                    .HasPrecision(6)
+                    .HasColumnType("datetime(6)");
+
+                b.Property<string>("UserName")
+                    .IsRequired()
+                    .HasMaxLength(255)
+                    .HasColumnType("varchar(255)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("UserName");
+
+                b.HasIndex("Plan", "UserName")
+                    .IsUnique();
+
+                b.ToTable("PlanBookmarks");
+            });
+
         modelBuilder.Entity("FightTimeLine.DataLayer.PlanEditorEntity", b =>
             {
                 b.Property<int>("Id")
@@ -271,6 +303,34 @@ partial class FightTimelineDataContextModelSnapshot : ModelSnapshot
                 b.ToTable("PlanInvites");
             });
 
+        modelBuilder.Entity("FightTimeLine.DataLayer.PlanLikeEntity", b =>
+            {
+                b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                b.Property<DateTime>("CreateDate")
+                    .HasPrecision(6)
+                    .HasColumnType("datetime(6)");
+
+                b.Property<Guid>("Plan")
+                    .HasColumnType("char(36)");
+
+                b.Property<string>("UserName")
+                    .IsRequired()
+                    .HasMaxLength(255)
+                    .HasColumnType("varchar(255)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("UserName");
+
+                b.HasIndex("Plan", "UserName")
+                    .IsUnique();
+
+                b.ToTable("PlanLikes");
+            });
+
         modelBuilder.Entity("FightTimeLine.DataLayer.PlanVersionEntity", b =>
             {
                 b.Property<int>("Id")
@@ -312,6 +372,98 @@ partial class FightTimelineDataContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("PlanVersions");
+            });
+
+        modelBuilder.Entity("FightTimeLine.DataLayer.PublishedPlanEntity", b =>
+            {
+                b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                b.Property<int>("Attacks")
+                    .HasColumnType("int");
+
+                b.Property<DateTime>("CreateDate")
+                    .HasPrecision(6)
+                    .HasColumnType("datetime(6)");
+
+                b.Property<string>("Data")
+                    .IsRequired()
+                    .HasColumnType("longtext");
+
+                b.Property<string>("Description")
+                    .HasMaxLength(500)
+                    .HasColumnType("varchar(500)");
+
+                b.Property<string>("FightName")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("varchar(100)");
+
+                b.Property<string>("Game")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("varchar(32)");
+
+                b.Property<Guid>("Identifier")
+                    .HasColumnType("char(36)");
+
+                b.Property<string>("Jobs")
+                    .IsRequired()
+                    .HasMaxLength(255)
+                    .HasColumnType("varchar(255)");
+
+                b.Property<int>("Length")
+                    .HasColumnType("int");
+
+                b.Property<int>("Level")
+                    .HasColumnType("int");
+
+                b.Property<int>("Likes")
+                    .IsConcurrencyToken()
+                    .HasColumnType("int");
+
+                b.Property<DateTime>("ModifiedDate")
+                    .HasPrecision(6)
+                    .HasColumnType("datetime(6)");
+
+                b.Property<long>("Reference")
+                    .HasColumnType("bigint");
+
+                b.Property<DateTime?>("RemovedDate")
+                    .HasPrecision(6)
+                    .HasColumnType("datetime(6)");
+
+                b.Property<string>("RemovedReason")
+                    .HasMaxLength(500)
+                    .HasColumnType("varchar(500)");
+
+                b.Property<Guid>("Source")
+                    .HasColumnType("char(36)");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("varchar(100)");
+
+                b.Property<string>("UserName")
+                    .IsRequired()
+                    .HasMaxLength(255)
+                    .HasColumnType("varchar(255)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Identifier")
+                    .IsUnique();
+
+                b.HasIndex("Source")
+                    .IsUnique();
+
+                b.HasIndex("UserName");
+
+                b.HasIndex("Game", "Reference");
+
+                b.ToTable("PublishedPlans");
             });
 
         modelBuilder.Entity("FightTimeLine.DataLayer.SessionEntity", b =>

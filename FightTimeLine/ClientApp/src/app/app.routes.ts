@@ -14,8 +14,13 @@ const table = () =>
 const rotation = () =>
   Promise.all([import("../pages/rotation/rotation.component"), loadPageStyles()]).then(([m]) => m.RotationComponent);
 
+// the published plans: a list, with no plan behind it
+const gallery = () =>
+  Promise.all([import("../pages/gallery/gallery.component"), loadPageStyles()]).then(([m]) => m.GalleryComponent);
+
 export const routes: Routes = [
   { path: "rotation", loadComponent: rotation },
+  { path: "gallery", loadComponent: gallery },
   { path: "fflogs/:code/:fight", loadComponent: plan, /*canDeactivate: [CanDeactivateUnsaved]*/ },
   { path: "fflogs/:code", loadComponent: plan, /*canDeactivate: [CanDeactivateUnsaved]*/ },
   { path: "boss/:boss", loadComponent: plan, /*canDeactivate: [CanDeactivateUnsaved]*/ },

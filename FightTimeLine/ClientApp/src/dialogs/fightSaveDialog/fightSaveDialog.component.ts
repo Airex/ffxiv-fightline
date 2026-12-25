@@ -51,7 +51,7 @@ export class FightSaveDialogComponent implements AfterViewInit, OnDestroy {
     // the modal container is OnPush: the answer of the server does not redraw the dialog by itself
     private cdr: ChangeDetectorRef
   ) {
-    this.mode = saveMode(data.fight, data.user);
+    this.mode = data.published ? "other" : saveMode(data.fight, data.user);
     this.contents = contentsOfPlan(data.fight.data);
     this.name = suggestPlanName(data.fight, this.contents);
   }

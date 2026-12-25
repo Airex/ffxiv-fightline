@@ -5,6 +5,7 @@
       [signedIn]="authenticationService.authenticated"
       [disabled]="menuDisabled"
       [editorsOnly]="planAccess.editorsOnly"
+      [published]="planAccess.published"
       (command)="onMenu($event)"
     ></planMenu>
   </span>
@@ -133,6 +134,10 @@
     </span>
   </toolbar>
   <planArea #planArea [partyAtTop]="partyAtTop" [viewOnly]="planAccess.viewOnly" (action)="onAction($event)">
+    <!-- a published copy: whose it is, and what a visitor can do with it -->
+    @if (published; as plan) {
+      <publishedBar planTop [published]="plan" (saveCopy)="saveFight()"></publishedBar>
+    }
     <!-- View → Attack Chips: the plan's attacks above the boss row; a chip arms the Stamp tool -->
     @if (chipsShown) {
       <attackStrip

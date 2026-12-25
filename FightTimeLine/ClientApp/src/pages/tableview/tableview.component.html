@@ -8,6 +8,7 @@
         [table]="tableTemplate"
         [disabled]="menuDisabled"
         [editorsOnly]="planAccess.editorsOnly"
+        [published]="planAccess.published"
         (command)="onMenu($event)"
       ></planMenu>
       <!-- Menu → Image: its form opens under the menu button; a click elsewhere closes it -->
@@ -139,6 +140,10 @@
             }
           </span>
         </toolbar>
+        <!-- a published copy: whose it is, and what a visitor can do with it -->
+        @if (published; as plan) {
+          <publishedBar [published]="plan" (saveCopy)="save()"></publishedBar>
+        }
         <!-- the attack palette of the table: a click on a chip adds that attack after the selected row -->
         @if (paletteShown) {
           <attackStrip
@@ -153,7 +158,8 @@
             (sequenceKeep)="fightLineController.attacks.keepSequence($event.sequence)"
           ></attackStrip>
         }
-        <div class="content noselect" [class.tv-with-palette]="paletteShown" (click)="select(null, $event)">
+        <div class="content noselect" [class.tv-with-palette]="paletteShown" [class.tv-with-published]="!!published"
+          [style.--tv-published]="publishedBarHeight + 'px'" (click)="select(null, $event)">
           <!-- the legend and the table: what a picture of the table shows -->
           <div #capture class="tv-capture" [class.tv-capturing]="!!captureRows">
           @if (captureRows && image.title.trim()) {

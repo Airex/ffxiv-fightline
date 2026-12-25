@@ -125,6 +125,9 @@ namespace FightTimeLine.DataModels
           public bool? CanEdit { get; set; }
           [JsonProperty("role", NullValueHandling = NullValueHandling.Ignore)]
           public string Role { get; set; }
+          // for an opened published plan: what the gallery tells about it; a plan has none
+          [JsonProperty("published", NullValueHandling = NullValueHandling.Ignore)]
+          public PublishedPlan Published { get; set; }
      }
 
      /// <summary>Who may change a plan, and what the caller is to it.</summary>

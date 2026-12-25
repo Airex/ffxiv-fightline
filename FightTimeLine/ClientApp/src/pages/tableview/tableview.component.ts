@@ -121,6 +121,9 @@ import {
 import { changeJob } from "../fightline/planChangeJob";
 import { bindSelectionEvents } from "../fightline/planEvents";
 import { PlanAccess } from "../fightline/planAccess";
+import { openGallery, openPublish } from "../fightline/planPublish";
+import { PublishedBarComponent } from "../fightline/publishedBar/publishedBar.component";
+import { PublishedPlan } from "../../core/Gallery";
 import { PlanSync } from "../fightline/planSync";
 import { savedFightData, storedCommands } from "../fightline/planLoading";
 import { unreadJobNames } from "../../core/Plan/UnreadJobs";
@@ -214,7 +217,7 @@ type Editing = {
     templateUrl: "./tableview.component.html",
     styleUrls: ["./tableview.component.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [ToolbarComponent, MenuComponent, TableViewOptionsComponent, AddJobComponent, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, NzIconDirective, NzSpaceCompactComponent, PingComponent, NgStyle, NgClass, NzTableComponent, NzTheadComponent, NzTrDirective, NzTableCellDirective, NzThMeasureDirective, NzCellAlignDirective, NzThAddOnComponent, NzCellFixedDirective, NzTbodyComponent, CdkDropListGroup, CdkDropList, NzInputDirective, FormsModule, CellComponent, NzDropdownMenuComponent, NzMenuDirective, NzMenuGroupComponent, NzMenuItemComponent, NzSubMenuComponent, NzMenuDividerDirective, NzPopoverDirective, NzCheckboxComponent, SidepanelComponent, AttackStripComponent, ViewOnlyTagComponent, NgProgressRef, NgProgressbar, TranslatePipe]
+    imports: [ToolbarComponent, MenuComponent, TableViewOptionsComponent, AddJobComponent, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, ɵNzTransitionPatchDirective, NzIconDirective, NzSpaceCompactComponent, PingComponent, NgStyle, NgClass, NzTableComponent, NzTheadComponent, NzTrDirective, NzTableCellDirective, NzThMeasureDirective, NzCellAlignDirective, NzThAddOnComponent, NzCellFixedDirective, NzTbodyComponent, CdkDropListGroup, CdkDropList, NzInputDirective, FormsModule, CellComponent, NzDropdownMenuComponent, NzMenuDirective, NzMenuGroupComponent, NzMenuItemComponent, NzSubMenuComponent, NzMenuDividerDirective, NzPopoverDirective, NzCheckboxComponent, SidepanelComponent, AttackStripComponent, ViewOnlyTagComponent, PublishedBarComponent, NgProgressRef, NgProgressbar, TranslatePipe]
 })
 export class TableViewComponent implements OnInit, OnDestroy {
   fightId: string;
@@ -233,6 +236,19 @@ export class TableViewComponent implements OnInit, OnDestroy {
   @ViewChildren(PingComponent) pings: QueryList<PingComponent>;
   /** what the picture of the table is made of: the legend and the table */
   @ViewChild("capture") capture: ElementRef<HTMLElement>;
+
+  /** How high the bar of a published copy is, which the table leaves room for; 0 without one. */
+  publishedBarHeight = 0;
+
+  @ViewChild(PublishedBarComponent, { read: ElementRef }) set publishedBar(ref: ElementRef<HTMLElement> | undefined) {
+    if (ref?.nativeElement !== this.publishedBarElement) {
+      this.publishedBarElement = ref?.nativeElement;
+      // once it is drawn: on a narrow window its buttons go under the name
+      setTimeout(() => this.resizeHandler());
+    }
+  }
+
+  private publishedBarElement?: HTMLElement;
 
   /** focuses the text box of the cell being edited once it is drawn */
   @ViewChild("editInput") set editInput(ref: ElementRef<HTMLInputElement>) {
@@ -857,6 +873,10 @@ export class TableViewComponent implements OnInit, OnDestroy {
       case "share":
         this.planAccess.share();
         return;
+      case "publish":
+        return this.publish();
+      case "gallery":
+        return openGallery();
       case "export":
         return exportPlan(this.fightLineController);
       case "bossTemplates":
@@ -887,12 +907,30 @@ export class TableViewComponent implements OnInit, OnDestroy {
   /** Menu and Share → Copy link. */
   private copyLink(): void {
     if (this.fightId) {
-      confirmPrivateShare(this.fightLineController.fromPrivateReport, this.fightId, this.dialogService).then(ok => {
+      // everyone can open a published copy already: there is nothing to ask before its link is sent
+      const { published, editorsOnly } = this.planAccess;
+      confirmPrivateShare(!published && this.fightLineController.fromPrivateReport, this.fightId, this.dialogService).then(ok => {
         if (ok) {
-          copyPlanLink(planLink(location.origin, this.fightId, this.template), navigator.clipboard, this.notification, this.translate, this.planAccess.editorsOnly);
+          copyPlanLink(planLink(location.origin, this.fightId, this.template), navigator.clipboard, this.notification, this.translate, editorsOnly, published);
         }
       });
     }
+  }
+
+  /** The page shows this published copy, not a plan. */
+  get published(): PublishedPlan | undefined {
+    return this.fightLineController?.data.fight?.published;
+  }
+
+  /** Menu → Publish. */
+  private publish(): void {
+    openPublish({
+      controller: () => this.fightLineController,
+      fightId: () => this.fightId,
+      fightService: this.fightService,
+      dialogService: this.dialogService,
+      username: () => (this.authenticationService.authenticated ? this.authenticationService.username : null),
+    });
   }
 
   /** The cheat sheet of a player, from the side panel of the job: in a tab of its own, as on the plan. */
@@ -918,7 +956,7 @@ export class TableViewComponent implements OnInit, OnDestroy {
    * Names the plan and keeps it in the account, as on the timeline. Saved as a copy, the page
    * goes on with the copy, in this table.
    */
-  private save(): void {
+  save(): void {
     if (!this.authenticationService.authenticated) {
       this.dialogService.openLogin();
       return;
@@ -928,7 +966,8 @@ export class TableViewComponent implements OnInit, OnDestroy {
       .openSaveFight(
         () => serializeForSave(this.fightLineController, session),
         () => prepareSave(session),
-        this.authenticationService.username
+        this.authenticationService.username,
+        !!this.published
       )
       .then((result) => {
         if (result === null || result === undefined) {
@@ -1067,7 +1106,8 @@ export class TableViewComponent implements OnInit, OnDestroy {
 
             // Follow the fight before its commands are read: what others do from here on
             // is pushed and kept until the fight is loaded, nothing falls in between.
-            const session = this.planSync.follow();
+            // Nobody changes a published copy: there is nothing to follow.
+            const session = fight.published ? null : this.planSync.follow();
             const { seq, stored } = storedCommands(this.fightService, id, fight, loadedData);
 
             stored.subscribe({
@@ -1075,17 +1115,19 @@ export class TableViewComponent implements OnInit, OnDestroy {
                 this.fightLineController.loader.loadFight(
                   fight,
                   loadedData,
-                  session.prepareReplay(
-                    (page && page.items) || [],
-                    (loadedData && loadedData.own) || undefined,
-                    (loadedData && loadedData.sessions) || undefined
-                  )
+                  session
+                    ? session.prepareReplay(
+                        (page && page.items) || [],
+                        (loadedData && loadedData.own) || undefined,
+                        (loadedData && loadedData.sessions) || undefined
+                      )
+                    : []
                 );
                 // after the plan is built, which runs commands a view-only plan refuses
                 this.planAccess.fromFight(fight);
                 // jobs of the plan this version does not know are not shown: say so
                 this.notification.showUnknownJobs(unreadJobNames(this.visStorage.holders.unreadJobs));
-                session.start(Math.max((page && page.lastId) || 0, seq || 0));
+                session?.start(Math.max((page && page.lastId) || 0, seq || 0));
 
                 this.gameService.jobRegistry.setLevel(100);
                 this.tpl = new this.templates[this.template.toLowerCase()]();
@@ -1899,8 +1941,9 @@ export class TableViewComponent implements OnInit, OnDestroy {
 
   @HostListener("window:resize")
   resizeHandler() {
+    this.publishedBarHeight = this.publishedBarElement?.offsetHeight || 0;
     // the legend takes a line above the table
-    this.tableHeight = window.innerHeight - (this.legend.length ? 128 : 100) + "px";
+    this.tableHeight = window.innerHeight - (this.legend.length ? 128 : 100) - this.publishedBarHeight + "px";
   }
 
   trackByName(_: number, item: ExportModels.IExportColumn): string {

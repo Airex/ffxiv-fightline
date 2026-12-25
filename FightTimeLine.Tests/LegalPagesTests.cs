@@ -109,6 +109,60 @@ namespace FightTimeLine.Tests
                Assert.Equal(path, result.FileName);
           }
 
+          /// <summary>The text of a page as it is written, on one line, found from where the tests run.</summary>
+          private static string Text(string view)
+          {
+               var folder = new DirectoryInfo(AppContext.BaseDirectory);
+               while (folder != null && !File.Exists(Path.Combine(folder.FullName, "FightTimeLine.sln")))
+                    folder = folder.Parent;
+               Assert.NotNull(folder);
+               var text = File.ReadAllText(Path.Combine(folder.FullName, "FightTimeLine", "Views", "Legal", view + ".cshtml"));
+               return string.Join(" ", text.Split((char[])null, StringSplitOptions.RemoveEmptyEntries));
+          }
+
+          /// <summary>What a page says between a heading and the next one.</summary>
+          private static string Section(string text, string id)
+          {
+               var from = text.IndexOf($"<h2 id=\"{id}\">", StringComparison.Ordinal);
+               Assert.True(from >= 0, id);
+               var to = text.IndexOf("<h2 ", from + 1, StringComparison.Ordinal);
+               return to < 0 ? text[from..] : text[from..to];
+          }
+
+          [Fact]
+          public void The_privacy_policy_tells_what_publishing_does_with_data()
+          {
+               var text = Text("Privacy");
+
+               var processed = Section(text, "what");
+               Assert.Contains("<strong>Plans you publish</strong>", processed);
+               Assert.Contains("<strong>Likes and bookmarks</strong>", processed);
+               Assert.Contains("<strong>Reports of published plans</strong>", processed);
+               Assert.Contains("reports of published plans arrive", Section(text, "others"));
+               Assert.Contains("A published plan carries no player names", Section(text, "named"));
+               var kept = Section(text, "retention");
+               Assert.Contains("<td>Published plans</td>", kept);
+               Assert.Contains("<td>Likes and bookmarks</td>", kept);
+               Assert.Contains("your published plans, your likes and your bookmarks go with it", Section(text, "rights"));
+          }
+
+          [Fact]
+          public void The_terms_have_a_section_on_plans_you_publish_and_count_their_sections()
+          {
+               var text = Text("Terms");
+
+               var published = Section(text, "published");
+               Assert.Contains("4. Plans you publish", published);
+               Assert.Contains("stays yours", published);
+               Assert.Contains("copy it into plans of their own", published);
+               Assert.Contains("no personal data of other people", published);
+               Assert.Contains("We may remove a published plan", published);
+               Assert.Contains("mailto:@contact", published);
+               var numbers = System.Text.RegularExpressions.Regex.Matches(text, "<h2 id=\"[a-z]+\">(\\d+)\\. ")
+                    .Select(match => int.Parse(match.Groups[1].Value)).ToArray();
+               Assert.Equal(Enumerable.Range(1, 10), numbers);
+          }
+
           [Fact]
           public void Without_a_production_build_there_are_no_licences()
           {
