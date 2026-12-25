@@ -1090,6 +1090,69 @@ planarea .vis-label.mitigationCurve .vis-inner {
   z-index: 1;
 }
 
+/* where the effect of a use is ended by hand (View → Mark uses ended by hand) */
+.use-end-mark {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -2px;
+  background: var(--tl-note);
+  box-shadow: 0 0 0 1px var(--tl-bg);
+  z-index: 1;
+}
+
+/* drags the end of the effect: over the area vis-timeline puts on a selected item to move it */
+.use-end-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 8px;
+  margin-left: -6px;
+  cursor: col-resize;
+  opacity: 0;
+  touch-action: none;
+  z-index: 3;
+}
+
+.use-end-handle::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 3px;
+  width: 3px;
+  border-radius: 1px;
+  background: var(--tl-select);
+  box-shadow: 0 0 0 1px var(--tl-bg);
+}
+
+.vis-item:hover .use-end-handle,
+.vis-item.vis-selected .use-end-handle,
+.use-end-handle.dragging {
+  opacity: 1;
+}
+
+.use-end-dragging {
+  cursor: col-resize;
+}
+
+/* the seconds beside the handle while it is dragged */
+.use-end-label {
+  position: fixed;
+  margin-left: 8px;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--tl-tooltip-bg);
+  box-shadow: var(--tl-shadow);
+  color: var(--tl-text);
+  font-size: 12px;
+  line-height: 18px;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 10;
+}
+
 .vis-item.compact .progress-wrapper-fl {
   height: 3px;
 }

@@ -6,6 +6,7 @@ import { Subscription } from "rxjs";
 import * as M from "../../core/Models";
 import { Utils } from "../../core/Utils";
 import { PlanClock, planClock } from "../../core/Checkpoints";
+import { calculateDuration } from "../../core/Durations/functions";
 import { guaranteedCriticalBy } from "../../core/Defensives/critical";
 import { AbilityUsageMap } from "../../core/Maps/AbilityUsageMap";
 import { BossAttackMap } from "../../core/Maps/BossAttackMap";
@@ -106,6 +107,11 @@ export class SingleAbilityComponent implements OnDestroy, ISidePanelComponent {
 
   get duration(): number {
     return this.it.calculatedDuration;
+  }
+
+  /** How long the effect lasts when it is not ended by hand. */
+  get fullDuration(): number {
+    return calculateDuration(this.ability);
   }
 
   select(id: string) {

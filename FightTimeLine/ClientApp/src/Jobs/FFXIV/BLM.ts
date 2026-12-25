@@ -4,6 +4,7 @@ import {
   AbilityType,
   IAbility,
   MapStatuses,
+  settings,
   IJobTemplate,
   ITrait,
 } from "../../core/Models";
@@ -86,6 +87,7 @@ const abilities = [
     xivDbId: "3573",
     statuses: [statuses.leyLines],
     abilityType: AbilityType.SelfDamageBuff,
+    settings: [settings.endsAfter],
     levelAcquired: 52,
     charges: {
       count: 2,

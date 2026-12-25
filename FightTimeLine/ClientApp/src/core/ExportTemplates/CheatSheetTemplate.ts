@@ -13,7 +13,9 @@ import {
   IExportColumn,
   IExportResultSet,
   ITableOptionSettings,
+  noTranslation,
   TableOptionSettingType,
+  Translate,
 } from "../ExportModels";
 import { HitPlayer, playersHit } from "../HitPattern";
 import { Holders } from "../Holders";
@@ -100,7 +102,7 @@ export class CheatSheetTemplate extends TableViewTemplate<CheatSheetRow> {
       .map((attack) => ({ attack, at: wholeSecond(attack.startAsNumber) }))
       .sort((a, b) => a.at - b.at)
       .map(({ attack }) => attack);
-    return [new CheatSheetTimeColumn(), new CheatSheetAbilityColumn(), new CheatSheetForColumn(attacks)];
+    return [new CheatSheetTimeColumn(), new CheatSheetAbilityColumn(context.translate), new CheatSheetForColumn(attacks)];
   }
 
   buildTable(context: ExportTemplateContext): IExportResultSet {
@@ -167,21 +169,31 @@ export class CheatSheetTimeColumn extends CheatSheetColumn implements IColumnTem
   }
 }
 
-/** The ability, as a tag with its icon and the job it is put on: a click selects the use. */
+/**
+ * The ability, as a tag with its icon and the job it is put on: a click selects the use. One
+ * ended by hand says after how many seconds: "Passage of Arms · 5 s".
+ */
 export class CheatSheetAbilityColumn extends CheatSheetColumn implements IColumnTemplate<CheatSheetRow> {
+  constructor(private readonly t: Translate = noTranslation) {
+    super();
+  }
+
   buildHeader(): IExportColumn {
     return { text: "Ability", name: "ability", width: "220px" };
   }
 
   buildCell(data: Holders, row: CheatSheetRow): IExportCell {
     const ability = row.use.ability;
+    const name = ability.translated || ability.ability.name;
+    const seconds = row.use.endsAfter;
+    const text = seconds === undefined ? name : this.t(marker("tableview.cheatSheet.endsAfter"), { name, seconds });
     return this.items(
       [
         {
           type: "common",
-          text: ability.translated || ability.ability.name,
+          text,
           icon: ability.ability.icon,
-          tooltip: ability.translated || ability.ability.name,
+          tooltip: text,
           refId: row.use.id,
           targetIcon: targetIconOf(row.use, data.jobs),
         },

@@ -549,7 +549,7 @@ export function defsAt(holders: Holders, at: Date): DefsCalcResult["defs"] {
 
   const intersected = defAbilities.filter((it) => {
     return samePart(resetsOf(checkpoints, it.ability.ability), it.start, at) && it.ability.ability.statuses?.some((st) => {
-      const end = new Date(it.startAsNumber + st.duration * 1000);
+      const end = new Date(it.startAsNumber + it.durationOf(st) * 1000);
       return it.start <= at && end >= at;
     });
   });
@@ -600,9 +600,8 @@ export function visitDefensives(
     if (!samePart(resetsOf(checkpoints, a.ability), a.start, hit.at)) {
       return;
     }
-    const targetSetting = holders.itemUsages
-      .get(a.id)
-      .getSettingData(SettingsEnum.Target)?.value;
+    const use = holders.itemUsages.get(a.id);
+    const targetSetting = use.getSettingData(SettingsEnum.Target)?.value;
 
     const target = targetSetting || a.jobId;
     const targetContext = {
@@ -639,7 +638,7 @@ export function visitDefensives(
     const usedKey = name + (isPartyWide ? "" : target);
 
     a.ability.statuses?.forEach((status) => {
-      const end = new Date(a.start.valueOf() + status.duration * 1000);
+      const end = new Date(a.start.valueOf() + use.durationOf(status) * 1000);
       const covered = a.start <= hit.at && end >= hit.at;
       if (!covered) {
         return;

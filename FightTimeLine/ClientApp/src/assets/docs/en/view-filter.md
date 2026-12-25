@@ -58,6 +58,7 @@ Each option has a small picture of what it draws. The picture is in color while 
 | **OGCD attacks as points** | Draws damage oGCDs that leave no status as points instead of bars. |
 | **Colorful Durations** | Colours the effect part of each bar by its type (shield, mitigation, buff…). You can pick the colours under **Settings → Colors**. |
 | **Statuses as rows** | When an ability gives several statuses, draws each one as its own line inside the bar. |
+| **Mark uses ended by hand** | A line on the bar where the effect of a use is ended by hand, see [Checking mitigation](#mitigation). It draws nothing until a use is ended by hand. On at first. |
 | **Highlight Loaded** | Marks the ability uses that came from an FFLogs import, so you can tell them from the ones you added. |
 | **HP Bars** | At every hit, a small bar on the row of each player it hits: HP left in green, HP missing in grey (red when the hit kills), the shield left in orange from the left edge, and the damage taken above it. Every bar is the same width, so each part is a share of that player's max HP. Hits in the same second make one bar. Point at a bar for the numbers. On a phone each bar is a dot: green when the player lives, red when they die. Click a bar to mark that the player is not healed before the hit (see [Checking mitigation](#mitigation)). Off at first. |
 | **Close Calls** | Rings in amber the HP bar of a hit that a player survives with little HP left: less than the share set under **Settings → Plan defaults → Warnings** (10% at first). On a phone the dot is amber. The same hits are listed in the warnings. Off at first. |
@@ -67,6 +68,6 @@ Each option has a small picture of what it draws. The picture is in color while 
 | **Version Differences** | While a version is compared with the plan (**Menu → Versions → Compare**), a tick on each ability's row: dashed and hollow where a moved use was in the version, hollow where a removed use was, filled where a use was added; on the boss row the same for attacks, with a filled amber tick on a changed attack. Starting a comparison turns it on for that tab only. Off at first. |
 | **Unavailable defensives** | Lists, in the side panel of an attack, the defensives that cannot cover it, and why. On by default. |
 
-The first three are under **Layout**, the next three under **Behind the rows**, the next seven under **Ability bars** and the last one under **Side panel**.
+The first six are under **Layout**, the next four under **Behind the rows**, the next eleven under **Ability bars** and the last one under **Side panel**.
 
 The default filter and view for new plans are set under **Settings → Plan defaults**.

@@ -76,7 +76,7 @@ function breakpoints(holders: Holders): number[] {
     .forEach((it) =>
       it.ability.ability.statuses?.forEach((st) => {
         times.add(it.startAsNumber);
-        times.add(Math.min(it.startAsNumber + st.duration * 1000, it.resetAt ?? Infinity));
+        times.add(Math.min(it.startAsNumber + it.durationOf(st) * 1000, it.resetAt ?? Infinity));
       })
     );
   return Array.from(times)

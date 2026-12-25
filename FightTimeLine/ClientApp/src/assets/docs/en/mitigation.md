@@ -62,6 +62,21 @@ A shield that comes from a heal is a share of that heal, so it grows with the he
 - **Sage**: a critical Eukrasian Diagnosis gives a bigger shield, plus Differential Diagnosis, a second shield of the same size. Pick its **Target** and turn on **Critical** in its side panel.
 - How much bigger a critical heal is depends on the healer's **Critical hit** stat, under **Heals and shields** in the job's stats. A value below the level's base counts as the base: a critical heal is then 1.4 times a normal one.
 
+## Ending an effect by hand
+
+Some abilities last only as long as the player lets them: *Passage of Arms* lasts 18 s, but is often held for a few seconds, for one attack. **Ends after**, in the side panel of the use, says after how many seconds the player ends the effect. From then on the effect counts for nothing: in the mitigation, the warnings, the tables and the cheat sheet. Empty, the effect lasts its full time.
+
+These abilities have it:
+
+- **Held, until you let go**: *Passage of Arms*, *Collective Unconscious*, *Improvisation*, *Flamethrower*;
+- **Set off early**: *Earthly Star*, *Macrocosmos*, *Horoscope*, *Liturgy of the Bell*, *Wildfire*;
+- **Left, by the player or the party**: *Cover*, *Sacred Soil*, *Asylum*, *Ley Lines*;
+- **Ended by another ability**: *Mage's Ballad*, *Army's Paeon* and *The Wanderer's Minuet* by the next song, *Enshroud* by *Communio*.
+
+On the timeline you can also drag the end of the effect: point at the bar, or select it, and drag the handle at the end of the coloured part. The seconds show beside it, and **Esc** puts it back. Dragged to its full time, the use is no longer ended by hand. A line on the bar marks where a use is ended by hand; **View → Mark uses ended by hand** switches it off.
+
+The recast does not change. Neither does the moment a heal is counted: *Earthly Star*, *Macrocosmos*, *Horoscope* and *Liturgy of the Bell* count from the press, whenever they are set off.
+
 ## HP across hits
 
 By default every hit starts from full HP, as if the healers topped everyone up in between. When a player is not healed before a hit, mark it: that hit then starts from the HP the player's previous hit left, and a death shows where the HP runs out.

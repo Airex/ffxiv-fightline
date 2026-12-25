@@ -26,6 +26,7 @@ Cliquez sur une capacité placée pour voir :
   - **Cible** : la personne sur qui la capacité est utilisée, par exemple la cible d'une atténuation ou d'un bouclier monocible ;
   - **Note** : texte libre pour votre groupe, affiché dans le panneau latéral et dans les [tableaux](#tables) ;
   - **Activée après** : un délai en secondes avant que le statut commence ;
+  - **Prend fin après** : les secondes après lesquelles le joueur met fin à l'effet, pour les capacités qui le permettent. Voir [Vérifier l'atténuation](#mitigation) ;
   - **Bouclier**, **Critique**, **Change la cible** et d'autres interrupteurs, pour les capacités dont l'effet en dépend ;
 - **Utilisé sur** : pour les capacités lancées sur une seule personne, chaque utilisation de la capacité et sa cible. Cliquez sur l'une d'elles pour la sélectionner ;
 - **Attaques couvertes** : les attaques du boss qui tombent pendant que son effet est actif. Cliquez sur l'une d'elles pour la sélectionner ;

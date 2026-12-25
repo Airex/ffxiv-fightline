@@ -58,6 +58,7 @@ Jede Option hat ein kleines Bild von dem, was sie zeichnet. Das Bild ist farbig,
 | **OGCD-Angriffe als Punkte** | Zeichnet Schadens-oGCDs, die keinen Status hinterlassen, als Punkte statt als Balken. |
 | **Farbige Wirkdauern** | Färbt den Effektteil jedes Balkens nach seinem Typ (Schild, Mitigation, Buff …). Die Farben kannst du unter **Einstellungen → Farben** wählen. |
 | **Status als Zeilen** | Wenn eine Fähigkeit mehrere Status vergibt, wird jeder als eigene Linie innerhalb des Balkens gezeichnet. |
+| **Von Hand beendete Einsätze markieren** | Eine Linie im Balken, wo der Effekt eines Einsatzes von Hand beendet wird, siehe [Mitigation prüfen](#mitigation). Sie erscheint erst, wenn ein Einsatz von Hand beendet wird. Zu Beginn an. |
 | **Geladene hervorheben** | Markiert die Fähigkeitseinsätze, die aus einem FFLogs-Import stammen, damit du sie von denen unterscheiden kannst, die du hinzugefügt hast. |
 | **HP-Balken** | Bei jedem Treffer ein kleiner Balken in der Zeile jedes getroffenen Spielers: verbleibende HP in Grün, fehlende HP in Grau (rot, wenn der Treffer tötet), der verbleibende Schild in Orange vom linken Rand und darüber der erlittene Schaden. Alle Balken sind gleich breit, jeder Teil ist also ein Anteil an den maximalen HP dieses Spielers. Treffer in derselben Sekunde ergeben einen Balken. Zeige auf einen Balken, um die Zahlen zu sehen. Auf dem Handy ist jeder Balken ein Punkt: grün, wenn der Spieler überlebt, rot, wenn er stirbt. Klicke auf einen Balken, um zu markieren, dass der Spieler vor dem Treffer nicht geheilt wird (siehe [Mitigation prüfen](#mitigation)). Anfangs aus. |
 | **Knappe Treffer** | Umrandet den HP-Balken eines Treffers bernsteinfarben, den ein Spieler mit wenig HP übersteht: weniger als der Anteil unter **Einstellungen → Plan-Standards → Warnungen** (anfangs 10 %). Auf dem Handy ist der Punkt bernsteinfarben. Dieselben Treffer stehen in den Warnungen. Anfangs aus. |
@@ -67,6 +68,6 @@ Jede Option hat ein kleines Bild von dem, was sie zeichnet. Das Bild ist farbig,
 | **Versionsunterschiede** | Solange eine Version mit dem Plan verglichen wird (**Menü → Versionen → Vergleichen**), ein Strich auf der Zeile jeder Fähigkeit: gestrichelt und hohl, wo ein verschobener Einsatz in der Version war, hohl, wo ein entfernter war, gefüllt, wo einer hinzukam; auf der Boss-Zeile dasselbe für Angriffe, mit einem gefüllten orangen Strich bei einem geänderten Angriff. Das Starten eines Vergleichs schaltet es nur für diesen Tab ein. Anfangs aus. |
 | **Nicht verfügbare Defensiv-Cooldowns** | Listet in der Seitenleiste eines Angriffs die Defensiv-Cooldowns, die ihn nicht abdecken können, und warum. Standardmäßig an. |
 
-Die ersten drei stehen unter **Layout**, die nächsten drei unter **Hinter den Zeilen**, die nächsten sieben unter **Fähigkeitsbalken** und die letzte unter **Seitenleiste**.
+Die ersten sechs stehen unter **Layout**, die nächsten vier unter **Hinter den Zeilen**, die nächsten elf unter **Fähigkeitsbalken** und die letzte unter **Seitenleiste**.
 
 Den Standardfilter und die Standardansicht für neue Pläne legst du unter **Einstellungen → Plan-Standards** fest.

@@ -81,6 +81,16 @@ describe("diffPlans", () => {
     expect(counts).toEqual({ usesMoved: 1, usesAdded: 1, usesRemoved: 1, attacks: 0, other: 1 });
   });
 
+  it("finds a use that is ended by hand in one of them only", () => {
+    const withSettings = (settings: unknown) => plan({ jobs: [job("pld", "PLD")], abilities: [use("u1", "pld", "Passage of Arms", "00:10", settings)] });
+    const note = { name: "note", value: "" };
+
+    const { changes } = diffPlans(withSettings([note]), withSettings([note, { name: "endsAfter", value: 5 }]));
+
+    expect(changes).toHaveLength(1);
+    expect(changes[0]).toMatchObject({ subject: "use", kind: "changed", id: "u1", fields: ["settings"] });
+  });
+
   it("does not count settings written once or twice as JSON as a change", () => {
     const settings = [{ name: "note", value: "x" }];
     const a = plan({ jobs: [job("war", "WAR")], abilities: [{ ...use("u1", "war", "Rampart", "00:10"), settings: JSON.stringify(JSON.stringify(settings)) }] });

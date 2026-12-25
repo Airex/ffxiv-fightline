@@ -32,6 +32,7 @@ const K = {
   who: marker("help.reference.who"),
   source: marker("help.reference.source"),
   none: marker("help.reference.none"),
+  endedByHand: marker("help.reference.note.endedByHand"),
 };
 
 const EFFECT_KEYS = {
@@ -133,6 +134,9 @@ function effects(a: IAbility, t: Translate, translated: (a: string) => string): 
     .map((e) => e.describe?.()?.noteKey)
     .filter((k, i, all) => !!k && all.indexOf(k) === i)
     .forEach((k) => notes.push(t(k)));
+  if (a.settings?.some((s) => s?.name === SettingsEnum.EndsAfter)) {
+    notes.push(t(K.endedByHand));
+  }
   if (a.note) {
     notes.push(t(a.note));
   }

@@ -33,9 +33,10 @@ import {
   pullMarkUse,
   viewOnlyOptions,
 } from "./planArea.model";
+import { UseEndDragger } from "./useEndDragger";
 import { KeyCommand, KeyHandlerDirective } from "../../../helpers/keyHandler.directive";
 import { NzSplitterComponent, NzSplitterPanelComponent } from "ng-zorro-antd/splitter";
-import { TranslatePipe } from "@ngx-translate/core";
+import { TranslatePipe, TranslateService } from "@ngx-translate/core";
 import { CURVE_GROUP } from "../../../core/Survival/MitigationCurve";
 
 export type ActionName =
@@ -56,7 +57,8 @@ export type ActionName =
   | "redo"
   | "groupOrderSwap"
   | "hpBarClick"
-  | "pullMarkClick";
+  | "pullMarkClick"
+  | "useEnd";
 /** An HP bar of View → HP Bars (see core/Survival/HpBars). */
 export const isHpBarId = (id: unknown): boolean => typeof id === "string" && id.startsWith("hpbar_");
 
@@ -88,7 +90,8 @@ export class PlanAreaComponent
   constructor(
     private visTimelineService: VisTimelineService,
     private visStorage: VisStorageService,
-    private ngZone: NgZone
+    private ngZone: NgZone,
+    private trans: TranslateService
   ) {
     this.playerContainer = this.visStorage.playerContainer;
     this.bossContainer = this.visStorage.bossContainer;
@@ -108,6 +111,11 @@ export class PlanAreaComponent
   /** The boss area's height once it has been changed, by a drag or by a row coming or going. */
   bossSize?: number;
   @ViewChild("bossArea") private bossArea?: ElementRef<HTMLElement>;
+
+  /** Above both timelines: what is pressed here is heard before they hear it. */
+  @ViewChild("main", { static: true }) private main?: ElementRef<HTMLElement>;
+  /** Drags the end of a use's effect; nothing on a phone and on a view-only plan. */
+  private useEnds?: UseEndDragger;
 
   /** The splitter was dragged: the boss area keeps that height. */
   onSplitResize(sizes: number[]): void {
@@ -617,6 +625,14 @@ export class PlanAreaComponent
   }
 
   ngOnInit() {
+    // every move of the pointer while an end is dragged: the page has nothing to check then
+    this.ngZone.runOutsideAngular(() => {
+      this.useEnds = new UseEndDragger(this.main.nativeElement, {
+        use: (id) => (this.compact || this.reading ? undefined : this.visStorage.holders.itemUsages.get(id)),
+        label: (seconds) => this.trans.instant("component.singleAbility.seconds", { value: seconds }),
+        ended: (usageId, seconds) => this.ngZone.run(() => this.emitAction("useEnd", "player", { usageId, seconds })),
+      });
+    });
     this.bossContainer.groups.on("add", this.onBossGroups);
     this.bossContainer.groups.on("remove", this.onBossGroups);
     this.subs.push(
@@ -749,6 +765,7 @@ export class PlanAreaComponent
   }
 
   ngOnDestroy(): void {
+    this.useEnds?.destroy();
     this.subs.forEach((s) => s.unsubscribe());
     this.bossContainer.groups.off("add", this.onBossGroups);
     this.bossContainer.groups.off("remove", this.onBossGroups);

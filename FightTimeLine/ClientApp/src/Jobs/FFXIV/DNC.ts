@@ -111,6 +111,7 @@ const abilities: IAbility[] = [
     xivDbId: "16014",
     statuses: [statuses.improvisation],
     abilityType: AbilityType.PartyHealing,
+    settings: [settings.endsAfter],
     levelAcquired: 80,
   },
   {

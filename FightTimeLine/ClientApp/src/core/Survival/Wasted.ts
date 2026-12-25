@@ -111,7 +111,7 @@ function covers(use: AbilityUsageMap, attack: BossAttackMap): boolean {
     return false;
   }
   return !!use.ability.ability.statuses?.some((st) => {
-    const end = use.startAsNumber + st.duration * 1000;
+    const end = use.startAsNumber + use.durationOf(st) * 1000;
     return use.startAsNumber <= attack.startAsNumber && end >= attack.startAsNumber;
   });
 }

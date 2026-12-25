@@ -31,6 +31,7 @@ The **Cheat sheet** lists the uses of one player in time order, so each player c
 - **For** a defensive: the attacks that land while its effect is on and hit the players it protects, everyone for a party defensive, else the player it is put on. For a heal: the attacks from 5 s before to 5 s after it. Other abilities have none.
 - Open it from the side panel of a job (**Cheat sheet**, on the plan or in a table), or as any other table: **Menu → Open as Table**, **Menu → Table View**, or the table icon of a plan on the home page. **Player** under **Options** picks whose uses it lists; it starts with the first job of the party.
 - With a **Phase** picked under **Options**, a use is listed when it starts in the phase or is for one of its attacks: a shield pressed just before a phase for its first attack is in the sheets of both phases.
+- A use ended by hand (see [Checking mitigation](#mitigation)) has its seconds after the name, *Passage of Arms · 5 s*, so the player knows how long to hold it.
 - **Menu → Image** saves it as a PNG. The title starts as the player's name and the name of the plan.
 
 ## Checkpoints

@@ -47,6 +47,14 @@ describe("the options of the View panel", () => {
     expect(setViewOption({ buffmap: true } as IView, "buffmap", true).checkpointClock).toBe(true);
   });
 
+  it("offers the mark of uses ended by hand among the ability bars, on at first, for older views too", () => {
+    const bars = VIEW_GROUPS.find(g => g.id === "bars")!.options.map(o => o.key);
+
+    expect(bars.indexOf("endedByHandMark")).toBe(bars.indexOf("statusesAsRows") + 1);
+    expect(defaultView().endedByHandMark).toBe(true);
+    expect(setViewOption({ buffmap: true } as IView, "buffmap", true).endedByHandMark).toBe(true);
+  });
+
   it("sets one option and keeps the others", () => {
     const view = { ...defaultView(), buffmap: true };
 

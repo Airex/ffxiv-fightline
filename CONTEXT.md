@@ -20,6 +20,7 @@ translations say the same thing. When you write UI text, help or a translation, 
 | Tank, healer or DPS | **role** | `Role` | job (for the role) |
 | Something a job can use, its own or a role action | **ability** | `IAbility`, `AbilityMap`, `holders.abilities` | skill, action, spell, cooldown (for the ability) |
 | One placement of an ability on the timeline | **use** | `AbilityUsageMap`, `itemUsages` | usage, cast, cooldown (for the placement) |
+| A use whose effect the player ends before its full time, by letting go of it, setting it off early, leaving it or using another ability; its recast stays | the use is **ended by hand**; the setting is **Ends after** | `endsAfter` (`SettingsEnum`, `AbilityUsageMap`), `setEndsAfter`, View `endedByHandMark` | shortened, trimmed, cut (a checkpoint cuts a bar), resize, duration override |
 | The time before an ability can be used again | **recast**; with **charges** when it has several | `cooldown`, `charges` | cooldown (in UI text), CD |
 | An ability that lowers damage taken: mitigation, a shield or more max HP | **defensive** | `defs`, `DefsCalc*`, `AbilityType.*Defense` | mit, cooldown |
 | The share of damage a defensive takes off | **mitigation** | `mitigation` (0–1) | damage reduction, DR, reduction |
@@ -98,6 +99,7 @@ The translations of the main words as the UI uses them. Use these in help pages 
 | mitigation | Mitigation | Atténuation | 軽減 | 减伤 |
 | shield | Schild | Bouclier | バリア | 护盾 |
 | recast | Wiederverwendung | Temps de recharge | リキャスト | 复唱 |
+| ended by hand / Ends after | von Hand beendet / Endet nach | arrêtée à la main / Prend fin après | 手動で終了 / 終了までの時間 | 手动结束 / 提前结束于 |
 | raidwide / targeted / stack | Ganze Gruppe / Gezielt / Sammeln | Toute l’équipe / Ciblée / Package | 全体攻撃 / 指定対象 / 頭割り | 全体攻击 / 指定目标 / 分摊 |
 | the boss's target | Ziel des Bosses | Cible du boss | ボスのターゲット | BOSS的目标 |
 | boss template | Boss-Vorlage | Modèle de boss | ボステンプレート | 副本模板 |

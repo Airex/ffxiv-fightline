@@ -54,7 +54,7 @@ export class RemoveAbilityCommand extends Command {
     context.holders.itemUsages.remove([this.id]);
     context.update({
       abilityChanged: item.ability,
-      updateBossAttacks: context.holders.bossAttacks.getAffectedAttacks(item.start as Date, item.calculatedDuration)
+      updateBossAttacks: context.holders.bossAttacks.getAffectedAttacks(item.start as Date, calculateDuration(this.ability))
     });
   }
 }

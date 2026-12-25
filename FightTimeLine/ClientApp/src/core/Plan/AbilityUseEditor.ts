@@ -8,11 +8,14 @@ import { checkpointsOf, nextCheckpoint, samePart } from "../Checkpoints";
 import { isLevelInRange } from "../Defensives/functions";
 import { AbilityMap, AbilityUsageMap } from "../Maps";
 import * as M from "../Models";
-import { AutoPlanResult, autoUseSettings } from "../Survival/AutoPlan";
+import { AUTO_PLAN_SETTING, AutoPlanResult, autoUseSettings } from "../Survival/AutoPlan";
 import { AutoPlanPlanData } from "../Survival/AutoPlanSettings";
 import { Command } from "../UndoRedo";
 import { Utils, startOffsetConst } from "../Utils";
 import { PlanContext } from "./PlanContext";
+
+/** Whether the value of Ends after ends a use by hand: a number of seconds, one at least. */
+const isEndsAfter = (value: unknown): value is number => typeof value === "number" && value >= 1;
 
 /**
  * The uses of the party's abilities: placing them where they fit, with their follow-ups when
@@ -68,8 +71,32 @@ export class AbilityUseEditor {
     return filtered.reduce((a, b) => (a.start < b.start ? b : a)).start as Date;
   }
 
-  updateAbilitySettings(id: string, settings: any): void {
-    this.ctx.history.execute(new ChangeAbilitySettingsCommand(id, settings));
+  updateAbilitySettings(id: string, settings: M.ISettingData[]): void {
+    // an empty Ends after is the full time: kept, it would be a change between two versions
+    const kept = settings?.filter((s) => s.name !== M.SettingsEnum.EndsAfter || isEndsAfter(s.value)) ?? null;
+    this.ctx.history.execute(new ChangeAbilitySettingsCommand(id, kept));
+  }
+
+  /**
+   * Ends the effect of the use by hand after these seconds; undefined lets it run its full time.
+   * The other settings of the use stay. Nothing happens when that is what it does already.
+   */
+  setEndsAfter(id: string, seconds: number | undefined): void {
+    const name = M.SettingsEnum.EndsAfter;
+    const use = this.ctx.holders.itemUsages.get(id);
+    if (!use?.getSetting(name)) {
+      return;
+    }
+    const value = isEndsAfter(seconds) ? seconds : undefined;
+    const before = use.getSettingData(name)?.value;
+    if (value === (isEndsAfter(before) ? before : undefined)) {
+      return;
+    }
+    // a use changed by hand is no longer Auto-plan's, as when its settings are saved in the side panel
+    const others = (use.settings || []).filter((s) => s.name !== name && s.name !== AUTO_PLAN_SETTING);
+    const settings = value === undefined ? others : [...others, { name, value }];
+    // a use nothing was ever set on has none, not an empty list
+    this.updateAbilitySettings(id, settings.length ? settings : null);
   }
 
   /**

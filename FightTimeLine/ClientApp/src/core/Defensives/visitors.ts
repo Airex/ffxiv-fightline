@@ -130,7 +130,7 @@ export class MitigationVisitor implements IEffectVisitor {
     parts.push({
       key,
       start,
-      end: start + (status?.duration ?? 0) * 1000,
+      end: start + ((status && usage ? usage.durationOf(status) : status?.duration) ?? 0) * 1000,
       amount: value,
       ...(renewals ? { renewals } : {}),
     });

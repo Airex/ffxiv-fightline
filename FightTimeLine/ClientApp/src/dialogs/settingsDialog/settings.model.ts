@@ -121,6 +121,7 @@ export const VIEW_OPTIONS: readonly LabeledKey<keyof IView>[] = [
   { key: "showAbilityAvailablity", labelKey: marker("view.abiliesAvailability") },
   { key: "colorfulDurations", labelKey: marker("view.colorfullDurations") },
   { key: "statusesAsRows", labelKey: marker("view.statusesAsRows") },
+  { key: "endedByHandMark", labelKey: marker("view.endedByHandMark") },
   { key: "hpBars", labelKey: marker("view.hpBars") },
   { key: "closeCalls", labelKey: marker("view.closeCalls") },
   { key: "lethalAttacks", labelKey: marker("view.lethalAttacks") },

@@ -4,6 +4,7 @@ import {
   Role,
   AbilityType,
   MapStatuses,
+  settings,
   IAbility,
   ITrait,
   IJobTemplate,
@@ -116,6 +117,7 @@ const abilities: IAbility[] = [
       affectedBy: ["Army's Paeon", "The Wanderer's Minuet"],
       parentOnly: true,
     },
+    settings: [settings.endsAfter],
     levelAcquired: 30,
   },
   {
@@ -137,6 +139,7 @@ const abilities: IAbility[] = [
       affectedBy: ["Mage's Ballad", "The Wanderer's Minuet"],
       parentOnly: true,
     },
+    settings: [settings.endsAfter],
     levelAcquired: 40,
   },
   {
@@ -177,6 +180,7 @@ const abilities: IAbility[] = [
       ["3559"],
       ["The Wanderer's Minuet", "the Wanderer's Minuet"]
     ),
+    settings: [settings.endsAfter],
     levelAcquired: 52,
   },
   {

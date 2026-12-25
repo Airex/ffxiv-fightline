@@ -63,7 +63,7 @@ export function buildEffects(
     statuses?.map((status) => {
       return {
         start: offset,
-        length: status.duration,
+        length: item.durationOf(status),
         type: typeFn(status),
       };
     }) || []

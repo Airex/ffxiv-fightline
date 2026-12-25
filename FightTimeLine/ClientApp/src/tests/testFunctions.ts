@@ -404,6 +404,15 @@ export function critical(data: PlayData, j: JobPlayData, ab: AbilityPlayData) {
   return ab;
 }
 
+/** The player ends the use's effect by hand after these seconds. */
+export function endsAfter(seconds: unknown) {
+  return (data: PlayData, j: JobPlayData, ab: AbilityPlayData) => {
+    ab.settings = ab.settings || [];
+    ab.settings.push({ name: "endsAfter", value: seconds });
+    return ab;
+  };
+}
+
 // Job-specific functions
 const jobAbilities =
   (job: string) =>

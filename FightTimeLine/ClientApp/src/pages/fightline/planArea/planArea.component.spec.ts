@@ -1,5 +1,7 @@
-import { NgZone } from "@angular/core";
+import { ElementRef, NgZone } from "@angular/core";
+import { TranslateService } from "@ngx-translate/core";
 import { VisTimelineService } from "ngx-vis";
+import { Subject } from "rxjs";
 import { DataSet } from "vis-data";
 import { defaultView } from "../../../core/Models";
 import { startOffsetConst } from "../../../core/Utils";
@@ -13,7 +15,8 @@ describe("PlanAreaComponent and View → Party at the top", () => {
     new PlanAreaComponent(
       vis as unknown as VisTimelineService,
       { playerContainer: {}, bossContainer: {} } as unknown as VisStorageService,
-      {} as NgZone
+      {} as NgZone,
+      {} as TranslateService
     );
 
   beforeEach(() => {
@@ -78,7 +81,8 @@ describe("PlanAreaComponent and a view-only plan", () => {
     new PlanAreaComponent(
       vis as unknown as VisTimelineService,
       { playerContainer: { items }, bossContainer: { items: bossItems } } as unknown as VisStorageService,
-      {} as NgZone
+      {} as NgZone,
+      {} as TranslateService
     );
 
   beforeEach(() => {
@@ -158,7 +162,8 @@ describe("PlanAreaComponent and the commands of the keys", () => {
     const area = new PlanAreaComponent(
       vis as unknown as VisTimelineService,
       { playerContainer: {}, bossContainer: {} } as unknown as VisStorageService,
-      {} as NgZone
+      {} as NgZone,
+      {} as TranslateService
     );
     const actions: Action[] = [];
     area.action.subscribe((action) => actions.push(action));
@@ -191,7 +196,8 @@ describe("the time axis of a plan with a checkpoint", () => {
     const area = new PlanAreaComponent(
       { setOptions: jest.fn(), on: jest.fn() } as unknown as VisTimelineService,
       { playerContainer: {}, bossContainer: {}, presenter } as unknown as VisStorageService,
-      {} as NgZone
+      {} as NgZone,
+      {} as TranslateService
     );
     expect(label(area, "options", 420)).toBe("7:00");
 
@@ -200,5 +206,145 @@ describe("the time axis of a plan with a checkpoint", () => {
 
     presenter.view = { ...defaultView(), checkpointClock: false };
     expect(label(area, "options", 420)).toBe("7:00");
+  });
+});
+
+describe("dragging the end of a use's effect on the plan area", () => {
+  let root: HTMLElement;
+  let timeline: HTMLElement;
+  let handle: HTMLElement;
+  let area: PlanAreaComponent;
+  let actions: Action[];
+  let heard: jest.Mock;
+
+  // jsdom has no pointer capture; what the area uses of a pointer event is here
+  const send = (type: string, target: EventTarget, clientX = 0, more: { button?: number; pointerId?: number } = {}) => {
+    const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX, button: more.button ?? 0 });
+    Object.defineProperty(event, "pointerId", { value: more.pointerId ?? 1 });
+    target.dispatchEvent(event);
+    return event;
+  };
+  const label = () => root.querySelector(".use-end-label")?.textContent;
+
+  beforeEach(() => {
+    root = document.createElement("div");
+    root.innerHTML =
+      `<div class="timeline"><div class="vis-item"><div class="frame">` +
+      `<div class="use-end-handle" data-use="u1" style="left:15%"></div></div></div></div>`;
+    document.body.appendChild(root);
+    timeline = root.querySelector(".timeline");
+    handle = root.querySelector(".use-end-handle");
+    // the bar is the recast: 120 s on 480 px, 4 px a second
+    root.querySelector(".vis-item").getBoundingClientRect = () => ({ left: 100, top: 20, width: 480 }) as DOMRect;
+    heard = jest.fn();
+    timeline.addEventListener("pointerdown", heard);
+
+    const events = () => ({ on: jest.fn(), off: jest.fn() });
+    const use = {
+      id: "u1", startAsNumber: 0, endAsNumber: 120_000, calculatedDuration: 18, ability: { ability: { statuses: [{ duration: 18 }] } },
+    };
+    area = new PlanAreaComponent(
+      {
+        rangechange: new Subject(), select: new Subject(), timechanged: new Subject(), click: new Subject(),
+        doubleClick: new Subject(), itemover: new Subject(), off: jest.fn(), destroy: jest.fn(), setOptions: jest.fn(),
+      } as unknown as VisTimelineService,
+      {
+        playerContainer: { groups: events(), items: new DataSet([]) },
+        bossContainer: { groups: events(), items: new DataSet([]) },
+        holders: { itemUsages: { get: (id: string) => (id === "u1" ? use : undefined) } },
+      } as unknown as VisStorageService,
+      { run: (f: () => unknown) => f(), runOutsideAngular: (f: () => unknown) => f() } as unknown as NgZone,
+      { instant: (_: string, params: { value: number }) => `${params.value} s` } as unknown as TranslateService
+    );
+    (area as unknown as { main: ElementRef }).main = new ElementRef(root);
+    actions = [];
+    area.action.subscribe((a) => actions.push(a));
+    area.ngOnInit();
+  });
+
+  afterEach(() => {
+    area.ngOnDestroy();
+    root.remove();
+  });
+
+  it("asks once for the end where it was let go, and the timeline hears nothing of it", () => {
+    const press = send("pointerdown", handle, 172);
+    send("pointermove", window, 150);
+    expect([label(), handle.style.left]).toEqual(["13 s", expect.stringMatching(/^10\.8/)]);
+    send("pointermove", window, 120);
+    expect(label()).toBe("5 s");
+    expect(actions).toEqual([]);
+    send("pointerup", window, 120);
+
+    expect(actions).toEqual([{ name: "useEnd", source: "player", payload: { usageId: "u1", seconds: 5 } }]);
+    expect(heard).not.toHaveBeenCalled();
+    expect(press.defaultPrevented).toBe(true);
+    expect(label()).toBeUndefined();
+
+    // it is over: what the pointer does next is no drag
+    send("pointermove", window, 300);
+    send("pointerup", window, 300);
+    expect(actions).toHaveLength(1);
+  });
+
+  it("asks for the full time at the end of it", () => {
+    send("pointerdown", handle, 172);
+    send("pointermove", window, 120);
+    send("pointermove", window, 400);
+    expect([label(), handle.style.left]).toEqual(["18 s", "15%"]);
+    send("pointerup", window, 400);
+
+    expect(actions).toEqual([{ name: "useEnd", source: "player", payload: { usageId: "u1", seconds: undefined } }]);
+  });
+
+  it("changes nothing for a press that hardly moves", () => {
+    send("pointerdown", handle, 172);
+    send("pointermove", window, 170);
+    expect(label()).toBeUndefined();
+    send("pointerup", window, 170);
+
+    expect(actions).toEqual([]);
+    expect(heard).not.toHaveBeenCalled();
+  });
+
+  it("puts the handle back on Escape and when the pointer is taken away", () => {
+    const outside = jest.fn();
+    document.body.addEventListener("keydown", outside);
+    const cancels = [
+      () => document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })),
+      () => send("pointercancel", window),
+    ];
+    for (const cancel of cancels) {
+      send("pointerdown", handle, 172);
+      send("pointermove", window, 120);
+      expect(handle.style.left).not.toBe("15%");
+      cancel();
+      expect([handle.style.left, label()]).toEqual(["15%", undefined]);
+      send("pointerup", window, 120);
+    }
+    document.body.removeEventListener("keydown", outside);
+
+    expect(actions).toEqual([]);
+    // the side panel does not close with it
+    expect(outside).not.toHaveBeenCalled();
+  });
+
+  it("leaves every other press to the timeline", () => {
+    send("pointerdown", handle, 172, { button: 2 });
+    send("pointerdown", root.querySelector(".frame"), 172);
+    expect(heard).toHaveBeenCalledTimes(2);
+
+    // on a view-only plan too, should a handle still be drawn
+    area.viewOnly = true;
+    send("pointerdown", handle, 172);
+    expect(heard).toHaveBeenCalledTimes(3);
+    area.viewOnly = false;
+
+    area.ngOnDestroy();
+    send("pointerdown", handle, 172);
+    send("pointermove", window, 120);
+    send("pointerup", window, 120);
+    expect(heard).toHaveBeenCalledTimes(4);
+    expect(actions).toEqual([]);
   });
 });

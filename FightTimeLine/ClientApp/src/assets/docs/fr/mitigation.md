@@ -62,6 +62,21 @@ Un bouclier qui vient d'un soin est une part de ce soin : il grandit avec les st
 - **Sage** : une Diagnosis eucrasique critique donne un bouclier plus grand, et un second de même taille. Choisissez sa **Cible** et activez **Critique** dans son panneau latéral.
 - La taille d'un soin critique dépend de la statistique **Coup critique** du soigneur, dans **Soins et boucliers** des statistiques du job. Une valeur sous la base du niveau compte comme la base : un soin critique vaut alors 1,4 fois un soin normal.
 
+## Mettre fin à un effet à la main
+
+Certaines capacités ne durent que tant que le joueur le veut : *Passe d'armes* dure 18 s, mais n'est souvent maintenue que quelques secondes, pour une attaque. **Prend fin après**, dans le panneau latéral de l'utilisation, dit après combien de secondes le joueur met fin à l'effet. À partir de là, l'effet ne compte plus : ni dans l'atténuation, ni dans les avertissements, les tableaux et l'aide-mémoire. Vide, l'effet dure tout son temps.
+
+Ces capacités ont ce réglage :
+
+- **Maintenues jusqu'à ce que vous relâchiez** : *Passe d'armes*, *Inconscient collectif*, *Improvisation*, *Lance-flammes* ;
+- **Déclenchées plus tôt** : *Étoile terrestre*, *Macrocosme*, *Horoscope*, *Tintinnabule*, *Flambée* ;
+- **Quittées par le joueur ou le groupe** : *Couverture*, *Dogme de survie*, *Asile*, *Manalignements* ;
+- **Arrêtées par une autre capacité** : *Ballade du mage*, *Péan martial* et *Menuet du Vagabond* par le chant suivant, *Linceul du lémure* par *Communio*.
+
+Sur la frise, vous pouvez aussi faire glisser la fin de l'effet : pointez la barre, ou sélectionnez-la, et faites glisser la poignée au bout de la partie colorée. Les secondes s'affichent à côté, et **Esc** la remet en place. Ramenée à la durée complète, l'utilisation n'est plus arrêtée à la main. Une ligne sur la barre marque l'endroit où une utilisation est arrêtée à la main ; **Affichage → Marquer les utilisations arrêtées à la main** la masque.
+
+Le temps de recharge ne change pas. Le moment où un soin est compté non plus : *Étoile terrestre*, *Macrocosme*, *Horoscope* et *Tintinnabule* comptent dès l'appui, quel que soit le moment où elles se déclenchent.
+
 ## PV sur plusieurs coups
 
 Par défaut, chaque coup part des PV pleins, comme si les soigneurs remettaient tout le monde au maximum entre deux. Quand un joueur n’est pas soigné avant un coup, marquez-le : ce coup part alors des PV que le coup précédent du joueur a laissés, et une mort montre où les PV s’épuisent.

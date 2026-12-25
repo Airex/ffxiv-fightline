@@ -176,6 +176,7 @@ const abilities: IAbility[] = [
     xivDbId: "3569",
     statuses: [statuses.asylum],
     abilityType: AbilityType.PartyHealing | AbilityType.PartyHealingBuff,
+    settings: [settings.endsAfter],
     levelAcquired: 52,
   },
   {
@@ -276,6 +277,7 @@ const abilities: IAbility[] = [
     statuses: [statuses.LiturgyOfTheBell],
     counterpart: "healer.big",
     abilityType: AbilityType.PartyHealing,
+    settings: [settings.endsAfter],
     levelAcquired: 90,
   },
   {

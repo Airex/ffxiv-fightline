@@ -134,7 +134,7 @@ export const descriptionField = (language: string | undefined): string => {
 export const descriptionLines = (text: string): string =>
   text.replace(/\n+/g, "<br/>").replace(/(<br\s*\/?>\s*)+/gi, "<br/>");
 
-const KNOWN_SETTINGS = ["target", "changesTarget", "improvisationStacks", "healShield", "note", "activation", "critical"];
+const KNOWN_SETTINGS = ["target", "changesTarget", "improvisationStacks", "healShield", "note", "activation", "critical", "endsAfter"];
 
 /** The keys of the label and the hint of a setting of an ability; a setting not known keeps its own words. */
 export const settingKeys = (name: string): { label?: string; hint?: string } =>
