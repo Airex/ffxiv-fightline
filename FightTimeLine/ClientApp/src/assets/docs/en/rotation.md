@@ -2,7 +2,7 @@
 
 The rotation planner is a page of its own, apart from plans. You build the rotation of one job by putting its abilities in order, and the page plays it: when each ability starts, what it deals, which statuses and gauges it leaves, and what goes wrong. It works at level 100 for every job: the four tanks, the four healers, the six melee DPS, the three ranged physical DPS and the four casters, **Paladin, Warrior, Dark Knight, Gunbreaker, White Mage, Scholar, Astrologian, Sage, Monk, Dragoon, Ninja, Samurai, Reaper, Viper, Bard, Machinist, Dancer, Black Mage, Summoner, Red Mage and Pictomancer**.
 
-Open it from its place on the home page: **Open the planner** (key `R`), a job under **Start a rotation**, or one of **Your rotations**.
+Open it from the rotation planner's band on the home page: click **Open the planner** (key `R`), a job's icon to start a new rotation for that job, or one of **Your rotations**.
 
 ## The page
 

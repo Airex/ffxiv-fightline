@@ -1,0 +1,610 @@
+/* The plans of the home page: the first one on a large card, four rows. The tokens are in home.component.css. */
+
+.plans,
+.plans-first,
+.plans-rest {
+  min-width: 0;
+}
+
+.plans-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 34px;
+  margin-bottom: 10px;
+}
+
+.tabs {
+  display: inline-flex;
+  padding: 3px;
+  background: color-mix(in srgb, var(--surface-sunk) 80%, transparent);
+  border-radius: 9px;
+}
+
+.tab {
+  border: 0;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 13px;
+  padding: 4px 11px;
+  white-space: nowrap;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.tab:hover {
+  color: var(--ink);
+}
+
+.tab.active {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 15%, transparent);
+}
+
+.all-plans {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  margin-left: auto;
+  padding: 0 12px;
+  font-size: 13px;
+  white-space: nowrap;
+  color: var(--ink);
+  background: var(--glass);
+  backdrop-filter: blur(6px);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+
+.all-plans:hover { border-color: var(--primary); }
+
+.all-plans b {
+  font-family: var(--display);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+}
+
+/* ---- The first plan ------------------------------------------------------- */
+
+.lead {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--glass);
+  backdrop-filter: blur(10px);
+  border: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.lead:hover,
+.lead:focus-within {
+  border-color: color-mix(in srgb, var(--ink) 34%, transparent);
+  box-shadow: 0 14px 30px rgb(0 0 0 / 0.25);
+}
+
+/* the light under the pointer: see pointerLight */
+.lead::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s;
+  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgb(255 255 255 / 0.13), transparent 70%);
+}
+
+.lead:hover::after { opacity: 1; }
+
+.lead-link {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto minmax(28px, auto);
+  align-items: center;
+  gap: 4px 18px;
+  padding: 18px 20px;
+  color: inherit;
+}
+
+.lead-link:hover { color: inherit; }
+.lead-link > * { position: relative; }
+
+/* the boss again, as the light of the card */
+.lead-link > .lead-art {
+  position: absolute;
+  top: -60px;
+  right: -40px;
+  width: 420px;
+  height: 300px;
+  object-fit: cover;
+  filter: blur(34px) saturate(1.6);
+  opacity: var(--boss-light);
+  pointer-events: none;
+}
+
+.lead .avatar {
+  grid-area: 1 / 1 / 4 / 2;
+  width: 84px;
+  height: 84px;
+  border-radius: 16px;
+  font-size: 28px;
+  box-shadow: 0 10px 24px rgb(0 0 0 / 0.35);
+}
+
+.lead-title {
+  grid-area: 1 / 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.lead-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--display);
+  font-stretch: 87.5%;
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--ink);
+}
+
+.lead-meta { grid-area: 2 / 2; }
+
+.lead-party {
+  grid-area: 3 / 2;
+  display: flex;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.lead .meta-jobs { gap: 3px; }
+
+.lead .job-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 5px;
+}
+
+.go {
+  grid-area: 1 / 3 / 4 / 4;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 18px;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--primary-ink);
+  background: var(--primary-fill);
+  border-radius: 10px;
+  box-shadow: 0 0 26px color-mix(in srgb, var(--primary) 55%, transparent);
+}
+
+.go .anticon { transition: transform 0.2s; }
+.lead:hover .go .anticon { transform: translateX(3px); }
+
+.pin-mark {
+  flex: none;
+  font-size: 15px;
+  color: var(--primary);
+}
+
+/* ---- The rows ------------------------------------------------------------- */
+
+.more-plans {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px 14px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plan-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  border-radius: 10px;
+}
+
+.plan-row:hover,
+.plan-row:focus-within,
+.plan-row.force {
+  background: color-mix(in srgb, var(--surface-sunk) 85%, transparent);
+}
+
+.row-link {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 10px;
+  color: inherit;
+  border-radius: 10px;
+}
+
+.row-link:hover { color: inherit; }
+
+.plan-row .avatar {
+  width: 36px;
+  height: 36px;
+}
+
+.avatar {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 9px;
+  object-fit: cover;
+  background: var(--surface-sunk);
+}
+
+.avatar-plan {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: 15px;
+  /* blended toward the ink: plain --tank on its tint is under 4.5:1 in the dark theme */
+  color: color-mix(in srgb, var(--tank) 70%, var(--ink));
+  background: color-mix(in srgb, var(--tank) 13%, var(--surface));
+}
+
+.row-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 1px;
+}
+
+.row-name {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row-meta,
+.lead-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 12.5px;
+  line-height: 18px;
+  color: var(--ink-soft);
+}
+
+.row-meta > *,
+.lead-meta > * {
+  flex: none;
+}
+
+/* What the plan holds: it gives way first when the row is narrow */
+.meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.meta-item + .meta-item::before,
+time + .meta-item::before {
+  content: "·";
+  margin-right: 2px;
+  opacity: 0.6;
+}
+
+.meta-boss {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.meta-jobs {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.job-icon {
+  width: 15px;
+  height: 15px;
+  border-radius: 3px;
+}
+
+.job-name,
+.job-more {
+  font-size: 11px;
+}
+
+.job-more {
+  margin-left: 2px;
+}
+
+.badge {
+  padding: 0 7px;
+  line-height: 18px;
+  font-size: 11.5px;
+  border-radius: 9px;
+  background: var(--surface-sunk);
+  border: 1px solid var(--line);
+}
+
+.badge-fflogs {
+  color: var(--dps);
+  border-color: color-mix(in srgb, var(--dps) 35%, transparent);
+  background: color-mix(in srgb, var(--dps) 8%, transparent);
+}
+
+/* over the end of the row, or the corner of the card: they take no room until they are asked for */
+.row-actions {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 6px 0 28px;
+  border-radius: 0 10px 10px 0;
+  background: linear-gradient(90deg, transparent, var(--surface-sunk) 24px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s;
+}
+
+.lead .row-actions {
+  top: 5px;
+  right: 6px;
+  bottom: auto;
+  padding: 0;
+  border-radius: 7px;
+  background: var(--glass);
+}
+
+.lead .icon-btn {
+  width: 30px;
+  height: 27px;
+}
+
+.plan-row:hover .row-actions,
+.plan-row:focus-within .row-actions,
+.plan-row.force .row-actions,
+.lead:hover .row-actions,
+.lead:focus-within .row-actions,
+.lead.force .row-actions {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.icon-btn {
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+  font-size: 15px;
+}
+
+.icon-btn:hover {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.icon-btn.on {
+  color: var(--primary);
+}
+
+rotation-panel { margin-top: 12px; }
+
+/* ---- No plans ------------------------------------------------------------- */
+
+.no-match {
+  margin: 12px;
+  color: var(--ink-soft);
+}
+
+.empty {
+  padding: 24px;
+  text-align: center;
+  background: var(--glass);
+  border: 1.5px dashed var(--line);
+  border-radius: 14px;
+}
+
+.empty-title {
+  font-family: var(--display);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--ink);
+  margin: 0 0 6px;
+}
+
+.empty-text {
+  max-width: 46ch;
+  margin: 0 auto 14px;
+  color: var(--ink-soft);
+  line-height: 1.5;
+}
+
+.empty-ruler {
+  width: 160px;
+  margin: 0 auto 18px;
+  display: grid;
+  gap: 5px;
+}
+
+.empty-ruler span {
+  height: 8px;
+  border-radius: 4px;
+}
+
+.empty-ruler span:nth-child(1) { width: 40%; margin-left: 8%; background: var(--tank); opacity: 0.7; }
+.empty-ruler span:nth-child(2) { width: 55%; margin-left: 30%; background: var(--healer); opacity: 0.7; }
+.empty-ruler span:nth-child(3) { width: 30%; margin-left: 58%; background: var(--dps); opacity: 0.7; }
+
+/* ---- Screens -------------------------------------------------------------- */
+
+.row-link:focus-visible,
+.lead-link:focus-visible,
+.icon-btn:focus-visible,
+.all-plans:focus-visible,
+.tab:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* the card cuts what goes out of it */
+.lead-link:focus-visible {
+  outline-offset: -3px;
+  border-radius: 16px;
+}
+
+/* nothing to point with: the actions are always there, and the rows leave them room */
+@media (hover: none) {
+  .row-actions {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .plan-row .row-actions {
+    position: static;
+    padding: 0 4px 0 0;
+    background: none;
+  }
+
+  /* the pin among the actions says it */
+  .pin-mark { display: none; }
+}
+
+@media (min-width: 1180px) and (max-height: 799px) {
+  .lead .avatar {
+    width: 72px;
+    height: 72px;
+  }
+}
+
+@media (max-width: 1179px) {
+  .more-plans { grid-template-columns: minmax(0, 1fr); }
+  .plans-head { flex-wrap: wrap; }
+  .lead-link { column-gap: 14px; }
+
+  .lead .avatar {
+    width: 64px;
+    height: 64px;
+  }
+
+  .lead .job-icon {
+    width: 20px;
+    height: 20px;
+  }
+}
+
+/* a short screen: the same plans, tighter */
+@media (min-width: 761px) and (max-height: 799px) {
+  .lead-link { padding: 13px 18px; }
+  .go { height: 42px; }
+  .row-link { padding: 4px 10px; }
+  .empty { padding: 16px 24px; }
+  .empty-ruler { margin-bottom: 12px; }
+  rotation-panel { margin-top: 10px; }
+}
+
+/* a narrow pane, and a phone: the card has its button under the rest, the tabs a line of their own */
+@media (max-width: 960px) {
+  .plans-head {
+    gap: 8px 10px;
+    margin-bottom: 8px;
+  }
+
+  .tabs {
+    order: 3;
+    width: 100%;
+  }
+
+  .tab { flex: 1; }
+
+  .lead-link {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto;
+    gap: 3px 12px;
+    padding: 14px;
+  }
+
+  .lead .avatar {
+    grid-area: 1 / 1 / 3 / 2;
+    width: 56px;
+    height: 56px;
+    border-radius: 12px;
+    font-size: 20px;
+  }
+
+  .lead-name {
+    font-size: 20px;
+    white-space: normal;
+  }
+
+  /* it can take two lines: a dot at the start of one would say nothing */
+  .lead-meta { flex-wrap: wrap; gap: 2px 10px; }
+  .lead-meta .meta-item::before { content: none; }
+
+  .lead-party {
+    grid-area: 3 / 1 / 4 / 3;
+    padding-top: 8px;
+  }
+
+  .lead .job-icon {
+    width: 24px;
+    height: 24px;
+  }
+
+  .go {
+    grid-area: 4 / 1 / 5 / 3;
+    margin-top: 8px;
+  }
+}
+
+/* the actions sit beside the name there */
+@media (hover: none) and (max-width: 960px) {
+  .lead-title { padding-right: 92px; }
+}
+
+/* a phone: the first plan above the start buttons, the others under them */
+@media (max-width: 760px) {
+  .plans { display: contents; }
+  .plans-first { order: 1; }
+  .plans-rest { order: 3; }
+  .tab { padding: 7px 11px; }
+  .more-plans { margin-top: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lead, .lead::after, .go .anticon, .all-plans, .row-actions { transition: none; }
+  .lead:hover .go .anticon { transform: none; }
+}

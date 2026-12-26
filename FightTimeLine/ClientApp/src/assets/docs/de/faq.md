@@ -6,7 +6,7 @@ Nein. Du kannst Pläne ohne Konto erstellen, importieren und teilen. Melde dich 
 
 ### Ich habe den Tab geschlossen. Ist mein Plan weg?
 
-Nein. Jede Änderung wird gespeichert, sobald du sie machst. Öffne den Link des Plans erneut oder finde ihn auf der Startseite unter **Auf diesem Gerät**. Wenn du angemeldet warst, steht er außerdem als *Entwurf* unter **Gespeicherten Plan öffnen**.
+Nein. Jede Änderung wird gespeichert, sobald du sie machst. Öffne den Link des Plans erneut oder finde ihn auf der Startseite unter **Auf diesem Gerät**; sie zeigt die letzten fünf. Alle stehen in **Plan öffnen → Auf diesem Gerät**. Wenn du angemeldet warst, steht er außerdem als *Entwurf* unter **Gespeicherten Plan öffnen**.
 
 ### Jemand hat meinen Plan geändert.
 

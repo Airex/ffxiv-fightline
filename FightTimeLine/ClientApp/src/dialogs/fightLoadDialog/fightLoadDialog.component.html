@@ -4,7 +4,11 @@
     <div class="hero-text">
       <h3 class="hero-title">{{ "dialog.fightLoad.title" | translate }}</h3>
       <p class="hero-sub">
-        @if (loading) {
+        @if (tab === "device") {
+          {{ "dialog.fightLoad.countDevice" | translate: { count: deviceCount } }}
+        } @else if (!signedIn) {
+          <!-- the list says to sign in: there is nothing to count -->
+        } @else if (loading) {
           {{ "system.loading" | translate }}
         } @else {
           {{ "dialog.fightLoad.count" | translate: { count: plans.length } }}
@@ -13,6 +17,13 @@
     </div>
   </header>
 
+  <div class="tabs" role="tablist" [attr.aria-label]="'dialog.fightLoad.title' | translate">
+    <button type="button" role="tab" class="tab" [class.active]="tab === 'device'"
+      [attr.aria-selected]="tab === 'device'" (click)="selectTab('device')">{{ "home.tabDevice" | translate }}</button>
+    <button type="button" role="tab" class="tab" [class.active]="tab === 'account'"
+      [attr.aria-selected]="tab === 'account'" (click)="selectTab('account')">{{ "home.tabAccount" | translate }}</button>
+  </div>
+
   <nz-input-wrapper class="search">
     <i nz-icon nzType="search" nzInputPrefix aria-hidden="true"></i>
     <input nz-input id="fight-load-search" type="search" autocomplete="off"
@@ -20,78 +31,186 @@
       [(ngModel)]="query" (ngModelChange)="filter()" (keydown.enter)="openFirst($event)" />
   </nz-input-wrapper>
 
-  @if (failure === "remove" || failure === "leave") {
+  @if (tab === "account" && (failure === "remove" || failure === "leave")) {
     <nz-alert nzType="error" nzShowIcon role="alert"
       [nzMessage]="(failure === 'leave' ? 'dialog.fightLoad.leaveFailed' : 'dialog.fightLoad.removeFailed') | translate"></nz-alert>
   }
 
-  <div class="list" role="list" customScroll>
-    @if (loading) {
-      <div class="state"><nz-spin nzSimple></nz-spin></div>
-    } @else if (failure === "load") {
-      <div class="state">
-        <i nz-icon nzType="cloud" aria-hidden="true"></i>
-        <p>{{ "dialog.fightLoad.loadFailed" | translate }}</p>
-        <button nz-button type="button" (click)="load()"><span>{{ "dialog.fightLoad.retry" | translate }}</span></button>
-      </div>
-    } @else if (!plans.length) {
-      <div class="state">
-        <i nz-icon nzType="inbox" aria-hidden="true"></i>
-        <p>{{ "dialog.fightLoad.empty" | translate }}</p>
-        <p class="state-hint">{{ "dialog.fightLoad.emptyHint" | translate }}</p>
-      </div>
-    } @else if (!shown.length) {
-      <div class="state">
-        <i nz-icon nzType="search" aria-hidden="true"></i>
-        <p>{{ "dialog.fightLoad.noMatch" | translate: { query: query.trim() } }}</p>
-      </div>
-    } @else {
-      @for (plan of shown; track plan.id) {
-        <div class="plan" role="listitem" [class.busy]="removing === plan.id">
-          <a class="plan-link" [href]="'/' + plan.id" (click)="open($event, plan)">
-            <span class="plan-name">
-              <span class="name-text">{{ plan.name || ("dialog.fightLoad.unnamed" | translate) }}</span>
-              @if (plan.owner) {
-                <span class="owner">{{ "dialog.fightLoad.owner" | translate: { owner: plan.owner } }}</span>
-              }
-            </span>
-            <span class="plan-date"
-              [title]="plan.created ? ('dialog.fightLoad.created' | translate: { date: (plan.created | date: 'medium') }) : ''">
-              @if (plan.updated) {
-                {{ "dialog.fightLoad.updated" | translate: { date: (plan.updated | date: "medium") } }}
-              } @else if (plan.created) {
-                {{ "dialog.fightLoad.created" | translate: { date: (plan.created | date: "medium") } }}
-              }
-            </span>
-          </a>
-          @if (plan.owner) {
-            <!-- someone else's plan: the user is one of its editors, and can leave it -->
-            <button nz-button nzType="text" nzDanger type="button" class="remove"
-              [nzLoading]="removing === plan.id" [disabled]="!!removing && removing !== plan.id"
-              [attr.aria-label]="'dialog.fightLoad.leave' | translate: { name: plan.name }"
-              [title]="'dialog.fightLoad.leave' | translate: { name: plan.name }"
-              nz-popconfirm nzPopconfirmPlacement="left" [nzPopconfirmTitle]="'dialog.fightLoad.leaveConfirm' | translate: { name: plan.name }"
-              [nzOkText]="'dialog.fightLoad.leaveOk' | translate" [nzOkButtonProps]="{ nzDanger: true }" (nzOnConfirm)="leave(plan)">
-              @if (removing !== plan.id) {
-                <i nz-icon nzType="logout" aria-hidden="true"></i>
-              }
-            </button>
-          } @else {
-            <button nz-button nzType="text" nzDanger type="button" class="remove"
-              [nzLoading]="removing === plan.id" [disabled]="!!removing && removing !== plan.id"
-              [attr.aria-label]="'dialog.fightLoad.delete' | translate: { name: plan.name }"
-              [title]="'dialog.fightLoad.delete' | translate: { name: plan.name }"
-              nz-popconfirm nzPopconfirmPlacement="left" [nzPopconfirmTitle]="'dialog.fightLoad.deleteConfirm' | translate: { name: plan.name }"
-              [nzOkText]="'dialog.fightLoad.deleteOk' | translate" [nzOkButtonProps]="{ nzDanger: true }" (nzOnConfirm)="remove(plan)">
-              @if (removing !== plan.id) {
-                <i nz-icon nzType="delete" aria-hidden="true"></i>
-              }
-            </button>
-          }
+  @if (tab === "device") {
+    <div class="list" customScroll>
+      @if (!deviceCount) {
+        <div class="state">
+          <i nz-icon nzType="inbox" aria-hidden="true"></i>
+          <p>{{ "home.emptyTitle" | translate }}</p>
+          <p class="state-hint">{{ "home.emptyText" | translate }}</p>
         </div>
+      } @else {
+        @for (group of groups; track group.key) {
+          <h4 class="group-title">
+            @if (group.key === "pinned") {
+              <i nz-icon nzType="pushpin" aria-hidden="true"></i>
+            }
+            {{ (group.key === "pinned" ? "home.pinned" : "home.group." + group.key) | translate }}
+          </h4>
+          <ul class="group">
+            @for (item of group.items; track item.id) {
+              <li class="plan activity" [class.force]="menuFor === item.id">
+                <a class="activity-link" [href]="item.url" (click)="openActivity($event, item)">
+                  @if (names.avatarBoss(item); as boss) {
+                    <img class="avatar" width="36" height="36" loading="lazy" alt="" [src]="names.bossIcon(boss)" />
+                  } @else if (item.source === ActivitySource.FFLogs) {
+                    <img class="avatar" width="36" height="36" loading="lazy" alt="" src="https://assets.rpglogs.com/img/ff/favicon.png" />
+                  } @else {
+                    <span class="avatar avatar-plan" aria-hidden="true">{{ names.monogram(names.title(item)) }}</span>
+                  }
+                  <span class="activity-main">
+                    <span class="name-text">{{ names.title(item) }}</span>
+                    <span class="meta">
+                      <span class="badge">
+                        {{ (item.source === ActivitySource.FFLogs ? "home.sourceFFLogs" : "home.sourcePlan") | translate }}
+                      </span>
+                      <time [attr.datetime]="item.timestamp" [title]="item.timestamp | date: 'medium'">{{ names.ago(item.timestamp, now) }}</time>
+                      @if (names.boss(item); as boss) {
+                        <span class="meta-item meta-boss" [title]="boss">{{ boss }}</span>
+                      }
+                      @if (item.summary?.jobs?.length && !names.titledByParty(item)) {
+                        <span class="meta-item meta-jobs" [attr.aria-label]="'home.summary.party' | translate">
+                          @for (job of names.jobs(item); track $index) {
+                            @if (job.icon) {
+                              <img class="job-icon" width="16" height="16" loading="lazy" [src]="job.icon" [alt]="job.name" [title]="job.name" />
+                            } @else {
+                              <span class="job-name">{{ job.name }}</span>
+                            }
+                          }
+                          @if (names.moreJobs(item); as more) {
+                            <span class="job-name">+{{ more }}</span>
+                          }
+                        </span>
+                      }
+                      @if (item.summary?.attacks) {
+                        <span class="meta-item" [title]="'home.summary.attacks' | translate">
+                          <i nz-icon nzType="thunderbolt" aria-hidden="true"></i>{{ item.summary.attacks }}
+                        </span>
+                      }
+                      @if (names.planLength(item); as length) {
+                        <span class="meta-item" [title]="'home.summary.length' | translate">
+                          <i nz-icon nzType="clock-circle" aria-hidden="true"></i>{{ length }}
+                        </span>
+                      }
+                    </span>
+                  </span>
+                </a>
+                <button type="button" class="icon-btn" nz-dropdown nzTrigger="click" [nzDropdownMenu]="tableMenu"
+                  (nzVisibleChange)="setMenuFor(item, $event)"
+                  [title]="'component.recentList.openAsTable' | translate"
+                  [attr.aria-label]="'component.recentList.openAsTable' | translate">
+                  <i nz-icon nzType="table" aria-hidden="true"></i>
+                </button>
+                <nz-dropdown-menu #tableMenu="nzDropdownMenu">
+                  <ul nz-menu>
+                    @for (view of tableViews; track view.name) {
+                      <li nz-menu-item (click)="openTable(item, view.name)">{{ view.label | translate }}</li>
+                    }
+                  </ul>
+                </nz-dropdown-menu>
+                <button type="button" class="icon-btn" [class.on]="item.pinned" (click)="togglePin(item)"
+                  [title]="(item.pinned ? 'home.unpin' : 'home.pin') | translate"
+                  [attr.aria-label]="(item.pinned ? 'home.unpin' : 'home.pin') | translate" [attr.aria-pressed]="!!item.pinned">
+                  <i nz-icon nzType="pushpin" [nzTheme]="item.pinned ? 'twotone' : 'outline'" aria-hidden="true"></i>
+                </button>
+                <button type="button" class="icon-btn"
+                  nz-popconfirm nzPopconfirmPlacement="left" [nzPopconfirmTitle]="'component.recentList.areYouSure' | translate"
+                  (nzOnConfirm)="forget(item)" (nzPopconfirmVisibleChange)="setMenuFor(item, $event)"
+                  [title]="'home.removeFromList' | translate" [attr.aria-label]="'home.removeFromList' | translate">
+                  <i nz-icon nzType="delete" aria-hidden="true"></i>
+                </button>
+              </li>
+            }
+          </ul>
+        } @empty {
+          <div class="state">
+            <i nz-icon nzType="search" aria-hidden="true"></i>
+            <p>{{ "dialog.fightLoad.noMatch" | translate: { query: query.trim() } }}</p>
+          </div>
+        }
       }
-    }
-  </div>
+    </div>
+  } @else {
+    <div class="list" role="list" customScroll>
+      @if (!signedIn) {
+        <div class="state">
+          <i nz-icon nzType="lock" aria-hidden="true"></i>
+          <p>{{ "home.signInTitle" | translate }}</p>
+          <p class="state-hint">{{ "home.signInText" | translate }}</p>
+          <button nz-button nzType="primary" type="button" class="sign-in" (click)="signIn()"><span>{{ "home.signIn" | translate }}</span></button>
+        </div>
+      } @else if (loading) {
+        <div class="state"><nz-spin nzSimple></nz-spin></div>
+      } @else if (failure === "load") {
+        <div class="state">
+          <i nz-icon nzType="cloud" aria-hidden="true"></i>
+          <p>{{ "dialog.fightLoad.loadFailed" | translate }}</p>
+          <button nz-button type="button" (click)="load()"><span>{{ "dialog.fightLoad.retry" | translate }}</span></button>
+        </div>
+      } @else if (!plans.length) {
+        <div class="state">
+          <i nz-icon nzType="inbox" aria-hidden="true"></i>
+          <p>{{ "dialog.fightLoad.empty" | translate }}</p>
+          <p class="state-hint">{{ "dialog.fightLoad.emptyHint" | translate }}</p>
+        </div>
+      } @else if (!shown.length) {
+        <div class="state">
+          <i nz-icon nzType="search" aria-hidden="true"></i>
+          <p>{{ "dialog.fightLoad.noMatch" | translate: { query: query.trim() } }}</p>
+        </div>
+      } @else {
+        @for (plan of shown; track plan.id) {
+          <div class="plan" role="listitem" [class.busy]="removing === plan.id">
+            <a class="plan-link" [href]="'/' + plan.id" (click)="open($event, plan)">
+              <span class="plan-name">
+                <span class="name-text">{{ plan.name || ("dialog.fightLoad.unnamed" | translate) }}</span>
+                @if (plan.owner) {
+                  <span class="owner">{{ "dialog.fightLoad.owner" | translate: { owner: plan.owner } }}</span>
+                }
+              </span>
+              <span class="plan-date"
+                [title]="plan.created ? ('dialog.fightLoad.created' | translate: { date: (plan.created | date: 'medium') }) : ''">
+                @if (plan.updated) {
+                  {{ "dialog.fightLoad.updated" | translate: { date: (plan.updated | date: "medium") } }}
+                } @else if (plan.created) {
+                  {{ "dialog.fightLoad.created" | translate: { date: (plan.created | date: "medium") } }}
+                }
+              </span>
+            </a>
+            @if (plan.owner) {
+              <!-- someone else's plan: the user is one of its editors, and can leave it -->
+              <button nz-button nzType="text" nzDanger type="button" class="remove"
+                [nzLoading]="removing === plan.id" [disabled]="!!removing && removing !== plan.id"
+                [attr.aria-label]="'dialog.fightLoad.leave' | translate: { name: plan.name }"
+                [title]="'dialog.fightLoad.leave' | translate: { name: plan.name }"
+                nz-popconfirm nzPopconfirmPlacement="left" [nzPopconfirmTitle]="'dialog.fightLoad.leaveConfirm' | translate: { name: plan.name }"
+                [nzOkText]="'dialog.fightLoad.leaveOk' | translate" [nzOkButtonProps]="{ nzDanger: true }" (nzOnConfirm)="leave(plan)">
+                @if (removing !== plan.id) {
+                  <i nz-icon nzType="logout" aria-hidden="true"></i>
+                }
+              </button>
+            } @else {
+              <button nz-button nzType="text" nzDanger type="button" class="remove"
+                [nzLoading]="removing === plan.id" [disabled]="!!removing && removing !== plan.id"
+                [attr.aria-label]="'dialog.fightLoad.delete' | translate: { name: plan.name }"
+                [title]="'dialog.fightLoad.delete' | translate: { name: plan.name }"
+                nz-popconfirm nzPopconfirmPlacement="left" [nzPopconfirmTitle]="'dialog.fightLoad.deleteConfirm' | translate: { name: plan.name }"
+                [nzOkText]="'dialog.fightLoad.deleteOk' | translate" [nzOkButtonProps]="{ nzDanger: true }" (nzOnConfirm)="remove(plan)">
+                @if (removing !== plan.id) {
+                  <i nz-icon nzType="delete" aria-hidden="true"></i>
+                }
+              </button>
+            }
+          </div>
+        }
+      }
+    </div>
+  }
 
   <div *nzModalFooter class="footer">
     <span class="footer-hint">{{ "dialog.fightLoad.newTabHint" | translate }}</span>

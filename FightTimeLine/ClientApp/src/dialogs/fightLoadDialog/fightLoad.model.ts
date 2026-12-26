@@ -1,4 +1,14 @@
 import type { IFight } from "../../core/Models";
+import type { IRecentActivity } from "../../services/RecentActivitiesService";
+import { RecencyKey, activitySearchText, groupByRecency, matchesQuery, timeOf } from "../../pages/home/home.utils";
+
+/** The lists of the dialog: the plans this browser opened, and those saved to the account. */
+export type PlanListTab = "device" | "account";
+
+export interface FightLoadDialogData {
+  /** The list to show first. */
+  tab: PlanListTab;
+}
 
 /** One saved plan, as the list shows it. */
 export interface PlanRow {
@@ -52,3 +62,29 @@ export const filterPlans = (rows: PlanRow[], query: string): PlanRow[] => {
 /** A click that opens the link here: not one meant for a new tab or window. */
 export const isPlainClick = (event: Pick<MouseEvent, "button" | "ctrlKey" | "metaKey" | "shiftKey" | "altKey">): boolean =>
   event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;
+
+type Activity = Partial<IRecentActivity>;
+
+export interface DeviceGroup {
+  key: "pinned" | RecencyKey;
+  items: Activity[];
+}
+
+/**
+ * The plans of this device that match the query: the pinned ones, then the others by when they were
+ * opened, the newest first. A plan matches when its name, boss and jobs have every word of the
+ * query, in any order: the one search field finds the saved plans the same way.
+ */
+export const deviceGroups = (activities: Activity[], query: string, now: Date): DeviceGroup[] => {
+  const words = (query || "").split(/\s+/).filter(Boolean);
+  const matching = activities.filter((a) => {
+    const text = activitySearchText(a);
+    return words.every((w) => matchesQuery(text, w));
+  });
+  const pinned = matching.filter((a) => a.pinned).sort((a, b) => timeOf(b.timestamp) - timeOf(a.timestamp));
+  const groups: DeviceGroup[] = groupByRecency(matching.filter((a) => !a.pinned), now);
+  return pinned.length ? [{ key: "pinned", items: pinned }, ...groups] : groups;
+};
+
+/** The plan listed first, which Enter opens. */
+export const firstOf = (groups: DeviceGroup[]): Activity | null => groups[0]?.items[0] ?? null;

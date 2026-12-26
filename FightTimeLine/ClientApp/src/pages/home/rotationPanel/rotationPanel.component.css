@@ -1,37 +1,66 @@
 /*
-  The rotation planner's column on the home page, in the planner's own violet (--rotation-accent,
+  The rotation planner's band on the home page, in the planner's own violet (--rotation-accent,
   styles.css). The home page's tokens (--ink, --surface, --line, --display, …) come from the
   home host this panel sits in.
 */
 :host {
   display: block;
   min-width: 0;
+  /* on a tablet the band is as narrow as on a phone: its buttons go by its own width */
+  container-type: inline-size;
 }
 
-/* the heading of the column, in line with "Start a plan" beside it */
+.rn {
+  /* the band's own colour: the home surface with a little of the planner's violet */
+  --rn-tint: color-mix(in srgb, var(--rotation-accent) 10%, var(--surface));
+  /* what lies on the picture where it fills the card: the picture is dark, more of it can show on a dark card */
+  --rn-veil: color-mix(in srgb, var(--rn-tint) 86%, transparent);
+  --rn-icon: 26px;
+
+  display: grid;
+  /* what the planner is and its jobs, and the two buttons beside them */
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 11px 14px 10px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--rotation-accent) 36%, var(--line));
+  /* the picture at the right end, under a veil that is solid up to where the picture starts */
+  background:
+    linear-gradient(90deg, var(--rn-tint) calc(100% - 380px), color-mix(in srgb, var(--rn-tint) 55%, transparent)),
+    url("/assets/images/home/rotation-planner.webp") right center / 380px auto no-repeat,
+    var(--rn-tint);
+}
+
+:host-context(body.dark) .rn { --rn-veil: color-mix(in srgb, var(--rn-tint) 72%, transparent); }
+
 .rn-head {
+  grid-area: 1 / 1;
   display: flex;
   align-items: center;
   gap: 9px;
-  min-height: 36px;
-  margin-bottom: 12px;
+  min-width: 0;
 }
 
 .rn-mark {
+  flex: none;
   width: 22px;
   height: 22px;
 }
 
 .rn-name {
+  flex: none;
   margin: 0;
   font-family: var(--display);
   font-stretch: 87.5%;
   font-size: 20px;
   font-weight: 600;
+  line-height: 1.2;
   color: var(--ink);
 }
 
 .rn-new {
+  flex: none;
   padding: 1px 7px;
   border-radius: 9px;
   font-size: 10.5px;
@@ -42,94 +71,126 @@
   color: var(--rotation-accent-ink);
 }
 
-.rn-card {
-  /* the card's own colour: the home surface with a little of the planner's violet */
-  --rn-tint: color-mix(in srgb, var(--rotation-accent) 7%, var(--surface));
-  /* the veil over the picture: how much of the card's colour lies on it */
-  --rn-veil: color-mix(in srgb, var(--rn-tint) 76%, transparent);
-  /* room at the top where the picture shows with nothing on it */
-  padding: 14px 14px 14px;
-  border-radius: 12px;
-  border: 1px solid color-mix(in srgb, var(--rotation-accent) 28%, var(--line));
-  /* the picture at the top, as wide as the card, fading into the card's colour below it */
-  background:
-    linear-gradient(to bottom, var(--rn-veil) 0, var(--rn-veil) 64px, var(--rn-tint) 132px),
-    url("/assets/images/home/rotation-planner.webp") top center / 100% auto no-repeat,
-    var(--rn-tint);
-}
-
-/* the picture is dark: on the dark card more of it can show */
-:host-context(body.dark) .rn-card {
-  --rn-veil: color-mix(in srgb, var(--rn-tint) 55%, transparent);
-}
-
 .rn-desc {
-  margin: 0 0 10px;
-  font-size: 13px;
-  line-height: 1.45;
-  color: var(--ink);
+  min-width: 0;
+  margin: 0 0 0 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12.5px;
+  color: var(--ink-soft);
 }
 
-/*
-  The look of the Start a plan buttons beside it (.action and .action-primary in
-  home.component.css), in the planner's violet: the main button of its column.
-*/
-.rn-open {
+/* ---- the two buttons: the planner, and what others published ---- */
+
+.rn-buttons {
+  grid-area: 1 / 2 / 3 / 3;
+  display: grid;
+  /* both as wide as the longer text of the language asks for */
+  grid-template-columns: minmax(210px, 1fr);
+  gap: 8px;
+}
+
+.with-recent .rn-buttons { grid-row-end: 4; }
+
+/* The look of the Start a plan buttons (.action of the home page), in the planner's violet. */
+.rn-open,
+.rn-published {
   --accent: var(--rotation-accent);
 
   position: relative;
+  overflow: hidden;
   display: flex;
   align-items: center;
-  /* a little tighter than .action: the French text is 148px at 15px and the column is narrow */
-  gap: 8px;
-  padding: 12px 14px;
-  border-radius: 8px;
+  gap: 10px;
+  min-height: 42px;
+  padding: 4px 12px 4px 8px;
+  border-radius: 9px;
   font-size: 14.5px;
   font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
   color: var(--ink);
   background: linear-gradient(
     110deg,
-    color-mix(in srgb, var(--accent) 24%, var(--action-base)),
+    color-mix(in srgb, var(--accent) 12%, var(--action-base)),
     var(--action-base)
   );
-  border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
-  transition: border-color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, transparent);
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+/* the main one of the two, as .action-primary: a short button keeps its colour to the end */
+.rn-open {
+  background: linear-gradient(
+    110deg,
+    color-mix(in srgb, var(--accent) 34%, var(--action-base)),
+    color-mix(in srgb, var(--accent) 12%, var(--action-base))
+  );
+  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
 }
 
 /* the lit strip on the left edge */
-.rn-open::before {
+.rn-open::before,
+.rn-published::before {
   content: "";
   position: absolute;
   left: 0;
-  top: 10px;
-  bottom: 10px;
+  top: 8px;
+  bottom: 8px;
   width: 2px;
   border-radius: 2px;
   background: var(--accent);
   box-shadow: 0 0 8px var(--accent);
 }
 
-.rn-open:hover {
+/* the light under the pointer: see pointerLight */
+.rn-open::after,
+.rn-published::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s;
+  background: radial-gradient(
+    180px circle at var(--mx, 50%) var(--my, 50%),
+    color-mix(in srgb, var(--accent) 30%, transparent),
+    transparent 70%
+  );
+}
+
+.rn-open:hover,
+.rn-published:hover {
   color: var(--ink);
   border-color: var(--accent);
-  transform: translateX(3px);
-  box-shadow: 0 0 20px color-mix(in srgb, var(--accent) 12%, transparent);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.rn-open:hover::after,
+.rn-published:hover::after { opacity: 1; }
+
+.rn-open > .anticon,
+.rn-published > .anticon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  font-size: 17px;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent);
 }
 
 .rn-open > .anticon {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  flex-shrink: 0;
-  border-radius: 8px;
-  font-size: 18px;
   color: var(--rotation-accent-ink);
   background: var(--accent);
-  border: 1px solid var(--accent);
+  border-color: var(--accent);
 }
 
-.rn-open-name {
+.rn-button-name {
   flex: 1;
   min-width: 0;
 }
@@ -152,100 +213,91 @@ kbd {
   border-radius: 5px;
 }
 
-/* quiet: at most 36px with its margin, so the panel does not push down what is under it */
-.rn-published {
-  display: block;
-  width: fit-content;
-  max-width: 100%;
-  margin-top: 8px;
-  padding: 2px 4px;
-  border-radius: 6px;
-  font-size: 13px;
-  line-height: 20px;
-  color: var(--ink);
-}
+/* ---- the jobs, with a little more room between the roles; a role is not broken ---- */
 
-.rn-published:hover {
-  color: var(--rotation-accent);
-  text-decoration: underline;
-}
-
-.rn-label {
-  margin: 14px 0 6px;
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--ink);
-}
-
-.rn-jobs,
-.rn-recent {
-  display: grid;
-  /* not wider than the card: a long name is cut, the time stays in sight */
-  grid-template-columns: minmax(0, 1fr);
-  gap: 4px;
+.rn-jobs {
+  grid-area: 2 / 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
 }
 
 .rn-group {
   display: flex;
-  gap: 4px;
+  gap: 3px;
 }
 
 .rn-job {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 9px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  font-size: 11px;
+  width: var(--rn-icon);
+  height: var(--rn-icon);
+  border-radius: 6px;
+  font-size: 10px;
   font-weight: 600;
   color: var(--ink);
-  transition: border-color 0.15s, transform 0.15s;
+  transition: transform 0.15s;
+}
+
+.rn-job img {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
 }
 
 .rn-job:hover {
-  border-color: var(--rotation-accent);
   color: var(--ink);
-  transform: translateY(-1px);
+  transform: translateY(-3px) scale(1.15);
+}
+
+/* ---- the last line: the rotations of this browser ---- */
+
+/* one line: a rotation it has no room for goes to a second one, which is not shown */
+.rn-recent {
+  grid-area: 3 / 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
+  min-width: 0;
+  height: 18px;
+  overflow: hidden;
+  font-size: 12.5px;
+  line-height: 18px;
+  color: var(--ink-soft);
+}
+
+.rn-label {
+  flex: none;
+  margin: 0;
+  font-size: inherit;
+  font-weight: 600;
+  line-height: inherit;
+  color: inherit;
 }
 
 .rn-rotation {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
-  height: 32px;
-  padding: 0 10px 0 6px;
-  border-radius: 8px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  color: var(--ink);
-  font-size: 13px;
-  transition: border-color 0.15s;
-}
-
-.rn-rotation:hover {
-  border-color: var(--rotation-accent);
+  gap: 5px;
+  min-width: 0;
+  /* one long name does not cut the others short */
+  max-width: 190px;
   color: var(--ink);
 }
 
-.rn-rotation img,
-.rn-rotation time {
+.rn-rotation img {
   flex: none;
+  border-radius: 3px;
 }
+
+.rn-rotation:hover { color: var(--rotation-accent); }
 
 .rn-rotation-name {
-  flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.rn-rotation time {
-  font-size: 12px;
-  color: var(--ink-soft);
 }
 
 .rn-open:focus-visible,
@@ -256,11 +308,78 @@ kbd {
   outline-offset: 2px;
 }
 
+/* the line cuts what goes out of it: the outline goes inside */
+.rn-rotation:focus-visible { outline-offset: -2px; }
+
 @media (hover: none) {
   kbd { display: none; }
 }
 
+/* a narrower band has two lines of the jobs with smaller icons */
+@media (min-width: 1180px) and (max-width: 1239px) {
+  .rn { --rn-icon: 24px; }
+}
+
+/* a short screen: the same band, tighter */
+@media (min-width: 761px) and (max-height: 799px) {
+  .rn {
+    --rn-icon: 24px;
+    gap: 6px 16px;
+    padding: 7px 14px;
+  }
+
+  .rn-buttons { gap: 6px; }
+
+  .rn-open,
+  .rn-published {
+    min-height: 38px;
+    padding-block: 2px;
+  }
+}
+
+/* a tablet and a phone: the buttons side by side under the heading, then the jobs */
+@media (max-width: 1179px) {
+  .rn {
+    grid-template-columns: minmax(0, 1fr);
+    /* the picture fills the card, whose shape is another one here */
+    background:
+      linear-gradient(var(--rn-veil), var(--rn-veil)),
+      url("/assets/images/home/rotation-planner.webp") center / cover no-repeat,
+      var(--rn-tint);
+  }
+
+  .rn-buttons,
+  .with-recent .rn-buttons {
+    grid-area: 2 / 1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .rn-open,
+  .rn-published { white-space: normal; }
+
+  .rn-jobs { grid-area: 3 / 1; }
+  .rn-recent { grid-area: 4 / 1; }
+
+  /* no room for two: one above the other */
+  @container (max-width: 420px) {
+    .rn-buttons,
+    .with-recent .rn-buttons { grid-template-columns: minmax(0, 1fr); }
+  }
+}
+
+@media (max-width: 760px) {
+  .rn {
+    --rn-icon: 32px;
+    gap: 10px;
+  }
+
+  .rn-desc, kbd { display: none; }
+  .rn-jobs { gap: 6px 12px; }
+  .rn-group { flex-wrap: wrap; gap: 6px; }
+  .rn-recent { height: auto; gap: 8px 14px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .rn-open, .rn-job, .rn-rotation { transition: none; }
-  .rn-open:hover, .rn-job:hover { transform: none; }
+  .rn-open, .rn-open::after, .rn-published, .rn-published::after, .rn-job { transition: none; }
+  .rn-job:hover { transform: none; }
 }

@@ -60,6 +60,7 @@ Dans le menu et dans **Outils**, **↑** et **↓** passent d'une commande à l'
 | `N` | Nouveau plan vierge |
 | `G` | Nouveau plan en tableau |
 | `I` | Importer depuis FFLogs |
+| `R` | Planificateur de rotation |
 | `T` | Modèles de boss |
 | `O` | Ouvrir un plan enregistré |
 | `P` | Plans publiés |

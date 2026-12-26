@@ -1,266 +1,125 @@
 <toolbar></toolbar>
 
 <div class="home-scroll" customScroll>
+  @if (snows) {
+    <home-snow></home-snow>
+  }
+
+  <!-- One screen on a desktop: the command bar, the start buttons beside the plans -->
   <main class="home">
 
-    <!-- Hero: the page opens on a fight timeline; the command bar sits on top of it -->
-    <section class="hero" (mousemove)="onHeroMove($event, ruler)" (mouseleave)="playhead = null">
-      <div class="hero-copy">
-        <h1 class="hero-title">{{ "home.headline" | translate }}</h1>
-        <p class="hero-sub">
-          {{ (gameService.showImport ? "home.subline" : "home.sublineNoImport") | translate }}
-        </p>
+    <section class="top">
+      <h1 class="headline">{{ "home.headline" | translate }}</h1>
+      <p class="sub">{{ (gameService.showImport ? "home.subline" : "home.sublineNoImport") | translate }}</p>
 
-        <form #commandBar class="command" role="search" (ngSubmit)="submit()" [class.is-link]="!!reference">
-          <i nz-icon [nzType]="reference ? 'link' : 'search'" class="command-icon" aria-hidden="true"></i>
-          <input #search class="command-input" type="text" name="query" autocomplete="off" spellcheck="false"
-            [attr.aria-label]="(gameService.showImport ? 'home.searchPlaceholder' : 'home.searchPlaceholderNoImport') | translate"
-            [placeholder]="(gameService.showImport ? 'home.searchPlaceholder' : 'home.searchPlaceholderNoImport') | translate"
-            [ngModel]="query" (ngModelChange)="onQueryChange($event)" aria-describedby="command-hint" />
-          @if (query) {
-            <button type="button" class="command-clear" (click)="clearQuery(); search.focus()"
-              [attr.aria-label]="'home.clear' | translate">
-              <i nz-icon nzType="close" aria-hidden="true"></i>
-            </button>
-          }
-          @if (!query) {
-            <kbd class="command-kbd" aria-hidden="true">/</kbd>
-          }
-        </form>
+      <form #commandBar class="command" role="search" (ngSubmit)="submit()" [class.is-link]="!!reference">
+        <i nz-icon [nzType]="reference ? 'link' : 'search'" class="command-icon" aria-hidden="true"></i>
+        <input #search class="command-input" type="text" name="query" autocomplete="off" spellcheck="false"
+          [attr.aria-label]="(gameService.showImport ? 'home.searchPlaceholder' : 'home.searchPlaceholderNoImport') | translate"
+          [placeholder]="(gameService.showImport ? 'home.searchPlaceholder' : 'home.searchPlaceholderNoImport') | translate"
+          [ngModel]="query" (ngModelChange)="onQueryChange($event)" aria-describedby="command-hint" />
+        @if (query) {
+          <button type="button" class="command-clear" (click)="clearQuery(); search.focus()"
+            [attr.aria-label]="'home.clear' | translate">
+            <i nz-icon nzType="close" aria-hidden="true"></i>
+          </button>
+        }
+        @if (!query) {
+          <kbd class="command-kbd" aria-hidden="true">/</kbd>
+        }
+      </form>
 
-        <p id="command-hint" class="command-hint" aria-live="polite">
-          @if (reference) {
-            @if (reference.fight && reference.fight !== 'last') {
-              {{ "home.hintFight" | translate: { fight: reference.fight, code: reference.code } }}
-            } @else {
-              {{ "home.hintReport" | translate: { code: reference.code } }}
-            }
+      <p id="command-hint" class="command-hint" aria-live="polite">
+        @if (reference) {
+          @if (reference.fight && reference.fight !== 'last') {
+            {{ "home.hintFight" | translate: { fight: reference.fight, code: reference.code } }}
           } @else {
-            @if (firstMatch; as match) {
-              {{ "home.hintSearch" | translate: { name: match.name } }}
-            } @else {
-              @if (gameService.showImport) {
-                {{ "home.tip" | translate }}
-              }
+            {{ "home.hintReport" | translate: { code: reference.code } }}
+          }
+        } @else {
+          @if (firstMatch; as match) {
+            {{ "home.hintSearch" | translate: { name: match.name } }}
+          } @else {
+            @if (gameService.showImport) {
+              {{ "home.tip" | translate }}
             }
           }
-        </p>
-      </div>
+        }
+      </p>
 
       <!-- the party of job icons hides behind the command bar between its outings -->
       <job-dance [hideBehind]="commandBar"></job-dance>
-
-      <div class="ruler" #ruler aria-hidden="true">
-        <div class="ruler-axis">
-          @for (tick of ticks; track tick; let last = $last) {
-            <span class="tick" [style.left.%]="tick.at" [class.last]="last">
-              <span class="tick-label">{{ tick.label }}</span>
-            </span>
-          }
-          @for (cast of casts; track cast) {
-            <span class="cast" [style.left.%]="cast"></span>
-          }
-        </div>
-        @for (lane of lanes; track lane; let laneIndex = $index) {
-          <div class="lane" [ngClass]="'lane-' + lane.role">
-            @for (bar of lane.bars; track bar; let barIndex = $index) {
-              <span class="bar"
-                [style.left.%]="bar.start" [style.width.%]="bar.length"
-              [style.animation-delay.ms]="(bar.start * 9) + laneIndex * 40"></span>
-            }
-          </div>
-        }
-        @if (playhead !== null) {
-          <div class="playhead" [style.left.%]="playhead">
-            <span class="playhead-time">{{ playheadLabel }}</span>
-          </div>
-        }
-      </div>
     </section>
 
-    <div class="columns" [class.with-planner]="canEditTables">
-
-      <!-- Plans -->
-      <section class="plans" [attr.aria-label]="'home.yourPlans' | translate">
-        <div class="plans-head">
-          <h2 class="section-title">{{ "home.yourPlans" | translate }}</h2>
-          <div class="tabs" role="tablist">
-            <button type="button" role="tab" class="tab" [class.active]="tab === 'device'"
-              [attr.aria-selected]="tab === 'device'" (click)="selectTab('device')">
-              {{ "home.tabDevice" | translate }}
-            </button>
-            <button type="button" role="tab" class="tab" [class.active]="tab === 'account'"
-              [attr.aria-selected]="tab === 'account'" (click)="selectTab('account')">
-              {{ "home.tabAccount" | translate }}
-            </button>
-          </div>
-        </div>
-
-        <!-- On this device -->
-        @if (tab === 'device') {
-          @if (!hasActivities) {
-            <div class="empty">
-              <div class="empty-ruler" aria-hidden="true"><span></span><span></span><span></span></div>
-              <h3 class="empty-title">{{ "home.emptyTitle" | translate }}</h3>
-              <p class="empty-text">{{ "home.emptyText" | translate }}</p>
-            </div>
-          }
-          @if (hasActivities) {
-            @if (pinned.length) {
-              <div class="group">
-                <h3 class="group-title">
-                  <i nz-icon nzType="pushpin" aria-hidden="true"></i>{{ "home.pinned" | translate }}
-                </h3>
-                <ul class="rows">
-                  @for (item of pinned; track trackById($index, item)) {
-                    <ng-container *ngTemplateOutlet="activityRow; context: { $implicit: item }"></ng-container>
-                  }
-                </ul>
-              </div>
-            }
-            @for (group of groups; track group) {
-              <div class="group">
-                <h3 class="group-title">{{ "home.group." + group.key | translate }}</h3>
-                <ul class="rows">
-                  @for (item of group.items; track trackById($index, item)) {
-                    <ng-container *ngTemplateOutlet="activityRow; context: { $implicit: item }"></ng-container>
-                  }
-                </ul>
-              </div>
-            }
-          }
-        }
-
-        <!-- Saved to account -->
-        @if (tab === 'account') {
-          @if (!authenticationService.authenticated) {
-            <div class="empty">
-              <h3 class="empty-title">{{ "home.signInTitle" | translate }}</h3>
-              <p class="empty-text">{{ "home.signInText" | translate }}</p>
-              <button nz-button nzType="primary" (click)="signIn()">{{ "home.signIn" | translate }}</button>
-            </div>
-          }
-          @if (authenticationService.authenticated) {
-            @if (savedLoading) {
-              <div class="empty"><nz-spin nzSimple></nz-spin></div>
-            }
-            @if (savedError && !savedLoading) {
-              <div class="empty">
-                <p class="empty-text">{{ "home.savedError" | translate }}</p>
-                <button nz-button (click)="loadSaved()">{{ "home.retry" | translate }}</button>
-              </div>
-            }
-            @if (saved && !savedLoading) {
-              @if (!saved.length) {
-                <div class="empty">
-                  <h3 class="empty-title">{{ "home.savedEmptyTitle" | translate }}</h3>
-                  <p class="empty-text">{{ "home.savedEmptyText" | translate }}</p>
-                </div>
-              }
-              @if (saved.length) {
-                <ul class="rows">
-                  @for (fight of visibleSaved; track trackById($index, fight)) {
-                    <li class="row">
-                      <a class="row-link" [routerLink]="'/' + fight.id.toLowerCase()">
-                        <span class="avatar avatar-plan" aria-hidden="true">{{ monogram(savedTitle(fight)) }}</span>
-                        <span class="row-main">
-                          <span class="row-name">{{ savedTitle(fight) }}</span>
-                          <span class="row-meta">
-                            <time [attr.datetime]="fight.dateModified || fight.dateCreated"
-                              [title]="(fight.dateModified || fight.dateCreated) | date: 'medium'">
-                              {{ ago(fight.dateModified || fight.dateCreated) }}
-                            </time>
-                            <!-- someone else's plan, the user is one of its editors -->
-                            @if (fight.owner) {
-                              <span class="meta-item" [title]="fight.owner">{{ "home.savedOwner" | translate: { owner: fight.owner } }}</span>
-                            }
-                          </span>
-                        </span>
-                      </a>
-                    </li>
-                  }
-                </ul>
-              }
-              <button nz-button nzType="link" class="manage" (click)="load()">{{ "home.manageSaved" | translate }}</button>
-            }
-          }
-        }
-
-        @if (query && !reference && !hasVisibleItems && (tab === 'device' ? hasActivities : saved?.length)) {
-          <p
-            class="no-match">
-            {{ "home.noMatches" | translate: { query: query } }}
-          </p>
-        }
-      </section>
+    <div class="panes">
 
       <!-- Start something -->
       <aside class="start" [attr.aria-label]="'home.startTitle' | translate">
-        <h2 class="section-title">{{ "home.startTitle" | translate }}</h2>
         <ul class="actions">
-          <li>
-            <button type="button" class="action action-primary" (click)="new()">
+          <li [style.--i]="0">
+            <button type="button" class="action action-primary" pointerLight (click)="new()">
               <i nz-icon nzType="plus" aria-hidden="true"></i>
               <span class="action-text">
                 <span class="action-name">{{ "home.startNew" | translate }}</span>
-                <span class="action-desc">{{ "home.startNewDesc" | translate }}</span>
+                <span class="action-desc" [title]="'home.startNewDesc' | translate">{{ "home.startNewDesc" | translate }}</span>
               </span>
               <kbd>N</kbd>
             </button>
           </li>
           <!-- a table is read only on a phone: nothing to start there -->
           @if (canEditTables) {
-            <li>
-              <button type="button" class="action action-table" (click)="newTable()">
+            <li [style.--i]="1">
+              <button type="button" class="action action-table" pointerLight (click)="newTable()">
                 <i nz-icon nzType="table" aria-hidden="true"></i>
                 <span class="action-text">
                   <span class="action-name">{{ "home.startTable" | translate }}</span>
-                  <span class="action-desc">{{ "home.startTableDesc" | translate }}</span>
+                  <span class="action-desc" [title]="'home.startTableDesc' | translate">{{ "home.startTableDesc" | translate }}</span>
                 </span>
                 <kbd>G</kbd>
               </button>
             </li>
           }
           @if (gameService.showImport) {
-            <li>
-              <button type="button" class="action action-import" (click)="importFromFFLogs()">
+            <li [style.--i]="2">
+              <button type="button" class="action action-import" pointerLight (click)="importFromFFLogs()">
                 <i nz-icon nzType="cloud-download" aria-hidden="true"></i>
                 <span class="action-text">
                   <span class="action-name">{{ "home.importFFLogs" | translate }}</span>
-                  <span class="action-desc">{{ "home.importFFLogsDesc" | translate }}</span>
+                  <span class="action-desc" [title]="'home.importFFLogsDesc' | translate">{{ "home.importFFLogsDesc" | translate }}</span>
                 </span>
                 <kbd>I</kbd>
               </button>
             </li>
           }
-          <li>
-            <button type="button" class="action action-templates" (click)="bossTemplates()">
+          <li [style.--i]="3">
+            <button type="button" class="action action-templates" pointerLight (click)="bossTemplates()">
               <i nz-icon nzType="profile" aria-hidden="true"></i>
               <span class="action-text">
                 <span class="action-name">{{ "home.bossTemplates" | translate }}</span>
-                <span class="action-desc">{{ "home.bossTemplatesDesc" | translate }}</span>
+                <span class="action-desc" [title]="'home.bossTemplatesDesc' | translate">{{ "home.bossTemplatesDesc" | translate }}</span>
               </span>
               <kbd>T</kbd>
             </button>
           </li>
-          <li>
-            <button type="button" class="action" (click)="load()">
+          <li [style.--i]="4">
+            <button type="button" class="action" pointerLight (click)="load()">
               <i nz-icon [nzType]="authenticationService.authenticated ? 'folder-open' : 'lock'" aria-hidden="true"></i>
               <span class="action-text">
                 <span class="action-name">{{ "home.openSaved" | translate }}</span>
-                <span class="action-desc">
+                <span class="action-desc"
+                  [title]="(authenticationService.authenticated ? 'home.openSavedDesc' : 'home.openSavedSignIn') | translate">
                   {{ (authenticationService.authenticated ? "home.openSavedDesc" : "home.openSavedSignIn") | translate }}
                 </span>
               </span>
               <kbd>O</kbd>
             </button>
           </li>
-          <li>
-            <button type="button" class="action" (click)="publishedPlans()">
+          <li [style.--i]="5">
+            <button type="button" class="action" pointerLight (click)="publishedPlans()">
               <i nz-icon nzType="global" aria-hidden="true"></i>
               <span class="action-text">
                 <span class="action-name">{{ "home.publishedPlans" | translate }}</span>
-                <span class="action-desc">{{ "home.publishedPlansDesc" | translate }}</span>
+                <span class="action-desc" [title]="'home.publishedPlansDesc' | translate">{{ "home.publishedPlansDesc" | translate }}</span>
               </span>
               <kbd>P</kbd>
             </button>
@@ -282,12 +141,141 @@
         </div>
       </aside>
 
-      <!-- The rotation planner is a tool of its own, apart from plans. Not offered on a phone:
-           a rotation is built by dragging. -->
-      @if (canEditTables) {
-        <rotation-panel></rotation-panel>
-      }
+      <!-- Plans: the first one large, a few more, and all of them in a dialog -->
+      <section class="plans" [attr.aria-label]="'home.yourPlans' | translate">
+        <div class="plans-first">
+          <div class="plans-head">
+            <h2 class="section-title">{{ "home.yourPlans" | translate }}</h2>
+            <div class="tabs" role="tablist">
+              <button type="button" role="tab" class="tab" [class.active]="tab === 'device'"
+                [attr.aria-selected]="tab === 'device'" (click)="selectTab('device')">
+                {{ "home.tabDevice" | translate }}
+              </button>
+              <button type="button" role="tab" class="tab" [class.active]="tab === 'account'"
+                [attr.aria-selected]="tab === 'account'" (click)="selectTab('account')">
+                {{ "home.tabAccount" | translate }}
+              </button>
+            </div>
+            @if (hasPlans) {
+              <button type="button" class="all-plans" (click)="allPlans()">
+                {{ "home.allPlans" | translate }} <b>{{ plans.length }}</b>
+              </button>
+            }
+          </div>
+
+          @if (tab === 'device' && !hasActivities) {
+            <div class="empty">
+              <div class="empty-ruler" aria-hidden="true"><span></span><span></span><span></span></div>
+              <h3 class="empty-title">{{ "home.emptyTitle" | translate }}</h3>
+              <p class="empty-text">{{ "home.emptyText" | translate }}</p>
+            </div>
+          }
+          @if (tab === 'account') {
+            @if (!authenticationService.authenticated) {
+              <div class="empty">
+                <h3 class="empty-title">{{ "home.signInTitle" | translate }}</h3>
+                <p class="empty-text">{{ "home.signInText" | translate }}</p>
+                <button nz-button nzType="primary" (click)="signIn()">{{ "home.signIn" | translate }}</button>
+              </div>
+            } @else if (saved) {
+              <!-- shown while it is loaded again, too -->
+              @if (!saved.length) {
+                <div class="empty">
+                  <h3 class="empty-title">{{ "home.savedEmptyTitle" | translate }}</h3>
+                  <p class="empty-text">{{ "home.savedEmptyText" | translate }}</p>
+                </div>
+              }
+            } @else if (savedLoading) {
+              <div class="empty"><nz-spin nzSimple></nz-spin></div>
+            } @else if (savedError) {
+              <div class="empty">
+                <p class="empty-text">{{ "home.savedError" | translate }}</p>
+                <button nz-button (click)="loadSaved()">{{ "home.retry" | translate }}</button>
+              </div>
+            }
+          }
+          @if (query && !reference && hasPlans && !plans.length) {
+            <p class="no-match">{{ "home.noMatches" | translate: { query: query } }}</p>
+          }
+
+          @if (lead; as plan) {
+            <article class="lead" pointerLight [class.force]="menuFor === plan.id">
+              <a class="lead-link" [routerLink]="plan.url">
+                @if (plan.activity && names.avatarBoss(plan.activity); as boss) {
+                  <img class="lead-art" alt="" aria-hidden="true" [src]="names.bossIcon(boss)" />
+                }
+                <ng-container *ngTemplateOutlet="avatar; context: { $implicit: plan }"></ng-container>
+                <span class="lead-title">
+                  <span class="lead-name">{{ titleOf(plan) }}</span>
+                  @if (plan.activity?.pinned) {
+                    <i nz-icon nzType="pushpin" class="pin-mark" [title]="'home.pinned' | translate"></i>
+                  }
+                </span>
+                <span class="lead-meta">
+                  @if (plan.activity; as item) {
+                    <span class="badge" [class.badge-fflogs]="item.source === ActivitySource.FFLogs">
+                      {{ (item.source === ActivitySource.FFLogs ? "home.sourceFFLogs" : "home.sourcePlan") | translate }}
+                    </span>
+                  }
+                  <ng-container *ngTemplateOutlet="when; context: { $implicit: plan }"></ng-container>
+                  @if (plan.activity?.summary; as summary) {
+                    @if (summary.attacks) {
+                      <span class="meta-item" [title]="'home.summary.attacks' | translate">
+                        <i nz-icon nzType="thunderbolt" aria-hidden="true"></i>{{ summary.attacks }}
+                      </span>
+                    }
+                    @if (names.planLength(plan.activity); as length) {
+                      <span class="meta-item" [title]="'home.summary.length' | translate">
+                        <i nz-icon nzType="clock-circle" aria-hidden="true"></i>{{ length }}
+                      </span>
+                    }
+                  }
+                </span>
+                <span class="lead-party">
+                  <ng-container *ngTemplateOutlet="party; context: { $implicit: plan, size: 24 }"></ng-container>
+                </span>
+                <span class="go">{{ "home.continue" | translate }}<i nz-icon nzType="arrow-right" aria-hidden="true"></i></span>
+              </a>
+              @if (plan.activity; as item) {
+                <ng-container *ngTemplateOutlet="planActions; context: { $implicit: item }"></ng-container>
+              }
+            </article>
+          }
+        </div>
+
+        <div class="plans-rest">
+          @if (rest.length) {
+            <ul class="more-plans">
+              @for (plan of rest; track plan.id; let i = $index) {
+                <!-- the actions sit beside the link, so that it stays a real, middle-clickable one -->
+                <li class="plan-row" [style.--i]="i + 1" [class.force]="menuFor === plan.id">
+                  <a class="row-link" [routerLink]="plan.url">
+                    <ng-container *ngTemplateOutlet="avatar; context: { $implicit: plan }"></ng-container>
+                    <span class="row-main">
+                      <span class="row-name">{{ titleOf(plan) }}</span>
+                      <span class="row-meta">
+                        <ng-container *ngTemplateOutlet="when; context: { $implicit: plan }"></ng-container>
+                        <ng-container *ngTemplateOutlet="party; context: { $implicit: plan, size: 15 }"></ng-container>
+                      </span>
+                    </span>
+                    @if (plan.activity?.pinned) {
+                      <i nz-icon nzType="pushpin" class="pin-mark" [title]="'home.pinned' | translate"></i>
+                    }
+                  </a>
+                  @if (plan.activity; as item) {
+                    <ng-container *ngTemplateOutlet="planActions; context: { $implicit: item }"></ng-container>
+                  }
+                </li>
+              }
+            </ul>
+          }
+
+          <!-- the rotation planner is a tool of its own, apart from plans -->
+          <rotation-panel></rotation-panel>
+        </div>
+      </section>
     </div>
+
     <legalFooter></legalFooter>
   </main>
 </div>
@@ -301,82 +289,76 @@
   </div>
 }
 
-<!-- One recent activity row; actions sit beside the link so the row stays a real, middle-clickable link -->
-<ng-template #activityRow let-item>
-  <li class="row" [class.row-pinned]="item.pinned" [class.force]="menuFor === item.id">
-    <a class="row-link" [routerLink]="item.url">
-      @if (avatarBoss(item); as boss) {
-        <img class="avatar" width="40" height="40" loading="lazy" alt="" [src]="bossIcon(boss)" />
-      } @else if (item.source === ActivitySource.FFLogs) {
-        <img class="avatar" width="40" height="40" loading="lazy" alt="" src="https://assets.rpglogs.com/img/ff/favicon.png" />
-      } @else {
-        <span class="avatar avatar-plan" aria-hidden="true">{{ monogram(title(item)) }}</span>
-      }
-      <span class="row-main">
-        <span class="row-name">{{ title(item) }}</span>
-        <span class="row-meta">
-          <span class="badge" [class.badge-fflogs]="item.source === ActivitySource.FFLogs">
-            {{ (item.source === ActivitySource.FFLogs ? "home.sourceFFLogs" : "home.sourcePlan") | translate }}
-          </span>
-          <time [attr.datetime]="item.timestamp" [title]="item.timestamp | date: 'medium'">{{ ago(item.timestamp) }}</time>
-          @if (item.summary) {
-            @if (boss(item); as boss) {
-              <span class="meta-item meta-boss" [title]="boss">{{ boss }}</span>
-            }
-            @if (jobs(item).length && !titledByParty(item)) {
-              <span class="meta-item meta-jobs" [attr.aria-label]="'home.summary.party' | translate">
-                @for (job of jobs(item); track $index) {
-                  @if (job.icon) {
-                    <img class="job-icon" width="16" height="16" loading="lazy" [src]="job.icon" [alt]="job.name" [title]="job.name" />
-                  } @else {
-                    <span class="job-name">{{ job.name }}</span>
-                  }
-                }
-                @if (moreJobs(item); as more) {
-                  <span class="job-more">+{{ more }}</span>
-                }
-              </span>
-            }
-            @if (item.summary.attacks) {
-              <span class="meta-item" [title]="'home.summary.attacks' | translate">
-                <i nz-icon nzType="thunderbolt" aria-hidden="true"></i>{{ item.summary.attacks }}
-              </span>
-            }
-            @if (planLength(item); as length) {
-              <span class="meta-item" [title]="'home.summary.length' | translate">
-                <i nz-icon nzType="clock-circle" aria-hidden="true"></i>{{ length }}
-              </span>
-            }
+<!-- The boss of a plan, the mark of an FFLogs import, or the initials of its name -->
+<ng-template #avatar let-plan>
+  @if (plan.activity && names.avatarBoss(plan.activity); as boss) {
+    <img class="avatar" alt="" [src]="names.bossIcon(boss)" />
+  } @else if (plan.activity?.source === ActivitySource.FFLogs) {
+    <img class="avatar" alt="" src="https://assets.rpglogs.com/img/ff/favicon.png" />
+  } @else {
+    <span class="avatar avatar-plan" aria-hidden="true">{{ names.monogram(titleOf(plan)) }}</span>
+  }
+</ng-template>
+
+<!-- When a plan was used or saved, and its boss, or whose it is -->
+<ng-template #when let-plan>
+  <time [attr.datetime]="plan.time" [title]="plan.time | date: 'medium'">{{ ago(plan.time) }}</time>
+  @if (plan.activity && names.boss(plan.activity); as boss) {
+    <span class="meta-item meta-boss" [title]="boss">{{ boss }}</span>
+  }
+  <!-- someone else's plan, the user is one of its editors -->
+  @if (plan.fight?.owner; as owner) {
+    <span class="meta-item meta-boss" [title]="owner">{{ "home.savedOwner" | translate: { owner: owner } }}</span>
+  }
+</ng-template>
+
+<!-- The party of a plan as icons, unless the plan is called after it -->
+<ng-template #party let-plan let-size="size">
+  @if (plan.activity; as item) {
+    @if (names.jobs(item).length && !names.titledByParty(item)) {
+      <span class="meta-jobs" role="group" [attr.aria-label]="'home.summary.party' | translate">
+        @for (job of names.jobs(item); track $index) {
+          @if (job.icon) {
+            <img class="job-icon" [attr.width]="size" [attr.height]="size" [src]="job.icon" [alt]="job.name" [title]="job.name" />
+          } @else {
+            <span class="job-name">{{ job.name }}</span>
           }
-        </span>
+        }
+        @if (names.moreJobs(item); as more) {
+          <span class="job-more">+{{ more }}</span>
+        }
       </span>
-    </a>
-    <span class="row-actions">
-      <button type="button" class="icon-btn" nz-dropdown nzTrigger="click" [nzDropdownMenu]="tableMenu"
-        (nzVisibleChange)="setMenuFor(item, $event)"
-        nz-tooltip [nzTooltipTitle]="'component.recentList.openAsTable' | translate"
-        [attr.aria-label]="'component.recentList.openAsTable' | translate">
-        <i nz-icon nzType="table" aria-hidden="true"></i>
-      </button>
-      <nz-dropdown-menu #tableMenu="nzDropdownMenu">
-        <ul nz-menu>
-          @for (view of tableViews; track view) {
-            <li nz-menu-item (click)="openTable(item, view.name)">{{ view.label | translate }}</li>
-          }
-        </ul>
-      </nz-dropdown-menu>
-      <button type="button" class="icon-btn" [class.on]="item.pinned" (click)="togglePin(item)"
-        nz-tooltip [nzTooltipTitle]="(item.pinned ? 'home.unpin' : 'home.pin') | translate"
-        [attr.aria-label]="(item.pinned ? 'home.unpin' : 'home.pin') | translate" [attr.aria-pressed]="item.pinned">
-        <i nz-icon nzType="pushpin" [nzTheme]="item.pinned ? 'twotone' : 'outline'" aria-hidden="true"></i>
-      </button>
-      <button type="button" class="icon-btn" nz-popconfirm
-        [nzPopconfirmTitle]="'component.recentList.areYouSure' | translate" (nzOnConfirm)="remove(item)"
-        (nzPopconfirmVisibleChange)="setMenuFor(item, $event)"
-        nz-tooltip [nzTooltipTitle]="'home.removeFromList' | translate"
-        [attr.aria-label]="'home.removeFromList' | translate">
-        <i nz-icon nzType="delete" aria-hidden="true"></i>
-      </button>
-    </span>
-  </li>
+    }
+  }
+</ng-template>
+
+<!-- What can be done with a plan of this browser's list -->
+<ng-template #planActions let-item>
+  <span class="row-actions">
+    <button type="button" class="icon-btn" nz-dropdown nzTrigger="click" [nzDropdownMenu]="tableMenu"
+      (nzVisibleChange)="setMenuFor(item, $event)"
+      nz-tooltip [nzTooltipTitle]="'component.recentList.openAsTable' | translate"
+      [attr.aria-label]="'component.recentList.openAsTable' | translate">
+      <i nz-icon nzType="table" aria-hidden="true"></i>
+    </button>
+    <nz-dropdown-menu #tableMenu="nzDropdownMenu">
+      <ul nz-menu>
+        @for (view of tableViews; track view) {
+          <li nz-menu-item (click)="openTable(item, view.name)">{{ view.label | translate }}</li>
+        }
+      </ul>
+    </nz-dropdown-menu>
+    <button type="button" class="icon-btn" [class.on]="item.pinned" (click)="togglePin(item)"
+      nz-tooltip [nzTooltipTitle]="(item.pinned ? 'home.unpin' : 'home.pin') | translate"
+      [attr.aria-label]="(item.pinned ? 'home.unpin' : 'home.pin') | translate" [attr.aria-pressed]="item.pinned">
+      <i nz-icon nzType="pushpin" [nzTheme]="item.pinned ? 'twotone' : 'outline'" aria-hidden="true"></i>
+    </button>
+    <button type="button" class="icon-btn" nz-popconfirm
+      [nzPopconfirmTitle]="'component.recentList.areYouSure' | translate" (nzOnConfirm)="remove(item)"
+      (nzPopconfirmVisibleChange)="setMenuFor(item, $event)"
+      nz-tooltip [nzTooltipTitle]="'home.removeFromList' | translate"
+      [attr.aria-label]="'home.removeFromList' | translate">
+      <i nz-icon nzType="delete" aria-hidden="true"></i>
+    </button>
+  </span>
 </ng-template>

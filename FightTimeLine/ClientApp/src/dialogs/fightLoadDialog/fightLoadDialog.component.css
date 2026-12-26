@@ -36,6 +36,45 @@
   opacity: 0.65;
 }
 
+/* the two lists, as a switch */
+.tabs {
+  align-self: flex-start;
+  background: rgba(128, 128, 128, 0.1);
+  border-radius: 8px;
+  display: inline-flex;
+  max-width: 100%;
+  padding: 3px;
+}
+
+.tab {
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  color: inherit;
+  cursor: pointer;
+  font-size: 13px;
+  padding: 5px 12px;
+}
+
+.tab:not(.active) {
+  opacity: 0.65;
+}
+
+.tab:hover {
+  opacity: 1;
+}
+
+.tab.active {
+  background: rgba(128, 128, 128, 0.25);
+  font-weight: 500;
+}
+
+.tab:focus-visible {
+  opacity: 1;
+  outline: 2px solid #1890ff;
+  outline-offset: -2px;
+}
+
 .list {
   border: 1px solid rgba(128, 128, 128, 0.25);
   border-radius: 6px;
@@ -81,7 +120,8 @@
 }
 
 .plan:hover,
-.plan:focus-within {
+.plan:focus-within,
+.plan.force {
   background: rgba(128, 128, 128, 0.1);
 }
 
@@ -132,6 +172,188 @@
 .plan-date {
   font-size: 12px;
   opacity: 0.65;
+}
+
+/* On this device: the plans in groups, as rows with what the plan holds */
+
+.group {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.group-title {
+  align-items: center;
+  color: inherit;
+  display: flex;
+  font-size: 12px;
+  font-weight: 600;
+  gap: 6px;
+  margin: 0;
+  opacity: 0.65;
+  padding: 12px 12px 4px;
+}
+
+.activity-link {
+  align-items: center;
+  color: inherit;
+  display: flex;
+  flex: 1;
+  gap: 12px;
+  min-width: 0;
+  padding: 8px 12px;
+}
+
+.activity-link:focus-visible,
+.icon-btn:focus-visible {
+  outline: 2px solid #1890ff;
+  outline-offset: -2px;
+}
+
+.avatar {
+  background: rgba(128, 128, 128, 0.15);
+  border-radius: 8px;
+  flex: none;
+  height: 36px;
+  object-fit: cover;
+  width: 36px;
+}
+
+.avatar-plan {
+  align-items: center;
+  display: inline-flex;
+  font-size: 14px;
+  font-weight: 600;
+  justify-content: center;
+}
+
+.activity-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.meta {
+  align-items: center;
+  display: flex;
+  font-size: 12px;
+  gap: 2px 8px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.meta > * {
+  flex: none;
+}
+
+.meta time,
+.meta-item:not(.meta-jobs) {
+  opacity: 0.65;
+}
+
+.badge {
+  background: rgba(128, 128, 128, 0.1);
+  border: 1px solid rgba(128, 128, 128, 0.25);
+  border-radius: 9px;
+  font-size: 11px;
+  line-height: 16px;
+  padding: 0 6px;
+}
+
+.meta-item {
+  align-items: center;
+  display: inline-flex;
+  gap: 4px;
+}
+
+/* the boss gives way first when the row is narrow */
+.meta-boss {
+  display: block;
+  flex: 0 1 auto;
+  max-width: 200px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.meta-jobs {
+  gap: 2px;
+}
+
+.job-icon {
+  border-radius: 3px;
+  height: 16px;
+  width: 16px;
+}
+
+.job-name {
+  font-size: 11px;
+}
+
+/* a pinned plan keeps its pin in sight; the other actions show as the account's do */
+.icon-btn {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  color: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  flex: none;
+  font-size: 15px;
+  height: 32px;
+  justify-content: center;
+  opacity: 0;
+  width: 32px;
+}
+
+.activity:hover .icon-btn,
+.activity:focus-within .icon-btn,
+.activity.force .icon-btn {
+  opacity: 0.65;
+}
+
+.activity .icon-btn.on,
+.activity .icon-btn:hover,
+.activity .icon-btn:focus-visible {
+  opacity: 1;
+}
+
+.icon-btn:hover {
+  background: rgba(128, 128, 128, 0.15);
+}
+
+.icon-btn.on {
+  color: #1890ff;
+}
+
+.sign-in {
+  margin-top: 6px;
+}
+
+@media (hover: none) {
+  .icon-btn {
+    opacity: 0.65;
+  }
+}
+
+/* on a phone what the plan holds takes a second line instead of being cut off */
+@media (max-width: 520px) {
+  .meta {
+    flex-wrap: wrap;
+  }
+
+  .activity {
+    gap: 0;
+  }
+
+  .activity-link {
+    gap: 10px;
+    padding: 8px 4px 8px 10px;
+  }
 }
 
 /* shown on hover and on keyboard focus; always there on touch screens, which have no hover */

@@ -2,6 +2,7 @@ import { Injectable, Type } from "@angular/core";
 import { LocalStorageService } from "./LocalStorageService";
 import { firstValueFrom } from "rxjs";
 import { IFightSaveDialogData, fightForSave } from "../dialogs/fightSaveDialog/fightSave.model";
+import type { FightLoadDialogData, PlanListTab } from "../dialogs/fightLoadDialog/fightLoad.model";
 import type { IHelpDialogData } from "../dialogs/helpDialog/helpDialog.component";
 import type { LoginDialogResult } from "../dialogs/loginDialog/loginDialog.component";
 import type { RegisterDialogResult } from "../dialogs/registerDialog/register.model";
@@ -354,12 +355,14 @@ export class DialogService {
     });
   }
 
-  openLoad(): void {
-    this.createDialog(dialogs.fightLoad, {
+  /** Open a plan: the plans of this device and those saved to the account, on the tab asked for. Resolves when it is closed. */
+  openLoad(tab: PlanListTab = "account"): Promise<void> {
+    return this.result<FightLoadDialogData, void>(dialogs.fightLoad, {
       nzTitle: null,
-      nzWidth: "min(600px, 94vw)",
+      nzWidth: "min(680px, 94vw)",
       // the dialog puts the cursor in the search itself
       nzAutofocus: null,
+      nzData: { tab },
     });
   }
 

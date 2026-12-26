@@ -78,10 +78,11 @@ interface Dancer {
   icon: string;
 }
 
-/** The command bar and the stage on the page, as last measured. */
+/** The command bar and the stage on the page, as last measured, and the size of an icon there. */
 interface Cover {
   bar: Rect;
   stage: Rect;
+  icon: number;
 }
 
 /**
@@ -307,7 +308,7 @@ export class JobDanceComponent implements AfterViewInit, OnDestroy {
         this.moving = "in";
         // the one nearest the bar goes in first, so nobody passes another in the line-up
         this.setOrder(spot => spot);
-        const queue = queueSpots(cover.bar, cover.stage, ICON_PX, this.dancers.length);
+        const queue = queueSpots(cover.bar, cover.stage, cover.icon, this.dancers.length);
         this.placeAt(slot => queue[this.spotOf[slot]]);
         this.later(HIDE_RUN_MS, () => {
           this.place();
@@ -359,13 +360,16 @@ export class JobDanceComponent implements AfterViewInit, OnDestroy {
   private measure(): Cover | null {
     const bar = this.hideBehind?.getBoundingClientRect();
     const stage = this.stage.nativeElement.getBoundingClientRect();
+    // the page scales the stage down on a short screen: the box is the scaled one, so the icon is too
+    const width = this.stage.nativeElement.offsetWidth;
+    const icon = ICON_PX * (width ? stage.width / width : 1);
     // a stage no bigger than an icon is not shown (a narrow screen): nothing to work out
-    if (!bar || bar.width <= 0 || bar.height <= 0 || stage.width <= ICON_PX || stage.height <= ICON_PX) {
+    if (!bar || bar.width <= 0 || bar.height <= 0 || stage.width <= icon || stage.height <= icon) {
       this.cover = null;
       return null;
     }
-    this.cover = { bar, stage };
-    this.spots = hideSpots(bar, stage, ICON_PX, this.dancers.length);
+    this.cover = { bar, stage, icon };
+    this.spots = hideSpots(bar, stage, icon, this.dancers.length);
     return this.cover;
   }
 
@@ -385,7 +389,7 @@ export class JobDanceComponent implements AfterViewInit, OnDestroy {
     this.placeAt(slot => {
       const spot = this.spots[this.spotOf[slot]];
       const side = this.peeking.get(slot);
-      return side ? peekSpot(spot, side, cover.bar, cover.stage, ICON_PX) : spot;
+      return side ? peekSpot(spot, side, cover.bar, cover.stage, cover.icon) : spot;
     });
   }
 
@@ -526,7 +530,7 @@ export class JobDanceComponent implements AfterViewInit, OnDestroy {
       // the one nearest the bar's end goes first, so nobody passes another on the way out
       const last = this.dancers.length - 1;
       this.setOrder(spot => last - spot);
-      const queue = queueSpots(cover.bar, cover.stage, ICON_PX, this.dancers.length);
+      const queue = queueSpots(cover.bar, cover.stage, cover.icon, this.dancers.length);
       this.placeAt(slot => queue[this.spotOf[slot]]);
       this.later(HIDE_RUN_MS, () => this.burst(fight));
     };

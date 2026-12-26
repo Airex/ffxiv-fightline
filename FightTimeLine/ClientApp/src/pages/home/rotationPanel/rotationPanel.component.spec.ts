@@ -6,6 +6,7 @@ import { of } from "rxjs";
 import { IJob, Role } from "../../../core/Models";
 import { ROTATIONS_KEY } from "../../../core/Rotation/library";
 import { gameServiceToken } from "../../../services/game.service-provider";
+import { LocalStorageService } from "../../../services/LocalStorageService";
 import { RotationPanelComponent } from "./rotationPanel.component";
 
 function job(name: string, role: Role, icon = `/assets/${name}.png`): IJob {
@@ -61,7 +62,7 @@ describe("RotationPanelComponent", () => {
     expect(panel.recent.map(r => r.id)).toEqual(["new", "mid", "old"]);
     expect(panel.iconOf(panel.recent[0])).toBe("/assets/DRK.png");
     expect(panel.ago(panel.recent[0])).toBe("1 hour ago");
-    expect(panel.isoOf(panel.recent[0])).toBe(new Date(now - HOUR).toISOString());
+    expect(panel.hintOf(panel.recent[0])).toBe("New one · 1 hour ago");
 
     expect(build(undefined).panel.recent).toEqual([]);
     expect(build({ version: 1, items: [] }).panel.recent).toEqual([]);
@@ -73,6 +74,7 @@ describe("RotationPanelComponent", () => {
     expect(panel.nameOf(first)).toBe("rotation.untitled:en");
     expect(panel.nameOf(second)).toBe("Named");
     expect(panel.ago(first)).toBe("");
+    expect(panel.hintOf(first)).toBe("rotation.untitled:en");
   });
 
   it("names the jobs and the times in the language the page is switched to, making the list once per language", () => {
@@ -89,19 +91,46 @@ describe("RotationPanelComponent", () => {
     expect(getJobs).toHaveBeenCalledTimes(2);
   });
 
-  it("leads to the published rotations, right under the button that opens the planner", () => {
+  /** The panel as it is drawn, with two rotations in the storage. */
+  function draw(): HTMLElement {
     TestBed.configureTestingModule({
       imports: [RotationPanelComponent],
       providers: [
         provideRouter([]), provideTranslateService(),
         { provide: NzIconService, useValue: { getRenderedContent: () => of(document.createElementNS("http://www.w3.org/2000/svg", "svg")) } },
         { provide: gameServiceToken, useValue: { jobRegistry: { getJobs: () => JOBS, getJob: (): undefined => undefined } } },
+        { provide: LocalStorageService, useValue: { getObject: () => ({ version: 1, items: [entry("a", "WAR", 2, "First"), entry("b", "PLD", 1, "Second")] }) } },
       ],
     });
     const fixture = TestBed.createComponent(RotationPanelComponent);
     fixture.detectChanges();
-    const link = (fixture.nativeElement as HTMLElement).querySelector(".rn-open + a");
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  it("leads to the published rotations, right after the button that opens the planner", () => {
+    const link = draw().querySelector(".rn-open + a");
     expect(link.getAttribute("href")).toBe("/rotations");
     expect(link.textContent).toBe("rotationGallery.title");
+  });
+
+  it("draws that link as a button, with an icon, as the one that opens the planner", () => {
+    const link = draw().querySelector(".rn-published");
+    expect(link.getAttribute("href")).toBe("/rotations");
+    expect(link.querySelector("i.anticon.anticon-global")).not.toBeNull();
+    expect(link.querySelector(".rn-button-name").textContent).toBe("rotationGallery.title");
+    // it has no key: R opens the planner
+    expect(link.querySelector("kbd")).toBeNull();
+    expect(link.parentElement.querySelector(".rn-open .rn-button-name").textContent).toBe("home.planner.open");
+  });
+
+  it("has its jobs in a named group, and the rotations of this browser in one line", () => {
+    const panel = draw();
+    const jobs = panel.querySelector(".rn-jobs");
+    expect(jobs.getAttribute("role")).toBe("group");
+    expect(jobs.getAttribute("aria-label")).toBe("home.planner.start");
+    expect(jobs.querySelectorAll("a.rn-job")).toHaveLength(15);
+    const links = [...panel.querySelectorAll<HTMLAnchorElement>(".rn-recent a")];
+    expect(links.map(link => link.getAttribute("href"))).toEqual(["/rotation#open=a", "/rotation#open=b"]);
+    expect(links.map(link => link.textContent.trim())).toEqual(["First", "Second"]);
   });
 });

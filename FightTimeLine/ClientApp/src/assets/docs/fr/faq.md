@@ -6,7 +6,7 @@ Non. Vous pouvez créer, importer et partager des plans sans compte. Connectez-v
 
 ### J'ai fermé l'onglet. Mon plan est-il perdu ?
 
-Non. Chaque modification est conservée au moment où vous la faites. Rouvrez le lien du plan, ou retrouvez-le sous **Sur cet appareil** sur la page d'accueil. Si vous étiez connecté, il est aussi listé comme *Brouillon* dans **Ouvrir un plan enregistré**.
+Non. Chaque modification est conservée au moment où vous la faites. Rouvrez le lien du plan, ou retrouvez-le sous **Sur cet appareil** sur la page d'accueil, qui montre les cinq derniers. Ils sont tous dans **Ouvrir un plan → Sur cet appareil**. Si vous étiez connecté, il est aussi listé comme *Brouillon* dans **Ouvrir un plan enregistré**.
 
 ### Quelqu'un a modifié mon plan.
 

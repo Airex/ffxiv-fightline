@@ -10,7 +10,7 @@ You can see this in the browser's address bar, which changes to the plan's link 
 
 **Menu → Save** gives the plan a name and adds it to your account. You must be signed in.
 
-- Saved plans are listed under **Saved to account** on the home page and in **Open a plan** (**Menu → Load** in a plan), on any device. The plan you changed last comes first. Type in the search box to find a plan by name, and press Enter to open the first one listed. Ctrl+click a plan to open it in a new tab.
+- Saved plans are listed under **Saved to account** in **Open a plan** (**Menu → Load** in a plan), on any device; the home page shows the last five. The plan you changed last comes first. Type in the search box to find a plan by name, and press Enter to open the first one listed. Ctrl+click a plan to open it in a new tab. The other tab of the dialog, **On this device**, lists the plans you opened in this browser, saved or not.
 - **Save** updates the plan under its name. **Save as copy** makes a copy with a new name and link, and you continue in the copy. A plan someone else saved can only be saved as a copy, which keeps your own version.
 - The save dialog shows what the plan holds and stays open until the plan is saved, so if saving fails you can try again without typing the name again.
 - **Draft** in the list marks plans you started while signed in but never saved under a name.
@@ -51,7 +51,7 @@ There are two ways to make someone an editor. They need an account, and a plan h
 
 **Someone who sees the plan view-only** follows it live like everyone else. The top bar says **View only**, and the controls that change the plan are left out. **Filter**, **View**, tables, images and comparisons work as always. To change the plan for themselves, they use **Menu → Save**, which keeps a copy of their own.
 
-**An editor** changes the plan like its owner. The plan is listed among their saved plans, on the home page and in **Open a plan**, with the owner's name. Only the owner saves it under its name and keeps versions: for an editor, **Save** makes a copy. To stop being an editor, click **Leave** in **Menu → Share** or beside the plan in **Open a plan**.
+**An editor** changes the plan like its owner. The plan is listed among their saved plans, on the home page and in **Open a plan → Saved to account**, with the owner's name. Only the owner saves it under its name and keeps versions: for an editor, **Save** makes a copy. To stop being an editor, click **Leave** in **Menu → Share** or beside the plan in **Open a plan → Saved to account**.
 
 ## Published plans
 

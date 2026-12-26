@@ -3,6 +3,7 @@ import { RouterLink } from "@angular/router";
 import { TranslatePipe, TranslateService } from "@ngx-translate/core";
 import { NzIconDirective } from "ng-zorro-antd/icon";
 import { NzTooltipDirective } from "ng-zorro-antd/tooltip";
+import { PointerLightDirective } from "../../../helpers/pointerLight.directive";
 import { RotationMarkComponent } from "../../../components/rotationMark/rotationMark.component";
 import { ROTATION_JOB_NAMES } from "../../../core/Rotation/jobNames";
 import { loadLibrary, SavedRotation } from "../../../core/Rotation/library";
@@ -13,7 +14,7 @@ import { relativeTime } from "../home.utils";
 import { PanelGroup, panelGroups, recentRotations } from "./rotationPanel.model";
 
 /**
- * The rotation planner's column on the home page: a tool of its own, apart from plans. It opens the
+ * The rotation planner's band on the home page: a tool of its own, apart from plans. It opens the
  * planner, starts a new rotation for a job, or opens one of the last rotations of this browser.
  * It loads only the list of rotations and the names of the jobs, not the planner.
  */
@@ -22,7 +23,7 @@ import { PanelGroup, panelGroups, recentRotations } from "./rotationPanel.model"
   templateUrl: "./rotationPanel.component.html",
   styleUrls: ["./rotationPanel.component.css"],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [RotationMarkComponent, RouterLink, TranslatePipe, NzIconDirective, NzTooltipDirective],
+  imports: [RotationMarkComponent, RouterLink, TranslatePipe, NzIconDirective, NzTooltipDirective, PointerLightDirective],
 })
 export class RotationPanelComponent implements OnInit {
 
@@ -68,7 +69,8 @@ export class RotationPanelComponent implements OnInit {
     return this.gameService.jobRegistry.getJob(item.job)?.icon || "";
   }
 
-  isoOf(item: SavedRotation): string {
-    return new Date(item.modified).toISOString();
+  /** The whole name, which the band may cut, and when the rotation was saved. */
+  hintOf(item: SavedRotation): string {
+    return [this.nameOf(item), this.ago(item)].filter(Boolean).join(" · ");
   }
 }

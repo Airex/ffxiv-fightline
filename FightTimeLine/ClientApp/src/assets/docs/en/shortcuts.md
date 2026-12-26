@@ -60,6 +60,7 @@ In the menu and in **Tools**, **↑** and **↓** move between the commands, **H
 | `N` | New blank plan |
 | `G` | New plan as a table |
 | `I` | Import from FFLogs |
+| `R` | Rotation planner |
 | `T` | Boss templates |
 | `O` | Open a saved plan |
 | `P` | Published plans |

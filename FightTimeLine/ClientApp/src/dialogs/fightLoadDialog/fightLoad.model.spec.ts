@@ -1,5 +1,6 @@
 import { IFight } from "../../core/Models";
-import { filterPlans, isPlainClick, lastChange, planRows } from "./fightLoad.model";
+import { IRecentActivity } from "../../services/RecentActivitiesService";
+import { deviceGroups, filterPlans, firstOf, isPlainClick, lastChange, planRows } from "./fightLoad.model";
 
 const fight = (id: string, name: string, created?: string, modified?: string) =>
   ({ id, name, dateCreated: created, dateModified: modified }) as unknown as IFight;
@@ -84,5 +85,63 @@ describe("isPlainClick", () => {
     expect(isPlainClick({ ...click, ctrlKey: true })).toBe(false);
     expect(isPlainClick({ ...click, metaKey: true })).toBe(false);
     expect(isPlainClick({ ...click, shiftKey: true })).toBe(false);
+  });
+});
+
+describe("deviceGroups", () => {
+  const now = new Date(2026, 5, 20, 12);
+  const daysAgo = (days: number, hour = 9) => new Date(2026, 5, 20 - days, hour);
+  const activity = (id: string, timestamp: Date, more: Partial<IRecentActivity> = {}): Partial<IRecentActivity> =>
+    ({ id, name: "Plan " + id, url: "/" + id, timestamp, pinned: false, ...more });
+  const keys = (activities: Partial<IRecentActivity>[], query = "") =>
+    deviceGroups(activities, query, now).map((g) => [g.key, g.items.map((i) => i.id)]);
+
+  it("lists the pinned plans first, then the others by when they were opened, the newest first", () => {
+    expect(keys([
+      activity("old", daysAgo(30)),
+      activity("pinnedOld", daysAgo(40), { pinned: true }),
+      activity("week", daysAgo(3)),
+      activity("early", daysAgo(0, 8)),
+      activity("late", daysAgo(0, 11)),
+      activity("yesterday", daysAgo(1)),
+      activity("pinnedNew", daysAgo(2), { pinned: true }),
+    ])).toEqual([
+      ["pinned", ["pinnedNew", "pinnedOld"]],
+      ["today", ["late", "early"]],
+      ["yesterday", ["yesterday"]],
+      ["week", ["week"]],
+      ["earlier", ["old"]],
+    ]);
+  });
+
+  it("finds a plan by its name, its boss and a job of its party, and leaves out the groups with none", () => {
+    const activities = [
+      activity("a", daysAgo(0), { name: "Clean prog", pinned: true }),
+      activity("b", daysAgo(0), { name: "new", summary: { boss: "Sugar Riot", attacks: 1 } }),
+      activity("c", daysAgo(1), { summary: { jobs: ["WAR", "SGE"], attacks: 1 } }),
+    ];
+
+    expect(keys(activities, " PROG ")).toEqual([["pinned", ["a"]]]);
+    expect(keys(activities, "sugar")).toEqual([["today", ["b"]]]);
+    expect(keys(activities, "sge")).toEqual([["yesterday", ["c"]]]);
+    expect(keys(activities, "nothing")).toEqual([]);
+  });
+
+  it("takes the words of the search in any order, as the saved plans' list does", () => {
+    const activities = [
+      activity("a", daysAgo(0), { name: "Ifrit prog", summary: { jobs: ["WAR"], attacks: 1 } }),
+      activity("b", daysAgo(0), { name: "Ifrit clear" }),
+    ];
+
+    expect(keys(activities, "prog ifrit")).toEqual([["today", ["a"]]]);
+    expect(keys(activities, "war ifrit")).toEqual([["today", ["a"]]]);
+    expect(keys(activities, "ifrit titan")).toEqual([]);
+  });
+
+  it("has a first plan, for Enter: a pinned one before a newer one", () => {
+    const groups = deviceGroups([activity("new", daysAgo(0)), activity("pinned", daysAgo(9), { pinned: true })], "", now);
+
+    expect(firstOf(groups).id).toBe("pinned");
+    expect(firstOf([])).toBeNull();
   });
 });

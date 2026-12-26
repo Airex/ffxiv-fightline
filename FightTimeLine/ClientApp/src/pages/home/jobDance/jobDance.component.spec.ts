@@ -194,6 +194,24 @@ describe("JobDanceComponent", () => {
     component.ngOnDestroy();
   });
 
+  it("hides behind the bar, and peeks over it, with the icons of a stage the page scaled down", () => {
+    const scaled: Rect = { ...STAGE, width: STAGE.width * 0.7, height: STAGE.height * 0.7 };
+    const spots = hideSpots(BAR, scaled, ICON * 0.7, 8);
+    const component = build();
+    const elements = attach(component, bar);
+    const stage = boxed(component.stage.nativeElement, scaled);
+    Object.defineProperty(stage, "offsetWidth", { get: () => STAGE.width });
+    component.ngAfterViewInit();
+    expect(new Set(elements.map(pointOf))).toEqual(new Set(spots.map(key)));
+    // not where icons of the full size would be
+    expect(spots.map(key)).not.toEqual(hideSpots(BAR, scaled, ICON, 8).map(key));
+
+    waitFor(() => peekers(elements).length > 0, 21_000);
+    const out = spots.flatMap(spot => (["top", "end"] as const).map(side => key(peekSpot(spot, side, BAR, scaled, ICON * 0.7))));
+    expect(out).toContain(pointOf(peekers(elements)[0]));
+    component.ngOnDestroy();
+  });
+
   it("follows the bar when the text round it reflows, and stops watching when destroyed", () => {
     const observed: Element[] = [];
     let reflow: () => void = () => undefined;

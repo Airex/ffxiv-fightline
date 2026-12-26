@@ -6,7 +6,7 @@ No. You can make, import and share plans without one. Sign in to **save** plans 
 
 ### I closed the tab. Is my plan gone?
 
-No. Every change is stored as you make it. Open the plan's link again, or find it under **On this device** on the home page. If you were signed in, it is also listed as a *Draft* in **Open saved plan**.
+No. Every change is stored as you make it. Open the plan's link again, or find it under **On this device** on the home page, which shows the last five. All of them are in **Open a plan → On this device**. If you were signed in, it is also listed as a *Draft* in **Open saved plan**.
 
 ### Someone changed my plan.
 
