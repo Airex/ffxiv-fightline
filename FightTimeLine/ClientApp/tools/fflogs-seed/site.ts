@@ -1,17 +1,21 @@
 import { IAttackCatalog, IAttackCatalogSummary } from "../../src/core/AttackCatalogs";
 import { IBoss, IBossSearchEntry } from "../../src/core/Models";
+import {
+  PublishedRotation, PublishedRotationData, PublishRotationRequest, RotationGalleryPage,
+} from "../../src/core/RotationGallery";
 
 /*
  * The site's own API, as a signed-in account: the same endpoints the app saves catalogs and
- * boss templates through, so the server checks and bounds what the script sends as it does for
- * anyone. The account's password is read from the environment and sent to the site only.
+ * boss templates and publishes rotations through, so the server checks and bounds what the script
+ * sends as it does for anyone. tools/rotation-seed uses it too. The account's password is read
+ * from the environment and sent to the site only.
  */
 
 export class SiteError extends Error {
   constructor(
     message: string,
     public readonly status?: number,
-    /** The server's code of what is wrong with a catalog (AttackCatalogProblem). */
+    /** The server's code of what is wrong: with a catalog (AttackCatalogProblem), or with a published rotation (GalleryError). */
     public readonly problem?: string
   ) {
     super(message);
@@ -88,6 +92,39 @@ export class SiteClient {
     return (await this.read(response)) as IBoss;
   }
 
+  /** Every published rotation of the account, those a moderator removed too. */
+  async myPublishedRotations(): Promise<PublishedRotation[]> {
+    const mine: PublishedRotation[] = [];
+    for (let page = 0; ; page++) {
+      const response = await this.send("GET", `/api/rotations/list?list=mine&page=${page}`);
+      const body = (await this.read(response)) as RotationGalleryPage;
+      // no list is not an empty one: taken for it, everything would be published a second time
+      if (!Array.isArray(body?.items)) {
+        throw new SiteError("The site gave no list of published rotations", response.status);
+      }
+      mine.push(...body.items);
+      if (!body.items.length || mine.length >= body.total) {
+        return mine;
+      }
+    }
+  }
+
+  /** A published rotation with the rotation itself. */
+  async publishedRotation(id: string): Promise<PublishedRotationData> {
+    const response = await this.send("GET", `/api/rotations/item/${encodeURIComponent(id)}`);
+    const body = (await this.read(response)) as PublishedRotationData;
+    if (typeof body?.data !== "string") {
+      throw new SiteError("The site gave no rotation", response.status);
+    }
+    return body;
+  }
+
+  /** Publishes a rotation as a new one (no id) or in place of the account's own (its id). */
+  async publishRotation(request: PublishRotationRequest): Promise<PublishedRotation> {
+    const response = await this.send("POST", "/api/rotations/publish", request);
+    return (await this.read(response)) as PublishedRotation;
+  }
+
   private send(method: string, path: string, body?: unknown, signedIn = true): Promise<Response> {
     if (signedIn && !this.token) {
       throw new SiteError("Not signed in to the site");
@@ -122,7 +159,9 @@ export class SiteClient {
     if (response.ok) {
       return body;
     }
-    const problem = (body as { problem?: unknown })?.problem;
+    const refusal = body as { problem?: unknown; error?: unknown };
+    // catalogs are refused with "problem", published rotations with "error"
+    const problem = typeof refusal?.problem === "string" ? refusal.problem : refusal?.error;
     if (typeof problem === "string") {
       throw new SiteError(`The site did not take it: ${problem}`, response.status, problem);
     }

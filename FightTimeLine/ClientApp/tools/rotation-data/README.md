@@ -113,6 +113,9 @@ A job needs three things:
    (the home page lists the jobs from it), and a spec like `DRK.spec.ts` for
    what `jobs.spec.ts` does not check for every job (statuses, costs, requirements).
 
+Once the job is released, `npm run rotation:seed` publishes its openers to a site, for the page of
+published rotations (see [its README](../rotation-seed/README.md)).
+
 Damage over time names the status that shows it: `dot.status` when the model asks for it (a spell the
 job keeps up, or starts over), else `dot.shows`, which is only drawn on the track. A spec fails for
 one that has neither, and no lane from a grant.

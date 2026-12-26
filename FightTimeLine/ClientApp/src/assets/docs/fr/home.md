@@ -20,7 +20,7 @@ Le planificateur de rotation est un outil à part, distinct des plans : il a do
 - **Ouvrir le planificateur** (touche `R`) ouvre la rotation sur laquelle vous avez travaillé en dernier.
 - **Commencer une rotation** : cliquez sur un job pour ouvrir le planificateur avec une nouvelle rotation vide pour ce job.
 - **Vos rotations** liste les trois dernières rotations enregistrées dans ce navigateur. Cliquez sur l'une d'elles pour l'ouvrir.
-- **Rotations publiées** ouvre la page des rotations publiées par d'autres joueurs.
+- **Rotations publiées** ouvre la page des rotations publiées par d'autres joueurs. Cliquez-y sur l'une d'elles pour voir comment elle fonctionne.
 
 Voir [Planificateur de rotation](#rotation).
 

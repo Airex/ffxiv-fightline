@@ -136,7 +136,7 @@ namespace FightTimeLine.Tests
 
                var processed = Section(text, "what");
                Assert.Contains("<strong>Plans you publish</strong>", processed);
-               Assert.Contains("<strong>Rotations you publish</strong>: a copy of the rotation without the link of its gear set", processed);
+               Assert.Contains("<strong>Rotations you publish</strong>: a copy of the rotation with its notes and the notes on its abilities, without the link of its gear set", processed);
                Assert.Contains("<strong>Likes and bookmarks</strong>: which published plans and rotations", processed);
                Assert.Contains("<strong>Reports of published plans and rotations</strong>", processed);
                Assert.Contains("one reaches our server only when you publish it", Section(text, "browser"));

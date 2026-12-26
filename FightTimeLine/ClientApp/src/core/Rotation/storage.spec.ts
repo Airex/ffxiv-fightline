@@ -1,8 +1,8 @@
 import { loadRotationJob } from "./jobs";
 import { defaultSettings, LATE_WEAVE, POTION, RotationJob } from "./model";
 import {
-  cleanRotation, cleanSettings, loadLibrary, MAX_NAME, MAX_STEPS, packedJob, packRotation, readLibrary, ROTATIONS_KEY, saveLibrary,
-  unpackRotation, withoutSaved, withPublished, withSaved,
+  cleanRotation, cleanSettings, loadLibrary, MAX_NAME, MAX_STEPS, packedJob, packRotation, readLibrary, ROTATION_NOTES_MAX, ROTATIONS_KEY, saveLibrary,
+  STEP_NOTE_MAX, unpackRotation, withoutSaved, withPublished, withSaved,
 } from "./storage";
 import { DRK as A, exampleOf } from "./testing";
 
@@ -23,6 +23,16 @@ describe("rotation storage", () => {
       expect(text).toMatch(/^[A-Za-z0-9_-]+$/);
       expect(packedJob(text)).toBe("DRK");
       expect(unpackRotation(text, job)).toEqual(doc);
+    });
+
+    it("leaves the notes and the notes on abilities out, and carries the rest", () => {
+      const doc = exampleOf(job);
+      const noted = {
+        ...doc, notes: "## Why", steps: doc.steps.map((s, i) => (i === 2 ? { ...s, n: "weave it" } : s)),
+        prepull: doc.prepull.map((s) => ({ ...s, n: "early" })),
+      };
+      expect(packRotation(noted, job)).toBe(packRotation(doc, job));
+      expect(unpackRotation(packRotation(noted, job), job)).toEqual(doc);
     });
 
     it("carries a late weave", () => {
@@ -164,6 +174,28 @@ describe("rotation storage", () => {
         const doc = cleanRotation(raw, job);
         expect(doc).toEqual({ v: 1, job: "DRK", name: "", prepull: [], steps: [], loopStart: 0, settings: defaultSettings(job) });
       }
+    });
+
+    it("keeps the notes: text with its lines, cut at its limit, none when there is nothing in them", () => {
+      const notes = (raw: unknown) => cleanRotation({ notes: raw }, job).notes;
+      expect(notes("  one\r\ntwo\rthree \n\n")).toBe("  one\ntwo\nthree");
+      expect(notes("x".repeat(ROTATION_NOTES_MAX + 5))).toHaveLength(ROTATION_NOTES_MAX);
+      // an emoji is not cut in half
+      expect(notes("x".repeat(ROTATION_NOTES_MAX - 1) + "😀")).toBe("x".repeat(ROTATION_NOTES_MAX - 1));
+      for (const none of ["", " \n ", 5, null, ["a"], { a: 1 }]) {
+        expect("notes" in cleanRotation({ notes: none }, job)).toBe(false);
+      }
+    });
+
+    it("keeps the note on an ability, before the pull too: one line, cut at its limit, none when it is empty", () => {
+      const doc = cleanRotation({
+        steps: [
+          { a: A.edge, n: " weave\r\n  it \t late " }, { a: A.edge, n: "x".repeat(STEP_NOTE_MAX + 1) }, { a: A.edge, n: " \n" }, { a: A.edge, n: 7 },
+        ],
+        prepull: [{ a: A.tbn, at: -3, n: "early" }, { a: A.tbn, at: -2, n: {} }],
+      }, job);
+      expect(doc.steps).toEqual([{ a: A.edge, n: "weave it late" }, { a: A.edge, n: "x".repeat(STEP_NOTE_MAX) }, { a: A.edge }, { a: A.edge }]);
+      expect(doc.prepull).toEqual([{ a: A.tbn, at: -3, n: "early" }, { a: A.tbn, at: -2 }]);
     });
 
     it("keeps a step's option only when the action has it and it is not the default", () => {

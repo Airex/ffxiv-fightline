@@ -431,6 +431,23 @@
   width: 10px;
 }
 
+/* its author wrote a note on it (View option "Ability notes"): a small sheet with two lines at the
+   bottom right, where no other mark is */
+.rt-noted {
+  background:
+    linear-gradient(var(--rotation-accent-ink), var(--rotation-accent-ink)) center 2px / 5px 1px no-repeat,
+    linear-gradient(var(--rotation-accent-ink), var(--rotation-accent-ink)) center 5px / 5px 1px no-repeat,
+    var(--tl-accent);
+  border-radius: 2.5px;
+  bottom: -4px;
+  box-shadow: 0 0 0 1.5px var(--tl-bg);
+  height: 8px;
+  pointer-events: none;
+  position: absolute;
+  right: -4px;
+  width: 9px;
+}
+
 /* something to look at, not an error: late, a broken combo, gauge over its cap */
 .rt-step.warn::after {
   background: var(--caution);
@@ -995,4 +1012,12 @@
 .rt-card-note {
   color: var(--tl-muted);
   margin-top: 2px;
+}
+
+/* the note of the rotation's author */
+.rt-card-author {
+  border-left: 2px solid var(--tl-accent);
+  margin-top: 5px;
+  overflow-wrap: anywhere;
+  padding-left: 7px;
 }

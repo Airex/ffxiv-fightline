@@ -40,9 +40,9 @@ describe("a published rotation as the page lists it", () => {
   beforeEach(() => localStorage.setItem("lang", "en"));
   afterEach(() => localStorage.clear());
 
-  it("is a link to the planner, with its rail and its numbers", () => {
+  it("is a link to the rotation's page, with its rail and its numbers", () => {
     const e = draw(rotationOf());
-    expect(e.querySelector("a.card-link").getAttribute("href")).toBe("/rotation#p=" + "a".repeat(32));
+    expect(e.querySelector("a.card-link").getAttribute("href")).toBe("/rotations/" + "a".repeat(32));
     expect(e.querySelector(".item").className).toContain("rows");
     expect(e.querySelector(".item").className).toContain("tank");
     // the rail plays when the row is pointed at

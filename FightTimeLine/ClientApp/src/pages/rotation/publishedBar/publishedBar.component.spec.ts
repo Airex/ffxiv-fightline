@@ -5,6 +5,7 @@ import { NzIconService } from "ng-zorro-antd/icon";
 import { of, throwError } from "rxjs";
 import { PublishedRotation } from "../../../core/RotationGallery";
 import type { ReasonDialogData } from "../../../dialogs/reasonDialog/reasonDialog.component";
+import { phoneWindow } from "../../../helpers/phone.testing";
 import { authenticationServiceToken } from "../../../services/authentication/authentication.service-provider";
 import { DialogService } from "../../../services/DialogService";
 import { FeedbackService } from "../../../services/FeedbackService";
@@ -181,5 +182,37 @@ describe("the bar of a published rotation", () => {
     expect(service.unpublish).toHaveBeenCalledWith("r1", "Names in it");
     expect(bar.rotation.removed.reason).toBe("Names in it");
     expect(buttons()).toEqual(["keep"]);
+  });
+
+  it("is icons with their names on a phone, without the description", async () => {
+    const win = phoneWindow(true);
+    try {
+      await open(rotationOf({ canRemove: true, description: "Holds both charges" }));
+      expect(element().querySelector(".rb-description")).toBeNull();
+      expect(element().querySelector(".rb-title").textContent).toBe("Standard opener");
+      expect(element().querySelector(".rb-by").textContent).toBe("rotation.published.by");
+      const mark = element().querySelector<HTMLElement>(".rb-tag");
+      expect([mark.getAttribute("role"), mark.getAttribute("aria-label"), mark.title, mark.textContent.trim()])
+        .toEqual(["img", "rotation.published.tag", "rotation.published.tag", ""]);
+      const seen = () => ["like", "bookmark", "keep", "report", "unpublish"]
+        .map((name) => [button(name).getAttribute("aria-label"), button(name).title, button(name).textContent.trim()]);
+      expect(seen()).toEqual([
+        ["gallery.like, gallery.likes", "gallery.like", "7"],
+        ["gallery.bookmark", "gallery.bookmark", ""],
+        ["rotation.saved.keep", "rotation.saved.keep", ""],
+        ["rotation.published.report", "rotation.published.report", ""],
+        ["gallery.unpublish", "gallery.unpublish", ""],
+      ]);
+
+      // a wider window
+      win.change(false);
+      fixture.detectChanges();
+      expect(element().querySelector(".rb-description")).not.toBeNull();
+      expect(seen()[1]).toEqual([null, "", "gallery.bookmark"]);
+      fixture.destroy();
+      expect(win.listeners).toBe(0);
+    } finally {
+      win.restore();
+    }
   });
 });

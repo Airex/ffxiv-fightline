@@ -17,7 +17,7 @@
             {{ r.title }}
           } @else {
             <!-- the link covers all of it (see the styles), its buttons lie over it -->
-            <a class="card-link" #link routerLink="/rotation" [fragment]="'p=' + r.id">{{ r.title }}</a>
+            <a class="card-link" #link [routerLink]="['/rotations', r.id]">{{ r.title }}</a>
           }
         </h2>
         <p class="by">{{ "rotationGallery.by" | translate: { job: jobName, owner: r.owner } }}</p>

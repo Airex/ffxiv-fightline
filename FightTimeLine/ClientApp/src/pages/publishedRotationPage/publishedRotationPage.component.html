@@ -1,0 +1,302 @@
+<toolbar [showHome]="true" helpSection="rotation">
+  <a class="brand" routerLink="/rotations">
+    <rotation-mark></rotation-mark>
+    <span class="brand-name">{{ "rotationGallery.title" | translate }}</span>
+  </a>
+  <span right class="links">
+    <a class="link to-planner" routerLink="/rotation" [attr.aria-label]="'home.rotation' | translate" [title]="'home.rotation' | translate">
+      <i nz-icon nzType="thunderbolt" aria-hidden="true"></i><span class="link-name">{{ "home.rotation" | translate }}</span>
+    </a>
+    <a class="link to-plans" routerLink="/gallery" [attr.aria-label]="'gallery.title' | translate" [title]="'gallery.title' | translate">
+      <i nz-icon nzType="global" aria-hidden="true"></i><span class="link-name">{{ "gallery.title" | translate }}</span>
+    </a>
+  </span>
+</toolbar>
+
+<div class="scroll" customScroll [attr.aria-busy]="state === 'loading'">
+  @if (state === "loaded" && rotation; as r) {
+    <!-- the head: dark in both themes, as the top of the page that lists the rotations -->
+    <section class="stage" [style.--stage-picture]="picture" aria-labelledby="published-rotation-title">
+      <div class="stage-in">
+        <a class="back" routerLink="/rotations" [queryParams]="{ job: r.job }">
+          <i nz-icon nzType="arrow-left" aria-hidden="true"></i>{{ "rotationGallery.title" | translate }}
+        </a>
+
+        <div class="head">
+          @if (jobIcon) {
+            <img class="crest" width="72" height="72" alt="" [src]="jobIcon" />
+          }
+          <div class="who">
+            <h1 class="title" id="published-rotation-title">{{ r.title }}</h1>
+            <p class="by">
+              <span>{{ "rotationGallery.by" | translate: { job: jobName, owner: r.owner } }}</span>
+              @if (date(r.modified); as updated) {
+                <span class="date">{{ "rotationGallery.updated" | translate: { date: updated } }}</span>
+              }
+            </p>
+            @if (r.description) {
+              <p #description class="description" id="published-rotation-description" [class.cut]="phone && !wholeDescription">{{ r.description }}</p>
+              @if (phone && descriptionCut) {
+                <button type="button" class="more-description" [attr.aria-expanded]="wholeDescription" aria-controls="published-rotation-description"
+                  (click)="wholeDescription = !wholeDescription">
+                  {{ (wholeDescription ? "publishedRotation.descriptionLess" : "publishedRotation.descriptionMore") | translate }}
+                </button>
+              }
+            }
+            @if (r.removed; as removed) {
+              <p class="say removed">{{ "rotation.published.removed" | translate: { date: date(removed.date), reason: removed.reason } }}</p>
+            } @else if (r.mine) {
+              <p class="say">{{ "rotation.published.mine" | translate }}</p>
+            }
+          </div>
+
+          <!-- on a phone only the way to the planner keeps its text: the others are icons with their names -->
+          <div class="acts">
+            @if (open) {
+              @if (r.mine) {
+                <span class="likes" [title]="'gallery.likes' | translate: { count: r.likes }">
+                  <i nz-icon nzType="like" aria-hidden="true"></i>{{ r.likes }}
+                </span>
+              } @else {
+                <button type="button" class="act like" [class.on]="r.liked" [attr.aria-pressed]="r.liked" [disabled]="busy" (click)="like()"
+                  [attr.aria-label]="phone ? (likeKey | translate) + ', ' + ('gallery.likes' | translate: { count: r.likes }) : null"
+                  [attr.title]="phone ? (likeKey | translate) : null">
+                  <i nz-icon nzType="like" [nzTheme]="r.liked ? 'fill' : 'outline'" aria-hidden="true"></i>
+                  @if (!phone) {
+                    {{ likeKey | translate }}
+                  }
+                  <b [attr.aria-label]="'gallery.likes' | translate: { count: r.likes }">{{ r.likes }}</b>
+                </button>
+              }
+              <button type="button" class="act bookmark" [class.on]="r.bookmarked" [attr.aria-pressed]="r.bookmarked" [disabled]="busy" (click)="bookmark()"
+                [attr.aria-label]="phone ? (bookmarkKey | translate) : null" [attr.title]="phone ? (bookmarkKey | translate) : null">
+                <i nz-icon nzType="star" [nzTheme]="r.bookmarked ? 'fill' : 'outline'" aria-hidden="true"></i>
+                @if (!phone) {
+                  {{ bookmarkKey | translate }}
+                }
+              </button>
+            }
+            <button type="button" class="act copy-link" (click)="copyLink()" [attr.aria-label]="phone ? ('dialog.publish.copyLink' | translate) : null"
+              [attr.title]="phone ? ('dialog.publish.copyLink' | translate) : null">
+              <i nz-icon nzType="link" aria-hidden="true"></i>
+              @if (!phone) {
+                {{ "dialog.publish.copyLink" | translate }}
+              }
+            </button>
+            @if (r.mine || canReport || canModerate) {
+              <button type="button" class="act more" nz-dropdown nzTrigger="click" nzPlacement="bottomRight" [nzDropdownMenu]="moreMenu"
+                [disabled]="busy" [attr.aria-label]="'gallery.more' | translate: { title: r.title }"
+                [attr.title]="phone ? ('gallery.more' | translate: { title: r.title }) : null">
+                <i nz-icon nzType="more" aria-hidden="true"></i>
+              </button>
+              <nz-dropdown-menu #moreMenu="nzDropdownMenu">
+                <ul nz-menu>
+                  @if (canReport) {
+                    <li nz-menu-item class="report-item" (click)="report()">{{ "rotation.published.report" | translate }}</li>
+                  }
+                  @if (r.mine) {
+                    <li nz-menu-item nzDanger class="unpublish-item" (click)="unpublish()">{{ "gallery.unpublish" | translate }}</li>
+                  } @else if (canModerate) {
+                    <li nz-menu-item nzDanger class="moderate-item" (click)="moderate()">{{ "gallery.unpublish" | translate }}</li>
+                  }
+                </ul>
+              </nz-dropdown-menu>
+            }
+            <a class="act go" routerLink="/rotation" [fragment]="'p=' + r.id">
+              <i nz-icon nzType="edit" aria-hidden="true"></i><span class="go-text">{{ "rotationGallery.open" | translate }}</span>
+            </a>
+          </div>
+        </div>
+
+        @if (numbers; as n) {
+          <div class="nums" fadeEdges>
+            <p class="num main"><b>{{ n.pps }}</b><span>{{ "rotationGallery.fact.pps" | translate }}</span></p>
+            <p class="num dps"><b>≈ {{ n.dps }}</b><span>{{ "rotation.summary.dps" | translate }}</span></p>
+            <p class="num gcd"><b>{{ n.gcd }}</b><span>{{ "rotationGallery.fact.gcd" | translate }}</span></p>
+            <p class="num opener"><b>{{ n.opener.seconds }} s</b><span>{{ "publishedRotation.openerPps" | translate: { pps: n.opener.pps } }}</span></p>
+            @if (n.loop; as loop) {
+              <p class="num loop"><b>{{ loop.seconds }} s</b><span>{{ "publishedRotation.loopPps" | translate: { pps: loop.pps } }}</span></p>
+            }
+            @if (n.buffs) {
+              <span class="tag">{{ "rotationGallery.fact.buffs" | translate }}</span>
+            }
+          </div>
+        }
+      </div>
+    </section>
+
+    <main class="page">
+      @if (order; as o) {
+        <!-- dark in both themes too, as the opener image is -->
+        <section class="card order" aria-labelledby="published-rotation-opener">
+          <header class="card-head">
+            <h2 id="published-rotation-opener">{{ "rotation.image.opener" | translate }}</h2>
+            @if (o.left) {
+              <p class="hint left">{{ "rotation.image.left" | translate: { count: o.left } }}</p>
+            }
+          </header>
+
+          @if (o.chart; as chart) {
+            <div class="chart">
+              <div #room></div>
+              <!-- a chart wider than its card fades where it goes on, and is dragged or scrolled along -->
+              <div class="chart-scroll" customScroll [class.wide]="moreLeft || moreRight" (scroll)="scrolled = $any($event.target).scrollLeft"
+                (pointerdown)="panChart($event)" (dragstart)="$event.preventDefault()">
+                <div class="chart-fit" [style.width.px]="chart.width * scale" [style.height.px]="chart.height * scale">
+                  <opener-chart [chart]="chart" [header]="false" [dark]="true" [lang]="lang" [pullLabel]="'rotation.track.pull' | translate"
+                    [style.transform]="'scale(' + scale + ')'"></opener-chart>
+                </div>
+              </div>
+              <span class="fade left" [class.on]="moreLeft" aria-hidden="true"></span>
+              <span class="fade right" [class.on]="moreRight" aria-hidden="true"></span>
+            </div>
+          }
+
+          @if (o.after.length) {
+            <div class="part after">
+              <h3>{{ "publishedRotation.afterThat" | translate }}</h3>
+              <ng-container *ngTemplateOutlet="iconRow; context: { $implicit: o.after }"></ng-container>
+            </div>
+          }
+
+          @if (numbers?.loop; as loop) {
+            <div class="part loop">
+              <h3>
+                {{ "rotation.track.loop" | translate }}
+                <span class="hint">{{ "publishedRotation.loopHint" | translate: { seconds: loop.seconds, count: loop.passes } }}</span>
+              </h3>
+              <ng-container *ngTemplateOutlet="iconRow; context: { $implicit: o.loop }"></ng-container>
+            </div>
+          }
+
+          @if (o.notes.length) {
+            <div class="part ability-notes">
+              <h3>{{ "publishedRotation.abilityNotes" | translate }}</h3>
+              <ol>
+                @for (note of o.notes; track note.number) {
+                  <li>
+                    <span class="badge">{{ note.number }}</span>
+                    <img width="26" height="26" alt="" loading="lazy" [src]="note.action.icon" />
+                    <p><b>{{ name(note.action.name) }}</b> <span class="ability-note">{{ note.text }}</span></p>
+                  </li>
+                }
+              </ol>
+            </div>
+          }
+        </section>
+      }
+
+      @if (notes) {
+        <section class="card notes" aria-labelledby="published-rotation-notes">
+          <header class="card-head">
+            <h2 id="published-rotation-notes">{{ "notes._" | translate }}</h2>
+          </header>
+          <planNotesText class="notes-body" [text]="notes" [abilityIcons]="icons"></planNotesText>
+        </section>
+      }
+
+      <div class="two">
+        <section class="card damage" aria-labelledby="published-rotation-damage">
+          <header class="card-head">
+            <h2 id="published-rotation-damage">{{ "publishedRotation.damage" | translate }}</h2>
+            <p class="hint">{{ "publishedRotation.damageHint" | translate }}</p>
+          </header>
+          <ul class="shares" id="published-rotation-shares">
+            @for (row of shownShares; track $index) {
+              <li class="share" [class.quiet]="!row.share.action">
+                @if (row.share.action; as action) {
+                  <img class="share-icon" width="26" height="26" alt="" loading="lazy" [src]="action.icon" />
+                  <span class="share-name">{{ name(action.name) }}</span>
+                } @else {
+                  <span class="share-name bare">{{ "publishedRotation.autoAttacks" | translate }}</span>
+                }
+                <span class="share-bar" aria-hidden="true"><span [style.width.%]="row.width"></span></span>
+                <span class="share-part">{{ row.percent }}</span>
+                <span class="share-uses">
+                  @if (row.share.uses) {
+                    ×{{ row.share.uses }}
+                  }
+                </span>
+              </li>
+            }
+          </ul>
+          @if (shares.length > firstShares) {
+            <button type="button" class="more-shares" [attr.aria-expanded]="allShares" aria-controls="published-rotation-shares"
+              (click)="allShares = !allShares">
+              {{ (allShares ? "publishedRotation.showFewer" : "publishedRotation.showAll") | translate: { count: shares.length } }}
+            </button>
+          }
+        </section>
+
+        <section class="card made" aria-labelledby="published-rotation-made">
+          <header class="card-head">
+            <h2 id="published-rotation-made">{{ "publishedRotation.madeWith" | translate }}</h2>
+          </header>
+          <dl class="settings">
+            @for (row of settings; track row.labelKey) {
+              <div class="setting">
+                <dt>{{ row.labelKey | translate }}</dt>
+                <dd>{{ row.valueKey ? (row.valueKey | translate) : row.value }}</dd>
+              </div>
+            }
+          </dl>
+          <p class="note">{{ "publishedRotation.madeWithNote" | translate }}</p>
+        </section>
+      </div>
+    </main>
+  } @else {
+    <main class="page">
+      @switch (state) {
+        @case ("gone") {
+          <div class="empty gone">
+            <p class="empty-text">{{ "rotation.published.gone" | translate }}</p>
+            <a class="to-list" routerLink="/rotations">{{ "rotationGallery.title" | translate }}</a>
+          </div>
+        }
+        @case ("unknown") {
+          <div class="empty unknown">
+            <p class="empty-text">{{ "rotation.published.unknown" | translate }}</p>
+            <a class="to-list" routerLink="/rotations">{{ "rotationGallery.title" | translate }}</a>
+          </div>
+        }
+        @case ("failed") {
+          <div class="empty failed">
+            <p class="empty-text" role="alert">{{ "publishedRotation.loadFailed" | translate }}</p>
+            <button nz-button type="button" class="retry" (click)="load()">{{ "gallery.retry" | translate }}</button>
+          </div>
+        }
+        @default {
+          <div class="empty"><nz-spin nzSimple></nz-spin></div>
+        }
+      }
+    </main>
+  }
+</div>
+
+<!-- the abilities in the order they are used: a GCD, and what is woven after it raised beside it -->
+<ng-template #iconRow let-groups>
+  <ul class="flow">
+    @for (group of groups; track $index) {
+      <li class="group">
+        @if (group.gcd; as gcd) {
+          <span class="step">
+            <img class="gcd" width="38" height="38" loading="lazy" role="img" [src]="gcd.action.icon" [title]="name(gcd.action.name)"
+              [attr.aria-label]="name(gcd.action.name)" />
+            @if (gcd.mark) {
+              <span class="badge">{{ gcd.mark }}</span>
+            }
+          </span>
+        }
+        @for (weave of group.weaves; track $index) {
+          <span class="step raised">
+            <img class="weave" width="26" height="26" loading="lazy" role="img" [src]="weave.action.icon" [title]="name(weave.action.name)"
+              [attr.aria-label]="name(weave.action.name)" />
+            @if (weave.mark) {
+              <span class="badge">{{ weave.mark }}</span>
+            }
+          </span>
+        }
+      </li>
+    }
+  </ul>
+</ng-template>

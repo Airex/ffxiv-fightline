@@ -8,6 +8,7 @@ import type { RegisterDialogResult } from "../dialogs/registerDialog/register.mo
 import type { FFLogsImportData, FFLogsImportResult, FFLogsPullsResult } from "../dialogs/ffLogsImportDialog/ffLogsImportDialog.component";
 import type { RotationImportResult } from "../dialogs/rotationImportDialog/rotationImportDialog.component";
 import type { RotationImageData } from "../dialogs/rotationImageDialog/rotationImageDialog.component";
+import type { RotationNotesData } from "../dialogs/rotationNotesDialog/rotationNotesDialog.component";
 import type { BossTemplatesData } from "../dialogs/bossTemplatesDialog/bossTemplatesDialog.component";
 import type { SettingsDialogData, SettingsSectionId } from "../dialogs/settingsDialog/settings.model";
 import type { CharacterDialogData, CharacterDialogResult } from "../dialogs/character-dialog/character.model";
@@ -73,6 +74,7 @@ const dialogs = {
   repeatAttacks: () => import("../dialogs/repeatAttacksDialog/repeatAttacksDialog.component").then((m) => m.RepeatAttacksDialogComponent),
   rotationImage: () => import("../dialogs/rotationImageDialog/rotationImageDialog.component").then((m) => m.RotationImageDialogComponent),
   rotationImport: () => import("../dialogs/rotationImportDialog/rotationImportDialog.component").then((m) => m.RotationImportDialogComponent),
+  rotationNotes: () => import("../dialogs/rotationNotesDialog/rotationNotesDialog.component").then((m) => m.RotationNotesDialogComponent),
   settings: () => import("../dialogs/settingsDialog/settingsDialog.component").then((m) => m.SettingsDialogComponent),
   share: () => import("../dialogs/shareDialog/shareDialog.component").then((m) => m.ShareDialogComponent),
   tableView: () => import("../dialogs/tableViewDialog/tableViewDialog.component").then((m) => m.TableViewDialogComponent),
@@ -404,6 +406,21 @@ export class DialogService {
       // it only makes a picture: nothing to lose
       nzClosable: true,
       nzKeyboard: true,
+      nzData: data,
+    });
+  }
+
+  /** The notes of a rotation, to write. Resolves to the text once it is saved, or to nothing when the dialog was closed. */
+  openRotationNotes(data: RotationNotesData): Promise<string | undefined> {
+    return this.result<RotationNotesData, string | undefined>(dialogs.rotationNotes, {
+      nzTitle: this.translate.instant(marker("notes._")),
+      nzWidth: "min(900px, 96vw)",
+      // the dialog asks before it closes with a text that is not saved
+      nzClosable: true,
+      nzKeyboard: true,
+      nzMaskClosable: true,
+      // the dialog puts the cursor in the text itself
+      nzAutofocus: null,
       nzData: data,
     });
   }

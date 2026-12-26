@@ -19,43 +19,46 @@
     <div class="stage-in">
       <h1 class="headline">{{ "rotationGallery.title" | translate }}</h1>
 
-      <!-- what goes when the stage folds; [inert]: its button is out of reach then -->
-      <div class="fold" [attr.inert]="folded ? '' : null">
-        <div class="fold-in">
-          <p class="lead">{{ "rotationGallery.lead" | translate }}</p>
-          @if (featured; as f) {
-            <div class="feat-line">
-              <h2 class="feat-title">{{ "rotationGallery.mostLiked" | translate: { title: f.title } }}</h2>
-              <span class="feat-by">{{ "rotationGallery.by" | translate: { job: featuredJob(f), owner: f.owner } }}</span>
-              <span class="feat-by">{{ "gallery.likes" | translate: { count: f.likes } }}</span>
-              <a class="feat-open" routerLink="/rotation" [fragment]="'p=' + f.id">{{ "rotationGallery.open" | translate }}</a>
-            </div>
-            @if (f.description) {
-              <p class="feat-description" [title]="f.description">{{ f.description }}</p>
-            }
-            @if (featuredPreview) {
-              <div class="feat">
-                <div class="feat-in">
-                  <div class="feat-rail">
-                    <rotation-rail [preview]="featuredPreview" [gcdSize]="52" [weaveSize]="38" [labels]="true" [playing]="true"></rotation-rail>
+      @if (!phone) {
+        <!-- what goes when the stage folds; [inert]: its button is out of reach then -->
+        <div class="fold" [attr.inert]="folded ? '' : null">
+          <div class="fold-in">
+            <p class="lead">{{ "rotationGallery.lead" | translate }}</p>
+            @if (featured; as f) {
+              <div class="feat-line">
+                <h2 class="feat-title">{{ "rotationGallery.mostLiked" | translate: { title: f.title } }}</h2>
+                <span class="feat-by">{{ "rotationGallery.by" | translate: { job: featuredJob(f), owner: f.owner } }}</span>
+                <span class="feat-by">{{ "gallery.likes" | translate: { count: f.likes } }}</span>
+                <a class="feat-open" [routerLink]="['/rotations', f.id]">{{ "publishedRotation.open" | translate }}</a>
+              </div>
+              @if (f.description) {
+                <p class="feat-description" [title]="f.description">{{ f.description }}</p>
+              }
+              @if (featuredPreview) {
+                <div class="feat">
+                  <div class="feat-in">
+                    <div class="feat-rail">
+                      <rotation-rail [preview]="featuredPreview" [gcdSize]="52" [weaveSize]="38" [labels]="true" [playing]="true"></rotation-rail>
+                    </div>
                   </div>
                 </div>
-              </div>
+              }
+            } @else if (featuredWaiting) {
+              <!-- its room, so that the list does not jump when it comes -->
+              <div class="feat-wait" aria-hidden="true"></div>
             }
-          } @else if (featuredWaiting) {
-            <!-- its room, so that the list does not jump when it comes -->
-            <div class="feat-wait" aria-hidden="true"></div>
-          }
+          </div>
         </div>
-      </div>
+      }
 
       @if (!nothingPublished) {
-        <div class="jobs" role="radiogroup" [attr.aria-label]="'gallery.jobs' | translate" (keydown)="stepRadio($event)">
+        <div #jobsRow class="jobs" role="radiogroup" fadeEdges [attr.aria-label]="'gallery.jobs' | translate" (keydown)="stepRadio($event)">
           <button type="button" class="job all" role="radio" [class.on]="!query.job" [attr.aria-checked]="!query.job"
             [attr.tabindex]="query.job ? -1 : 0" (click)="selectJob('')">{{ "rotationGallery.allJobs" | translate }}</button>
           @for (c of columns; track c.id) {
             <div class="jobs-group" [class]="c.color">
-              <span class="jobs-name" aria-hidden="true">{{ c.labelKey | translate }}</span>
+              <!-- not shown on a phone, where it is read out instead -->
+              <span class="jobs-name" [attr.aria-hidden]="phone ? null : 'true'">{{ c.labelKey | translate }}</span>
               <span class="jobs-row">
                 @for (j of c.jobs; track j.name) {
                   <button type="button" class="job" role="radio" [class.on]="query.job === j.name" [class.none]="counts && !countOf(j.name)"

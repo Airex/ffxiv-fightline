@@ -5,14 +5,17 @@ import { DomSanitizer } from "@angular/platform-browser";
 import { marker } from "@biesbjerg/ngx-translate-extract-marker";
 import { TranslateService } from "@ngx-translate/core";
 import { Subscription } from "rxjs";
+import { abilityKey } from "../../core/Rotation/notes";
 import { copyText } from "../../pages/fightline/planAccess";
+import { abilityImage } from "./abilityImage";
 
 /** How long the Copy button says that the text was copied. */
 const COPIED_MS = 1500;
 
 /**
  * The notes of a plan as they are drawn: their Markdown as HTML (see planNotes.markdown.ts),
- * through Angular's sanitiser, and a Copy button on each code block.
+ * through Angular's sanitiser, and a Copy button on each code block. The notes of a rotation are
+ * drawn here too, with the icons of the abilities they name.
  */
 @Component({
   selector: "planNotesText",
@@ -23,9 +26,14 @@ const COPIED_MS = 1500;
 export class PlanNotesTextComponent implements AfterViewChecked, OnDestroy {
   @ViewChild("body", { static: true }) body: ElementRef<HTMLElement>;
 
+  /** The icon of an ability by its name (`abilityIcons`): it goes before the name where that is in bold. None without. */
+  @Input() abilityIcons?: ReadonlyMap<string, string>;
+
   html = "";
   /** The HTML that has its Copy buttons. */
   private finished = "";
+  /** The icons it has. */
+  private finishedIcons: ReadonlyMap<string, string> | undefined;
   private wanted: string | undefined;
   private readonly timers = new Map<HTMLButtonElement, ReturnType<typeof setTimeout>>();
   private readonly sub: Subscription;
@@ -57,10 +65,15 @@ export class PlanNotesTextComponent implements AfterViewChecked, OnDestroy {
   }
 
   ngAfterViewChecked(): void {
-    if (this.html !== this.finished) {
+    const another = this.html !== this.finished;
+    if (another) {
       this.finished = this.html;
       this.forgetTimers();
       this.body.nativeElement.querySelectorAll("pre").forEach((block) => this.addCopy(block));
+    }
+    if (another || this.abilityIcons !== this.finishedIcons) {
+      this.finishedIcons = this.abilityIcons;
+      this.addIcons();
     }
   }
 
@@ -68,6 +81,20 @@ export class PlanNotesTextComponent implements AfterViewChecked, OnDestroy {
     this.wanted = undefined;
     this.forgetTimers();
     this.sub.unsubscribe();
+  }
+
+  /** Made here, as the buttons are: a picture never comes from the text. */
+  private addIcons(): void {
+    this.body.nativeElement.querySelectorAll(".notes-ability").forEach((image) => image.remove());
+    if (!this.abilityIcons) {
+      return;
+    }
+    this.body.nativeElement.querySelectorAll("strong").forEach((name) => {
+      const icon = this.abilityIcons.get(abilityKey(name.textContent));
+      if (icon) {
+        name.prepend(abilityImage(icon));
+      }
+    });
   }
 
   /** The button is made here: the sanitiser lets none through from the text. */

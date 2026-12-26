@@ -1,0 +1,267 @@
+/* The tokens (--ink, --line, --surface...) are those of the dialog the editor is in; its accent is
+   the planner's violet. */
+
+.ne {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.ne:focus-within {
+  border-color: var(--accent);
+}
+
+.ne.over,
+.ne.over:focus-within {
+  border-color: var(--caution);
+}
+
+/* ---- The bar ---- */
+
+.ne-bar {
+  background: var(--surface-sunk);
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  padding: 5px 8px;
+}
+
+.ne-group {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.ne-button {
+  align-items: center;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  color: var(--ink);
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  gap: 6px;
+  height: 30px;
+  justify-content: center;
+  min-width: 30px;
+  padding: 0 7px;
+}
+
+.ne-button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.ne-button.on,
+.ne-button[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+  color: var(--accent);
+}
+
+.ne-button:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+.ne-button:focus-visible,
+.ne-ability:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.ne-glyph {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.ne-do-subheading .ne-glyph {
+  font-size: 12.5px;
+}
+
+/* ---- What opens under it ---- */
+
+.ne-panel {
+  background: var(--surface-sunk);
+  border-bottom: 1px solid var(--line);
+  margin: 0;
+  padding: 8px 10px;
+}
+
+.ne-link-panel {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+}
+
+.ne-link-label {
+  color: var(--ink-soft);
+}
+
+.ne-link-field {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--ink);
+  flex: 1 1 200px;
+  font: inherit;
+  height: 32px;
+  min-width: 0;
+  padding: 0 8px;
+}
+
+.ne-link-field:focus {
+  border-color: var(--accent);
+  outline: 0;
+}
+
+.ne-hint {
+  color: var(--ink-soft);
+  flex: 1 0 100%;
+  font-size: 12.5px;
+  margin: 0;
+}
+
+.ne-hint.bad {
+  color: var(--caution);
+}
+
+.ne-abilities {
+  display: grid;
+  gap: 2px;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  list-style: none;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.ne-ability {
+  align-items: center;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  color: var(--ink);
+  cursor: pointer;
+  display: flex;
+  font: inherit;
+  gap: 8px;
+  padding: 3px 6px;
+  text-align: left;
+  width: 100%;
+}
+
+.ne-ability:hover {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.ne-ability img {
+  border-radius: 5px;
+  flex: none;
+  height: 24px;
+  width: 24px;
+}
+
+/* ---- The text ---- */
+
+.ne-area {
+  cursor: text;
+  height: min(46vh, 460px);
+  min-height: 180px;
+  overflow-y: auto;
+  padding: 12px 14px;
+}
+
+/* made by the editor: without the attribute of these styles */
+.ne-area ::ng-deep .ne-text {
+  font-feature-settings: "liga" 0;
+  font-variant-ligatures: none;
+  outline: 0;
+  position: relative;
+  white-space: break-spaces;
+}
+
+.ne-area ::ng-deep .ne-text > :first-child {
+  margin-top: 0;
+}
+
+/* a line of a list: the drawn notes have no paragraph there */
+.ne-area ::ng-deep li > p {
+  margin: 0;
+}
+
+/* a block of code as the drawn notes frame it, whose Copy button stands over it */
+.ne-area ::ng-deep pre {
+  background: var(--surface-sunk);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+}
+
+.ne-area ::ng-deep hr.ProseMirror-selectednode {
+  border-top-color: var(--accent);
+}
+
+.ne-area ::ng-deep img.ProseMirror-separator {
+  border: 0;
+  display: inline;
+  height: 0;
+  margin: 0;
+  width: 0;
+}
+
+/* the cursor between two blocks that hold no text */
+.ne-area ::ng-deep .ProseMirror-gapcursor {
+  display: none;
+  pointer-events: none;
+  position: absolute;
+}
+
+.ne-area ::ng-deep .ProseMirror-gapcursor::after {
+  border-top: 1px solid var(--ink);
+  content: "";
+  display: block;
+  position: absolute;
+  top: -2px;
+  width: 20px;
+}
+
+.ne-area ::ng-deep .ProseMirror-focused .ProseMirror-gapcursor {
+  display: block;
+}
+
+/* ---- Under it ---- */
+
+.ne-under {
+  align-items: flex-start;
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  margin-top: 8px;
+}
+
+.ne-under-text {
+  min-width: 0;
+}
+
+.ne-count {
+  color: var(--ink-soft);
+  flex: none;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  line-height: 20px;
+}
+
+.ne-count.full {
+  color: var(--caution);
+  font-weight: 600;
+}
+
+.ne-too-long {
+  color: var(--caution);
+  margin: 4px 0 0;
+}

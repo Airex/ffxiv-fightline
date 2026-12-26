@@ -1,0 +1,59 @@
+<div class="ne" [class.over]="tooLong">
+  <!-- a press on a button leaves the cursor in the text -->
+  <div class="ne-bar" role="toolbar" [attr.aria-label]="'rotation.notes.bar._' | translate" [attr.aria-controls]="areaId"
+    (keydown)="moveInBar($event)" (mousedown)="$event.preventDefault()">
+    @for (group of buttons; track $index) {
+      <span class="ne-group">
+        @for (b of group; track b.key) {
+          <button type="button" class="ne-button" [class]="'ne-do-' + b.key" [class.on]="b.active?.()" [disabled]="b.disabled?.()"
+            [attr.aria-pressed]="b.active ? b.active() : null" [attr.aria-expanded]="b.panel ? panel === b.panel : null"
+            [attr.aria-label]="b.label | translate" [title]="b.label | translate" (click)="b.run()">
+            @if (b.icon) {
+              <i nz-icon [nzType]="b.icon" aria-hidden="true"></i>
+            } @else {
+              <!-- a letter in the size of its heading, or the bar of a quote -->
+              <span class="ne-glyph" aria-hidden="true">{{ b.glyph }}</span>
+            }
+            @if (b.named) {
+              <span>{{ b.label | translate }}</span>
+            }
+          </button>
+        }
+      </span>
+    }
+  </div>
+
+  @if (panel === "link") {
+    <form class="ne-panel ne-link-panel" (submit)="$event.preventDefault(); setLink(address.value)" (keydown.escape)="closePanel($event)">
+      <label class="ne-link-label" [for]="areaId + '-link'">{{ "rotation.notes.link.address" | translate }}</label>
+      <input #address class="ne-link-field" type="text" inputmode="url" autocomplete="off" placeholder="https://" [id]="areaId + '-link'"
+        [value]="linkNow" [attr.aria-invalid]="badLink" [attr.aria-describedby]="areaId + '-link-hint'" (input)="badLink = false" />
+      <button nz-button type="submit" class="ne-link-set">{{ "rotation.notes.link.set" | translate }}</button>
+      <p class="ne-hint" [class.bad]="badLink" [id]="areaId + '-link-hint'" [attr.role]="badLink ? 'alert' : null">
+        {{ (badLink ? "rotation.notes.link.bad" : "rotation.notes.link.hint") | translate }}
+      </p>
+    </form>
+  }
+  @if (panel === "ability") {
+    <ul #abilityList class="ne-panel ne-abilities" customScroll [attr.aria-label]="'rotation.notes.bar.ability' | translate" (keydown.escape)="closePanel($event)">
+      @for (ability of abilities; track ability.name) {
+        <li>
+          <button type="button" class="ne-ability" (mousedown)="$event.preventDefault()" (click)="insertAbility(ability.name)">
+            <img width="24" height="24" alt="" loading="lazy" [src]="ability.icon" />
+            <span>{{ ability.name }}</span>
+          </button>
+        </li>
+      }
+    </ul>
+  }
+
+  <div #area class="ne-area notes-text" customScroll (mousedown)="focusBelow($event)"></div>
+</div>
+
+<div class="ne-under">
+  <div class="ne-under-text"><ng-content></ng-content></div>
+  <span class="ne-count" [class.full]="tooLong">{{ count }}</span>
+</div>
+@if (tooLong) {
+  <p class="ne-too-long" role="alert">{{ "rotation.notes.tooLong" | translate: { max: format(maxLength) } }}</p>
+}

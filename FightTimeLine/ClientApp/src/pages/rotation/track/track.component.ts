@@ -33,6 +33,8 @@ export interface TrackHover {
   /** Translation keys of what is wrong with it, and of a remark about it. */
   bad?: string;
   note?: string;
+  /** The note of the rotation's author on the ability, as it was written. */
+  authorNote?: string;
 }
 
 /** A buff the Add list offers. */
@@ -51,6 +53,9 @@ interface BuffPanel {
   key?: string;
   y: number;
 }
+
+/** The key of a step's note: its part and its place in that. */
+export const noteKey = (part: PlacedStep["part"] | "main", index: number): string => `${part === "prepull" ? "before" : "main"}:${index}`;
 
 const GAUGE_HEIGHT = 30;
 const DAMAGE_HEIGHT = 46;
@@ -86,6 +91,8 @@ export class RotationTrackComponent implements OnChanges {
   @Input() buffs: PartyBuffSetting[] = [];
   /** The steps (their index in the rotation) held to their time in an FFLogs log. */
   @Input() held: ReadonlySet<number> = new Set();
+  /** The notes on the steps, by `noteKey`. */
+  @Input() notes: ReadonlyMap<string, string> = new Map();
 
   /** A step was pressed: the page selects it, and moves it if the pointer then moves. */
   @Output() stepDown = new EventEmitter<{ event: PointerEvent; placed: PlacedStep }>();
@@ -104,6 +111,8 @@ export class RotationTrackComponent implements OnChanges {
   boxes: StepBox[] = [];
   /** The boxes (their id) that get a pin: the held steps, with the View option on. */
   pinned = new Set<number>();
+  /** The boxes (their id) with a note, and the note: with the View option on. */
+  noted = new Map<number, string>();
   /** The highest level of the abilities and of the weaponskills that moved out of the way: the row grows by as many. */
   weaveStack = 0;
   gcdStack = 0;
@@ -137,7 +146,7 @@ export class RotationTrackComponent implements OnChanges {
     if (!this.result || !this.scale || !this.job) {
       return;
     }
-    if (changes.result || changes.scale || changes.view || changes.job || changes.buffs || changes.held) {
+    if (changes.result || changes.scale || changes.view || changes.job || changes.buffs || changes.held || changes.notes) {
       this.rebuild();
     }
   }
@@ -150,6 +159,16 @@ export class RotationTrackComponent implements OnChanges {
     this.pinned = new Set(view.holds
       ? this.boxes.filter((b) => b.placed.pass === 0 && b.placed.part !== "prepull" && this.held?.has(b.placed.index)).map((b) => b.id)
       : []);
+    this.noted = new Map();
+    if (view.notes && this.notes?.size) {
+      // a repeat of the loop says it no second time
+      for (const { id, placed } of this.boxes) {
+        const note = placed.pass === 0 ? this.notes.get(noteKey(placed.part, placed.index)) : undefined;
+        if (note) {
+          this.noted.set(id, note);
+        }
+      }
+    }
     this.weaveStack = 0;
     this.gcdStack = 0;
     for (const box of this.boxes) {
@@ -507,8 +526,9 @@ export class RotationTrackComponent implements OnChanges {
 
   overStep(event: PointerEvent, box: StepBox): void {
     const p = box.placed;
+    const authorNote = this.noted.get(box.id);
     if (!p.action) {
-      this.hover = { ...this.place(event), title: "?", lines: [], bad: "rotation.warning.unknownShort" };
+      this.hover = { ...this.place(event), title: "?", lines: [], bad: "rotation.warning.unknownShort", authorNote };
       return;
     }
     const lines = [p.at < 0 ? `${seconds(p.at)} s` : `${clock(p.at)}  (${seconds(p.at)} s)`];
@@ -522,6 +542,7 @@ export class RotationTrackComponent implements OnChanges {
       lines,
       bad: p.ok || p.skipped ? undefined : "rotation.hover.cannot",
       note: p.skipped ? "rotation.hover.skipped" : p.late ? "rotation.hover.late" : undefined,
+      authorNote,
     };
   }
 

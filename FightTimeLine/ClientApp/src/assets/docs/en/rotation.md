@@ -6,7 +6,7 @@ Open it from its place on the home page: **Open the planner** (key `R`), a job u
 
 ## The page
 
-- **Top bar.** The job (click its icon to start a new rotation for another job), the name of the rotation, **Rotations** (the ones you saved), *Undo*/*Redo*, **Optimize**, **Fight and stats**, **View**, zoom, **Share** and this help.
+- **Top bar.** The job (click its icon to start a new rotation for another job), the name of the rotation, **Rotations** (the ones you saved), *Undo*/*Redo*, **Optimize**, **Fight and stats**, **View**, zoom, **Notes**, **Share** and this help.
 - **Numbers.** The estimated DPS, the potency a second, the same for the opener and the loop, your GCD, and the count of warnings.
 - **Track.** The rotation over time. Weaponskills and spells sit on the rail, abilities are raised over it between them. Under it are lanes for your statuses, the party's buffs, your gauges and the damage. Damage over time you put on the enemy, such as Higanbana or Circle of Scorn, has a lane among the statuses.
 - **Ability bar.** The job's abilities, in three groups: weaponskills and spells (GCD), abilities (oGCD), and defensives and others.
@@ -78,7 +78,7 @@ Both search, they do not prove: the result is a good rotation, not always the be
 
 ## View
 
-**View** switches parts of the track on and off: the names of the abilities, the lanes of statuses, party buffs, gauges and damage, the status icons (the game's icon at the name of each status and on its bars, with the number of its stacks as it changes), the shade behind the rotation while a party buff is up, the repeats of the loop, and a pin on each held ability (off at first, see **Import from FFLogs**). The choice is kept in this browser.
+**View** switches parts of the track on and off: the names of the abilities, the lanes of statuses, party buffs, gauges and damage, the status icons (the game's icon at the name of each status and on its bars, with the number of its stacks as it changes), the shade behind the rotation while a party buff is up, the repeats of the loop, and a pin on each held ability (off at first, see **Import from FFLogs**). The choice is kept in this browser. **Ability notes** puts a small mark on each ability with a note of yours, and shows the note when you point at the ability.
 
 ## Saving and sharing
 
@@ -90,6 +90,17 @@ Both search, they do not prove: the result is a good rotation, not always the be
   - A rotation imported from a report that is not public on FFLogs asks first, once, as **Copy link** does.
 - **Share → Publish…** puts a copy of the rotation on the page **Published rotations**, where everyone can open it and nobody can change it. It needs an account: see **Published rotations** below.
 - **Rotations** also exports a rotation to a file, imports one, makes a copy, and clears the opener, the loop or everything.
+
+## Notes
+
+Tell other players what the order of the abilities does not: why this opener, what to mind, what to change for a fight.
+
+- **Notes** in the top bar opens a text about the rotation. Its buttons make bold and italic text, headings and smaller headings, lists, quotes, blocks of code and links to web addresses; `Ctrl+B`, `Ctrl+I` and `Ctrl+Z` work too. There are no pictures.
+- **The name of an ability of the job written in bold gets its icon.** **Ability** lists the abilities of the job and writes the name for you. The icon shows in every language of the site, whichever you wrote the name in.
+- **Insert outline**, offered while the text is empty, writes four headings to fill in: why this opener, the abilities to mind, adjusting to the fight, and alternatives.
+- The notes hold 10,000 characters, counted with the signs that keep the formatting. **Save** puts them in the rotation, as one step to undo; closing with text that is not saved asks first. A dot on **Notes** says that the rotation has notes.
+- **A single ability** can have a note of its own, up to 300 characters: select it on the track and fill in **Note** in the side panel, before the pull too. The note stays with the ability when you move it. The track has a small mark on such an ability in the first pass of the loop, and shows the note when you point at it; **View → Ability notes** switches that off.
+- The notes stay with the rotation in this browser, in an exported file and in the published copy. **A link does not carry them**: it holds the abilities and the settings only.
 
 ## Published rotations
 
@@ -112,7 +123,16 @@ An account can have up to 50 published rotations.
 
 Beside the line stand the potency a second, the GCD, and the length of the opener and of the loop. **The numbers are the rotation's as its owner set it**, with their stats, potion and party buffs; a tag says when party buffs are counted. So two rotations with different settings do not compare directly, and the list is never ordered by these numbers.
 
-**A published rotation** opens in the rotation planner, with a bar that says whose it is.
+**A published rotation** opens on a page of its own, to look at: nothing on it can be changed. Its link is the one **Copy link** gives, there and in **Share → Publish…**.
+
+- **At the top** stand its title, owner and description, the estimated DPS, the potency a second and the GCD, and the length of the opener and of the loop with the potency a second of each. They are worked out from the rotation with the settings of its owner.
+- **Opener** draws the order of the abilities as the opener image does, up to 24 weaponskills and spells: what is used before the pull on the left, the abilities woven after each GCD above the line, and how long the job's own statuses that raise its damage or speed last. **After that** has the rest of a longer opener, and **Loop** one pass of the loop, as rows of icons. Point at an icon for its name.
+- **Notes on abilities** stand under the opener when its owner wrote any: each has a number, which also stands at the icon of its ability.
+- **Notes** is what its owner wrote about the rotation. Web links in it open in a new tab.
+- **Where the damage comes from** lists the abilities by their share of the estimate over the whole fight, with how often each is used. Damage over time counts for the ability that put it on or renewed it, as a Bard's Iron Jaws does, and a pet's hits for the one that called it.
+- **Made with** lists what its owner set: the length of the fight, the stats, the potion, the party bonus and the party buffs.
+
+**Open in the planner** opens the rotation in the rotation planner, with a bar that says whose it is. There you see it over time, with its statuses and gauges, and can change it. A link to a published rotation made before it had a page of its own opens the planner too.
 
 - **Like** it, or **Bookmark** it to find it again. A bookmarked rotation says when it was updated since you last opened it. Both need an account.
 - It becomes a rotation of your own with your first change, or when you click **Keep it in my rotations**. The published copy does not change.

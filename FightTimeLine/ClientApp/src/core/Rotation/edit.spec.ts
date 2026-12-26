@@ -1,6 +1,6 @@
 import {
-  addPrepull, clearPart, dropOnto, hasHolds, History, insertStep, lastBeforeGcd, moveStep, prepullTime, releaseHold, releaseHolds, removePick, removeStep,
-  setLoopStart, setPrepullTime, setSettings, setStepOption, withLateWeave,
+  addPrepull, clearPart, dropOnto, hasHolds, hasNotes, History, insertStep, lastBeforeGcd, moveStep, prepullTime, releaseHold, releaseHolds, removePick, removeStep,
+  setLoopStart, setNotes, setPrepullTime, setSettings, setStepNote, setStepOption, withLateWeave,
 } from "./edit";
 import { RotationDoc, RotationJob } from "./model";
 
@@ -214,6 +214,48 @@ describe("a late weave set by a drop", () => {
   });
 });
 
+describe("notes", () => {
+  it("are set and taken away as text, and change nothing when they are the same", () => {
+    const base = doc([1, 2]);
+    const noted = setNotes(base, "## Why\r\n\r\nshort  \n");
+    expect(noted).toEqual({ ...base, notes: "## Why\n\nshort" });
+    expect(setNotes(noted, "## Why\n\nshort\n")).toBe(noted);
+    expect(setNotes(base, " \n ")).toBe(base);
+    const gone = setNotes(noted, "");
+    expect(gone).toEqual(base);
+    expect("notes" in gone).toBe(false);
+  });
+
+  it("on a step are set before the pull and after, and leave the step the log's", () => {
+    const base: RotationDoc = { ...doc([1, 2]), prepull: [{ a: 7, at: -2 }] };
+    base.steps[1] = { a: 2, t: 3, log: true, o: { x: true } };
+    const noted = setStepNote(base, { part: "main", index: 1 }, " hold\n it ");
+    expect(noted.steps).toEqual([{ a: 1 }, { a: 2, t: 3, log: true, o: { x: true }, n: "hold it" }]);
+    expect(base.steps[1].n).toBeUndefined();
+    expect(setStepNote(noted, { part: "main", index: 1 }, "hold it")).toBe(noted);
+    expect("n" in setStepNote(noted, { part: "main", index: 1 }, "").steps[1]).toBe(false);
+    expect(setStepNote(base, { part: "prepull", index: 0 }, "early").prepull).toEqual([{ a: 7, at: -2, n: "early" }]);
+    // a step that is not there
+    expect(setStepNote(base, { part: "main", index: 9 }, "x")).toBe(base);
+  });
+
+  it("on a step stay when its option or its hold changes", () => {
+    const base = setStepNote(doc([1, 2]), { part: "main", index: 0 }, "keep");
+    base.steps[0].t = 5;
+    expect(setStepOption(base, { part: "main", index: 0 }, "x", true, false).steps[0]).toEqual({ a: 1, n: "keep", t: 5, o: { x: true } });
+    expect(releaseHold(base, 0).steps[0]).toEqual({ a: 1, n: "keep" });
+    expect(releaseHolds(base).steps[0]).toEqual({ a: 1, n: "keep" });
+  });
+
+  it("are something to read when there is a text or a note on any ability", () => {
+    const base: RotationDoc = { ...doc([1]), prepull: [{ a: 7, at: -2 }] };
+    expect(hasNotes(base)).toBe(false);
+    expect(hasNotes(setNotes(base, "x"))).toBe(true);
+    expect(hasNotes(setStepNote(base, { part: "main", index: 0 }, "x"))).toBe(true);
+    expect(hasNotes(setStepNote(base, { part: "prepull", index: 0 }, "x"))).toBe(true);
+  });
+});
+
 describe("a drop", () => {
   // 1 and 2 are GCDs, 7 and 8 abilities
   const job = { byId: new Map([1, 2, 7, 8].map((id) => [id, { id, gcd: id < 5 }])) } as unknown as RotationJob;
@@ -260,6 +302,15 @@ describe("a drop", () => {
     const moved = dropOnto(base, job, { part: "prepull", index: 1 }, null, { part: "prepull", at: -4 });
     expect(moved.doc.prepull).toEqual([{ a: 7, at: -2, o: { x: true } }, { a: 8, at: -4 }]);
     expect(moved.select).toEqual({ part: "prepull", index: 1 });
+  });
+
+  it("keeps the note of a step, wherever it is taken", () => {
+    const base: RotationDoc = { ...doc([1, 7, 2]), prepull: [{ a: 8, at: -1, n: "early" }] };
+    base.steps[1] = { a: 7, n: "weave it", t: 4, log: true };
+    expect(dropOnto(base, job, { part: "main", index: 1 }, null, main(3)).doc.steps[2]).toEqual({ a: 7, n: "weave it" });
+    expect(dropOnto(base, job, { part: "main", index: 1 }, null, { part: "prepull", at: -2 }).doc.prepull[1]).toEqual({ a: 7, n: "weave it", at: -2 });
+    expect(dropOnto(base, job, { part: "prepull", index: 0 }, null, main(1)).doc.steps[1]).toEqual({ a: 8, n: "early" });
+    expect(dropOnto(base, job, { part: "prepull", index: 0 }, null, { part: "prepull", at: -4 }).doc.prepull[0]).toEqual({ a: 8, n: "early", at: -4 });
   });
 
   it("weaves an ability late when it asks to and is the last before a GCD, and not in front of another", () => {

@@ -457,14 +457,95 @@
   }
 }
 
+/* A phone: the stage is always folded there (rotationGallery.component.ts) */
 @media (max-width: 600px) {
-  .stage-in {
-    padding-left: 12px;
-    padding-right: 12px;
+  .stage.folded .stage-in {
+    padding: 10px 12px 4px;
+  }
+
+  .stage.folded .headline {
+    font-size: 22px;
+    margin-bottom: 2px;
+  }
+
+  /* one row, as wide as the window, that the finger moves; faded where it goes on (fadeEdges) */
+  .jobs {
+    --left: 0px;
+    --right: 0px;
+    align-items: flex-start;
+    flex-wrap: nowrap;
+    gap: 12px;
+    margin: 0 -12px;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--left), #000 calc(100% - var(--right)), transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 var(--left), #000 calc(100% - var(--right)), transparent);
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    /* at the top and the bottom, room for the ring of the job picked: the row cuts what stands out */
+    padding: 5px 12px 6px;
+    scrollbar-width: none;
+  }
+
+  .jobs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .jobs.more-left {
+    --left: 40px;
+  }
+
+  .jobs.more-right {
+    --right: 40px;
+  }
+
+  .jobs-group {
+    flex: none;
+    position: relative;
+  }
+
+  /* the role: its colour in a thin line under its jobs, its name only read out */
+  .jobs-group::after {
+    background: var(--role);
+    border-radius: 2px;
+    content: "";
+    display: block;
+    height: 3px;
+    margin-top: 5px;
+  }
+
+  .jobs-name {
+    clip-path: inset(50%);
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    position: absolute;
+    white-space: nowrap;
+    width: 1px;
+  }
+
+  .jobs-row {
+    flex-wrap: nowrap;
+  }
+
+  .job {
+    flex: none;
+  }
+
+  .job.on {
+    box-shadow: 0 0 0 2px rgba(165, 148, 255, 0.35);
   }
 
   .page {
-    padding: 12px 12px 72px;
+    padding: 10px 12px 72px;
+  }
+
+  .controls {
+    gap: 8px 16px;
+    margin-bottom: 6px;
+  }
+
+  .total {
+    margin-bottom: 4px;
   }
 
   .space {

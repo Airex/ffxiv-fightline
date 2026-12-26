@@ -1,24 +1,26 @@
 <div #root class="oc" [class.dark]="dark" [class.light]="!dark" [style.width.px]="chart.width" [style.height.px]="chart.height"
   [style.background]="colors.background" [style.color]="colors.text" [style.--rotation-accent]="colors.accent">
-  <header class="oc-head">
-    @if (jobIcon) {
-      <img class="oc-job" [src]="jobIcon" alt="" />
-    }
-    <div class="oc-titles">
-      <div class="oc-title">{{ title }}</div>
-      <div class="oc-sub-row">
-        <span class="oc-sub" [style.color]="colors.soft">{{ subtitle }}</span>
-        <span class="oc-rule" [style.background]="colors.railEdge"></span>
+  @if (header) {
+    <header class="oc-head">
+      @if (jobIcon) {
+        <img class="oc-job" [src]="jobIcon" alt="" />
+      }
+      <div class="oc-titles">
+        <div class="oc-title">{{ title }}</div>
+        <div class="oc-sub-row">
+          <span class="oc-sub" [style.color]="colors.soft">{{ subtitle }}</span>
+          <span class="oc-rule" [style.background]="colors.railEdge"></span>
+        </div>
       </div>
-    </div>
-    <div class="oc-brand">
-      <rotation-mark class="oc-mark"></rotation-mark>
-      <span class="oc-brand-text">
-        <span class="oc-site">{{ site }}</span>
-        <span class="oc-host" [style.color]="colors.soft">{{ host }}</span>
-      </span>
-    </div>
-  </header>
+      <div class="oc-brand">
+        <rotation-mark class="oc-mark"></rotation-mark>
+        <span class="oc-brand-text">
+          <span class="oc-site">{{ site }}</span>
+          <span class="oc-host" [style.color]="colors.soft">{{ host }}</span>
+        </span>
+      </div>
+    </header>
+  }
 
   <svg class="oc-lines" [attr.width]="chart.width" [attr.height]="chart.height" [attr.viewBox]="'0 0 ' + chart.width + ' ' + chart.height"
     aria-hidden="true">
@@ -55,6 +57,11 @@
     }
     @if (s.number) {
       <span class="oc-number" [style.left.px]="s.x" [style.top.px]="chart.numberY" [style.color]="colors.soft">{{ s.number }}</span>
+    }
+    @if (s.mark) {
+      <!-- the number of the note on it, at the top right corner of its icon -->
+      <span class="oc-badge" [style.left.px]="s.x + s.size / 2" [style.top.px]="s.y" [style.background]="colors.accent"
+        [style.color]="colors.background" [style.outline-color]="colors.background">{{ s.mark }}</span>
     }
   }
 

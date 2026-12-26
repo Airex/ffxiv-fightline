@@ -11,6 +11,7 @@ import { routes } from "../../app/app.routes";
 import { ToolbarComponent } from "../../components/toolbar/toolbar.component";
 import { IJob, Role } from "../../core/Models";
 import { formatPreview, PublishedRotation, RotationGalleryPage, RotationGalleryQuery } from "../../core/RotationGallery";
+import { phoneWindow } from "../../helpers/phone.testing";
 import { authenticationServiceToken } from "../../services/authentication/authentication.service-provider";
 import { DialogService } from "../../services/DialogService";
 import { gameServiceToken } from "../../services/game.service-provider";
@@ -116,6 +117,8 @@ describe("the page of published rotations", () => {
     const paths = routes.map((r) => r.path);
     expect(paths).toContain("rotations");
     expect(paths.indexOf("rotations")).toBeLessThan(paths.indexOf(":fightId"));
+    // and the page of one of them
+    expect(paths).toContain("rotations/:id");
   });
 
   it("loads nothing of the planner by itself but the list of its jobs and of the browser's rotations", () => {
@@ -140,12 +143,12 @@ describe("the page of published rotations", () => {
     expect(planner.map((f) => f.split("/").pop()).sort()).toEqual(["jobNames.ts", "library.ts"]);
   });
 
-  it("lists all rotations as rows, the most liked first, each a link to the planner", () => {
+  it("lists all rotations as rows, the most liked first, each a link to its page", () => {
     const e = open();
     expect(asked()).toEqual([ALL, 0]);
     const rows = [...e.querySelectorAll("published-rotation .item.rows")];
     expect(rows).toHaveLength(2);
-    expect(rows[0].querySelector("a").getAttribute("href")).toBe("/rotation#p=a");
+    expect(rows[0].querySelector("a").getAttribute("href")).toBe("/rotations/a");
     expect(rows[0].textContent).toContain("812.4");
     expect(rows[0].querySelectorAll("rotation-rail img")).toHaveLength(2);
   });
@@ -154,7 +157,8 @@ describe("the page of published rotations", () => {
     const e = open();
     expect(service.list).toHaveBeenCalledTimes(1);
     expect(e.querySelector(".feat-title").textContent).toBe("rotationGallery.mostLiked");
-    expect(e.querySelector(".feat-open").getAttribute("href")).toBe("/rotation#p=a");
+    expect(e.querySelector(".feat-open").getAttribute("href")).toBe("/rotations/a");
+    expect(e.querySelector(".feat-open").textContent).toBe("publishedRotation.open");
     expect(e.querySelector(".feat .rail.play")).not.toBeNull();
     expect(e.querySelector(".feat .time").textContent).toBe("-3");
   });
@@ -174,7 +178,7 @@ describe("the page of published rotations", () => {
     service.list.mockImplementation((query: RotationGalleryQuery) => answer([rotationOf(query.sort === "top" && !query.q ? "top" : "x")]));
     const e = open("/rotations?sort=new");
     expect(service.list.mock.calls.map(([q]) => q)).toEqual([ALL, { ...ALL, sort: "new" }]);
-    expect(e.querySelector(".feat-open").getAttribute("href")).toBe("/rotation#p=top");
+    expect(e.querySelector(".feat-open").getAttribute("href")).toBe("/rotations/top");
     page.selectList("mine");
     expect(service.list).toHaveBeenCalledTimes(3);
   });
@@ -446,5 +450,90 @@ describe("the page of published rotations", () => {
   it("leads to the planner and to the published plans", () => {
     const e = open();
     expect([...e.querySelectorAll(".links a")].map((a) => a.getAttribute("href"))).toEqual(["/rotation", "/gallery"]);
+  });
+
+  describe("on a phone", () => {
+    let win: ReturnType<typeof phoneWindow>;
+    beforeEach(() => (win = phoneWindow(true)));
+    afterEach(() => win.restore());
+
+    it("has only its title and the jobs at the top, and does not ask for the most liked one", () => {
+      const e = open("/rotations?sort=new");
+      expect(service.list.mock.calls.map(([q]) => q)).toEqual([{ ...ALL, sort: "new" }]);
+      expect(stage().classList).toContain("folded");
+      expect(e.querySelector(".headline")).not.toBeNull();
+      expect(e.querySelector(".fold, .lead, .feat, .feat-line, .feat-open, .feat-wait")).toBeNull();
+      // nor when the list on screen has it
+      page.selectSort("top");
+      fixture.detectChanges();
+      expect(service.list).toHaveBeenCalledTimes(2);
+      expect(e.querySelector(".lead, .feat-line")).toBeNull();
+      expect(e.querySelectorAll("published-rotation")).toHaveLength(2);
+    });
+
+    it("picks a job as before; the names of the roles are read out", () => {
+      const e = open();
+      expect([...e.querySelectorAll(".jobs .job")].map((b) => b.getAttribute("data-job"))).toEqual([null, "WAR", "DRK", "AST", "NIN"]);
+      expect([...e.querySelectorAll(".jobs-name")].map((n) => n.getAttribute("aria-hidden"))).toEqual([null, null, null]);
+      jobButton("DRK").click();
+      fixture.detectChanges();
+      expect(location.path()).toBe("/rotations?job=DRK");
+      expect(jobButton("DRK").getAttribute("aria-checked")).toBe("true");
+      jobButton("DRK").dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+      fixture.detectChanges();
+      expect(location.path()).toBe("/rotations?job=AST");
+    });
+
+    it("scrolls the row to the job of the address and to one picked, not to one in sight", () => {
+      // jobs 50 px apart in a row 200 px wide
+      jest.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+        const row = this.closest<HTMLElement>(".jobs");
+        const at = this === row || !row ? 0 : [...row.querySelectorAll(".job")].indexOf(this) * 50 - row.scrollLeft;
+        return { left: at, right: at + (this === row ? 200 : 40) } as DOMRect;
+      });
+      const e = open("/rotations?job=NIN");
+      const row = e.querySelector<HTMLElement>(".jobs");
+      // NIN ends at 240: it and the 48 px beside it
+      expect(row.scrollLeft).toBe(88);
+      page.selectJob("AST");
+      fixture.detectChanges();
+      expect(row.scrollLeft).toBe(88);
+      page.selectJob("WAR");
+      fixture.detectChanges();
+      expect(row.scrollLeft).toBe(2);
+      // a scroll by hand stays
+      row.scrollLeft = 70;
+      fixture.detectChanges();
+      expect(row.scrollLeft).toBe(70);
+    });
+
+    it("asks for the most liked one once the window is wider, once, and listens no more when it is left", () => {
+      const e = open("/rotations?sort=new");
+      win.change(false);
+      fixture.changeDetectorRef.markForCheck();
+      fixture.detectChanges();
+      expect(service.list.mock.calls.map(([q]) => q)).toEqual([{ ...ALL, sort: "new" }, ALL]);
+      expect(stage().classList).not.toContain("folded");
+      expect(e.querySelector(".lead")).not.toBeNull();
+      expect(e.querySelector(".feat-line")).not.toBeNull();
+      win.change(true);
+      win.change(false);
+      expect(service.list).toHaveBeenCalledTimes(2);
+      expect(win.listeners).toBe(1);
+      fixture.destroy();
+      expect(win.listeners).toBe(0);
+    });
+
+    it("does not ask twice when it gets wider while the list with the most liked one is on its way", () => {
+      const slow = new Subject<RotationGalleryPage>();
+      service.list.mockReturnValueOnce(slow);
+      open();
+      win.change(false);
+      slow.next({ items: [rotationOf("a")], total: 1, page: 0, pageSize: 24 });
+      fixture.changeDetectorRef.markForCheck();
+      fixture.detectChanges();
+      expect(service.list).toHaveBeenCalledTimes(1);
+      expect(element().querySelector(".feat-line")).not.toBeNull();
+    });
   });
 });

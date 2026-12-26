@@ -27,11 +27,13 @@ export interface RotationView {
   bursts: boolean;
   /** A pin on each step held to its time in an FFLogs log. Off unless the user turns it on. */
   holds: boolean;
+  /** A mark on each ability with a note, and the note on the card under the pointer. On: there is something to draw only where the user wrote one. */
+  notes: boolean;
 }
 
 export const VIEW_KEY = "rotationView";
 
-export const DEFAULT_VIEW: RotationView = { names: true, statuses: true, party: true, statusIcons: true, gauges: true, damage: true, repeats: true, bursts: true, holds: false };
+export const DEFAULT_VIEW: RotationView = { names: true, statuses: true, party: true, statusIcons: true, gauges: true, damage: true, repeats: true, bursts: true, holds: false, notes: true };
 
 export const VIEW_OPTIONS: { key: keyof RotationView; label: string; hint: string }[] = [
   { key: "names", label: "rotation.view.names", hint: "rotation.view.namesHint" },
@@ -43,6 +45,7 @@ export const VIEW_OPTIONS: { key: keyof RotationView; label: string; hint: strin
   { key: "damage", label: "rotation.view.damage", hint: "rotation.view.damageHint" },
   { key: "repeats", label: "rotation.view.repeats", hint: "rotation.view.repeatsHint" },
   { key: "holds", label: "rotation.view.holds", hint: "rotation.view.holdsHint" },
+  { key: "notes", label: "rotation.notes.view", hint: "rotation.notes.viewHint" },
 ];
 
 /** The view as stored, whatever is stored: a missing or broken value is the default. */

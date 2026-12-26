@@ -67,7 +67,7 @@
               [class.ghost]="box.placed.pass > 0" [class.bad]="!box.placed.ok && !box.placed.skipped" [class.skipped]="box.placed.skipped"
               [class.warn]="hasWarning(box.placed)" [class.stacked]="box.stack > 0" [style.--stack]="box.stack || null"
               [class.selected]="isSelected(box)" [style.left.px]="box.x"
-              [attr.aria-label]="name(action.name)"
+              [attr.aria-label]="name(action.name)" [attr.aria-description]="noted.get(box.id) || null"
               (pointerdown)="$event.stopPropagation(); stepDown.emit({ event: $event, placed: box.placed })"
               (pointerenter)="overStep($event, box)" (pointerleave)="leave()">
               <img [src]="action.icon" alt="" draggable="false" loading="lazy" />
@@ -80,6 +80,9 @@
               }
               @if (pinned.has(box.id)) {
                 <span class="rt-pin" aria-hidden="true"></span>
+              }
+              @if (noted.has(box.id)) {
+                <span class="rt-noted" aria-hidden="true"></span>
               }
               @if (showNames && box.placed.pass === 0 && !box.stack) {
                 <span class="rt-name">{{ name(action.name) }}</span>
@@ -278,6 +281,9 @@
       }
       @if (card.note) {
         <div class="rt-card-note">{{ card.note | translate }}</div>
+      }
+      @if (card.authorNote) {
+        <div class="rt-card-author">{{ card.authorNote }}</div>
       }
     </div>
   }

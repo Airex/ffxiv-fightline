@@ -44,6 +44,7 @@ export const SITE_NAME = "Fight Time Line";
 /**
  * The opener image as it is drawn and captured: a title over the order of the rotation, with the
  * lines of the job's own statuses under it. It only places what the model of the image gives.
+ * The page of a published rotation draws it too, without the title.
  */
 @Component({
   selector: "opener-chart",
@@ -56,6 +57,8 @@ export class OpenerChartComponent {
   @Input({ required: true }) chart!: OpenerChart;
   @Input() dark = true;
   @Input() names = true;
+  /** The title over the chart; without it, a chart made without room for one (`OpenerChartOptions.header`). */
+  @Input() header = true;
   @Input() lang = "en";
   @Input() title = "";
   @Input() subtitle = "";

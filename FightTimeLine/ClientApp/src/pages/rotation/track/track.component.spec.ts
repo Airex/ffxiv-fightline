@@ -8,7 +8,7 @@ import { partyBuff } from "../../../core/Rotation/partyBuffs";
 import { partyStatusIcon } from "../../../core/Rotation/statusIcons";
 import { DRK as A, exampleOf, rotationOf } from "../../../core/Rotation/testing";
 import { clock, DEFAULT_VIEW, makeScale, RotationView, toX } from "../rotation.view";
-import { RotationTrackComponent } from "./track.component";
+import { noteKey, RotationTrackComponent } from "./track.component";
 
 describe("RotationTrackComponent", () => {
   let job: RotationJob;
@@ -93,8 +93,59 @@ describe("RotationTrackComponent", () => {
     });
   });
 
+  describe("the notes on abilities", () => {
+    afterEach(() => TestBed.resetTestingModule());
+
+    /** A loop with a note in it, one before the pull and one on an ability that cannot be used. */
+    function render(view: RotationView, withNotes = true) {
+      const doc: RotationDoc = { ...rotationOf(job, [A.hardSlash, A.edge, A.syphon, A.souleater, A.bloodspiller], 0), prepull: [{ a: A.tbn, at: -3 }] };
+      doc.settings.fight = 30;
+      const result = simulate(job, doc);
+      TestBed.configureTestingModule({ imports: [RotationTrackComponent], providers: [provideTranslateService()] });
+      const fixture = TestBed.createComponent(RotationTrackComponent);
+      const notes = new Map([[noteKey("main", 1), "<b>weave</b> it"], [noteKey("prepull", 0), "early"]]);
+      const inputs = { job, result, view, scale: makeScale(44, -3, result.end, 0.65), ...(withNotes ? { notes } : {}) };
+      Object.entries(inputs).forEach(([key, value]) => fixture.componentRef.setInput(key, value));
+      fixture.detectChanges();
+      const root: HTMLElement = fixture.nativeElement;
+      const point = (selector: string) => {
+        root.querySelector(selector).dispatchEvent(new MouseEvent("pointerenter"));
+        fixture.detectChanges();
+        return root.querySelector(".rt-card");
+      };
+      return { fixture, root, point, result };
+    }
+
+    it("mark each such ability once, in the first pass, and stand on the card under the pointer as text", () => {
+      expect(DEFAULT_VIEW.notes).toBe(true);
+      const { fixture, root, point, result } = render(DEFAULT_VIEW);
+      expect(result.placed.filter((p) => p.part === "loop" && p.index === 1).length).toBeGreaterThan(1);
+      const marked = [...root.querySelectorAll(".rt-step")].filter((s) => s.querySelector(".rt-noted"));
+      expect(marked.map((s) => [s.getAttribute("aria-label"), s.getAttribute("aria-description")])).toEqual([
+        ["The Blackest Night", "early"], ["Edge of Shadow", "<b>weave</b> it"],
+      ]);
+      marked[1].id = "noted";
+      expect(point("#noted").querySelector(".rt-card-author").textContent).toBe("<b>weave</b> it");
+      // a repeat says nothing of it
+      const repeat = fixture.componentInstance.boxes.find((b) => b.placed.pass === 1 && b.placed.index === 1);
+      fixture.componentInstance.overStep({ clientX: 0, clientY: 0 } as PointerEvent, repeat);
+      expect(fixture.componentInstance.hover.authorNote).toBeUndefined();
+    });
+
+    it("draw nothing with the View option off: the track is what it is without notes", () => {
+      const off = render({ ...DEFAULT_VIEW, notes: false });
+      const drawn = off.root.innerHTML;
+      const card = off.point(".rt-step").outerHTML;
+      expect(drawn).not.toContain("rt-noted");
+      TestBed.resetTestingModule();
+      const without = render(DEFAULT_VIEW, false);
+      expect(without.root.innerHTML).toBe(drawn);
+      expect(without.point(".rt-step").outerHTML).toBe(card);
+    });
+  });
+
   it("draws nothing that is switched off", () => {
-    const off: RotationView = { names: false, statuses: false, party: false, statusIcons: false, gauges: false, damage: false, repeats: false, bursts: false, holds: false };
+    const off: RotationView = { names: false, statuses: false, party: false, statusIcons: false, gauges: false, damage: false, repeats: false, bursts: false, holds: false, notes: false };
     const doc = rotationOf(job, [A.hardSlash, A.syphon, A.souleater], 0);
     doc.settings.fight = 30;
     doc.settings.party = [{ buff: "SCH.chain", first: 7 }];
