@@ -10,7 +10,7 @@ import { Role } from "../../core/Models";
 import { loadRotationJob } from "../../core/Rotation/jobs";
 import { RotationDoc } from "../../core/Rotation/model";
 import { simulate } from "../../core/Rotation/simulate";
-import { DRK, rotationOf } from "../../core/Rotation/testing";
+import { DRK, exampleOf, rotationOf } from "../../core/Rotation/testing";
 import { PublishedRotation } from "../../core/RotationGallery";
 import type { ReasonDialogData } from "../../dialogs/reasonDialog/reasonDialog.component";
 import { phoneWindow } from "../../helpers/phone.testing";
@@ -21,7 +21,7 @@ import { gameServiceToken } from "../../services/game.service-provider";
 import { LanguageService } from "../../services/LanguageService";
 import { rotationGalleryServiceToken } from "../../services/rotationGallery/rotationGallery.service-provider";
 import { ScreenNotificationsService } from "../../services/ScreenNotificationsService";
-import { FIRST_SHARES, PublishedRotationPageComponent } from "./publishedRotationPage.component";
+import { FIRST_SHARES, OPENER_VIEW_KEY, PublishedRotationPageComponent } from "./publishedRotationPage.component";
 
 const ID = "a".repeat(32);
 const OTHER = "b".repeat(32);
@@ -348,6 +348,36 @@ describe("the page of a published rotation", () => {
       expect(element().querySelector<HTMLElement>("opener-chart").style.transform).toBe("scale(" + page.scale + ")");
       fixture.destroy();
       expect(disconnect).toHaveBeenCalled();
+    });
+
+    it("tighter when it does not fit at the smallest its names can be read, and as ever again with more room", async () => {
+      let resized: (entries: unknown[]) => void;
+      (globalThis as { ResizeObserver?: unknown }).ResizeObserver = class {
+        constructor(callback: typeof resized) {
+          resized = callback;
+        }
+        observe = jest.fn();
+        disconnect = jest.fn();
+      };
+      // long enough for its chart to be wider than the least it is
+      serve({}, JSON.stringify(exampleOf(await loadRotationJob("DRK"))));
+      await open();
+      const full = page.order.chart;
+      const width = () => parseFloat(element().querySelector<HTMLElement>("opener-chart .oc").style.width);
+      expect([page.chart, width()]).toEqual([full, full.width]);
+      const zone = jest.spyOn(TestBed.inject(NgZone), "run");
+      resized([{ contentRect: { width: full.width * 0.76 } }]);
+      expect(zone).toHaveBeenCalled();
+      expect(page.chart).toBe(full);
+      resized([{ contentRect: { width: full.width * 0.74 } }]);
+      expect(page.chart.width).toBeLessThan(full.width);
+      expect(page.scale).toBeCloseTo(Math.min(1, (full.width * 0.74) / page.chart.width), 9);
+      expect(width()).toBe(page.chart.width);
+      // with its names, and nothing of what a phone has
+      expect(element().querySelectorAll(".oc-name")).toHaveLength(full.steps.length);
+      expect(element().querySelector(".seg, .tapped, .tap, .oc-tap, .opener-rows, .statuses")).toBeNull();
+      resized([{ contentRect: { width: full.width } }]);
+      expect([page.chart, page.scale]).toEqual([full, 1]);
     });
   });
 
@@ -698,6 +728,115 @@ describe("the page of a published rotation", () => {
       expect(text(".act.bookmark")).toBe("gallery.bookmark");
       fixture.destroy();
       expect(win.listeners).toBe(0);
+    });
+
+    describe("shows the opener", () => {
+      const view = (id: string) => element().querySelector<HTMLButtonElement>(`.seg-item[data-view="${id}"]`);
+      const checked = () => [...element().querySelectorAll(".seg-item")].map((b) => [b.textContent, b.getAttribute("aria-checked"), b.getAttribute("tabindex")]);
+      const lines = () => [...element().querySelectorAll(".tapped")].map((t) => t.textContent.replace(/\s+/g, " ").trim());
+      const click = (target: Element) => {
+        (target as HTMLElement).click();
+        fixture.detectChanges();
+      };
+
+      it("as rows at first, all of it: before the pull with the seconds, the pull, and the GCDs with what is woven after them", async () => {
+        const e = await open();
+        expect(e.querySelector("opener-chart")).toBeNull();
+        expect(e.querySelector(".seg").getAttribute("aria-label")).toBe("publishedRotation.openerAs._");
+        expect(checked()).toEqual([["publishedRotation.openerAs.rows", "true", "0"], ["publishedRotation.openerAs.line", "false", "-1"]]);
+        const items = [...e.querySelectorAll(".opener-rows .flow > li")];
+        const names = (li: Element) => [...li.querySelectorAll("button")].map((b) => b.getAttribute("aria-label"));
+        expect(items.map((li) => [li.className, names(li)])).toEqual([
+          ["before", ["The Blackest Night"]], ["pull", []], ["group", ["Hard Slash", "Edge of Shadow"]], ["group", ["Syphon Strike"]], ["group", ["Souleater"]],
+        ]);
+        expect([items[0].querySelector(".time").textContent, items[1].textContent]).toEqual(["-3", "rotation.track.pull"]);
+      });
+
+      it("without a block for what is after the chart: the rows have it", async () => {
+        const steps = Array.from({ length: 26 }, () => ({ a: DRK.hardSlash }));
+        serve({}, JSON.stringify({ ...doc, steps, loopStart: steps.length }));
+        const e = await open();
+        expect(e.querySelectorAll(".opener-rows .group")).toHaveLength(26);
+        expect(e.querySelector(".part.after")).toBeNull();
+        click(view("line"));
+        expect(e.querySelectorAll(".part.after .gcd")).toHaveLength(2);
+        click(e.querySelector(".part.after .tap"));
+        expect(lines()).toEqual(["publishedRotation.tapHint", "Hard Slash"]);
+      });
+
+      it("with its statuses under the rows, and none where it has none", async () => {
+        expect((await open()).querySelector(".statuses")).toBeNull();
+        const drg = await loadRotationJob("DRG");
+        serve({ job: "DRG" }, JSON.stringify(exampleOf(drg)));
+        const e = await open();
+        expect([...e.querySelectorAll(".status")].map((s) => s.textContent.replace(/\s+/g, " ").trim())).toEqual(["Lance Charge 20 s", "Life of the Dragon 20 s"]);
+        expect(e.querySelectorAll(".status img")).toHaveLength(2);
+      });
+
+      it("on one line once that is picked, at its own size and without names, and so the next time", async () => {
+        let e = await open();
+        click(view("line"));
+        expect(e.querySelector(".opener-rows")).toBeNull();
+        expect(localStorage.getItem(OPENER_VIEW_KEY)).toBe("line");
+        const drawn = () => {
+          resized.forEach((tell) => tell());
+          fixture.detectChanges();
+          return [page.scale, e.querySelectorAll(".oc-icon").length, e.querySelectorAll(".oc-name").length, e.querySelectorAll(".oc-tap").length];
+        };
+        expect(drawn()).toEqual([1, 5, 0, 5]);
+        expect(page.chart.steps.map((s) => s.size)).toEqual([24, 34, 24, 34, 34]);
+
+        e = await open();
+        expect(e.querySelector("opener-chart")).not.toBeNull();
+        expect(checked().map(([, on]) => on)).toEqual(["false", "true"]);
+        // the arrow keys go through the two
+        const key = (name: string) => {
+          document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: name, bubbles: true }));
+          fixture.detectChanges();
+        };
+        document.body.append(fixture.nativeElement);
+        view("line").focus();
+        key("ArrowRight");
+        expect([page.openerView, document.activeElement]).toEqual(["rows", view("rows")]);
+        key("Enter");
+        expect(page.openerView).toBe("rows");
+        key("ArrowLeft");
+        expect([page.openerView, localStorage.getItem(OPENER_VIEW_KEY)]).toEqual(["line", "line"]);
+      });
+
+      it("with the name of the ability tapped under its part, and the note on it", async () => {
+        const steps = doc.steps.map((s, i) => ({ ...s, ...(i === 1 ? { n: "Before the buffs" } : {}) }));
+        serve({}, JSON.stringify({ ...doc, steps }));
+        const e = await open();
+        expect(lines()).toEqual(["publishedRotation.tapHint", "publishedRotation.tapHint"]);
+        expect(e.querySelector(".tapped").getAttribute("aria-live")).toBe("polite");
+        const [first, second] = e.querySelectorAll(".opener-rows .group .tap");
+        expect(second.parentElement.querySelector(".badge").textContent).toBe("1");
+        click(second);
+        expect(lines()).toEqual(["Edge of Shadow Before the buffs", "publishedRotation.tapHint"]);
+        expect(e.querySelector(".tapped img").getAttribute("src")).toBe(second.querySelector("img").getAttribute("src"));
+        click(first);
+        click(e.querySelector(".part.loop .weave"));
+        expect(lines()).toEqual(["Hard Slash", "Carve and Spit"]);
+        // and on one line
+        click(view("line"));
+        click(e.querySelectorAll(".oc-tap")[2]);
+        expect(lines()).toEqual(["Edge of Shadow Before the buffs", "Carve and Spit"]);
+        TestBed.inject(LanguageService).set("de");
+        fixture.detectChanges();
+        expect(lines()[0]).not.toContain("Edge of Shadow");
+        expect(lines()[0]).toContain("Before the buffs");
+      });
+
+      it("as the chart with its names, without a switch, once the window is wide", async () => {
+        const e = await open();
+        click(e.querySelector(".opener-rows .tap"));
+        win.change(false);
+        fixture.detectChanges();
+        expect(e.querySelector(".seg, .tapped, .tap, .oc-tap, .opener-rows")).toBeNull();
+        expect(e.querySelectorAll(".oc-name")).toHaveLength(5);
+        expect(e.querySelector(".part.loop .gcd").getAttribute("title")).toBe("Hard Slash");
+      });
     });
 
     it("has icons with their names for what a visitor does with it; only Open in the planner keeps its text", async () => {

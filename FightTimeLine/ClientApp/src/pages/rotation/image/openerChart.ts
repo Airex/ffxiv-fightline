@@ -13,6 +13,10 @@ import { PlacedStep, SimResult } from "../../../core/Rotation/simulate";
   ends: at first the job's own statuses that raise its damage or speed; any other status of the
   job, a party buff it gives among them, can be switched on.
 
+  A chart that is asked to be `tight` (the page of a published rotation, where the usual one does
+  not fit) draws the same in less width: the names of the GCDs take turns on two levels too, and
+  without names a GCD with nothing woven after it takes no more than its icon.
+
   Everything is in CSS pixels; the component only places what it is given here.
 */
 
@@ -46,10 +50,15 @@ const WEAVE_NAME_WIDTH = 88;
 /** A column of what is used before the pull. */
 const PREPULL_COLUMN = 92;
 const PREPULL_COLUMN_NO_NAMES = 56;
+/** Of a tight chart without names: what a column before the pull has besides its icon, and a GCD with nothing woven after it. */
+const TIGHT_PREPULL_GAP = 10;
+const TIGHT_GAP = 6;
 const TIME_HEIGHT = 28;
 /** One level of the names above the rail. */
 const LEVEL_HEIGHT = 34;
 const NAME_HEIGHT = 32;
+/** One level of the names under the rail. */
+const GCD_LEVEL_HEIGHT = NAME_HEIGHT + 2;
 const NUMBER_HEIGHT = 18;
 const BAR_ROW = 28;
 /** Where a bar's icon and name start, right of where it starts. */
@@ -77,6 +86,8 @@ export interface OpenerChartOptions {
   header?: boolean;
   /** Numbers of notes on the abilities: the step's index in `placed` to its number. None are drawn without. */
   marks?: ReadonlyMap<number, number>;
+  /** The chart takes less width, for a place the usual one does not fit into. False when left out. */
+  tight?: boolean;
 }
 
 const clamp = (value: number, bounds: { min: number; max: number }, fallback: number) =>
@@ -108,7 +119,10 @@ export interface ChartStep {
   /** The box of its name: its top; its centre is `x`. Under the rail for a GCD, above the icon for the rest. */
   nameY: number;
   nameWidth: number;
-  /** A name on the upper level, with a line down to its icon, from `nameY + LEVEL_HEIGHT` to the icon. */
+  /**
+   * A name on the level away from its icon, with a line between the two: from under the name down to
+   * the icon for a woven ability, from the icon down to the name for a GCD of a tight chart.
+   */
   leader?: { y1: number; y2: number };
   /** The number of the note on it, for a badge at its icon. */
   mark?: number;
@@ -239,18 +253,27 @@ function grants(action: RotationAction, status: number): boolean {
   );
 }
 
-/** The width of `count` abilities woven side by side. */
-const block = (count: number, size: number) => (count ? count * size + (count - 1) * WEAVE_GAP : 0);
+/** The width of `count` abilities woven side by side, `step` from the centre of one to the next one's. */
+const block = (count: number, size: number, step = size + WEAVE_GAP) => (count ? size + (count - 1) * step : 0);
 
 /** The distance from a GCD's centre to the next one's, with `weaves` abilities between them. */
 function slot(weaves: number, names: boolean, sizes: { gcd: number; weave: number }): number {
   return Math.max(names ? NAME_WIDTH + 8 : Math.max(64, sizes.gcd + 16), sizes.gcd + 2 * GAP_MARGIN + block(weaves, sizes.weave));
 }
 
+/**
+ * The same of a tight chart. With names, a GCD has half a name's width, as the next name is on the
+ * other level, and the last woven ability's name keeps clear of the first one's in the next gap.
+ */
+function tightSlot(weaves: number, names: boolean, sizes: { gcd: number; weave: number }, step: number): number {
+  const icons = weaves ? sizes.gcd + 2 * GAP_MARGIN + block(weaves, sizes.weave, step) : sizes.gcd + TIGHT_GAP;
+  return names ? Math.max(NAME_WIDTH / 2 + 8, icons, weaves ? (weaves - 1) * step + WEAVE_NAME_WIDTH + 4 : 0) : icons;
+}
+
 /** The centres of `count` abilities woven in the gap from `from` to `to`, side by side in its middle. */
-function weaveCentres(count: number, from: number, to: number, size: number): number[] {
-  const start = (from + to) / 2 - block(count, size) / 2 + size / 2;
-  return Array.from({ length: count }, (_, i) => start + i * (size + WEAVE_GAP));
+function weaveCentres(count: number, from: number, to: number, size: number, step = size + WEAVE_GAP): number[] {
+  const start = (from + to) / 2 - block(count, size, step) / 2 + size / 2;
+  return Array.from({ length: count }, (_, i) => start + i * step);
 }
 
 /**
@@ -264,6 +287,7 @@ function weaveCentres(count: number, from: number, to: number, size: number): nu
  */
 export function openerChart(job: RotationJob, result: SimResult, doc: RotationDoc, options: OpenerChartOptions): OpenerChart {
   const names = options.names;
+  const tight = !!options.tight;
   const sizes = iconSizes(options.gcdSize, options.weaveSize);
   const byTime = (a: { p: PlacedStep; i: number }, b: { p: PlacedStep; i: number }) => a.p.at - b.p.at || a.i - b.i;
   const all = result.placed.map((p, i) => ({ p, i })).filter(({ p }) => !p.skipped);
@@ -317,7 +341,7 @@ export function openerChart(job: RotationJob, result: SimResult, doc: RotationDo
   // the oGCDs stand above the rail, the GCDs on it: a large GCD icon keeps clear of the names above
   const railY = weaveY + Math.max(sizes.weave + 6, sizes.gcd / 2 + 4);
   const gcdNameY = railY + sizes.gcd / 2 + 6;
-  const numberY = gcdNameY + (names ? NAME_HEIGHT + 2 : 0);
+  const numberY = gcdNameY + (names ? (tight ? 2 : 1) * GCD_LEVEL_HEIGHT : 0);
   const barsTop = numberY + NUMBER_HEIGHT + 14;
 
   const steps: ChartStep[] = [];
@@ -337,11 +361,18 @@ export function openerChart(job: RotationJob, result: SimResult, doc: RotationDo
     steps.push(s);
     return s;
   };
+  // names on one level are two abilities apart: of three woven side by side, a tight chart moves the
+  // icons apart so that the names of the first and the third do not run into each other
+  const weaveStep = (count: number) =>
+    Math.max(sizes.weave + WEAVE_GAP, tight && names && count > 2 ? WEAVE_NAME_WIDTH / 2 + 2 : 0);
   /**
    * Abilities woven side by side, or at the centres given (`places`): their names take turns on the
    * lower and the upper level.
    */
-  const weaves = (indexes: number[], from: number, to: number, places = weaveCentres(indexes.length, from, to, sizes.weave)) => {
+  const weaves = (
+    indexes: number[], from: number, to: number,
+    places = weaveCentres(indexes.length, from, to, sizes.weave, weaveStep(indexes.length))
+  ) => {
     indexes.forEach((index, k) => {
       const upper = names && k % 2 === 1;
       step(index, "weave", places[k], upper ? { nameY: upperY, leader: { y1: upperY + LEVEL_HEIGHT, y2: weaveY } } : {});
@@ -355,10 +386,14 @@ export function openerChart(job: RotationJob, result: SimResult, doc: RotationDo
     names ? PREPULL_COLUMN : PREPULL_COLUMN_NO_NAMES,
     ...prepull.map(({ i }) => prepullSize(i) + 12)
   );
+  const columnOf = (i: number) => (tight && !names ? prepullSize(i) + TIGHT_PREPULL_GAP : column);
   const times: ChartTime[] = [];
-  prepull.forEach(({ p, i }, k) => {
-    const x = PAD_X + column / 2 + k * column;
-    step(i, "prepull", x, { nameWidth: column - 4, size: prepullSize(i) });
+  let prepullEnd = PAD_X;
+  prepull.forEach(({ p, i }) => {
+    const width = columnOf(i);
+    const x = prepullEnd + width / 2;
+    prepullEnd += width;
+    step(i, "prepull", x, { nameWidth: width - 4, size: prepullSize(i) });
     const text = timeText(p.at);
     const previous = times[times.length - 1];
     if (previous && previous.text === text) {
@@ -369,32 +404,42 @@ export function openerChart(job: RotationJob, result: SimResult, doc: RotationDo
       times.push({ text, x });
     }
   });
-  const pullX = PAD_X + (prepull.length ? prepull.length * column + 14 : 4);
+  const pullX = PAD_X + (prepull.length ? prepullEnd - PAD_X + 14 : 4);
 
   // ---- after the pull (the names of abilities right after it keep clear of its line)
   let x = pullX + (names ? 30 : 14);
   if (lead.length) {
-    const to = x + block(lead.length, sizes.weave);
+    const to = x + block(lead.length, sizes.weave, weaveStep(lead.length));
     weaves(lead, x, to);
     x = to + GAP_MARGIN;
   }
   let centre = x + sizes.gcd / 2;
   let railEnd = Math.max(pullX + 60, x + 16);
   gcds.forEach((g, k) => {
-    step(g.i, "gcd", centre, { number: k + 1 });
+    // in a tight chart the names take turns on two levels, the lower one with a line up to its icon
+    const lowerName = tight && names && k % 2 === 1 ? gcdNameY + GCD_LEVEL_HEIGHT : 0;
+    step(g.i, "gcd", centre, {
+      number: k + 1,
+      ...(lowerName ? { nameY: lowerName, leader: { y1: railY + sizes.gcd / 2, y2: lowerName } } : {}),
+    });
     // an ability woven alone has the room of two, and stands in the first place when it was used
     // early, in the second when it was used late (`PlacedStep.late`); two whose second was used late
-    // have the room of three, in the first and the third place, so the space between them shows
+    // have the room of three, in the first and the third place, so the space between them shows. In
+    // a tight chart one used early has the room of one: a late one still shows by the space before it
     const alone = g.weaves.length === 1;
+    const late = alone && !!result.placed[g.weaves[0]].late;
     const apart = g.weaves.length === 2 && !!result.placed[g.weaves[1]].late;
-    const distance = slot(alone ? 2 : apart ? 3 : g.weaves.length, names, sizes);
+    const places = alone ? (tight && !late ? 1 : 2) : apart ? 3 : g.weaves.length;
+    const distance = tight
+      ? tightSlot(places, names, sizes, apart ? sizes.weave + WEAVE_GAP : weaveStep(places))
+      : slot(places, names, sizes);
     const from = centre + sizes.gcd / 2;
     const to = centre + distance - sizes.gcd / 2;
     if (alone) {
-      step(g.weaves[0], "weave", weaveCentres(2, from, to, sizes.weave)[result.placed[g.weaves[0]].late ? 1 : 0]);
+      step(g.weaves[0], "weave", weaveCentres(places, from, to, sizes.weave)[late ? 1 : 0]);
     } else if (apart) {
-      const places = weaveCentres(3, from, to, sizes.weave);
-      weaves(g.weaves, from, to, [places[0], places[2]]);
+      const centres = weaveCentres(places, from, to, sizes.weave);
+      weaves(g.weaves, from, to, [centres[0], centres[2]]);
     } else if (g.weaves.length) {
       weaves(g.weaves, from, to);
     }

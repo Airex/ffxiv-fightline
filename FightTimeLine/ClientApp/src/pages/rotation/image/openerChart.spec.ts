@@ -1,4 +1,4 @@
-import { loadRotationJob } from "../../../core/Rotation/jobs";
+import { loadRotationJob, ROTATION_JOBS } from "../../../core/Rotation/jobs";
 import { LATE_WEAVE, RotationDoc, RotationJob } from "../../../core/Rotation/model";
 import { simulate } from "../../../core/Rotation/simulate";
 import { DRK, exampleOf, rotationOf } from "../../../core/Rotation/testing";
@@ -13,7 +13,7 @@ const listed = (job: RotationJob) => imageBuffs(job).map((b) => `${b.status.id}$
 function chartOf(
   job: RotationJob,
   doc: RotationDoc,
-  options: { gcds?: number; names?: boolean; buffs?: Set<string>; gcdSize?: number; weaveSize?: number; header?: boolean } = {}
+  options: { gcds?: number; names?: boolean; buffs?: Set<string>; gcdSize?: number; weaveSize?: number; header?: boolean; tight?: boolean } = {}
 ) {
   const result = simulate(job, doc);
   const chart = openerChart(job, result, doc, {
@@ -23,6 +23,7 @@ function chartOf(
     gcdSize: options.gcdSize,
     weaveSize: options.weaveSize,
     ...("header" in options ? { header: options.header } : {}),
+    ...("tight" in options ? { tight: options.tight } : {}),
   });
   return { result, chart };
 }
@@ -449,6 +450,112 @@ describe("the opener image", () => {
     expect(bare).toEqual(moved(titled));
     // the image asks for nothing, and has its title
     expect(chartOf(mch, doc, { header: true }).chart).toEqual(titled);
+  });
+
+  describe("asked to be tight", () => {
+    const steps = [DRK.hardSlash, DRK.edge, DRK.syphon, DRK.carve, DRK.rampart, DRK.souleater, DRK.hardSlash];
+    const gap = (chart: OpenerChart, from: number) => gcdsOf(chart)[from].x - gcdsOf(chart)[from - 1].x;
+    /** The pairs that cover each other, by the ends of their boxes. */
+    const covered = (boxes: { from: number; to: number; name: string }[]) => {
+      const sorted = [...boxes].sort((a, b) => a.from - b.from);
+      return sorted.slice(1).filter((s, k) => sorted[k].to > s.from + 1e-6).map((s) => s.name);
+    };
+    const icons = (chart: OpenerChart) =>
+      covered(chart.steps.map((s) => ({ from: s.x - s.size / 2, to: s.x + s.size / 2, name: s.name.en })));
+    const levels = (chart: OpenerChart) => new Set(chart.steps.map((s) => s.nameY));
+    const namesCovered = (chart: OpenerChart) => [...levels(chart)].flatMap((y) =>
+      covered(chart.steps.filter((s) => s.nameY === y).map((s) => ({ from: s.x - s.nameWidth / 2, to: s.x + s.nameWidth / 2, name: s.name.en }))));
+    const inOrder = (chart: OpenerChart) => [...chart.steps].sort((a, b) => a.x - b.x).map((s) => s.index);
+
+    it("is the same as ever when it is not", () => {
+      for (const [job, doc] of [[mch, exampleOf(mch, 0)], [brd, exampleOf(brd, 1)], [war, exampleOf(war)], [drk, exampleOf(drk)]] as const) {
+        for (const names of [true, false]) {
+          expect(chartOf(job, doc, { names, tight: false }).chart).toEqual(chartOf(job, doc, { names }).chart);
+        }
+      }
+      // the numbers of today: the images people made stay the same
+      const { chart } = chartOf(mch, exampleOf(mch, 0));
+      expect([chart.width, chart.height, chart.pull.x, chart.rail.x2]).toEqual([2164, 454, 230, 2132]);
+      expect(gcdsOf(chart).slice(0, 4).map((s) => s.x)).toEqual([284, 412, 540, 652]);
+    });
+
+    it("has the names of the GCDs on two levels in turn, the lower with a line up to its icon, and what is under them lower", () => {
+      const doc = exampleOf(mch, 0);
+      const usual = chartOf(mch, doc).chart;
+      const { chart } = chartOf(mch, doc, { tight: true });
+      expect(chart.width).toBeLessThan(usual.width);
+      const [first, second, third] = gcdsOf(chart);
+      expect([first.nameY, third.nameY, first.leader]).toEqual([gcdsOf(usual)[0].nameY, first.nameY, undefined]);
+      expect(second.nameY).toBe(first.nameY + 34);
+      expect(second.leader).toEqual({ y1: second.y + second.size, y2: second.nameY });
+      const down = chart.numberY - usual.numberY;
+      expect(down).toBe(34);
+      expect(chart.height).toBe(usual.height + down);
+      expect(chart.bars.map((b) => [b.statusId, b.seconds, b.arrow, b.y - down, b.top - down]))
+        .toEqual(usual.bars.map((b) => [b.statusId, b.seconds, b.arrow, b.y, b.top]));
+      expect(chart.times.map((t) => t.text)).toEqual(usual.times.map((t) => t.text));
+    });
+
+    it("draws every step of the usual one in the same order, and nothing covers anything else, for every opener", async () => {
+      for (const name of ROTATION_JOBS) {
+        const job = await loadRotationJob(name);
+        job.def.openers.forEach((_, index) => {
+          const doc = exampleOf(job, index);
+          for (const names of [true, false]) {
+            const usual = chartOf(job, doc, { names }).chart;
+            const sizes = names ? {} : { gcdSize: 34, weaveSize: 24 };
+            const { chart } = chartOf(job, doc, { names, tight: true, ...sizes });
+            const what = `${name} ${index} ${names}`;
+            expect(chart.width, what).toBeLessThan(usual.width);
+            expect(inOrder(chart), what).toEqual(inOrder(usual));
+            expect(chart.steps.map((s) => s.index), what).toEqual(usual.steps.map((s) => s.index));
+            expect(icons(chart), what).toEqual([]);
+            expect(names ? namesCovered(chart) : [], what).toEqual([]);
+          }
+        });
+      }
+    });
+
+    it("moves three abilities woven side by side apart, so that the names of the first and the third do not meet", () => {
+      const three = [DRK.hardSlash, DRK.carve, DRK.rampart, DRK.reprisal, DRK.syphon, DRK.edge, DRK.souleater];
+      const doc = rotationOf(drk, three);
+      const { result } = chartOf(drk, doc);
+      // the simulation has room for two here: the chart does not count on it
+      const all = { ...result, placed: result.placed.map((p, i) => ({ ...p, ok: true, at: i })) };
+      const chart = openerChart(drk, all, doc, { gcds: 3, names: true, buffs: new Set(), tight: true });
+      expect(between(chart, 1)).toHaveLength(3);
+      expect(between(chart, 1).map((s) => !!s.leader)).toEqual([false, true, false]);
+      expect([icons(chart), namesCovered(chart)]).toEqual([[], []]);
+    });
+
+    it("gives a GCD with nothing woven after it no more than its icon without names, and one ability the room of one", () => {
+      const { chart } = chartOf(drk, rotationOf(drk, steps), { tight: true, names: false, gcdSize: 34, weaveSize: 24 });
+      expect(between(chart, 3)).toEqual([]);
+      expect(gap(chart, 3)).toBe(34 + 6);
+      expect(gap(chart, 1)).toBe(34 + 6 + 24 + 6);
+      expect(between(chart, 1)[0].x).toBe((gcdsOf(chart)[0].x + gcdsOf(chart)[1].x) / 2);
+      expect(gap(chart, 2)).toBe(34 + 6 + 24 + 4 + 24 + 6);
+    });
+
+    it("gives a column before the pull its icon and a little more without names", () => {
+      const { chart } = chartOf(drk, exampleOf(drk), { tight: true, names: false, gcdSize: 34, weaveSize: 24 });
+      const [tbn, unmend, potion] = chart.steps.filter((s) => s.kind === "prepull");
+      expect([tbn.size, unmend.size, potion.size]).toEqual([24, 34, 24]);
+      expect([unmend.x - tbn.x, potion.x - unmend.x]).toEqual([(34 + 44) / 2, (44 + 34) / 2]);
+      expect(chart.pull.x).toBeGreaterThan(potion.x + potion.size / 2);
+    });
+
+    it("keeps the room of two for an ability woven late, on its late side", () => {
+      const late = rotationOf(drk, steps);
+      late.steps[1] = { a: DRK.edge, o: { [LATE_WEAVE]: true } };
+      for (const names of [true, false]) {
+        const { result, chart } = chartOf(drk, late, { tight: true, names });
+        expect(result.placed[1].late).toBe(true);
+        expect(gap(chart, 1)).toBe(gap(chart, 2));
+        expect(gap(chart, 1)).toBeGreaterThan(gap(chartOf(drk, rotationOf(drk, steps), { tight: true, names }).chart, 1));
+        expect(between(chart, 1)[0].x).toBeGreaterThan((gcdsOf(chart)[0].x + gcdsOf(chart)[1].x) / 2);
+      }
+    });
   });
 
   it("is smaller without the names", () => {

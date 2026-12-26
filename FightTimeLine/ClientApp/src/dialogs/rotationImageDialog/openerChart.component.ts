@@ -1,7 +1,7 @@
-import { ChangeDetectionStrategy, Component, ElementRef, Input, ViewChild } from "@angular/core";
+import { ChangeDetectionStrategy, Component, ElementRef, EventEmitter, Input, Output, ViewChild } from "@angular/core";
 import type { Translation } from "../../core/Models";
 import { RotationMarkComponent } from "../../components/rotationMark/rotationMark.component";
-import { ChartBar, OpenerChart } from "../../pages/rotation/image/openerChart";
+import { ChartBar, ChartStep, OpenerChart } from "../../pages/rotation/image/openerChart";
 
 /** The colours of the image, by its own Dark / Light switch: they do not follow the app's theme. */
 export interface ChartColors {
@@ -66,6 +66,9 @@ export class OpenerChartComponent {
   @Input() host = "";
   /** "Pull", in the page's language. */
   @Input() pullLabel = "Pull";
+  /** The icons can be tapped, each a button with the name of its ability: for a chart without names on a touch screen. */
+  @Input() tappable = false;
+  @Output() stepTapped = new EventEmitter<ChartStep>();
 
   /** The element captured as the PNG. */
   @ViewChild("root", { static: true }) root!: ElementRef<HTMLElement>;
