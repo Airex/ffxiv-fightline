@@ -2,7 +2,7 @@ import { loadRotationJob } from "../../../core/Rotation/jobs";
 import { LATE_WEAVE, RotationDoc, RotationJob } from "../../../core/Rotation/model";
 import { simulate } from "../../../core/Rotation/simulate";
 import { DRK, exampleOf, rotationOf } from "../../../core/Rotation/testing";
-import { ChartStep, defaultGcds, gcdsPlaced, iconSizes, imageBuffs, OpenerChart, openerChart, roundSeconds, timeText } from "./openerChart";
+import { ChartStep, defaultGcds, gcdsPlaced, HEADER_HEIGHT, iconSizes, imageBuffs, OpenerChart, openerChart, roundSeconds, timeText } from "./openerChart";
 
 const MCH = { queen: 16501, anchor: 16500, drill: 16498, clean: 7413, checkmate: 36980, doubleCheck: 36979, wildfire: 2878, field: 36982, blazing: 36978 };
 
@@ -13,7 +13,7 @@ const listed = (job: RotationJob) => imageBuffs(job).map((b) => `${b.status.id}$
 function chartOf(
   job: RotationJob,
   doc: RotationDoc,
-  options: { gcds?: number; names?: boolean; buffs?: Set<string>; gcdSize?: number; weaveSize?: number } = {}
+  options: { gcds?: number; names?: boolean; buffs?: Set<string>; gcdSize?: number; weaveSize?: number; header?: boolean } = {}
 ) {
   const result = simulate(job, doc);
   const chart = openerChart(job, result, doc, {
@@ -22,6 +22,7 @@ function chartOf(
     buffs: options.buffs ?? onByDefault(job),
     gcdSize: options.gcdSize,
     weaveSize: options.weaveSize,
+    ...("header" in options ? { header: options.header } : {}),
   });
   return { result, chart };
 }
@@ -46,6 +47,21 @@ describe("the opener image", () => {
 
   beforeAll(async () => {
     [mch, brd, drk, blm, war, smn] = await Promise.all(["MCH", "BRD", "DRK", "BLM", "WAR", "SMN"].map(loadRotationJob));
+  });
+
+  it("has the numbers it is given at their abilities, and is the same as ever without them", () => {
+    const doc = exampleOf(drk);
+    const result = simulate(drk, doc);
+    const options = { gcds: 6, names: true, buffs: onByDefault(drk) };
+    const plain = openerChart(drk, result, doc, options);
+    expect(plain.steps.some((s) => "mark" in s)).toBe(false);
+    expect(openerChart(drk, result, doc, { ...options, marks: new Map() })).toEqual(plain);
+
+    const [before, first] = [plain.steps[0].index, plain.steps.find((s) => s.kind === "gcd").index];
+    const marked = openerChart(drk, result, doc, { ...options, marks: new Map([[before, 1], [first, 2], [9999, 3]]) });
+    expect(marked.steps.filter((s) => s.mark).map((s) => [s.index, s.mark])).toEqual([[before, 1], [first, 2]]);
+    // nothing else moves
+    expect({ ...marked, steps: marked.steps.map(({ mark, ...s }) => s) }).toEqual(plain);
   });
 
   describe("the statuses it can draw", () => {
@@ -408,6 +424,31 @@ describe("the opener image", () => {
       const { chart } = chartOf(mch, exampleOf(mch, 0), { gcdSize: 40, weaveSize: 56 });
       expect(new Set(chart.steps.map((s) => s.size))).toEqual(new Set([40]));
     });
+  });
+
+  it("starts at the top without the title, everything else in its place", () => {
+    const doc = exampleOf(mch, 0);
+    const titled = chartOf(mch, doc).chart;
+    const bare = chartOf(mch, doc, { header: false }).chart;
+    const up = titled.timeY - bare.timeY;
+    expect([titled.timeY, bare.timeY]).toEqual([HEADER_HEIGHT, 16]);
+    // every vertical place is that much higher, and the chart that much lower: nothing else differs
+    const moved = (chart: OpenerChart): OpenerChart => ({
+      ...chart,
+      height: chart.height - up,
+      timeY: chart.timeY - up,
+      numberY: chart.numberY - up,
+      pull: { ...chart.pull, y1: chart.pull.y1 - up, y2: chart.pull.y2 - up },
+      rail: { ...chart.rail, y: chart.rail.y - up },
+      steps: chart.steps.map((s) => ({
+        ...s, y: s.y - up, nameY: s.nameY - up, ...(s.leader ? { leader: { y1: s.leader.y1 - up, y2: s.leader.y2 - up } } : {}),
+      })),
+      bars: chart.bars.map((b) => ({ ...b, y: b.y - up, top: b.top - up })),
+    });
+    expect(titled.bars.length).toBeGreaterThan(0);
+    expect(bare).toEqual(moved(titled));
+    // the image asks for nothing, and has its title
+    expect(chartOf(mch, doc, { header: true }).chart).toEqual(titled);
   });
 
   it("is smaller without the names", () => {

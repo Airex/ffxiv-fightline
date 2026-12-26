@@ -4,8 +4,10 @@ import { TranslatePipe, TranslateService } from "@ngx-translate/core";
 import { ɵNzTransitionPatchDirective } from "ng-zorro-antd/core/transition-patch";
 import { NzIconDirective } from "ng-zorro-antd/icon";
 import { firstValueFrom, Subscription } from "rxjs";
-import { PublishedRotation, ROTATION_GALLERY_LIMITS } from "../../../core/RotationGallery";
+import { PublishedRotation } from "../../../core/RotationGallery";
+import { moderateRotation, reportRotation } from "../../../dialogs/publishRotationDialog/publishRotation.model";
 import { localeFor } from "../../../helpers/locale";
+import { isPhone, onPhoneChange } from "../../../helpers/phone";
 import { IAuthenticationService } from "../../../services/authentication/authentication.service-interface";
 import { authenticationServiceToken } from "../../../services/authentication/authentication.service-provider";
 import { DialogService } from "../../../services/DialogService";
@@ -32,6 +34,8 @@ export class PublishedRotationBarComponent implements OnInit, OnDestroy {
   reportable = false;
   /** A like or a bookmark is on its way. */
   busy = false;
+  /** The window is as narrow as a phone's: the bar is one row of icons there. */
+  phone = isPhone();
 
   /** The published rotation as it was loaded. */
   @Input() set published(rotation: PublishedRotation | undefined) {
@@ -47,6 +51,7 @@ export class PublishedRotationBarComponent implements OnInit, OnDestroy {
 
   private given: PublishedRotation | undefined;
   private sub?: Subscription;
+  private endPhone?: () => void;
   private destroyed = false;
 
   constructor(
@@ -64,6 +69,10 @@ export class PublishedRotationBarComponent implements OnInit, OnDestroy {
       this.reportable = enabled;
       this.draw();
     });
+    this.endPhone = onPhoneChange((phone) => {
+      this.phone = phone;
+      this.draw();
+    });
     // whether it is liked, bookmarked and the user's own is each account's
     this.sub = this.auth.authenticatedChanged.subscribe(() => this.readAgain());
   }
@@ -71,11 +80,21 @@ export class PublishedRotationBarComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.destroyed = true;
     this.sub?.unsubscribe();
+    this.endPhone?.();
   }
 
   /** What a visitor does with a rotation: not with one a moderator removed. */
   get open(): boolean {
     return !!this.rotation && !this.rotation.removed;
+  }
+
+  /** What the buttons are called as they are now. */
+  get likeKey(): string {
+    return this.rotation?.liked ? marker("rotationGallery.liked") : marker("gallery.like");
+  }
+
+  get bookmarkKey(): string {
+    return this.rotation?.bookmarked ? marker("gallery.bookmarked") : marker("gallery.bookmark");
   }
 
   async like(): Promise<void> {
@@ -94,21 +113,7 @@ export class PublishedRotationBarComponent implements OnInit, OnDestroy {
 
   /** Report this rotation: the reason goes to the moderators. */
   async report(): Promise<void> {
-    const { rotation } = this;
-    const sent = await this.dialogs.openReason({
-      titleKey: marker("rotation.published.reportTitle"),
-      subject: rotation.title,
-      labelKey: marker("gallery.complaint.reason"),
-      noteKey: marker("gallery.complaint.note"),
-      okKey: marker("gallery.complaint.send"),
-      maxLength: ROTATION_GALLERY_LIMITS.complaint,
-      send: (reason) => firstValueFrom(this.service.complain(rotation.id, reason)),
-      failureKey: (error) =>
-        (error as { status?: number } | null)?.status === 429
-          ? marker("gallery.complaint.rateLimited")
-          : marker("gallery.complaint.failed"),
-    });
-    if (sent) {
+    if (await reportRotation(this.dialogs, this.service, this.rotation)) {
       this.notification.success(this.translate.instant(marker("gallery.complaint.sent")));
     }
   }
@@ -116,17 +121,7 @@ export class PublishedRotationBarComponent implements OnInit, OnDestroy {
   /** A moderator removes the rotation, with the reason its owner will see. */
   async unpublish(): Promise<void> {
     const { rotation } = this;
-    const reason = await this.dialogs.openReason({
-      titleKey: marker("rotation.published.moderateTitle"),
-      subject: rotation.title,
-      labelKey: marker("gallery.moderate.reason"),
-      noteKey: marker("rotation.published.moderateNote"),
-      okKey: marker("gallery.unpublish"),
-      danger: true,
-      maxLength: ROTATION_GALLERY_LIMITS.reason,
-      send: (text) => firstValueFrom(this.service.unpublish(rotation.id, text)),
-      failureKey: () => marker("gallery.failed"),
-    });
+    const reason = await moderateRotation(this.dialogs, this.service, rotation);
     if (reason && this.rotation?.id === rotation.id) {
       this.rotation = { ...this.rotation, removed: { reason, date: new Date().toISOString() } };
       this.draw();

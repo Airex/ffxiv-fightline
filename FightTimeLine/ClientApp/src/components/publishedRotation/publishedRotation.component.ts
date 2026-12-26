@@ -24,8 +24,8 @@ export type RotationView = "rows" | "cards";
 
 /**
  * A published rotation as the page lists it: as a row or as a card, with its rail, its numbers,
- * and what a visitor does with it. The whole of it is the link to the planner; its buttons lie
- * over the link. The Publish dialog shows one too, `still`: without the link and the buttons.
+ * and what a visitor does with it. The whole of it is the link to the rotation's page; its
+ * buttons lie over the link. The Publish dialog shows one too, `still`: without the link and the buttons.
  */
 @Component({
   selector: "published-rotation",

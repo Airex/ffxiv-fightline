@@ -13,8 +13,8 @@ import { NzTooltipDirective } from "ng-zorro-antd/tooltip";
 import { editedGear } from "../../core/GearSet";
 import type { Translation } from "../../core/Models";
 import {
-  clearPart, dropOnto, hasHolds, History, insertStep, releaseHold, releaseHolds, removePick, RotationPart, setLoopStart, setPrepullTime,
-  setSettings, setStepOption, StepPick,
+  clearPart, dropOnto, hasHolds, hasNotes, History, insertStep, releaseHold, releaseHolds, removePick, RotationPart, setLoopStart, setNotes,
+  setPrepullTime, setSettings, setStepNote, setStepOption, StepPick,
 } from "../../core/Rotation/edit";
 import { gcdTime, speedForGcd } from "../../core/Rotation/formulas";
 import { loadRotationJob, ROTATION_JOBS } from "../../core/Rotation/jobs";
@@ -25,7 +25,7 @@ import { PlacedStep, simulate, SimResult } from "../../core/Rotation/simulate";
 import { isObject } from "../../core/Rotation/library";
 import { partyStatusIcon } from "../../core/Rotation/statusIcons";
 import {
-  cleanRotation, loadLibrary, MAX_NAME, newId, packedJob, packRotation, RotationLibrary, saveLibrary, SavedRotation, unpackRotation,
+  cleanRotation, loadLibrary, MAX_NAME, newId, packedJob, packRotation, RotationLibrary, saveLibrary, SavedRotation, STEP_NOTE_MAX, unpackRotation,
   withoutSaved, withPublished, withSaved,
 } from "../../core/Rotation/storage";
 import { publishedIdOf, PublishedRotation, PublishedRotationData } from "../../core/RotationGallery";
@@ -48,9 +48,10 @@ import {
   clock, clockTenths, DEFAULT_VIEW, DEFAULT_ZOOM, errorText, makeScale, MAX_ZOOM, MIN_ZOOM, readView, RotationView, RotationWarning, Scale, seconds,
   shownEnd, toX, VIEW_KEY, VIEW_OPTIONS, warningsOf,
 } from "./rotation.view";
+import { BarFitDirective } from "./barFit.directive";
 import { PublishedRotationBarComponent } from "./publishedBar/publishedBar.component";
 import { PartyJob, RotationSettingsComponent } from "./settings/settings.component";
-import { DropTarget, RotationTrackComponent } from "./track/track.component";
+import { DropTarget, noteKey, RotationTrackComponent } from "./track/track.component";
 import { gcdsPlaced } from "./image/openerChart";
 
 /** The rotation the page opens on: the one that was open last. */
@@ -127,7 +128,7 @@ interface Tip {
     ToolbarComponent, RotationTrackComponent, RotationSettingsComponent, TranslatePipe, NzButtonComponent, NzWaveDirective,
     ɵNzTransitionPatchDirective, NzIconDirective, NzPopoverDirective, PopoverToggleDirective, NzSpaceCompactComponent,
     NzSpaceCompactItemDirective, NzTooltipDirective, CustomScrollDirective, RotationMarkComponent,
-    PublishedRotationBarComponent, RouterLink,
+    PublishedRotationBarComponent, RouterLink, BarFitDirective,
   ],
 })
 export class RotationComponent implements OnInit, OnDestroy {
@@ -136,6 +137,7 @@ export class RotationComponent implements OnInit, OnDestroy {
   readonly jobs = ROTATION_JOBS;
   readonly viewOptions = VIEW_OPTIONS;
   readonly maxName = MAX_NAME;
+  readonly maxStepNote = STEP_NOTE_MAX;
 
   loading = true;
   failed = false;
@@ -148,6 +150,8 @@ export class RotationComponent implements OnInit, OnDestroy {
   partyJobs: PartyJob[] = [];
   /** The steps held to their time in an FFLogs log, by their index. */
   heldSteps: ReadonlySet<number> = new Set();
+  /** The notes on the abilities, by `noteKey`. */
+  stepNotes: ReadonlyMap<string, string> = new Map();
 
   view: RotationView = { ...DEFAULT_VIEW };
   zoom = DEFAULT_ZOOM;
@@ -385,6 +389,10 @@ export class RotationComponent implements OnInit, OnDestroy {
     }
     this.result = simulate(this.job, this.doc);
     this.heldSteps = new Set(this.doc.steps.flatMap((s, i) => (s.t !== undefined ? [i] : [])));
+    this.stepNotes = new Map([
+      ...this.doc.prepull.map((s, i) => [noteKey("prepull", i), s.n] as const),
+      ...this.doc.steps.map((s, i) => [noteKey("main", i), s.n] as const),
+    ].filter(([, note]) => note));
     this.rescale();
     // the warnings cover the whole fight, the repeats of the loop shown or not; none on the log's steps
     this.warnings = warningsOf(this.result, this.job, this.doc).map((w) => ({ ...w, text: this.warningText(w) }));
@@ -629,6 +637,37 @@ export class RotationComponent implements OnInit, OnDestroy {
     }
   }
 
+  /** Which ability is selected, as `noteKey` has it. */
+  get selectedAt(): string {
+    return this.selected ? noteKey(this.selected.part, this.selected.index) : "";
+  }
+
+  /** The note on the selected ability; "" for none. */
+  get selectedNote(): string {
+    const s = this.selected;
+    return (s && this.doc && (s.part === "prepull" ? this.doc.prepull : this.doc.steps)[s.index]?.n) || "";
+  }
+
+  setSelectedNote(event: Event): void {
+    const field = event.target as HTMLTextAreaElement;
+    if (this.selected && this.doc) {
+      this.apply(setStepNote(this.doc, this.selected, field.value));
+      // as it is kept: on one line, without spaces around it
+      field.value = this.selectedNote;
+    }
+  }
+
+  /**
+   * A press on the track or the bar does not take the cursor out of a field of the side panel, as it
+   * starts a drag: what was typed there is taken first, while its ability is still the selected one.
+   */
+  private leaveField(): void {
+    const field = globalThis.document?.activeElement as HTMLElement | null;
+    if (field?.closest?.(".rp-side")) {
+      field.blur();
+    }
+  }
+
   removeSelected(): void {
     if (this.selected && this.doc) {
       this.apply(removePick(this.doc, this.selected), null);
@@ -691,6 +730,7 @@ export class RotationComponent implements OnInit, OnDestroy {
   stepDown(press: { event: PointerEvent; placed: PlacedStep }): void {
     const placed = press.placed;
     if (placed.pass > 0) {
+      this.leaveField();
       // a repeat of the loop shows the step it repeats
       this.selected = { part: "main", index: placed.index };
       return;
@@ -707,6 +747,7 @@ export class RotationComponent implements OnInit, OnDestroy {
       return;
     }
     event.preventDefault();
+    this.leaveField();
     this.tip = null;
     this.drag = { action, from, startX: event.clientX, startY: event.clientY, x: event.clientX, y: event.clientY, moved: false };
     window.addEventListener("pointermove", this.onMove);
@@ -1186,6 +1227,24 @@ export class RotationComponent implements OnInit, OnDestroy {
   get jobName(): string {
     const job = this.job ? this.gameService.jobRegistry.getJobs().find((j) => j.name === this.job.job) : undefined;
     return job?.fullNameTranslation?.[this.lang as keyof Translation] || job?.fullName || this.job?.job || "";
+  }
+
+  /** Opens the notes of the rotation, to write; Save is one step to undo. */
+  async editNotes(): Promise<void> {
+    const { job, doc } = this;
+    if (!job || !doc) {
+      return;
+    }
+    const text = await this.dialogs.openRotationNotes({ job, text: doc.notes || "", lang: this.lang });
+    if (text !== undefined && this.doc) {
+      this.apply(setNotes(this.doc, text));
+    }
+    this.cdr.markForCheck();
+  }
+
+  /** The rotation has notes, or an ability of it has one: they are published with it, and a link does not carry them. */
+  get hasNotes(): boolean {
+    return !!this.doc && hasNotes(this.doc);
   }
 
   /** The link that carries the whole rotation. */

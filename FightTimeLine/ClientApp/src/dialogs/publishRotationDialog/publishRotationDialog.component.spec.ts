@@ -115,6 +115,16 @@ describe("the Publish dialog of a rotation", () => {
     expect(dialog.state).toBe("new");
   });
 
+  it("says that the notes are published too, only when the rotation or an ability of it has some", async () => {
+    const said = () => element().querySelector(".with-notes")?.textContent.trim();
+    await open();
+    expect(said()).toBeUndefined();
+    await open({ doc: { ...doc, notes: "## Why" } });
+    expect(said()).toBe("rotation.notes.publishHint");
+    await open({ doc: { ...doc, steps: [{ ...doc.steps[0], n: "start" }, ...doc.steps.slice(1)] } });
+    expect(said()).toBe("rotation.notes.publishHint");
+  });
+
   describe("of a rotation not published yet", () => {
     it("starts with its name, shows how it will look, and has no choice for a user without published rotations", async () => {
       const dialog = await open();
@@ -166,7 +176,7 @@ describe("the Publish dialog of a rotation", () => {
       expect(sent().data).not.toMatch(/bis\|drk|fromPrivateReport/);
       expect(mark).toHaveBeenCalledWith(ID);
       expect([dialog.state, dialog.done, dialog.upToDate]).toEqual(["published", "published", true]);
-      expect(element().querySelector<HTMLInputElement>("#publish-rotation-link").value).toBe(location.origin + "/rotation#p=" + ID);
+      expect(element().querySelector<HTMLInputElement>("#publish-rotation-link").value).toBe(location.origin + "/rotations/" + ID);
     });
 
     it("can be put in place of one of the user's, but not of a removed one", async () => {
@@ -308,7 +318,7 @@ describe("the Publish dialog of a rotation", () => {
       Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
       const dialog = await open({ published: ID });
       await dialog.copyLink();
-      expect(writeText).toHaveBeenCalledWith(location.origin + "/rotation#p=" + ID);
+      expect(writeText).toHaveBeenCalledWith(location.origin + "/rotations/" + ID);
       expect(dialog.linkCopied).toBe(true);
       await dialog.copyLink();
       expect(dialog.linkCopied).toBe(false);

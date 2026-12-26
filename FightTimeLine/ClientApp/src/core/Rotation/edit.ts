@@ -1,5 +1,5 @@
 import { LATE_WEAVE, PrepullStep, RotationDoc, RotationJob, RotationSettings, RotationStep } from "./model";
-import { MAX_PREPULL, MAX_PREPULL_TIME, MAX_STEPS } from "./storage";
+import { cleanNotes, cleanStepNote, MAX_PREPULL, MAX_PREPULL_TIME, MAX_STEPS } from "./storage";
 
 /*
   Changes to a rotation. Each returns a new rotation and leaves the one it was given alone,
@@ -150,6 +150,40 @@ export function setStepOption(doc: RotationDoc, pick: StepPick, key: string, val
     : { ...doc, steps: doc.steps.map((s, i) => (i === pick.index ? change(s) : s)) };
 }
 
+/** The rotation with this text as its notes (Markdown); an empty one takes them away. */
+export function setNotes(doc: RotationDoc, text: string): RotationDoc {
+  const notes = cleanNotes(text);
+  if (notes === (doc.notes ?? "")) {
+    return doc;
+  }
+  const { notes: _before, ...rest } = doc;
+  return notes ? { ...rest, notes } : rest;
+}
+
+/**
+ * The rotation with this note on a step; an empty one takes it away. It says nothing about when the
+ * step is used: a step of the log stays the log's.
+ */
+export function setStepNote(doc: RotationDoc, pick: StepPick, text: string): RotationDoc {
+  const note = cleanStepNote(text);
+  const step = pick.part === "prepull" ? doc.prepull[pick.index] : doc.steps[pick.index];
+  if (!step || note === (step.n ?? "")) {
+    return doc;
+  }
+  const change = <T extends RotationStep>(s: T): T => {
+    const { n, ...rest } = s;
+    return (note ? { ...rest, n: note } : rest) as T;
+  };
+  return pick.part === "prepull"
+    ? { ...doc, prepull: doc.prepull.map((s, i) => (i === pick.index ? change(s) : s)) }
+    : { ...doc, steps: doc.steps.map((s, i) => (i === pick.index ? change(s) : s)) };
+}
+
+/** Whether there is something to read about the rotation: its notes, or a note on one of its abilities. */
+export function hasNotes(doc: RotationDoc): boolean {
+  return !!doc.notes || doc.steps.some((s) => !!s.n) || doc.prepull.some((s) => !!s.n);
+}
+
 /**
  * The step at `index` of the opener and loop is the last ability before a GCD, in a gap between two:
  * the step after it is a GCD, and before it, past any other abilities, comes a GCD of the opener
@@ -196,14 +230,14 @@ export type StepDrop = { part: "prepull"; at: number } | { part: "main"; index: 
  * The rotation after a drop of an action from the bar (`action`), or of a step of the rotation
  * (`from`), and the step it became, to select. A step of the opener and loop moved after the
  * pull goes where it is dropped, the ones after it closing up; one before the pull keeps its
- * options. After the pull the last ability before a GCD is woven late when the drop asks for it,
+ * options and its note. After the pull the last ability before a GCD is woven late when the drop asks for it,
  * early when not: with the move, one step to undo. A drop the rotation does not take (it is full)
  * gives the same rotation.
  */
 export function dropOnto(
   doc: RotationDoc, job: RotationJob | null | undefined, from: "bar" | StepPick, action: { id: number } | null, drop: StepDrop,
 ): { doc: RotationDoc; select: StepPick } {
-  const step: RotationStep = from === "bar" ? { a: action.id } : from.part === "prepull" ? { a: doc.prepull[from.index].a, o: doc.prepull[from.index].o } : doc.steps[from.index];
+  const step: RotationStep = from === "bar" ? { a: action.id } : from.part === "prepull" ? withoutTime(doc.prepull[from.index]) : doc.steps[from.index];
   if (drop.part === "prepull") {
     if (from !== "bar" && from.part === "prepull") {
       return { doc: setPrepullTime(doc, from.index, drop.at), select: from };
@@ -216,8 +250,7 @@ export function dropOnto(
   if (from === "bar") {
     next = insertStep(doc, drop.index, step, drop.intoLoop);
   } else if (from.part === "prepull") {
-    const { o, ...plain } = step;
-    next = insertStep(removePrepull(doc, from.index), drop.index, o ? { ...plain, o } : plain, drop.intoLoop);
+    next = insertStep(removePrepull(doc, from.index), drop.index, step, drop.intoLoop);
   } else {
     index = drop.index > from.index ? drop.index - 1 : drop.index;
     next = moveStep(doc, from.index, drop.index, drop.intoLoop);
@@ -226,6 +259,12 @@ export function dropOnto(
     next = withLateWeave(next, job, index, !!drop.wantsLate);
   }
   return { doc: next, select: { part: "main", index } };
+}
+
+/** A step before the pull as one of the opener and loop, which has no time. */
+function withoutTime(step: PrepullStep): RotationStep {
+  const { at, ...rest } = step;
+  return rest;
 }
 
 export type RotationPart = "prepull" | "opener" | "loop" | "all";

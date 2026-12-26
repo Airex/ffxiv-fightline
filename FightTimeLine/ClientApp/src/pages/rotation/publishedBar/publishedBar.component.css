@@ -155,3 +155,51 @@
     margin-left: 0;
   }
 }
+
+/* A phone: one row, and a second only for what the owner is told */
+@media (max-width: 600px) {
+  .rb {
+    gap: 2px 8px;
+    padding: 4px 8px 4px 12px;
+  }
+
+  .rb-what {
+    flex: 1 1 0;
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  .rb-tag {
+    padding: 0 5px;
+  }
+
+  .rb-tag > .anticon {
+    margin-right: 0;
+  }
+
+  .rb-title,
+  .rb-by {
+    flex: 0 1 auto;
+    max-width: none;
+    min-width: 0;
+  }
+
+  .rb-say {
+    flex: 1 1 100%;
+    font-size: 12px;
+    order: 1;
+  }
+
+  .rb-acts {
+    flex: none;
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+
+  .rb-act {
+    height: 32px;
+    justify-content: center;
+    min-width: 32px;
+    padding: 0 7px;
+  }
+}

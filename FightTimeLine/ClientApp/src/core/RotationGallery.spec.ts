@@ -45,6 +45,21 @@ describe("the published copy of a rotation", () => {
     expect(changedSincePublished({ ...doc, settings: { ...doc.settings, fight: 300 } }, "Title", data)).toBe(true);
   });
 
+  it("has the notes and the notes on the abilities, and has changed when only they did", () => {
+    const base = docOf();
+    const doc: RotationDoc = {
+      ...base, notes: "## Why", steps: [{ a: 3617, n: "start" }, base.steps[1]], prepull: [{ a: 7393, at: -3, n: "early" }],
+    };
+    const copy = publishedRotationCopy(doc, "Title");
+    expect([copy.notes, copy.steps[0].n, copy.prepull[0].n]).toEqual(["## Why", "start", "early"]);
+
+    const data = JSON.stringify(copy);
+    expect(changedSincePublished(doc, "Title", data)).toBe(false);
+    expect(changedSincePublished({ ...doc, notes: "## Why not" }, "Title", data)).toBe(true);
+    expect(changedSincePublished({ ...doc, notes: undefined }, "Title", data)).toBe(true);
+    expect(changedSincePublished({ ...doc, steps: base.steps }, "Title", data)).toBe(true);
+  });
+
   it.each(["", "not json", "null", "[]", "{}", '{"name":"x"}'])("counts a copy that cannot be read as changed: %s", (data) => {
     expect(changedSincePublished(docOf(), "Title", data)).toBe(true);
   });
@@ -57,8 +72,11 @@ describe("the published copy of a rotation", () => {
 });
 
 describe("the link of a published rotation", () => {
-  it("names it after #p=, as 32 hex digits or a GUID", () => {
-    expect(publishedRotationLink(ID, "https://site")).toBe("https://site/rotation#p=" + ID);
+  it("is the one of its page", () => {
+    expect(publishedRotationLink(ID, "https://site")).toBe("https://site/rotations/" + ID);
+  });
+
+  it("names it after #p= in the planner's address, as 32 hex digits or a GUID", () => {
     expect(publishedIdOf("#p=" + ID)).toBe(ID);
     expect(publishedIdOf("#x=1&p=" + ID + "&y=2")).toBe(ID);
     expect(publishedIdOf("#p=01234567-89ab-cdef-0123-456789abcdef")).toBe("01234567-89ab-cdef-0123-456789abcdef");

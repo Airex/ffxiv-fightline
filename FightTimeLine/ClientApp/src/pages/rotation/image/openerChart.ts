@@ -28,6 +28,8 @@ const PAD_X = 32;
 const PAD_BOTTOM = 24;
 /** The title and the subtitle, with the margin above them. */
 export const HEADER_HEIGHT = 112;
+/** The margin at the top of a chart without them. */
+export const BARE_MARGIN = 16;
 const MIN_WIDTH = 760;
 /** The size of the icons of the GCDs and of the abilities woven between them (oGCDs), at first, and their bounds. */
 export const DEFAULT_GCD_SIZE = 48;
@@ -71,6 +73,10 @@ export interface OpenerChartOptions {
   /** The size of the GCDs' icons and of the oGCDs', in CSS pixels; the defaults without (see `iconSizes`). */
   gcdSize?: number;
   weaveSize?: number;
+  /** Room for the title above the chart; without it (`false`) the chart starts at the top. True when left out. */
+  header?: boolean;
+  /** Numbers of notes on the abilities: the step's index in `placed` to its number. None are drawn without. */
+  marks?: ReadonlyMap<number, number>;
 }
 
 const clamp = (value: number, bounds: { min: number; max: number }, fallback: number) =>
@@ -104,6 +110,8 @@ export interface ChartStep {
   nameWidth: number;
   /** A name on the upper level, with a line down to its icon, from `nameY + LEVEL_HEIGHT` to the icon. */
   leader?: { y1: number; y2: number };
+  /** The number of the note on it, for a badge at its icon. */
+  mark?: number;
 }
 
 /** The seconds before the pull, over the steps used then. */
@@ -180,7 +188,8 @@ export function imageBuffs(job: RotationJob): ImageBuff[] {
 
 // ---------------------------------------------------------------- how many GCDs
 
-const usable = (p: PlacedStep) => !!p.action && p.ok && !p.skipped;
+/** A step that was used: it could be, and the pass did not pass it over. */
+export const usable = (p: PlacedStep) => !!p.action && p.ok && !p.skipped;
 const isGcd = (p: PlacedStep) => usable(p) && p.action.gcd;
 
 /** The GCDs used after the pull, in the whole fight. */
@@ -300,7 +309,7 @@ export function openerChart(job: RotationJob, result: SimResult, doc: RotationDo
   }
 
   // ---- the rows, from the top
-  const timeY = HEADER_HEIGHT;
+  const timeY = options.header === false ? BARE_MARGIN : HEADER_HEIGHT;
   const namesTop = timeY + TIME_HEIGHT;
   const upperY = namesTop;
   const lowerY = namesTop + (names ? LEVEL_HEIGHT : 0);
@@ -314,6 +323,7 @@ export function openerChart(job: RotationJob, result: SimResult, doc: RotationDo
   const steps: ChartStep[] = [];
   const step = (i: number, kind: ChartStep["kind"], x: number, extra: Partial<ChartStep> = {}): ChartStep => {
     const action = result.placed[i].action;
+    const mark = options.marks?.get(i);
     const s: ChartStep = {
       index: i, kind, id: action.id, icon: action.icon, name: action.name, x,
       y: kind === "gcd" ? railY - sizes.gcd / 2 : weaveY,
@@ -321,6 +331,7 @@ export function openerChart(job: RotationJob, result: SimResult, doc: RotationDo
       number: 0,
       nameY: kind === "gcd" ? gcdNameY : lowerY,
       nameWidth: kind === "gcd" ? NAME_WIDTH : WEAVE_NAME_WIDTH,
+      ...(mark ? { mark } : {}),
       ...extra,
     };
     steps.push(s);

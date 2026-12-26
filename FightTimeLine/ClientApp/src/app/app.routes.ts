@@ -23,10 +23,16 @@ const gallery = () =>
 const rotationGallery = () =>
   Promise.all([import("../pages/rotationGallery/rotationGallery.component"), loadPageStyles()]).then(([m]) => m.RotationGalleryComponent);
 
+// one published rotation: it plays the rotation, so it loads the planner's simulation
+const publishedRotation = () =>
+  Promise.all([import("../pages/publishedRotationPage/publishedRotationPage.component"), loadPageStyles()])
+    .then(([m]) => m.PublishedRotationPageComponent);
+
 export const routes: Routes = [
   { path: "rotation", loadComponent: rotation },
   { path: "gallery", loadComponent: gallery },
   { path: "rotations", loadComponent: rotationGallery },
+  { path: "rotations/:id", loadComponent: publishedRotation },
   { path: "fflogs/:code/:fight", loadComponent: plan, canDeactivate: [leaveNotes] },
   { path: "fflogs/:code", loadComponent: plan, canDeactivate: [leaveNotes] },
   { path: "boss/:boss", loadComponent: plan, canDeactivate: [leaveNotes] },

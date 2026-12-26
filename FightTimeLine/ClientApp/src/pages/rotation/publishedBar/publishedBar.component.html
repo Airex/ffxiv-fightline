@@ -1,10 +1,17 @@
 @if (rotation; as r) {
   <section class="rb" role="region" [attr.aria-label]="'rotation.published.tag' | translate">
     <span class="rb-what">
-      <span class="rb-tag"><span nz-icon nzType="global" aria-hidden="true"></span>{{ "rotation.published.tag" | translate }}</span>
+      <!-- on a phone the mark and the buttons are icons with their names, and the description is on the rotation's own page only -->
+      <span class="rb-tag" [attr.role]="phone ? 'img' : null" [attr.aria-label]="phone ? ('rotation.published.tag' | translate) : null"
+        [attr.title]="phone ? ('rotation.published.tag' | translate) : null">
+        <span nz-icon nzType="global" aria-hidden="true"></span>
+        @if (!phone) {
+          {{ "rotation.published.tag" | translate }}
+        }
+      </span>
       <b class="rb-title" [title]="r.title">{{ r.title }}</b>
       <span class="rb-by">{{ "rotation.published.by" | translate: { owner: r.owner } }}</span>
-      @if (r.description) {
+      @if (r.description && !phone) {
         <span class="rb-description" [title]="r.description">{{ r.description }}</span>
       }
     </span>
@@ -24,31 +31,47 @@
             <span nz-icon nzType="like" aria-hidden="true"></span>{{ r.likes }}
           </span>
         } @else {
-          <button type="button" class="rb-act like" [class.on]="r.liked" [attr.aria-pressed]="r.liked" [disabled]="busy" (click)="like()">
+          <button type="button" class="rb-act like" [class.on]="r.liked" [attr.aria-pressed]="r.liked" [disabled]="busy" (click)="like()"
+            [attr.aria-label]="phone ? (likeKey | translate) + ', ' + ('gallery.likes' | translate: { count: r.likes }) : null"
+            [attr.title]="phone ? (likeKey | translate) : null">
             <span nz-icon nzType="like" [nzTheme]="r.liked ? 'fill' : 'outline'" aria-hidden="true"></span>
-            {{ (r.liked ? "rotationGallery.liked" : "gallery.like") | translate }}
+            @if (!phone) {
+              {{ likeKey | translate }}
+            }
             <b [attr.aria-label]="'gallery.likes' | translate: { count: r.likes }">{{ r.likes }}</b>
           </button>
         }
-        <button type="button" class="rb-act bookmark" [class.on]="r.bookmarked" [attr.aria-pressed]="r.bookmarked" [disabled]="busy" (click)="bookmark()">
+        <button type="button" class="rb-act bookmark" [class.on]="r.bookmarked" [attr.aria-pressed]="r.bookmarked" [disabled]="busy" (click)="bookmark()"
+          [attr.aria-label]="phone ? (bookmarkKey | translate) : null" [attr.title]="phone ? (bookmarkKey | translate) : null">
           <span nz-icon nzType="star" [nzTheme]="r.bookmarked ? 'fill' : 'outline'" aria-hidden="true"></span>
-          {{ (r.bookmarked ? "gallery.bookmarked" : "gallery.bookmark") | translate }}
+          @if (!phone) {
+            {{ bookmarkKey | translate }}
+          }
         </button>
       }
-      <button type="button" class="rb-act keep" (click)="keep.emit()">
+      <button type="button" class="rb-act keep" (click)="keep.emit()" [attr.aria-label]="phone ? ('rotation.saved.keep' | translate) : null"
+        [attr.title]="phone ? ('rotation.saved.keep' | translate) : null">
         <span nz-icon nzType="folder-open" aria-hidden="true"></span>
-        {{ "rotation.saved.keep" | translate }}
+        @if (!phone) {
+          {{ "rotation.saved.keep" | translate }}
+        }
       </button>
       @if (open && !r.mine && reportable) {
-        <button type="button" class="rb-act report" (click)="report()">
+        <button type="button" class="rb-act report" (click)="report()" [attr.aria-label]="phone ? ('rotation.published.report' | translate) : null"
+          [attr.title]="phone ? ('rotation.published.report' | translate) : null">
           <span nz-icon nzType="flag" aria-hidden="true"></span>
-          {{ "rotation.published.report" | translate }}
+          @if (!phone) {
+            {{ "rotation.published.report" | translate }}
+          }
         </button>
       }
       @if (open && !r.mine && r.canRemove) {
-        <button type="button" class="rb-act unpublish" (click)="unpublish()">
+        <button type="button" class="rb-act unpublish" (click)="unpublish()" [attr.aria-label]="phone ? ('gallery.unpublish' | translate) : null"
+          [attr.title]="phone ? ('gallery.unpublish' | translate) : null">
           <span nz-icon nzType="stop" aria-hidden="true"></span>
-          {{ "gallery.unpublish" | translate }}
+          @if (!phone) {
+            {{ "gallery.unpublish" | translate }}
+          }
         </button>
       }
     </span>

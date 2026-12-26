@@ -20,7 +20,7 @@ The rotation planner is a tool of its own, apart from plans, so it has a column 
 - **Open the planner** (key `R`) opens the rotation you worked on last.
 - **Start a rotation**: click a job to open the planner with a new, empty rotation for it.
 - **Your rotations** lists the last three rotations saved in this browser. Click one to open it.
-- **Published rotations** opens the page of rotations other players published.
+- **Published rotations** opens the page of rotations other players published. Click one there to see how it works.
 
 See [Rotation planner](#rotation).
 

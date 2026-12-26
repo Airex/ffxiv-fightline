@@ -24,6 +24,20 @@ export const MIN_FIGHT = 10;
 export const MAX_FIGHT = 1800;
 /** How long before the pull an action can be placed. */
 export const MAX_PREPULL_TIME = 30;
+/** The most characters of the rotation's notes, and of the note on one ability. */
+export const ROTATION_NOTES_MAX = 10_000;
+export const STEP_NOTE_MAX = 300;
+
+/** A text cut at its limit; a character of two halves (an emoji) is not cut in the middle. */
+const cutAt = (text: string, max: number): string => (text.length > max ? text.slice(0, max).replace(/[\uD800-\uDBFF]$/, "") : text);
+
+/** The rotation's notes as they are kept: "" for none. */
+export const cleanNotes = (raw: unknown): string =>
+  typeof raw === "string" ? cutAt(raw.replace(/\r\n?/g, "\n").trimEnd(), ROTATION_NOTES_MAX).trimEnd() : "";
+
+/** The note on an ability as it is kept, on one line: "" for none. */
+export const cleanStepNote = (raw: unknown): string =>
+  typeof raw === "string" ? cutAt(raw.replace(/\s+/g, " ").trim(), STEP_NOTE_MAX).trimEnd() : "";
 
 /** A step's hold (`RotationStep.t`) as it is kept: in hundredths, within the longest fight, or none. */
 function cleanHold(raw: unknown): number | undefined {
@@ -63,6 +77,10 @@ function cleanStep(raw: unknown, job: RotationJob, prepull = false): RotationSte
   // the log's step: only `true` says so
   if (raw.log === true) {
     step.log = true;
+  }
+  const note = cleanStepNote(raw.n);
+  if (note) {
+    step.n = note;
   }
   return step;
 }
@@ -129,6 +147,7 @@ export function cleanRotation(raw: unknown, job: RotationJob): RotationDoc {
       return step ? { ...step, at: numberOr((s as { at?: unknown }).at, -1, -MAX_PREPULL_TIME, 0) } : null;
     })
     .filter((s): s is PrepullStep => !!s);
+  const notes = cleanNotes(source.notes);
   return {
     v: 1,
     job: job.job,
@@ -137,6 +156,7 @@ export function cleanRotation(raw: unknown, job: RotationJob): RotationDoc {
     steps,
     loopStart: Math.round(numberOr(source.loopStart, steps.length, 0, steps.length)),
     settings: cleanSettings(source.settings, job),
+    ...(notes ? { notes } : {}),
     ...(source.fromPrivateReport === true ? { fromPrivateReport: true as const } : {}),
   };
 }
@@ -145,7 +165,7 @@ export function cleanRotation(raw: unknown, job: RotationJob): RotationDoc {
 
 const DIGITS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 
-/** A rotation as it travels in a link. */
+/** A rotation as it travels in a link: without its notes and the notes on its abilities, which would make it too long. */
 interface Packed {
   v: 1;
   j: string;
@@ -283,7 +303,7 @@ function unpackLogRuns(raw: unknown, count: number): Set<number> {
   return found;
 }
 
-/** The rotation as the text of a link. */
+/** The rotation as the text of a link: its abilities and settings, not its notes (see `Packed`). */
 export function packRotation(doc: RotationDoc, job: RotationJob): string {
   const table: number[] = [];
   const place = (action: number) => {

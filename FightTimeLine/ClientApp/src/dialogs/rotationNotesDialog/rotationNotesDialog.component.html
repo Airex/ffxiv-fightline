@@ -1,0 +1,16 @@
+<div class="rn">
+  <notes-editor [value]="data.text" [maxLength]="max" [abilities]="abilities" [icons]="icons" [label]="'notes._' | translate"
+    (changed)="text = $event">
+    <p class="rn-help">
+      {{ "rotation.notes.help" | translate }}
+      @if (isEmpty) {
+        <button type="button" class="rn-outline" (click)="insertOutline()">{{ "rotation.notes.outline._" | translate }}</button>
+      }
+    </p>
+  </notes-editor>
+
+  <div *nzModalFooter>
+    <button nz-button type="button" class="rn-cancel" (click)="cancel()">{{ "dialog.cancel" | translate }}</button>
+    <button nz-button nzType="primary" type="button" class="rn-save" [disabled]="tooLong" (click)="save()">{{ "dialog.save" | translate }}</button>
+  </div>
+</div>

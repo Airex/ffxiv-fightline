@@ -1,21 +1,12 @@
 import { Marked, Tokens } from "marked";
 import { Utils } from "../../core/Utils";
+import { webAddress } from "../../helpers/webAddress";
 
 /*
  * Draws the notes of a plan, which anybody can have written: the plan can be another person's.
  * The library is the one the help is drawn with, in an instance of its own, so that neither
  * changes how the other draws. What it gives still goes through Angular's sanitiser, as HTML.
  */
-
-/** The address when it can be a link: a whole one, of http or https. */
-function webAddress(href: string): string | undefined {
-  try {
-    const url = new URL(href);
-    return url.protocol === "http:" || url.protocol === "https:" ? url.href : undefined;
-  } catch {
-    return undefined;
-  }
-}
 
 const escape = (text: string): string => Utils.escapeHtml(text);
 

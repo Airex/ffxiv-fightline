@@ -99,6 +99,15 @@
   padding: 0;
 }
 
+/* the icon of an ability before its name, in the notes of a rotation */
+.notes-text ::ng-deep .notes-ability {
+  border-radius: 3px;
+  height: 1.45em;
+  margin-right: 0.3em;
+  vertical-align: -0.35em;
+  width: 1.45em;
+}
+
 /* over the block, not on it: it covers no line */
 .notes-text ::ng-deep .notes-copy {
   background: none;

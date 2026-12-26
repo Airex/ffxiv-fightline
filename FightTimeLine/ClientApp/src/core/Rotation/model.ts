@@ -1037,6 +1037,8 @@ export interface RotationStep {
    * the planner's step again (`withoutHold`), judged by the model.
    */
   log?: true;
+  /** What its author says about using it here: plain text, shown at the step and beside the opener. */
+  n?: string;
 }
 
 export interface PrepullStep extends RotationStep {
@@ -1096,6 +1098,8 @@ export interface RotationDoc {
   /** Index in `steps` where the loop starts; `steps.length` when there is no loop. */
   loopStart: number;
   settings: RotationSettings;
+  /** The text about the rotation, in Markdown; its page shows it once it is published. Never in a link. */
+  notes?: string;
   /**
    * It was imported from an FFLogs report that is not public: sharing its link asks first. Kept
    * in the browser, never put in a link.

@@ -153,6 +153,20 @@
   transform: translateX(-50%);
 }
 
+.oc-badge {
+  border-radius: 9px;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  height: 17px;
+  line-height: 17px;
+  min-width: 17px;
+  outline: 2px solid;
+  padding: 0 3px;
+  text-align: center;
+  transform: translate(-60%, -40%);
+}
+
 /* ---- the statuses' lines */
 
 .oc-bar-label {

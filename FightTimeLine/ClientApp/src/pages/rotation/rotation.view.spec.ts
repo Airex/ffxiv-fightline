@@ -6,7 +6,7 @@ import { DRK as A, exampleOf, rotationOf } from "../../core/Rotation/testing";
 import { defOf, partyBuff } from "../../core/Rotation/partyBuffs";
 import { partyStatusIcon } from "../../core/Rotation/statusIcons";
 import {
-  burstBands, clock, clockTenths, damageBars, DEFAULT_VIEW, downtimeBands, dropIndex, effectParts, errorText, gapDrop, gaugeCharts, makeScale, partyLanes, readView, seconds,
+  burstBands, clock, clockTenths, damageBars, DEFAULT_VIEW, downtimeBands, dropIndex, effectParts, errorText, gapDrop, gaugeCharts, makeScale, partyLanes, readView, seconds, VIEW_OPTIONS,
   shownEnd, statusLanes, StepBox, stepBoxes, ticks, toTime, toX, valueAt, warningsOf, wastedToTell,
 } from "./rotation.view";
 
@@ -25,6 +25,14 @@ describe("rotation page view model", () => {
     expect(DEFAULT_VIEW.statusIcons).toBe(true);
     expect(readView({ names: true, statuses: true, party: true, gauges: true, damage: true, repeats: true, bursts: true, holds: false }).statusIcons).toBe(true);
     expect(readView({ statusIcons: false }).statusIcons).toBe(false);
+  });
+
+  it("has the notes on abilities on for a view stored before there were any, and off once they are switched off", () => {
+    expect(DEFAULT_VIEW.notes).toBe(true);
+    expect(readView({ names: true, holds: false }).notes).toBe(true);
+    expect(readView({ notes: false }).notes).toBe(false);
+    const keys = VIEW_OPTIONS.map((o) => o.key);
+    expect(keys.indexOf("notes")).toBe(keys.indexOf("holds") + 1);
   });
 
   it("writes the time of a hold as a clock with tenths", () => {

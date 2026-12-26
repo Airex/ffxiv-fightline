@@ -1,4 +1,4 @@
-<toolbar [showHome]="true" helpSection="rotation">
+<toolbar [showHome]="true" helpSection="rotation" barFit>
   <!-- the planner's own mark and name: a tool of its own, apart from plans -->
   <span class="rp-brand">
     <rotation-mark></rotation-mark>
@@ -81,6 +81,15 @@
     </span>
 
     <span class="rp-item">
+      <button nz-button type="button" class="rp-notes" aria-haspopup="dialog" [attr.title]="'rotation.notes.hint' | translate" (click)="editNotes()">
+        <i nz-icon nzType="file-text" aria-hidden="true"></i><span class="tp-trigger-label">{{ "notes._" | translate }}</span>
+        @if (doc.notes) {
+          <span class="rp-notes-dot" role="img" [attr.aria-label]="'rotation.notes.dot' | translate"></span>
+        }
+      </button>
+    </span>
+
+    <span class="rp-item">
       <button nz-button type="button" nz-popover popoverToggle nzPopoverTrigger="click" nzPopoverPlacement="bottomLeft"
         nzPopoverOverlayClassName="tp-popover" [nzPopoverContent]="sharePanel" [nzPopoverVisible]="!!open.share"
         (nzPopoverVisibleChange)="shareOpenChange($event)" aria-haspopup="dialog">
@@ -139,7 +148,7 @@
         </span>
       }
       @if (isEmpty) {
-        <span class="rp-note">
+        <span class="rp-note rp-end">
           @if (openers.length === 1) {
             <button nz-button nzType="primary" type="button" (click)="loadExample()">{{ "rotation.example" | translate }}</button>
           } @else if (openers.length > 1) {
@@ -151,15 +160,17 @@
         </span>
       }
       @if (warnings.length) {
-        <button type="button" class="rp-chip" [class.bad]="errorCount > 0" (click)="selected = null"
-          [attr.aria-label]="'rotation.warnings._' | translate">
-          <i nz-icon nzType="warning" aria-hidden="true"></i>{{ warnings.length }}
-        </button>
+        <span class="rp-chip-place rp-end">
+          <button type="button" class="rp-chip" [class.bad]="errorCount > 0" (click)="selected = null"
+            [attr.aria-label]="'rotation.warnings._' | translate">
+            <i nz-icon nzType="warning" aria-hidden="true"></i>{{ warnings.length }}
+          </button>
+        </span>
       }
     </header>
 
     <rotation-track class="rp-track" [job]="job" [result]="result" [scale]="scale" [view]="view" [lang]="lang"
-      [selected]="selected" [drop]="drop" [buffName]="buffName" [format]="format" [buffs]="doc.settings.party" [held]="heldSteps"
+      [selected]="selected" [drop]="drop" [buffName]="buffName" [format]="format" [buffs]="doc.settings.party" [held]="heldSteps" [notes]="stepNotes"
       (stepDown)="stepDown($event)" (loopDown)="loopDown($event)" (cleared)="selected = null"
       (buffChanged)="onBuffChanged($event)" (buffRemoved)="onBuffRemoved($event)" (buffMoved)="onBuffMoved($event)"></rotation-track>
 
@@ -246,6 +257,15 @@
             }
             <button nz-button nzDanger type="button" (click)="removeSelected()">{{ "rotation.picked.remove" | translate }}</button>
           </div>
+          <!-- what its author says about using it here; a field of its own for each ability, so nothing typed for one stays for the next.
+               Last, under the buttons: the panel is low, and what was in sight before the notes stays in sight -->
+          @for (at of [selectedAt]; track at) {
+            <label class="rp-note-field">
+              <span>{{ "rotation.notes.ability" | translate }}</span>
+              <textarea rows="2" [maxLength]="maxStepNote" [value]="selectedNote" [placeholder]="'rotation.notes.abilityPlaceholder' | translate"
+                (change)="setSelectedNote($event)"></textarea>
+            </label>
+          }
         } @else {
           <!-- Nothing selected: what there is to fix -->
           <h3 class="rp-side-title">{{ "rotation.warnings._" | translate }}</h3>
@@ -455,7 +475,12 @@
         <i nz-icon nzType="link" aria-hidden="true"></i>
         <span class="tp-switch-text">
           <span class="tp-switch-label">{{ "rotation.share.copyLink" | translate }}</span>
-          <span class="tp-hint">{{ "rotation.share.hint" | translate }}</span>
+          <span class="tp-hint">
+            {{ "rotation.share.hint" | translate }}
+            @if (hasNotes) {
+              <span class="rp-share-notes">{{ "rotation.notes.shareHint" | translate }}</span>
+            }
+          </span>
         </span>
       </button>
       @if (shareFailed) {
@@ -568,6 +593,13 @@
                   <rect class="g" x="28" y="10" width="8" height="8" rx="2" />
                   <path class="ac" d="M17.5 4.5a3.2 3.2 0 1 1 6.4 0c0 2.3-3.2 5.3-3.2 5.3s-3.2-3-3.2-5.3Z" />
                   <path class="ac" d="M29.5 4.5a3.2 3.2 0 1 1 6.4 0c0 2.3-3.2 5.3-3.2 5.3s-3.2-3-3.2-5.3Z" />
+                </g>
+              }
+              @case ('notes') {
+                <g>
+                  <rect class="r" x="3" y="8" width="34" height="2" rx="1" />
+                  <rect class="g" x="4" y="4" width="10" height="10" rx="2.5" /><rect class="g" x="22" y="4" width="10" height="10" rx="2.5" />
+                  <path class="ac" d="M10 11h7.5a1.2 1.2 0 0 1 1.2 1.2v5.6a1.2 1.2 0 0 1-1.2 1.2H13l-2.6 2.6V19H10a1.2 1.2 0 0 1-1.2-1.2v-5.6A1.2 1.2 0 0 1 10 11Z" />
                 </g>
               }
             }

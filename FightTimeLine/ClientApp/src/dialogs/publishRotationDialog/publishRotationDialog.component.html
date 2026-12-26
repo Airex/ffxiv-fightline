@@ -92,7 +92,12 @@
       }
     </div>
 
-    <p class="note">{{ "dialog.publishRotation.note" | translate: { name: user } }}</p>
+    <p class="note">
+      {{ "dialog.publishRotation.note" | translate: { name: user } }}
+      @if (hasNotes) {
+        <span class="with-notes">{{ "rotation.notes.publishHint" | translate }}</span>
+      }
+    </p>
 
     @if (done) {
       <p class="done" role="status">

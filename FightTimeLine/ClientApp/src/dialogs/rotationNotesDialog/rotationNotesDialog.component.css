@@ -1,0 +1,45 @@
+/* The tokens are the planner's (rotation.component.css), for the editor and the text in it. */
+
+.rn {
+  --ink: #1b2233;
+  --ink-soft: #5b6578;
+  --surface: #ffffff;
+  --surface-sunk: #f2f4f8;
+  --line: #dde2ea;
+  --accent: var(--rotation-accent);
+  --caution: #b76e00;
+}
+
+:host-context(body.dark) .rn {
+  --ink: #ececec;
+  --ink-soft: #a3a3a3;
+  --surface: #1f1f1f;
+  --surface-sunk: #171717;
+  --line: #383838;
+  --caution: #f5b84a;
+}
+
+.rn-help {
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  line-height: 1.6;
+  margin: 0;
+}
+
+.rn-outline {
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  color: var(--accent);
+  cursor: pointer;
+  font: inherit;
+  padding: 0 2px;
+}
+
+.rn-outline:hover {
+  text-decoration: underline;
+}
+
+.rn-outline:focus-visible {
+  outline: 2px solid var(--accent);
+}

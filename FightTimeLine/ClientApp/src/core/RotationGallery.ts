@@ -4,9 +4,10 @@ import type { RotationDoc } from "./Rotation/model";
 
 /*
  * Published rotations: the copies of rotations their owners put on the page everyone can open
- * (/rotations). A published rotation is a frozen copy under a link of its own: nobody changes it,
- * and its owner updates it from the rotation planner or unpublishes it. The server keeps them;
- * here is what a copy holds, how the row of icons it is shown with is written, and how the page's
+ * (/rotations). A published rotation is a frozen copy with a page of its own, /rotations/<id>,
+ * which shows how it works; the planner opens it at /rotation#p=<id>. Nobody changes it, and its
+ * owner updates it from the rotation planner or unpublishes it. The server keeps them; here is
+ * what a copy holds, how the row of icons it is shown with is written, and how the page's
  * filters are written in its address.
  *
  * The page that lists them loads this, so nothing of the planner (its model, simulation and jobs)
@@ -15,7 +16,7 @@ import type { RotationDoc } from "./Rotation/model";
 
 /** A published rotation, as it is for the user who asks. */
 export interface PublishedRotation {
-  /** 32 hex digits: it opens in the planner at /rotation#p=<id>. */
+  /** 32 hex digits: its page is /rotations/<id>, and the planner opens it at /rotation#p=<id>. */
   id: string;
   title: string;
   description: string | null;
@@ -110,10 +111,10 @@ export const ROTATION_GALLERY_LIMITS = {
 /** The address of the page. */
 export const ROTATION_GALLERY_PATH = "/rotations";
 
-/** The link a published rotation opens at, in the planner. */
-export const publishedRotationLink = (id: string, origin: string): string => `${origin}/rotation#p=${id}`;
+/** The link of a published rotation: its page. */
+export const publishedRotationLink = (id: string, origin: string): string => `${origin}${ROTATION_GALLERY_PATH}/${id}`;
 
-/** The id of the published rotation an address names after "#", or null. */
+/** The id of the published rotation an address of the planner names after "#", or null. */
 export function publishedIdOf(hash: string): string | null {
   const id = /[#&]p=([^&]*)/.exec(hash || "")?.[1];
   return isPublishedId(id) ? id : null;

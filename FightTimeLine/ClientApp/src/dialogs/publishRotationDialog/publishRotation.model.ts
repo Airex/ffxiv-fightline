@@ -1,13 +1,16 @@
 import { marker } from "@biesbjerg/ngx-translate-extract-marker";
+import { firstValueFrom } from "rxjs";
 import type { RotationDoc, RotationJob } from "../../core/Rotation/model";
 import type { SimResult } from "../../core/Rotation/simulate";
-import { PublishRotationFailure, ROTATION_GALLERY_LIMITS } from "../../core/RotationGallery";
+import { PublishedRotation, PublishRotationFailure, ROTATION_GALLERY_LIMITS } from "../../core/RotationGallery";
 import type { PublishRotationForm } from "../../pages/rotation/rotationPublish";
 import type { DialogService } from "../../services/DialogService";
+import type { IRotationGalleryService } from "../../services/rotationGallery/rotationGallery.service-interface";
 
 /*
- * What the Publish dialog of a rotation goes by. The page of published rotations uses the
- * question before Unpublish too: nothing of the planner is imported here but its types.
+ * What the Publish dialog of a rotation goes by, and what is asked before a published rotation is
+ * reported or unpublished. The page of published rotations uses the question before Unpublish too:
+ * nothing of the planner is imported here but its types.
  */
 
 export interface PublishRotationData {
@@ -63,4 +66,41 @@ export function confirmUnpublishRotation(dialogs: Pick<DialogService, "confirm">
     marker("dialog.publishRotation.unpublishContent"),
     marker("dialog.publish.unpublish")
   );
+}
+
+/** Report this rotation: the reason goes to the moderators. Whether it was sent. */
+export async function reportRotation(
+  dialogs: Pick<DialogService, "openReason">, service: Pick<IRotationGalleryService, "complain">, rotation: PublishedRotation
+): Promise<boolean> {
+  const sent = await dialogs.openReason({
+    titleKey: marker("rotation.published.reportTitle"),
+    subject: rotation.title,
+    labelKey: marker("gallery.complaint.reason"),
+    noteKey: marker("gallery.complaint.note"),
+    okKey: marker("gallery.complaint.send"),
+    maxLength: ROTATION_GALLERY_LIMITS.complaint,
+    send: (reason) => firstValueFrom(service.complain(rotation.id, reason)),
+    failureKey: (error) =>
+      (error as { status?: number } | null)?.status === 429
+        ? marker("gallery.complaint.rateLimited")
+        : marker("gallery.complaint.failed"),
+  });
+  return !!sent;
+}
+
+/** A moderator removes the rotation, with the reason its owner will see. The reason, or nothing when it was not removed. */
+export function moderateRotation(
+  dialogs: Pick<DialogService, "openReason">, service: Pick<IRotationGalleryService, "unpublish">, rotation: PublishedRotation
+): Promise<string | undefined> {
+  return dialogs.openReason({
+    titleKey: marker("rotation.published.moderateTitle"),
+    subject: rotation.title,
+    labelKey: marker("gallery.moderate.reason"),
+    noteKey: marker("rotation.published.moderateNote"),
+    okKey: marker("gallery.unpublish"),
+    danger: true,
+    maxLength: ROTATION_GALLERY_LIMITS.reason,
+    send: (text) => firstValueFrom(service.unpublish(rotation.id, text)),
+    failureKey: () => marker("gallery.failed"),
+  });
 }

@@ -6,7 +6,7 @@ Der Rotationsplaner ist eine eigene Seite, getrennt von den Plänen. Du baust di
 
 ## Die Seite
 
-- **Obere Leiste.** Der Job (ein Klick auf sein Symbol beginnt eine neue Rotation für einen anderen Job), der Name der Rotation, **Rotationen** (die gespeicherten), *Rückgängig*/*Wiederherstellen*, **Optimieren**, **Kampf und Werte**, **Ansicht**, Zoom, **Teilen** und diese Hilfe.
+- **Obere Leiste.** Der Job (ein Klick auf sein Symbol beginnt eine neue Rotation für einen anderen Job), der Name der Rotation, **Rotationen** (die gespeicherten), *Rückgängig*/*Wiederherstellen*, **Optimieren**, **Kampf und Werte**, **Ansicht**, Zoom, **Notizen**, **Teilen** und diese Hilfe.
 - **Zahlen.** Die geschätzten DPS, der Attacke-Wert pro Sekunde, dasselbe für Opener und Schleife, dein GCD und die Zahl der Warnungen.
 - **Spur.** Die Rotation im Zeitverlauf. Waffenfertigkeiten und Zauber liegen auf der Schiene, Fähigkeiten stehen erhöht dazwischen. Darunter liegen Zeilen für deine Status, die Buffs der Gruppe, deine Balken und den Schaden. Schaden über Zeit, den du auf den Gegner wirkst, etwa Higanbana oder Kreis der Verachtung, hat eine Zeile unter den Status.
 - **Fähigkeitenleiste.** Die Fähigkeiten des Jobs in drei Gruppen: Waffenfertigkeiten und Zauber (GCD), Fähigkeiten (oGCD), Defensiv-Cooldowns und anderes.
@@ -78,7 +78,7 @@ Beide suchen, sie beweisen nichts: Das Ergebnis ist eine gute Rotation, nicht im
 
 ## Ansicht
 
-**Ansicht** schaltet Teile der Spur ein und aus: die Namen der Fähigkeiten, die Zeilen für Status, Gruppen-Buffs, Balken und Schaden, die Status-Symbole (das Symbol des Spiels am Namen jedes Status und auf seinen Balken, mit der Zahl seiner Stapel, wie sie sich ändert), die Schattierung hinter der Rotation, solange ein Gruppen-Buff aktiv ist, die Wiederholungen der Schleife und eine Nadel an jeder Fähigkeit mit Haltezeit (zuerst aus, siehe **Aus FFLogs importieren**). Die Auswahl bleibt in diesem Browser.
+**Ansicht** schaltet Teile der Spur ein und aus: die Namen der Fähigkeiten, die Zeilen für Status, Gruppen-Buffs, Balken und Schaden, die Status-Symbole (das Symbol des Spiels am Namen jedes Status und auf seinen Balken, mit der Zahl seiner Stapel, wie sie sich ändert), die Schattierung hinter der Rotation, solange ein Gruppen-Buff aktiv ist, die Wiederholungen der Schleife und eine Nadel an jeder Fähigkeit mit Haltezeit (zuerst aus, siehe **Aus FFLogs importieren**). Die Auswahl bleibt in diesem Browser. **Notizen zu Fähigkeiten** setzt eine kleine Markierung an jede Fähigkeit, zu der du eine Notiz geschrieben hast, und zeigt die Notiz, wenn du auf die Fähigkeit zeigst.
 
 ## Speichern und Teilen
 
@@ -90,6 +90,17 @@ Beide suchen, sie beweisen nichts: Das Ergebnis ist eine gute Rotation, nicht im
   - Eine Rotation aus einem Bericht, der auf FFLogs nicht öffentlich ist, fragt vorher einmal nach, wie **Link kopieren**.
 - **Teilen → Veröffentlichen…** stellt eine Kopie der Rotation auf die Seite **Veröffentlichte Rotationen**, wo alle sie öffnen können und niemand sie ändern kann. Dafür brauchst du ein Konto: siehe **Veröffentlichte Rotationen** weiter unten.
 - **Rotationen** exportiert außerdem eine Rotation in eine Datei, importiert eine, legt eine Kopie an und leert den Opener, die Schleife oder alles.
+
+## Notizen
+
+Sag anderen Spielern, was die Reihenfolge der Fähigkeiten nicht sagt: warum dieser Opener, worauf zu achten ist, was man für einen Kampf ändert.
+
+- **Notizen** in der oberen Leiste öffnet einen Text über die Rotation. Seine Knöpfe machen Text fett und kursiv, Überschriften und Unterüberschriften, Listen, Zitate, Codeblöcke und Links zu Webadressen; `Ctrl+B`, `Ctrl+I` und `Ctrl+Z` gehen auch. Bilder gibt es nicht.
+- **Der Name einer Fähigkeit des Jobs in Fett bekommt ihr Symbol.** **Fähigkeit** listet die Fähigkeiten des Jobs und schreibt den Namen für dich. Das Symbol erscheint in jeder Sprache der Seite, egal in welcher du den Namen geschrieben hast.
+- **Gliederung einfügen**, angeboten, solange der Text leer ist, schreibt vier Überschriften zum Ausfüllen: warum dieser Opener, worauf bei Fähigkeiten zu achten ist, die Anpassung an den Kampf und Alternativen.
+- Die Notizen fassen 10.000 Zeichen, gezählt mit den Zeichen für die Formatierung. **Speichern** legt sie in die Rotation, als ein Schritt zum Rückgängigmachen; beim Schließen mit nicht gespeichertem Text wird zuerst gefragt. Ein Punkt an **Notizen** sagt, dass die Rotation Notizen hat.
+- **Eine einzelne Fähigkeit** kann eine eigene Notiz haben, bis zu 300 Zeichen: Wähle sie auf der Spur aus und fülle **Notiz** in der Seitenleiste aus, auch vor dem Pull. Die Notiz bleibt bei der Fähigkeit, wenn du sie verschiebst. Auf der Spur hat eine solche Fähigkeit im ersten Durchgang der Schleife eine kleine Markierung, und die Notiz erscheint, wenn du auf sie zeigst; **Ansicht → Notizen zu Fähigkeiten** schaltet das aus.
+- Die Notizen bleiben bei der Rotation: in diesem Browser, in einer exportierten Datei und in der veröffentlichten Kopie. **Ein Link enthält sie nicht**: Er trägt nur die Fähigkeiten und die Einstellungen.
 
 ## Veröffentlichte Rotationen
 
@@ -112,7 +123,16 @@ Ein Konto kann bis zu 50 veröffentlichte Rotationen haben.
 
 Daneben stehen der Attacke-Wert pro Sekunde, der GCD und die Länge des Openers und der Schleife. **Die Zahlen gelten für die Rotation, wie ihr Besitzer sie eingestellt hat**, mit seinen Werten, seiner Arznei und seinen Gruppen-Buffs; ein Hinweis sagt, wenn Gruppen-Buffs mitgezählt sind. Zwei Rotationen mit verschiedenen Einstellungen lassen sich also nicht direkt vergleichen, und die Liste wird nie nach diesen Zahlen geordnet.
 
-**Eine veröffentlichte Rotation** öffnet sich im Rotationsplaner, mit einer Leiste, die sagt, wem sie gehört.
+**Eine veröffentlichte Rotation** öffnet sich auf einer eigenen Seite, zum Ansehen: Dort lässt sich nichts ändern. Ihren Link gibt **Link kopieren**, dort und in **Teilen → Veröffentlichen…**.
+
+- **Oben** stehen Titel, Besitzer und Beschreibung, die geschätzten DPS, der Attacke-Wert pro Sekunde und der GCD, dazu die Länge des Openers und der Schleife mit dem Attacke-Wert pro Sekunde von beiden. Sie werden aus der Rotation mit den Einstellungen ihres Besitzers berechnet.
+- **Opener** zeichnet die Reihenfolge der Fähigkeiten wie das Opener-Bild, bis zu 24 Waffenfertigkeiten und Zauber: links, was vor dem Pull eingesetzt wird, über der Linie die Fähigkeiten, die nach jedem GCD eingewoben werden, und wie lange die eigenen Status des Jobs dauern, die Schaden oder Tempo erhöhen. **Danach** zeigt den Rest eines längeren Openers und **Schleife** einen Durchgang der Schleife, als Reihen von Symbolen. Zeige auf ein Symbol, um seinen Namen zu sehen.
+- **Notizen zu Fähigkeiten** stehen unter dem Opener, wenn der Besitzer welche geschrieben hat: Jede hat eine Nummer, die auch am Symbol ihrer Fähigkeit steht.
+- **Notizen** ist, was der Besitzer über die Rotation geschrieben hat. Weblinks darin öffnen sich in einem neuen Tab.
+- **Woher der Schaden kommt** listet die Fähigkeiten nach ihrem Anteil an der Schätzung über den ganzen Kampf, mit der Zahl ihrer Einsätze. Schaden über Zeit zählt zu der Fähigkeit, die ihn aufgetragen oder erneuert hat, wie es die Eisernen Kiefer eines Barden tun, und die Treffer eines Begleiters zu der, die ihn gerufen hat.
+- **Erstellt mit** listet, was der Besitzer eingestellt hat: die Länge des Kampfes, die Werte, die Arznei, den Gruppenbonus und die Gruppen-Buffs.
+
+**Im Planer öffnen** öffnet die Rotation im Rotationsplaner, mit einer Leiste, die sagt, wem sie gehört. Dort siehst du sie im Zeitverlauf, mit ihren Status und Balken, und kannst sie ändern. Ein Link zu einer veröffentlichten Rotation aus der Zeit, bevor sie eine eigene Seite hatte, öffnet ebenfalls den Planer.
 
 - Sag mit **Gefällt mir**, dass sie gut ist, oder wähle **Lesezeichen setzen**, um sie wiederzufinden. Bei einer Rotation mit Lesezeichen steht, wenn sie aktualisiert wurde, seit du sie zuletzt geöffnet hast. Beides braucht ein Konto.
 - Mit deiner ersten Änderung, oder wenn du auf **In meinen Rotationen behalten** klickst, wird sie zu deiner eigenen Rotation. Die veröffentlichte Kopie ändert sich nicht.

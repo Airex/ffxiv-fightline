@@ -6,7 +6,7 @@ Ouvrez-le depuis sa place sur la page d'accueil : **Ouvrir le planificateur** (
 
 ## La page
 
-- **Barre du haut.** Le job (un clic sur son icône commence une nouvelle rotation pour un autre job), le nom de la rotation, **Rotations** (celles que vous avez enregistrées), *Annuler*/*Rétablir*, **Optimiser**, **Combat et statistiques**, **Affichage**, le zoom, **Partager** et cette aide.
+- **Barre du haut.** Le job (un clic sur son icône commence une nouvelle rotation pour un autre job), le nom de la rotation, **Rotations** (celles que vous avez enregistrées), *Annuler*/*Rétablir*, **Optimiser**, **Combat et statistiques**, **Affichage**, le zoom, **Notes**, **Partager** et cette aide.
 - **Chiffres.** Le DPS estimé, la puissance par seconde, les mêmes pour l'ouverture et la boucle, votre GCD et le nombre d'avertissements.
 - **Piste.** La rotation dans le temps. Les techniques d'arme et les sorts sont sur le rail, les capacités sont placées au-dessus, entre eux. En dessous, des lignes montrent vos statuts, les buffs du groupe, vos jauges et les dégâts. Les dégâts sur la durée que vous posez sur l'ennemi, comme Higanbana ou Cercle du destin, ont une ligne parmi les statuts.
 - **Barre de capacités.** Les capacités du job en trois groupes : techniques d'arme et sorts (GCD), capacités (oGCD), défenses et autres.
@@ -78,7 +78,7 @@ Les deux cherchent, ils ne prouvent rien : le résultat est une bonne rotation,
 
 ## Affichage
 
-**Affichage** active ou désactive des parties de la piste : les noms des capacités, les lignes des statuts, des buffs de groupe, des jauges et des dégâts, les icônes des statuts (l'icône du jeu au nom de chaque statut et sur ses barres, avec le nombre de ses cumuls au fil du temps), l'ombre derrière la rotation quand un buff de groupe est actif, les répétitions de la boucle, et une épingle sur chaque capacité maintenue (désactivée au départ, voir **Importer depuis FFLogs**). Le choix est gardé dans ce navigateur.
+**Affichage** active ou désactive des parties de la piste : les noms des capacités, les lignes des statuts, des buffs de groupe, des jauges et des dégâts, les icônes des statuts (l'icône du jeu au nom de chaque statut et sur ses barres, avec le nombre de ses cumuls au fil du temps), l'ombre derrière la rotation quand un buff de groupe est actif, les répétitions de la boucle, et une épingle sur chaque capacité maintenue (désactivée au départ, voir **Importer depuis FFLogs**). Le choix est gardé dans ce navigateur. **Notes sur les capacités** met une petite marque sur chaque capacité qui a une note de votre part, et montre la note quand vous pointez la capacité.
 
 ## Enregistrer et partager
 
@@ -90,6 +90,17 @@ Les deux cherchent, ils ne prouvent rien : le résultat est une bonne rotation,
   - Une rotation importée d'un rapport qui n'est pas public sur FFLogs demande d'abord, une fois, comme **Copier le lien**.
 - **Partager → Publier…** met une copie de la rotation sur la page **Rotations publiées**, où tout le monde peut l'ouvrir et personne ne peut la modifier. Un compte est nécessaire : voir **Rotations publiées** plus bas.
 - **Rotations** permet aussi d'exporter une rotation dans un fichier, d'en importer une, d'en faire une copie et de vider l'ouverture, la boucle ou tout.
+
+## Notes
+
+Dites aux autres joueurs ce que l'ordre des capacités ne dit pas : pourquoi cette ouverture, à quoi faire attention, quoi changer pour un combat.
+
+- **Notes**, dans la barre du haut, ouvre un texte sur la rotation. Ses boutons mettent du texte en gras et en italique, et font des titres et des sous-titres, des listes, des citations, des blocs de code et des liens vers des adresses web ; `Ctrl+B`, `Ctrl+I` et `Ctrl+Z` marchent aussi. Il n'y a pas d'images.
+- **Le nom d'une capacité du job écrit en gras reçoit son icône.** **Capacité** liste les capacités du job et écrit le nom à votre place. L'icône s'affiche dans toutes les langues du site, quelle que soit celle où vous avez écrit le nom.
+- **Insérer une trame**, proposé tant que le texte est vide, écrit quatre titres à compléter : pourquoi cette ouverture, les capacités à surveiller, l'adaptation au combat et les alternatives.
+- Les notes contiennent 10 000 caractères, en comptant les signes de la mise en forme. **Enregistrer** les met dans la rotation, en une seule étape à annuler ; fermer avec un texte non enregistré demande d'abord. Un point sur **Notes** indique que la rotation a des notes.
+- **Une seule capacité** peut avoir sa propre note, jusqu'à 300 caractères : sélectionnez-la sur la piste et remplissez **Note** dans le panneau latéral, avant le pull aussi. La note reste avec la capacité quand vous la déplacez. Sur la piste, une telle capacité a une petite marque au premier passage de la boucle, et la note s'affiche quand vous la pointez ; **Affichage → Notes sur les capacités** désactive cela.
+- Les notes restent avec la rotation dans ce navigateur, dans un fichier exporté et dans la copie publiée. **Un lien ne les contient pas** : il ne porte que les capacités et les réglages.
 
 ## Rotations publiées
 
@@ -112,7 +123,16 @@ Un compte peut avoir jusqu'à 50 rotations publiées.
 
 À côté figurent la puissance par seconde, le GCD, et la durée de l'ouverture et de la boucle. **Les chiffres sont ceux de la rotation telle que son propriétaire l'a réglée**, avec ses statistiques, son médicament et ses buffs de groupe ; une étiquette indique quand les buffs de groupe sont comptés. Deux rotations aux réglages différents ne se comparent donc pas directement, et la liste n'est jamais triée selon ces chiffres.
 
-**Une rotation publiée** s'ouvre dans le planificateur de rotation, avec une barre qui indique à qui elle est.
+**Une rotation publiée** s'ouvre sur une page à elle, à regarder : rien ne peut y être modifié. Son lien est celui que donne **Copier le lien**, sur cette page et dans **Partager → Publier…**.
+
+- **En haut** figurent son titre, son propriétaire et sa description, le DPS estimé, la puissance par seconde et le GCD, ainsi que la durée de l'ouverture et de la boucle avec la puissance par seconde de chacune. Ils sont calculés à partir de la rotation avec les réglages de son propriétaire.
+- **Ouverture** dessine l'ordre des capacités comme l'image de l'ouverture, jusqu'à 24 techniques d'arme et sorts : à gauche ce qui est utilisé avant le pull, au-dessus de la ligne les capacités placées après chaque GCD, et la durée des statuts propres au job qui augmentent ses dégâts ou sa vitesse. **Ensuite** montre le reste d'une ouverture plus longue, et **Boucle** un passage de la boucle, en rangées d'icônes. Pointez une icône pour voir son nom.
+- **Notes sur les capacités** se trouve sous l'ouverture quand son propriétaire en a écrit : chacune a un numéro, qui figure aussi sur l'icône de sa capacité.
+- **Notes** est ce que son propriétaire a écrit sur la rotation. Les liens web qu'il contient s'ouvrent dans un nouvel onglet.
+- **D'où viennent les dégâts** liste les capacités selon leur part de l'estimation sur tout le combat, avec le nombre de fois où chacune est utilisée. Les dégâts sur la durée comptent pour la capacité qui les a appliqués ou renouvelés, comme Mâchoires de fer d'un Barde, et les coups d'un familier pour celle qui l'a appelé.
+- **Créée avec** liste ce que son propriétaire a réglé : la durée du combat, les statistiques, le médicament, le bonus de groupe et les buffs de groupe.
+
+**Ouvrir dans le planificateur** ouvre la rotation dans le planificateur de rotation, avec une barre qui indique à qui elle est. Vous l'y voyez dans le temps, avec ses statuts et ses jauges, et vous pouvez la modifier. Un lien vers une rotation publiée qui date d'avant sa propre page ouvre aussi le planificateur.
 
 - Cliquez sur **J'aime**, ou sur **Ajouter un marque-page** pour la retrouver. Une rotation de vos marque-pages indique si elle a été mise à jour depuis que vous l'avez ouverte. Les deux demandent un compte.
 - Elle devient une rotation à vous dès votre première modification, ou quand vous cliquez sur **La garder dans mes rotations**. La copie publiée ne change pas.

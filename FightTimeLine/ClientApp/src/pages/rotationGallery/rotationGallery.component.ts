@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, Inject, OnDestroy, OnInit } from "@angular/core";
+import { AfterViewChecked, ChangeDetectionStrategy, Component, ElementRef, Inject, OnDestroy, OnInit, ViewChild } from "@angular/core";
 import { Location } from "@angular/common";
 import { FormsModule } from "@angular/forms";
 import { RouterLink } from "@angular/router";
@@ -34,6 +34,8 @@ import {
 } from "../../core/RotationGallery";
 import { confirmUnpublishRotation } from "../../dialogs/publishRotationDialog/publishRotation.model";
 import { CustomScrollDirective } from "../../helpers/customScroll.directive";
+import { FadeEdgesDirective } from "../../helpers/fadeEdges.directive";
+import { isPhone, onPhoneChange } from "../../helpers/phone";
 import { IAuthenticationService } from "../../services/authentication/authentication.service-interface";
 import { authenticationServiceToken } from "../../services/authentication/authentication.service-provider";
 import { DialogService } from "../../services/DialogService";
@@ -51,6 +53,9 @@ const SEARCH_DELAY_MS = 400;
 /** Where this browser keeps whether the rotations are shown as rows or as cards. */
 export const VIEW_KEY = "rotationGalleryView";
 
+/** How much of the row of jobs stays in sight beside the one picked, on a phone: its neighbour, and the faded edge. */
+const JOB_MARGIN = 48;
+
 /** The picture behind the top of the page. */
 const STAGE_PICTURE = "/assets/images/home/rotation-planner.webp";
 
@@ -62,9 +67,9 @@ export type RotationGalleryState = "loading" | "loaded" | "failed" | "signIn";
 /**
  * The page of published rotations: all of them, the user's bookmarks and the user's own, by job
  * and text, as rows or as cards. At its top, the stage, the most liked one is drawn large over
- * the jobs to pick from; it folds once a job is picked. The filters are in the page's address, so
- * a filtered list can be linked and the browser's Back goes through them. The planner is not
- * loaded here: a rotation is shown by the preview it was published with.
+ * the jobs to pick from; it folds once a job is picked, and on a phone it always is. The filters
+ * are in the page's address, so a filtered list can be linked and the browser's Back goes through
+ * them. The planner is not loaded here: a rotation is shown by the preview it was published with.
  */
 @Component({
   selector: "rotation-gallery",
@@ -74,10 +79,10 @@ export type RotationGalleryState = "loading" | "loaded" | "failed" | "signIn";
   imports: [
     ToolbarComponent, CustomScrollDirective, FormsModule, RouterLink, TranslatePipe, PublishedRotationComponent, RotationMarkComponent,
     RotationRailComponent, NzButtonComponent, ɵNzTransitionPatchDirective, NzWaveDirective, NzIconDirective, NzInputDirective,
-    NzSpinComponent, NzTooltipDirective,
+    NzSpinComponent, NzTooltipDirective, FadeEdgesDirective,
   ],
 })
-export class RotationGalleryComponent implements OnInit, OnDestroy {
+export class RotationGalleryComponent implements OnInit, AfterViewChecked, OnDestroy {
   readonly lists: readonly { id: RotationGalleryList; labelKey: string }[] = [
     { id: "all", labelKey: marker("rotationGallery.list.all") },
     { id: "bookmarked", labelKey: marker("gallery.list.bookmarked") },
@@ -115,6 +120,12 @@ export class RotationGalleryComponent implements OnInit, OnDestroy {
   featuredPreview: RotationPreview | null = null;
   /** It is on its way: the stage keeps its room. */
   featuredWaiting = false;
+  /** The window is as narrow as a phone's: the top is its title and one row of jobs. */
+  phone = isPhone();
+
+  @ViewChild("jobsRow") private jobsRow?: ElementRef<HTMLElement>;
+  /** The job the row of a phone was last scrolled to; "" for its start. */
+  private scrolledTo = "";
 
   /** The page of the list shown last. */
   private page = 0;
@@ -144,6 +155,13 @@ export class RotationGalleryComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.nameJobs();
+    this.subs.add(onPhoneChange((phone) => {
+      this.phone = phone;
+      // the top of a wide window has the most liked rotation, which a phone did not ask for; the list on its way may be the one that has it
+      if (this.state !== "loading" || formatRotationQuery(this.query) !== TOP_QUERY) {
+        this.loadFeatured();
+      }
+    }));
     this.subs.add(this.language.changed.subscribe(() => this.nameJobs()));
     // Back and Forward: the filters of that address. Another page's address is not this page's
     this.subs.add(this.location.subscribe(() => {
@@ -157,6 +175,10 @@ export class RotationGalleryComponent implements OnInit, OnDestroy {
     this.loadJobs();
   }
 
+  ngAfterViewChecked(): void {
+    this.showPickedJob();
+  }
+
   ngOnDestroy(): void {
     this.asked++;
     this.featuredAsked++;
@@ -166,14 +188,36 @@ export class RotationGalleryComponent implements OnInit, OnDestroy {
 
   // ---------------------------------------------------------------- the stage
 
-  /** With a job picked the stage is its title and the jobs. */
+  /** With a job picked, and on a phone, the stage is its title and the jobs. */
   get folded(): boolean {
-    return !!this.query.job;
+    return this.phone || !!this.query.job;
   }
 
   /** There is nothing to pick a job for. */
   get nothingPublished(): boolean {
-    return !this.folded && this.featured === null && this.counts?.size === 0;
+    return !this.query.job && this.counts?.size === 0 && (this.phone || this.featured === null);
+  }
+
+  /** The row of jobs on a phone is longer than the window: the job picked, here or in the address, is brought into sight. */
+  private showPickedJob(): void {
+    const row = this.jobsRow?.nativeElement;
+    const job = this.phone ? this.query.job : "";
+    if (!row || job === this.scrolledTo) {
+      return;
+    }
+    this.scrolledTo = job;
+    const picked = row.querySelector<HTMLElement>(".job.on");
+    if (picked) {
+      const room = row.getBoundingClientRect();
+      const box = picked.getBoundingClientRect();
+      const before = room.left + JOB_MARGIN - box.left;
+      const after = box.right - (room.right - JOB_MARGIN);
+      if (before > 0) {
+        row.scrollLeft -= before;
+      } else if (after > 0) {
+        row.scrollLeft += after;
+      }
+    }
   }
 
   selectJob(job: string): void {

@@ -10,6 +10,7 @@ import { NzIconDirective } from "ng-zorro-antd/icon";
 import { NzInputDirective } from "ng-zorro-antd/input";
 import { firstValueFrom, Subscription } from "rxjs";
 import { PublishedRotationComponent } from "../../components/publishedRotation/publishedRotation.component";
+import { hasNotes } from "../../core/Rotation/edit";
 import {
   changedSincePublished,
   PublishedRotation,
@@ -76,6 +77,8 @@ export class PublishRotationDialogComponent implements OnDestroy {
   linkCopied: boolean | null = null;
   /** The rotation as the page would list it, under the title and with the description typed. */
   look: PublishedRotation;
+  /** The rotation has notes, or an ability of it has one: everyone reads them. */
+  readonly hasNotes: boolean;
 
   /** The numbers and the rail as Publish sends them: what is typed changes neither. */
   private readonly shown: PublishRotationRequest;
@@ -97,6 +100,7 @@ export class PublishRotationDialogComponent implements OnDestroy {
     this.form = { title: defaultTitle(data.job, data.doc).trim().slice(0, ROTATION_GALLERY_LIMITS.title), description: "" };
     this.shown = publishRotationRequest(this.form, data.job, data.result, data.doc, null);
     this.look = this.asListed();
+    this.hasNotes = hasNotes(data.doc);
     // the published rotations are each account's
     this.sub = auth.authenticatedChanged.subscribe(() => this.load());
     this.load();
