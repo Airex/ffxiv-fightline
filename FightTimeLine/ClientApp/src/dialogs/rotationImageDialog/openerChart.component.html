@@ -63,6 +63,10 @@
       <span class="oc-badge" [style.left.px]="s.x + s.size / 2" [style.top.px]="s.y" [style.background]="colors.accent"
         [style.color]="colors.background" [style.outline-color]="colors.background">{{ s.mark }}</span>
     }
+    @if (tappable) {
+      <button type="button" class="oc-tap" [attr.aria-label]="name(s.name)" [style.left.px]="s.x - s.size / 2" [style.top.px]="s.y"
+        [style.width.px]="s.size" [style.height.px]="s.size" [style.outline-color]="colors.accent" (click)="stepTapped.emit(s)"></button>
+    }
   }
 
   @for (bar of chart.bars; track $index) {

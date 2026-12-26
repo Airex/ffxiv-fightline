@@ -17,7 +17,7 @@ describe("the drawn opener chart", () => {
       fixture.componentRef.setInput("header", header);
     }
     fixture.detectChanges();
-    return { element: fixture.nativeElement as HTMLElement, chart };
+    return { element: fixture.nativeElement as HTMLElement, chart, fixture };
   };
 
   it("has its title, as the image does", async () => {
@@ -39,5 +39,21 @@ describe("the drawn opener chart", () => {
     expect(badges.map((b) => b.textContent)).toEqual(["1", "2"]);
     const step = chart.steps.find((s) => s.index === 4);
     expect([badges[1].style.left, badges[1].style.top]).toEqual([`${step.x + step.size / 2}px`, `${step.y}px`]);
+  });
+
+  it("has nothing to tap as an image; asked for it, a button over each icon that tells which one was tapped", async () => {
+    const { element, chart, fixture } = await draw(false);
+    expect(element.querySelector("button")).toBeNull();
+    const tapped = jest.fn();
+    fixture.componentInstance.stepTapped.subscribe(tapped);
+    fixture.componentRef.setInput("tappable", true);
+    fixture.detectChanges();
+    const buttons = [...element.querySelectorAll<HTMLElement>("button.oc-tap")];
+    expect(buttons.map((b) => b.getAttribute("aria-label"))).toEqual(chart.steps.map((s) => s.name.en));
+    const { x, y, size } = chart.steps[2];
+    const { left, top, width, height } = buttons[2].style;
+    expect([left, top, width, height]).toEqual([x - size / 2, y, size, size].map((v) => v + "px"));
+    buttons[2].click();
+    expect(tapped.mock.calls).toEqual([[chart.steps[2]]]);
   });
 });

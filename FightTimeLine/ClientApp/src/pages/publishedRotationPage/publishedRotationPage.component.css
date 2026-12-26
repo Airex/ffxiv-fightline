@@ -494,6 +494,137 @@
   width: 26px;
 }
 
+/* ---- The opener on a phone: rows of icons, or the chart on one line ---- */
+
+/* as the switches of the page that lists the rotations, in the colours of this card */
+.seg {
+  align-self: center;
+  background: #1c1c20;
+  border: 1px solid #2c2c31;
+  border-radius: 8px;
+  display: flex;
+  margin-left: auto;
+  padding: 2px;
+}
+
+.seg-item {
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  color: var(--ink-soft);
+  cursor: pointer;
+  font: inherit;
+  padding: 3px 12px;
+}
+
+.seg-item.on {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.opener-rows {
+  padding: 0 12px;
+}
+
+/* the seconds stand in line, whatever the size of the icon under them */
+.before {
+  align-items: center;
+  display: inline-flex;
+  flex-direction: column;
+  gap: 3px;
+  justify-content: space-between;
+}
+
+.before .time {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  line-height: 14px;
+}
+
+.pull {
+  border-left: 2px solid var(--accent);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 14px;
+  padding-left: 5px;
+}
+
+.statuses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+}
+
+.status {
+  align-items: center;
+  border: 1px solid #2c2c31;
+  border-radius: 6px;
+  color: var(--ink-soft);
+  display: inline-flex;
+  font-size: 12px;
+  gap: 5px;
+  line-height: 16px;
+  padding: 2px 7px 2px 4px;
+}
+
+.status img {
+  border-radius: 3px;
+  height: 16px;
+  width: 16px;
+}
+
+.status b {
+  color: #d4d4da;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.tap {
+  -webkit-tap-highlight-color: transparent;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+  display: block;
+  line-height: 0;
+  padding: 0;
+}
+
+/* the name of what was tapped, under its icons */
+.tapped {
+  align-items: flex-start;
+  color: var(--ink-soft);
+  display: flex;
+  font-size: 13px;
+  gap: 7px;
+  line-height: 20px;
+  margin: 8px 0 0;
+  min-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+.order > .tapped {
+  padding: 0 12px 12px;
+}
+
+.tapped img {
+  border-radius: 4px;
+  flex: none;
+  height: 20px;
+  width: 20px;
+}
+
+.tapped b {
+  color: #f2f2f2;
+  font-weight: 600;
+  margin-right: 3px;
+}
+
 /* the number of the note on an ability: at its icon and before its text */
 .badge {
   background: var(--accent);
@@ -512,6 +643,7 @@
 }
 
 .step .badge {
+  pointer-events: none;
   position: absolute;
   right: -7px;
   top: -7px;
@@ -710,7 +842,9 @@
 .brand:focus-visible,
 .link:focus-visible,
 .to-list:focus-visible,
-.more-shares:focus-visible {
+.more-shares:focus-visible,
+.seg-item:focus-visible,
+.tap:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }

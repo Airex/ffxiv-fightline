@@ -4,7 +4,8 @@ import { simulate } from "../../core/Rotation/simulate";
 import { DRK, exampleOf, rotationOf } from "../../core/Rotation/testing";
 import { RotationSettingsComponent } from "../rotation/settings/settings.component";
 import {
-  chartGcds, chartScale, damageShares, IconGroup, iconGroups, madeWith, MadeWithTexts, rotationOrder, statRows,
+  chartGcds, chartScale, damageShares, IconGroup, iconGroups, madeWith, MadeWithTexts, needsTight, orderChart, rotationOrder, statRows,
+  statusChips,
 } from "./publishedRotationPage.model";
 
 const COMBO = [DRK.hardSlash, DRK.syphon, DRK.souleater];
@@ -56,6 +57,26 @@ describe("what the page of a published rotation shows", () => {
     it("is as it is made when its room was not measured", () => {
       expect(chartScale(0, 1000)).toBe(1);
       expect(chartScale(500, 0)).toBe(1);
+    });
+
+    it("is not enough for one that is too wide even at the smallest: that one is made tighter", () => {
+      expect([needsTight(1000, 900), needsTight(1000, 1300), needsTight(750, 1000)]).toEqual([false, false, false]);
+      expect(needsTight(749, 1000)).toBe(true);
+      expect(needsTight(0, 1000)).toBe(false);
+    });
+
+    it("is less for a tight one, and least for a phone's, with every ability of the usual one", () => {
+      const doc = exampleOf(sam);
+      const { result } = played(sam, doc);
+      const [full, tight, phone] = (["full", "tight", "phone"] as const).map((fit) => orderChart(sam, result, doc, fit));
+      expect(full).toEqual(rotationOrder(sam, result, doc).chart);
+      expect(tight.width).toBeLessThan(full.width);
+      expect(phone.width).toBeLessThan(tight.width);
+      for (const chart of [tight, phone]) {
+        expect(chart.steps.map((s) => s.index)).toEqual(full.steps.map((s) => s.index));
+      }
+      expect(new Set(phone.steps.map((s) => s.size))).toEqual(new Set([24, 34]));
+      expect(orderChart(drk, simulate(drk, rotationOf(drk, [])), rotationOf(drk, []), "phone")).toBeNull();
     });
   });
 
@@ -126,6 +147,38 @@ describe("what the page of a published rotation shows", () => {
       const marks = (groups: IconGroup[]) => groups.flatMap((g) => [g.gcd, ...g.weaves]).filter((s) => s?.mark).map((s) => [s.mark, s.action.id]);
       expect(marks(order.after)).toEqual([[3, DRK.syphon]]);
       expect(marks(order.loop)).toEqual([[4, DRK.edge]]);
+    });
+
+    it("has the whole opener in rows too, each step that is used once, those before the pull with their seconds", () => {
+      // longer than the chart, with one that cannot be used
+      const steps = [DRK.edge, DRK.bloodspiller, ...combos(9), DRK.carve, ...COMBO];
+      const doc: RotationDoc = {
+        ...rotationOf(drk, steps, 30), prepull: [{ a: DRK.unmend, at: -0.7 }, { a: DRK.tbn, at: -3, n: "early" }],
+      };
+      doc.steps[28].n = "after the chart";
+      const { result, order } = orderOf(doc);
+      expect(result.placed.find((p) => p.action.id === DRK.bloodspiller).ok).toBe(false);
+      expect(order.rows.before.map((s) => [s.action.id, s.time, s.mark])).toEqual([[DRK.tbn, "-3", 1], [DRK.unmend, "-0.7", undefined]]);
+      expect(idsOf(order.rows.groups)).toEqual([[0, DRK.edge], ...combos(9).slice(0, -1).map((id) => [id]), [DRK.souleater, DRK.carve]]);
+      expect(order.after.length).toBeGreaterThan(0);
+      expect(order.rows.groups.flatMap((g) => [g.gcd, ...g.weaves]).filter((s) => s?.mark).map((s) => [s.mark, s.action.id])).toEqual([[2, DRK.souleater]]);
+    });
+
+    it("tells each status of the chart's lines once, with its icon there and its seconds", async () => {
+      const drg = await loadRotationJob("DRG");
+      const doc = exampleOf(drg);
+      const { result } = played(drg, doc);
+      const { chart, statuses } = rotationOrder(drg, result, doc);
+      expect(statuses.map((s) => [s.name.en, s.seconds])).toEqual([["Lance Charge", 20], ["Life of the Dragon", 20]]);
+      expect(statuses[0].icon).toBe(chart.bars[0].icon);
+      expect(statusChips(null)).toEqual([]);
+
+      // a status with several lines, and one whose ability is not drawn
+      const [a, b] = chart.bars;
+      const { icon, ...bare } = b;
+      expect(icon).toBeDefined();
+      expect(statusChips({ ...chart, bars: [a, bare, { ...a, seconds: 7 }] }).map((s) => [s.id, s.icon, s.seconds]))
+        .toEqual([[a.statusId, a.icon, 20], [b.statusId, undefined, 20]]);
     });
 
     it("counts what it leaves out in the opener and the loop, once and not in every pass", () => {

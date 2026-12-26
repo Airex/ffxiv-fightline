@@ -167,6 +167,21 @@
   transform: translate(-60%, -40%);
 }
 
+/* over the icon and the number of its note: nothing of its own to see */
+.oc-tap {
+  -webkit-tap-highlight-color: transparent;
+  background: none;
+  border: 0;
+  border-radius: 7px;
+  cursor: pointer;
+  padding: 0;
+}
+
+.oc-tap:focus-visible {
+  outline: 2px solid;
+  outline-offset: 1px;
+}
+
 /* ---- the statuses' lines */
 
 .oc-bar-label {

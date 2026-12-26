@@ -3,7 +3,7 @@ import type { Translation } from "../../core/Models";
 import { POTION, RotationAction, RotationDoc, RotationJob, RotationStats } from "../../core/Rotation/model";
 import { AbilityNote, abilityNotes } from "../../core/Rotation/notes";
 import { DamageEvent, PlacedStep, SimResult } from "../../core/Rotation/simulate";
-import { imageBuffs, OpenerChart, openerChart, usable } from "../rotation/image/openerChart";
+import { imageBuffs, OpenerChart, openerChart, OpenerChartOptions, timeText, usable } from "../rotation/image/openerChart";
 import { clock } from "../rotation/rotation.view";
 
 /*
@@ -25,6 +25,15 @@ export function chartGcds(result: SimResult): number {
   return Math.min(MAX_CHART_GCDS, gcds);
 }
 
+/** The sizes of the icons of the chart on a phone. */
+const PHONE_ICONS = { gcdSize: 34, weaveSize: 24 };
+
+/** A chart that is too wide for its room even at the smallest it is drawn: a tighter one takes its place. */
+export function needsTight(room: number, width: number): boolean {
+  // no room is one that was not measured
+  return room > 0 && width * MIN_CHART_SCALE > room;
+}
+
 /** How large a chart is drawn in the room it has: never larger than it is made, and never too small to read. */
 export function chartScale(room: number, width: number): number {
   // no room is one that was not measured
@@ -44,6 +53,12 @@ export interface IconGroup {
   weaves: IconStep[];
 }
 
+/** A step as an icon, with the number of the note on it. */
+function iconStep(placed: PlacedStep, marks?: ReadonlyMap<PlacedStep, number>): IconStep {
+  const mark = marks?.get(placed);
+  return { action: placed.action, ...(mark ? { mark } : {}) };
+}
+
 /**
  * The steps that are used, in the order of their time, a GCD and what is woven after it together.
  * `marks`: the numbers of the notes on them.
@@ -51,8 +66,7 @@ export interface IconGroup {
 export function iconGroups(steps: readonly PlacedStep[], marks?: ReadonlyMap<PlacedStep, number>): IconGroup[] {
   const groups: IconGroup[] = [];
   for (const placed of steps.filter(usable).sort((a, b) => a.at - b.at)) {
-    const mark = marks?.get(placed);
-    const step: IconStep = { action: placed.action, ...(mark ? { mark } : {}) };
+    const step = iconStep(placed, marks);
     if (placed.action.gcd) {
       groups.push({ gcd: step, weaves: [] });
     } else if (groups.length) {
@@ -64,12 +78,46 @@ export function iconGroups(steps: readonly PlacedStep[], marks?: ReadonlyMap<Pla
   return groups;
 }
 
+/** What is used before the pull, with its seconds before it as the chart writes them. */
+export interface BeforeStep extends IconStep {
+  time: string;
+}
+
+/** The opener as rows of icons: what is used before the pull, then all of its GCDs. */
+export interface OpenerRows {
+  before: BeforeStep[];
+  groups: IconGroup[];
+}
+
+/** A status the chart draws a line for, told once: its icon there, and how long it lasts. */
+export interface StatusChip {
+  id: string;
+  name: Translation;
+  icon?: string;
+  seconds: number;
+}
+
+/** The statuses of the chart's lines, in the order they start, each as at its first use. */
+export function statusChips(chart: OpenerChart | null): StatusChip[] {
+  const chips = new Map<string, StatusChip>();
+  for (const { statusId: id, name, icon, seconds } of chart?.bars || []) {
+    if (!chips.has(id)) {
+      chips.set(id, { id, name, seconds, ...(icon ? { icon } : {}) });
+    }
+  }
+  return [...chips.values()];
+}
+
 /** The order of a rotation, as the page shows it. */
 export interface RotationOrder {
   /** The opener as the opener image draws it; null when it has nothing to draw. */
   chart: OpenerChart | null;
   /** What the opener has after the chart's last ability. */
   after: IconGroup[];
+  /** The whole opener as rows of icons, in place of the chart and what is after it. */
+  rows: OpenerRows;
+  /** What the lines of the chart tell, for the rows. */
+  statuses: StatusChip[];
   /** One pass of the loop; empty without a loop. */
   loop: IconGroup[];
   /** Abilities that cannot be used where they are placed: left out of all three. */
@@ -78,25 +126,51 @@ export interface RotationOrder {
   notes: AbilityNote[];
 }
 
-/** The opener as a chart and what follows it as rows of icons: every step of the first pass once. */
-export function rotationOrder(job: RotationJob, result: SimResult, doc: RotationDoc): RotationOrder {
+/**
+ * The chart of the opener: as the opener image draws it; tighter, for a card it does not fit into;
+ * or tighter still, without names and with smaller icons, for a phone.
+ */
+export type ChartFit = "full" | "tight" | "phone";
+
+const FIT_OPTIONS: Record<ChartFit, Pick<OpenerChartOptions, "names" | "tight" | "gcdSize" | "weaveSize">> = {
+  full: { names: true },
+  tight: { names: true, tight: true },
+  phone: { names: false, tight: true, ...PHONE_ICONS },
+};
+
+/** The opener as a chart; null when it has nothing to draw. */
+export function orderChart(job: RotationJob, result: SimResult, doc: RotationDoc, fit: ChartFit): OpenerChart | null {
   const gcds = chartGcds(result);
-  const before = result.placed.some((p) => p.part === "prepull" && usable(p));
+  if (!gcds && !result.placed.some((p) => p.part === "prepull" && usable(p))) {
+    return null;
+  }
+  return openerChart(job, result, doc, {
+    gcds,
+    buffs: new Set(imageBuffs(job).filter((b) => b.on).map((b) => b.status.id)),
+    header: false,
+    marks: new Map(abilityNotes(result, doc).map((note) => [note.index, note.number])),
+    ...FIT_OPTIONS[fit],
+  });
+}
+
+/** The opener as a chart and what follows it as rows of icons, and all of it as rows: every step of the first pass once in each. */
+export function rotationOrder(job: RotationJob, result: SimResult, doc: RotationDoc): RotationOrder {
   const notes = abilityNotes(result, doc);
   const marks = new Map(notes.map((note) => [result.placed[note.index], note.number]));
-  const chart = gcds || before
-    ? openerChart(job, result, doc, {
-        gcds,
-        names: true,
-        buffs: new Set(imageBuffs(job).filter((b) => b.on).map((b) => b.status.id)),
-        header: false,
-        marks: new Map(notes.map((note) => [note.index, note.number])),
-      })
-    : null;
+  const chart = orderChart(job, result, doc, "full");
   const drawn = new Set(chart?.steps.map((s) => s.index));
+  const opener = result.placed.filter((p) => p.part === "opener" && p.pass === 0);
   return {
     chart,
     after: iconGroups(result.placed.filter((p, i) => p.part === "opener" && p.pass === 0 && !drawn.has(i)), marks),
+    rows: {
+      before: result.placed
+        .filter((p) => p.part === "prepull" && usable(p))
+        .sort((a, b) => a.at - b.at)
+        .map((p) => ({ ...iconStep(p, marks), time: timeText(p.at) })),
+      groups: iconGroups(opener, marks),
+    },
+    statuses: statusChips(chart),
     loop: result.loop ? iconGroups(result.placed.filter((p) => p.part === "loop" && p.pass === 0), marks) : [],
     left: result.placed.filter((p) => p.pass === 0 && !p.skipped && !usable(p)).length,
     notes,

@@ -134,16 +134,41 @@
             @if (o.left) {
               <p class="hint left">{{ "rotation.image.left" | translate: { count: o.left } }}</p>
             }
+            @if (phone && o.chart) {
+              <div class="seg opener-as" role="radiogroup" [attr.aria-label]="'publishedRotation.openerAs._' | translate" (keydown)="stepRadio($event)">
+                @for (v of openerViews; track v.id) {
+                  <button type="button" class="seg-item" role="radio" [class.on]="openerView === v.id" [attr.aria-checked]="openerView === v.id"
+                    [attr.tabindex]="openerView === v.id ? 0 : -1" [attr.data-view]="v.id" (click)="selectOpenerView(v.id)">{{ v.labelKey | translate }}</button>
+                }
+              </div>
+            }
           </header>
 
-          @if (o.chart; as chart) {
+          @if (phone && o.chart && openerView === "rows") {
+            <div class="opener-rows">
+              <ng-container *ngTemplateOutlet="iconRow; context: { $implicit: o.rows.groups, part: 'opener', before: o.rows.before }"></ng-container>
+              @if (o.statuses.length) {
+                <ul class="statuses">
+                  @for (s of o.statuses; track s.id) {
+                    <li class="status">
+                      @if (s.icon) {
+                        <img width="16" height="16" alt="" [src]="s.icon" />
+                      }
+                      <span>{{ name(s.name) }} <b>{{ s.seconds }} s</b></span>
+                    </li>
+                  }
+                </ul>
+              }
+            </div>
+          } @else if (chart) {
             <div class="chart">
               <div #room></div>
               <!-- a chart wider than its card fades where it goes on, and is dragged or scrolled along -->
               <div class="chart-scroll" customScroll [class.wide]="moreLeft || moreRight" (scroll)="scrolled = $any($event.target).scrollLeft"
                 (pointerdown)="panChart($event)" (dragstart)="$event.preventDefault()">
                 <div class="chart-fit" [style.width.px]="chart.width * scale" [style.height.px]="chart.height * scale">
-                  <opener-chart [chart]="chart" [header]="false" [dark]="true" [lang]="lang" [pullLabel]="'rotation.track.pull' | translate"
+                  <opener-chart [chart]="chart" [header]="false" [names]="!phone" [dark]="true" [lang]="lang"
+                    [pullLabel]="'rotation.track.pull' | translate" [tappable]="phone" (stepTapped)="tapChart($event)"
                     [style.transform]="'scale(' + scale + ')'"></opener-chart>
                 </div>
               </div>
@@ -151,11 +176,17 @@
               <span class="fade right" [class.on]="moreRight" aria-hidden="true"></span>
             </div>
           }
+          @if (phone && o.chart) {
+            <ng-container *ngTemplateOutlet="tappedLine; context: { $implicit: tapped.opener }"></ng-container>
+          }
 
-          @if (o.after.length) {
+          @if (o.after.length && !(phone && openerView === "rows")) {
             <div class="part after">
               <h3>{{ "publishedRotation.afterThat" | translate }}</h3>
-              <ng-container *ngTemplateOutlet="iconRow; context: { $implicit: o.after }"></ng-container>
+              <ng-container *ngTemplateOutlet="iconRow; context: { $implicit: o.after, part: 'after' }"></ng-container>
+              @if (phone) {
+                <ng-container *ngTemplateOutlet="tappedLine; context: { $implicit: tapped.after }"></ng-container>
+              }
             </div>
           }
 
@@ -165,7 +196,10 @@
                 {{ "rotation.track.loop" | translate }}
                 <span class="hint">{{ "publishedRotation.loopHint" | translate: { seconds: loop.seconds, count: loop.passes } }}</span>
               </h3>
-              <ng-container *ngTemplateOutlet="iconRow; context: { $implicit: o.loop }"></ng-container>
+              <ng-container *ngTemplateOutlet="iconRow; context: { $implicit: o.loop, part: 'loop' }"></ng-container>
+              @if (phone) {
+                <ng-container *ngTemplateOutlet="tappedLine; context: { $implicit: tapped.loop }"></ng-container>
+              }
             </div>
           }
 
@@ -273,30 +307,61 @@
   }
 </div>
 
-<!-- the abilities in the order they are used: a GCD, and what is woven after it raised beside it -->
-<ng-template #iconRow let-groups>
+<!-- the abilities in the order they are used: a GCD, and what is woven after it raised beside it.
+     With `before`, what is used before the pull first, with its seconds, and the mark of the pull -->
+<ng-template #iconRow let-groups let-part="part" let-before="before">
   <ul class="flow">
+    @if (before) {
+      @for (b of before; track $index) {
+        <li class="before">
+          <span class="time">{{ b.time }}</span>
+          <ng-container *ngTemplateOutlet="icon; context: { $implicit: b, part, gcd: b.action.gcd }"></ng-container>
+        </li>
+      }
+      <li class="pull">{{ "rotation.track.pull" | translate }}</li>
+    }
     @for (group of groups; track $index) {
       <li class="group">
         @if (group.gcd; as gcd) {
-          <span class="step">
-            <img class="gcd" width="38" height="38" loading="lazy" role="img" [src]="gcd.action.icon" [title]="name(gcd.action.name)"
-              [attr.aria-label]="name(gcd.action.name)" />
-            @if (gcd.mark) {
-              <span class="badge">{{ gcd.mark }}</span>
-            }
-          </span>
+          <ng-container *ngTemplateOutlet="icon; context: { $implicit: gcd, part, gcd: true }"></ng-container>
         }
         @for (weave of group.weaves; track $index) {
-          <span class="step raised">
-            <img class="weave" width="26" height="26" loading="lazy" role="img" [src]="weave.action.icon" [title]="name(weave.action.name)"
-              [attr.aria-label]="name(weave.action.name)" />
-            @if (weave.mark) {
-              <span class="badge">{{ weave.mark }}</span>
-            }
-          </span>
+          <ng-container *ngTemplateOutlet="icon; context: { $implicit: weave, part, gcd: false }"></ng-container>
         }
       </li>
     }
   </ul>
+</ng-template>
+
+<!-- an ability of a row: on a phone a button, whose name is told under the row -->
+<ng-template #icon let-step let-part="part" let-gcd="gcd">
+  <span class="step" [class.raised]="!gcd">
+    @if (phone) {
+      <button type="button" class="tap" [attr.aria-label]="name(step.action.name)" (click)="tapIcon(part, step)">
+        <img [class]="gcd ? 'gcd' : 'weave'" [attr.width]="gcd ? 38 : 26" [attr.height]="gcd ? 38 : 26" loading="lazy" alt="" [src]="step.action.icon" />
+      </button>
+    } @else {
+      <img [class]="gcd ? 'gcd' : 'weave'" [attr.width]="gcd ? 38 : 26" [attr.height]="gcd ? 38 : 26" loading="lazy" role="img" [src]="step.action.icon"
+        [title]="name(step.action.name)" [attr.aria-label]="name(step.action.name)" />
+    }
+    @if (step.mark) {
+      <span class="badge">{{ step.mark }}</span>
+    }
+  </span>
+</ng-template>
+
+<!-- the ability tapped last in the part above it -->
+<ng-template #tappedLine let-ability>
+  <p class="tapped" aria-live="polite">
+    @if (ability) {
+      <img width="20" height="20" alt="" [src]="ability.icon" />
+      <span><b>{{ name(ability.name) }}</b>&ngsp;
+        @if (noteText(ability.mark); as note) {
+          <span class="ability-note">{{ note }}</span>
+        }
+      </span>
+    } @else {
+      {{ "publishedRotation.tapHint" | translate }}
+    }
+  </p>
 </ng-template>

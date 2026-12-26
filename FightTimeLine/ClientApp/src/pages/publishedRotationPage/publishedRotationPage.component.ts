@@ -37,17 +37,37 @@ import { FeedbackService } from "../../services/FeedbackService";
 import { IGameService } from "../../services/game.service-interface";
 import { gameServiceToken } from "../../services/game.service-provider";
 import { LanguageService } from "../../services/LanguageService";
+import { LocalStorageService } from "../../services/LocalStorageService";
 import { IRotationGalleryService } from "../../services/rotationGallery/rotationGallery.service-interface";
 import { rotationGalleryServiceToken } from "../../services/rotationGallery/rotationGallery.service-provider";
 import { ScreenNotificationsService } from "../../services/ScreenNotificationsService";
 import { jobTile } from "../fightline/addJob/addJob.model";
 import { copyText } from "../fightline/planAccess";
-import { chartScale, DamageShare, damageShares, madeWith, MadeWithRow, RotationOrder, rotationOrder } from "./publishedRotationPage.model";
+import type { ChartStep, OpenerChart } from "../rotation/image/openerChart";
+import {
+  ChartFit, chartScale, DamageShare, damageShares, IconStep, madeWith, MadeWithRow, needsTight, orderChart, RotationOrder, rotationOrder,
+} from "./publishedRotationPage.model";
 
 /** The picture behind the top of the page, as on the page that lists the rotations. */
 const STAGE_PICTURE = "/assets/images/home/rotation-planner.webp";
 /** The rows of the damage shown at first. */
 export const FIRST_SHARES = 10;
+/** Where the browser keeps how the opener is shown on a phone. */
+export const OPENER_VIEW_KEY = "publishedRotationOpener";
+
+/** How the opener is shown on a phone: as rows of icons, or on one line as the chart draws it. */
+export type OpenerView = "rows" | "line";
+
+/** A part of the order whose abilities tell their names under it when tapped. */
+export type OrderPart = "opener" | "after" | "loop";
+
+/** The ability tapped last in a part. */
+interface Tapped {
+  icon: string;
+  name: Translation;
+  /** The number of the note on it. */
+  mark?: number;
+}
 
 /**
  * What there is to show: the rotation, or why there is none. It is gone, it did not load, or this
@@ -125,6 +145,16 @@ export class PublishedRotationPageComponent implements OnInit, OnDestroy {
   wholeDescription = false;
   /** On a phone: the description has more lines than are shown at first. So it is taken where the browser cannot measure. */
   descriptionCut = true;
+  /** On a phone: how the opener is shown, as picked last in this browser. */
+  openerView: OpenerView;
+  readonly openerViews: { id: OpenerView; labelKey: string }[] = [
+    { id: "rows", labelKey: marker("publishedRotation.openerAs.rows") },
+    { id: "line", labelKey: marker("publishedRotation.openerAs.line") },
+  ];
+  /** On a phone, where an icon cannot be pointed at: what was tapped last. */
+  tapped: Partial<Record<OrderPart, Tapped>> = {};
+  /** The chart of the opener as it is drawn: tighter than the opener image where that does not fit. */
+  chart: OpenerChart | null = null;
   /** How large the chart is drawn. */
   scale = 1;
   /** How far the chart is scrolled, in pixels. */
@@ -144,6 +174,8 @@ export class PublishedRotationPageComponent implements OnInit, OnDestroy {
   private data = "";
   private played: Played | null = null;
   private room = 0;
+  /** The charts of the rotation worked out so far. */
+  private readonly charts = new Map<ChartFit, OpenerChart | null>();
   private observer: ResizeObserver | null = null;
   private descriptionObserver: ResizeObserver | null = null;
   /** Every question to the server gets a number: only the answer to the last one counts. */
@@ -165,8 +197,11 @@ export class PublishedRotationPageComponent implements OnInit, OnDestroy {
     private language: LanguageService,
     private translate: TranslateService,
     private cdr: ChangeDetectorRef,
-    private zone: NgZone
-  ) {}
+    private zone: NgZone,
+    private storage: LocalStorageService
+  ) {
+    this.openerView = storage.getString(OPENER_VIEW_KEY) === "line" ? "line" : "rows";
+  }
 
   ngOnInit(): void {
     this.feedback.enabled().then((enabled) => {
@@ -179,6 +214,7 @@ export class PublishedRotationPageComponent implements OnInit, OnDestroy {
     }));
     this.subs.add(onPhoneChange((phone) => {
       this.phone = phone;
+      this.fitChart();
       this.draw();
     }));
     // whether it is liked, bookmarked and the user's own is each account's
@@ -236,6 +272,7 @@ export class PublishedRotationPageComponent implements OnInit, OnDestroy {
         }
         this.played = played;
         this.data = found.data;
+        this.tapped = {};
         this.rotation = found.rotation;
         this.state = played ? "loaded" : "unknown";
         this.describe();
@@ -292,7 +329,9 @@ export class PublishedRotationPageComponent implements OnInit, OnDestroy {
       buffs: doc.settings.party.some((b) => !b.off),
     };
     this.order = rotationOrder(job, result, doc);
-    this.scale = chartScale(this.room, this.order.chart?.width || 0);
+    this.charts.clear();
+    this.charts.set("full", this.order.chart);
+    this.fitChart();
     const shares = damageShares(result);
     this.shares = shares.map((share) => ({
       share, percent: percent.format(share.share), width: (share.damage / shares[0].damage) * 100,
@@ -338,6 +377,22 @@ export class PublishedRotationPageComponent implements OnInit, OnDestroy {
     return this.allShares ? this.shares : this.shares.slice(0, FIRST_SHARES);
   }
 
+  /**
+   * The chart that is drawn, and how large. On a wide screen it is the one of the opener image,
+   * made smaller down to where its names can be read; one that is wider still is made tighter. A
+   * phone has the tightest one, at its own size.
+   */
+  private fitChart(): void {
+    const full = this.order?.chart;
+    const fit: ChartFit = this.phone ? "phone" : full && needsTight(this.room, full.width) ? "tight" : "full";
+    if (full && !this.charts.has(fit)) {
+      const { job, result, doc } = this.played;
+      this.charts.set(fit, orderChart(job, result, doc, fit));
+    }
+    this.chart = full ? this.charts.get(fit) : null;
+    this.scale = this.phone ? 1 : chartScale(this.room, this.chart?.width || 0);
+  }
+
   /** The chart fits the card: it is measured again when the window changes. */
   private watchRoom(line: HTMLElement | undefined): void {
     this.observer?.disconnect();
@@ -347,9 +402,10 @@ export class PublishedRotationPageComponent implements OnInit, OnDestroy {
     }
     this.observer = new ResizeObserver(([entry]) => {
       this.room = entry.contentRect.width;
-      this.scale = chartScale(this.room, this.order?.chart?.width || 0);
-      // before the frame is painted: the chart is never seen at another size first
-      this.cdr.detectChanges();
+      this.fitChart();
+      // before the frame is painted: the chart is never seen at another size first. In Angular's
+      // zone, as for the description below
+      this.zone.run(() => this.cdr.detectChanges());
     });
     this.observer.observe(line);
   }
@@ -375,7 +431,7 @@ export class PublishedRotationPageComponent implements OnInit, OnDestroy {
 
   /** The part of the chart its card has no room for, in pixels; 0 when it fits or was not measured. */
   private get chartRest(): number {
-    return this.room > 0 ? Math.max(0, (this.order?.chart?.width || 0) * this.scale - this.room) : 0;
+    return this.room > 0 ? Math.max(0, (this.chart?.width || 0) * this.scale - this.room) : 0;
   }
 
   /** The chart goes on to the left, or to the right, of what is seen. */
@@ -405,6 +461,42 @@ export class PublishedRotationPageComponent implements OnInit, OnDestroy {
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", this.endPan);
     window.addEventListener("pointercancel", this.endPan);
+  }
+
+  // ---------------------------------------------------------------- the opener on a phone
+
+  selectOpenerView(view: OpenerView): void {
+    this.openerView = view;
+    // the line starts at its left end again
+    this.scrolled = 0;
+    this.storage.setString(OPENER_VIEW_KEY, view);
+  }
+
+  /** The arrow keys go through the choices of the switch, and choose. */
+  stepRadio(event: KeyboardEvent): void {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+    const radios = [...(event.currentTarget as HTMLElement).querySelectorAll<HTMLElement>('[role="radio"]')];
+    const at = radios.indexOf(event.target as HTMLElement);
+    if (!step || at < 0) {
+      return;
+    }
+    event.preventDefault();
+    const next = radios[(at + step + radios.length) % radios.length];
+    next.focus();
+    next.click();
+  }
+
+  tapIcon(part: OrderPart, { action, mark }: IconStep): void {
+    this.tapped[part] = { icon: action.icon, name: action.name, mark };
+  }
+
+  tapChart({ icon, name, mark }: ChartStep): void {
+    this.tapped.opener = { icon, name, mark };
+  }
+
+  /** The text of a note on an ability, by its number. */
+  noteText(mark: number | undefined): string {
+    return (mark && this.order?.notes.find((note) => note.number === mark)?.text) || "";
   }
 
   // ---------------------------------------------------------------- what a visitor does with it
