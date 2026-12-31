@@ -1,6 +1,6 @@
 /*
-  Home page tokens. Accents are the FFXIV role colours (tank / healer / DPS):
-  the hero timeline uses them the way a mitigation plan does.
+  Home page tokens, the page itself and its top. The start buttons are in home.start.css, the plans
+  in home.plans.css. Accents are the FFXIV role colours (tank / healer / DPS).
 */
 :host {
   --ink: #1b2233;
@@ -22,6 +22,12 @@
   --action-templates: #6a50cc;
   --action-saved: #55678a;
   --action-base: var(--surface);
+  /* a card that lets the picture through */
+  --glass: color-mix(in srgb, #ffffff 72%, transparent);
+  /* how much of the boss's colours lies on the card of the first plan: the text on it stays readable */
+  --boss-light: 0.4;
+  /* the winter pictures are white: flakes of plain white would not be seen on them */
+  --snow: #7fa3cc;
   --display: "Bahnschrift", "DIN Alternate", "DIN Next", "Roboto Condensed", "Arial Narrow", sans-serif;
 
   display: block;
@@ -48,13 +54,17 @@
   --action-templates: #b19af4;
   --action-saved: #a7b5d0;
   --action-base: #19212d;
+  --glass: color-mix(in srgb, #10161f 62%, transparent);
+  --boss-light: 0.55;
+  --snow: #ffffff;
 }
 
 .home-scroll {
   /* the shared toolbar is 44px tall */
   height: calc(100% - 44px);
   max-height: calc(100% - 44px);
-  overflow: auto;
+  /* what goes out at the side, as the party on its way to the bar, is no reason to scroll */
+  overflow: hidden auto;
   /* The picture stays put while the page scrolls over it. The veil keeps the text on it readable. */
   background:
     var(--home-veil),
@@ -85,43 +95,77 @@
 
 :host-context(body.dark) {
   --home-bg: var(--home-bg-night);
-  --home-veil: linear-gradient(transparent, transparent);
+  /* The night pictures have a timeline painted along the bottom (an axis, marks, bars), from some
+     80% of their height down. The page has none, so the picture fades into its own colour above it. */
+  --home-fade: #191d25;
+  --home-veil: linear-gradient(to bottom, transparent 60%, var(--home-fade) 78%);
 }
 
+:host-context(body.dark):host(.winter) {
+  --home-fade: #151c26;
+}
+
+/*
+  One screen from 1180 x 760 on: the top, the two panes and the foot. The height they leave stays
+  empty, between the panes and the foot: the picture shows there.
+*/
 .home {
-  max-width: 1240px;
-  margin: 0 auto;
-  padding: 8px 32px 64px;
-}
-
-/* ---- Hero ------------------------------------------------------------- */
-
-.hero {
   position: relative;
-  padding: 36px 0 28px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
+  gap: 16px;
+  max-width: 1240px;
+  min-height: 100%;
+  margin: 0 auto;
+  padding: 0 32px;
 }
 
-.hero-copy {
+.panes {
+  display: grid;
+  grid-template-columns: 410px minmax(0, 1fr);
+  gap: 40px;
+  align-items: start;
+  align-self: start;
+}
+
+.section-title {
+  font-family: var(--display);
+  font-stretch: 87.5%;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--ink);
+  margin: 0;
+  white-space: nowrap;
+}
+
+/* ---- Top ---------------------------------------------------------------- */
+
+.top {
+  position: relative;
+  /* the party dances in its right corner: as high as its stage */
+  min-height: 236px;
+  padding-top: 26px;
+}
+
+.headline {
   max-width: 720px;
-}
-
-.hero-title {
+  margin: 0 0 14px;
   font-family: var(--display);
   font-stretch: 87.5%;
   font-weight: 600;
-  font-size: clamp(28px, 3.4vw, 42px);
+  font-size: clamp(28px, 3.2vw, 40px);
   line-height: 1.1;
   letter-spacing: -0.01em;
   color: var(--ink);
-  margin: 0 0 10px;
 }
 
-.hero-sub {
-  font-size: 16px;
-  line-height: 1.5;
+.sub {
+  max-width: 62ch;
+  margin: -4px 0 16px;
+  font-size: 15px;
+  line-height: 1.45;
   color: var(--ink-soft);
-  margin: 0 0 24px;
-  max-width: 60ch;
 }
 
 .command {
@@ -131,6 +175,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  max-width: 720px;
   height: 52px;
   padding: 0 14px 0 16px;
   background: var(--surface);
@@ -166,6 +211,7 @@
   background: transparent;
   color: var(--ink);
   font-size: 16px;
+  text-overflow: ellipsis;
 }
 
 .command-input::placeholder {
@@ -189,9 +235,14 @@
 }
 
 .command-hint {
-  min-height: 22px;
+  max-width: 716px;
+  height: 20px;
   margin: 8px 2px 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 13px;
+  line-height: 20px;
   color: var(--ink-soft);
 }
 
@@ -210,583 +261,6 @@ kbd {
   border: 1px solid var(--line);
   border-bottom-width: 2px;
   border-radius: 5px;
-}
-
-/* The decorative fight timeline */
-
-.ruler {
-  position: relative;
-  margin-top: 28px;
-  padding-top: 26px;
-  user-select: none;
-}
-
-.ruler-axis {
-  position: relative;
-  height: 1px;
-  background: var(--line);
-  margin-bottom: 14px;
-}
-
-.tick {
-  position: absolute;
-  top: -5px;
-  width: 1px;
-  height: 11px;
-  background: var(--line);
-}
-
-.tick-label {
-  position: absolute;
-  bottom: 14px;
-  left: 0;
-  font-family: var(--display);
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-  color: var(--ink-soft);
-  white-space: nowrap;
-}
-
-.tick.last .tick-label {
-  left: auto;
-  right: 0;
-}
-
-.cast {
-  position: absolute;
-  top: -4px;
-  width: 9px;
-  height: 72px;
-  margin-left: -4px;
-}
-
-.cast::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 9px;
-  height: 9px;
-  background: var(--ink);
-  border-radius: 1px;
-  transform: rotate(45deg);
-}
-
-.cast::after {
-  content: "";
-  position: absolute;
-  top: 12px;
-  bottom: 0;
-  left: 4px;
-  border-left: 1px dashed var(--line);
-}
-
-.lane {
-  position: relative;
-  height: 12px;
-  margin-bottom: 7px;
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--surface-sunk) 70%, transparent);
-}
-
-.bar {
-  position: absolute;
-  top: 0;
-  height: 100%;
-  border-radius: 6px;
-  transform-origin: left center;
-  animation: bar-in 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-}
-
-.lane-tank .bar { background: var(--tank); }
-.lane-healer .bar { background: var(--healer); }
-.lane-dps .bar { background: var(--dps); }
-
-@keyframes bar-in {
-  from { transform: scaleX(0); opacity: 0; }
-  to { transform: scaleX(1); opacity: 0.9; }
-}
-
-.playhead {
-  position: absolute;
-  top: 18px;
-  bottom: -4px;
-  width: 2px;
-  margin-left: -1px;
-  background: var(--primary);
-  pointer-events: none;
-}
-
-.playhead-time {
-  position: absolute;
-  top: -20px;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 1px 7px;
-  font-family: var(--display);
-  font-size: 12px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  color: var(--primary-ink);
-  background: var(--primary-fill);
-  border-radius: 4px;
-}
-
-/* ---- Columns ---------------------------------------------------------- */
-
-.columns {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px;
-  gap: 48px;
-  align-items: start;
-  padding-top: 12px;
-}
-
-/* with the rotation planner's column: plans, start, planner */
-.columns.with-planner {
-  grid-template-columns: minmax(0, 1fr) 300px 280px;
-  gap: 36px;
-}
-
-.section-title {
-  font-family: var(--display);
-  font-stretch: 87.5%;
-  font-size: 20px;
-  font-weight: 600;
-  color: var(--ink);
-  margin: 0;
-}
-
-/* ---- Plans ------------------------------------------------------------ */
-
-.plans-head {
-  min-height: 36px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 12px;
-  flex-wrap: wrap;
-}
-
-.tabs {
-  display: inline-flex;
-  padding: 3px;
-  background: var(--surface-sunk);
-  border-radius: 9px;
-}
-
-.tab {
-  border: 0;
-  background: transparent;
-  color: var(--ink-soft);
-  font-size: 13px;
-  padding: 5px 12px;
-  border-radius: 7px;
-  cursor: pointer;
-}
-
-.tab:hover {
-  color: var(--ink);
-}
-
-.tab.active {
-  background: var(--surface);
-  color: var(--ink);
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 15%, transparent);
-}
-
-.group + .group {
-  margin-top: 18px;
-}
-
-.group-title {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--ink-soft);
-  margin: 0 0 4px 12px;
-}
-
-.rows {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.row {
-  position: relative;
-  display: flex;
-  align-items: center;
-  border-radius: 10px;
-}
-
-.row:hover,
-.row:focus-within,
-.row.force {
-  background: var(--surface-sunk);
-}
-
-.row-link {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 9px 12px;
-  color: inherit;
-  border-radius: 10px;
-}
-
-.row-link:hover {
-  color: inherit;
-}
-
-.avatar {
-  flex: none;
-  width: 40px;
-  height: 40px;
-  border-radius: 9px;
-  object-fit: cover;
-  background: var(--surface-sunk);
-}
-
-.avatar-plan {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-family: var(--display);
-  font-weight: 600;
-  font-size: 15px;
-  /* blended toward the ink: plain --tank on its tint is under 4.5:1 in the dark theme */
-  color: color-mix(in srgb, var(--tank) 70%, var(--ink));
-  background: color-mix(in srgb, var(--tank) 13%, var(--surface));
-}
-
-.row-main {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.row-name {
-  font-size: 15px;
-  font-weight: 500;
-  color: var(--ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.row-meta {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  font-size: 12.5px;
-  color: var(--ink-soft);
-}
-
-.row-meta > * {
-  flex: none;
-}
-
-/* What the plan holds: it gives way first when the row is narrow */
-.meta-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.meta-item + .meta-item::before,
-time + .meta-item::before {
-  content: "·";
-  margin-right: 2px;
-  opacity: 0.6;
-}
-
-.meta-boss {
-  flex: 0 1 auto;
-  min-width: 0;
-  max-width: 220px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.meta-jobs {
-  gap: 2px;
-}
-
-.job-icon {
-  width: 16px;
-  height: 16px;
-  border-radius: 3px;
-}
-
-.job-name,
-.job-more {
-  font-size: 11px;
-}
-
-.job-more {
-  margin-left: 2px;
-}
-
-.badge {
-  padding: 0 7px;
-  line-height: 18px;
-  font-size: 11.5px;
-  border-radius: 9px;
-  background: var(--surface-sunk);
-  border: 1px solid var(--line);
-}
-
-.badge-fflogs {
-  color: var(--dps);
-  border-color: color-mix(in srgb, var(--dps) 35%, transparent);
-  background: color-mix(in srgb, var(--dps) 8%, transparent);
-}
-
-.row-actions {
-  display: flex;
-  gap: 2px;
-  padding-right: 8px;
-  opacity: 0;
-  transition: opacity 0.12s;
-}
-
-.row:hover .row-actions,
-.row:focus-within .row-actions,
-.row.force .row-actions {
-  opacity: 1;
-}
-
-/* Pinned rows keep their pin visible so the state reads at a glance */
-.row-pinned .row-actions .icon-btn.on {
-  opacity: 1;
-}
-
-.icon-btn {
-  width: 32px;
-  height: 32px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--ink-soft);
-  cursor: pointer;
-  font-size: 15px;
-}
-
-.icon-btn:hover {
-  background: var(--surface);
-  color: var(--ink);
-}
-
-.icon-btn.on {
-  color: var(--primary);
-}
-
-.manage {
-  margin-top: 8px;
-  padding-left: 12px;
-}
-
-.no-match {
-  margin: 12px;
-  color: var(--ink-soft);
-}
-
-.empty {
-  padding: 36px 24px;
-  text-align: center;
-  border: 1.5px dashed var(--line);
-  border-radius: 14px;
-}
-
-.empty-title {
-  font-family: var(--display);
-  font-size: 18px;
-  font-weight: 600;
-  color: var(--ink);
-  margin: 0 0 6px;
-}
-
-.empty-text {
-  max-width: 46ch;
-  margin: 0 auto 14px;
-  color: var(--ink-soft);
-  line-height: 1.5;
-}
-
-.empty-ruler {
-  width: 160px;
-  margin: 0 auto 18px;
-  display: grid;
-  gap: 5px;
-}
-
-.empty-ruler span {
-  height: 8px;
-  border-radius: 4px;
-}
-
-.empty-ruler span:nth-child(1) { width: 40%; margin-left: 8%; background: var(--tank); opacity: 0.7; }
-.empty-ruler span:nth-child(2) { width: 55%; margin-left: 30%; background: var(--healer); opacity: 0.7; }
-.empty-ruler span:nth-child(3) { width: 30%; margin-left: 58%; background: var(--dps); opacity: 0.7; }
-
-/* ---- Start actions ---------------------------------------------------- */
-
-.start .section-title {
-  display: flex;
-  align-items: center;
-  min-height: 36px;
-  margin-bottom: 12px;
-}
-
-.actions {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 8px;
-}
-
-.action {
-  /* a button with no colour of its own is a secondary action, as Open saved plan */
-  --accent: var(--action-saved);
-
-  position: relative;
-  width: 100%;
-  display: flex;
-  align-items: center;
-  /* sized so that the texts keep the room they had: a wider icon box wraps two more descriptions */
-  gap: 10px;
-  padding: 12px 14px;
-  text-align: left;
-  color: var(--ink);
-  background: linear-gradient(
-    110deg,
-    color-mix(in srgb, var(--accent) 10%, var(--action-base)),
-    var(--action-base)
-  );
-  border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
-  border-radius: 8px;
-  cursor: pointer;
-  transition: border-color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
-}
-
-/* the lit strip on the left edge */
-.action::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 10px;
-  bottom: 10px;
-  width: 2px;
-  border-radius: 2px;
-  background: var(--accent);
-  box-shadow: 0 0 8px var(--accent);
-}
-
-.action:hover {
-  border-color: var(--accent);
-  transform: translateX(3px);
-  box-shadow: 0 0 20px color-mix(in srgb, var(--accent) 12%, transparent);
-}
-
-/* the icon in a box of its own */
-.action > .anticon {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  flex-shrink: 0;
-  border-radius: 8px;
-  font-size: 18px;
-  color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 10%, transparent);
-  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
-}
-
-/* a colour for what the button starts: a table, an import from outside, encounter content */
-.action-table { --accent: var(--action-table); }
-.action-import { --accent: var(--action-import); }
-.action-templates { --accent: var(--action-templates); }
-
-/* the main one of the five: its own colour, and the same look turned up */
-.action-primary {
-  --accent: var(--action-new);
-
-  background: linear-gradient(
-    110deg,
-    color-mix(in srgb, var(--accent) 24%, var(--action-base)),
-    var(--action-base)
-  );
-  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
-}
-
-/* the base colour reads on the accent in both themes: white on the teal, navy on the cyan */
-.action-primary > .anticon {
-  color: var(--action-base);
-  background: var(--accent);
-  border-color: var(--accent);
-}
-
-.action-text {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-
-.action-name {
-  font-size: 15px;
-  font-weight: 600;
-}
-
-.action-desc {
-  font-size: 12.5px;
-  line-height: 1.4;
-  color: var(--ink-soft);
-}
-
-.links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  margin-top: 16px;
-  padding-left: 4px;
-}
-
-.link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 0;
-  border: 0;
-  background: transparent;
-  color: var(--ink-soft);
-  font-size: 13.5px;
-  cursor: pointer;
-}
-
-.link:hover {
-  color: var(--primary);
-}
-
-.link kbd {
-  min-width: 18px;
-  height: 18px;
-  font-size: 11px;
 }
 
 /* ---- Drop overlay ----------------------------------------------------- */
@@ -817,51 +291,84 @@ time + .meta-item::before {
   border-radius: 16px;
 }
 
-/* ---- Quality floor ---------------------------------------------------- */
+/* ---- The page comes in, once --------------------------------------------- */
 
-.row-link:focus-visible,
-.icon-btn:focus-visible,
-.tab:focus-visible,
-.action:focus-visible,
-.link:focus-visible,
+@keyframes rise {
+  from { opacity: 0; transform: translateY(10px); }
+}
+
+:host(.entering) .actions > li,
+:host(.entering) .lead,
+:host(.entering) .plan-row,
+:host(.entering) rotation-panel {
+  animation: rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+:host(.entering) .actions > li { animation-delay: calc(var(--i, 0) * 45ms + 120ms); }
+:host(.entering) .lead { animation-delay: 380ms; }
+:host(.entering) .plan-row { animation-delay: calc(var(--i, 0) * 60ms + 380ms); }
+:host(.entering) rotation-panel { animation-delay: 680ms; }
+
+/* ---- Screens -------------------------------------------------------------- */
+
 .command-clear:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
 
 @media (hover: none) {
-  .row-actions { opacity: 1; }
-  .command-kbd, .action kbd, .link kbd { display: none; }
+  kbd { display: none; }
 }
 
-/* the planner goes under Start a plan, beside the plans */
-@media (min-width: 961px) and (max-width: 1199px) {
-  .columns.with-planner {
-    grid-template-columns: minmax(0, 1fr) 320px;
-    grid-template-rows: auto 1fr;
-    gap: 28px 48px;
+@media (max-width: 1179px) {
+  .panes {
+    grid-template-columns: 340px minmax(0, 1fr);
+    gap: 28px;
   }
-
-  .with-planner > .plans { grid-area: 1 / 1 / 3 / 2; }
-  .with-planner > rotation-panel { grid-area: 2 / 2; }
 }
 
+/* the colours lie on the whole card there, text and all: see home.plans.css (the dark theme keeps its own) */
 @media (max-width: 960px) {
-  .columns,
-  .columns.with-planner {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 36px;
-  }
+  :host { --boss-light: 0.25; }
 }
 
-@media (max-width: 600px) {
-  .home { padding: 0 16px 48px; }
-  .hero { padding-top: 24px; }
-  .tick:nth-child(even) .tick-label { display: none; }
+/* a short screen: the same page, tighter */
+@media (min-width: 761px) and (max-height: 799px) {
+  .top { min-height: 0; }
+  .sub { display: none; }
+}
+
+/* a phone: one column, what is used most first */
+@media (max-width: 760px) {
+  .home {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 0 14px;
+  }
+
+  .top {
+    min-height: 0;
+    padding-top: 16px;
+  }
+
+  .headline {
+    margin-bottom: 10px;
+    font-size: 25px;
+  }
+
+  .sub, .command-hint, kbd { display: none; }
+  .command { height: 46px; }
+
+  .panes {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    align-self: stretch;
+    gap: 14px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .bar { animation: none; opacity: 0.9; }
-  .command, .action, .row-actions { transition: none; }
-  .action:hover { transform: none; }
+  .command { transition: none; }
 }

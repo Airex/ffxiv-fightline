@@ -1,0 +1,199 @@
+/* The start buttons of the home page and the links under them. The tokens are in home.component.css. */
+
+.actions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  /* not wider than the pane: a long description is cut */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.action {
+  /* a button with no colour of its own is a secondary action, as Open saved plan */
+  --accent: var(--action-saved);
+
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  text-align: left;
+  color: var(--ink);
+  background: linear-gradient(
+    110deg,
+    color-mix(in srgb, var(--accent) 12%, var(--action-base)),
+    var(--action-base)
+  );
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, transparent);
+  border-radius: 9px;
+  cursor: pointer;
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+/* the lit strip on the left edge */
+.action::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent);
+}
+
+/* the light under the pointer: see pointerLight */
+.action::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s;
+  background: radial-gradient(
+    180px circle at var(--mx, 50%) var(--my, 50%),
+    color-mix(in srgb, var(--accent) 30%, transparent),
+    transparent 70%
+  );
+}
+
+.action:hover {
+  border-color: var(--accent);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.action:hover::after { opacity: 1; }
+
+/* the icon in a box of its own */
+.action > .anticon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  font-size: 18px;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+/* a colour for what the button starts: a table, an import from outside, encounter content */
+.action-table { --accent: var(--action-table); }
+.action-import { --accent: var(--action-import); }
+.action-templates { --accent: var(--action-templates); }
+
+/* the main one of the six: its own colour, and the same look turned up */
+.action-primary {
+  --accent: var(--action-new);
+
+  background: linear-gradient(
+    110deg,
+    color-mix(in srgb, var(--accent) 26%, var(--action-base)),
+    var(--action-base)
+  );
+  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
+}
+
+/* the base colour reads on the accent in both themes: white on the teal, navy on the cyan */
+.action-primary > .anticon {
+  color: var(--action-base);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.action-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.action-name {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.action-desc {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--ink-soft);
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+  margin-top: 8px;
+  padding-left: 4px;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 13.5px;
+  cursor: pointer;
+}
+
+.link:hover {
+  color: var(--primary);
+}
+
+.link kbd {
+  min-width: 18px;
+  height: 18px;
+  font-size: 11px;
+}
+
+.action:focus-visible,
+.link:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* a short screen: the same buttons, tighter */
+@media (min-width: 761px) and (max-height: 799px) {
+  .actions { gap: 7px; }
+
+  .action {
+    min-height: 50px;
+    padding: 5px 14px;
+  }
+}
+
+/* a phone: two columns, the main button across both, names only; between the first plan and the others */
+@media (max-width: 760px) {
+  .start { order: 2; }
+  .actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .actions > li:first-child { grid-column: 1 / -1; }
+
+  .action {
+    min-height: 50px;
+    height: 100%;
+    padding: 8px 10px;
+  }
+
+  .action-name { font-size: 14px; }
+  .action-desc { display: none; }
+  .link { padding: 6px 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .action, .action::after { transition: none; }
+}

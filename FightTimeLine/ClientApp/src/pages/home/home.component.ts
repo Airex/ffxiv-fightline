@@ -11,20 +11,19 @@ import { IFightService } from "../../services/fight/fight.service-interface";
 import { fightServiceToken } from "../../services/fight/fight.service-provider";
 import { ActivitySource, IRecentActivity } from "../../services/RecentActivitiesService";
 import { isCompactScreen } from "../fightline/planArea/planArea.model";
-import { formatPlanLength, isPlaceholderName } from "../../core/PlanSummary";
-import { localeFor } from "../../helpers/locale";
-import {
-  FFLogsReference, PlanTitle, RecencyGroup, activityBoss, activitySearchText, activityTitle, groupByRecency,
-  isWinterHoliday, matchesQuery, parseFFLogsInput, planTitle, relativeTime, timeOf,
-} from "./home.utils";
+import { PLAN_TABLE_VIEWS, PlanNamesService } from "../../services/PlanNamesService";
+import { FFLogsReference, activitySearchText, isWinterHoliday, matchesQuery, parseFFLogsInput, timeOf } from "./home.utils";
 import { ToolbarComponent } from "../../components/toolbar/toolbar.component";
 import { CustomScrollDirective } from "../../helpers/customScroll.directive";
+import { PointerLightDirective } from "../../helpers/pointerLight.directive";
+import { prefersReducedMotion } from "../../helpers/reducedMotion";
 import { FormsModule } from "@angular/forms";
 import { ɵNzTransitionPatchDirective } from "ng-zorro-antd/core/transition-patch";
 import { NzIconDirective } from "ng-zorro-antd/icon";
 import { JobDanceComponent } from "./jobDance/jobDance.component";
 import { RotationPanelComponent } from "./rotationPanel/rotationPanel.component";
-import { NgClass, NgTemplateOutlet, DatePipe } from "@angular/common";
+import { SnowComponent } from "./snow/snow.component";
+import { NgTemplateOutlet, DatePipe } from "@angular/common";
 import { NzSpaceCompactItemDirective } from "ng-zorro-antd/space";
 import { NzButtonComponent } from "ng-zorro-antd/button";
 import { NzWaveDirective } from "ng-zorro-antd/core/wave";
@@ -38,29 +37,31 @@ import { LegalFooterComponent } from "../../components/legalFooter/legalFooter.c
 type Activity = Partial<IRecentActivity>;
 type Tab = "device" | "account";
 
-interface Lane { role: "tank" | "healer" | "dps"; bars: { start: number; length: number }[] }
+/** A plan as the page lists it: one of this browser's recent ones, or one saved to the account. */
+interface ListedPlan {
+  id: string;
+  url: string;
+  /** When it was last used, or saved. */
+  time: Date | string | undefined;
+  activity?: Activity;
+  fight?: M.IFight;
+}
 
-/** Decorative fight drawn in the hero: 10 minutes, positions in percent of the ruler. */
-const HERO_LANES: Lane[] = [
-  { role: "tank", bars: [{ start: 3, length: 7 }, { start: 21, length: 5 }, { start: 44, length: 9 }, { start: 71, length: 6 }, { start: 88, length: 8 }] },
-  { role: "healer", bars: [{ start: 9, length: 10 }, { start: 33, length: 6 }, { start: 52, length: 12 }, { start: 79, length: 7 }] },
-  { role: "dps", bars: [{ start: 0, length: 4 }, { start: 15, length: 8 }, { start: 39, length: 5 }, { start: 61, length: 9 }, { start: 92, length: 5 }] },
-];
-const HERO_CASTS = [11, 24, 46, 54, 73, 90];
-const HERO_MINUTES = 10;
+/** The plans in the rows under the first one; the rest are under All plans. */
+const ROWS = 4;
+/** The page comes in for this long after it opened: as long as the last delay and move in the CSS. */
+const ENTRANCE_MS = 1500;
 /** The table a new plan started as a table opens in. */
 const NEW_TABLE_TEMPLATE = "mitWithAbilities";
-/** Job icons a row shows before it counts the rest. */
-const ROW_JOBS = 8;
 /** The page of published plans: GALLERY_PATH of core/Gallery, which home does not load. */
 const GALLERY_PATH = "/gallery";
 
 @Component({
     selector: "home",
     templateUrl: "./home.component.html",
-    styleUrls: ["./home.component.css"],
+    styleUrls: ["./home.component.css", "./home.start.css", "./home.plans.css"],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [ToolbarComponent, CustomScrollDirective, FormsModule, ɵNzTransitionPatchDirective, NzIconDirective, JobDanceComponent, RotationPanelComponent, LegalFooterComponent, NgClass, NgTemplateOutlet, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, NzSpinComponent, RouterLink, NzDropdownDirective, NzTooltipDirective, NzDropdownMenuComponent, NzMenuDirective, NzMenuItemComponent, NzPopconfirmDirective, DatePipe, TranslatePipe]
+    imports: [ToolbarComponent, CustomScrollDirective, FormsModule, ɵNzTransitionPatchDirective, NzIconDirective, JobDanceComponent, RotationPanelComponent, SnowComponent, PointerLightDirective, LegalFooterComponent, NgTemplateOutlet, NzSpaceCompactItemDirective, NzButtonComponent, NzWaveDirective, NzSpinComponent, RouterLink, NzDropdownDirective, NzTooltipDirective, NzDropdownMenuComponent, NzMenuDirective, NzMenuItemComponent, NzPopconfirmDirective, DatePipe, TranslatePipe]
 })
 export class HomeComponent implements OnInit, OnDestroy {
 
@@ -69,41 +70,34 @@ export class HomeComponent implements OnInit, OnDestroy {
   /** Swaps the home pictures for the winter ones; see isWinterHoliday. */
   @HostBinding("class.winter") readonly winter = isWinterHoliday(new Date());
 
-  readonly lanes = HERO_LANES;
-  readonly casts = HERO_CASTS;
-  readonly ticks = Array.from({ length: HERO_MINUTES + 1 }, (_, i) => ({ at: (i / HERO_MINUTES) * 100, label: `${i}:00` }));
+  /** Set while the page comes in, once: only then its parts rise into place. */
+  @HostBinding("class.entering") entering = !prefersReducedMotion();
+  readonly snows = this.winter && !prefersReducedMotion();
   /** A phone reads a table but does not edit it. */
   readonly canEditTables = !isCompactScreen(window);
 
-  readonly tableViews = [
-    { name: "defence", label: "tables.defensive" },
-    { name: "descriptive", label: "tables.timeline" },
-    { name: "mitigations", label: "tables.mitigations" },
-    { name: "mitWithAbilities", label: "tables.mitWithAbilities" },
-    { name: "damageTaken", label: "tables.damageTaken" },
-    { name: "cooldownUse", label: "tables.cooldownUse" },
-    { name: "cheatSheet", label: "tables.cheatSheet" },
-  ];
+  readonly tableViews = PLAN_TABLE_VIEWS;
   readonly ActivitySource = ActivitySource;
 
   query = "";
   reference: FFLogsReference | null = null;
   tab: Tab = "device";
 
-  pinned: Activity[] = [];
-  groups: RecencyGroup<Activity>[] = [];
+  /** The plans of the tab shown that match the search, in the order they are listed. */
+  plans: ListedPlan[] = [];
   hasActivities = false;
 
   saved: M.IFight[] | null = null;
   savedLoading = false;
   savedError = false;
 
-  playhead: number | null = null;
   fflogsExtraPath = "";
 
   private activities: Activity[] = [];
   private now = new Date();
   private subs: Subscription[] = [];
+  private entrance: ReturnType<typeof setTimeout> | null = null;
+  private destroyed = false;
 
   public constructor(
     @Inject(S.authenticationServiceToken) public authenticationService: S.IAuthenticationService,
@@ -115,6 +109,7 @@ export class HomeComponent implements OnInit, OnDestroy {
     private recentService: S.RecentActivityService,
     private settingsService: S.SettingsService,
     private translate: TranslateService,
+    public names: PlanNamesService,
   ) {
     this.subs.push(
       this.dispatcher.on("bossTemplatesLoad").subscribe(value => {
@@ -123,6 +118,7 @@ export class HomeComponent implements OnInit, OnDestroy {
       }),
       this.authenticationService.authenticatedChanged.subscribe(() => {
         this.saved = null;
+        this.list();
         if (this.tab === "account" && this.authenticationService.authenticated) {
           this.loadSaved();
         }
@@ -131,6 +127,9 @@ export class HomeComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.reload();
+    if (this.entering) {
+      this.entrance = setTimeout(() => (this.entering = false), ENTRANCE_MS);
+    }
     const settings = this.settingsService.load();
     const fflogs = settings.fflogsImport;
     if (fflogs?.characterId && fflogs.characterRegion && fflogs.characterName && fflogs.characterServer) {
@@ -139,46 +138,60 @@ export class HomeComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.destroyed = true;
+    clearTimeout(this.entrance);
     this.subs.forEach(s => s.unsubscribe());
   }
 
-  // ---- recent activity ----------------------------------------------------
+  // ---- the plans -----------------------------------------------------------
 
   private reload(): void {
     this.activities = this.recentService.load().activities;
     this.hasActivities = this.activities.length > 0;
     this.now = new Date();
-    this.applyFilter();
+    this.list();
   }
 
-  private applyFilter(): void {
-    const q = this.reference ? "" : this.query;
-    const visible = this.activities.filter(a => matchesQuery(activitySearchText(a), q));
-    this.pinned = visible.filter(a => a.pinned).sort((a, b) => timeOf(b.timestamp) - timeOf(a.timestamp));
-    this.groups = groupByRecency(visible.filter(a => !a.pinned), this.now);
+  /** Lists the plans of the tab shown: pinned first, then newest first, those the search finds. */
+  private list(): void {
+    const query = this.reference ? "" : this.query;
+    this.plans = this.tab === "account"
+      ? (this.saved || [])
+        .filter(f => matchesQuery(this.savedTitle(f), query))
+        .map(fight => ({ id: fight.id, url: "/" + fight.id.toLowerCase(), time: fight.dateModified || fight.dateCreated, fight }))
+      : this.activities
+        .filter(a => matchesQuery(activitySearchText(a), query))
+        .sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned) || timeOf(b.timestamp) - timeOf(a.timestamp))
+        .map(activity => ({ id: activity.id, url: activity.url, time: activity.timestamp, activity }));
   }
 
-  get visibleSaved(): M.IFight[] {
-    return (this.saved || []).filter(f => matchesQuery(this.savedTitle(f), this.reference ? "" : this.query));
+  /** The plan on the large card. */
+  get lead(): ListedPlan | undefined {
+    return this.plans[0];
   }
 
-  get hasVisibleItems(): boolean {
-    return this.tab === "device"
-      ? this.pinned.length > 0 || this.groups.length > 0
-      : this.visibleSaved.length > 0;
+  /** The plans in the rows under it. */
+  get rest(): ListedPlan[] {
+    return this.plans.slice(1, 1 + ROWS);
+  }
+
+  /** The tab has a plan, whether the search finds it or not. */
+  get hasPlans(): boolean {
+    return this.tab === "device" ? this.hasActivities : this.authenticationService.authenticated && !!this.saved?.length;
   }
 
   /** The plan Enter opens when the query is a search, not an FFLogs link. */
   get firstMatch(): { name: string; url: string } | null {
-    if (!this.query.trim() || this.reference) {
-      return null;
-    }
-    if (this.tab === "account") {
-      const fight = this.visibleSaved[0];
-      return fight ? { name: this.savedTitle(fight), url: "/" + fight.id.toLowerCase() } : null;
-    }
-    const activity = this.pinned[0] || (this.groups[0] && this.groups[0].items[0]);
-    return activity ? { name: this.title(activity), url: activity.url } : null;
+    const lead = this.query.trim() && !this.reference ? this.lead : undefined;
+    return lead ? { name: this.titleOf(lead), url: lead.url } : null;
+  }
+
+  titleOf(plan: ListedPlan): string {
+    return plan.activity ? this.names.title(plan.activity) : this.savedTitle(plan.fight);
+  }
+
+  private savedTitle(fight: M.IFight): string {
+    return this.names.savedTitle(fight, this.activities);
   }
 
   togglePin(item: Activity): void {
@@ -204,106 +217,10 @@ export class HomeComponent implements OnInit, OnDestroy {
   }
 
   ago(timestamp: Date | string | undefined): string {
-    return relativeTime(timestamp, this.now, this.translate.getCurrentLang());
+    return this.names.ago(timestamp, this.now);
   }
 
-  title(item: Activity): string {
-    return this.titleText(activityTitle(item));
-  }
-
-  /** The plan is called after its party: its job icons would say it twice. */
-  titledByParty(item: Activity): boolean {
-    return activityTitle(item).from === "party";
-  }
-
-  /**
-   * A plan saved to the account: its name, else what this device knows of it, else when it
-   * was made. A plan opened once has its "new" from the server until it is saved.
-   */
-  savedTitle(fight: M.IFight): string {
-    if (!isPlaceholderName(fight.name)) {
-      return fight.name.trim();
-    }
-    const id = (fight.id || "").toLowerCase();
-    const known = this.activities.find(a => (a.id || "").toLowerCase() === id);
-    return this.titleText(known
-      ? activityTitle(known)
-      : planTitle(undefined, undefined, fight.dateCreated || fight.dateModified));
-  }
-
-  private titleText(title: PlanTitle): string {
-    switch (title.from) {
-      case "party":
-        return title.jobs.map(name => this.jobShortName(name)).join(" · ");
-      case "date": {
-        const time = timeOf(title.date);
-        return time
-          ? this.translate.instant("home.planFrom", { date: this.dateFormat().format(time) })
-          : this.translate.instant("home.untitled");
-      }
-      default:
-        return title.text;
-    }
-  }
-
-  private dateFormats = new Map<string, Intl.DateTimeFormat>();
-
-  private dateFormat(): Intl.DateTimeFormat {
-    const locale = localeFor(this.translate.getCurrentLang());
-    let format = this.dateFormats.get(locale);
-    if (!format) {
-      format = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-      this.dateFormats.set(locale, format);
-    }
-    return format;
-  }
-
-  private jobShortName(name: string): string {
-    const job = this.gameService.jobRegistry.getJob(name);
-    const lang = this.translate.getCurrentLang();
-    return (job?.translation as Record<string, string> | undefined)?.[lang] || name;
-  }
-
-  /** The boss of the plan when the title does not say it. */
-  boss(item: Activity): string {
-    return activityBoss(item);
-  }
-
-  /** The icon of the boss: of the fight for an FFLogs import, of the template for a plan. */
-  avatarBoss(item: Activity): number | null {
-    return item.source === ActivitySource.FFLogs ? item.boss || null : item.summary?.encounter || null;
-  }
-
-  /** The party of the plan as icons, the first few of it. */
-  jobs(item: Activity): { name: string; icon: string }[] {
-    return (item.summary?.jobs || []).slice(0, ROW_JOBS).map(name => {
-      const job = this.gameService.jobRegistry.getJob(name);
-      const lang = this.translate.getCurrentLang();
-      return { name: (job?.fullNameTranslation as Record<string, string> | undefined)?.[lang] || job?.fullName || name, icon: job?.icon || "" };
-    });
-  }
-
-  /** How many jobs of the party the row has no room for. */
-  moreJobs(item: Activity): number {
-    return Math.max(0, (item.summary?.jobs || []).length - ROW_JOBS);
-  }
-
-  planLength(item: Activity): string {
-    const length = item.summary?.length;
-    return length ? formatPlanLength(length) : "";
-  }
-
-  bossIcon(id: number): string {
-    return "https://assets.rpglogs.com/img/ff/bosses/" + id + "-icon.jpg";
-  }
-
-  monogram(name: string): string {
-    // words only: a party title has dots between its jobs
-    const words = (name || "?").trim().split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w));
-    return ((words[0] || "?")[0] + (words.length > 1 ? words[1][0] : "")).toUpperCase();
-  }
-
-  /** Keeps a row's actions visible while its table menu or remove confirmation is open. */
+  /** Keeps a plan's actions visible while its table menu or remove confirmation is open. */
   menuFor: string | null = null;
 
   setMenuFor(item: Activity, open: boolean): void {
@@ -326,6 +243,7 @@ export class HomeComponent implements OnInit, OnDestroy {
 
   selectTab(tab: Tab): void {
     this.tab = tab;
+    this.list();
     if (tab === "account" && this.authenticationService.authenticated && this.saved === null && !this.savedLoading) {
       this.loadSaved();
     }
@@ -339,8 +257,11 @@ export class HomeComponent implements OnInit, OnDestroy {
         this.saved = [...(fights || [])].sort((a, b) =>
           timeOf(b.dateModified || b.dateCreated) - timeOf(a.dateModified || a.dateCreated));
         this.savedLoading = false;
+        this.list();
       },
       error: () => {
+        this.saved = null;
+        this.list();
         this.savedError = true;
         this.savedLoading = false;
       },
@@ -356,7 +277,7 @@ export class HomeComponent implements OnInit, OnDestroy {
   onQueryChange(value: string): void {
     this.query = value;
     this.reference = this.gameService.showImport ? parseFFLogsInput(value) : null;
-    this.applyFilter();
+    this.list();
   }
 
   submit(): void {
@@ -468,22 +389,6 @@ export class HomeComponent implements OnInit, OnDestroy {
     }
   }
 
-  // ---- hero ---------------------------------------------------------------
-
-  onHeroMove(event: MouseEvent, ruler: HTMLElement): void {
-    const box = ruler.getBoundingClientRect();
-    const ratio = (event.clientX - box.left) / box.width;
-    this.playhead = ratio >= 0 && ratio <= 1 ? ratio * 100 : null;
-  }
-
-  get playheadLabel(): string {
-    if (this.playhead === null) {
-      return "";
-    }
-    const total = Math.round((this.playhead / 100) * HERO_MINUTES * 60);
-    return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
-  }
-
   // ---- actions ------------------------------------------------------------
 
   new(): void {
@@ -515,7 +420,24 @@ export class HomeComponent implements OnInit, OnDestroy {
       this.signIn();
       return;
     }
-    this.dialogService.openLoad();
+    this.openPlans("account");
+  }
+
+  /** Every plan of the tab shown, in the dialog that lists them. */
+  allPlans(): void {
+    this.openPlans(this.tab);
+  }
+
+  /** The dialog can change the lists: the page reads them again after it. */
+  private openPlans(tab: Tab): void {
+    this.dialogService.openLoad(tab).then(() => {
+      // a plan was opened from it
+      if (this.destroyed) { return; }
+      this.reload();
+      if (this.saved) {
+        this.loadSaved();
+      }
+    });
   }
 
   importFromFFLogs(code: string = null): void {

@@ -10,7 +10,7 @@ Vous pouvez le voir dans la barre d'adresse du navigateur, qui affiche le lien d
 
 **Menu → Enregistrer** donne un nom au plan et l'ajoute à votre compte. Vous devez être connecté.
 
-- Les plans enregistrés sont listés sous **Enregistrés sur le compte** sur la page d'accueil et dans **Ouvrir un plan** (**Menu → Charger** dans un plan), sur n'importe quel appareil. Le dernier plan modifié apparaît en premier. Tapez dans le champ de recherche pour trouver un plan par son nom, puis appuyez sur Entrée pour ouvrir le premier de la liste. Ctrl+clic sur un plan l'ouvre dans un nouvel onglet.
+- Les plans enregistrés sont listés sous **Enregistrés sur le compte** dans **Ouvrir un plan** (**Menu → Charger** dans un plan), sur n'importe quel appareil ; la page d'accueil montre les cinq derniers. Le dernier plan modifié apparaît en premier. Tapez dans le champ de recherche pour trouver un plan par son nom, puis appuyez sur Entrée pour ouvrir le premier de la liste. Ctrl+clic sur un plan l'ouvre dans un nouvel onglet. L'autre onglet de la fenêtre, **Sur cet appareil**, liste les plans que vous avez ouverts dans ce navigateur, enregistrés ou non.
 - **Enregistrer** met à jour le plan sous son nom. **Enregistrer une copie** crée une copie avec un nouveau nom et un nouveau lien, et vous continuez dans la copie. Un plan enregistré par quelqu'un d'autre ne peut être enregistré que comme copie, ce qui vous garde votre propre version.
 - La fenêtre d'enregistrement montre ce que contient le plan et reste ouverte jusqu'à ce qu'il soit enregistré : si l'enregistrement échoue, vous pouvez réessayer sans retaper le nom.
 - **Brouillon** dans la liste marque les plans que vous avez commencés en étant connecté mais jamais enregistrés sous un nom.
@@ -51,7 +51,7 @@ Il y a deux façons de faire de quelqu'un un éditeur. Il lui faut un compte, et
 
 **Une personne qui voit le plan en consultation seule** le suit en direct comme tout le monde. La barre du haut indique **Consultation seule**, et les commandes qui modifient le plan n'y sont pas. Le **Filtre**, l'**Affichage**, les tableaux, les images et les comparaisons fonctionnent comme toujours. Pour modifier le plan de son côté, elle utilise **Menu → Enregistrer**, qui garde une copie à elle.
 
-**Un éditeur** modifie le plan comme son propriétaire. Le plan est listé parmi ses plans enregistrés, sur la page d'accueil et dans **Ouvrir un plan**, avec le nom du propriétaire. Seul le propriétaire l'enregistre sous son nom et en garde des versions : pour un éditeur, **Enregistrer** crée une copie. Pour ne plus être éditeur, cliquez sur **Quitter** dans **Menu → Partager** ou à côté du plan dans **Ouvrir un plan**.
+**Un éditeur** modifie le plan comme son propriétaire. Le plan est listé parmi ses plans enregistrés, sur la page d'accueil et dans **Ouvrir un plan → Enregistrés sur le compte**, avec le nom du propriétaire. Seul le propriétaire l'enregistre sous son nom et en garde des versions : pour un éditeur, **Enregistrer** crée une copie. Pour ne plus être éditeur, cliquez sur **Quitter** dans **Menu → Partager** ou à côté du plan dans **Ouvrir un plan → Enregistrés sur le compte**.
 
 ## Plans publiés
 

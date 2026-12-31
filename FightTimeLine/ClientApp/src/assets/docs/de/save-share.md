@@ -10,7 +10,7 @@ Das siehst du in der Adressleiste des Browsers: Sie wechselt auf den Link des Pl
 
 **Menü → Speichern** gibt dem Plan einen Namen und fügt ihn deinem Konto hinzu. Du musst angemeldet sein.
 
-- Gespeicherte Pläne werden auf der Startseite unter **Im Konto gespeichert** und unter **Plan öffnen** (**Menü → Laden** in einem Plan) aufgelistet, auf jedem Gerät. Der zuletzt geänderte Plan steht oben. Tippe in das Suchfeld, um einen Plan nach Namen zu finden, und drücke Enter, um den ersten aufgelisteten zu öffnen. Mit Ctrl+Klick öffnest du einen Plan in einem neuen Tab.
+- Gespeicherte Pläne werden in **Plan öffnen** (**Menü → Laden** in einem Plan) unter **Im Konto gespeichert** aufgelistet, auf jedem Gerät; die Startseite zeigt die letzten fünf. Der zuletzt geänderte Plan steht oben. Tippe in das Suchfeld, um einen Plan nach Namen zu finden, und drücke Enter, um den ersten aufgelisteten zu öffnen. Mit Ctrl+Klick öffnest du einen Plan in einem neuen Tab. Der andere Tab des Dialogs, **Auf diesem Gerät**, listet die Pläne, die du in diesem Browser geöffnet hast, gespeichert oder nicht.
 - **Speichern** aktualisiert den Plan unter seinem Namen. **Als Kopie speichern** erstellt eine Kopie mit neuem Namen und Link, und du arbeitest in der Kopie weiter. Einen Plan, den jemand anderes gespeichert hat, kannst du nur als Kopie speichern; so behältst du deine eigene Version.
 - Der Speicherdialog zeigt, was der Plan enthält, und bleibt offen, bis der Plan gespeichert ist. Schlägt das Speichern fehl, kannst du es erneut versuchen, ohne den Namen noch einmal einzugeben.
 - **Entwurf** in der Liste kennzeichnet Pläne, die du angemeldet begonnen, aber nie unter einem Namen gespeichert hast.
@@ -51,7 +51,7 @@ Es gibt zwei Wege, jemanden zum Bearbeiter zu machen. Dafür ist ein Konto nöti
 
 **Wer den Plan nur ansehen kann**, verfolgt ihn live wie alle anderen. In der oberen Leiste steht **Nur ansehen**, und die Bedienelemente, die den Plan ändern, fehlen. **Filter**, **Ansicht**, Tabellen, Bilder und Vergleiche funktionieren wie immer. Um den Plan für sich zu ändern, dient **Menü → Speichern**: Es behält eine eigene Kopie.
 
-**Ein Bearbeiter** ändert den Plan wie sein Besitzer. Der Plan steht mit dem Namen des Besitzers unter seinen gespeicherten Plänen, auf der Startseite und in **Plan öffnen**. Nur der Besitzer speichert ihn unter seinem Namen und behält Versionen: Bei einem Bearbeiter erstellt **Speichern** eine Kopie. Um kein Bearbeiter mehr zu sein, klicke auf **Verlassen** in **Menü → Teilen** oder neben dem Plan in **Plan öffnen**.
+**Ein Bearbeiter** ändert den Plan wie sein Besitzer. Der Plan steht mit dem Namen des Besitzers unter seinen gespeicherten Plänen, auf der Startseite und in **Plan öffnen → Im Konto gespeichert**. Nur der Besitzer speichert ihn unter seinem Namen und behält Versionen: Bei einem Bearbeiter erstellt **Speichern** eine Kopie. Um kein Bearbeiter mehr zu sein, klicke auf **Verlassen** in **Menü → Teilen** oder neben dem Plan in **Plan öffnen → Im Konto gespeichert**.
 
 ## Veröffentlichte Pläne
 

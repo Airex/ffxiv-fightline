@@ -60,6 +60,7 @@ Im Menü und in **Werkzeuge** wechseln **↑** und **↓** zwischen den Befehlen
 | `N` | Neuer leerer Plan |
 | `G` | Neuer Plan als Tabelle |
 | `I` | Aus FFLogs importieren |
+| `R` | Rotationsplaner |
 | `T` | Boss-Vorlagen |
 | `O` | Gespeicherten Plan öffnen |
 | `P` | Veröffentlichte Pläne |

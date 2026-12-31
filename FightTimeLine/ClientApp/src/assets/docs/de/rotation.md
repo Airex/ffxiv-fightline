@@ -2,7 +2,7 @@
 
 Der Rotationsplaner ist eine eigene Seite, getrennt von den Plänen. Du baust die Rotation eines Jobs, indem du seine Fähigkeiten in eine Reihenfolge bringst, und die Seite spielt sie durch: wann jede Fähigkeit beginnt, wie viel Schaden sie macht, welche Status und Balken sie hinterlässt und was schiefgeht. Es gibt ihn auf Stufe 100 für jeden Job: die vier Tanks, die vier Heiler, die sechs Nahkampf-DPS, die drei physischen Fernkampf-DPS und die vier magischen Fernkampf-DPS, **Paladin, Krieger, Dunkelritter, Revolverklinge, Weißmagier, Gelehrter, Astrologe, Weiser, Mönch, Dragoon, Ninja, Samurai, Schnitter, Viper, Barde, Maschinist, Tänzer, Schwarzmagier, Beschwörer, Rotmagier und Piktomant**.
 
-Öffne ihn an seinem Platz auf der Startseite: **Planer öffnen** (Taste `R`), ein Job unter **Rotation beginnen** oder eine von **Deine Rotationen**.
+Öffne ihn auf der Startseite im Streifen des Rotationsplaners: Klicke auf **Planer öffnen** (Taste `R`), auf das Symbol eines Jobs, um eine neue Rotation für ihn zu beginnen, oder auf eine von **Deine Rotationen**.
 
 ## Die Seite
 

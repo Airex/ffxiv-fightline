@@ -11,7 +11,7 @@
   --shadow: rgb(20 28 45 / 0.28);
 
   position: absolute;
-  top: 20px;
+  top: 6px;
   right: 0;
   width: min(400px, calc(100% - 770px));
   height: 230px;
@@ -28,6 +28,15 @@
 @media (max-width: 1199px) {
   :host {
     display: none;
+  }
+}
+
+/* a short screen: the whole stage smaller, as the fight's moves are in px for its full size */
+@media (max-height: 799px) {
+  :host {
+    top: 2px;
+    transform: scale(0.7);
+    transform-origin: top right;
   }
 }
 
